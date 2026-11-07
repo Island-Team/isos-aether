@@ -35,4 +35,4 @@ M2-21 分两层取证。公开重放在 Apply 后把 `cursor-state.json` 替换�
 
 此前单进程执行在 M2-16 之后以退出码 143 中断，未计入通过证据。开发期间 EGIA 用例曾从不含 pytest 的虚拟环境调用 pytest；最终 M2-13 直接执行所选 `egia --capabilities` 和 `egia-config setup --json`，并已通过。M2-17 使用真实有界 LogStore 轮换；M2-20 原子替换活动链接程序并确认 Restart 拒绝时活动修订、PID 和保存字节不变；M2-21 结合状态路径受阻产生的公开 HTTP 500 与 IsOS 保存前故障、模拟重命名后不确定结果的所有者单元测试，并未宣称真正的父目录 fsync 故障；M2-28 执行隔离的 `contributed_type_needs_exact_catalog_pin` 谓词。各用例记录保留了这些区别。
 
-P07 的 IsOS [PR #51](https://github.com/Island-Team/isos/pull/51) 和 IsosUI [PR #36](https://github.com/Island-Team/IsosUI/pull/36) 均在此次重放前合并。修正后夹具的六批重放在锁定输入上通过 M2 包验证、选择、生成配置、所选读取器准入、仅 EOS 启动、结构化事件和游标恢复；汇总及篡改反向检查均通过。R02 将证明 EGIA 对完整 EOS gRPC Gateway 的发现；R03/R05 将证明受控动作及执行器先停止、再终止并回收模拟器。M5 将重放包含基准和发布证据的操作路径。此次 M2 结果不宣称这些后续边界通过。
+P07 的 IsOS [PR #51](retired-repository-references_cn.md#ref-eed25951a226) 和 IsosUI [PR #36](retired-repository-references_cn.md#ref-5917ee61bfce) 均在此次重放前合并。修正后夹具的六批重放在锁定输入上通过 M2 包验证、选择、生成配置、所选读取器准入、仅 EOS 启动、结构化事件和游标恢复；汇总及篡改反向检查均通过。R02 将证明 EGIA 对完整 EOS gRPC Gateway 的发现；R03/R05 将证明受控动作及执行器先停止、再终止并回收模拟器。M5 将重放包含基准和发布证据的操作路径。此次 M2 结果不宣称这些后续边界通过。

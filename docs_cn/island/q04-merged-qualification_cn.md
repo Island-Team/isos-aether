@@ -2,7 +2,7 @@
 
 [English](../../docs/island/q04-merged-qualification.md) · [Q03 验收](q03-qualification_cn.md) · [跨仓库 TODO](implementation-todo_cn.md)
 
-**状态：第五次合并提交归档通过完整离线验证；Q04 发布工作仍开放。** Q03 final-17 归档验收的是五个选定主题提交。Q04 针对实际已合并的集成分支重放安装后操作路径，审查完整归档与外部收据，再完成各产品独立的发布关卡。首次失败尝试编号为 `20261103-q04-merged-final-1`。临时检出目录删除前，其文件已逐字节复制到被 Git 忽略的 `/home/operator/projects/Island-eos/logs/test/20261103-q04-merged-final-1/` 归档；文件内记录的源码路径仍指向 `/tmp/q04-merged-eos/`。
+**状态：Q04 在所述 0.x 范围内已完成；本 PR 将经验收的 `refactor(v2)/runtime-main` Git tree 最终同步到远程私有 `master`。** Q03 final-17 归档验收的是五个选定主题提交。Q04 针对实际已合并的集成分支重放安装后操作路径，审查完整归档与外部收据，再完成各产品独立的发布关卡。首次失败尝试编号为 `20261103-q04-merged-final-1`。临时检出目录删除前，其文件已逐字节复制到被 Git 忽略的 `/home/operator/projects/Island-eos/logs/test/20261103-q04-merged-final-1/` 归档；文件内记录的源码路径仍指向 `/tmp/q04-merged-eos/`。
 
 ## 冻结的合并输入
 
@@ -169,4 +169,44 @@ python3 tests/verify_q01.py /home/operator/projects/Island-eos/logs/test/2026110
   --expect-mujoco 04b65882cd11b0aff8ce56473164691dbd662196
 ```
 
-验收结论仅适用于上述五个准确合并集成提交和输入。托管 Origin 检查使用本机回环模拟，并非公网 HTTPS 部署。EOS 集成分支合入 `master`、EOS/EGIA 公开快照关卡、IsOS/MuJoCo/UI 发布评审及选定 0.x 标签仍开放；Q04 保持未勾选。
+验收结论仅适用于上述五个准确合并集成提交和输入。托管 Origin 检查使用本机回环模拟，并非公网 HTTPS 部署。后续发布状态及其独立验收关卡记录如下；final-5 本身不构成公开发布构件验收。
+
+## 发布后五标签验收（2026-11-04；已完成）
+
+五个公开标签现已存在。冻结的公开标签预检文件 `/home/operator/q04t/public-release-matrix/runs/20261104-public-five-release-6/input-preflight.json` 记录每个仓库、标签对象、剥离标签后的源码提交及 tree。这些公开身份不同于 final-5 的五个私有集成提交，不得代入历史验证器命令。
+
+| 归属方 | 公开标签 | 标签对象 | 源码提交 |
+| --- | --- | --- | --- |
+| [EOS](https://github.com/Island-Team/Aether-EOS-R/tree/0.2.0) | `0.2.0` | `e23c9f6dbed46c3c286835ca2d1c628e4c16972d` | `a4b66d3dff75d0d4b738a265b160bcd75bb7f34a` |
+| [EGIA](https://github.com/Island-Team/Aether-EGIA-R/tree/v0.1.0) | `v0.1.0` | `3f42e2886657c5e5877c1ce8ce73261f4576da43` | `33b52ac3df88cce4b92b5aa685e2dfe09d0936d8` |
+| [IsOS](retired-repository-references_cn.md#ref-7923e4b2eb09) | `v0.1.0` | `c45011f38956550f93b8fb28c5a0770664b415e7`（轻量标签） | `c45011f38956550f93b8fb28c5a0770664b415e7` |
+| [IsosUI](retired-repository-references_cn.md#ref-3f2f0bff7288) | `v0.1.0` | `8d63e62470d29e9d6e0830b53a1bd2254f2255ff` | `ff4f8800f44485325d767e56fbf1ea10c2046d68` |
+| [MuJoCo](https://github.com/Island-Team/isos-mujoco-sim/tree/v0.1.1) | `v0.1.1` | `67fec878d6f11eecd566b7208ca57f67423f60cb` | `04b65882cd11b0aff8ce56473164691dbd662196` |
+
+同一预检文件还哈希了发布输入：MuJoCo 归档 `bb2862b01c3ccab8b68570e766a0ad26c8c5783b3c87cf99225eb0edb7a260f4`、清单 `c421039753c24ffc74658d6b1dfe5c9de6a1ed77b64df8fbaee77063da837096`；EGIA wheel `e52e2162b570bd6acc9871cacacc6a21563c17745af95d951048686e38e7e82b`；IsOS 二进制归档 `febd5b79c2ca737bf7ddb34bff42f38b2fcbc4da9ebbb10de796ba79e05ff802`；IsosUI 托管／本地归档 `c95152eccd5d668dacc4be2e10675c0ad3537d2221ba79acc4dc4db41a449799` / `961d0152e02b0aa45882b9f5a1bcc83990bb062324f4453ff82cc3c6c8f3feca`。EGIA 归属方收据保存在 `/home/operator/q04t/public-release-matrix/assets/egia/release-receipt.json`，记录标签检查、wheel 和 sdist 构建、暂存安装及修正后的安装包导入；首次导入探针使用了错误的生成模块路径，失败记录仍保留。
+
+Run-6 保存在 `/home/operator/q04t/public-release-matrix/runs/20261104-public-five-release-6/`。`input-preflight.json` 固定五个公开标签及构件字节；`build-provenance.json` 记录公开 EGIA wheel 导入、选定 EOS 运行时二进制、IsOS 二进制来源、UI 构建一致性及已审查的脚本调整哈希。`main.log` 当时记录已确认的 `M4_STOP` 和 `Q01_RESTART_SCOPED_PASS`。这些是当时的过程观察；已完成运行的较窄结论见下文。
+
+Run-6 的 `restart-verify.log` 以 `Q01_RESTART_SCOPED_VERIFIED_PASS` 结束，`migration-verify.log` 以 `Q01_MIGRATION_ARCHIVE_VERIFIED` 结束。随后独立评审发现浏览器使用的是预检后重新生成的源码 UI 构建；`live/q01-ui-rebuild.json` 和 `live/q01-ui-served.json` 标明实际提供的字节，它们不同于已发布 UI 构件。实时路径还使用了 IsOS 源码二进制与 EGIA 标签源码进程，而非相应的已发布构件。因此本运行只提供限定范围的源码标签 Restart、迁移与 Stop 证据，未证明准确五个已发布构件边界，不能关闭 Q04。须重新进行构件级重放并审查其独立封存。
+
+## 第七次尝试：公开归属方构件（2026-11-04；已批准）
+
+新运行 `20261104-public-five-assets-7` 保存在 Git 忽略的 EOS 主归档 `/home/operator/projects/Island-eos/logs/test/20261104-public-five-assets-7/`；复制后的最终收据与 314 成员清单符合下述源文件校验和。它使用上表中相同的五个公开标签对象及源码提交。输入预检与 `asset-build-provenance.json` 区分源码和已安装的发布字节：运行中的 IsOS 二进制来自公开归档负载，SHA-256 为 `8210a2a96c438669173016ff98160aa2fdf0ed35dafb972ec39c5a1f8ce14669`；IsosUI 原样提供公开 `v0.1.0` 本地归档，其文件哈希记录在 `live/q01-ui-published-selection.json` 和 `live/q01-ui-served.json`；EGIA 托管子进程使用已安装的 `0.1.0` wheel 负载及 `live/q03-egia-installed-chain.json` 记录的前缀。EOS 运行从公开 `0.2.0` 标签构建的二进制（SHA-256 `8f1122f5ac5980acefcb0c81a74d1cbdc78aaeab0f83c4872eddbf7d4176c7`）；IsOS 安装固定的 MuJoCo `0.1.1` 归档。`live/command-argv.json` 保留准确启动参数、所选二进制、wheel 前缀、UI 分发目录及软件包路径。构件重放脚本的 SHA-256 为 `1f09edbbec6c66b2999825f8c51d74703a9aab7da4fcf0acb43d7a3a51316e6b`。
+
+实时主路径记录 Control 命令 `ui-c0ca65fc-923d-4133-8815-d623b1962cea` 为 `Completed`，初始运行 `r3929500-18e4b57c87745ca3-1`、重启后运行 `r3929500-18e4b57c87745ca3-2`，以及活动修订 `ed6ff3414fc9a6b7981b6ea1e8bbb6f776caf62af7ca0b8a7a05789486068d03`。`main.log` 以确认的 `M4_STOP` 和 `Q01_RESTART_SCOPED_PASS` 结束；`restart-verify.log` 以 `Q01_RESTART_SCOPED_VERIFIED_PASS` 结束；`migration-verify.log` 以 `Q01_MIGRATION_ARCHIVE_VERIFIED` 结束。收据中的原始本地构件验证命令使用源运行路径；重新封存前的 `asset-verify.log` 记录 `PUBLIC_RELEASE_REPLAY_VERIFIED 313`。重新封存的 `evidence.sha256.json` 列出 314 个归档成员，其中包括最终收据。该验证器会重新生成收据与清单，因此复现时须使用封存归档的临时副本。其范围是已发布构件的主路径、Restart、迁移及 Stop。带标签的基线 M4 验证器适用于单次运行，不适用于本次重启运行，因此没有执行。
+
+公开 UI 的 Vision 面板保持 `Stopped`、0 fps，因为未选择 Vision 来源，见 `live/browser-dom-observation.json`。另行通过归属方专用 Unix 套接字成功采集 640×480 相机图像，RGB SHA-256 为 `9a1ca637877aa736025320cfc18c4d7bc22697ee4636cdd3e845d9d189a33219`（`live/camera-owner-capture.json`）；这不能证明 UI Vision 帧已渲染。托管 Origin 仍是本机回环，而非公网 HTTPS。
+
+独立评审要求并接受明确说明所选 EGIA 产品配置的来源。准确 EGIA 标签配置 `live/q01-island-source.toml` 复制为 `live/q01-island-selected.toml` 时，仅将一个相对 EOS share 条目从 `../Aether-EOS-R/share` 改为所选公开 EOS 检出目录的 `../eos/share`；`review-history-config-provenance.json` 记录首份收据与清单被取代的原因。EGIA 可执行文件及代码仍来自已安装 wheel 前缀，但所选配置字节是经审查的部署调整，并不等于带标签的配置。修正后的 `public-release-receipt.json` 的 SHA-256 是 `fdec41133a580fef4ad28d5c4ac6cd5ca1440287307820634e62c09ff8d9ed35`；314 成员 `evidence.sha256.json` 封存的 SHA-256 是 `cd0cf013653407c5f68b3c96a4df1091bb4008b79aee4cbdf52338e94469f228`；独立构件验证器源码的 SHA-256 是 `272143e833b843395f85d07b5a5731f336b46122c418da0badaa0e5c3bf066f5`。独立评审在明确配置来源与 UI Vision 未选来源边界后批准了修正的封存与收据。结合 final-5 已验收的六案例合并提交归档及另行选定的归属方关卡，所述 0.x 范围的 Q04/M5 证据关卡已满足。Q04/M5 在所述范围内的证据及发布关卡已完成；本 PR 将该经验收的 Git tree 最终同步到远程私有 `master`。Run-7 不声称 UI Vision 已渲染帧或公网 HTTPS 部署。
+
+先只读检查规范归档，再于 `/home` 下的临时副本运行会重新生成收据与清单的构件验证器。将打印出的收据与清单哈希和上述已批准值比较。
+
+```sh
+run=/home/operator/projects/Island-eos/logs/test/20261104-public-five-assets-7
+sha256sum "$run/public-release-receipt.json" "$run/evidence.sha256.json"
+python3 -c 'import hashlib,json,pathlib,sys; r=pathlib.Path(sys.argv[1]); m=json.loads((r/"evidence.sha256.json").read_text()); assert len(m)==314; assert all(hashlib.sha256((r/p).read_bytes()).hexdigest()==h for p,h in m.items()); print("314 sealed members verified")' "$run"
+copy=$(mktemp -d /home/operator/q04t/q04-asset-verify.XXXXXX)
+trap 'rm -rf -- "$copy"' EXIT
+cp -a "$run/." "$copy/"
+python3 /home/operator/q04t/public-release-matrix/verify_public_asset_matrix.py "$copy"
+```
