@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.status.BackendStatus.v1",
+  "$defs": {
+    "BackendConnection": {
+      "description": "Southbound EOS connectivity as the monitor sees it.\n\n``UP`` — the last heartbeat probe succeeded. ``DEGRADED`` — probes are\nfailing but below the escalation threshold. ``DOWN`` — failures reached\nthe threshold and the fault escalated. ``UNKNOWN`` — no probe has run yet\n(pipeline starting, or no monitor wired).",
+      "enum": [
+        "up",
+        "degraded",
+        "down",
+        "unknown"
+      ],
+      "title": "BackendConnection",
+      "type": "string"
+    },
+    "BackendDeviceStatus": {
+      "description": "One EOS device advertised by the current runtime process.",
+      "properties": {
+        "device_id": {
+          "title": "Device Id",
+          "type": "string"
+        },
+        "device_class": {
+          "title": "Device Class",
+          "type": "string"
+        },
+        "part_id": {
+          "title": "Part Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "health": {
+          "title": "Health",
+          "type": "string"
+        },
+        "primitives": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Primitives",
+          "type": "array"
+        }
+      },
+      "required": [
+        "device_id",
+        "device_class",
+        "part_id",
+        "description",
+        "state",
+        "health"
+      ],
+      "title": "BackendDeviceStatus",
+      "type": "object"
+    }
+  },
+  "description": "Backend link snapshot served on the ``/backend`` stream.\n\n``backend`` is the configured endpoint id; ``connection`` derives from the\nmonitor's heartbeat results; ``consecutive_failures`` is the raw probe\nstreak so clients can apply their own thresholds. ``name`` /\n``description`` are the endpoint's robot profile (``[[backends]]`` name /\nintro): additive and null when the deployment profiles nothing.",
+  "properties": {
+    "backend": {
+      "default": "default",
+      "description": "configured backend endpoint id",
+      "title": "Backend",
+      "type": "string"
+    },
+    "connection": {
+      "$ref": "#/$defs/BackendConnection"
+    },
+    "endpoint": {
+      "description": "EOS plaintext gRPC endpoint",
+      "title": "Endpoint",
+      "type": "string"
+    },
+    "eos_robot_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "stable robot identity advertised by EOS",
+      "title": "Eos Robot Id"
+    },
+    "robot_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "robot name advertised by EOS",
+      "title": "Robot Name"
+    },
+    "eos_started_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "EOS process generation timestamp",
+      "title": "Eos Started At"
+    },
+    "eos_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Eos Version"
+    },
+    "robot_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Robot Model"
+    },
+    "robot_description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Robot Description"
+    },
+    "robot_state": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Robot State"
+    },
+    "robot_health": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Robot Health"
+    },
+    "estop": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estop"
+    },
+    "power_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Power Pct"
+    },
+    "devices": {
+      "items": {
+        "$ref": "#/$defs/BackendDeviceStatus"
+      },
+      "title": "Devices",
+      "type": "array"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "robot profile name from the endpoint config",
+      "title": "Name"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "robot profile intro from the endpoint config",
+      "title": "Description"
+    },
+    "last_heartbeat_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "last successful probe time, UTC; None before the first",
+      "title": "Last Heartbeat At"
+    },
+    "consecutive_failures": {
+      "default": 0,
+      "description": "consecutive failed heartbeats at the last probe",
+      "minimum": 0,
+      "title": "Consecutive Failures",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "connection",
+    "endpoint"
+  ],
+  "title": "BackendStatus",
+  "type": "object"
+}

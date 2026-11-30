@@ -1,3 +1,0 @@
-# Product is the default when no local launch.toml exists.
-[launch]
-mode = "product"

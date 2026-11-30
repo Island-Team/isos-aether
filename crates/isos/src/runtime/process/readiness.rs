@@ -17,6 +17,13 @@ fn process_present(graph: &Value, id: &str) -> bool {
 }
 
 fn owner_layers_present(graph: &Value, core: &str) -> bool {
+  if core == "eos"
+    && graph["eos_instances"]
+      .as_object()
+      .is_some_and(|instances| !instances.is_empty())
+  {
+    return true;
+  }
   if graph["cores"].get(core).is_some() {
     return true;
   }
@@ -36,7 +43,12 @@ fn owner_worker_running(active: Option<&Value>, core: &str) -> bool {
     .and_then(Value::as_array)
     .is_some_and(|processes| {
       processes.iter().any(|process| {
-        process["id"] == core && matches!(process["state"].as_str(), Some("running" | "ready"))
+        (process["id"] == core
+          || core == "eos"
+            && process["id"]
+              .as_str()
+              .is_some_and(|id| id.starts_with("eos-")))
+          && matches!(process["state"].as_str(), Some("running" | "ready"))
       })
     })
 }
@@ -116,7 +128,14 @@ fn generation_issue(
 
 pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
   let graph_path = paths.node_graph_path(name);
-  let saved = graph_contract::read(&graph_path).ok();
+  let bytes = std::fs::read(&graph_path).ok();
+  let saved = bytes
+    .as_ref()
+    .and_then(|bytes| graph_contract::parse(bytes).ok());
+  let saved_version = bytes
+    .as_ref()
+    .and_then(|bytes| serde_json::from_slice::<Value>(bytes).ok())
+    .map_or(Value::Null, |raw| raw["version"].clone());
   let graph_revision = saved.as_ref().map(|saved| saved.revision.clone());
   let graph: Value = saved.map_or(Value::Null, |saved| saved.value);
   // Catalog admission and the two setup identities launch independent owner
@@ -125,7 +144,13 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
     let catalog = graph
       .is_object()
       .then(|| scope.spawn(|| process::catalog_for_graph(paths, &graph)));
-    let eos = scope.spawn(|| core_setup::identity(paths, "eos"));
+    let eos = scope.spawn(|| {
+      if graph.is_object() {
+        core_setup::identity_for_graph(paths, "eos", &graph)
+      } else {
+        core_setup::identity(paths, "eos")
+      }
+    });
     let ei = scope.spawn(|| {
       if graph.is_object() {
         core_setup::identity_for_graph(paths, "ei", &graph)
@@ -323,7 +348,7 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
     Err(error) => json!({"path":null,"ready":false,"reason":error.to_string(),
             "action":"Build IsosUI under ui/ and configure ISOSUI_DIST_DIR"}),
   };
-  json!({"cores":cores,"graph":{"path":graph_path,"configured":graph.is_object(),"version":graph["version"]},
+  json!({"cores":cores,"graph":{"path":graph_path,"configured":graph.is_object(),"version":saved_version},
         "isos":{"version":env!("CARGO_PKG_VERSION"),"path":std::env::current_exe().ok()},
         "isosui":ui})
 }
@@ -354,8 +379,8 @@ mod tests {
   fn three_core_wrapper_catalog_is_used_for_readiness_admission() {
     let graph = json!({"version":"0.2.1","cores":{
       "isos":{"layers":{}},
-      "ei":{"layers":{"cognition":{"groups":{"context":{"nodes":{
-        "builder":{"id":"builder","node_type":"ei.cognition.context.builder@v0.2"}
+      "ei":{"layers":{"mission":{"groups":{"queue":{"nodes":{
+        "builder":{"id":"builder","node_type":"ei.mission.queue.priority@v0.2"}
       }}}}}},
       "eos":{"layers":{}}
     }});
@@ -366,10 +391,19 @@ mod tests {
         .contains("builder/node_type")
     );
     catalog["types"].as_array_mut().unwrap().push(json!({
-      "id":"ei.cognition.context.builder@v0.2",
-      "core":"ei","layer":"cognition","group":"context"
+      "id":"ei.mission.queue.priority@v0.2",
+      "core":"ei","layer":"mission","group":"queue"
     }));
     assert!(admission_issue(&graph, &Ok(catalog)).is_none());
+  }
+
+  #[test]
+  fn instance_owners_are_enabled_and_running_without_a_legacy_eos_process() {
+    let graph = json!({"eos_instances":{"primary":{}}});
+    assert!(owner_layers_present(&graph, "eos"));
+    let active = json!({"processes":[{"id":"eos-primary","state":"ready"}]});
+    assert!(owner_worker_running(Some(&active), "eos"));
+    assert!(!owner_worker_running(Some(&active), "ei"));
   }
 
   #[test]
@@ -424,7 +458,7 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
     crate::app::config::atomic_write(
       &paths.node_graph_path("default"),
       &serde_json::to_vec_pretty(&graph).unwrap(),
@@ -432,7 +466,7 @@ mod tests {
     .unwrap();
     let status = report(&paths, "default", None);
     assert_eq!(status["graph"]["configured"], true);
-    assert_eq!(status["graph"]["version"], "0.2.1");
+    assert_eq!(status["graph"]["version"], graph_contract::SAVED_VERSION);
   }
 
   #[test]
@@ -444,7 +478,7 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let saved = graph_contract::read(&paths.node_graph_path("default")).unwrap();
@@ -463,7 +497,7 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let prior = "a".repeat(64);
@@ -492,7 +526,7 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
     let bytes = serde_json::to_vec_pretty(&graph).unwrap();
     crate::app::config::atomic_write(&paths.node_graph_path("default"), &bytes).unwrap();
     let saved = graph_contract::read(&paths.node_graph_path("default")).unwrap();

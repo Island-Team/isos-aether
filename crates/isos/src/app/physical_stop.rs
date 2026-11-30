@@ -495,6 +495,22 @@ mod tests {
   }
 
   #[test]
+  fn existing_run_receipt_does_not_initialize_a_never_run_log_scope() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    paths.prepare().unwrap();
+    std::fs::write(paths.runtime.join("test.owner-run.json"), b"{}").unwrap();
+    let status = offline_status(&paths, "test");
+    assert_eq!(status["state"], "degraded");
+    assert_eq!(status["run_id_state"], "unavailable");
+    assert!(paths.runtime.join("test.owner-run.json").exists());
+  }
+
+  #[test]
   fn offline_status_preserves_unknown_and_durable_confirmation() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {

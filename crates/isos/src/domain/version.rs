@@ -14,7 +14,7 @@ pub(crate) struct VersionSupport {
   pub package_schema: String,
 }
 
-const BUNDLED: &str = include_str!("../../../../config/version-support.toml");
+const BUNDLED: &str = include_str!("../../../../contract/version-support.toml");
 
 pub(crate) fn bundled() -> Result<VersionSupport> {
   let map: VersionSupport = toml::from_str(BUNDLED)?;
@@ -27,7 +27,7 @@ pub(crate) fn bundled() -> Result<VersionSupport> {
     "version support product mismatch"
   );
   ensure!(
-    map.target_graph_format == "0.2.1",
+    map.target_graph_format == crate::domain::graph::graph_contract::SAVED_VERSION,
     "version support graph target mismatch"
   );
   ensure!(
@@ -35,7 +35,7 @@ pub(crate) fn bundled() -> Result<VersionSupport> {
     "version support HTTP schema mismatch"
   );
   ensure!(
-    map.package_contract == "isos.package@v1" && map.package_schema == "0.2.1",
+    map.package_contract == "isos.package@v1" && map.package_schema == "0.2.3",
     "version support package contract mismatch"
   );
   Ok(map)

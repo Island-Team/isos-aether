@@ -245,6 +245,133 @@ fn eos_presence_diagnostic(graph: &Value) -> Option<Diagnostic> {
 }
 
 pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepared, Diagnostic> {
+  super::requirements::check_isos(&proposal.graph, env!("CARGO_PKG_VERSION")).map_err(|error| {
+    diagnostic(
+      "/requirements",
+      "incompatible_graph_requirements",
+      error.to_string(),
+    )
+  })?;
+  if proposal.graph["version"] == super::multi_eos::MULTI_VERSION {
+    let saved = super::multi_eos::to_multi_flat(&proposal.graph)?;
+    let verified_packages = packages::verify_graph_packages(paths, &proposal.graph)
+      .map_err(|error| package_diagnostic(&error))?;
+    let (owner_catalogs, ei_catalog) = std::thread::scope(|scope| {
+      let eos = scope.spawn(|| {
+        proposal.graph["eos_instances"]
+          .as_object()
+          .into_iter()
+          .flatten()
+          .map(|(id, _)| -> Result<Value, Diagnostic> {
+            let projection = super::multi_eos::eos_owner_projection(&proposal.graph, id)?;
+            let catalog = process::catalog::catalog_for_graph_with_verified_packages(
+              paths,
+              &projection,
+              &verified_packages,
+            )
+            .map_err(|error| package_or_owner_diagnostic(&error, "/eos_instances"))?;
+            let reply = core_setup::call_instance(
+              paths,
+              name,
+              id,
+              "validate",
+              &proposal.graph,
+              &proposal.revision,
+              &verified_packages,
+            )
+            .map_err(|error| {
+              package_or_owner_diagnostic(&error, &format!("/eos_instances/{id}"))
+            })?;
+            if reply["ok"] != true {
+              return Err(diagnostic(
+                format!("/eos_instances/{id}"),
+                "owner_rejected",
+                format!(
+                  "EOS instance rejected its graph projection: {}",
+                  reply["diagnostics"]
+                ),
+              ));
+            }
+            Ok(catalog)
+          })
+          .collect::<Result<Vec<_>, _>>()
+      });
+      let ei = core_setup::ei_owner_selected(&proposal.graph).then(|| {
+        scope.spawn(|| -> Result<Value, Diagnostic> {
+          let catalog = core_setup::call_multi_ei_with_verified_packages(
+            paths,
+            name,
+            "catalog",
+            &proposal.graph,
+            &proposal.revision,
+            &verified_packages,
+          )
+          .map_err(|error| package_or_owner_diagnostic(&error, "/cores/ei"))?;
+          let reply = core_setup::call_multi_ei_with_verified_packages(
+            paths,
+            name,
+            "validate",
+            &proposal.graph,
+            &proposal.revision,
+            &verified_packages,
+          )
+          .map_err(|error| package_or_owner_diagnostic(&error, "/cores/ei"))?;
+          if reply["ok"] != true {
+            return Err(diagnostic(
+              "/cores/ei",
+              "owner_rejected",
+              format!("EI rejected its graph projection: {}", reply["diagnostics"]),
+            ));
+          }
+          Ok(catalog)
+        })
+      });
+      let eos = eos.join().expect("EOS admission worker panicked");
+      let ei = ei
+        .map(|worker| worker.join().expect("EI admission worker panicked"))
+        .transpose();
+      (eos, ei)
+    });
+    let mut catalog = json!({"types":[],"port_routes":[],"data_types":[],"bridge_adapters":[]});
+    for owner_catalog in owner_catalogs? {
+      for key in ["types", "port_routes", "data_types"] {
+        if let Some(items) = owner_catalog[key].as_array() {
+          for item in items {
+            if !catalog[key].as_array().unwrap().contains(item) {
+              catalog[key].as_array_mut().unwrap().push(item.clone());
+            }
+          }
+        }
+      }
+    }
+    if let Some(ei_catalog) = ei_catalog? {
+      process::catalog::merge_ei_stage_catalog(&mut catalog, &ei_catalog)
+        .map_err(|error| package_or_owner_diagnostic(&error, "/cores/ei"))?;
+      process::catalog::finalize_owner_routes(&mut catalog)
+        .map_err(|error| package_or_owner_diagnostic(&error, "/cores/ei"))?;
+    }
+    let edges = super::multi_eos::admit_multi_edges(&saved, &catalog)?;
+    super::vision_bindings::bindings(&proposal.graph, &catalog, &edges).map_err(|message| {
+      diagnostic(
+        "/cores/isos/layers/ui/groups/monitor",
+        "vision_binding_invalid",
+        message,
+      )
+    })?;
+    let files = core_setup::render_graph(
+      paths,
+      name,
+      &proposal.graph,
+      &proposal.revision,
+      &verified_packages,
+    )
+    .map_err(|error| package_or_owner_diagnostic(&error, "/eos_instances"))?;
+    return Ok(Prepared {
+      files,
+      edges,
+      warnings: Vec::new(),
+    });
+  }
   if proposal.graph["version"] == "0.2.1"
     && proposal.graph["cores"].get("ei").is_some()
     && proposal.graph["cores"].get("eos").is_some()
@@ -341,8 +468,12 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
     }
     crate::runtime::manager::isos_external::supports(&proposal.graph, &verified_packages)
       .map_err(|error| diagnostic("/cores/isos", "owner_reader_unavailable", error.to_string()))?;
-    let catalog = process::catalog_for_graph(paths, &proposal.graph)
-      .map_err(|error| package_or_owner_diagnostic(&error, "/cores"))?;
+    let catalog = process::catalog::catalog_for_graph_with_verified_packages(
+      paths,
+      &proposal.graph,
+      &verified_packages,
+    )
+    .map_err(|error| package_or_owner_diagnostic(&error, "/cores"))?;
     if let Some(problem) = graph_contract::admission_diagnostic(&proposal.graph, Some(&catalog)) {
       return Err(problem);
     }
@@ -354,19 +485,20 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
       .collect();
     super::vision_bindings::bindings(&proposal.graph, &catalog, &edges).map_err(|message| {
       diagnostic(
-        "/cores/isos/layers/ui/groups/vision",
+        "/cores/isos/layers/ui/groups/monitor",
         "vision_path_invalid",
         message,
       )
     })?;
     for role in ["eos", "ei"] {
-      let reply = core_setup::call(
+      let reply = core_setup::call_with_verified_packages(
         paths,
         name,
         role,
         "validate",
         &proposal.graph,
         &proposal.revision,
+        &verified_packages,
       )
       .map_err(|error| package_or_owner_diagnostic(&error, &format!("/cores/{role}")))?;
       if reply["ok"] != true {
@@ -380,8 +512,14 @@ pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepare
         ));
       }
     }
-    let files = core_setup::render_graph(paths, name, &proposal.graph, &proposal.revision)
-      .map_err(|error| package_or_owner_diagnostic(&error, "/cores"))?;
+    let files = core_setup::render_graph(
+      paths,
+      name,
+      &proposal.graph,
+      &proposal.revision,
+      &verified_packages,
+    )
+    .map_err(|error| package_or_owner_diagnostic(&error, "/cores"))?;
     return Ok(Prepared {
       files,
       edges,
@@ -403,12 +541,14 @@ pub fn public_diagnostic(diagnostic: &Diagnostic) -> Value {
   if diagnostic.code.starts_with("skill_") {
     return json!({
         "code": diagnostic.code,
-        "path": diagnostic.path,
+        "path": graph_contract::saved_pointer(&diagnostic.path),
         "message": diagnostic.message,
         "stage": diagnostic.context.get("stage").and_then(Value::as_str).unwrap_or("graph")
     });
   }
-  json!(diagnostic)
+  let mut value = json!(diagnostic);
+  value["path"] = json!(graph_contract::saved_pointer(&diagnostic.path));
+  value
 }
 
 fn check_digest(value: &str) -> Result<(), ApplyError> {
@@ -435,7 +575,7 @@ pub fn apply_new(
   if !expected_revision.is_empty() {
     check_digest(expected_revision)?;
   }
-  if graph["version"] != "0.2.1" {
+  if graph["version"] != graph_contract::SAVED_VERSION {
     return Err(ApplyError::Diagnostic(diagnostic(
       "/version",
       "unsupported_graph_version",
@@ -445,8 +585,9 @@ pub fn apply_new(
   let bytes = serde_json::to_vec_pretty(&graph)
     .map_err(|error| ApplyError::Diagnostic(diagnostic("/", "invalid_graph", error.to_string())))?;
   let revision = graph_contract::revision(&bytes);
+  let internal = graph_contract::to_internal(&graph).map_err(ApplyError::Diagnostic)?;
   let mut proposal = Proposal {
-    graph,
+    graph: internal,
     bytes,
     revision,
     warnings: Vec::new(),
@@ -469,13 +610,16 @@ pub fn apply_new(
       "node graph revision changed; reload before applying".into(),
     ));
   }
-  packages::refresh_graph_sources(paths, &proposal.graph).map_err(ApplyError::Filesystem)?;
+  let _store_lock =
+    crate::domain::profiles::StoreLock::take(paths).map_err(ApplyError::Filesystem)?;
   // The expected revision fences replacement of an obsolete saved graph.
   // Only the proposed graph is admitted against the current contract.
   let prepared = prepare(paths, name, &proposal).map_err(ApplyError::Diagnostic)?;
   proposal.warnings = prepared.warnings.clone();
   if let Some(previous) = &previous
     && let Ok(saved) = graph_contract::parse(previous)
+    && serde_json::from_slice::<Value>(previous)
+      .is_ok_and(|raw| raw["version"] == graph_contract::SAVED_VERSION)
     && saved.value == proposal.graph
   {
     core_setup::write_revisioned(paths, name, &saved.value, &saved.revision, prepared.files)
@@ -552,7 +696,9 @@ pub fn apply_pool(
       "graph pool revision changed; reload before applying".into(),
     ));
   }
-  if saved.value["version"] != "0.2.1" {
+  let raw: Value =
+    serde_json::from_slice(&bytes).map_err(|error| ApplyError::Filesystem(error.into()))?;
+  if raw["version"] != graph_contract::SAVED_VERSION {
     return Err(ApplyError::Diagnostic(diagnostic(
       "/version",
       "unsupported_graph_version",
@@ -568,7 +714,8 @@ pub fn apply_pool(
   paths
     .preflight_graph_binding(deployment)
     .map_err(ApplyError::Filesystem)?;
-  packages::refresh_graph_sources(paths, &proposal.graph).map_err(ApplyError::Filesystem)?;
+  let _store_lock =
+    crate::domain::profiles::StoreLock::take(paths).map_err(ApplyError::Filesystem)?;
   let prepared = prepare(paths, deployment, &proposal).map_err(ApplyError::Diagnostic)?;
   proposal.warnings = prepared.warnings.clone();
   core_setup::write_revisioned(
@@ -636,8 +783,8 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
-    assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
+    let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
+    assert_eq!(graph["nodes"].as_object().unwrap().len(), 9);
     let error = apply_new(&paths, "default", graph, "").err().unwrap();
     assert!(matches!(
       error,
@@ -657,7 +804,8 @@ mod tests {
     paths.prepare().unwrap();
     let old = br#"{"version":"0.1.0","cores":{"eos":{}}}"#;
     config::atomic_write(&paths.node_graph_path("default"), old).unwrap();
-    let graph = json!({"version":"0.2.1","robot":{"id":"default","name":"New deployment"},"cores":{"isos":{"layers":{}}}});
+    let mut graph = json!({"version":"0.2.1","robots":{"default":{"name":"New deployment"}},"eos_instances":{"primary":{"robot_id":"default"}},"nodes":{}});
+    super::super::requirements::refresh(&mut graph).unwrap();
     assert!(matches!(
       apply_new(&paths, "default", graph.clone(), ""),
       Err(ApplyError::Conflict(_))
@@ -732,7 +880,7 @@ mod tests {
 
   #[test]
   fn unified_prepare_names_missing_eos_owner_layer() {
-    let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"ei_io":{}}}}});
+    let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"ei_bridge":{}}}}});
     let diagnostic = eos_presence_diagnostic(&graph).unwrap();
     assert_eq!(diagnostic.code, "owner_reader_unavailable");
     assert_eq!(diagnostic.path, "/cores/isos/layers/eos_dispatcher");
@@ -767,10 +915,10 @@ mod tests {
 
   #[test]
   fn edge_diagnostic_keeps_structured_cli_and_http_context() {
-    let graph = json!({"version":"0.2.1","cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2"}}}}},"interface":{"groups":{"egress":{"nodes":{"preview":{"id":"preview","node_type":"eos.interface.egress.vision_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}}});
+    let graph = json!({"version":"0.2.1","cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front","node_type":"eos.hardware.camera.device@v0.2"}}}}},"interface":{"groups":{"egress":{"nodes":{"preview":{"id":"preview","node_type":"eos.interface.egress.camera_flow@v0.2","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}}}}}}}}}});
     let catalog = json!({"types":[
       {"id":"eos.hardware.camera.device@v0.2","core":"eos","layer":"hardware","group":"camera","outputs":[{"name":"frame","data_type":"observation_ref","transport":"in_process"}],"inputs":[]},
-      {"id":"eos.interface.egress.vision_flow@v0.2","core":"eos","layer":"interface","group":"egress","inputs":[{"name":"frame","data_type":"camera_frame","transport":"in_process"}],"outputs":[]}
+      {"id":"eos.interface.egress.camera_flow@v0.2","core":"eos","layer":"interface","group":"egress","inputs":[{"name":"frame","data_type":"camera_frame","transport":"in_process"}],"outputs":[]}
     ],"data_types":[{"id":"observation_ref","version":"1.0","purpose":"Reference","media_type":"application/json","codec":"json_v1","schema":{"type":"object"},"max_payload_bytes":1024},{"id":"camera_frame","version":"1.0","purpose":"Frame","media_type":"application/json","codec":"json_v1","schema":{"type":"object"},"max_payload_bytes":1024}]});
     let error = edge_admission::admit(&graph, &catalog).unwrap_err();
     let diagnostic = edge_diagnostic(*error);
@@ -815,13 +963,14 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let mut graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
-    graph["cores"]["evil"] = serde_json::json!({"layers":{}});
+    let mut graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
+    graph["nodes"]["evil/process/component/x"] =
+      serde_json::json!({"node_type":"evil.process.component.x@v0.2"});
     let error = apply_new(&paths, "default", graph, "").err().unwrap();
     let ApplyError::Diagnostic(diagnostic) = error else {
       panic!("unexpected error type");
     };
-    assert_eq!(diagnostic.path, "/cores/evil");
+    assert_eq!(diagnostic.path, "/nodes/evil~1process~1component~1x");
     assert_eq!(diagnostic.code, "unsupported_core");
     assert!(!paths.node_graph_path("default").exists());
     assert!(!paths.generated("default").exists());

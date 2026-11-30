@@ -5,22 +5,26 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from ei.contracts.governance.safety import ActionInvocation, GateVerdict, StepContext
-from ei.contracts.io.link import PrimitiveAck
-from ei.core.cognition.decision.coordination_bidders import BidderProfile
-from ei.core.cognition.decision.coordination_coordinator import Coordinator
-from ei.core.cognition.decision.profile_writer import ProfileWriter
-from ei.core.cognition.decision.profiles import ProfileStore
-from ei.core.cognition.missions import MissionQueue
-from ei.core.system.models.mission import MissionState
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import PrimitiveAck
+from ei.core.bridge.execution_types import (
+  ActionInvocation,
+  ExecutionResult,
+  StepContext,
+)
+from ei.core.cognition.model.client import ChatMessage, ModelResponse
+from ei.core.mission.decision.coordination_bidders import BidderProfile
+from ei.core.mission.decision.coordination_coordinator import Coordinator
+from ei.core.mission.decision.profile_writer import ProfileWriter
+from ei.core.mission.decision.profiles import ProfileStore
+from ei.core.mission.queue import MissionQueue
+from ei.core.mission.records import MissionState
 from ei.lib.config import (
   AgentPromptConfig,
   CoordinationConfig,
   PromptInstructionSection,
   PromptSectionConfig,
 )
-from ei.lib.vlm import ChatMessage, ModelResponse
 
 _PROFILE_TOML = """name = "job-x"
 version = 1
@@ -94,12 +98,12 @@ class RecordingGate:
 
   async def execute(
     self, invocation: ActionInvocation, context: StepContext | None = None
-  ) -> GateVerdict:
+  ) -> ExecutionResult:
     self.calls.append((invocation, context))  # type: ignore[arg-type]
     if self.delay_s:
       await asyncio.sleep(self.delay_s)
     if invocation.action in self.reject_primitives:
-      return GateVerdict(
+      return ExecutionResult(
         admitted=True,
         ack=PrimitiveAck(
           primitive_version="1.0.0",
@@ -112,7 +116,7 @@ class RecordingGate:
           result={"status": "rejected"},
         ),
       )
-    return GateVerdict(
+    return ExecutionResult(
       admitted=True,
       ack=PrimitiveAck(
         primitive_version="1.0.0",

@@ -16,15 +16,15 @@ for candidate in (REPOSITORY.parent, REPOSITORY / "package"):
   if str(candidate) not in sys.path:
     sys.path.insert(0, str(candidate))
 
+from ei.core.bridge.eos import DeviceBinding
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
 from ei.core.cognition.context import (
   ContextBuilder,
   ModeState,
   render_dynamic_message,
   render_hardware,
 )
-from ei.core.io.link import DeviceBinding
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.observations.admission import Admission
 from ei.lib.config import AgentPromptConfig, load_launch_config
 
 
@@ -52,7 +52,7 @@ async def _preview(etc: Path, mode: str | None) -> dict[str, object]:
   context_builder = ContextBuilder(
     queue,
     launch.prompts,
-    mode_state=ModeState("sandbox" if launch.mode == "sandbox" else "live"),
+    mode_state=ModeState("live"),
     backend_render=lambda: "Backend: unavailable",
     dynamic_renderers={
       "missions": lambda: "MISSION_TABLE empty",
@@ -123,14 +123,6 @@ async def _preview(etc: Path, mode: str | None) -> dict[str, object]:
           "proposer_missions": "MISSION_TABLE empty",
         },
         context=proposer_context,
-        token_budget=launch.prompts.token_budget,
-      ),
-    },
-    "sentinel": {
-      "static": _static(launch.prompts.sentinel),
-      "dynamic": render_dynamic_message(
-        launch.prompts.sentinel,
-        {"sentinel_goal": None, "sentinel_state": None},
         token_budget=launch.prompts.token_budget,
       ),
     },

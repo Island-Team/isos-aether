@@ -1,7 +1,7 @@
+import type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.1';
+export type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.1';
 import type { ProcessStatus, SystemHealth } from './node-graph';
 import { resolveIsosApiOrigin } from './api-client';
-
-export interface RuntimeStatusSnapshot { process_status: ProcessStatus; system_health: SystemHealth }
 export type RuntimeStatusListener = (snapshot: RuntimeStatusSnapshot | null) => void;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

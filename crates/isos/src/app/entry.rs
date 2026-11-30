@@ -2,8 +2,8 @@ use crate::{
   app::auth,
   domain::packages,
   app::cli::{
-    AuthCommand, Cli, CommandLine, DemoCommand, DeploymentCommand, config_command, library,
-    package_command, print_init_next_steps, services_command,
+    AuthCommand, Cli, CommandLine, ProfileCommand, DemoCommand, DeploymentCommand, config_command,
+    library, package_command, print_init_next_steps, services_command,
   },
   app::config,
   runtime::owners::core_setup,
@@ -19,18 +19,38 @@ use crate::{
   domain::graph::starter,
 };
 use anyhow::{Context, Result};
-use clap::{CommandFactory, Parser};
+use clap::CommandFactory;
 use clap_complete::generate;
-use serde_json::json;
-use std::{os::unix::net::UnixStream, time::Instant};
+use serde_json::{Value, json};
+use std::{io::IsTerminal, os::unix::net::UnixStream, time::Instant};
 
-pub(crate) fn run() -> Result<()> {
-  let cli = Cli::parse();
+pub(crate) fn run(cli: Cli) -> Result<()> {
   if let Some(shell) = cli.generate_completion {
     generate(shell, &mut Cli::command(), "isos", &mut std::io::stdout());
     return Ok(());
   }
   match cli.command.as_ref() {
+    Some(CommandLine::Profile { command }) => {
+      let result = match command {
+        ProfileCommand::Create {
+          name,
+          path,
+          store,
+          graph,
+        } => serde_json::to_value(crate::domain::profiles::create(
+          name,
+          path.as_deref(),
+          store.as_deref(),
+          graph.as_deref(),
+        )?)?,
+        ProfileCommand::List => serde_json::to_value(crate::domain::profiles::list()?)?,
+        ProfileCommand::Show { name } => {
+          serde_json::to_value(crate::domain::profiles::show(name)?)?
+        }
+      };
+      println!("{}", serde_json::to_string_pretty(&result)?);
+      return Ok(());
+    }
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
     Some(CommandLine::Update) => return crate::app::cli::update(),
     Some(CommandLine::Upgrade { version }) => return crate::app::cli::upgrade(version.as_deref()),
@@ -54,6 +74,15 @@ pub(crate) fn run() -> Result<()> {
     return Ok(());
   };
   match command {
+    CommandLine::Node { command } => crate::app::cli::node::run(&paths, &name, command)?,
+    CommandLine::Echo(args) => crate::app::cli::node::run(
+      &paths,
+      &name,
+      crate::app::cli::node::NodeCommand::Echo(args),
+    )?,
+    CommandLine::Pub(args) => {
+      crate::app::cli::node::run(&paths, &name, crate::app::cli::node::NodeCommand::Pub(args))?
+    }
     CommandLine::Web => {
       ensure_setup(&paths, &name)?;
       ensure_server(&paths, &name)?;
@@ -65,14 +94,17 @@ pub(crate) fn run() -> Result<()> {
       ensure_server(&paths, &name)?;
       open_tui()?;
     }
-    CommandLine::Install { .. } | CommandLine::Update | CommandLine::Upgrade { .. } => {
+    CommandLine::Profile { .. }
+    | CommandLine::Install { .. }
+    | CommandLine::Update
+    | CommandLine::Upgrade { .. } => {
       unreachable!()
     }
     CommandLine::Init { mode } => {
       paths.prepare()?;
       if let Some(mode) = mode {
         paths.set_mode(&mode)?;
-      } else if !paths.config.join("isos/launch.toml").exists() {
+      } else if !paths.config.join("isos.toml").exists() {
         paths.set_mode("product")?;
       }
       let graph_path = starter::init(&paths, &name)?;
@@ -279,11 +311,31 @@ pub(crate) fn run() -> Result<()> {
             },
           )
           .map_err(|error| anyhow::anyhow!("{}: {}", error.code, error.message))?;
-        if let Some(anchor) = page["anchor"]["event"].as_object() {
-          println!("{}", serde_json::to_string(anchor)?);
-        }
-        for entry in page["lines"].as_array().into_iter().flatten() {
-          println!("{}", serde_json::to_string(entry)?);
+        let events = page["anchor"]["event"]
+          .as_object()
+          .map(|event| Value::Object(event.clone()))
+          .into_iter()
+          .chain(page["lines"].as_array().into_iter().flatten().cloned())
+          .collect::<Vec<_>>();
+        if format == "json" {
+          println!("{}", serde_json::to_string_pretty(&events)?);
+        } else {
+          let color = std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+          for event in events {
+            if format == "log"
+              && matches!(
+                event["fields"]["log_kind"].as_str(),
+                Some("flow" | "detail")
+              )
+            {
+              continue;
+            }
+            if format == "log" {
+              println!("{}", log_store::terminal_line(&event, color)?);
+            } else {
+              println!("{}", serde_json::to_string(&event)?);
+            }
+          }
         }
         for diagnostic in page["diagnostics"].as_array().into_iter().flatten() {
           eprintln!("{}", serde_json::to_string(diagnostic)?);
@@ -293,7 +345,18 @@ pub(crate) fn run() -> Result<()> {
       if format == "log" {
         let mut previous = Vec::new();
         loop {
-          let current = store.tail_human(&source, lines as usize, &level)?;
+          let color = std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
+          let current = store
+            .tail_filtered(&source, lines as usize, Some(&level))?
+            .iter()
+            .filter(|event| {
+              !matches!(
+                event["fields"]["log_kind"].as_str(),
+                Some("flow" | "detail")
+              )
+            })
+            .map(|event| log_store::terminal_line(event, color))
+            .collect::<anyhow::Result<Vec<_>>>()?;
           let overlap = (0..=previous.len().min(current.len()))
             .rev()
             .find(|count| previous[previous.len() - *count..] == current[..*count])
@@ -349,8 +412,9 @@ pub(crate) fn run() -> Result<()> {
     CommandLine::Backends { command } => library(&paths, &name, "backends", command)?,
     CommandLine::Daemon => {
       catch_interrupts()?;
-      manager_log::install(log_store::LogStore::new(&paths, &name)?)?;
+      let _log_launch = log_store::launch_guard(&paths)?;
       let listener = bind_daemon(&paths)?;
+      manager_log::install(log_store::LogStore::begin_launch(&paths, &name)?)?;
       daemon(&paths, &name, listener)?;
     }
   }

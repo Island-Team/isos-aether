@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../services/isos/api-client', () => ({ request: vi.fn() }));
-import { IsosLogsPanel, visibleLogLines } from './IsosLogsPanel';
+import { IsosLogsPanel, ReadableLog, visibleLogLines } from './IsosLogsPanel';
 import type { LogLine } from '../../services/isos/node-graph';
 
 const line = (level: string): LogLine => ({ timestamp: '2026-10-31T00:00:00Z', source: 'isos', level, message: level });
@@ -49,4 +49,9 @@ describe('IsOS log panel', () => {
     expect(cn).toContain('后续日志');
     expect(cn).toContain('跳转到首条事件');
   });
+});
+
+it('colors only the level label in compact browser log rows', () => {
+  const html = renderToStaticMarkup(React.createElement(ReadableLog, { line: { timestamp: 'time', source: 'isos.graph@aether-v0.2.3', level: 'error', message: 'Graph failed' } }));
+  expect(html).toContain('isos.graph@IsOS-aether-v0.2.3<span class="node-graph-log-level node-graph-log-level--red">[ERROR]</span>[time]: Graph failed');
 });

@@ -34,7 +34,7 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
       return ok(json!({
           "revision":"",
-          "graph":crate::domain::graph::starter::draft(&app.paths, &app.deployment)
+          "graph":crate::domain::graph::starter::draft_flat(&app.paths, &app.deployment)
               .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?,
           "read_only":false,"diagnostics":[],"warnings":[],"pool_name":pool_name,"missing_file":true
       }));
@@ -50,16 +50,47 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
       json!(diagnostic),
     ));
   }
-  let catalog = selected_catalog_read(app.paths.clone(), saved.value.clone())
-    .await
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  let diagnostics: Vec<_> = graph_contract::admission_diagnostic(&saved.value, Some(&catalog))
-    .into_iter()
-    .collect();
-  let warnings =
-    crate::domain::graph::edge_admission::missing_input_warnings(&saved.value, &catalog);
+  let (catalog, unavailable) = match selected_catalog_read(
+    app.paths.clone(),
+    app.deployment.clone(),
+    saved.value.clone(),
+  )
+  .await
+  {
+    Ok(catalog) => (Some(catalog), None),
+    Err(error) => {
+      tracing::warn!(event_code = "graph_catalog_unavailable", error = %format!("{error:#}"), "Saved graph remains readable while its catalog is unavailable");
+      let diagnostic = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<packages::PackageFailure>())
+        .map(|failure| {
+          let mut diagnostic = failure.diagnostic();
+          diagnostic["path"] = json!(graph_contract::saved_pointer(&failure.path));
+          diagnostic
+        })
+        .unwrap_or_else(|| graph_apply::public_diagnostic(&catalog::selected_catalog_diagnostic()));
+      (None, Some(diagnostic))
+    }
+  };
+  let mut diagnostics: Vec<_> =
+    graph_contract::admission_diagnostic(&saved.value, catalog.as_ref())
+      .into_iter()
+      .map(|diagnostic| graph_apply::public_diagnostic(&diagnostic))
+      .collect();
+  diagnostics.extend(unavailable);
+  let warnings = catalog
+    .as_ref()
+    .map(|catalog| {
+      crate::domain::graph::edge_admission::missing_input_warnings(&saved.value, catalog)
+    })
+    .unwrap_or_default();
+  let public_graph: Value = serde_json::from_slice(&bytes)
+    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+  if !graph_contract::is_saved(&public_graph) {
+    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"Convert this graph to 0.2.1 before editing or Apply"}));
+  }
   ok(
-    json!({"revision":saved.revision,"graph":saved.value,"pool_name":pool_name,"missing_file":false,
+    json!({"revision":saved.revision,"graph":public_graph,"pool_name":pool_name,"missing_file":false,
     "read_only":!diagnostics.is_empty(),"diagnostics":diagnostics,"warnings":warnings}),
   )
 }
@@ -75,7 +106,7 @@ pub(crate) async fn new_node_graph(State(app): State<Arc<App>>, headers: HeaderM
   };
   ok(json!({
     "revision":revision,
-    "graph":crate::domain::graph::starter::draft(&app.paths, &app.deployment)
+    "graph":crate::domain::graph::starter::draft_flat(&app.paths, &app.deployment)
       .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?,
     "read_only":false,
     "diagnostics":[],
@@ -96,7 +127,19 @@ pub(crate) async fn convert_node_graph(
     .ok_or_else(|| err(StatusCode::BAD_REQUEST, "conversion requires revision"))?;
   let bytes = fs::read(app.paths.node_graph_path(&app.deployment))
     .map_err(|error| internal_err(StatusCode::NOT_FOUND, &error))?;
-  let graph = graph_contract::convert_020(&bytes, expected).map_err(|error| {
+  let saved_format: Value = serde_json::from_slice(&bytes)
+    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+  let graph = (if saved_format["version"] == "0.2.0" {
+    graph_contract::convert_020(&bytes, expected)
+      .and_then(|legacy| graph_contract::to_flat(&legacy).map_err(Into::into))
+  } else if saved_format["version"] == "0.3.1" {
+    crate::domain::graph::requirements::migrate(&bytes, expected)
+  } else if saved_format["version"] == "0.3.0" {
+    graph_contract::convert_030(&bytes, expected)
+  } else {
+    graph_contract::convert_021(&bytes, expected)
+  })
+  .map_err(|error| {
     let status = if error.to_string().contains("revision changed") {
       StatusCode::CONFLICT
     } else {
@@ -114,6 +157,41 @@ mod new_graph_tests {
   use super::*;
 
   #[tokio::test]
+  async fn missing_package_keeps_saved_graph_and_revision_readable() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = crate::app::config::Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    paths.prepare().unwrap();
+    let bytes = include_bytes!("../../../../../../config/graph-pool/demo.nodes.json");
+    crate::app::config::atomic_write(&paths.graph_pool_path("demo"), bytes).unwrap();
+    let app = Arc::new(App {
+      paths,
+      deployment: "default".into(),
+    });
+    for _ in 0..2 {
+      let result = node_graph(State(app.clone()), HeaderMap::new())
+        .await
+        .unwrap()
+        .0;
+      assert_eq!(result["data"]["revision"], graph_contract::revision(bytes));
+      assert_eq!(
+        result["data"]["graph"],
+        serde_json::from_slice::<Value>(bytes).unwrap()
+      );
+      assert_eq!(result["data"]["read_only"], true);
+      assert_eq!(
+        result["data"]["diagnostics"][0]["code"],
+        "package_missing_file"
+      );
+      assert_eq!(result["data"]["diagnostics"][0]["version"], "source");
+      assert_eq!(fs::read(app.paths.graph_pool_path("demo")).unwrap(), bytes);
+    }
+  }
+
+  #[tokio::test]
   async fn replacement_draft_contains_all_three_cores_and_registered_chain() {
     let temp = tempfile::tempdir().unwrap();
     let app = Arc::new(App {
@@ -128,25 +206,33 @@ mod new_graph_tests {
       .await
       .unwrap()
       .0;
-    let graph = &result["data"]["graph"];
+    let flat = &result["data"]["graph"];
+    assert_eq!(flat["version"], graph_contract::SAVED_VERSION);
+    let graph = graph_contract::to_internal(flat).unwrap();
     assert_eq!(result["data"]["revision"], "");
     assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
     assert_eq!(
-      graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["trigger"]["node_type"],
-      "ei.io.input.trigger@v0.2"
+      graph["cores"]["ei"]["layers"]["cognition"]["groups"]["context"]["nodes"]["robot"]["node_type"],
+      "ei.cognition.context.robot@v0.2"
+    );
+    let canonical: Value = serde_json::from_str(include_str!(
+      "../../../../../../config/graph-pool/demo.nodes.json"
+    ))
+    .unwrap();
+    assert_eq!(flat["nodes"], canonical["nodes"]);
+    assert_eq!(
+      flat["nodes"]["eos/primary/interface/egress/model_image"]["resources"]["data"]["pool"],
+      "agent_image_0"
     );
     assert_eq!(
-      graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["node_type"],
-      "eos.hardware.mock.arm@v0.2"
+      flat["nodes"]["eos/primary/interface/egress/camera_0"]["inputs"]["frame"]["node"],
+      "eos/primary/hardware/camera/free"
     );
-    let observer =
-      &graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm_observer"];
-    assert_eq!(observer["node_type"], "eos.hardware.mock.arm_observer@v0.2");
-    assert!(observer.get("inputs").is_none());
-    assert_eq!(
-      graph["cores"]["eos"]["layers"]["dispatcher"]["groups"]["arm"]["nodes"]["monitor"]["inputs"]
-        ["observation"]["node"],
-      "eos/hardware/mock/arm_observer"
+    assert!(
+      !temp
+        .path()
+        .join("config/graph-pool/demo.nodes.json")
+        .exists()
     );
   }
 }
@@ -220,11 +306,20 @@ pub(crate) async fn validate_connection(
     ));
   }
   graph_work(move || {
-    let catalog = process::catalog_for_option_graph(&app.paths, &preview.graph)
+    let graph = graph_contract::to_internal(&preview.graph).map_err(|diagnostic|
+      diagnostic_failure(StatusCode::UNPROCESSABLE_ENTITY, "invalid graph", json!(diagnostic)))?;
+    let catalog = process::catalog_for_option_graph(&app.paths, &graph)
       .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-    let edges = match crate::domain::graph::edge_admission::admit_partial(&preview.graph, &catalog) {
-      Ok(edges) => edges,
-      Err(diagnostic) => return ok(json!({"allowed":false,"diagnostic":diagnostic})),
+    let edges = if graph["version"] == "0.3.1" {
+      match crate::domain::graph::multi_eos::admit_multi_edges(&graph, &catalog) {
+        Ok(edges) => edges,
+        Err(diagnostic) => return ok(json!({"allowed":false,"diagnostic":diagnostic})),
+      }
+    } else {
+      match crate::domain::graph::edge_admission::admit_partial(&graph, &catalog) {
+        Ok(edges) => edges,
+        Err(diagnostic) => return ok(json!({"allowed":false,"diagnostic":diagnostic})),
+      }
     };
     let edge = edges.into_iter().find(|edge| edge.source == preview.source
       && edge.output == preview.output && edge.target == preview.target && edge.input == preview.input);
@@ -241,7 +336,7 @@ pub(crate) async fn validate_node_graph(
   Json(edit): Json<NodeGraphEdit>,
 ) -> ApiResult {
   let result = validate_node_graph_inner(State(app.clone()), headers, Json(edit)).await;
-  record_graph_failure(&app, &result, false);
+  record_graph_failure(&app, &result);
   result
 }
 
@@ -263,15 +358,19 @@ pub(crate) async fn validate_node_graph_inner(
 }
 
 fn validate_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
-  if edit.graph["version"] != "0.2.1" {
+  if !graph_contract::is_saved(&edit.graph) {
     return ok(json!({"valid":false,"diagnostics":[
-      graph_contract::version_diagnostic(&edit.graph).expect("unsupported graph version")]}));
+      {"path":"/version","code":"unsupported_graph_version","message":"graph validation requires a flat saved 0.2.1 graph"}]}));
   }
   let bytes = serde_json::to_vec_pretty(&edit.graph)
     .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+  let internal = match graph_contract::to_internal(&edit.graph) {
+    Ok(graph) => graph,
+    Err(diagnostic) => return ok(json!({"valid":false,"diagnostics":[diagnostic]})),
+  };
   let proposal = graph_apply::Proposal {
     revision: graph_contract::revision(&bytes),
-    graph: edit.graph,
+    graph: internal,
     bytes,
     warnings: Vec::new(),
   };
@@ -290,7 +389,7 @@ pub(crate) async fn apply_node_graph(
   Json(edit): Json<NodeGraphEdit>,
 ) -> ApiResult {
   let result = apply_node_graph_inner(State(app.clone()), headers, Json(edit)).await;
-  record_graph_failure(&app, &result, true);
+  record_graph_failure(&app, &result);
   result
 }
 
@@ -323,12 +422,18 @@ fn apply_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
       .map_err(apply_error)?;
     record(app, "graph", "Applied graph pool file");
     return ok(
-      json!({"revision":proposal.revision,"graph":proposal.graph,"pool_name":pool_name,"warnings":proposal.warnings}),
+      json!({"revision":proposal.revision,"graph":serde_json::from_slice::<Value>(&proposal.bytes).unwrap_or(Value::Null),"pool_name":pool_name,"warnings":proposal.warnings}),
     );
   }
   let graph = edit.graph;
-  if graph["version"] != "0.2.1" {
-    let diagnostic = graph_contract::version_diagnostic(&graph).expect("unsupported graph version");
+  if !graph_contract::is_saved(&graph) {
+    let diagnostic =
+      graph_contract::version_diagnostic(&graph).unwrap_or_else(|| graph_contract::Diagnostic {
+        path: "/version".into(),
+        code: "legacy_graph_shape",
+        message: "Convert the owner-local graph into a flat saved graph before Apply".into(),
+        context: Default::default(),
+      });
     return Err(diagnostic_failure(
       StatusCode::UNPROCESSABLE_ENTITY,
       "graph admission rejected",
@@ -344,7 +449,9 @@ fn apply_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
   let proposal =
     graph_apply::apply_new(&app.paths, &app.deployment, graph, expected).map_err(apply_error)?;
   record(app, "graph", "Applied node graph revision");
-  ok(json!({"revision":proposal.revision,"graph":proposal.graph,"warnings":proposal.warnings}))
+  ok(
+    json!({"revision":proposal.revision,"graph":serde_json::from_slice::<Value>(&proposal.bytes).unwrap_or(Value::Null),"warnings":proposal.warnings}),
+  )
 }
 
 #[cfg(test)]

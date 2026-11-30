@@ -38,7 +38,18 @@ pub struct Release {
   pub package_config: Option<PackageConfigFiles>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub adapters: Vec<AdapterLibrary>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub graphs: Vec<crate::domain::packages::graphs::PackageGraph>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub dependencies: Vec<PackageDependency>,
   pub assets: Vec<Asset>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PackageDependency {
+  pub id: String,
+  pub version: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -189,17 +200,7 @@ pub struct HostInput {
   pub required: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DataType {
-  pub id: String,
-  pub version: String,
-  pub purpose: String,
-  pub media_type: String,
-  pub codec: String,
-  pub schema: Value,
-  pub max_payload_bytes: u64,
-}
+pub use node_sdk::DataTypeDescriptor as DataType;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -277,6 +278,8 @@ pub struct Asset {
   pub tested_ubuntu: Vec<String>,
   pub url: String,
   pub size_bytes: u64,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub unpacked_size_bytes: Option<u64>,
   pub sha256: String,
 }
 
@@ -303,20 +306,11 @@ fn safe_package_path(path: &str) -> bool {
 }
 
 fn valid_data_type_identity(data_type: &DataType) -> bool {
-  let valid_version = data_type
-    .version
-    .split_once('.')
-    .is_some_and(|(major, minor)| {
-      !major.is_empty()
-        && !minor.is_empty()
-        && major.bytes().all(|b| b.is_ascii_digit())
-        && minor.bytes().all(|b| b.is_ascii_digit())
-    });
-  valid_version
-    && data_type.id.ends_with(&format!("@v{}", data_type.version))
-    && data_type.id.split_once("@v").is_some_and(|(prefix, _)| {
-      prefix.contains('.') && !prefix.starts_with('.') && !prefix.ends_with('.')
-    })
+  node_sdk::valid_data_type_identity(
+    &data_type.id,
+    &data_type.version,
+    node_sdk::DataTypeOrigin::Contributed,
+  )
 }
 
 fn numeric_version(s: &str) -> Option<Vec<u32>> {
@@ -326,10 +320,14 @@ fn numeric_version(s: &str) -> Option<Vec<u32>> {
 
 impl Release {
   pub fn validate(&self) -> Result<()> {
+    crate::domain::packages::graphs::validate_registry(&self.graphs)?;
     let support = crate::domain::version::bundled()?;
     ensure!(
       self.contract == support.package_contract
         && (self.schema_version == support.package_schema
+          || self.schema_version == "0.2.3"
+          || self.schema_version == "0.2.2"
+          || self.schema_version == "0.2.1"
           || self.schema_version == "0.2.0"
           || self.schema_version == "0.1.0"),
       "unsupported package contract"
@@ -358,9 +356,38 @@ impl Release {
       self.source_commit.len() == 40 && self.source_commit.bytes().all(|b| b.is_ascii_hexdigit()),
       "source_commit must be a full Git commit SHA"
     );
+    ensure!(
+      self.graphs.is_empty() || self.schema_version == "0.2.3",
+      "graphs require package schema 0.2.3"
+    );
+    ensure!(
+      self.dependencies.is_empty() || self.schema_version == "0.2.3",
+      "dependencies require package schema 0.2.3"
+    );
+    ensure!(
+      self.dependencies.len() <= 256,
+      "too many package dependencies"
+    );
+    let mut dependency_ids = std::collections::BTreeSet::new();
+    for dependency in &self.dependencies {
+      crate::domain::packages::validate_identity(&dependency.id, &dependency.version)?;
+      ensure!(
+        dependency.version != "source",
+        "published dependencies require exact release versions"
+      );
+      ensure!(dependency.id != self.id, "package cannot depend on itself");
+      ensure!(
+        dependency_ids.insert(&dependency.id),
+        "duplicate package dependency"
+      );
+    }
     if let Some(compatibility) = &self.compatibility {
       ensure!(
-        self.schema_version == support.package_schema || self.schema_version == "0.2.0",
+        self.schema_version == support.package_schema
+          || matches!(
+            self.schema_version.as_str(),
+            "0.2.3" | "0.2.2" | "0.2.1" | "0.2.0"
+          ),
         "compatibility requires current package schema"
       );
       let minimum = semver::Version::parse(&compatibility.isos_min_inclusive)?;
@@ -393,8 +420,8 @@ impl Release {
     }
     if let Some(config) = &self.package_config {
       ensure!(
-        self.schema_version == "0.2.1",
-        "package_config requires schema 0.2.1"
+        matches!(self.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3"),
+        "package_config requires schema 0.2.1 or 0.2.2"
       );
       for (path, hash, suffix) in [
         (&config.descriptor, &config.descriptor_sha256, ".json"),
@@ -464,8 +491,9 @@ impl Release {
       let mut service_ids = std::collections::BTreeSet::new();
       for service in &contributions.runtime_services {
         ensure!(
-          self.schema_version == "0.2.1" && self.package_config.is_some(),
-          "runtime services require package config schema 0.2.1"
+          matches!(self.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3")
+            && self.package_config.is_some(),
+          "runtime services require package config schema 0.2.1 or 0.2.2"
         );
         ensure!(
           valid_slug(&service.id) && service_ids.insert(&service.id),
@@ -604,36 +632,8 @@ impl Release {
           "invalid or duplicate data type {}",
           data_type.id
         );
-        ensure!(
-          !data_type.purpose.trim().is_empty(),
-          "{}: purpose is required",
-          data_type.id
-        );
-        ensure!(
-          !data_type.media_type.trim().is_empty(),
-          "{}: media_type is required",
-          data_type.id
-        );
-        ensure!(
-          !data_type.codec.trim().is_empty(),
-          "{}: codec is required",
-          data_type.id
-        );
-        ensure!(
-          data_type.codec != "json_v1" || data_type.media_type == "application/json",
-          "{}: json_v1 requires application/json",
-          data_type.id
-        );
-        ensure!(
-          data_type.schema.is_object(),
-          "{}: schema must be an object",
-          data_type.id
-        );
-        ensure!(
-          jsonschema::validator_for(&data_type.schema).is_ok(),
-          "{}: schema is invalid",
-          data_type.id
-        );
+        node_sdk::validate_data_type_descriptor(data_type, node_sdk::DataTypeOrigin::Contributed)
+          .with_context(|| format!("{}: invalid data type descriptor", data_type.id))?;
         ensure!(
           (1..=100_000_000).contains(&data_type.max_payload_bytes),
           "{}: max_payload_bytes must be 1..100000000",
@@ -671,6 +671,27 @@ impl Release {
           );
         }
         super::node_schema::validate_type(node_type)?;
+        if node_type["extensions"]
+          .as_array()
+          .is_some_and(|items| !items.is_empty())
+        {
+          ensure!(
+            matches!(self.schema_version.as_str(), "0.2.2" | "0.2.3"),
+            "node extensions require schema 0.2.2; older manifests cannot require new readers"
+          );
+          let owner = node_type["core"].as_str().unwrap_or_default();
+          ensure!(
+            self
+              .compatibility
+              .as_ref()
+              .is_some_and(|compatibility| compatibility
+                .required_owner_capabilities
+                .iter()
+                .any(|required| required.owner == owner
+                  && required.capability == super::node_extensions::FEATURE)),
+            "node extensions require explicit node-extensions-v1 owner capability"
+          );
+        }
         ensure!(
           node_type["core"]
             .as_str()
@@ -777,6 +798,17 @@ impl Release {
           && process.node_type.starts_with(&format!("{owner}.process."))
           && process.node_type.ends_with("@v0.2")
           && node_type["implementation"]["kind"] == "managed_process";
+        let external_ui = node_type["core"] == "isos"
+          && node_type["layer"] == "ui"
+          && process.node_type.starts_with("isos.ui.")
+          && process.node_type.ends_with("@v0.2")
+          && node_type["lifecycle"] == "internal"
+          && node_type["implementation"]
+            == serde_json::json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"})
+          && process.lifecycle_adapter == "unix-socket-v1"
+          && process.args.is_empty()
+          && process.resources.is_empty()
+          && process.host_inputs.is_empty();
         let historical = (self.schema_version == "0.1.0"
           && (node_type["implementation"].is_null()
             || node_type["implementation"]["kind"] == "external"))
@@ -786,8 +818,7 @@ impl Release {
             && node_type["layer"] == "eos_process");
         ensure!(
           process_types.insert(&process.node_type)
-            && (current || historical)
-            && node_type["lifecycle"] == "process",
+            && (external_ui || (current || historical) && node_type["lifecycle"] == "process"),
           "process declaration requires a unique registered process node type and owner"
         );
         ensure!(
@@ -1104,6 +1135,51 @@ mod tests {
   }
 
   #[test]
+  fn extension_packages_require_the_selected_owners_explicit_capability() {
+    let mut value = serde_json::json!({
+      "contract":"isos.package@v1", "schema_version":"0.2.2",
+      "id":"vendor/custom", "kind":"component", "version":"1.0.0",
+      "source_commit":"a".repeat(40),
+      "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/vendor/custom/releases/download/v1.0.0/custom.tar.gz","size_bytes":1,"sha256":"b".repeat(64)}],
+      "node_contributions":{
+        "libraries":[{"path":"lib/custom.so","sha256":"c".repeat(64)}],
+        "node_types":[{"id":"ei.cognition.custom.filter@v0.2","core":"ei","layer":"cognition","group":"custom",
+          "kind":"software","description":"Community filter","lifecycle":"internal","capabilities":[],
+          "settings":[{"name":"prompt","data_type":"string","required":false,"description":"Prompt"}],"inputs":[],"outputs":[],
+          "extensions":[{"id":"isos.node.string_constraints","version":"1","kind":"validation","required":true,"config":{"settings":{"prompt":{"max_length":8}}}}],
+          "implementation":{"kind":"native_plugin","abi":"isos_node_v1","library":"lib/custom.so"}}]
+      }
+    });
+    let validate = |value: &Value| {
+      serde_json::from_value::<Release>(value.clone())
+        .unwrap()
+        .validate()
+    };
+    assert!(
+      validate(&value)
+        .unwrap_err()
+        .to_string()
+        .contains("node-extensions-v1")
+    );
+    value["compatibility"] = serde_json::json!({"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.3.0",
+      "required_owner_capabilities":[{"owner":"eos","capability":"node-extensions-v1"}]});
+    assert!(validate(&value).is_err());
+    value["compatibility"]["required_owner_capabilities"][0]["owner"] = serde_json::json!("ei");
+    validate(&value).unwrap();
+    value["schema_version"] = serde_json::json!("0.2.1");
+    assert!(
+      validate(&value)
+        .unwrap_err()
+        .to_string()
+        .contains("schema 0.2.2")
+    );
+    value["schema_version"] = serde_json::json!("0.2.2");
+    value["node_contributions"]["node_types"][0]["extensions"][0]["version"] =
+      serde_json::json!("2");
+    assert!(validate(&value).is_err());
+  }
+
+  #[test]
   fn current_package_accepts_ei_native_type_only_with_declared_linux_library() {
     let mut value = serde_json::json!({
       "contract":"isos.package@v1", "schema_version":"0.2.0",
@@ -1177,6 +1253,71 @@ mod tests {
         .validate()
         .is_err()
     );
+  }
+
+  #[test]
+  fn external_ui_process_requires_exact_supported_adapter() {
+    let mut definition = isos_node::ui::button::trigger::compiled()
+      .unwrap()
+      .metadata()
+      .clone();
+    definition["implementation"] = serde_json::json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"});
+    let release = serde_json::json!({"contract":"isos.package@v1","schema_version":"0.2.2","id":"vendor/ui","kind":"component","version":"1.2.3","source_commit":"a".repeat(40),
+      "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/example/ui/releases/download/v1.2.3/ui.tar.gz","size_bytes":1,"sha256":"b".repeat(64)}],
+      "node_contributions":{"node_types":[definition],"processes":[{"node_type":"isos.ui.button.trigger@v0.2","entrypoint":"bin/node","lifecycle_adapter":"unix-socket-v1","resources":[]}]}});
+    serde_json::from_value::<Release>(release.clone())
+      .unwrap()
+      .validate()
+      .unwrap();
+    for (pointer, value) in [
+      (
+        "/node_contributions/node_types/0/implementation/interface",
+        serde_json::json!("isos.ui.external.v2"),
+      ),
+      (
+        "/node_contributions/node_types/0/lifecycle",
+        serde_json::json!("process"),
+      ),
+      (
+        "/node_contributions/processes/0/lifecycle_adapter",
+        serde_json::json!("unknown"),
+      ),
+      (
+        "/node_contributions/processes/0/entrypoint",
+        serde_json::json!("../outside"),
+      ),
+    ] {
+      let mut invalid = release.clone();
+      *invalid.pointer_mut(pointer).unwrap() = value;
+      assert!(
+        serde_json::from_value::<Release>(invalid)
+          .unwrap()
+          .validate()
+          .is_err(),
+        "{pointer}"
+      );
+    }
+    for (key, value) in [
+      ("args", serde_json::json!(["ignored"])),
+      (
+        "host_inputs",
+        serde_json::json!([{"name":"FILES","kind":"directory","required":true}]),
+      ),
+      (
+        "resources",
+        serde_json::json!([{"setting":"files","kind":"files","descriptor":"files.json"}]),
+      ),
+    ] {
+      let mut invalid = release.clone();
+      invalid["node_contributions"]["processes"][0][key] = value;
+      assert!(
+        serde_json::from_value::<Release>(invalid)
+          .unwrap()
+          .validate()
+          .is_err(),
+        "{key}"
+      );
+    }
   }
 
   #[test]
@@ -1312,7 +1453,7 @@ mod tests {
         .validate()
         .unwrap_err()
         .to_string()
-        .contains("json_v1 requires application/json")
+        .contains("invalid data type descriptor")
     );
   }
 

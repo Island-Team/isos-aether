@@ -9,6 +9,7 @@ Detection records render a bounded digest while ingest stays raw.
 
 from __future__ import annotations
 
+from ei.core.bridge.observation import ObservationRecord
 from ei.core.cognition.context.detection_digest import (
   build_detection_digest,
   build_detection_lines,
@@ -17,8 +18,7 @@ from ei.core.cognition.context.object_digest import (
   build_object_digest,
   build_object_lines,
 )
-from ei.core.system.models.context import ContextLine
-from ei.core.system.models.observation import ObservationRecord
+from ei.core.cognition.context_types import ContextLine
 from ei.lib.config import PromptSectionConfig
 
 __all__ = ["PERCEPTION_KINDS", "build_perception_section"]

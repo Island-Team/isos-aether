@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const event = (event_code: string, run_id: string, source = 'eos') => ({ timestamp: '2026-11-01T10:00:00.000Z', level: 'error', source, core: source === 'packages' ? 'isos' : 'eos', node_path: null, event_code, run_id, correlation_id: null, message: event_code, fields: {}, pid: 42 });
-const reply = (data: unknown, status = 200, error: string | null = null) => ({ ok: status < 400, status, json: async () => ({ schema_version: '0.1.0', ok: status < 400, data, error: error ? { code: 'request_failed', message: error, details: data, correlation_id: 'req-1' } : null }) });
+const reply = (data: unknown, status = 200, error: string | null = null) => ({ ok: status < 400, status, json: async () => ({ schema_version: '0.1.0', ok: status < 400, data: error ? null : data, error: error ? { code: 'request_failed', message: error, details: data, correlation_id: 'req-1' } : null }) });
 const page = (run_id: string, anchorCode: string, lines: ReturnType<typeof event>[] = [], kind: 'manager_session' | 'deployment_run' = 'deployment_run') => ({
   scope: { kind, run_id, active_revision: null },
   anchor: { kind: kind === 'manager_session' ? 'first_prelaunch_failure' : 'first_ready_or_failure', state: 'found', event: event(anchorCode, run_id, kind === 'manager_session' ? 'packages' : 'eos') },

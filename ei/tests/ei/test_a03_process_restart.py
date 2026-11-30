@@ -14,9 +14,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from ei.core.bridge.operations.ledger import OperationLedger
 from ei.lib.config import BackendEndpointConfig, GatewayConfig
-from ei.lib.operation_ledger import OperationLedger
-from ei.lib.safety_state import SafetyState, SafetyStateError, runtime_lock
+from ei.lib.durable_state import DurableStateError, runtime_lock
 from test_stages import _graph
 
 from tests.ei.stub.gateway import start_stub_gateway, stop_stub_gateway
@@ -75,7 +75,7 @@ def _fixture_files(
       "A03_REVISION": REVISION,
       "PYTHONPATH": os.pathsep.join(
         (
-          str(Path(__file__).resolve().parents[2]),
+          str(Path(__file__).resolve().parents[3]),
           str(Path(__file__).resolve().parents[2]),
         )
       ),
@@ -192,9 +192,7 @@ def _write_private(path: Path, payload: bytes) -> None:
     os.fchmod(output_file.fileno(), 0o600)
 
 
-def _snapshot_state(
-  label: str, state_root: Path, operation_id: str, *, safety: bool
-) -> None:
+def _snapshot_state(label: str, state_root: Path, operation_id: str) -> None:
   """Copy the closed owner-file inventory at a stable worker-exit boundary."""
   location = os.environ.get("A03_EVIDENCE_DIR")
   if location is None:
@@ -214,10 +212,6 @@ def _snapshot_state(
     Path("operations") / f"{operation_id}.index",
     Path("operations") / f"{operation_id}.json",
   ]
-  if safety:
-    inventory.extend(
-      (Path("safety/safety-history.json"), Path("safety/safety-latch.json"))
-    )
   evidence_root = _evidence_root(Path(location))
   snapshot = evidence_root / label
   snapshot.mkdir(mode=0o700)
@@ -274,9 +268,6 @@ def _snapshot_fixture(root: Path, operation_id: str) -> None:
     "operations-history.json",
     f"operations/{operation_id}.index",
     f"operations/{operation_id}.json",
-    "safety/safety-history.json",
-    "safety/safety-latch.json",
-    "safety/safety-reset.json",
   ):
     path = root / relative
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -284,18 +275,16 @@ def _snapshot_fixture(root: Path, operation_id: str) -> None:
     path.chmod(0o600)
 
 
-def test_a03_snapshot_inventory_is_private_and_excludes_reset(
-  tmp_path: Path, monkeypatch
-) -> None:
+def test_a03_snapshot_inventory_is_private(tmp_path: Path, monkeypatch) -> None:
   state = tmp_path / "state"
   state.mkdir(mode=0o700)
   _snapshot_fixture(state, "operation-1")
   evidence = tmp_path / "evidence"
   monkeypatch.delenv("A03_EVIDENCE_DIR", raising=False)
-  _snapshot_state("negative-after", state, "operation-1", safety=True)
+  _snapshot_state("negative-after", state, "operation-1")
   assert not evidence.exists()
   monkeypatch.setenv("A03_EVIDENCE_DIR", str(evidence))
-  _snapshot_state("negative-after", state, "operation-1", safety=True)
+  _snapshot_state("negative-after", state, "operation-1")
   snapshot = evidence / "negative-after"
   manifest = json.loads((snapshot / "manifest.json").read_text())
   assert manifest["label"] == "negative-after"
@@ -304,10 +293,7 @@ def test_a03_snapshot_inventory_is_private_and_excludes_reset(
     "operations-history.json",
     "operations/operation-1.index",
     "operations/operation-1.json",
-    "safety/safety-history.json",
-    "safety/safety-latch.json",
   ]
-  assert not (snapshot / "safety/safety-reset.json").exists()
   assert (
     stat.S_IMODE(evidence.stat().st_mode)
     == stat.S_IMODE(snapshot.stat().st_mode)
@@ -343,15 +329,7 @@ def test_a03_snapshot_rejects_unsafe_owner_file(
     path.mkdir(mode=0o700)
   monkeypatch.setenv("A03_EVIDENCE_DIR", str(tmp_path / "evidence"))
   with pytest.raises((AssertionError, OSError)):
-    _snapshot_state("negative-after", state, "operation-1", safety=True)
-
-
-def _episode_if_complete(safety: SafetyState) -> tuple[str, str] | None:
-  """Wait through the intentional history-before-latch atomic write window."""
-  try:
-    return safety.episode()
-  except SafetyStateError:
-    return None
+    _snapshot_state("negative-after", state, "operation-1")
 
 
 async def _until_event(process, code: str) -> str:
@@ -401,7 +379,7 @@ async def test_pending_receipt_settles_after_new_ei_process_same_stub_run(
     assert stub.gateway.operation_requests.count(("SubmitOperation", operation_id)) == 1
     assert len([call for call in stub.gateway.calls if call[0] == "base.velocity"]) == 1
     before_restart = len(stub.gateway.rpc_methods)
-    _snapshot_state("positive-before", root, operation_id, safety=False)
+    _snapshot_state("positive-before", root, operation_id)
 
     second = await _worker(
       "launch",
@@ -415,8 +393,8 @@ async def test_pending_receipt_settles_after_new_ei_process_same_stub_run(
     try:
       await _until(lambda: not OperationLedger(root).pending(), second)
       with (
-        pytest.raises(SafetyStateError, match="runtime is active"),
-        runtime_lock(root / "safety"),
+        pytest.raises(DurableStateError, match="runtime is active"),
+        runtime_lock(root),
       ):
         pass
       observed_stderr = await _until_event(second, "ei_ready")
@@ -459,13 +437,13 @@ async def test_pending_receipt_settles_after_new_ei_process_same_stub_run(
       if method in {"SubmitOperation", "GetOperation"}
     )
     assert grant.stat().st_mode & 0o777 == 0o600
-    _snapshot_state("positive-after", root, operation_id, safety=False)
+    _snapshot_state("positive-after", root, operation_id)
   finally:
     await stop_stub_gateway(stub)
 
 
 @pytest.mark.asyncio
-async def test_missing_receipt_stays_pending_and_refuses_reset_after_restart(
+async def test_missing_receipt_stays_pending_after_restart(
   stub_launch_config, tmp_path: Path, etc_root: Path
 ) -> None:
   stub = await start_stub_gateway()
@@ -488,7 +466,7 @@ async def test_missing_receipt_stays_pending_and_refuses_reset_after_restart(
     assert stub.gateway.operation_requests.count(("SubmitOperation", operation_id)) == 0
     before_restart = len(stub.gateway.rpc_methods)
     assert OperationLedger(root).pending()[0].operation_id == operation_id
-    _snapshot_state("negative-before", root, operation_id, safety=False)
+    _snapshot_state("negative-before", root, operation_id)
 
     second = await _worker(
       "launch",
@@ -499,29 +477,19 @@ async def test_missing_receipt_stays_pending_and_refuses_reset_after_restart(
       operation_id=operation_id,
       env=env,
     )
-    safety = SafetyState(root / "safety")
     try:
-      await _until(lambda: _episode_if_complete(safety) is not None, second)
-      with (
-        pytest.raises(SafetyStateError, match="runtime is active"),
-        runtime_lock(safety.root),
-      ):
-        pass
       observed_stderr = await _until_event(second, "ei_ready")
     finally:
       second_out, second_err = await _reap(second, terminate=True)
     second_err = observed_stderr + second_err
     _record("negative-worker-b", second_out, second_err, stub)
     assert second.returncode == 0, (second_out, second_err)
-    episode = safety.episode()
-    assert episode is not None and episode[1] == REVISION
     assert operation_id in {
       item.operation_id for item in OperationLedger(root).pending()
     }
     codes = [item["event_code"] for item in _event_lines(second_err)]
     assert "ei_operation_unknown" in codes and "ei_recovery_required" in codes
     assert codes.index("ei_operation_unknown") < codes.index("ei_ready")
-    assert safety.identities() == {"robot-a": stub.gateway.robot_id}
     assert stub.gateway.operation_requests.count(("GetOperation", operation_id)) >= 1
     assert stub.gateway.operation_requests.count(("SubmitOperation", operation_id)) == 0
     assert not any(call[0] == "base.velocity" for call in stub.gateway.calls)
@@ -531,48 +499,6 @@ async def test_missing_receipt_stays_pending_and_refuses_reset_after_restart(
       method in restarted_rpcs[:first_lookup]
       for method in ("Discover", "GetStatus", "ListCapabilities")
     )
-    _snapshot_state("negative-after", root, operation_id, safety=True)
-    with pytest.raises(SafetyStateError):
-      safety.authorize_reset(frozenset({"robot-a"}), episode[0], "f" * 64)
-    safety.authorize_reset(frozenset({"robot-a"}), *episode)
-    assert stat.S_IMODE((safety.root / "safety-reset.json").stat().st_mode) == 0o600
-
-    third = await _worker(
-      "launch",
-      config=config,
-      graph=graph,
-      root=root,
-      etc_root=etc_root,
-      operation_id=operation_id,
-      env=env,
-    )
-    try:
-      observed_stderr = await _until_event(third, "ei_safety_reset_refused")
-      observed_stderr += await _until_event(third, "ei_ready")
-    finally:
-      third_out, third_err = await _reap(third, terminate=True)
-    third_err = observed_stderr + third_err
-    _record("negative-worker-c", third_out, third_err, stub)
-    assert third.returncode == 0, (third_out, third_err)
-    assert safety.episode() == episode
-    assert operation_id in {
-      item.operation_id for item in OperationLedger(root).pending()
-    }
-    events = _event_lines(third_err)
-    refused = [
-      item for item in events if item["event_code"] == "ei_safety_reset_refused"
-    ]
-    assert any(item["fields"]["reason_code"] == "lookup_unresolved" for item in refused)
-    assert [item["event_code"] for item in events].index(
-      "ei_safety_reset_refused"
-    ) < [item["event_code"] for item in events].index("ei_ready")
-    assert stub.gateway.operation_requests.count(("SubmitOperation", operation_id)) == 0
-    assert not any(call[0] == "base.velocity" for call in stub.gateway.calls)
-    for path in (
-      safety.root / "safety-history.json",
-      safety.root / "safety-latch.json",
-    ):
-      assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    _snapshot_state("negative-refused", root, operation_id, safety=True)
+    _snapshot_state("negative-after", root, operation_id)
   finally:
     await stop_stub_gateway(stub)

@@ -1,7 +1,7 @@
-"""Typed EI stage composition and governed in-process delivery.
+"""Typed EI stage composition and in-process delivery.
 
 IsOS owns graph bytes and admission. EI owns local delivery. This module admits only exact local stage
-edges and keeps actuator and emergency egress outside the authored graph.
+edges and keeps execution egress outside the authored graph.
 """
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from ei.lib import shared_events
+from ei.lib.contracts import descriptors
+from ei.lib.observability import events as shared_events
 
 
 @dataclass(frozen=True)
@@ -39,11 +40,11 @@ STAGE_TYPES = {
   item.id: item
   for item in (
     StageType(
-      "isos.ei_io.gateway@v0.2",
-      "io",
+      "isos.ei_bridge.gateway@v0.2",
+      "bridge",
       "link",
       "Connects a stable backend alias to verified EOS discovery and operation results.",
-      {"gateway": "endpoint", "admitted": "admission", "emergency_stop": "stop"},
+      {"gateway": "endpoint", "proposal": "proposal"},
       {
         "discovery": "discovery",
         "resource": "resource",
@@ -53,9 +54,9 @@ STAGE_TYPES = {
       ("backend_alias", "gateway"),
     ),
     StageType(
-      "isos.ei_evidence.admission@v0.2",
-      "evidence",
-      "perception",
+      "isos.ei_bridge.admission@v0.2",
+      "bridge",
+      "observations",
       "Validates and bounds attributed EOS and operator evidence.",
       {"resource": "resource", "hearing": "hearing", "result": "result"},
       {"observations": "observations"},
@@ -70,17 +71,17 @@ STAGE_TYPES = {
       {"snapshot": "snapshot"},
     ),
     StageType(
-      "isos.ei_cognition.queue@v0.2",
-      "cognition",
-      "missions",
+      "isos.ei_mission.queue@v0.2",
+      "mission",
+      "queue",
       "Owns mission admission, selection, revisions, and durable lifecycle.",
       {"intent": "intent", "result": "result"},
       {"selected": "selected", "lifecycle": "lifecycle"},
       ("mission_capacity",),
     ),
     StageType(
-      "isos.ei_cognition.planner@v0.2",
-      "cognition",
+      "isos.ei_mission.planner@v0.2",
+      "mission",
       "decision",
       "Produces typed primitive proposals and plan state from a mission and context.",
       {"selected": "selected", "snapshot": "snapshot"},
@@ -88,21 +89,12 @@ STAGE_TYPES = {
       ("controller.model", "reasoner.model", "max_invalid_replies", "step_timeout_s"),
     ),
     StageType(
-      "isos.ei_governance.gate@v0.2",
-      "governance",
-      "safety",
-      "Admits only exact current typed primitives through the fixed link route.",
-      {"proposal": "proposal", "registry": "registry", "latch": "latch"},
-      {"admission": "admission", "rejection": "rejection"},
-    ),
-    StageType(
-      "isos.ei_governance.health@v0.2",
-      "governance",
+      "isos.ei_bridge.health@v0.2",
+      "bridge",
       "monitor",
-      "Tracks backend health and progress and owns the emergency latch.",
-      {"health": "health", "progress": "progress", "bounds": "bounds"},
-      {"status": "status", "latch": "latch"},
-      ("heartbeat_interval_s", "failure_threshold", "stall_timeout_s"),
+      "Reports backend health without action policy.",
+      {"health": "health"},
+      {"status": "status"},
     ),
   )
 }
@@ -111,8 +103,6 @@ STAGE_TYPES = {
 # short kind names above; the prefix prevents collisions with EOS-owned types.
 STAGE_DATA_CLASSES = {
   "endpoint": "configuration",
-  "admission": "command",
-  "stop": "command",
   "discovery": "evidence",
   "resource": "evidence",
   "result": "feedback",
@@ -127,108 +117,25 @@ STAGE_DATA_CLASSES = {
   "lifecycle": "mission",
   "proposal": "proposal",
   "plan_state": "mission",
-  "registry": "evidence",
-  "latch": "safety",
-  "rejection": "feedback",
-  "progress": "feedback",
-  "bounds": "evidence",
   "status": "feedback",
-}
-
-_FIELD_SCHEMAS: dict[str, dict[str, dict[str, object]]] = {
-  "endpoint": {"transport": {"type": "string"}, "address": {"type": "string"}},
-  "admission": {
-    "backend": {"type": "string"},
-    "device": {"type": "string"},
-    "primitive": {"type": "string"},
-    "version": {"type": "string"},
-    "arguments": {"type": "object"},
-  },
-  "stop": {"backend": {"type": "string"}, "reason": {"type": "string"}},
-  "discovery": {"backend": {"type": "string"}, "generation": {"type": "integer"}},
-  "resource": {
-    "backend": {"type": "string"},
-    "reference": {"type": "string"},
-    "sample": {
-      "type": "object",
-      "properties": {
-        "text": {"type": "string", "minLength": 1},
-        "eos_robot_id": {"type": "string", "minLength": 1},
-      },
-      "required": ["text", "eos_robot_id"],
-      "additionalProperties": True,
-    },
-  },
-  "result": {"operation_id": {"type": "string"}, "terminal_state": {"type": "string"}},
-  "health": {"backend": {"type": "string"}, "state": {"type": "string"}},
-  "hearing": {
-    "speaker": {"type": "string"},
-    "text": {"type": "string"},
-    "observed_at": {"type": "string", "format": "date-time", "x-unit": "UTC"},
-  },
-  "observations": {"items": {"type": "array", "items": {"type": "object"}}},
-  "body": {"backend": {"type": "string"}, "sample": {"type": "object"}},
-  "memory": {"items": {"type": "array", "items": {"type": "object"}}},
-  "snapshot": {"text": {"type": "string"}},
-  "intent": {"mission_id": {"type": "string"}, "revision": {"type": "integer"}},
-  "selected": {"mission_id": {"type": "string"}, "revision": {"type": "integer"}},
-  "lifecycle": {
-    "mission_id": {"type": "string"},
-    "revision": {"type": "integer"},
-    "state": {"type": "string"},
-  },
-  "proposal": {
-    "backend": {"type": "string"},
-    "device": {"type": "string"},
-    "primitive": {"type": "string"},
-    "version": {"type": "string"},
-    "arguments": {"type": "object"},
-  },
-  "plan_state": {
-    "plan_id": {"type": "string"},
-    "revision": {"type": "integer"},
-    "phase": {"type": "string"},
-  },
-  "registry": {"backend": {"type": "string"}, "generation": {"type": "integer"}},
-  "latch": {"engaged": {"type": "boolean"}, "episode": {"type": "integer"}},
-  "rejection": {"reason": {"type": "string"}},
-  "progress": {
-    "operation_id": {"type": "string"},
-    "elapsed_s": {"type": "number", "x-unit": "s"},
-  },
-  "bounds": {
-    "source": {"type": "string"},
-    "value": {"type": "number"},
-    "limit": {"type": "number"},
-    "unit": {"type": "string"},
-  },
-  "status": {"state": {"type": "string"}, "episode": {"type": "integer"}},
 }
 
 
 def stage_data_types() -> list[dict[str, object]]:
-  """Project one EI-owned object schema for every registered port kind."""
+  """Project canonical EI stage payload schemas for the exact registered ports."""
+  values = descriptors("stage")
   kinds = {
     kind
     for stage in STAGE_TYPES.values()
     for kind in (*stage.inputs.values(), *stage.outputs.values())
   }
-  if kinds != set(_FIELD_SCHEMAS) or kinds != set(STAGE_DATA_CLASSES):
+  if {value["id"] for value in values} != {
+    f"ei.stage.{kind}@v0.1" for kind in kinds
+  } or kinds != set(STAGE_DATA_CLASSES):
     raise RuntimeError(
       "stage data schemas and classes must cover exact registered ports"
     )
-  return [
-    {
-      "id": f"ei.stage.{kind}@v0.1",
-      "schema": {
-        "type": "object",
-        "properties": _FIELD_SCHEMAS[kind],
-        "required": list(_FIELD_SCHEMAS[kind]),
-        "additionalProperties": True,
-      },
-    }
-    for kind in sorted(kinds)
-  ]
+  return values
 
 
 SETTING_DEFAULTS: dict[str, object] = {
@@ -239,9 +146,6 @@ SETTING_DEFAULTS: dict[str, object] = {
   "reasoner.model": "gemma4-reasoning",
   "max_invalid_replies": 3,
   "step_timeout_s": 30.0,
-  "heartbeat_interval_s": 5.0,
-  "failure_threshold": 3,
-  "stall_timeout_s": 150.0,
 }
 
 # A same-run observation older than this cannot be forwarded as current evidence.
@@ -250,28 +154,18 @@ MAX_STAGE_EVENT_AGE = timedelta(seconds=300)
 # These are process-owned ingress or fixed egress, never graph-editable edges.
 FIXED_INPUTS = frozenset(
   {
-    ("isos.ei_io.gateway@v0.2", "gateway"),
-    ("isos.ei_io.gateway@v0.2", "admitted"),
-    ("isos.ei_io.gateway@v0.2", "emergency_stop"),
-    ("isos.ei_cognition.queue@v0.2", "intent"),
-    ("isos.ei_governance.gate@v0.2", "registry"),
-    ("isos.ei_governance.gate@v0.2", "latch"),
-    ("isos.ei_governance.health@v0.2", "progress"),
+    ("isos.ei_bridge.gateway@v0.2", "gateway"),
+    ("isos.ei_bridge.gateway@v0.2", "proposal"),
+    ("isos.ei_mission.queue@v0.2", "intent"),
   }
 )
-FIXED_OUTPUTS = frozenset(
-  {
-    ("isos.ei_governance.gate@v0.2", "admission"),
-    ("isos.ei_governance.health@v0.2", "latch"),
-  }
-)
+FIXED_OUTPUTS = frozenset({("isos.ei_mission.planner@v0.2", "proposal")})
 OPTIONAL_INPUTS = frozenset(
   {
-    ("isos.ei_evidence.admission@v0.2", "hearing"),
+    ("isos.ei_bridge.admission@v0.2", "hearing"),
     ("isos.ei_cognition.builder@v0.2", "body"),
     ("isos.ei_cognition.builder@v0.2", "memory"),
-    ("isos.ei_cognition.queue@v0.2", "result"),
-    ("isos.ei_governance.health@v0.2", "bounds"),
+    ("isos.ei_mission.queue@v0.2", "result"),
   }
 )
 
@@ -313,13 +207,13 @@ class StageEdge:
 SCHEDULED_EDGES = frozenset(
   {
     (
-      "isos.ei_io.gateway@v0.2",
+      "isos.ei_bridge.gateway@v0.2",
       "resource",
-      "isos.ei_evidence.admission@v0.2",
+      "isos.ei_bridge.admission@v0.2",
       "resource",
     ),
     (
-      "isos.ei_evidence.admission@v0.2",
+      "isos.ei_bridge.admission@v0.2",
       "observations",
       "isos.ei_cognition.builder@v0.2",
       "observations",
@@ -486,7 +380,9 @@ def compose_stages(graph: dict[str, Any]) -> StageComposition:
                 "invalid_setting",
                 "count is outside the supported positive range",
               )
-        if spec.id == "isos.ei_io.gateway@v0.2" and not settings.get("backend_alias"):
+        if spec.id == "isos.ei_bridge.gateway@v0.2" and not settings.get(
+          "backend_alias"
+        ):
           raise StageGraphError(
             f"{pointer}/settings/backend_alias",
             "missing_setting",
@@ -499,7 +395,7 @@ def compose_stages(graph: dict[str, Any]) -> StageComposition:
             "invalid_service_binding",
             "service bindings must be an object",
           )
-        if spec.id == "isos.ei_io.gateway@v0.2":
+        if spec.id == "isos.ei_bridge.gateway@v0.2":
           if bindings and "gateway" in settings:
             raise StageGraphError(
               f"{pointer}/service_bindings/gateway",
@@ -525,7 +421,7 @@ def compose_stages(graph: dict[str, Any]) -> StageComposition:
             "stage does not accept service bindings",
           )
         if (
-          spec.id == "isos.ei_io.gateway@v0.2"
+          spec.id == "isos.ei_bridge.gateway@v0.2"
           and "gateway" not in settings
           and not bindings
         ):
@@ -628,7 +524,7 @@ def compose_stages(graph: dict[str, Any]) -> StageComposition:
   aliases = [
     instance.settings["backend_alias"]
     for instance in instances.values()
-    if instance.type.id == "isos.ei_io.gateway@v0.2"
+    if instance.type.id == "isos.ei_bridge.gateway@v0.2"
   ]
   if len(aliases) != len(set(aliases)):
     raise StageGraphError(
@@ -698,16 +594,7 @@ _PAYLOAD_FIELDS: dict[str, dict[str, type]] = {
     "arguments": dict,
   },
   "plan_state": {"plan_id": str, "revision": int, "phase": str},
-  "admission": {
-    "backend": str,
-    "device": str,
-    "primitive": str,
-    "version": str,
-    "arguments": dict,
-  },
-  "rejection": {"reason": str},
-  "status": {"state": str, "episode": int},
-  "latch": {"engaged": bool, "episode": int},
+  "status": {"state": str},
 }
 
 

@@ -1,0 +1,54 @@
+{
+  "contract_id": "isos.cpu-bridge",
+  "contract_version": 2,
+  "framing": {
+    "magic": "AIB1",
+    "version": 1,
+    "header_format": "!4sBBHIIQ",
+    "header_bytes": 24,
+    "max_metadata_bytes": 65536,
+    "max_payload_bytes": 67108864,
+    "shm_flag": 1,
+    "kinds": {
+      "HELLO": 1,
+      "DATA": 2,
+      "ACK": 3,
+      "CLOSE": 4,
+      "ERROR": 5
+    }
+  },
+  "session": {
+    "schema_version": 2,
+    "owner_input_schema_version": 1,
+    "memory": [
+      "inline",
+      "cpu_shm"
+    ],
+    "max_connections": 4,
+    "frame_timeout_seconds": 2,
+    "shm_threshold_bytes": 65536,
+    "input_limit_bytes": 1048576,
+    "ei_reply_limit_bytes": 4194304,
+    "eos_reply_limit_bytes": 25165824,
+    "integer_encoding": "JSON integer tokens only; booleans, floats and exponent forms are rejected"
+  },
+  "cpu_memory": {
+    "required_seals": 15
+  },
+  "schemas": [
+    "hello",
+    "hello_ack",
+    "data",
+    "reply",
+    "close",
+    "owner_input"
+  ],
+  "digest": {
+    "algorithm": "sha256",
+    "canonicalization": "SHA-256 of complete contract/manifest.lock.json as UTF-8 JSON with sorted object keys, no insignificant whitespace, Unicode preserved, non-finite numbers rejected. The manifest excludes itself and pins every catalogued artifact plus catalog/schema identities.",
+    "handshake_field": "contract_digest",
+    "required_before_data": true,
+    "scope": "global-root-contract-manifest",
+    "generation": "Generation rejects absent locks, mismatched catalog membership, and stale fingerprints for any catalogued artifact before embedding the digest."
+  }
+}

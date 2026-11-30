@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from ei.core.evidence.perception.admission import Admission
+from ei.core.bridge.observations.admission import Admission
 from structlog.testing import capture_logs
 
 
@@ -140,18 +140,3 @@ async def test_coalesced_counter_enqueue_latest() -> None:
   await queue.enqueue_latest(kind="detection", source="s", text="c")
   assert queue.coalesced("detection") == 2
   assert queue.coalesced("hearing") == 0
-
-
-@pytest.mark.asyncio
-async def test_backend_rebind_restores_fifo_and_bounded_history() -> None:
-  source = Admission(capacity=4, history_per_kind=2)
-  await source.enqueue_latest(kind="camera", source="sandbox", text="frame 1")
-  await source.enqueue_latest(kind="camera", source="sandbox", text="frame 2")
-
-  restored = Admission(capacity=4, history_per_kind=2)
-  revision = restored.revision
-  restored.restore(source.records(), source.history())
-
-  assert restored.revision == revision + 1
-  assert [item.text for item in restored.records()] == ["frame 2"]
-  assert [item.text for item in restored.history()] == ["frame 1", "frame 2"]

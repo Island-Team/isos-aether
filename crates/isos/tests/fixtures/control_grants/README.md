@@ -1,6 +1,6 @@
 # R03 IsOS control-grant handoff cases
 
-[中文](README_cn.md) · [IsOS owner contract](../../../../../docs/isos/interfaces/core.md#core_control_grants) · [Design](../../../../../docs/isos/core/README.md)
+[中文][doc:crates.isos.tests.fixtures.control-grants:zh] · [IsOS owner contract][doc:interfaces.server.isos.control-grant-boundary] · [Design][doc:design.isos]
 
 `cases.json` is the frozen design matrix for IsOS issuance and launch delivery. It is not a passing-runtime claim. A clean `ISOS_HOME`, an explicitly selected verified schema-2 V2 graph generation, a required selected EOS stub, and optional selected EI and bridge stubs form the baseline. Each stub records only the *names* of reserved environment variables it sees. The EOS R03 suite independently checks verifier bytes, gRPC metadata, role/method scopes and Dispatcher release. No fixture writes a real grant into a source checkout.
 
@@ -9,3 +9,15 @@ Positive cases establish exact file format/mode, all three paths when all roles 
 Half-managed EOS launches with only the selected profile or only the verifier fail before listener bind. Neither input means standalone read-only, even if `--run-id` is present. R03-I26 rejects a selected older EOS executable lacking the exact `managed-control-grants` feature during P05 preflight, before child stop or grant issuance.
 
 The implementation runner must map each `id` to a unit or clean-home boundary test, record the command, selected EOS/IsOS commits and result under ignored `data/test/<run-id>/`, then obtain independent review. Run `python3 tests/fixtures/control_grants/check_cases.py` to validate the design matrix and bilingual links.
+
+<!-- doc-reading:start -->
+**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
+<!-- doc-reading:end -->
+
+<!-- doc-links:start -->
+[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:crates.isos.tests.fixtures.control-grants:zh]: <README_cn.md>
+[doc:design.isos]: <../../../../../docs/core/isos/README.md>
+[doc:interfaces.server.isos.control-grant-boundary]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-control-grant-boundary>
+[doc:project]: <../../../../../README.md>
+<!-- doc-links:end -->

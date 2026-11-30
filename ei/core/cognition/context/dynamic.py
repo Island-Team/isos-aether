@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from ei.core.system.models.context import ContextSnapshot
+from ei.core.cognition.context_types import ContextSnapshot
 from ei.lib.config import AgentPromptConfig, PromptSectionConfig
 
 __all__ = ["render_dynamic_message", "render_lane_sections"]
@@ -36,7 +36,6 @@ _DEFAULT_DYNAMIC_ORDER = {
       "reasoner_mission",
       "summarizer_mission",
       "proposer_missions",
-      "sentinel_goal",
       "profile_mission",
       "planner_plan",
       "reasoner_plan",
@@ -48,7 +47,6 @@ _DEFAULT_DYNAMIC_ORDER = {
       "planner_results",
       "reasoner_results",
       "summarizer_history",
-      "sentinel_state",
       "profile_feedback",
       "hearing",
     )

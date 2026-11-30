@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.inference_humans_result.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "capability": {
+      "const": "vision.human"
+    },
+    "provider_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "request_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "result": {
+      "$ref": "../models/human_response.v1.json"
+    },
+    "revision": {
+      "maxLength": 512,
+      "minLength": 1,
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 512,
+      "minLength": 1,
+      "type": "string"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "enum": [
+            "system",
+            "simulation",
+            "monotonic"
+          ]
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id"
+      ],
+      "type": "object"
+    },
+    "source_node": {
+      "maxLength": 512,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "sample",
+    "request_id",
+    "result",
+    "capability",
+    "provider_id",
+    "source_node",
+    "run_id",
+    "revision"
+  ],
+  "type": "object"
+}

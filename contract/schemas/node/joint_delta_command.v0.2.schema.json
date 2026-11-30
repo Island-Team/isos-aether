@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.joint_delta_command.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "delta_rad": {
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "type": "array",
+      "x-unit": "rad"
+    },
+    "joint_names": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "joint_names",
+    "delta_rad"
+  ],
+  "type": "object"
+}

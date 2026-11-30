@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ei.contracts.northbound.primitive_invoke_error.v1",
-  "description": "Rejected call — unknown primitive, gate refusal, or egress failure.",
+  "description": "Rejected call due to an unknown primitive, execution refusal, or egress failure.",
   "properties": {
     "ok": {
       "const": false,

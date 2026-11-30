@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.audio_chunk_ref.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "byte_length": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "bytes"
+    },
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "channels": {
+      "maximum": 8,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "duration_ms": {
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "ms"
+    },
+    "encoding": {
+      "const": "pcm_s16le"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "sample_rate_hz": {
+      "maximum": 192000,
+      "minimum": 8000,
+      "type": "integer",
+      "x-unit": "Hz"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "artifact_id",
+    "sha256",
+    "byte_length",
+    "encoding",
+    "sample_rate_hz",
+    "channels",
+    "duration_ms"
+  ],
+  "type": "object"
+}

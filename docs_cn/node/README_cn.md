@@ -1,4 +1,22 @@
-# 共享节点文档
+# 内置节点
+
+阅读[仓库介绍][doc:project]后，用本参考为图选择能力。内置节点是仓库提供、由所属组件托管的声明。先按已支持行为和可用性选择节点，再阅读端口、设置和 Stop 行为后连线。载荷兼容本身不授予执行路由。
+
+[IsOS 节点][doc:nodes.isos]提供管理器所属能力，[EI 节点][doc:nodes.ei]提供认知与执行组合，[EOS 节点][doc:nodes.eos]提供硬件与底层处理。自行提供实现时，继续阅读 [SDK][doc:sdk]；运行组合后的图时，遵循 [IsOS 首次使用][doc:isos.first-use]。
+
+[IsOS][doc:nodes.isos] · [EI][doc:nodes.ei] · [EOS][doc:nodes.eos]
+
+相关仓库内置类型合并到功能参考，每个具体类型定义可用性、端口、设置及特殊行为。[共享类型][doc:types]拥有复用载荷，[SDK][doc:sdk]拥有包编写及直接调用库。
+
+<!-- doc-reading:start -->
+**上一级：** [项目 README][doc:project] → [文档地图][doc:docs]
+
+**深入阅读：**
+
+- [EI 内置节点][doc:nodes.ei]
+- [EOS 内置节点][doc:nodes.eos]
+- [IsOS 内置节点][doc:nodes.isos]
+<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -8,15 +26,20 @@
 
 - [上级目录](../README_cn.md)
 - 下级目录：
-  - [interfaces/](interfaces/README_cn.md)
+  - [ei/](ei/README_cn.md)
+  - [eos/](eos/README_cn.md)
+  - [isos/](isos/README_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
 
-[English](../../docs/node/README.md) · [文档目录](../README_cn.md)
-
-[共享节点接口](interfaces/README_cn.md)定义 IsOS、EI 和 EOS 共用的图位置、注册类型、端口、数据描述符、连线及注册表准入。[IsOS 节点分组](../isos/interfaces/node/README_cn.md)定义 IsOS 自身的 UI 节点；EI 与 EOS 的执行语义分别由其组件接口定义。
-
-## 文档验证
-
-从仓库根目录运行 `python3 scripts/check_doc_links.py --all`、`python3 crates/isos/tools/check_isos_docs.py`，以及读取器特性、R03、R07、P06 和 UI 的聚焦夹具脚本。2026-11-16 全部通过；完整输出保存在已忽略的 `data/test/20261116-shared-node-interfaces/checks.log`。
+<!-- doc-links:start -->
+[doc:docs]: <../README_cn.md>
+[doc:isos.first-use]: <../start/isos_cn.md>
+[doc:nodes.ei]: <ei/README_cn.md>
+[doc:nodes.eos]: <eos/README_cn.md>
+[doc:nodes.isos]: <isos/README_cn.md>
+[doc:project]: <../../README_cn.md>
+[doc:sdk]: <../api/sdk_cn.md>
+[doc:types]: <../api/type_cn.md>
+<!-- doc-links:end -->

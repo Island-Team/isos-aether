@@ -7,7 +7,7 @@ import socket
 
 import pytest
 from ei.core import launch
-from ei.core.cognition.missions import MissionQueue, MissionStore
+from ei.core.mission.queue import MissionQueue, MissionStore
 from ei.core.system.stages import StageRuntime, compose_stages
 from ei.lib.config import BackendEndpointConfig, GatewayConfig
 from test_stages import _graph
@@ -91,7 +91,7 @@ async def test_stub_eos_evidence_reaches_context_and_decision_stage_owners(
     perception = next(
       path
       for path, instance in runtime.composition.instances.items()
-      if instance.type.group == "perception"
+      if instance.type.group == "observations"
     )
     await asyncio.sleep(0.1)
     assert runtime.latest(perception, "result") is None

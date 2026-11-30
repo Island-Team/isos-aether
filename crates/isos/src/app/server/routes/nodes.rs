@@ -2,16 +2,14 @@
 
 use super::*;
 use axum::body::Bytes;
-use crate::domain::graph::{edge_admission, graph_contract};
+use crate::domain::graph::{edge_admission, graph_contract, multi_eos::source_bindings};
 use crate::runtime::owners::owner_services;
-use std::sync::Mutex;
-use std::time::Duration;
 
-const BUTTON_TYPE: &str = "isos.ui.button.trigger@v0.2";
-const ACTIVATION_TYPE: &str = "button_activation@v0.2";
+use isos_node::ui::button::trigger::{Activation, ACTIVATION_TYPE};
+#[cfg(test)]
+use isos_node::ui::button::trigger::TYPE as BUTTON_TYPE;
 const MAX_EVENT_BYTES: usize = 2048;
 const MONITOR_TYPE: &str = "arm_monitor_state@v0.2";
-const MONITOR_CACHE_AGE: Duration = Duration::from_millis(200);
 const MAX_EXTERNAL_BYTES: usize = 65536;
 
 #[derive(Deserialize)]
@@ -85,7 +83,8 @@ fn external_node_sync(paths: Paths, deployment: String, request: ExternalRequest
       "external node graph fence is stale",
     ));
   }
-  let graph: Value = serde_json::from_slice(&bytes)
+  let graph: Value = graph_contract::parse(&bytes)
+    .map(|saved| saved.value)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   let instance = node(&graph, &request.node_path).ok_or_else(|| {
     err(
@@ -171,74 +170,26 @@ fn external_node_sync(paths: Paths, deployment: String, request: ExternalRequest
   )
 }
 
-struct MonitorCache {
-  deployment: String,
-  run_id: String,
-  revision: String,
-  loaded_at: Instant,
-  observation: Value,
-}
-
-// One owner read per refresh interval serves every UI monitor reader. EOS's
-// safety sampler and EI's upstream refresh never depend on this cache lock.
-static MONITOR_CACHE: Mutex<Option<MonitorCache>> = Mutex::new(None);
-const MONITOR_CHAIN: [(&str, &str); 8] = [
+const CHAIN: [(&str, &str, &str); 6] = [
+  ("ei.bridge.input.trigger@v0.2", "activation", "activation"),
   (
-    "eos/hardware/mock/arm_observer",
-    "eos.hardware.mock.arm_observer@v0.2",
-  ),
-  (
-    "eos/dispatcher/arm/monitor",
-    "eos.dispatcher.arm.monitor@v0.2",
-  ),
-  (
-    "eos/skill/demo/arm_status",
-    "eos.skill.demo.arm_status@v0.2",
-  ),
-  (
-    "eos/interface/egress/arm_status",
-    "eos.interface.egress.arm_status@v0.2",
-  ),
-  ("ei/io/input/arm_status", "ei.io.input.arm_status@v0.2"),
-  (
-    "ei/cognition/state/arm_status",
-    "ei.cognition.state.arm_status@v0.2",
-  ),
-  (
-    "ei/governance/monitor/arm_status",
-    "ei.governance.monitor.arm_status@v0.2",
-  ),
-  ("isos/ui/monitor/arm", "isos.ui.monitor.arm@v0.2"),
-];
-const CHAIN: [(&str, &str, &str); 8] = [
-  ("ei.io.input.trigger@v0.2", "activation", "activation"),
-  (
-    "ei.cognition.intent.context@v0.2",
+    "ei.bridge.output.forwarder@v0.2",
     "activation",
     "activation",
   ),
-  (
-    "ei.cognition.intent.forwarder@v0.2",
-    "activation",
-    "activation",
-  ),
-  ("ei.governance.safety.gate@v0.2", "activation", "activation"),
   (
     "eos.interface.ingress.trigger@v0.2",
     "activation",
     "activation",
   ),
-  ("eos.skill.demo.joint_delta@v0.2", "delta", "activation"),
-  ("eos.dispatcher.arm.delta@v0.2", "delta", "delta"),
-  ("eos.hardware.mock.arm@v0.2", "delta", "delta"),
+  (
+    "eos.skill.demo.joint_position@v0.2",
+    "command",
+    "activation",
+  ),
+  ("eos.dispatcher.parts.control@v0.2", "arm", "arm"),
+  ("eos.hardware.mock.arm@v0.2", "observation", "command"),
 ];
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Activation {
-  event_id: String,
-  kind: String,
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -292,6 +243,41 @@ fn node<'a>(graph: &'a Value, path: &str) -> Option<&'a Value> {
   ))
 }
 
+// The built-in button and monitor endpoints address the single starter robot.
+// Keep their four-part route check scoped to the migrated primary EOS owner.
+fn primary_demo_projection(graph: &Value) -> Option<Value> {
+  if graph["version"] != "0.3.1" {
+    return None;
+  }
+  let mut legacy = crate::domain::graph::multi_eos::eos_graph_projection(graph, "primary").ok()?;
+  legacy["cores"]["isos"] = graph["cores"]["isos"].clone();
+  legacy["cores"]["ei"] = graph["cores"]["ei"].clone();
+  fn rewrite(value: &mut Value) {
+    match value {
+      Value::Object(fields) => {
+        if let Some(path) = fields.get_mut("node")
+          && let Some(source) = path
+            .as_str()
+            .and_then(|source| source.strip_prefix("eos/primary/"))
+        {
+          *path = json!(format!("eos/{source}"));
+        }
+        for child in fields.values_mut() {
+          rewrite(child);
+        }
+      }
+      Value::Array(items) => {
+        for item in items {
+          rewrite(item);
+        }
+      }
+      _ => {}
+    }
+  }
+  rewrite(&mut legacy);
+  Some(legacy)
+}
+
 fn next_node(graph: &Value, source: &str, output: &str, input: &str, kind: &str) -> Option<String> {
   let mut matches = Vec::new();
   for (core_id, core) in graph["cores"].as_object()? {
@@ -299,10 +285,11 @@ fn next_node(graph: &Value, source: &str, output: &str, input: &str, kind: &str)
       for (group_id, group) in layer["groups"].as_object()? {
         for (node_id, candidate) in group["nodes"].as_object()? {
           let path = format!("{core_id}/{layer_id}/{group_id}/{node_id}");
-          let incoming = &candidate["inputs"][input];
+          let incoming = source_bindings(&candidate["inputs"][input]);
           if candidate["node_type"] == kind
-            && incoming["node"] == source
-            && incoming["output"] == output
+            && incoming.len() == 1
+            && incoming[0]["node"] == source
+            && incoming[0]["output"] == output
           {
             matches.push(path);
           }
@@ -314,17 +301,47 @@ fn next_node(graph: &Value, source: &str, output: &str, input: &str, kind: &str)
 }
 
 fn chain_is_declared(graph: &Value, source: &str) -> bool {
-  if node(graph, source).is_none_or(|entry| entry["node_type"] != BUTTON_TYPE) {
+  if graph["version"] == "0.3.1" {
+    return primary_demo_projection(graph)
+      .is_some_and(|projection| chain_is_declared(&projection, source));
+  }
+  if node(graph, source).is_none_or(|entry| {
+    !isos_node::hosts()
+      .iter()
+      .any(|(id, host)| entry["node_type"] == *id && *host == isos_node::Host::Button)
+  }) {
     return false;
   }
+  let chain = &CHAIN;
   let mut previous = source.to_owned();
-  for (index, (kind, output, input)) in CHAIN.iter().enumerate() {
+  for (index, (kind, output, input)) in chain.iter().enumerate() {
     let source_output = if index == 0 {
       "activation"
+    } else if index == 5
+      && node(graph, &previous)
+        .is_some_and(|node| node["node_type"] == "eos.dispatcher.parts.part@v0.2")
+    {
+      "command"
     } else {
-      CHAIN[index - 1].1
+      chain[index - 1].1
     };
-    let Some(next) = next_node(graph, &previous, source_output, input, kind) else {
+    let next = if index == 4 {
+      let legacy = next_node(graph, &previous, source_output, input, kind);
+      let part = next_node(
+        graph,
+        &previous,
+        source_output,
+        "command",
+        "eos.dispatcher.parts.part@v0.2",
+      );
+      match (legacy, part) {
+        (Some(path), None) | (None, Some(path)) => Some(path),
+        _ => None,
+      }
+    } else {
+      next_node(graph, &previous, source_output, input, kind)
+    };
+    let Some(next) = next else {
       return false;
     };
     previous = next;
@@ -345,48 +362,37 @@ fn monitor_source_node(graph: &Value) -> Option<&'static str> {
     }
     return None;
   }
-  let source = "eos/hardware/mock/arm_output";
-  let first = node(graph, source)?;
-  let arm = node(graph, "eos/hardware/mock/arm")?;
-  (first["node_type"] == "eos.hardware.mock.arm_output@v0.2"
-    && arm["node_type"] == "eos.hardware.mock.arm@v0.2"
-    && first["inputs"]["observation"]["node"] == "eos/hardware/mock/arm"
-    && first["inputs"]["observation"]["output"] == "observation"
-    && first["inputs"]
-      .as_object()
-      .is_some_and(|map| map.len() == 1))
-  .then_some("eos/hardware/mock/arm")
+  None
 }
 
-fn monitor_chain_is_declared(graph: &Value) -> bool {
-  let Some(observation_source) = monitor_source_node(graph) else {
+fn monitor_pool_is_declared(graph: &Value) -> bool {
+  if graph["version"] != "0.3.1" {
     return false;
-  };
-  let source = if observation_source == "eos/hardware/mock/arm" {
-    "eos/hardware/mock/arm_output"
-  } else {
-    "eos/hardware/mock/arm_observer"
-  };
-  let mut previous = source;
-  for (path, node_type) in MONITOR_CHAIN.into_iter().skip(1) {
-    let Some(stage) = node(graph, path) else {
-      return false;
-    };
-    if stage["node_type"] != node_type
-      || stage["inputs"]["observation"]["node"] != previous
-      || stage["inputs"]["observation"]["output"] != "observation"
-      || stage["inputs"]
-        .as_object()
-        .is_none_or(|inputs| inputs.len() != 1)
-    {
-      return false;
-    }
-    previous = path;
   }
-  true
+  let pool =
+    &graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"];
+  let source = &graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]
+    ["arm_observer"];
+  pool["node_type"] == "eos.hardware.status.pool@v0.2"
+    && pool["settings"]["source_node"] == "eos/primary/hardware/mock/arm_observer"
+    && pool["settings"]["source_port"] == "observation"
+    && pool["settings"]["max_age_ms"]
+      .as_u64()
+      .is_some_and(|age| age > 0)
+    && pool
+      .get("inputs")
+      .is_none_or(|inputs| inputs.as_object().is_some_and(|map| map.is_empty()))
+    && source["node_type"] == "eos.hardware.mock.arm_observer@v0.2"
+    && source
+      .get("inputs")
+      .is_none_or(|inputs| inputs.as_object().is_some_and(|map| map.is_empty()))
 }
 
 fn valid_monitor_observation(value: &Value, run_id: &str, revision: &str, graph: &Value) -> bool {
+  if graph["version"] == "0.3.1" {
+    return primary_demo_projection(graph)
+      .is_some_and(|projection| valid_monitor_observation(value, run_id, revision, &projection));
+  }
   let expected_names =
     &graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["joint_names"];
   let state = value["state"].as_str();
@@ -418,15 +424,10 @@ fn monitor_snapshot(paths: Paths, deployment: String) -> ApiResult {
   let status = crate::runtime::manager::manager_status_for_poll(&paths, &deployment)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   if status["state"] == "stopped" {
-    if let Ok(mut cache) = MONITOR_CACHE.lock() {
-      *cache = None;
-    }
     return ok(json!({"state":"stopped","data_type":MONITOR_TYPE,
       "run_id":null,"active_revision":null,"observation":null}));
   }
-  if !matches!(status["state"].as_str(), Some("running" | "degraded"))
-    || status["run_id_state"] != "known"
-  {
+  if !super::graph_vision::active_identity(&status) {
     return Err(fail(
       StatusCode::SERVICE_UNAVAILABLE,
       "run_identity_unknown",
@@ -460,72 +461,48 @@ fn monitor_snapshot(paths: Paths, deployment: String) -> ApiResult {
       Value::Null,
     ));
   }
-  if !monitor_chain_is_declared(&saved.value) {
+  if !monitor_pool_is_declared(&saved.value) {
     return Err(fail(
       StatusCode::UNPROCESSABLE_ENTITY,
-      "monitor_route_invalid",
-      "arm monitor chain is incomplete",
+      "status_pool_invalid",
+      "arm status pool is incomplete",
       Value::Null,
     ));
   }
-  let observation = {
-    let mut cache = MONITOR_CACHE.lock().map_err(|_| {
-      fail(
-        StatusCode::SERVICE_UNAVAILABLE,
-        "monitor_state_invalid",
-        "monitor cache is unavailable",
-        Value::Null,
-      )
-    })?;
-    if let Some(entry) = cache.as_ref().filter(|entry| {
-      entry.deployment == deployment
-        && entry.run_id == run_id
-        && entry.revision == revision
-        && entry.loaded_at.elapsed() < MONITOR_CACHE_AGE
-    }) {
-      entry.observation.clone()
-    } else {
-      let reply = owner_services::setup(
-        &paths,
-        "ei",
-        &json!({
-          "core":"ei", "op":"monitor", "run_id":run_id, "revision":revision
-        }),
-      )
-      .map_err(|_| {
-        fail(
-          StatusCode::SERVICE_UNAVAILABLE,
-          "owner_unavailable",
-          "EI monitor is unavailable",
-          Value::Null,
-        )
-      })?;
-      if reply["ok"] != true
-        || reply["run_id"] != run_id
-        || reply["revision"] != revision
-        || !valid_monitor_observation(&reply["observation"], run_id, revision, &saved.value)
-      {
-        return Err(fail(
-          StatusCode::SERVICE_UNAVAILABLE,
-          "monitor_state_invalid",
-          "EI monitor state is unavailable",
-          Value::Null,
-        ));
-      }
-      let observation = reply["observation"].clone();
-      *cache = Some(MonitorCache {
-        deployment: deployment.clone(),
-        run_id: run_id.to_owned(),
-        revision: revision.to_owned(),
-        loaded_at: Instant::now(),
-        observation: observation.clone(),
-      });
-      observation
-    }
-  };
+  let reply = owner_services::setup(
+    &paths,
+    "eos-primary",
+    &json!({
+      "core":"eos", "op":"status_snapshot", "run_id":run_id, "revision":revision,
+      "node":"eos/hardware/status/arm", "port":"observation"
+    }),
+  )
+  .map_err(|_| {
+    fail(
+      StatusCode::SERVICE_UNAVAILABLE,
+      "owner_unavailable",
+      "EOS status pool is unavailable",
+      Value::Null,
+    )
+  })?;
+  if reply["ok"] != true
+    || reply["run_id"] != run_id
+    || reply["revision"] != revision
+    || reply["node"] != "eos/hardware/status/arm"
+    || reply["port"] != "observation"
+    || !valid_monitor_observation(&reply["observation"], run_id, revision, &saved.value)
+  {
+    return Err(fail(
+      StatusCode::SERVICE_UNAVAILABLE,
+      "monitor_state_invalid",
+      "EOS status pool observation is unavailable",
+      Value::Null,
+    ));
+  }
+  let observation = reply["observation"].clone();
   let current = crate::runtime::manager::manager_status_for_http(&paths, &deployment)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if !matches!(current["state"].as_str(), Some("running" | "degraded"))
+  if !super::graph_vision::active_identity(&current)
     || current["run_id"] != run_id
     || current["active_revision"] != revision
   {
@@ -560,8 +537,7 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
   if event.schema_version != "0.2.0"
     || event.output != "activation"
     || event.data_type != ACTIVATION_TYPE
-    || event.payload.kind != "activate"
-    || !valid_id(&event.payload.event_id, 64)
+    || event.payload.validate().is_err()
     || !valid_id(&event.run_id, 128)
     || event.active_revision.len() != 64
     || !event
@@ -603,15 +579,25 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
       Value::Null,
     ));
   }
-  let graph: Value = serde_json::from_slice(&bytes)
+  let graph: Value = graph_contract::parse(&bytes)
+    .map(|saved| saved.value)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   let catalog = process::catalog_for_graph(&paths, &graph)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  edge_admission::admit(&graph, &catalog).map_err(|issue| {
+  let edge_check = if graph["version"] == "0.3.1" {
+    crate::domain::graph::multi_eos::admit_multi_edges(&graph, &catalog)
+      .map(|_| ())
+      .map_err(|issue| issue.message)
+  } else {
+    edge_admission::admit(&graph, &catalog)
+      .map(|_| ())
+      .map_err(|issue| issue.message)
+  };
+  edge_check.map_err(|message| {
     fail(
       StatusCode::UNPROCESSABLE_ENTITY,
       "node_edges_invalid",
-      issue.message.clone(),
+      message,
       Value::Null,
     )
   })?;
@@ -688,8 +674,7 @@ fn dispatch_result(paths: Paths, deployment: String, request: EventResultRequest
   }
   let status = crate::runtime::manager::manager_status_for_http(&paths, &deployment)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if !matches!(status["state"].as_str(), Some("running" | "degraded"))
-    || status["run_id_state"] != "known"
+  if !super::graph_vision::active_identity(&status)
     || status["run_id"] != request.run_id
     || status["active_revision"] != request.active_revision
   {
@@ -839,7 +824,7 @@ mod tests {
       ("isos", "ui", "button", "trigger", BUTTON_TYPE, None),
       (
         "ei",
-        "io",
+        "bridge",
         "input",
         "trigger",
         CHAIN[0].0,
@@ -847,83 +832,125 @@ mod tests {
       ),
       (
         "ei",
-        "cognition",
-        "intent",
-        "context",
-        CHAIN[1].0,
-        Some("ei/io/input/trigger"),
-      ),
-      (
-        "ei",
-        "cognition",
-        "intent",
+        "bridge",
+        "output",
         "forwarder",
-        CHAIN[2].0,
-        Some("ei/cognition/intent/context"),
-      ),
-      (
-        "ei",
-        "governance",
-        "safety",
-        "gate",
-        CHAIN[3].0,
-        Some("ei/cognition/intent/forwarder"),
+        CHAIN[1].0,
+        Some("ei/bridge/input/trigger"),
       ),
       (
         "eos",
         "interface",
         "ingress",
         "trigger",
-        CHAIN[4].0,
-        Some("ei/governance/safety/gate"),
+        CHAIN[2].0,
+        Some("ei/bridge/output/forwarder"),
       ),
       (
         "eos",
         "skill",
         "demo",
-        "joint_delta",
-        CHAIN[5].0,
+        "joint_position",
+        CHAIN[3].0,
         Some("eos/interface/ingress/trigger"),
       ),
       (
         "eos",
         "dispatcher",
-        "arm",
-        "delta",
-        CHAIN[6].0,
-        Some("eos/skill/demo/joint_delta"),
+        "parts",
+        "control",
+        CHAIN[4].0,
+        Some("eos/skill/demo/joint_position"),
       ),
       (
         "eos",
         "hardware",
         "mock",
         "arm",
-        CHAIN[7].0,
-        Some("eos/dispatcher/arm/delta"),
+        CHAIN[5].0,
+        Some("eos/dispatcher/parts/control"),
       ),
     ];
     for (index, (core, layer, group, id, kind, source)) in nodes.into_iter().enumerate() {
-      let input_name = if index >= 7 { "delta" } else { "activation" };
-      let output_name = if index >= 7 { "delta" } else { "activation" };
+      let (input_name, output_name) = match index {
+        0..=4 => ("activation", "activation"),
+        5 => ("arm", "command"),
+        _ => ("command", "arm"),
+      };
       graph["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] = json!({"node_type":kind,"inputs":source.map(|source| json!({input_name:{"node":source,"output":output_name}})).unwrap_or_else(|| json!({}))});
     }
+    graph["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"]["nodes"]["control"]["inputs"] =
+      json!({"arm":{"node":"eos/skill/demo/joint_position","output":"command"}});
     graph
   }
 
   #[test]
-  fn button_route_requires_all_eight_nodes() {
+  fn button_route_requires_all_seven_nodes() {
     let mut graph = graph();
     assert!(chain_is_declared(&graph, "isos/ui/button/trigger"));
-    graph["cores"]["eos"]["layers"]["skill"]["groups"]["demo"]["nodes"]["joint_delta"]["inputs"] =
+    graph["cores"]["eos"]["layers"]["skill"]["groups"]["demo"]["nodes"]["joint_position"]["inputs"] =
       json!({});
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
   }
 
   #[test]
+  fn starter_button_route_uses_independent_part_command_port() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let graph = crate::domain::graph::starter::test_draft(&paths, "demo").unwrap();
+    assert!(chain_is_declared(&graph, "isos/ui/button/trigger"));
+  }
+
+  #[test]
   fn button_route_rejects_ambiguous_stage() {
     let mut graph = graph();
-    graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["second"] = json!({"node_type":CHAIN[0].0,"inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}});
+    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["second"] = json!({"node_type":CHAIN[0].0,"inputs":{"activation":{"node":"isos/ui/button/trigger","output":"activation"}}});
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
+  }
+
+  #[test]
+  fn button_route_accepts_wrapped_and_array_single_sources() {
+    for shape in 0..3 {
+      let mut graph = graph();
+      for core in graph["cores"].as_object_mut().unwrap().values_mut() {
+        for layer in core["layers"].as_object_mut().unwrap().values_mut() {
+          for group in layer["groups"].as_object_mut().unwrap().values_mut() {
+            for node in group["nodes"].as_object_mut().unwrap().values_mut() {
+              for binding in node["inputs"].as_object_mut().unwrap().values_mut() {
+                let source = binding.take();
+                *binding = match shape {
+                  0 => json!({"sources":source,"desired_rate_hz":{"min":1}}),
+                  1 => json!([source]),
+                  _ => json!({"sources":[source],"desired_rate_hz":{"min":1}}),
+                };
+              }
+            }
+          }
+        }
+      }
+      assert!(chain_is_declared(&graph, "isos/ui/button/trigger"));
+    }
+  }
+
+  #[test]
+  fn button_route_rejects_multiple_sources_on_a_single_activation_input() {
+    let mut graph = graph();
+    let sources = json!([
+      {"node":"isos/ui/button/trigger","output":"activation"},
+      {"node":"isos/ui/button/second","output":"activation"}
+    ]);
+    graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
+      json!({"node_type":BUTTON_TYPE});
+    for binding in [sources.clone(), json!({"sources":sources})] {
+      graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"] =
+        binding;
+      assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
+      assert!(!chain_is_declared(&graph, "isos/ui/button/second"));
+    }
   }
 
   #[test]
@@ -931,7 +958,7 @@ mod tests {
     let mut graph = graph();
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["button"]["nodes"]["second"] =
       json!({"node_type":BUTTON_TYPE});
-    graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
+    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
       ["node"] = json!("isos/ui/button/second");
     assert!(chain_is_declared(&graph, "isos/ui/button/second"));
     assert!(!chain_is_declared(&graph, "isos/ui/button/trigger"));
@@ -958,25 +985,25 @@ mod tests {
   }
 
   #[test]
-  fn monitor_route_requires_independent_source_and_every_return_stage() {
+  fn monitor_requires_independent_status_pool_source() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
     };
-    let mut graph = crate::domain::graph::starter::draft(&paths, "demo").unwrap();
-    assert!(monitor_chain_is_declared(&graph));
-    graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm_observer"]["inputs"] =
-      json!({"observation":{"node":"eos/hardware/mock/arm","output":"observation"}});
-    assert!(!monitor_chain_is_declared(&graph));
-    graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm_observer"]
-      .as_object_mut()
-      .unwrap()
-      .remove("inputs");
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["state"]["nodes"]["arm_status"]["inputs"] =
-      json!({});
-    assert!(!monitor_chain_is_declared(&graph));
+    let flat = crate::domain::graph::starter::test_draft_flat(&paths, "demo").unwrap();
+    let mut graph = graph_contract::to_internal(&flat).unwrap();
+    assert!(monitor_pool_is_declared(&graph));
+    graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"]["settings"]
+      ["source_port"] = json!("wrong");
+    assert!(!monitor_pool_is_declared(&graph));
+    graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"]["settings"]
+      ["source_port"] = json!("observation");
+    graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm_observer"]
+      ["inputs"] =
+      json!({"observation": {"node":"eos/primary/hardware/mock/arm","output":"observation"}});
+    assert!(!monitor_pool_is_declared(&graph));
   }
 
   #[test]
@@ -987,7 +1014,7 @@ mod tests {
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
     };
-    let graph = crate::domain::graph::starter::draft(&paths, "demo").unwrap();
+    let graph = crate::domain::graph::starter::test_draft(&paths, "demo").unwrap();
     let mut sample = json!({
       "run_id":"run-1", "revision":"a".repeat(64),
       "source_node":"eos/hardware/mock/arm_observer", "sequence":1,
@@ -1025,52 +1052,6 @@ mod tests {
       &graph
     ));
     sample["run_id"] = json!("old-run");
-    assert!(!valid_monitor_observation(
-      &sample,
-      "run-1",
-      &"a".repeat(64),
-      &graph
-    ));
-  }
-
-  #[test]
-  fn legacy_monitor_source_still_accepts_arm_observation() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-    };
-    let mut graph = crate::domain::graph::starter::draft(&paths, "demo").unwrap();
-    let mock = graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]
-      .as_object_mut()
-      .unwrap();
-    mock.remove("arm_observer");
-    mock.insert(
-      "arm_output".into(),
-      json!({
-        "id":"arm_output", "node_type":"eos.hardware.mock.arm_output@v0.2",
-        "inputs":{"observation":{"node":"eos/hardware/mock/arm","output":"observation"}}
-      }),
-    );
-    graph["cores"]["eos"]["layers"]["dispatcher"]["groups"]["arm"]["nodes"]["monitor"]["inputs"]
-      ["observation"]["node"] = json!("eos/hardware/mock/arm_output");
-    assert!(monitor_chain_is_declared(&graph));
-    let mut sample = json!({
-      "run_id":"run-1", "revision":"a".repeat(64),
-      "source_node":"eos/hardware/mock/arm", "sequence":1,
-      "sampled_at_monotonic_ns":1234,
-      "joint_names":["joint_1","joint_2","joint_3","joint_4","joint_5","joint_6"],
-      "joint_positions_rad":[0.0,0.0,0.0,0.0,0.0,0.0],
-      "state":"ready", "reason_code":null
-    });
-    assert!(valid_monitor_observation(
-      &sample,
-      "run-1",
-      &"a".repeat(64),
-      &graph
-    ));
-    sample["source_node"] = json!("eos/hardware/mock/arm_observer");
     assert!(!valid_monitor_observation(
       &sample,
       "run-1",

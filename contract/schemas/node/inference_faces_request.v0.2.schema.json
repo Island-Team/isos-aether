@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.inference_faces_request.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "../models/face_request.v1.json"
+    },
+    "request_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "enum": [
+            "system",
+            "simulation",
+            "monotonic"
+          ]
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "sample",
+    "request_id",
+    "request"
+  ],
+  "type": "object"
+}

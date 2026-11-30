@@ -15,7 +15,7 @@ static TYPE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
 
 static INSTANCE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../../contract/node/node-instance.schema.json"
+    "../../../../../contract/node/node-instance.v2.schema.json"
   ))
   .expect("embedded node instance IDL is JSON");
   jsonschema::validator_for(&schema).expect("embedded node instance IDL is valid")
@@ -123,6 +123,7 @@ fn selector_valid(selector: &Value) -> bool {
 
 pub fn validate_type(node: &Value) -> Result<()> {
   validate_type_idl(node)?;
+  super::node_extensions::validate_type(node)?;
   let id = node["id"].as_str().unwrap_or("<missing>");
   if let Some(roles) = node.get("interaction_roles").and_then(Value::as_array) {
     for (role, direction) in [("publisher", "outputs"), ("subscriber", "inputs")] {
@@ -146,10 +147,26 @@ pub fn validate_type(node: &Value) -> Result<()> {
         ensure!(
           matches!(
             implementation["abi"].as_str(),
-            Some("isos_node_v1" | "isos_node_v2")
+            Some("isos_node_v1" | "isos_node_v2" | "isos_node_v3")
           ),
           "{id}: unsupported native ABI"
         );
+        if implementation["abi"] == "isos_node_v3" {
+          ensure!(
+            node["core"] == "eos"
+              && matches!(node["kind"].as_str(), Some("camera" | "software"))
+              && node.get("safety_adapter_type").is_none_or(Value::is_null)
+              && ["inputs", "outputs"]
+                .into_iter()
+                .all(
+                  |direction| node[direction].as_array().is_some_and(|ports| ports
+                    .iter()
+                    .all(|port| port["data_type"] == "image_frame@v0.2"
+                      && port.get("data_class").is_none_or(|class| class == "image")))
+                ),
+            "{id}: v3 supports only EOS observation/software image ports"
+          );
+        }
         let library = implementation["library"].as_str().unwrap_or("");
         ensure!(
           library.ends_with(".so")
@@ -434,7 +451,7 @@ fn validate_service_bindings(node: &Value, definition: &Value) -> Result<()> {
       "service binding {name} uses an unavailable protocol/carrier"
     );
     ensure!(
-      node["node_type"] == "isos.ei_io.gateway@v0.2"
+      node["node_type"] == "isos.ei_bridge.gateway@v0.2"
         && name == "gateway"
         && binding["owner"] == "eos"
         && binding["service"] == "island.eos.v1.GatewayService"
@@ -454,6 +471,23 @@ fn validate_service_bindings(node: &Value, definition: &Value) -> Result<()> {
 pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()> {
   if node.get("node_type").is_some() {
     idl_valid(&INSTANCE_SCHEMA, node)?;
+  }
+  if let Some(ports) = node["debug_inputs"].as_array() {
+    ensure!(
+      ports.is_empty()
+        || ((definition["kind"] == "software")
+          && definition["layer"] != "dispatcher"
+          && definition["safety_adapter_type"].is_null()),
+      "debug inputs require software nodes outside Dispatcher"
+    );
+    for port in ports {
+      ensure!(
+        definition["inputs"]
+          .as_array()
+          .is_some_and(|inputs| inputs.iter().any(|input| input["name"] == *port)),
+        "debug input must name a registered input"
+      );
+    }
   }
   validate_service_bindings(node, definition)?;
   let empty = serde_json::Map::new();
@@ -516,6 +550,7 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
       );
     }
   }
+  super::node_extensions::validate_values(definition, settings)?;
   Ok(())
 }
 
@@ -523,6 +558,44 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn media_v3_rejects_actuator_and_other_core_declarations() {
+    let mut node = json!({"id":"eos.vision.custom.media@v0.2","core":"eos","layer":"vision","group":"custom",
+      "kind":"software","description":"Media consumer","lifecycle":"internal","capabilities":[],
+      "settings":[],"inputs":[],"outputs":[],
+      "implementation":{"kind":"native_plugin","abi":"isos_node_v3","library":"lib/media.so"}});
+    validate_type(&node).unwrap();
+    node["kind"] = json!("manipulator");
+    assert!(
+      validate_type(&node)
+        .unwrap_err()
+        .to_string()
+        .contains("v3 supports only")
+    );
+    node["kind"] = json!("software");
+    node["core"] = json!("ei");
+    assert!(validate_type(&node).is_err());
+  }
+
+  #[test]
+  fn registered_extensions_enforce_effective_values_at_instance_admission() {
+    let mut definition = json!({"id":"isos.ui.custom.instruction@v0.2","core":"isos","layer":"ui","group":"custom",
+      "kind":"software","description":"Instruction configuration","lifecycle":"internal","capabilities":[],
+      "settings":[{"name":"prompt","data_type":"string","required":false,"description":"Prompt","default":"好"}],
+      "inputs":[],"outputs":[],"extensions":[{"id":"isos.node.string_constraints","version":"1","kind":"validation","required":true,
+      "config":{"settings":{"prompt":{"min_length":1,"max_length":2}}}}]});
+    validate_type(&definition).unwrap();
+    let mut instance = json!({"id":"instruction","node_type":definition["id"],"settings":{}});
+    validate_instance_settings(&instance, &definition).unwrap();
+    instance["settings"]["prompt"] = json!("🤖中");
+    validate_instance_settings(&instance, &definition).unwrap();
+    instance["settings"]["prompt"] = json!("too long");
+    assert!(validate_instance_settings(&instance, &definition).is_err());
+    definition["extensions"][0]["version"] = json!("2");
+    assert!(validate_type_idl(&definition).is_err());
+    assert!(validate_instance_settings(&instance, &definition).is_err());
+  }
 
   #[test]
   fn generic_setting_kinds_and_selector_are_checked() {
@@ -641,7 +714,7 @@ mod tests {
       "service_inputs":{"gateway":{"owner":"eos","service":"island.eos.v1.GatewayService",
         "version":"1.0.0","protocol":"grpc","carrier":"tcp","required":true}}
     });
-    let node = json!({"id":"link","node_type":"isos.ei_io.gateway@v0.2",
+    let node = json!({"id":"link","node_type":"isos.ei_bridge.gateway@v0.2",
       "references":[],
       "service_bindings":{"gateway":{"owner":"eos","service":"island.eos.v1.GatewayService",
         "version":"1.0.0"}}});
@@ -674,5 +747,26 @@ mod tests {
       )
       .is_err()
     );
+  }
+  #[test]
+  fn debug_inputs_are_explicit_registered_software_ports() {
+    let definition = serde_json::json!({"core":"eos","kind":"software","layer":"interface","inputs":[{"name":"activation"}],"settings":[]});
+    let node = serde_json::json!({"id":"debug","node_type":"eos.interface.test.debug@v0.2","debug_inputs":["activation"]});
+    assert!(validate_instance_settings(&node, &definition).is_ok());
+    for ports in [
+      serde_json::json!(["missing"]),
+      serde_json::json!(["activation", "activation"]),
+      serde_json::json!([1]),
+    ] {
+      let mut invalid = node.clone();
+      invalid["debug_inputs"] = ports;
+      assert!(validate_instance_settings(&invalid, &definition).is_err());
+    }
+    let mut hardware = definition.clone();
+    hardware["kind"] = serde_json::json!("manipulator");
+    assert!(validate_instance_settings(&node, &hardware).is_err());
+    let mut dispatcher = definition.clone();
+    dispatcher["layer"] = serde_json::json!("dispatcher");
+    assert!(validate_instance_settings(&node, &dispatcher).is_err());
   }
 }

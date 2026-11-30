@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.contact_event.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "body_a": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "body_b": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "event_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "force_n": {
+      "maximum": 100000,
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-unit": "N"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "state": {
+      "enum": [
+        "began",
+        "ended",
+        "unknown"
+      ]
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "event_id",
+    "body_a",
+    "body_b",
+    "state",
+    "force_n"
+  ],
+  "type": "object"
+}

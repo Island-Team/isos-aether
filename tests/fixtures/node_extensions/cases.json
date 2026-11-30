@@ -1,0 +1,678 @@
+[
+  {
+    "name": "legacy",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": []
+    },
+    "values": {
+      "prompt": "legacy value"
+    },
+    "valid": true
+  },
+  {
+    "name": "unicode codepoints",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        },
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "🤖中"
+    },
+    "valid": true
+  },
+  {
+    "name": "unicode too long",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "🤖中文"
+    },
+    "valid": false
+  },
+  {
+    "name": "effective default",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt",
+          "default": "好"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": true
+  },
+  {
+    "name": "invalid default despite override",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt",
+          "default": "long"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown optional presentation",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "vendor.decorations",
+          "version": "9",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "arbitrary": {
+              "value": [
+                1,
+                true,
+                "kept"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "any"
+    },
+    "valid": true
+  },
+  {
+    "name": "unknown required presentation",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "vendor.decorations",
+          "version": "9",
+          "kind": "presentation",
+          "required": true,
+          "config": {}
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "unknown optional validation",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "vendor.constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": false,
+          "config": {}
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "duplicate extension",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        },
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "known identity wrong version",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "2",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "known identity downgraded",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "undeclared setting",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "missing": {
+                "widget": "text"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "reversed bounds",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 3,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "single line rows",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "text",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "explicit null extensions",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": null
+    },
+    "values": {},
+    "valid": false
+  },
+  {
+    "name": "whitespace extension version",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "vendor.future",
+          "version": "  ",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": false
+  },
+  {
+    "name": "empty choices do not override",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt",
+          "choices": []
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": true
+  },
+  {
+    "name": "nonempty choices cannot be overridden",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt",
+          "choices": [
+            "好"
+          ]
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": false
+  },
+  {
+    "name": "string constraints do not replace selector",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt",
+          "selector": {
+            "provider": "package",
+            "resource": "scene",
+            "package_from": "node.package"
+          }
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "min_length": 1,
+                "max_length": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": true
+  },
+  {
+    "name": "bound ceiling",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.string_constraints",
+          "version": "1",
+          "kind": "validation",
+          "required": true,
+          "config": {
+            "settings": {
+              "prompt": {
+                "max_length": 1048577
+              }
+            }
+          }
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown descriptor property",
+    "definition": {
+      "settings": [
+        {
+          "name": "prompt",
+          "data_type": "string",
+          "required": false,
+          "description": "Prompt"
+        }
+      ],
+      "extensions": [
+        {
+          "id": "isos.node.presentation",
+          "version": "1",
+          "kind": "presentation",
+          "required": false,
+          "config": {
+            "settings": {
+              "prompt": {
+                "widget": "multiline",
+                "placeholder": "输入文本",
+                "rows": 4
+              }
+            }
+          },
+          "arbitrary": true
+        }
+      ]
+    },
+    "values": {
+      "prompt": "好"
+    },
+    "valid": false
+  }
+]

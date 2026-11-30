@@ -276,6 +276,7 @@ pub fn compose(
       .insert(segments[3].to_owned(), profile);
     added_paths.push(path.clone());
   }
+  super::requirements::refresh(&mut draft)?;
   Ok(json!({"graph":draft,"added_paths":added_paths}))
 }
 

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.stop_latch.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "latched": {
+      "const": true
+    },
+    "proof_ref": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "latched",
+    "proof_ref"
+  ],
+  "type": "object"
+}

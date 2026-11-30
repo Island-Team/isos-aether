@@ -56,7 +56,12 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["publisher", "subscriber", "service", "action"]
+        "enum": [
+          "publisher",
+          "subscriber",
+          "service",
+          "action"
+        ]
       }
     },
     "settings": {
@@ -85,7 +90,8 @@
             "built_in",
             "native_plugin",
             "managed_process",
-            "external"
+            "external",
+            "host_pool"
           ]
         },
         "abi": {
@@ -127,11 +133,21 @@
         },
         {
           "if": {
-            "properties": { "kind": { "const": "external" } },
-            "required": ["kind"]
+            "properties": {
+              "kind": {
+                "const": "external"
+              }
+            },
+            "required": [
+              "kind"
+            ]
           },
           "then": {
-            "required": ["interface", "version", "lifecycle_adapter"]
+            "required": [
+              "interface",
+              "version",
+              "lifecycle_adapter"
+            ]
           }
         }
       ],
@@ -142,6 +158,13 @@
     },
     "service_outputs": {
       "$ref": "#/$defs/services"
+    },
+    "extensions": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/extension"
+      }
     }
   },
   "$defs": {
@@ -293,12 +316,259 @@
       },
       "allOf": [
         {
-          "if": { "properties": { "delivery_mode": { "const": "declaration" } }, "required": ["delivery_mode"] },
-          "then": { "required": ["transport"], "properties": { "transport": { "const": "none" } }, "not": { "required": ["contract"] } },
-          "else": { "required": ["transport", "contract"], "properties": { "transport": { "not": { "const": "none" } } } }
+          "if": {
+            "properties": {
+              "delivery_mode": {
+                "const": "declaration"
+              }
+            },
+            "required": [
+              "delivery_mode"
+            ]
+          },
+          "then": {
+            "required": [
+              "transport"
+            ],
+            "properties": {
+              "transport": {
+                "const": "none"
+              }
+            },
+            "not": {
+              "required": [
+                "contract"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "transport",
+              "contract"
+            ],
+            "properties": {
+              "transport": {
+                "not": {
+                  "const": "none"
+                }
+              }
+            }
+          }
         }
       ],
       "additionalProperties": true
+    },
+    "extension": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "kind",
+        "required",
+        "config"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "presentation",
+            "validation"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "config": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "isos.node.presentation"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "version": {
+                "const": "1"
+              },
+              "kind": {
+                "const": "presentation"
+              },
+              "required": {
+                "const": false
+              },
+              "config": {
+                "$ref": "#/$defs/presentation_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "isos.node.string_constraints"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "version": {
+                "const": "1"
+              },
+              "kind": {
+                "const": "validation"
+              },
+              "required": {
+                "const": true
+              },
+              "config": {
+                "$ref": "#/$defs/string_constraints_config"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "not": {
+                  "enum": [
+                    "isos.node.presentation",
+                    "isos.node.string_constraints"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "presentation"
+              },
+              "required": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "presentation_rule": {
+      "type": "object",
+      "required": [
+        "widget"
+      ],
+      "properties": {
+        "widget": {
+          "enum": [
+            "text",
+            "multiline"
+          ]
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "rows"
+            ]
+          },
+          "then": {
+            "properties": {
+              "widget": {
+                "const": "multiline"
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "string_constraints_rule": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "min_length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        }
+      },
+      "additionalProperties": false
+    },
+    "presentation_config": {
+      "type": "object",
+      "required": [
+        "settings"
+      ],
+      "properties": {
+        "settings": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "additionalProperties": {
+            "$ref": "#/$defs/presentation_rule"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "string_constraints_config": {
+      "type": "object",
+      "required": [
+        "settings"
+      ],
+      "properties": {
+        "settings": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "additionalProperties": {
+            "$ref": "#/$defs/string_constraints_rule"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": true

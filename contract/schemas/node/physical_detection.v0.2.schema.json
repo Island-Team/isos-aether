@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.physical_detection.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+    },
+    "detection_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "obstacle",
+        "person_proximity",
+        "unknown"
+      ]
+    },
+    "position_m": {
+      "items": {
+        "maximum": 1000000,
+        "minimum": -1000000,
+        "type": "number"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array",
+      "x-unit": "m"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "uncertainty_m": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number",
+      "x-unit": "m"
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "detection_id",
+    "kind",
+    "position_m",
+    "confidence",
+    "uncertainty_m"
+  ],
+  "type": "object"
+}

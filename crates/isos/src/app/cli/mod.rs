@@ -1,3 +1,4 @@
+pub(crate) mod node;
 mod commands;
 pub(crate) use commands::*;
 mod product;
@@ -11,10 +12,17 @@ use std::path::PathBuf;
 #[command(
   name = "isos",
   version,
+  disable_version_flag = true,
   about = "Launch and manage IsOS with EI and EOS",
   after_help = "MODES\n  dev: local source and installed binaries; setup can render configuration.\n  product (default): exact verified release pins; no source build at Run.\n\nSTART\n  Run `isos` to initialize and open the local workbench.\n  Run `isos <command> --help` for command details."
 )]
 pub(crate) struct Cli {
+  /// Print the IsOS product version without initializing a home.
+  #[arg(short = 'v', long = "version", visible_short_alias = 'V', action = clap::ArgAction::Version)]
+  pub(crate) version: Option<bool>,
+  /// Select an isolated launch profile.
+  #[arg(long, global = true)]
+  pub(crate) profile: Option<String>,
   #[arg(long = "generate-completion", hide = true)]
   pub(crate) generate_completion: Option<Shell>,
   #[arg(
@@ -30,6 +38,20 @@ pub(crate) struct Cli {
 
 #[derive(Subcommand)]
 pub(crate) enum CommandLine {
+  /// Create and inspect isolated launch targets.
+  Profile {
+    #[command(subcommand)]
+    command: ProfileCommand,
+  },
+  /// Inspect and debug applied graph nodes through their owners.
+  Node {
+    #[command(subcommand)]
+    command: node::NodeCommand,
+  },
+  /// Observe a node output (shortcut for node echo).
+  Echo(node::EchoArgs),
+  /// Publish one debug input (shortcut for node pub).
+  Pub(node::PubArgs),
   /// Open the browser workbench without starting EI or EOS deployment workers.
   Web,
   /// Open the terminal workbench, starting the IsOS server if needed.
@@ -202,7 +224,7 @@ pub(crate) enum ServiceCommand {
     repo: PathBuf,
     alias: String,
   },
-  /// Install a release or build a source checkout; source builds stay linked for Apply and Run refresh.
+  /// Install a release or build a source checkout; source builds prepare verified files for Apply and Run.
   Install(InstallArgs),
   Remove {
     id: String,
@@ -240,6 +262,9 @@ pub(crate) enum AuthCommand {
 #[derive(Subcommand)]
 pub(crate) enum ConfigCommand {
   Init {
+    /// Select the current robot demo or the package-free mock example.
+    #[arg(long, value_parser = ["demo", "mock"], default_value = "demo")]
+    template: String,
     #[arg(long)]
     output: Option<PathBuf>,
   },
@@ -255,7 +280,33 @@ pub(crate) enum ConfigCommand {
 }
 
 #[derive(Subcommand)]
+pub(crate) enum ProfileCommand {
+  /// Create an isolated home without downloading packages or starting workers.
+  Create {
+    name: String,
+    /// Absolute profile home (defaults beneath the XDG IsOS data directory).
+    #[arg(long)]
+    path: Option<PathBuf>,
+    /// Absolute shared package store directory.
+    #[arg(long)]
+    store: Option<PathBuf>,
+    /// Bind an existing graph as the profile's initial launch target.
+    #[arg(long)]
+    graph: Option<PathBuf>,
+  },
+  List,
+  Show {
+    name: String,
+  },
+}
+
+#[derive(Subcommand)]
 pub(crate) enum PackageCommand {
+  /// Refresh and save requirements for an explicitly edited graph.
+  Requirements {
+    #[arg(long)]
+    graph: PathBuf,
+  },
   /// Build and verify a source candidate in an isolated store; runtime replay is required to qualify it.
   Check {
     #[arg(long)]
@@ -292,8 +343,18 @@ pub(crate) enum PackageCommand {
   },
   /// Refresh available upgrades for locally installed packages only.
   Update,
-  /// Rebuild source-installed packages selected by the bound graph.
-  RefreshSources,
+  /// Synchronize exact package pins from a graph before validation and Apply.
+  Sync {
+    /// Graph file; defaults to the selected deployment's bound graph.
+    #[arg(long)]
+    graph: Option<PathBuf>,
+    /// Asset-bound download approvals printed by a previous sync (repeatable).
+    #[arg(long)]
+    approve_download: Vec<String>,
+    /// Approval digest covering the complete dependency and disk-space plan.
+    #[arg(long)]
+    approve_plan: Option<String>,
+  },
   /// Install catalog upgrades found by the last package update.
   Upgrade {
     id: Option<String>,
@@ -327,6 +388,21 @@ pub(crate) enum PackageCommand {
   },
   /// List node sets contributed by installed package releases.
   NodeSets,
+  /// List verified complete graphs contributed by an installed package.
+  Graphs {
+    id: String,
+    version: String,
+  },
+  /// Import a package graph after preparing its dependencies; does not Apply or Run it.
+  InstallGraph {
+    id: String,
+    version: String,
+    graph_id: String,
+    #[arg(long)]
+    name: String,
+    #[arg(long)]
+    approve_plan: Option<String>,
+  },
   /// Compose one installed node set into a graph and print the preview JSON.
   PreviewSet {
     id: String,
@@ -345,6 +421,8 @@ pub(crate) enum PackageCommand {
     #[arg(long)]
     manifest: PathBuf,
   },
+  /// Uninstall an exact release after checking all profile and deployment references.
+  #[command(name = "uninstall", visible_alias = "remove")]
   Remove {
     id: String,
     version: String,
@@ -353,7 +431,14 @@ pub(crate) enum PackageCommand {
 
 #[derive(Args)]
 pub(crate) struct InstallArgs {
+  #[arg(conflicts_with = "graph")]
   id: Option<String>,
+  /// Install all exact requirements from this graph; does not edit or Apply it.
+  #[arg(long, conflicts_with_all = ["id", "version", "manifest", "asset", "source", "allow_source_build", "allow_unapproved", "reinstall"])]
+  graph: Option<PathBuf>,
+  /// Repair an existing exact release using its original verified metadata.
+  #[arg(long, conflicts_with = "source")]
+  reinstall: bool,
   #[arg(long, default_value = "latest")]
   version: String,
   #[arg(long)]
@@ -368,7 +453,10 @@ pub(crate) struct InstallArgs {
   allow_unapproved: bool,
   /// Approval digest printed with the exact catalog asset preview (for scripts).
   #[arg(long)]
-  approve_download: Option<String>,
+  approve_download: Vec<String>,
+  /// Approve the complete resolved dependency and disk-space plan.
+  #[arg(long)]
+  approve_plan: Option<String>,
 }
 
 #[derive(Subcommand)]

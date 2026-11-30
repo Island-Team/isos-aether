@@ -22,11 +22,15 @@ def check() -> None:
   assert "same graph" in cases[17]["stimulus"]
   assert "PERMISSION_DENIED" in cases[20]["expect"]
   assert "old/current target union" in cases[22]["expect"]
-  grpc = (ROOT / "docs/isos/interfaces/server/eos.md").read_text()
-  dispatcher = (ROOT / "docs/eos/core/dispatcher/dispatcher.md").read_text()
-  assert "R03 governed actuator admission target contract" in grpc
-  for term in ("R03 governed actuator admission design", "run_id", "OUTCOME_UNKNOWN", "First-use replay"):
+  grpc = (ROOT / "docs/api/server/eos.md").read_text()
+  dispatcher = (ROOT / "docs/core/eos/dispatcher.md").read_text()
+  assert 'id="grpc--r03-governed-actuator-admission-target-contract"' in grpc
+  for term in ('id="admission-and-durable-identity"', "run_id", "OUTCOME_UNKNOWN"):
     assert term in dispatcher
+  first_use = (ROOT / "docs/start/eos.md").read_text()
+  assert "isos deployment stop" in first_use
+  development = (ROOT / "docs/contributing.md").read_text()
+  assert "scripts/check.py --scope rust" in development
 
 
 if __name__ == "__main__":

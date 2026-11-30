@@ -1,18 +1,58 @@
-# IslandOS · IsOS
+<a id="islandos--isos"></a>
 
-**Build, run, and understand embodied agents.**
+# IsOS
 
-[![Source version](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)](docs/isos/start/quick-start.md) [![Graph format](https://img.shields.io/badge/graph-0.2.1-467b65)](docs/isos/interfaces/README.md) [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+**An open-source operating platform for embodied systems:**
 
-[中文](README_cn.md) · [Get started](docs/isos/start/quick-start.md) · [Architecture](docs/isos/core/architecture.md) · [Documentation](docs/README.md)
+[![Source version](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+
+[中文][doc:project:zh] · [Documentation][doc:docs]
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
 
-IslandOS connects a saved deployment graph to robot execution and cognition. IsOS makes the path from observation to decision, admitted action, and outcome inspectable through one command and two interfaces.
+## What IsOS is
 
-## Start in one checkout
+**IsOS = Island OS**, an embodied-systems platform developed by **Island Team** since **July 6, 2026**. The **IsOS manager** is its deployment component, alongside EI and EOS:
 
-Product mode is the default. This checkout keeps its machine-local selection in ignored `config/isos/launch.toml`; on this device it is `dev`. To build and run from source without installing a release:
+```mermaid
+flowchart LR
+  UI[CLI / Web / TUI] --> M[IsOS manager: graphs, packages, Apply and runs]
+  M --> EI[EI: Embodied Intelligence, models and cognition]
+  M --> EOS[EOS: Embodied OS, hardware and runtime]
+  EI -->|Admitted commands| EOS
+  EOS --> H[Robot or simulator]
+  H -->|Samples| EOS
+  EOS -->|Observations| EI
+```
+
+EOS stands alongside traditional ROS, focusing on low-level planning and runtime processes; EI focuses on high-level neural models. [Architecture][doc:system.overview] defines the admitted execution paths.
+
+<a id="current-focus"></a><a id="current-foundation"></a>
+
+## What we are working on
+
+Our current focus is fast deployment and adaptation across scenes and robots. Check [node availability][doc:nodes] for the building blocks currently supported.
+
+> **Status:** Source `0.2.3` is undergoing release qualification; graph format is `0.2.1`. [Version identities][doc:versions.current-version-identities] evolve independently.
+
+## Get started
+
+### Production mode: use a release
+
+Download and verify a platform bundle and its `.sha256` file using the [release installation guide][doc:isos.production]. From the matching checkout:
+
+```sh
+./install.sh --bundle /absolute/path/isos-release.tar.gz --prefix "$HOME/.local/isos"
+export PATH="$HOME/.local/isos/bin:$PATH"
+isos doctor
+isos web
+```
+
+The bundle includes the manager, EI, EOS and clients. Use a qualified published release; see [installation and upgrades][doc:isos.installation].
+
+### Development mode: run from source
+
+Prepare the [source prerequisites][doc:isos.development], then run at the repository root:
 
 ```sh
 ./install_dev.sh
@@ -20,39 +60,84 @@ Product mode is the default. This checkout keeps its machine-local selection in 
 ./isos web
 ```
 
-`./isos` and `./isos.sh` use `target/debug/isos`, `target/debug/aether-*`, `ei/bin`, and `ui/dist/local` in dev mode. Rebuild changed components and restart the manager after source changes. Set `ISOS_MODE=product ./isos web` for one product-mode launch, or put `mode = "product"` under `[launch]` in `config/isos/launch.toml`. Product mode needs a release installed with `./install.sh --prefix "$HOME/.local/isos"`; `install.sh` always builds and stages a product release. See [installation](docs/isos/start/quick-start.md) for bundles and upgrades.
+> **Note:** In development, use `./isos` for the commands below. Rebuild changed components before restarting the manager.
 
-| Operator command | Action |
-| --- | --- |
-| `isos` | Open the interface selected in `config/isosui.toml` (`web` by default). |
-| `isos web` · `isos tui` | Open the Web or terminal client; start the IsOS server if needed. Closing a client leaves the server running. |
-| `isos doctor` | Check version, launch mode, manager presence, interface support, and local assets. |
-| `isos update` · `isos upgrade [version]` | List available releases without changing the installation, or verify and stage an upgrade. |
+### Open, configure and run
 
-IsOS owns Apply, Run, logs, and deployment Stop. EOS alone admits actuator commands. The [first-use guide](docs/isos/start/quick-start.md) walks through a deployment. In the TUI, `1`–`4` switch views, `f` refreshes, `r` and `s` confirm Run and Stop on a second keypress, and `q` closes the client.
+The default [demo graph](config/graph-pool/demo.nodes.json) requires the [MuJoCo simulator source package](https://github.com/Island-Team/isos-mujoco-sim):
 
-## Three cores, one operator surface
+```sh
+isos pkg install --source /absolute/path/to/isos-mujoco-sim --version source --allow-source-build
+```
 
-| Core | Responsibility | Explore |
-| --- | --- | --- |
-| **IsOS** | Verify packages, save graph revisions, Apply, and supervise owners and shared resources. | [Architecture](docs/isos/core/architecture.md) · [Start](docs/isos/start/quick-start.md) |
-| **EOS** | Run hardware adapters, health, Dispatcher admission, and its direct simulator child. | [Architecture](docs/eos/core/architecture.md) · [Guide](docs/eos/README.md) |
-| **EI** | Run cognition stages and its local safety gate. | [Architecture](docs/ei/core/architecture.md) · [Guide](docs/ei/README.md) |
+Review the installation plan, then configure RoboCasa assets, Python and the external model endpoint through [demo setup][doc:isos.first-use.vision-model-robot-graph]. Node, adapter and requirements references use `source`.
 
-The React Web client and TypeScript Ink TUI live together in [`ui/`](docs/isos/core/ui/webui.md). Both attach only to the IsOS API. New graphs use format `0.2.1`, the `isos`, `ei`, and `eos` cores, and registered `<core>.<layer>.<group>.<node>@v0.2` types. Source, graph, wire, and package versions are independent. Package releases and node declarations come through the IsOS package manager. [Owner contracts](docs/isos/core/architecture.md#cross-owner-contracts) define the boundaries.
+**Workbench:** `Home: readiness` → `Graph: configure, check, save, Apply` → `Run` → `Monitor` → `Stop`. Follow [first use][doc:isos.first-deployment] for exact revisions and the package-free mock option.
 
-## Configuration
+```sh
+DEMO_GRAPH=/absolute/path/to/saved/demo.nodes.json # Set the saved graph path in the selected home.
+isos pkg install --graph "$DEMO_GRAPH"
+isos config validate "$DEMO_GRAPH"
+DEMO_REVISION="$(sha256sum "$DEMO_GRAPH" | cut -d ' ' -f 1)"
+isos config apply "$DEMO_GRAPH" --revision "$DEMO_REVISION"
+isos run
+isos status --json
+isos logs --current
+isos deployment stop
+```
 
-| Purpose | File | Selection and precedence |
-| --- | --- | --- |
-| Launch mode | [`config/isos/launch.example.toml`](config/isos/launch.example.toml) | Product by default; ignored `config/isos/launch.toml` or `ISOS_MODE` selects dev for a checkout. |
-| Product installation | [`config/isos/install.toml`](config/isos/install.toml) | `./install.sh --prefix` overrides `ISOS_INSTALL_ROOT`, then the TOML prefix. Release repository and channel have matching `ISOS_RELEASE_*` overrides. |
-| IsOS runtime | [`config/isos/isos.toml`](config/isos/isos.toml) | `ISOS_CONFIG` selects an absolute TOML path. Process environment overrides selected TOML, which overrides [`isos.example.toml`](config/isos/isos.example.toml). The retired `active.env` is not read. |
-| EI runtime | [`config/ei/`](config/ei) | Factory TOML is overlaid by deployment TOML. Ordinary settings stay in TOML; API keys and development SSH values use the root [`.env.example`](.env.example) template as an environment fallback. |
-| Web and TUI | [`config/isosui.toml`](config/isosui.toml) | `ISOSUI_CONFIG` selects an absolute file; `ISOSUI_DEFAULT_INTERFACE`, `ISOSUI_LOCALE`, and client timing variables override its fields. |
+Apply uses the saved file's SHA-256. Opening the UI does not start workers. Use `isos tui` for the terminal client and `isos stop` for emergency shutdown; see [CLI options][doc:isos.cli].
 
-The installed launcher supplies bundled config paths unless you set overrides. See the [configuration guide](docs/isos/core/config.md) for modes, ports, data locations, and migration.
+> **Tip:** If package preparation or Apply fails, check [graph requirements][doc:sdk.node.requirements] and use the same home or [profile][doc:packages.profiles] throughout.
 
-## Develop and verify
+## Connect your own hardware
 
-`crates/isos/` contains the manager, `crates/aether-*/` the EOS Rust runtime, `ei/` the Python runtime, and `ui/` both clients. Run Rust formatting, Clippy, and focused tests from the root; run EI's platform recipe and checks in `ei/`; run `npm ci && npm run typecheck && npm test && npm run build` in `ui/`. The UI build emits local and hosted Web bundles plus the TUI. Follow the [development guides](docs/README.md), [conventions](docs/conventions.v2.0.0.md), and [agent guide](AGENTS.md); keep English and Chinese documentation aligned.
+Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results. Follow [package configuration][doc:packages.configure-and-compose] and [EOS first use][doc:eos.first-use].
+
+For a new device, implement an [EOS adapter][doc:sdk.eos.hardware] with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
+
+## Build your own planning and reflex behavior
+
+**EI planning:** Build task selection, model reasoning and execution bookkeeping through [node authoring][doc:sdk.ei.authoring] and [Cognition/Mission libraries][doc:sdk.ei.library].
+
+**EOS reflexes:** Turn observations into bounded action decisions with [software nodes][doc:sdk.eos.start-with-one-file] and [brokered Rust skills][doc:sdk.eos.rust-skill-executable-contract].
+
+> **Note:** The built-in [Mission planner][doc:nodes.ei.mission.eimissiondecisionplannerv02] lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
+
+## Understand and extend
+
+[Architecture][doc:system.overview] → [Runtime design][doc:design] · [SDK][doc:sdk] · [Server interfaces][doc:interfaces.servers] · [Built-ins][doc:nodes] · [Examples][doc:examples]. Use the [documentation map][doc:docs] for source locations and deeper reading.
+
+## Contributing
+
+Follow [contributing][doc:contributing] and [documentation conventions][doc:conventions.documentation-structure-and-writing]; keep English and Chinese guides aligned.
+
+<!-- doc-links:start -->
+[doc:contributing]: <docs/contributing.md>
+[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.1.md#doc-conventions-documentation-structure-and-writing>
+[doc:design]: <docs/core/README.md>
+[doc:docs]: <docs/README.md>
+[doc:eos.first-use]: <docs/start/eos.md>
+[doc:examples]: <examples/README.md>
+[doc:interfaces.servers]: <docs/api/server.md>
+[doc:isos.cli]: <docs/start/isos.md#doc-isos-cli>
+[doc:isos.development]: <docs/start/isos.md#doc-isos-development>
+[doc:isos.first-deployment]: <docs/start/isos.md#doc-isos-first-deployment>
+[doc:isos.first-use.vision-model-robot-graph]: <docs/start/isos.md#doc-isos-first-use-vision-model-robot-graph>
+[doc:isos.installation]: <docs/start/isos.md#doc-isos-installation>
+[doc:isos.production]: <docs/start/isos.md#doc-isos-production>
+[doc:nodes]: <docs/node/README.md>
+[doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs/node/ei/mission.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
+[doc:packages.configure-and-compose]: <docs/package.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <docs/package.md#doc-packages-profiles>
+[doc:project:zh]: <README_cn.md>
+[doc:sdk]: <docs/api/sdk.md>
+[doc:sdk.ei.authoring]: <docs/api/sdk/ei/authoring.md>
+[doc:sdk.ei.library]: <docs/api/sdk/ei/library.md>
+[doc:sdk.eos.hardware]: <docs/api/sdk/eos/hardware.md>
+[doc:sdk.eos.rust-skill-executable-contract]: <docs/api/sdk/eos.md#doc-sdk-eos-rust-skill-executable-contract>
+[doc:sdk.eos.start-with-one-file]: <docs/api/sdk/eos.md#doc-sdk-eos-start-with-one-file>
+[doc:sdk.node.requirements]: <docs/api/sdk/node.md#doc-sdk-node-requirements>
+[doc:system.overview]: <docs/architecture.md>
+[doc:versions.current-version-identities]: <docs/changelog.md#doc-versions-current-version-identities>
+<!-- doc-links:end -->

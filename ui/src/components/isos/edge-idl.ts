@@ -21,8 +21,8 @@ export function edgeInputDiagnostics(edge: EdgePorts, diagnostics: NodeGraphDiag
   const port = edge.targetHandle?.replace(/^in:/, '');
   if (!port) return [];
   const target = canonicalNodePath(edge.target).split('/');
-  if (target.length !== 4) return [];
-  const expanded = ['cores', target[0], 'layers', target[1], 'groups', target[2], 'nodes', target[3], 'inputs', port];
+  if (target.length !== 4 && (target.length !== 5 || target[0] !== 'eos')) return [];
+  const expanded = target.length === 5 ? ['nodes', target.join('/').replace(/~/g, '~0').replace(/\//g, '~1'), 'inputs', port] : ['cores', target[0], 'layers', target[1], 'groups', target[2], 'nodes', target[3], 'inputs', port];
   const compact = [...target, 'inputs', port];
   return diagnostics.filter(({ path }) => {
     const parts = path.replace(/\[(\d+)\]/g, '.$1').split(/[/.]/).filter(Boolean);

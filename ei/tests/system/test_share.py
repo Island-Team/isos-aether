@@ -22,11 +22,10 @@ def test_source_checkout_has_one_resource_root() -> None:
 
   assert resources.roots == (root.parent / "contract",)
   assert (
-    require_eos_contracts(resources)[0]
-    == root.parent / "contract/proto/gateway.proto"
+    require_eos_contracts(resources)[0] == root.parent / "contract/proto/gateway.proto"
   )
-  assert (root.parent / "config/defaults/ei/models.toml").is_file()
-  assert (root.parent / "config/defaults/island.toml").is_file()
+  assert (root.parent / "config/ei.toml").is_file()
+  assert (root.parent / "config/eos.toml").is_file()
 
 
 def test_installed_ei_resolves_bundled_product_config_and_resources(
@@ -37,16 +36,13 @@ def test_installed_ei_resolves_bundled_product_config_and_resources(
   ei_prefix = tmp_path / "share/isos/ei"
   bundled = ei_prefix / "etc/island.toml"
   bundled.parent.mkdir(parents=True)
-  bundled.write_text(
-    (source.parent / "config/ei/island.toml")
-    .read_text()
-  )
+  bundled.write_text((source.parent / "config/eos.toml").read_text())
   defaults = ei_prefix / "share/defaults/island.toml"
   defaults.parent.mkdir(parents=True)
-  defaults.write_bytes((source.parent / "config/defaults/island.toml").read_bytes())
+  defaults.write_bytes((source.parent / "config/eos.toml").read_bytes())
   ei_default = ei_prefix / "share/defaults/ei/ei.toml"
   ei_default.parent.mkdir(parents=True)
-  ei_default.write_bytes((source.parent / "config/ei/ei.toml").read_bytes())
+  ei_default.write_bytes((source.parent / "config/ei.toml").read_bytes())
   eos_contract = tmp_path / "share/isos/contract/proto/gateway.proto"
   eos_contract.parent.mkdir(parents=True)
   eos_contract.write_text('syntax = "proto3";\n')
@@ -71,14 +67,16 @@ def test_installed_ei_resolves_bundled_product_config_and_resources(
   )
   with pytest.raises(ConfigError, match="shared resource root not found"):
     configured_resources(layout)
-  assert configured_resources(layout, bundled).roots == (tmp_path / "share/isos/contract",)
+  assert configured_resources(layout, bundled).roots == (
+    tmp_path / "share/isos/contract",
+  )
 
 
 def test_missing_resource_root_rejects(tmp_path: Path) -> None:
   root = Path(__file__).resolve().parents[2]
   config = load(
-    root.parent / "config/ei/island.toml",
-    defaults=root.parent / "config/defaults/island.toml",
+    root.parent / "config/eos.toml",
+    defaults=root.parent / "config/eos.toml",
   )
   layout = Layout.resolve(mode=Mode.PORTABLE, prefix=tmp_path, environ={})
 
@@ -89,8 +87,8 @@ def test_missing_resource_root_rejects(tmp_path: Path) -> None:
 def test_duplicate_logical_resource_rejects(tmp_path: Path) -> None:
   root = Path(__file__).resolve().parents[2]
   config = load(
-    root.parent / "config/ei/island.toml",
-    defaults=root.parent / "config/defaults/island.toml",
+    root.parent / "config/eos.toml",
+    defaults=root.parent / "config/eos.toml",
   )
   for directory in ("first", "second"):
     file = tmp_path / directory / "proto/gateway.proto"
@@ -100,3 +98,104 @@ def test_duplicate_logical_resource_rejects(tmp_path: Path) -> None:
 
   with pytest.raises(ConfigError, match="duplicate shared resource"):
     SharedResources.resolve(replace(config, share=("first", "second")), layout)
+
+
+def test_source_default_uses_canonical_resource_map(monkeypatch) -> None:
+  root = Path(__file__).resolve().parents[2]
+  monkeypatch.delenv("ISLAND_CONFIG", raising=False)
+  layout = Layout.resolve(mode=Mode.SOURCE, prefix=root, environ={})
+  assert configured_resources(layout).roots == (root.parent / "contract",)
+
+
+def test_explicit_resource_map_remains_required_and_overrides_shared_roots(
+  tmp_path: Path, monkeypatch
+) -> None:
+  root = Path(__file__).resolve().parents[2]
+  layout = Layout.resolve(mode=Mode.SOURCE, prefix=root, environ={})
+  selected = tmp_path / "private.toml"
+  selected.write_text("# Use canonical shared roots without changing the source map.\n")
+  monkeypatch.setenv("ISLAND_CONFIG", str(selected))
+  assert configured_resources(layout).roots == (root.parent / "contract",)
+  assert configured_resources(layout, selected).roots == (root.parent / "contract",)
+  selected.unlink()
+  with pytest.raises(ConfigError, match="product config not found"):
+    configured_resources(layout)
+  with pytest.raises(ConfigError, match="product config not found"):
+    configured_resources(layout, selected)
+
+
+def test_flat_installed_resources_and_private_overlay(tmp_path):
+  prefix = tmp_path / "share/isos/ei"
+  common = prefix.parent / "config"
+  common.mkdir(parents=True)
+  (common / "eos.toml").write_text('share=["../contract"]\n')
+  (common / "ei.toml").write_text("# settings use built-ins\n")
+  contract = prefix.parent / "contract/proto/gateway.proto"
+  contract.parent.mkdir(parents=True)
+  contract.write_text('syntax="proto3";\n')
+  layout = Layout.resolve(mode=Mode.SYSTEM, prefix=prefix, environ={})
+  assert layout.ei_defaults == common
+  assert layout.component_etc("ei") == common
+  assert configured_resources(layout).require("proto/gateway.proto") == contract
+  private = tmp_path / "private.toml"
+  private.write_text("# inherit the declared EOS resource roots\n")
+  assert (
+    configured_resources(layout, private).require("proto/gateway.proto") == contract
+  )
+
+
+@pytest.mark.parametrize("env_override", [False, True])
+@pytest.mark.parametrize("mode", [Mode.SOURCE, Mode.PORTABLE, Mode.SYSTEM])
+def test_flat_common_config_does_not_mask_explicit_etc(tmp_path, env_override, mode):
+  prefix = tmp_path / "share/isos/ei"
+  common = prefix.parent / "config"
+  common.mkdir(parents=True)
+  (common / "ei.toml").write_text("# defaults\n")
+  (common / "eos.toml").write_text('share=["missing"]\n')
+  custom = tmp_path / "private-config"
+  custom.mkdir()
+  (custom / "ei.toml").write_text("# private settings root\n")
+  (custom / "eos.toml").write_text('share=["../private-contract"]\n')
+  contract = prefix.parent / "private-contract/proto/gateway.proto"
+  contract.parent.mkdir(parents=True)
+  contract.write_text('syntax="proto3";\n')
+  (prefix / "pyproject.toml").parent.mkdir(parents=True, exist_ok=True)
+  (prefix / "pyproject.toml").write_text("[project]\n")
+  (prefix.parent / "Cargo.toml").write_text("[workspace]\n")
+  layout = Layout.resolve(
+    mode=mode,
+    prefix=prefix,
+    etc=None if env_override else custom,
+    environ={"ISLAND_ETC": str(custom)} if env_override else {},
+  )
+  assert layout.ei_defaults == common
+  assert layout.component_etc("ei") == custom
+  assert configured_resources(layout).require("proto/gateway.proto") == contract
+  (custom / "ei.toml").unlink()
+  (custom / "eos.toml").rename(custom / "island.toml")
+  (custom / "ei").mkdir()
+  assert layout.component_etc("ei") == custom / "ei"
+  assert configured_resources(layout).require("proto/gateway.proto") == contract
+
+
+def test_old_installed_tree_with_isos_only_common_config_uses_legacy_ei(tmp_path):
+  prefix = tmp_path / "share/isos/ei"
+  common = prefix.parent / "config"
+  common.mkdir(parents=True)
+  (common / "isos.toml").write_text("# older manager configuration\n")
+  defaults = prefix / "share/defaults/ei"
+  defaults.mkdir(parents=True)
+  (defaults / "ei.toml").write_text("# old EI defaults location\n")
+  bundled = prefix / "etc/island.toml"
+  bundled.parent.mkdir(parents=True)
+  bundled.write_text('share=["../contract"]\n')
+  resource_defaults = prefix / "share/defaults/island.toml"
+  resource_defaults.write_bytes(bundled.read_bytes())
+  contract = prefix.parent / "contract/proto/gateway.proto"
+  contract.parent.mkdir(parents=True)
+  contract.write_text('syntax="proto3";\n')
+  layout = Layout.resolve(mode=Mode.SYSTEM, prefix=prefix, environ={})
+  assert layout.flat_ei_config is None
+  assert layout.ei_defaults == defaults
+  assert layout.component_etc("ei") == Path("/etc/island/ei")
+  assert configured_resources(layout).require("proto/gateway.proto") == contract

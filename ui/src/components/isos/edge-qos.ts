@@ -6,8 +6,10 @@ const escapePointer = (value: string): string => value.replace(/~/g, '~0').repla
 /** IsOS addresses an object source at the input and an array source at its index. */
 export function sourcePointer(target: string, input: string, index: number, array: boolean, wrapped = false): string {
   const parts = canonicalNodePath(target).split('/');
-  if (parts.length !== 4) return '';
-  const base = `/cores/${escapePointer(parts[0])}/layers/${escapePointer(parts[1])}/groups/${escapePointer(parts[2])}/nodes/${escapePointer(parts[3])}/inputs/${escapePointer(input)}`;
+  if (parts.length !== 4 && (parts.length !== 5 || parts[0] !== 'eos')) return '';
+  const base = parts.length === 5
+    ? `/nodes/${escapePointer(parts.join('/'))}/inputs/${escapePointer(input)}`
+    : `/cores/${escapePointer(parts[0])}/layers/${escapePointer(parts[1])}/groups/${escapePointer(parts[2])}/nodes/${escapePointer(parts[3])}/inputs/${escapePointer(input)}`;
   const sourceBase = wrapped ? `${base}/sources` : base;
   return array ? `${sourceBase}/${index}` : sourceBase;
 }
@@ -19,7 +21,8 @@ export function validatedSource(edges: ValidatedEdge[], target: string, input: s
 
 export function edgeSource(graph: NodeGraph, target: string, input: string, index: number): { source: NodeSource; array: boolean } | null {
   const parts = canonicalNodePath(target).split('/');
-  const raw = parts.length === 4 ? graph.cores[parts[0]]?.layers[parts[1]]?.groups[parts[2]]?.nodes[parts[3]]?.inputs?.[input] : undefined;
+  const [core, layer, group, id] = parts.length === 5 && parts[0] === 'eos' ? [`eos/${parts[1]}`, parts[2], parts[3], parts[4]] : parts;
+  const raw = graph.cores[core]?.layers[layer]?.groups[group]?.nodes[id]?.inputs?.[input];
   if (!raw) return null;
   const source = inputSources(raw)[index];
   return source ? { source, array: Array.isArray(portInput(raw).sources) } : null;
@@ -41,7 +44,8 @@ export function parseFrequency(raw: string): number | null | undefined {
 export function updateEdgeQos(graph: NodeGraph, target: string, input: string, index: number, change: { priority?: number }): NodeGraph {
   const next = structuredClone(graph);
   const parts = canonicalNodePath(target).split('/');
-  const node = parts.length === 4 ? next.cores[parts[0]]?.layers[parts[1]]?.groups[parts[2]]?.nodes[parts[3]] : undefined;
+  const [core, layer, group, id] = parts.length === 5 && parts[0] === 'eos' ? [`eos/${parts[1]}`, parts[2], parts[3], parts[4]] : parts;
+  const node = next.cores[core]?.layers[layer]?.groups[group]?.nodes[id];
   const raw = node?.inputs?.[input];
   if (!node?.inputs || !raw) return graph;
   const list = inputSources(raw);

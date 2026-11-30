@@ -8,7 +8,7 @@ CLI_NAME=ei-config
 MODULE_ROOT=ei
 if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-$ROOT/.venv/bin/python}}"
-  export PYTHONPATH="$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH="$ROOT/../crates/isos-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
 else
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-python3.12}}"
   PKG_ROOT="${ISLAND_PKG:-$ROOT/pkg}"

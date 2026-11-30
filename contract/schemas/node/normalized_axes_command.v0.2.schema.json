@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.normalized_axes_command.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "axes": {
+      "additionalProperties": {
+        "maximum": 1.0,
+        "minimum": -1.0,
+        "type": "number"
+      },
+      "maxProperties": 32,
+      "minProperties": 1,
+      "type": "object"
+    },
+    "lease_ms": {
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "ms"
+    }
+  },
+  "required": [
+    "axes",
+    "lease_ms"
+  ],
+  "type": "object"
+}

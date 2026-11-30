@@ -5,14 +5,14 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 
-from ei.core.system.models.status import HealthState, SubsystemStatus
+from ei.core.bridge.status import HealthState, SubsystemStatus
 from ei.core.system.supervisor_spec import (
   READY_TIMEOUT_S,
   RESTART_BACKOFF_S,
   SubsystemSpec,
   _Runtime,
 )
-from ei.lib.logger import get_logger
+from ei.lib.observability.logging import get_logger
 
 
 class Supervisor:

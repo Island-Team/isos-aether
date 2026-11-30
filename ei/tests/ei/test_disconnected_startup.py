@@ -1,4 +1,4 @@
-"""Disconnected startup enters an empty sandbox phase and keeps retrying EOS."""
+"""Disconnected startup enters a disconnected operator phase and keeps retrying EOS."""
 
 from __future__ import annotations
 

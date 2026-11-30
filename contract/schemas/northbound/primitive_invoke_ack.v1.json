@@ -36,7 +36,7 @@
       "type": "string"
     }
   },
-  "description": "Executed call — the gate admitted it and the backend answered.",
+  "description": "Executed call with an acknowledgement from the backend.",
   "properties": {
     "ok": {
       "const": true,

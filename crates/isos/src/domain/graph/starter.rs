@@ -1,35 +1,112 @@
-//! Create the editable shared graph from the generic preset.
+//! Create robot-control drafts without installing packages or overwriting saved graphs.
 
 use crate::app::config::Paths;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::{
   fs,
+  os::unix::fs::MetadataExt,
   path::{Path, PathBuf},
 };
 
+fn template(bytes: &str, name: &str) -> Result<Value> {
+  let flat: Value = serde_json::from_str(bytes)?;
+  let mut graph = super::graph_contract::to_internal(&flat)?;
+  let mut robot = graph["robots"]
+    .as_object_mut()
+    .and_then(|robots| robots.remove("default"))
+    .context("preset lacks default robot")?;
+  robot["id"] = json!(name);
+  graph["robots"][name] = robot;
+  graph["eos_instances"]["primary"]["robot_id"] = json!(name);
+  Ok(graph)
+}
+
+pub fn draft(paths: &Paths, name: &str) -> Result<Value> {
+  let path = paths.graph_pool_path("demo");
+  if let Ok(metadata) = fs::symlink_metadata(path.parent().expect("pool path has parent")) {
+    anyhow::ensure!(
+      metadata.file_type().is_dir(),
+      "demo graph pool must be a directory"
+    );
+  }
+  match fs::symlink_metadata(&path) {
+    Ok(metadata) => {
+      anyhow::ensure!(
+        metadata.file_type().is_file() && metadata.nlink() == 1,
+        "demo graph must be a regular file with one link"
+      );
+      anyhow::ensure!(metadata.len() <= 1024 * 1024, "demo graph is too large");
+      let bytes =
+        fs::read_to_string(&path).with_context(|| format!("read demo graph {}", path.display()))?;
+      template(&bytes, name).with_context(|| format!("invalid demo graph {}", path.display()))
+    }
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => template(
+      include_str!("../../../../../config/graph-pool/demo.nodes.json"),
+      name,
+    ),
+    Err(error) => Err(error).with_context(|| format!("inspect demo graph {}", path.display())),
+  }
+}
+
+pub fn mock_draft(_paths: &Paths, name: &str) -> Result<Value> {
+  template(
+    include_str!("../../../../../examples/mock-control.nodes.json"),
+    name,
+  )
+}
+
+#[cfg(test)]
 fn at<'a>(graph: &'a mut Value, pointer: &str) -> Result<&'a mut Value> {
   graph
     .pointer_mut(pointer)
     .with_context(|| format!("preset lacks {pointer}"))
 }
 
-pub fn draft(paths: &Paths, name: &str) -> Result<Value> {
-  let preset: toml::Value = toml::from_str(include_str!("../../../templates/generic-graph.toml"))?;
-  let mut graph = serde_json::to_value(preset)?;
-  at(&mut graph, "/robot/id")?.clone_from(&json!(name));
+#[cfg(test)]
+pub fn test_draft(paths: &Paths, name: &str) -> Result<Value> {
+  let preset: toml::Value = toml::from_str(include_str!(
+    "../../../../../tests/fixtures/graph/mock-starter.toml"
+  ))?;
+  let flat = serde_json::to_value(preset)?;
+  let mut graph = super::graph_contract::to_internal(&flat)?;
+  let mut robot = graph["robots"]
+    .as_object_mut()
+    .and_then(|robots| robots.remove("demo-0"))
+    .context("preset lacks demo-0 robot")?;
+  robot["id"] = json!(name);
+  graph["robots"][name] = robot;
+  at(&mut graph, "/eos_instances/primary/robot_id")?.clone_from(&json!(name));
   let _ = paths;
   Ok(graph)
 }
 
+#[cfg(test)]
+pub fn test_draft_flat(paths: &Paths, name: &str) -> Result<Value> {
+  Ok(super::graph_contract::to_flat(&test_draft(paths, name)?)?)
+}
+
+pub fn draft_flat(paths: &Paths, name: &str) -> Result<Value> {
+  Ok(super::graph_contract::to_flat(&draft(paths, name)?)?)
+}
+
 pub fn init(paths: &Paths, name: &str) -> Result<PathBuf> {
+  init_template(paths, name, false)
+}
+
+pub fn init_template(paths: &Paths, name: &str, mock: bool) -> Result<PathBuf> {
   let path = paths.node_graph_path(name);
   if !path.exists() {
     anyhow::ensure!(
       !paths.graph_binding_path(name).exists(),
       "bound graph pool file is missing; choose a new pool file before saving"
     );
-    let bytes = serde_json::to_vec_pretty(&draft(paths, name)?)?;
+    let draft = if mock {
+      mock_draft(paths, name)?
+    } else {
+      draft(paths, name)?
+    };
+    let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
     crate::app::config::atomic_write(&path, &bytes)?;
   }
   Ok(path)
@@ -53,13 +130,149 @@ mod tests {
   }
 
   #[test]
-  fn starter_has_three_cores_and_nine_connected_demo_nodes() {
+  fn demo_draft_reads_disk_edits_and_rejects_conflicts_without_bundled_fallback() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(&temp);
+    let mut demo = draft_flat(&paths, "default").unwrap();
+    let path = paths.graph_pool_path("demo");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    demo["nodes"]["ei/cognition/model/llama"]["settings"]["model_port"] = json!(18022);
+    fs::write(&path, serde_json::to_vec(&demo).unwrap()).unwrap();
+    let loaded = draft_flat(&paths, "robot-a").unwrap();
+    assert_eq!(loaded["nodes"], demo["nodes"]);
+    demo["nodes"]["ei/cognition/model/llama"]["settings"]["model_port"] = json!(18033);
+    fs::write(&path, serde_json::to_vec(&demo).unwrap()).unwrap();
+    assert_eq!(
+      draft_flat(&paths, "robot-a").unwrap()["nodes"],
+      demo["nodes"]
+    );
+    fs::write(
+      &path,
+      "<<<<<<< HEAD\nconflicted demo\n=======\n>>>>>>> branch",
+    )
+    .unwrap();
+    assert!(draft_flat(&paths, "robot-a").is_err());
+    assert!(
+      fs::read_to_string(&path)
+        .unwrap()
+        .starts_with("<<<<<<< HEAD")
+    );
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(temp.path().join("missing"), &path).unwrap();
+    assert!(draft_flat(&paths, "robot-a").is_err());
+  }
+
+  #[test]
+  fn current_demo_routes_agent_pool_and_free_view_without_mock_fallback() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(&temp);
+    let graph = draft_flat(&paths, "robot-a").unwrap();
+    assert_eq!(graph["robots"]["robot-a"]["id"], "robot-a");
+    assert_eq!(graph["eos_instances"]["primary"]["robot_id"], "robot-a");
+    let nodes = graph["nodes"].as_object().unwrap();
+    let canonical: Value = serde_json::from_str(include_str!(
+      "../../../../../config/graph-pool/demo.nodes.json"
+    ))
+    .unwrap();
+    assert_eq!(graph["nodes"], canonical["nodes"]);
+    assert!(
+      !nodes
+        .values()
+        .any(|node| node["node_type"] == "eos.hardware.mock.arm@v0.2")
+    );
+    assert_eq!(
+      nodes["ei/cognition/context/robot"]["inputs"],
+      json!({
+        "goal":{"node":"isos/ui/text/command","output":"text"},
+        "snapshot":{"node":"eos/primary/interface/egress/status","output":"snapshot"},
+        "image":{"node":"eos/primary/interface/egress/model_image","output":"frame"},
+        "receipt":{"node":"eos/primary/dispatcher/parts/control","output":"receipt"},
+        "feedback":{"node":"ei/bridge/command/dispatch","output":"feedback"}
+      })
+    );
+    assert_eq!(
+      nodes["eos/primary/interface/egress/model_image"]["resources"]["data"]["pool"],
+      "agent_image_0"
+    );
+    assert_eq!(
+      graph["eos_instances"]["primary"]["pools"]["agent_image_0"]["source_node"],
+      "eos/primary/pool/ingest/agent_image_0"
+    );
+    for (name, pool) in graph["eos_instances"]["primary"]["pools"]
+      .as_object()
+      .unwrap()
+    {
+      let writer_path = format!("eos/primary/pool/ingest/{name}");
+      assert_eq!(pool["source_node"], writer_path);
+      assert_eq!(pool["source_port"], "data");
+      assert_eq!(
+        nodes[&writer_path]["node_type"],
+        "eos.pool.ingest.writer@v0.2"
+      );
+      assert!(
+        nodes[&writer_path]["inputs"]["data"]["node"]
+          .as_str()
+          .unwrap()
+          .starts_with("eos/primary/hardware/")
+      );
+    }
+    assert_eq!(
+      nodes["ei/cognition/model/llama"]["inputs"]["text"]["node"],
+      "ei/cognition/context/robot"
+    );
+    assert_eq!(
+      nodes["ei/bridge/command/dispatch"]["inputs"]["text"]["node"],
+      "ei/cognition/model/llama"
+    );
+    assert_eq!(
+      nodes["eos/primary/interface/ingress/command"]["inputs"]["command"]["node"],
+      "ei/bridge/command/dispatch"
+    );
+    assert_eq!(
+      nodes["eos/primary/dispatcher/parts/control"]["inputs"]["request"],
+      json!({"node":"eos/primary/interface/ingress/command","output":"command"})
+    );
+    for part in nodes["eos/primary/dispatcher/parts/control"]["settings"]["parts"]
+      .as_array()
+      .unwrap()
+    {
+      let hardware = part["hardware_node"].as_str().unwrap();
+      let input = part["hardware_input"].as_str().unwrap();
+      assert_eq!(
+        nodes[hardware]["inputs"][input],
+        json!({"node":"eos/primary/dispatcher/parts/control","output":part["port"]})
+      );
+    }
+    assert_eq!(
+      nodes["eos/primary/interface/egress/camera_0"]["inputs"]["frame"]["node"],
+      "eos/primary/hardware/camera/free"
+    );
+    assert_eq!(
+      nodes
+        .values()
+        .filter(|node| node["node_type"] == "isos.ui.monitor.camera@v0.2")
+        .count(),
+      1
+    );
+    assert!(!paths.node_graph_path("robot-a").exists());
+    assert_eq!(
+      crate::domain::packages::collect_pins(
+        &super::super::graph_contract::to_internal(&graph).unwrap()
+      )
+      .unwrap()
+      .len(),
+      1
+    );
+  }
+
+  #[test]
+  fn mock_fixture_has_three_cores_control_chain_and_status_pool() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(&temp);
     paths.prepare().unwrap();
-    let graph = draft(&paths, "robot-a").unwrap();
-    assert_eq!(graph["version"], "0.2.1");
-    assert_eq!(graph["robot"]["id"], "robot-a");
+    let graph = test_draft(&paths, "robot-a").unwrap();
+    assert_eq!(graph["version"], "0.3.1");
+    assert_eq!(graph["eos_instances"]["primary"]["robot_id"], "robot-a");
     assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
     let expected = [
       (
@@ -67,125 +280,137 @@ mod tests {
         "isos.ui.button.trigger@v0.2",
       ),
       (
-        "/cores/ei/layers/io/groups/input/nodes/trigger/node_type",
-        "ei.io.input.trigger@v0.2",
+        "/cores/ei/layers/bridge/groups/input/nodes/trigger/node_type",
+        "ei.bridge.input.trigger@v0.2",
       ),
       (
-        "/cores/ei/layers/cognition/groups/intent/nodes/context/node_type",
-        "ei.cognition.intent.context@v0.2",
+        "/cores/ei/layers/bridge/groups/output/nodes/forwarder/node_type",
+        "ei.bridge.output.forwarder@v0.2",
       ),
       (
-        "/cores/ei/layers/cognition/groups/intent/nodes/forwarder/node_type",
-        "ei.cognition.intent.forwarder@v0.2",
-      ),
-      (
-        "/cores/ei/layers/governance/groups/safety/nodes/gate/node_type",
-        "ei.governance.safety.gate@v0.2",
-      ),
-      (
-        "/cores/eos/layers/interface/groups/ingress/nodes/trigger/node_type",
+        "/eos_instances/primary/layers/interface/groups/ingress/nodes/trigger/node_type",
         "eos.interface.ingress.trigger@v0.2",
       ),
       (
-        "/cores/eos/layers/skill/groups/demo/nodes/joint_delta/node_type",
-        "eos.skill.demo.joint_delta@v0.2",
+        "/eos_instances/primary/layers/skill/groups/demo/nodes/joint_position/node_type",
+        "eos.skill.demo.joint_position@v0.2",
       ),
       (
-        "/cores/eos/layers/dispatcher/groups/arm/nodes/delta/node_type",
-        "eos.dispatcher.arm.delta@v0.2",
+        "/eos_instances/primary/layers/dispatcher/groups/parts/nodes/control/node_type",
+        "eos.dispatcher.parts.part@v0.2",
       ),
       (
-        "/cores/eos/layers/hardware/groups/mock/nodes/arm/node_type",
+        "/eos_instances/primary/layers/hardware/groups/mock/nodes/arm/node_type",
         "eos.hardware.mock.arm@v0.2",
+      ),
+      (
+        "/eos_instances/primary/layers/hardware/groups/status/nodes/arm/node_type",
+        "eos.hardware.status.pool@v0.2",
       ),
     ];
     for (path, node_type) in expected {
       assert_eq!(graph.pointer(path).and_then(Value::as_str), Some(node_type));
     }
+    let dispatcher = &graph["eos_instances"]["primary"]["layers"]["dispatcher"]["groups"]["parts"]
+      ["nodes"]["control"];
     assert_eq!(
-      graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["joint_names"]
+      dispatcher["settings"],
+      json!({"hardware_node":"eos/primary/hardware/mock/arm","hardware_input":"command","input_mode":"direct"})
+    );
+    assert_eq!(
+      dispatcher["inputs"]["command"]["node"],
+      "eos/primary/skill/demo/joint_position"
+    );
+    assert_eq!(dispatcher["inputs"]["command"]["output"], "command");
+    assert_eq!(
+      graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["inputs"]
+        ["command"],
+      json!({"node":"eos/primary/dispatcher/parts/control","output":"command"})
+    );
+    assert_eq!(
+      graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["joint_names"]
         .as_array()
         .unwrap()
         .len(),
       6
     );
     assert_eq!(
-      graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
+      graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"]["inputs"]["activation"]
         ["node"],
       "isos/ui/button/trigger"
     );
-    let observer =
-      &graph["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm_observer"];
+    let observer = &graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]
+      ["arm_observer"];
     assert_eq!(observer["node_type"], "eos.hardware.mock.arm_observer@v0.2");
     assert!(observer.get("inputs").is_none());
+    let pool =
+      &graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"];
     assert_eq!(
-      graph["cores"]["eos"]["layers"]["dispatcher"]["groups"]["arm"]["nodes"]["monitor"]["inputs"]
-        ["observation"]["node"],
+      pool["settings"],
+      json!({"source_node":"eos/primary/hardware/mock/arm_observer","source_port":"observation","max_age_ms":100})
+    );
+    assert!(pool.get("inputs").is_none());
+    let eos = crate::domain::graph::multi_eos::eos_owner_projection(&graph, "primary").unwrap();
+    assert_eq!(
+      eos["cores"]["eos"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"]["settings"]["source_node"],
       "eos/hardware/mock/arm_observer"
     );
+    assert!(graph["cores"]["ei"]["layers"].get("cognition").is_none());
   }
 
   #[test]
-  fn repository_demo_extends_the_generic_draft_with_package_vision() {
+  fn mock_example_extends_the_mock_fixture_with_builtin_context_and_mission() {
     let temp = tempfile::tempdir().unwrap();
-    let expected = draft(&paths(&temp), "default").unwrap();
-    let saved: Value = serde_json::from_str(include_str!(concat!(
+    let expected = test_draft(&paths(&temp), "default").unwrap();
+    let saved_flat: Value = serde_json::from_str(include_str!(concat!(
       env!("CARGO_MANIFEST_DIR"),
-      "/../../config/graph-pool/demo.nodes.json"
+      "/../../examples/mock-control.nodes.json"
     )))
     .unwrap();
-    assert_eq!(
-      saved.pointer(
-        "/cores/eos/layers/hardware/groups/camera/nodes/front_camera/settings/camera_width"
-      ),
-      Some(&json!(1280))
+    let saved = crate::domain::graph::graph_contract::to_internal(&saved_flat).unwrap();
+    assert!(
+      crate::domain::packages::collect_pins(&saved)
+        .unwrap()
+        .is_empty()
     );
-    assert_eq!(
-      saved.pointer(
-        "/cores/eos/layers/hardware/groups/camera/nodes/front_camera/settings/camera_height"
-      ),
-      Some(&json!(720))
+    assert!(
+      !saved_flat["nodes"]
+        .as_object()
+        .unwrap()
+        .values()
+        .any(|node| node.get("package").is_some())
     );
-    let camera =
-      &saved["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front_camera"];
+    let model = &saved["cores"]["ei"]["layers"]["cognition"]["groups"]["model"]["nodes"]["infer"];
+    assert_eq!(model["node_type"], "ei.cognition.model.infer@v0.2");
     assert_eq!(
-      camera["package"],
-      json!({"id":"island/mujoco-sim","version":"0.2.6"})
+      model["inputs"]["request"],
+      json!({"node":"ei/cognition/context/compiler","output":"request"})
     );
-    assert_eq!(camera["adapter"]["package"], camera["package"]);
-    assert_eq!(camera["capabilities"], json!(["jpeg"]));
-    assert_eq!(camera["adapter"]["settings"]["service_instance"], "native");
-    assert_eq!(camera["adapter"]["settings"]["device_id"], "cam-0");
-    assert_eq!(camera["adapter"]["settings"]["frequency_hz"], 30);
-    assert_eq!(
-      saved["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["front_vision_flow"]
-        ["inputs"]["frame"]["sources"]["node"],
-      "eos/hardware/camera/front_camera"
-    );
-    assert_eq!(
-      saved["cores"]["isos"]["layers"]["ui"]["groups"]["vision"]["nodes"]["front_monitor"]["inputs"]
-        ["frame"]["sources"]["node"],
-      "eos/interface/egress/front_vision_flow"
-    );
+    assert!(model["settings"].get("model").is_none());
+    let queue = &saved["cores"]["ei"]["layers"]["mission"]["groups"]["queue"]["nodes"]["pending"];
+    assert_eq!(queue["node_type"], "ei.mission.queue.priority@v0.2");
+    assert_eq!(queue["inputs"], json!({}));
     let mut generic = saved.clone();
     generic
-      .pointer_mut("/cores/eos/layers/hardware/groups")
+      .pointer_mut("/cores/ei/layers")
       .unwrap()
       .as_object_mut()
       .unwrap()
-      .remove("camera");
+      .remove("cognition");
     generic
-      .pointer_mut("/cores/eos/layers/interface/groups/egress/nodes")
+      .pointer_mut("/cores/ei/layers/bridge/groups")
       .unwrap()
       .as_object_mut()
       .unwrap()
-      .remove("front_vision_flow");
+      .remove("command");
     generic
-      .pointer_mut("/cores/isos/layers/ui/groups")
+      .pointer_mut("/cores/ei/layers")
       .unwrap()
       .as_object_mut()
       .unwrap()
-      .remove("vision");
+      .remove("mission");
+    generic["robots"] = expected["robots"].clone();
+    generic.as_object_mut().unwrap().remove("requirements");
     assert_eq!(generic, expected);
     let count = saved["cores"]
       .as_object()
@@ -195,57 +420,89 @@ mod tests {
       .flat_map(|layer| layer["groups"].as_object().unwrap().values())
       .map(|group| group["nodes"].as_object().unwrap().len())
       .sum::<usize>();
-    assert_eq!(count, 20);
+    assert_eq!(
+      count
+        + saved["eos_instances"]["primary"]["layers"]
+          .as_object()
+          .unwrap()
+          .values()
+          .flat_map(|layer| layer["groups"].as_object().unwrap().values())
+          .map(|group| group["nodes"].as_object().unwrap().len())
+          .sum::<usize>(),
+      14
+    );
   }
 
   #[test]
-  fn demo_fixture_has_two_separate_eight_node_chains() {
-    use std::collections::BTreeMap;
+  fn legacy_mixed_fixture_migrates_without_becoming_a_current_example() {
+    let bytes = include_bytes!(concat!(
+      env!("CARGO_MANIFEST_DIR"),
+      "/../../tests/fixtures/graph/mixed-mujoco-030.nodes.json"
+    ));
+    let migrated = super::super::graph_contract::convert_030(
+      bytes,
+      &super::super::graph_contract::revision(bytes),
+    )
+    .unwrap();
+    assert_eq!(migrated["version"], "0.2.1");
+    assert!(
+      migrated["nodes"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .any(|key| key.starts_with("eos/primary/"))
+    );
+  }
 
+  #[test]
+  fn demo_fixture_has_control_chain_and_independent_status_pool() {
     let path =
       Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/graph/demo-only.nodes.json");
     let graph: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-    let mut roots = BTreeMap::new();
-    let mut edges = Vec::new();
-    for (core_id, core) in graph["cores"].as_object().unwrap() {
-      for (layer_id, layer) in core["layers"].as_object().unwrap() {
-        for (group_id, group) in layer["groups"].as_object().unwrap() {
-          for (node_id, node) in group["nodes"].as_object().unwrap() {
-            let target = format!("{core_id}/{layer_id}/{group_id}/{node_id}");
-            roots.insert(target.clone(), target.clone());
-            for input in node["inputs"]
-              .as_object()
-              .into_iter()
-              .flat_map(|v| v.values())
-            {
-              edges.push((input["node"].as_str().unwrap().to_owned(), target.clone()));
-            }
-          }
-        }
-      }
-    }
-    fn root<'a>(roots: &'a BTreeMap<String, String>, node: &'a str) -> &'a str {
-      let parent = roots.get(node).unwrap();
-      if parent == node {
-        node
-      } else {
-        root(roots, parent)
-      }
-    }
-    for (source, target) in &edges {
-      assert!(roots.contains_key(source), "missing source {source}");
-      let source_root = root(&roots, source).to_owned();
-      let target_root = root(&roots, target).to_owned();
-      roots.insert(source_root, target_root);
-    }
-    let mut components = BTreeMap::<String, usize>::new();
-    for node in roots.keys() {
-      *components.entry(root(&roots, node).to_owned()).or_default() += 1;
-    }
-    let mut sizes: Vec<_> = components.into_values().collect();
-    sizes.sort_unstable();
-    assert_eq!(edges.len(), 14);
-    assert_eq!(sizes, [8, 8]);
+    let instances = super::super::graph_contract::instances(&graph);
+    assert_eq!(instances.len(), 9);
+    assert_eq!(
+      instances
+        .iter()
+        .map(|instance| instance.node["inputs"]
+          .as_object()
+          .map_or(0, |inputs| inputs.len()))
+        .sum::<usize>(),
+      6
+    );
+    assert!(
+      instances
+        .iter()
+        .all(|instance| !instance.path.contains("arm_status"))
+    );
+    let pool = &graph["cores"]["eos"]["layers"]["hardware"]["groups"]["status"]["nodes"]["arm"];
+    assert_eq!(pool["node_type"], "eos.hardware.status.pool@v0.2");
+    assert_eq!(
+      pool["settings"]["source_node"],
+      "eos/hardware/mock/arm_observer"
+    );
+    assert!(pool.get("inputs").is_none());
+  }
+
+  #[test]
+  fn local_demo_fixture_converts_to_saved_standard_command() {
+    let path =
+      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/graph/demo-only.nodes.json");
+    let local: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let flat = super::super::graph_contract::to_flat(&local).unwrap();
+    assert_eq!(flat["version"], "0.2.1");
+    assert_eq!(
+      flat["nodes"]["eos/primary/dispatcher/parts/control"]["node_type"],
+      "eos.dispatcher.parts.control@v0.2"
+    );
+    assert_eq!(
+      flat["nodes"]["eos/primary/hardware/mock/arm"]["inputs"]["command"],
+      json!({"node":"eos/primary/dispatcher/parts/control","output":"arm"})
+    );
+    assert_eq!(
+      flat["nodes"]["eos/primary/dispatcher/parts/control"]["settings"]["parts"][0]["hardware_input"],
+      "command"
+    );
   }
 
   #[test]
@@ -255,7 +512,11 @@ mod tests {
     paths.prepare().unwrap();
     let path = init(&paths, "robot-a").unwrap();
     let graph: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
+    let canonical: Value = serde_json::from_str(include_str!(
+      "../../../../../config/graph-pool/demo.nodes.json"
+    ))
+    .unwrap();
+    assert_eq!(graph["nodes"], canonical["nodes"]);
     fs::write(&path, "authored").unwrap();
     assert_eq!(init(&paths, "robot-a").unwrap(), path);
     assert_eq!(fs::read_to_string(path).unwrap(), "authored");

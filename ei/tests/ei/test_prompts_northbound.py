@@ -6,17 +6,17 @@ import asyncio
 import json
 
 import pytest
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.prompts import PromptsSnapshot
-from ei.io.northbound import PROMPTS_PATH, NorthboundServer
-from ei.io.state import ServerState
-from ei.io.store import PromptsStore
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator.northbound import PROMPTS_PATH, NorthboundServer
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.operator.store import PromptsStore
+from ei.core.cognition.prompts import PromptsSnapshot
 
 
 @pytest.mark.asyncio
 async def test_prompts_ws_stream() -> None:
   import websockets
-  from ei.core.system.models.status import HealthState
+  from ei.core.bridge.status import HealthState
 
   state = ServerState("test")
   state.status = HealthState.READY

@@ -1,6 +1,6 @@
 # R03 IsOS 控制授权交接用例
 
-[English](README.md) · [IsOS 所有者契约](../../../../../docs_cn/isos/interfaces/core_cn.md#core_control_grants) · [设计](../../../../../docs_cn/isos/core/README_cn.md)
+[English][doc:crates.isos.tests.fixtures.control-grants:en] · [IsOS 所有者契约][doc:interfaces.server.isos.control-grant-boundary] · [设计][doc:design.isos]
 
 `cases.json` 固定 IsOS 签发和启动传递的设计矩阵，尚不表示运行时已通过。基线使用干净的 `ISOS_HOME`、显式选中并验证的 schema-2 V2 图生成代、必需的已选 EOS stub，以及可选的已选 EI 和 bridge stub。stub 只记录看到的保留环境变量**名称**。EOS R03 测试独立检查验证文件字节、gRPC 元数据、角色/方法范围及 Dispatcher 释放。任何用例都不把真实授权写入源码仓库。
 
@@ -9,3 +9,15 @@
 只给所选 profile 或只给验证文件的半托管 EOS 启动必须在监听器绑定前失败。两者皆无时即使存在 `--run-id`，仍为独立只读。R03-I26 在 P05 预检中拒绝缺少精确 `managed-control-grants` 特性的已选旧 EOS 可执行文件，不得先停止子进程或签发授权。
 
 实现测试应将每个 `id` 映射到单元或干净 home 的边界测试，在忽略的 `data/test/<run-id>/` 记录命令、所选 EOS/IsOS 提交与结果，然后获得独立审查。运行 `python3 tests/fixtures/control_grants/check_cases.py` 验证设计矩阵与双语链接。
+
+<!-- doc-reading:start -->
+**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
+<!-- doc-reading:end -->
+
+<!-- doc-links:start -->
+[doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
+[doc:crates.isos.tests.fixtures.control-grants:en]: <README.md>
+[doc:design.isos]: <../../../../../docs_cn/core/isos/README_cn.md>
+[doc:interfaces.server.isos.control-grant-boundary]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-control-grant-boundary>
+[doc:project]: <../../../../../README_cn.md>
+<!-- doc-links:end -->

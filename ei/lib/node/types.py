@@ -1,0 +1,118 @@
+"""Built-in definition and lifecycle values shared with EI's composition root."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from pydantic import BaseModel
+
+from ei.lib.node.models import ExecutionSettings
+
+Emit = Callable[[dict[str, Any]], None]
+
+
+class Node(Protocol):
+  def input(self, value: dict[str, Any]) -> None: ...
+  def ready(self) -> bool: ...
+  def stop(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class NodeContext:
+  instance: dict[str, Any]
+  run_id: str
+  revision: str
+
+
+@dataclass(frozen=True)
+class NodeDefinition:
+  """One trusted descriptor; importing it never constructs its runtime."""
+
+  id: str
+  catalog_factory: Callable[[str, str, str], dict[str, Any]]
+  runtime_factory: str | None
+  documentation: str
+  settings_model: type[BaseModel] | None = None
+  graph_error: str | None = None
+  graph_inputs: frozenset[str] | None = None
+  bridge: bool = False
+  routes: tuple[dict[str, Any], ...] = ()
+  data_types: tuple[dict[str, Any], ...] = ()
+  validate_input_binding: (
+    Callable[[dict[str, Any], str, list[dict[str, Any]]], None] | None
+  ) = None
+
+  @property
+  def placement(self) -> tuple[str, str]:
+    _, layer, group, _ = self.id.split(".", 3)
+    return layer, group
+
+  def catalog(self) -> dict[str, Any]:
+    catalog = self.catalog_factory(self.id, *self.placement)
+    if self.settings_model is not None:
+      schema = self.settings_model.model_json_schema()
+      fields = []
+      for name, declared in schema["properties"].items():
+        alternatives = [
+          item for item in declared.get("anyOf", []) if item.get("type") != "null"
+        ]
+        if len(alternatives) > 1 or any(
+          key in declared for key in ("exclusiveMinimum", "exclusiveMaximum")
+        ):
+          raise ValueError(f"unsupported built-in settings schema: {name}")
+        field = alternatives[0] if alternatives else declared
+        if "$ref" in field:
+          reference = field["$ref"]
+          if not reference.startswith("#/$defs/"):
+            raise ValueError(f"unsupported built-in settings reference: {name}")
+          field = schema["$defs"][reference.removeprefix("#/$defs/")]
+        kind = field.get("type")
+        if kind not in {"string", "number", "integer", "boolean", "array", "object"}:
+          raise ValueError(f"unsupported built-in settings schema: {name}")
+        value = {
+          "name": name,
+          "data_type": kind,
+          "required": name in schema.get("required", []),
+        }
+        for source, target in (
+          ("default", "default"),
+          ("minimum", "min"),
+          ("maximum", "max"),
+          ("description", "description"),
+          ("unit", "unit"),
+        ):
+          if source in declared and declared[source] is not None:
+            value[target] = declared[source]
+        model_field = self.settings_model.model_fields[name]
+        if model_field.default_factory is not None:
+          default = model_field.get_default(call_default_factory=True)
+          value["default"] = (
+            default.model_dump(mode="json")
+            if isinstance(default, BaseModel)
+            else default
+          )
+        fields.append(value)
+      catalog["settings_fields"] = fields
+    return catalog
+
+  def validate_settings(self, settings: Any) -> dict[str, Any]:
+    if self.settings_model is not None:
+      validated = self.settings_model.model_validate(settings)
+      execution = getattr(validated, "execution", None)
+      if isinstance(execution, ExecutionSettings):
+        unknown = set(execution.inputs) - self.input_names()
+        if unknown:
+          raise ValueError(
+            f"execution settings reference undeclared inputs: {sorted(unknown)}"
+          )
+      return validated.model_dump(exclude_none=True)
+    if not isinstance(settings, dict) or settings:
+      raise ValueError("built-in settings must be empty")
+    return {}
+
+  def input_names(self) -> set[str]:
+    if self.graph_inputs is not None:
+      return set(self.graph_inputs)
+    return {port["name"] for port in self.catalog()["inputs"]}

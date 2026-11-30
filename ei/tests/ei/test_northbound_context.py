@@ -8,11 +8,11 @@ from datetime import UTC, datetime
 
 import pytest
 import websockets
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.context import ContextSection, ContextSnapshot
-from ei.core.system.models.status import HealthState
-from ei.io import CONTEXT_PATH, ContextStore, NorthboundServer
-from ei.io.state import ServerState
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import CONTEXT_PATH, ContextStore, NorthboundServer
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
+from ei.core.cognition.context_types import ContextSection, ContextSnapshot
 
 
 def _snapshot(version: str = "1") -> ContextSnapshot:

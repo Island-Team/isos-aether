@@ -7,15 +7,16 @@ from importlib.metadata import PackageNotFoundError, version
 
 SETUP_FEATURES = (
   "setup-v3",
+  "node-extensions-v1",
   "catalog",
   "custom-node-v1",
   "graph-0.2-ei-projection",
   "health-only-owner-v1",
   "activation-owner-v1",
-  "arm-monitor-owner-v1",
 )
 RUNTIME_FEATURES = (
   "managed-config-v1",
+  "node-extensions-v1",
   "eos-gateway-client-v2",
   "ei-evidence-scheduler-v1",
 )

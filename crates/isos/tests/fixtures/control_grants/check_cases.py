@@ -9,8 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 HERE = Path(__file__).resolve().parent
 PAIRS = [
-    ("docs/isos/interfaces/core.md", "docs_cn/isos/interfaces/core_cn.md"),
-    ("docs/isos/core/server.md", "docs_cn/isos/core/server_cn.md"),
+    ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
+    ("docs/core/isos/runtime.md", "docs_cn/core/isos/runtime_cn.md"),
     ("crates/isos/tests/fixtures/control_grants/README.md", "crates/isos/tests/fixtures/control_grants/README_cn.md"),
 ]
 SHARED = (

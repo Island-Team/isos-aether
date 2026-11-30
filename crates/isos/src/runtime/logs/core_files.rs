@@ -1,6 +1,6 @@
 //! IsOS-owned selected owner log pool and manager JSONL reads for the workbench.
 
-use super::{CurrentError, CurrentQuery, LogStore, cursor, level_rank, valid_source};
+use super::{CorrelationFilter, CurrentError, CurrentQuery, LogStore, cursor, level_rank, valid_source};
 use crate::app::config::Paths;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
@@ -35,8 +35,8 @@ struct Row {
 fn core_paths(store: &LogStore, _paths: &Paths) -> [PathBuf; 3] {
   [
     store.root().join("isos.jsonl"),
-    store.root().join("owner-pool/eos.jsonl"),
-    store.root().join("owner-pool/ei.jsonl"),
+    store.state_root().join("owner-pool/eos.jsonl"),
+    store.state_root().join("owner-pool/ei.jsonl"),
   ]
 }
 
@@ -49,11 +49,25 @@ fn invalid(code: &'static str, path: &'static str, message: &'static str) -> Cur
   }
 }
 
-fn source_matches(selected: &str, core: &str, actual: &str) -> bool {
+pub(super) fn source_matches(selected: &str, core: &str, actual: &str) -> bool {
   selected == "all"
     || selected == core
     || (selected == "services" && actual.starts_with("isos.runtime.service-"))
     || actual.contains(&format!(".{selected}."))
+    || actual
+      .split('@')
+      .next()
+      .is_some_and(|name| name.ends_with(&format!(".{selected}")))
+}
+
+pub(super) fn has_event_code(record: &Value) -> bool {
+  record["event_code"].as_str().is_some_and(|code| {
+    !code.is_empty()
+      && code.len() <= 128
+      && code
+        .bytes()
+        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+  })
 }
 
 fn read(
@@ -98,8 +112,10 @@ fn read(
       "Log correlation ID invalid",
     ));
   }
+  let correlation = CorrelationFilter::new(query.correlation_id);
   let (run_id, known) = store.run_identity();
   let (kind, run_id) = match (scope_run_id, run_id, known) {
+    (Some(id), _, _) if id.starts_with('m') => ("manager_session", id.to_owned()),
     (Some(id), _, _) => ("deployment_run", id.to_owned()),
     (None, Some(id), "known") => ("deployment_run", id),
     _ => (
@@ -248,6 +264,10 @@ fn read(
         gaps.push(json!({"code":"log_collector_gap","count":null}));
         continue;
       };
+      if !has_event_code(&value) {
+        gaps.push(json!({"code":"log_collector_gap","count":null}));
+        continue;
+      }
       let core = ["isos", "eos", "ei"][index];
       let Some(source) = value["source"].as_str() else {
         continue;
@@ -277,10 +297,7 @@ fn read(
       {
         continue;
       }
-      if query
-        .correlation_id
-        .is_some_and(|id| value["correlation_id"].as_str() != Some(id))
-      {
+      if !correlation.matches(value["correlation_id"].as_str()) {
         continue;
       }
       if !value["message"]
@@ -292,9 +309,6 @@ fn read(
       value["core"] = json!(core);
       if value["run_id"].as_str() != Some(&run_id) && !(index > 0 && kind == "manager_session") {
         continue;
-      }
-      if value["event_code"].is_null() {
-        value["event_code"] = json!("message");
       }
       rows.push(Row {
         core: index,
@@ -365,27 +379,15 @@ pub(super) fn tail(
     ),
     "invalid log source"
   );
-  let data = store
-    .root()
-    .ancestors()
-    .nth(3)
-    .ok_or_else(|| anyhow::anyhow!("log root unavailable"))?;
+  let data = store.data.clone();
   let paths = Paths {
     config: PathBuf::new(),
-    data: data.to_path_buf(),
+    data: data.clone(),
     runtime: PathBuf::new(),
   };
   let mut files = core_paths(store, &paths).to_vec();
-  for (category, filename) in [("launch", "launcher.jsonl"), ("install", "install.jsonl")] {
-    let directory = data.join("log").join(category);
-    if directory.is_dir() {
-      for entry in std::fs::read_dir(directory)? {
-        let entry = entry?;
-        if entry.file_type()?.is_dir() {
-          files.push(entry.path().join(filename));
-        }
-      }
-    }
+  for filename in ["launcher.jsonl", "install.jsonl"] {
+    files.push(store.root().join(filename));
   }
   let mut output = Vec::new();
   for path in files {
@@ -421,9 +423,17 @@ pub(super) fn tail(
       let Ok(value) = serde_json::from_slice::<Value>(&raw) else {
         continue;
       };
+      if !has_event_code(&value) {
+        continue;
+      }
       if !value["source"].as_str().is_some_and(|text| {
-        text.starts_with(&format!("{core}."))
-          || matches!(core, "launcher" | "install") && text.starts_with(&format!("isos.{core}."))
+        let module = text.split('@').next().unwrap_or("");
+        let expected = if matches!(core, "launcher" | "install") {
+          format!("isos.{core}")
+        } else {
+          core.to_owned()
+        };
+        module == expected || module.starts_with(&format!("{expected}."))
       }) {
         continue;
       }
@@ -459,6 +469,20 @@ pub(super) fn tail(
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn browser_source_filter_matches_terminal_component_before_version() {
+    assert!(super::source_matches(
+      "browser",
+      "isos",
+      "isos.ui.browser@aether-v0.2.3"
+    ));
+    assert!(!super::source_matches(
+      "browser",
+      "isos",
+      "isos.ui.browser_other@aether-v0.2.3"
+    ));
+  }
+
   use super::*;
   use std::{fs, io::Write};
 
@@ -472,6 +496,248 @@ mod tests {
       limit,
       active_revision: None,
     }
+  }
+
+  fn startup_store() -> (tempfile::TempDir, Paths, LogStore) {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data/isos"),
+      runtime: temp.path().join("run"),
+    };
+    fs::create_dir_all(&paths.runtime).unwrap();
+    let store = LogStore::new(&paths, "demo").unwrap();
+    (temp, paths, store)
+  }
+
+  const ROOT: &str = "id1_0123456789abcdef0123456789abcdef";
+
+  #[test]
+  fn correlation_scope_matches_only_parsed_descendants_or_exact_legacy() {
+    let child = format!("{ROOT}_1");
+    let descendant = format!("{child}_2");
+    let tenth = format!("{ROOT}_10");
+    let malformed = format!("{ROOT}_01");
+    let other = "id1_ffffffffffffffffffffffffffffffff_1";
+    let scope = CorrelationFilter::new(Some(&child));
+    assert!(scope.matches(Some(&child)));
+    assert!(scope.matches(Some(&descendant)));
+    for value in [ROOT, &tenth, &malformed, other, "legacy"] {
+      assert!(!scope.matches(Some(value)), "{value}");
+    }
+    assert!(!scope.matches(None));
+    let root = CorrelationFilter::new(Some(ROOT));
+    assert!(root.matches(Some(ROOT)));
+    assert!(root.matches(Some(&descendant)));
+    assert!(!root.matches(Some(&malformed)));
+    assert!(!root.matches(Some(other)));
+    let legacy = CorrelationFilter::new(Some("legacy"));
+    assert!(legacy.matches(Some("legacy")));
+    assert!(!legacy.matches(Some("legacy_1")));
+    let malformed_scope = CorrelationFilter::new(Some(&malformed));
+    assert!(malformed_scope.matches(Some(&malformed)));
+    assert!(!malformed_scope.matches(Some(&format!("{malformed}_2"))));
+    assert!(!malformed_scope.matches(Some(&descendant)));
+    assert!(CorrelationFilter::new(None).matches(None));
+  }
+
+  #[test]
+  fn correlation_scope_paginates_without_prefix_collisions_and_keeps_cursor_filters() {
+    let (_temp, paths, store) = startup_store();
+    let scope = store.startup_scope_id();
+    let child = format!("{ROOT}_1");
+    let tenth = format!("{ROOT}_10");
+    let descendant = format!("{child}_2");
+    let malformed = format!("{ROOT}_01");
+    for id in [
+      &child,
+      &tenth,
+      &descendant,
+      &malformed,
+      "legacy",
+      "legacy_1",
+    ] {
+      store
+        .append_event_context(
+          "isos",
+          "info",
+          "operation_progress",
+          "Fixture operation",
+          super::super::LogContext {
+            run_id: Some(&scope),
+            correlation_id: Some(id),
+            node_path: None,
+            fields: json!({}),
+          },
+        )
+        .unwrap();
+    }
+    let filtered = |cursor, limit, correlation_id| CurrentQuery {
+      correlation_id: Some(correlation_id),
+      ..query(cursor, limit)
+    };
+    let first = read_current(&store, &paths, Some(&scope), filtered(None, 1, &child)).unwrap();
+    assert_eq!(first["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(first["lines"][0]["correlation_id"], child);
+    let next = read_current(
+      &store,
+      &paths,
+      Some(&scope),
+      filtered(first["next_cursor"].as_str(), 1, &child),
+    )
+    .unwrap();
+    assert_eq!(next["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(next["lines"][0]["correlation_id"], descendant);
+    let done = read_current(
+      &store,
+      &paths,
+      Some(&scope),
+      filtered(next["next_cursor"].as_str(), 1, &child),
+    )
+    .unwrap();
+    assert!(done["lines"].as_array().unwrap().is_empty());
+    let changed = read_current(
+      &store,
+      &paths,
+      Some(&scope),
+      filtered(done["next_cursor"].as_str(), 1, ROOT),
+    )
+    .unwrap_err();
+    assert_eq!(changed.code, "log_cursor_filter_mismatch");
+    assert_eq!(changed.path, "/query/cursor");
+    let all = read_current(&store, &paths, Some(&scope), filtered(None, 10, ROOT)).unwrap();
+    assert_eq!(all["lines"].as_array().unwrap().len(), 3);
+    let legacy = read_current(&store, &paths, Some(&scope), filtered(None, 10, "legacy")).unwrap();
+    assert_eq!(legacy["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(legacy["lines"][0]["correlation_id"], "legacy");
+  }
+
+  #[test]
+  fn launcher_and_installer_root_and_child_modules_are_visible() {
+    let (_temp, _paths, store) = startup_store();
+    for stem in ["launcher", "install"] {
+      for module in [format!("isos.{stem}"), format!("isos.{stem}.build")] {
+        let event = json!({"timestamp":"2026-11-29T00:00:00Z","level":"info",
+          "source":format!("{module}@aether-v0.2.3"),"event_code":"diagnostic_message","message":"ready"});
+        isos_foundation::logging::append_record(
+          store.root(),
+          stem,
+          &event,
+          Default::default(),
+          &Default::default(),
+        )
+        .unwrap();
+      }
+      assert_eq!(tail(&store, stem, "info", 10).unwrap().len(), 2);
+    }
+    assert_eq!(tail(&store, "all", "info", 10).unwrap().len(), 4);
+  }
+
+  #[test]
+  fn startup_manager_progress_is_visible_after_a_previous_stopped_run() {
+    let (_temp, paths, store) = startup_store();
+    store.publish_run("rold").unwrap();
+    store
+      .append_event_context(
+        "isos",
+        "info",
+        "deployment_stopped",
+        "Previous run stopped",
+        super::super::LogContext {
+          run_id: Some("rold"),
+          correlation_id: None,
+          node_path: None,
+          fields: json!({}),
+        },
+      )
+      .unwrap();
+    store
+      .append_event("isos", "info", "operation_progress", "Checking graph")
+      .unwrap();
+    let scope = store.startup_scope_id();
+    let page = read_current(&store, &paths, Some(&scope), query(None, 10)).unwrap();
+    assert_eq!(page["scope"]["kind"], "manager_session");
+    assert_eq!(page["scope"]["run_id"], scope);
+    assert_eq!(page["anchor"]["state"], "pending");
+    assert_eq!(page["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(page["lines"][0]["message"], "Checking graph");
+    // Leaving startup retains the last admitted run's historical view.
+    let stopped = read_current(&store, &paths, None, query(None, 10)).unwrap();
+    assert_eq!(stopped["scope"]["run_id"], "rold");
+    assert_eq!(stopped["lines"][0]["message"], "Previous run stopped");
+  }
+
+  #[test]
+  fn pending_receipt_progress_changes_scope_before_any_owner_is_ready() {
+    let (_temp, paths, store) = startup_store();
+    store.publish_run("rold").unwrap();
+    store
+      .append_event("isos", "info", "operation_progress", "Checking graph")
+      .unwrap();
+    let manager_scope = store.startup_scope_id();
+    let preparing = read_current(&store, &paths, Some(&manager_scope), query(None, 10)).unwrap();
+    let cursor = preparing["next_cursor"].as_str().unwrap();
+    fs::write(
+      paths.runtime.join("demo.owner-run.json"),
+      br#"{"run_id":"rnew","pending":true}"#,
+    )
+    .unwrap();
+    store
+      .append_event(
+        "isos",
+        "info",
+        "operation_progress",
+        "Waiting for simulator readiness",
+      )
+      .unwrap();
+    let pending_scope = store.startup_scope_id();
+    let page = read_current(
+      &store,
+      &paths,
+      Some(&pending_scope),
+      query(Some(cursor), 10),
+    )
+    .unwrap();
+    assert_eq!(page["scope"]["kind"], "deployment_run");
+    assert_eq!(page["scope"]["run_id"], "rnew");
+    assert!(page["scope"]["active_revision"].is_null());
+    assert_eq!(page["anchor"]["state"], "pending");
+    assert_eq!(page["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(
+      page["lines"][0]["message"],
+      "Waiting for simulator readiness"
+    );
+    assert!(
+      page["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["code"] == "log_run_changed")
+    );
+    // Active status with the same run keeps the diagnostic scope and cursor.
+    let ready = read_current(
+      &store,
+      &paths,
+      Some("rnew"),
+      query(page["next_cursor"].as_str(), 10),
+    )
+    .unwrap();
+    assert!(ready["diagnostics"].as_array().unwrap().is_empty());
+    assert!(ready["lines"].as_array().unwrap().is_empty());
+  }
+
+  #[test]
+  fn startup_scope_ignores_oversized_or_symlinked_receipts() {
+    let (_temp, paths, store) = startup_store();
+    let receipt = paths.runtime.join("demo.owner-run.json");
+    let manager = store.startup_scope_id();
+    fs::write(&receipt, vec![b' '; 32_769]).unwrap();
+    assert_eq!(store.startup_scope_id(), manager);
+    fs::remove_file(&receipt).unwrap();
+    let target = paths.runtime.join("other-receipt.json");
+    fs::write(&target, br#"{"run_id":"rforeign"}"#).unwrap();
+    std::os::unix::fs::symlink(target, &receipt).unwrap();
+    assert_eq!(store.startup_scope_id(), manager);
   }
 
   #[test]
@@ -499,7 +765,7 @@ mod tests {
         .create(true)
         .open(path)
         .unwrap();
-      writeln!(file, "{}", json!({"timestamp":time,"level":"info","source":format!("{core}.runtime.health.worker@aether-v0.2.3"),"message":core,"run_id":run_id})).unwrap();
+      writeln!(file, "{}", json!({"timestamp":time,"level":"info","source":format!("{core}.runtime.health.worker@aether-v0.2.3"),"event_code":"diagnostic_message","message":core,"run_id":run_id})).unwrap();
     }
     let mut cursor = None;
     let mut seen = Vec::new();
@@ -534,7 +800,7 @@ mod tests {
     let eos = core_paths(&store, &paths)[1].clone();
     fs::create_dir_all(eos.parent().unwrap()).unwrap();
     let target = temp.path().join("outside");
-    fs::write(&target, format!("{}\n", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.fake@aether-v0.2.3","message":"outside"}))).unwrap();
+    fs::write(&target, format!("{}\n", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.fake@aether-v0.2.3","event_code":"diagnostic_message","message":"outside"}))).unwrap();
     fs::remove_file(&eos).unwrap();
     std::os::unix::fs::symlink(&target, &eos).unwrap();
     let page = read_current(&store, &paths, None, query(None, 10)).unwrap();
@@ -558,9 +824,9 @@ mod tests {
       .create(true)
       .open(eos)
       .unwrap();
-    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","message":"old","run_id":"rold"})).unwrap();
+    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"old","run_id":"rold"})).unwrap();
     writeln!(file, "{}", "x".repeat(20_000)).unwrap();
-    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","message":"new","run_id":"rnew"})).unwrap();
+    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"new","run_id":"rnew"})).unwrap();
     let page = read_current(&store, &paths, None, query(None, 10)).unwrap();
     assert_eq!(page["lines"].as_array().unwrap().len(), 1);
     assert_eq!(page["lines"][0]["message"], "new");
@@ -581,7 +847,7 @@ mod tests {
       eos,
       format!(
         "{}\n",
-        json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","message":"retained","run_id":"m-previous"})
+        json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"retained","run_id":"m-previous"})
       ),
     )
     .unwrap();
@@ -633,7 +899,7 @@ mod tests {
           "timestamp":"2026-11-15T12:00:00Z",
           "level":"warn",
           "source":"ei.runtime.owner.service@aether-v0.2.3",
-          "message":"worker unavailable"
+          "event_code":"diagnostic_message","message":"worker unavailable"
         })],
       )
       .unwrap();

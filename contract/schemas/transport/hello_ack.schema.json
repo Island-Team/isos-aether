@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:isos:transport:hello_ack:2",
+  "title": "hello_ack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_digest",
+    "core",
+    "run_id",
+    "revision",
+    "memory"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 2
+    },
+    "contract_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Must equal the compiled SHA-256 transport contract digest in addition to schema validation."
+    },
+    "core": {
+      "type": "string",
+      "enum": [
+        "ei",
+        "eos"
+      ]
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "memory": {
+      "type": "array",
+      "const": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  }
+}

@@ -2,14 +2,29 @@
 # Build and install one IsOS product release from this checkout.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SESSION="$(date -u +%Y%m%dT%H%M%SZ)-$$"
-INSTALL_LOG_DIR="$ROOT/data/isos/log/install/$SESSION"
-mkdir -p "$INSTALL_LOG_DIR"
-chmod 700 "$INSTALL_LOG_DIR"
-INSTALL_LOG="$INSTALL_LOG_DIR/install.jsonl"
-log_install() { python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" "$1" isos.install@aether-v0.2.3 "$2"; }
+# Source-checkout overrides are fallback values; explicit process exports win.
+if [[ -f "$ROOT/Cargo.toml" && -f "$ROOT/.env" ]]; then
+  ISOS_DOTENV_EXPORTS="$(python3 "$ROOT/scripts/load_env.py" "$ROOT/.env")"
+  eval "$ISOS_DOTENV_EXPORTS"
+  unset ISOS_DOTENV_EXPORTS
+fi
+INSTALL_LOG=''
+if INSTALL_LOG_DIR="$(python3 "$ROOT/scripts/log_directory.py" "$ROOT" --installer 2>/dev/null)"; then
+  INSTALL_LOG="$INSTALL_LOG_DIR/install.jsonl"
+fi
+log_install() {
+  [[ -n "$INSTALL_LOG" ]] || return 0
+  python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" "$1" isos.install@aether-v0.2.3 "$2" --installer 2>/dev/null || return 0
+}
+log_build_output() {
+  if [[ -n "$INSTALL_LOG" ]]; then
+    python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin --installer 2>/dev/null || return 0
+  else
+    cat
+  fi
+}
 log_install info install_starting
-trap 'status=$?; log_install error "install_failed status=$status line=$LINENO"' ERR
+trap 'status=$?; trap - ERR; log_install error "install_failed status=$status line=$LINENO"; exit "$status"' ERR
 PREFIX="${ISOS_INSTALL_ROOT:-}"
 BUILD=1
 BUNDLE=''
@@ -25,22 +40,13 @@ while (( $# )); do
     *) usage >&2; exit 2 ;;
   esac
 done
+if [[ "${ISOS_INSTALL_CONFIG+x}" == x ]]; then
+  [[ "$ISOS_INSTALL_CONFIG" == /* && -f "$ISOS_INSTALL_CONFIG" ]] || {
+    echo 'ISOS_INSTALL_CONFIG must name an existing absolute file' >&2; exit 2;
+  }
+fi
 if [[ -z "$PREFIX" ]]; then
-  SETTINGS="$ROOT/config/isos/install.toml"
-  [[ -f "$SETTINGS" ]] || SETTINGS="$ROOT/config/install.toml"
-  if [[ -f "$SETTINGS" ]]; then
-    PREFIX="$(python3 - "$SETTINGS" <<'PY'
-import os
-import sys
-import tomllib
-with open(sys.argv[1], "rb") as source:
-  value = tomllib.load(source)["install"]["prefix"]
-print(os.path.expanduser(value))
-PY
-)"
-  else
-    PREFIX="${HOME}/.local/isos"
-  fi
+  PREFIX="$(python3 "$ROOT/scripts/install_config.py" "$ROOT")"
 fi
 [[ "$PREFIX" == /* ]] || { echo 'install prefix must be absolute' >&2; exit 2; }
 [[ -z "$BUNDLE" || "$BUNDLE" == /* ]] || { echo 'bundle path must be absolute' >&2; exit 2; }
@@ -69,20 +75,20 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   if python3 "$ROOT/scripts/rust_build_cache.py" release check; then
     log_install info build_cargo_unchanged
   else
-    "$CARGO_BIN" build --locked --release --workspace --manifest-path "$ROOT/Cargo.toml" 2>&1 | python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin
+    ( cd "$ROOT" && "$CARGO_BIN" build --locked --release --workspace --manifest-path "$ROOT/Cargo.toml" ) 2>&1 | log_build_output
     python3 "$ROOT/scripts/rust_build_cache.py" release write
   fi
   log_install info build_ei
   if python3 "$ROOT/scripts/ei_build_cache.py" check; then
     log_install info build_ei_unchanged
   else
-    "$ROOT/scripts/ei/platform/dispatch.sh" build 2>&1 | python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin
+    "$ROOT/scripts/ei/platform/dispatch.sh" build 2>&1 | log_build_output
     python3 "$ROOT/scripts/ei_build_cache.py" write
   fi
   log_install info build_ui
   UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
   if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
-    ( cd "$ROOT/ui" && npm ci ) 2>&1 | python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin
+    ( cd "$ROOT/ui" && npm ci ) 2>&1 | log_build_output
     printf '%s\n' "$UI_LOCK_HASH" > "$ROOT/ui/node_modules/.isos-lock-hash"
   else
     log_install info build_ui_dependencies_unchanged
@@ -90,7 +96,7 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   if python3 "$ROOT/scripts/ui_build_cache.py" release check && ( cd "$ROOT/ui" && node scripts/verify-bundles.mjs >/dev/null ); then
     log_install info build_ui_unchanged
   else
-    ( cd "$ROOT/ui" && npm run build ) 2>&1 | python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin
+    ( cd "$ROOT/ui" && npm run build ) 2>&1 | log_build_output
     python3 "$ROOT/scripts/ui_build_cache.py" release write
   fi
   log_install info build_completed
@@ -161,29 +167,28 @@ cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
 cp -a "$ROOT/contract" "$STAGE/share/isos/contract"
-cp -a "$ROOT/config/isos/." "$STAGE/share/isos/config/"
-cp "$ROOT/config/isosui.toml" "$STAGE/share/isos/config/isosui.toml"
-cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"
-cp "$ROOT/install.sh" "$STAGE/share/isos/install.sh"
-cp -a "$ROOT/ei/bin" "$STAGE/share/isos/ei/bin"
-cp -a "$ROOT/ei/package" "$STAGE/share/isos/ei/pkg"
-mkdir -p "$STAGE/share/isos/ei/etc/ei"
-cp -a "$ROOT/config/ei/." "$STAGE/share/isos/ei/etc/ei/"
-mv "$STAGE/share/isos/ei/etc/ei/island.toml" "$STAGE/share/isos/ei/etc/island.toml"
-# Source factory defaults may link to canonical config/ei files; release manifest
-# verification requires regular files at both runtime paths.
-python3 - "$ROOT/config/defaults/ei" "$ROOT/config/ei" <<'PY'
+# Stage shipped configuration only; active checkout overrides never enter bundles.
+CANONICAL="$ROOT/config"
+python3 - "$CANONICAL" <<'PYCONFIG'
 from pathlib import Path
 import sys
-
-factory, etc = (Path(value).resolve() for value in sys.argv[1:])
-for item in factory.rglob('*'):
-  if item.is_symlink() and (not item.resolve().is_file() or not item.resolve().is_relative_to(etc)):
-    raise SystemExit(f"EI factory default link escapes config/ei: {item}")
-PY
-mkdir -p "$STAGE/share/isos/ei/share/defaults"
-cp -aL "$ROOT/config/defaults/ei" "$STAGE/share/isos/ei/share/defaults/ei"
-cp "$ROOT/config/defaults/island.toml" "$STAGE/share/isos/ei/share/defaults/island.toml"
+root = Path(sys.argv[1]).resolve()
+for name in ("ei", "prompt", "eos", "isos", "ui"):
+  path = root / f"{name}.toml"
+  if path.is_symlink() or not path.is_file() or path.resolve().parent != root:
+    raise SystemExit(f"canonical configuration must be a contained regular file: {name}")
+PYCONFIG
+mkdir -p "$STAGE/share/isos/config"
+for config_name in ei prompt eos isos ui; do
+  cp "$CANONICAL/$config_name.toml" "$STAGE/share/isos/config/"
+done
+# End shipped configuration staging.
+cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"
+cp "$ROOT/install.sh" "$STAGE/share/isos/install.sh"
+mkdir -p "$STAGE/share/isos/scripts"
+cp "$ROOT/scripts/install_config.py" "$ROOT/scripts/jsonl_log.py" "$ROOT/scripts/log_directory.py" "$STAGE/share/isos/scripts/"
+cp -a "$ROOT/ei/bin" "$STAGE/share/isos/ei/bin"
+cp -a "$ROOT/ei/package" "$STAGE/share/isos/ei/pkg"
 shopt -s nullglob
 EI_WHEELS=("$ROOT/ei/dist/ei-${VERSION}-py3-none-linux_"*.whl)
 shopt -u nullglob
@@ -192,23 +197,41 @@ if (( ${#EI_WHEELS[@]} != 1 )); then
   exit 1
 fi
 command -v uv >/dev/null || { echo 'uv is required to install EI dependencies' >&2; exit 127; }
-uv pip install --target "$STAGE/share/isos/ei/pkg" --python "$(command -v python3.12)" "${EI_WHEELS[0]}"
+shopt -s nullglob
+FOUNDATION_WHEELS=("$ROOT/crates/isos-foundation/dist/isos_foundation-${VERSION}-py3-none-linux_"*.whl)
+shopt -u nullglob
+if (( ${#FOUNDATION_WHEELS[@]} != 1 )); then
+  echo "expected exactly one Linux foundation wheel for ${VERSION}; found ${#FOUNDATION_WHEELS[@]}" >&2
+  exit 1
+fi
+uv pip install --target "$STAGE/share/isos/ei/pkg" --python "$(command -v python3.12)" "${FOUNDATION_WHEELS[0]}" "${EI_WHEELS[0]}"
 cat > "$STAGE/bin/isos" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -euo pipefail
 RELEASE_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 WORKSPACE_CHECKOUT=0
-if [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
+PROFILE_REQUEST=0
+for argument in "$@"; do
+  case "$argument" in --profile|--profile=*) PROFILE_REQUEST=1 ;; esac
+done
+[[ -z "${ISOS_PROFILE:-}" ]] || PROFILE_REQUEST=1
+if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
   WORKSPACE_ROOT="$(pwd -P)"
-  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos" ]]; then
+  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos" ]]; then
     WORKSPACE_CHECKOUT=1
     export ISOS_HOME="$WORKSPACE_ROOT"
-    export ISOS_CONFIG="${ISOS_CONFIG:-$WORKSPACE_ROOT/config/isos/isos.toml}"
-    export ISOSUI_CONFIG="${ISOSUI_CONFIG:-$WORKSPACE_ROOT/config/isosui.toml}"
+    if [[ -f "$WORKSPACE_ROOT/config/ui.toml" ]]; then
+      export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$WORKSPACE_ROOT/config/ui.toml}}"
+    fi
+    if [[ -f "$WORKSPACE_ROOT/config/isos.toml" ]]; then
+      export ISOS_CONFIG="${ISOS_CONFIG:-$WORKSPACE_ROOT/config/isos.toml}"
+    fi
   fi
 fi
-export ISOS_CONFIG="${ISOS_CONFIG:-$RELEASE_ROOT/share/isos/config/isos.toml}"
-export ISOSUI_CONFIG="${ISOSUI_CONFIG:-$RELEASE_ROOT/share/isos/config/isosui.toml}"
+if (( ! PROFILE_REQUEST )) && [[ "$WORKSPACE_CHECKOUT" != 1 ]]; then
+  export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$RELEASE_ROOT/share/isos/config/ui.toml}}"
+  export ISOS_CONFIG="${ISOS_CONFIG:-$RELEASE_ROOT/share/isos/config/isos.toml}"
+fi
 export ISOS_MODE="${ISOS_MODE:-product}"
 if [[ "$WORKSPACE_CHECKOUT" == 1 ]]; then
   export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$WORKSPACE_ROOT/ui/dist/tui/index.js}"
@@ -217,8 +240,8 @@ else
   export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$RELEASE_ROOT/share/isos/ui/tui/index.js}"
   export ISOS_AETHER_BIN_DIR="${ISOS_AETHER_BIN_DIR:-$RELEASE_ROOT/libexec}"
   export ISOS_EI_BIN_DIR="${ISOS_EI_BIN_DIR:-$RELEASE_ROOT/share/isos/ei/bin}"
-  export ISOS_EI_DEFAULTS_DIR="${ISOS_EI_DEFAULTS_DIR:-$RELEASE_ROOT/share/isos/ei/etc/ei}"
-  export ISOS_EI_FACTORY_DEFAULTS_DIR="${ISOS_EI_FACTORY_DEFAULTS_DIR:-$RELEASE_ROOT/share/isos/ei/share/defaults/ei}"
+  export ISOS_EI_DEFAULTS_DIR="${ISOS_EI_DEFAULTS_DIR:-$RELEASE_ROOT/share/isos/config}"
+  export ISOS_EI_FACTORY_DEFAULTS_DIR="${ISOS_EI_FACTORY_DEFAULTS_DIR:-$RELEASE_ROOT/share/isos/config}"
 fi
 exec "$RELEASE_ROOT/libexec/isos" "$@"
 LAUNCHER

@@ -1,0 +1,481 @@
+[
+  {
+    "id": "hello_extra_field",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extra": true
+    }
+  },
+  {
+    "id": "hello_missing_field",
+    "schema": "hello",
+    "message": {
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack_extra_field",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ],
+      "extra": true
+    }
+  },
+  {
+    "id": "hello_ack_missing_field",
+    "schema": "hello_ack",
+    "message": {
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "data_extra_field",
+    "schema": "data",
+    "message": {
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extra": true
+    }
+  },
+  {
+    "id": "data_missing_field",
+    "schema": "data",
+    "message": {
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "reply_extra_field",
+    "schema": "reply",
+    "message": {
+      "status": 200,
+      "extra": true
+    }
+  },
+  {
+    "id": "reply_missing_field",
+    "schema": "reply",
+    "message": {}
+  },
+  {
+    "id": "close_extra_field",
+    "schema": "close",
+    "message": {
+      "extra": true
+    }
+  },
+  {
+    "id": "owner_input_extra_field",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {},
+      "extra": true
+    }
+  },
+  {
+    "id": "owner_input_missing_field",
+    "schema": "owner_input",
+    "message": {
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "hello_boolean_integer",
+    "schema": "hello",
+    "message": {
+      "schema_version": true,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_float_integer",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2.0,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack_boolean_integer",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": true,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "hello_ack_float_integer",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2.0,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "owner_input_boolean_integer",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": true,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "owner_input_float_integer",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1.0,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "reply_boolean_integer",
+    "schema": "reply",
+    "message": {
+      "status": true
+    }
+  },
+  {
+    "id": "reply_float_integer",
+    "schema": "reply",
+    "message": {
+      "status": 200.0
+    }
+  },
+  {
+    "id": "hello_digest_mismatch",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_legacy_session",
+    "schema": "hello",
+    "message": {
+      "schema_version": 1,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack_digest_mismatch",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "hello_ack_legacy_session",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 1,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "hello_empty_run",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_uppercase_revision",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  {
+    "id": "hello_invalid_run",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bad/run",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack_empty_run",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "hello_ack_uppercase_revision",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "hello_ack_invalid_run",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bad/run",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "data_empty_run",
+    "schema": "data",
+    "message": {
+      "run_id": "",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "data_uppercase_revision",
+    "schema": "data",
+    "message": {
+      "run_id": "bridge-test",
+      "revision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  {
+    "id": "data_invalid_run",
+    "schema": "data",
+    "message": {
+      "run_id": "bad/run",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "owner_input_empty_run",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "owner_input_uppercase_revision",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "owner_input_invalid_run",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bad/run",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  },
+  {
+    "id": "hello_same_owner",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "ei",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack_cuda",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cuda"
+      ]
+    }
+  },
+  {
+    "id": "reply_bad_status",
+    "schema": "reply",
+    "message": {
+      "status": 600
+    }
+  },
+  {
+    "id": "owner_input_empty_node",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  }
+]

@@ -20,7 +20,7 @@ pub struct Manifest {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct UiSettings {
   pub default_interface: String,
   pub locale: String,
@@ -29,10 +29,20 @@ pub struct UiSettings {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct ConnectionSettings {
   pub startup_timeout_ms: u64,
   pub poll_interval_ms: u64,
+}
+
+impl Default for UiSettings {
+  fn default() -> Self {
+    Self {
+      default_interface: "web".into(),
+      locale: "en".into(),
+      connection: ConnectionSettings::default(),
+    }
+  }
 }
 
 impl Default for ConnectionSettings {
@@ -44,8 +54,8 @@ impl Default for ConnectionSettings {
   }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 struct UiDocument {
   ui: UiSettings,
   #[serde(default)]
@@ -53,25 +63,46 @@ struct UiDocument {
 }
 
 pub fn ui_settings() -> Result<UiSettings> {
-  let selected = if let Some(value) = std::env::var_os("ISOSUI_CONFIG") {
-    let path = PathBuf::from(value);
-    ensure!(path.is_absolute(), "ISOSUI_CONFIG must be absolute");
-    path
-  } else if let Some(home) = std::env::var_os("ISOS_HOME") {
-    let path = PathBuf::from(home).join("config/isosui.toml");
-    if path.is_file() {
-      path
-    } else {
-      ui_default_path()?
-    }
-  } else {
-    ui_default_path()?
-  };
-  let mut document: UiDocument = toml::from_str(&fs::read_to_string(&selected)?)
-    .with_context(|| format!("parse {}", selected.display()))?;
+  let (selected, required) = ui_config_path(
+    std::env::var_os("ISOSUI_CONFIG")
+      .or_else(|| std::env::var_os("ISOS_CONFIG"))
+      .map(PathBuf::from),
+    std::env::var_os("ISOS_HOME").map(PathBuf::from),
+    &std::env::current_exe()?,
+    &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+  )?;
+  let source =
+    crate::app::config::merged_owned_toml_source(&selected, required, &["ui", "connection"])?;
+  let mut document: UiDocument =
+    toml::from_str(&source).with_context(|| format!("parse {}", selected.display()))?;
   apply_environment(&mut document, |name| std::env::var(name).ok())?;
   validate_settings(&mut document)?;
   Ok(document.ui)
+}
+
+fn ui_config_path(
+  explicit: Option<PathBuf>,
+  home: Option<PathBuf>,
+  executable: &Path,
+  source_root: &Path,
+) -> Result<(PathBuf, bool)> {
+  if let Some(path) = explicit {
+    ensure!(path.is_absolute(), "ISOSUI_CONFIG must be absolute");
+    return Ok((path, true));
+  }
+  if let Some(home) = home {
+    let path = home.join("config/ui.toml");
+    if path.is_file() {
+      return Ok((path, false));
+    }
+  }
+  if let Some(prefix) = executable.parent().and_then(Path::parent) {
+    let directory = prefix.join("share/isos/config");
+    if directory.is_dir() {
+      return Ok((directory.join("ui.toml"), false));
+    }
+  }
+  Ok((source_root.join("config/ui.toml"), false))
 }
 
 fn apply_environment(
@@ -116,17 +147,6 @@ fn validate_settings(document: &mut UiDocument) -> Result<()> {
   );
   document.ui.connection = document.connection.clone();
   Ok(())
-}
-
-fn ui_default_path() -> Result<PathBuf> {
-  let binary = std::env::current_exe()?;
-  if let Some(prefix) = binary.parent().and_then(Path::parent) {
-    let installed = prefix.join("share/isos/config/isosui.toml");
-    if installed.is_file() {
-      return Ok(installed);
-    }
-  }
-  Ok(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/isosui.toml"))
 }
 
 fn manifest(dir: &Path) -> Result<Manifest> {
@@ -251,7 +271,7 @@ mod tests {
 
   #[test]
   fn environment_overrides_toml_and_rejects_invalid_values() {
-    let source = include_str!("../../../../config/isosui.toml");
+    let source = "";
     let mut document: UiDocument = toml::from_str(source).unwrap();
     apply_environment(&mut document, |name| {
       match name {
@@ -283,6 +303,71 @@ mod tests {
     })
     .unwrap();
     assert!(validate_settings(&mut invalid).is_err());
+  }
+
+  #[test]
+  fn local_ui_settings_layer_over_defaults_and_require_explicit_files() {
+    let temporary = tempfile::tempdir().unwrap();
+    let local = temporary.path().join("isosui.toml");
+    let load = |required| -> Result<UiSettings> {
+      let source =
+        crate::app::config::merged_owned_toml_source(&local, required, &["ui", "connection"])?;
+      let mut document: UiDocument = toml::from_str(&source)?;
+      validate_settings(&mut document)?;
+      Ok(document.ui)
+    };
+    assert_eq!(load(false).unwrap().locale, "en");
+    assert!(load(true).is_err());
+    fs::write(&local, "# local notes only\n").unwrap();
+    assert_eq!(load(true).unwrap().default_interface, "web");
+    fs::write(&local, "[ui]\nlocale='cn'\n").unwrap();
+    let partial = load(true).unwrap();
+    assert_eq!(partial.locale, "cn");
+    assert_eq!(partial.default_interface, "web");
+    assert_eq!(partial.connection.startup_timeout_ms, 30_000);
+    fs::write(&local, "[ui]\nlocale='invalid'\n").unwrap();
+    assert!(load(true).is_err());
+    fs::write(&local, include_str!("../../../../config/ui.toml")).unwrap();
+    assert_eq!(load(true).unwrap().default_interface, "web");
+    fs::write(&local, "[unknown]\nvalue=true\n").unwrap();
+    assert!(load(true).is_err());
+    fs::write(&local, "[ui]\nunknown=true\n").unwrap();
+    assert!(load(true).is_err());
+    fs::write(&local, "[bad TOML").unwrap();
+    assert!(load(true).is_err());
+  }
+
+  #[test]
+  fn ui_selection_preserves_explicit_home_installed_and_checkout_precedence() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path();
+    let home = root.join("home");
+    let prefix = root.join("product");
+    let source = root.join("checkout");
+    let executable = prefix.join("bin/isos");
+    let installed = prefix.join("share/isos/config");
+    let home_file = home.join("config/ui.toml");
+    assert_eq!(
+      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
+      (source.join("config/ui.toml"), false)
+    );
+    fs::create_dir_all(&installed).unwrap();
+    assert_eq!(
+      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
+      (installed.join("ui.toml"), false)
+    );
+    fs::create_dir_all(home_file.parent().unwrap()).unwrap();
+    fs::write(&home_file, "[ui]\nlocale='cn'\n").unwrap();
+    assert_eq!(
+      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
+      (home_file, false)
+    );
+    let explicit = root.join("explicit.toml");
+    assert_eq!(
+      ui_config_path(Some(explicit.clone()), Some(home), &executable, &source).unwrap(),
+      (explicit, true)
+    );
+    assert!(ui_config_path(Some("relative.toml".into()), None, &executable, &source).is_err());
   }
 
   #[test]

@@ -1,0 +1,228 @@
+"""Real CLI → IsOS → EI/EOS mock-runtime node-debug acceptance.
+
+Build `cargo build --locked -p isos -p aether-runtime`, then run this file with
+ei/.venv/bin/python. No live hardware or model service is used.
+"""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+class NodeDebugCli(unittest.TestCase):
+    def test_real_owner_debug_and_stop(self):
+        with tempfile.TemporaryDirectory(prefix="isos-node-debug-") as directory:
+            home = Path(directory)
+            port = free_port()
+            env = dict(os.environ, ISOS_HOME=str(home), ISOS_HTTP_PORT=str(port),
+                       ISOSUI_PORT=str(free_port()), ISOS_AETHER_BIN_DIR=str(ROOT / "target/debug"),
+                       ISOS_EI_BIN_DIR=str(ROOT / "ei/bin"), EI_PYTHON=str(ROOT / "ei/.venv/bin/python"))
+            env.pop("ISOS_CONFIG", None)
+            binary = str(ROOT / "target/debug/isos")
+
+            def command(*args, success=True, input=None):
+                result = subprocess.run([binary, *map(str, args)], env=env, capture_output=True,
+                                        text=True, input=input, timeout=45)
+                print("$ isos", *args, "=>", result.returncode, flush=True)
+                print(result.stdout, result.stderr, flush=True)
+                self.assertEqual(result.returncode == 0, success)
+                return result
+
+            def api(route, body):
+                request = Request(f"http://127.0.0.1:{port}/api/isos/v1/{route}",
+                                  data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+                try:
+                    with urlopen(request, timeout=45) as response:
+                        return response.status, json.load(response)
+                except HTTPError as error:
+                    return error.code, json.load(error)
+
+            command("config", "init", "--template", "mock")
+            command("init", "--mode", "dev")
+            graph_path = home / "config/graph-pool/demo.nodes.json"
+            graph = json.loads(graph_path.read_text())
+            # Exercise the admitted rate-bearing binding form through all three owners.
+            for path in ("ei/bridge/output/forwarder", "eos/primary/interface/ingress/trigger"):
+                binding = graph["nodes"][path]["inputs"]["activation"]
+                graph["nodes"][path]["inputs"]["activation"] = {
+                    "sources": binding, "desired_rate_hz": {"min": 1},
+                }
+            graph["nodes"]["isos/ui/button/debug"] = {"node_type": "isos.ui.button.trigger@v0.2"}
+            graph["nodes"]["ei/bridge/input/debug"] = {
+                "node_type": "ei.bridge.input.trigger@v0.2",
+                "debug_inputs": ["activation"],
+                "inputs": {"activation": {"node": "isos/ui/button/debug", "output": "activation"}},
+            }
+            graph_path.write_text(json.dumps(graph, indent=2) + "\n")
+            revision = hashlib.sha256(graph_path.read_bytes()).hexdigest()
+            command("config", "apply", graph_path, "--revision", revision)
+            log = (home / "serve.log").open("w")
+            server = subprocess.Popen([binary, "serve", "--no-ui"], env=env, stdout=log, stderr=subprocess.STDOUT)
+            echo = None
+            try:
+                for _ in range(200):
+                    self.assertIsNone(server.poll(), (home / "serve.log").read_text())
+                    try:
+                        with urlopen(f"http://127.0.0.1:{port}/api/isos/v1/system/health", timeout=1):
+                            break
+                    except OSError:
+                        time.sleep(0.05)
+                # Wait for the persistent owner services to finish starting.
+                for _ in range(100):
+                    if (home / "data/isos/run/ei-owner.sock").exists() and (home / "data/isos/run/eos-primary-owner.sock").exists():
+                        break
+                    time.sleep(0.05)
+                code, result = api("runtime/control", {"schema_version": "0.1.0", "operation": "run", "revision": revision})
+                self.assertEqual(code, 200, result)
+                self.assertTrue(any(n["node"] == "ei/bridge/input/debug" for n in json.loads(command("node", "list", "--owner", "ei", "--json").stdout)["nodes"]))
+                info = json.loads(command("node", "info", "ei/bridge/input/debug", "--json").stdout)
+                self.assertEqual(info["instance"]["debug_inputs"], ["activation"])
+                used = {item["id"]: item for item in info["data_types"]}
+                activation = used["button_activation@v0.2"]
+                self.assertTrue(activation["available"])
+                self.assertEqual(activation["descriptor"]["codec"], "json_v1")
+                self.assertEqual(activation["provenance"]["origin"], "canonical")
+                self.assertTrue(any(port["direction"] == "inputs" and port["port"] == "activation" for port in activation["ports"]))
+                command("pub", "ei/bridge/input/debug", "activation", "--file", "-", input='{"event_id":"debug-1","kind":"activate"}')
+                sample = json.loads(command("echo", "ei/bridge/input/debug", "activation", "--once", "--timeout", "5").stdout)
+                self.assertEqual(sample["sample"]["output"]["payload"]["event_id"], "debug-1")
+                self.assertEqual(sample["data_type"], "button_activation@v0.2")
+                status = json.loads(command("status", "--json").stdout)
+                event = {"schema_version": "0.2.0", "source_node": "isos/ui/button/trigger",
+                         "output": "activation", "data_type": "button_activation@v0.2",
+                         "run_id": status["run_id"], "active_revision": revision,
+                         "payload": {"event_id": "pipes-1", "kind": "activate"}}
+                code, accepted = api("nodes/events", event)
+                self.assertEqual(code, 200, accepted)
+                lookup = {key: event[key] for key in ("schema_version", "source_node", "run_id", "active_revision")}
+                lookup["event_id"] = "pipes-1"
+                deadline = time.monotonic() + 10
+                while True:
+                    code, terminal = api("nodes/events/result", lookup)
+                    self.assertEqual(code, 200, terminal)
+                    if terminal["data"]["status"] not in ("accepted", "running"):
+                        break
+                    self.assertLess(time.monotonic(), deadline, terminal)
+                    time.sleep(0.05)
+                self.assertEqual(terminal["data"]["status"], "succeeded", terminal)
+                self.assertEqual(len(terminal["data"]["joint_positions_rad"]), 6)
+                code, duplicate = api("nodes/events", event)
+                self.assertEqual(code, 200, duplicate)
+                self.assertEqual(duplicate["data"]["command_id"], terminal["data"]["command_id"])
+                self.assertEqual(api("nodes/events/result", lookup)[1]["data"]["joint_positions_rad"],
+                                 terminal["data"]["joint_positions_rad"])
+                probe = {"schema_version": 1, "core": "eos", "op": "debug-read", "run_id": status["run_id"], "revision": revision, "node": "eos/hardware/mock/arm_observer", "port": "observation", "after_sequence": 0, "payload": None}
+                with socket.socket(socket.AF_UNIX) as sock:
+                    sock.settimeout(10)
+                    sock.connect(str(home / "data/isos/run/eos-primary-owner.sock"))
+                    body = json.dumps(probe).encode()
+                    sock.sendall(f"POST /v1/debug-read HTTP/1.1\r\nHost: localhost\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode() + body)
+                    response = bytearray()
+                    while chunk := sock.recv(65536):
+                        response.extend(chunk)
+                    print("EOS debug probe:", response.decode(), flush=True)
+                eos = json.loads(command("node", "echo", "eos/primary/hardware/mock/arm_observer", "observation", "--once", "--timeout", "5").stdout)
+                self.assertEqual(eos["node"], "eos/primary/hardware/mock/arm_observer")
+                command("pub", "ei/bridge/input/debug", "activation", "--file", "-", input='{"bad":true}', success=False)
+                command("pub", "ei/bridge/input/trigger", "activation", "--file", "-", input='{"event_id":"blocked","kind":"activate"}', success=False)
+                command("echo", "ei/bridge/input/debug", "missing", "--once", success=False)
+                stale = {"schema_version": 1, "op": "echo", "node": "ei/bridge/input/debug", "port": "activation", "run_id": "stale", "active_revision": revision}
+                self.assertEqual(api("nodes/debug", stale)[0], 409)
+                original = graph_path.read_bytes()
+                graph_path.write_bytes(original + b"\n")
+                command("echo", "ei/bridge/input/debug", "activation", "--once", success=False)
+                graph_path.write_bytes(original)
+                # Ctrl-C detaches a long read without stopping this run.
+                echo = subprocess.Popen([binary, "echo", "ei/bridge/input/debug", "activation", "--timeout", "20"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                time.sleep(1)
+                echo.send_signal(signal.SIGINT)
+                echo_out, echo_err = echo.communicate(timeout=15)
+                print("Detached echo:", echo_out, echo_err, flush=True)
+                self.assertEqual(echo.returncode, 0)
+                self.assertEqual(json.loads(command("status", "--json").stdout)["state"], "running")
+                # Reattach the same live owners after a manager-only restart.
+                server.terminate()
+                server.wait(20)
+                server = subprocess.Popen([binary, "serve", "--no-ui"], env=env,
+                                          stdout=log, stderr=subprocess.STDOUT)
+                for _ in range(200):
+                    self.assertIsNone(server.poll(), (home / "serve.log").read_text())
+                    try:
+                        with urlopen(f"http://127.0.0.1:{port}/api/isos/v1/system/health", timeout=1):
+                            break
+                    except OSError:
+                        time.sleep(0.05)
+                reattached = json.loads(command("status", "--json").stdout)
+                self.assertEqual(reattached["state"], "running", reattached)
+                self.assertEqual(reattached["run_id"], status["run_id"])
+                self.assertEqual(api("nodes/events/result", lookup)[1]["data"]["status"], "succeeded")
+                # Partial clients on each control endpoint must not monopolize Stop.
+                stalled = []
+                try:
+                    for name in ("manager.sock", "ei-owner.sock", "eos-primary-owner.sock"):
+                        sock = socket.socket(socket.AF_UNIX)
+                        sock.settimeout(5)
+                        sock.connect(str(home / "data/isos/run" / name))
+                        sock.sendall(b"{" if name == "manager.sock" else b"POST /v1/input HTTP/1.1\r\n")
+                        stalled.append(sock)
+                    started = time.monotonic()
+                    self.assertEqual(json.loads(command("status", "--json").stdout)["state"], "running")
+                    self.assertLess(time.monotonic() - started, 1.5)
+                    stop_started = time.monotonic()
+                    code, result = api("runtime/control", {"schema_version": "0.1.0", "operation": "stop", "revision": revision})
+                    self.assertEqual(code, 200, result)
+                    self.assertLess(time.monotonic() - stop_started, 3, "Stop waited for a stalled control client")
+                finally:
+                    for sock in stalled:
+                        sock.close()
+                command("echo", "ei/bridge/input/debug", "activation", "--once", success=False)
+                command("pub", "ei/bridge/input/debug", "activation", "--file", "-", input='{"event_id":"after-stop","kind":"activate"}', success=False)
+            finally:
+                if echo is not None and echo.poll() is None:
+                    echo.kill()
+                    echo.wait()
+                try:
+                    api("runtime/control", {"schema_version": "0.1.0", "operation": "stop", "revision": revision})
+                except OSError:
+                    pass
+                server.terminate()
+                try:
+                    server.wait(20)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait()
+                log.close()
+                # Owner services intentionally outlive the foreground server.
+                # Reap only this test's exact private owner socket processes.
+                for line in subprocess.check_output(["ps", "-eo", "pid,args"], text=True).splitlines():
+                    fields = line.strip().split(maxsplit=1)
+                    if len(fields) == 2 and str(home / "data/isos/run/") in fields[1] and "owner" in fields[1]:
+                        try:
+                            os.kill(int(fields[0]), signal.SIGTERM)
+                        except ProcessLookupError:
+                            pass
+                evidence = os.environ.get("ISOS_DEBUG_EVIDENCE")
+                if evidence:
+                    shutil.copytree(home, Path(evidence) / "integration-home", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.sock", "*.sock.bridge"))
+
+
+if __name__ == "__main__":
+    unittest.main()

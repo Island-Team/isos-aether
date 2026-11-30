@@ -65,6 +65,34 @@ def native_package(tmp_path: Path) -> tuple[Path, dict]:
   return tmp_path, node
 
 
+def test_source_registry_preserves_selector_and_checks_manifest_receipt(
+  native_package: tuple[Path, dict],
+) -> None:
+  root, node = native_package
+  manifest = root / "release.json"
+  receipt = {
+    "schema_version": 2,
+    "id": "sample/ei",
+    "version": "source",
+    "source_kind": "local_source",
+    "source_checkout": str(root),
+    "release_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+  }
+  (root / "receipt.json").write_text(json.dumps(receipt))
+  references = [{"id": "sample/ei", "version": "source", "path": str(root)}]
+  registry = load_registry(references)
+  assert registry[node["id"]]["_package_version"] == "source"
+  receipt["source_kind"] = "approved_catalog"
+  (root / "receipt.json").write_text(json.dumps(receipt))
+  with pytest.raises(NodeRegistryError, match="identity changed"):
+    load_registry(references)
+  receipt["source_kind"] = "local_source"
+  (root / "receipt.json").write_text(json.dumps(receipt))
+  manifest.write_text(manifest.read_text() + "\n")
+  with pytest.raises(NodeRegistryError, match="identity changed"):
+    load_registry(references)
+
+
 def test_native_package_registry_and_run(native_package: tuple[Path, dict]) -> None:
   root, node = native_package
   registry = load_registry([{"id": "sample/ei", "version": "1.0.0", "path": str(root)}])
@@ -92,6 +120,18 @@ def test_changed_library_and_duplicate_type_rejected(
   (root / "node.so").write_bytes(b"changed")
   with pytest.raises(NodeRegistryError, match="digest changed"):
     load_registry([ref])
+
+
+def test_package_cannot_claim_unimplemented_local_sdk_queue_host(native_package):
+  root, _ = native_package
+  release_path = root / "release.json"
+  release = json.loads(release_path.read_text())
+  release["node_contributions"]["node_types"][0]["capabilities"] = [
+    "publication_router_v1"
+  ]
+  release_path.write_text(json.dumps(release))
+  with pytest.raises(NodeRegistryError, match="local SDK host"):
+    load_registry([{"id": "sample/ei", "version": "1.0.0", "path": str(root)}])
 
 
 def test_route_can_join_nodes_from_distinct_verified_packages(
@@ -264,7 +304,7 @@ def test_owner_cross_core_input_checks_exact_source(
   root, spec = native_package
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
   server.run_id = "run"
-  server.revision = "r"
+  server.revision = "a" * 64
   graph = {
     "cores": {
       "ei": {
@@ -288,7 +328,7 @@ def test_owner_cross_core_input_checks_exact_source(
     }
   }
   server.start_nodes(
-    graph, [{"id": "sample/ei", "version": "1.0.0", "path": str(root)}], "run", "r"
+    graph, [{"id": "sample/ei", "version": "1.0.0", "path": str(root)}], "run", "a" * 64
   )
   handler = object.__new__(_Handler)
   handler.server = server
@@ -297,7 +337,7 @@ def test_owner_cross_core_input_checks_exact_source(
     "core": "ei",
     "op": "input",
     "run_id": "run",
-    "revision": "r",
+    "revision": "a" * 64,
     "node": "ei/cognition/custom/echo",
     "port": "data",
     "payload": {"value": 3},
@@ -311,7 +351,7 @@ def test_owner_cross_core_input_checks_exact_source(
       "payload": {"value": 3},
     }
     assert handler._input({**request, "source_node": "eos/other"})[0] == 422
-    assert handler._input({**request, "revision": "stale"})[0] == 409
+    assert handler._input({**request, "revision": "b" * 64})[0] == 409
   finally:
     server.server_close()
 
@@ -322,7 +362,7 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
 
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
   server.run_id = "run"
-  server.revision = "r"
+  server.revision = "a" * 64
   server.eos_owner_path = str(tmp_path / "eos.sock")
   server.node_outputs["ei/cognition/custom/source"] = []
   server.cross_outputs["ei/cognition/custom/source"] = [
@@ -333,7 +373,7 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
   def reply(_path: str, route: str, request: dict) -> tuple[int, dict]:
     assert route == "/v1/input"
     calls.append(request)
-    return 200, {"ok": True, "run_id": "run", "revision": "r"}
+    return 200, {"ok": True, "run_id": "run", "revision": "a" * 64}
 
   monkeypatch.setattr(owner_service, "_post_owner", reply)
   try:
@@ -346,7 +386,7 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
         "core": "eos",
         "op": "input",
         "run_id": "run",
-        "revision": "r",
+        "revision": "a" * 64,
         "node": "eos/skill/custom/target",
         "port": "input",
         "source_node": "ei/cognition/custom/source",
@@ -354,5 +394,58 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
         "payload": {"value": 4},
       }
     ]
+  finally:
+    server.server_close()
+
+
+def test_extensions_are_checked_at_package_and_owner_boundaries(
+  native_package, tmp_path
+):
+  from ei.core.system.owner_service import _Handler, _OwnerServer
+
+  root, spec = native_package
+  release_path = root / "release.json"
+  release = json.loads(release_path.read_text())
+  declaration = release["node_contributions"]["node_types"][0]
+  declaration["settings"] = [
+    {"name": "text", "data_type": "string", "required": False, "default": "你好"}
+  ]
+  declaration["extensions"] = [
+    {
+      "id": "isos.node.string_constraints",
+      "version": "1",
+      "kind": "validation",
+      "required": True,
+      "config": {"settings": {"text": {"min_length": 2, "max_length": 2}}},
+    }
+  ]
+  release_path.write_text(json.dumps(release))
+  packages = [{"id": "sample/ei", "version": "1.0.0", "path": str(root)}]
+  registered = load_registry(packages)[spec["id"]]
+  assert registered["extensions"] == declaration["extensions"]
+  instance = {"id": "echo", "node_type": spec["id"], "settings": {"text": "x"}}
+  graph = {
+    "cores": {
+      "ei": {
+        "layers": {"cognition": {"groups": {"custom": {"nodes": {"echo": instance}}}}}
+      }
+    }
+  }
+  server = _OwnerServer(str(tmp_path / "extensions-owner.sock"), _Handler)
+  try:
+    with pytest.raises(ValueError, match="string constraints"):
+      server.start_nodes(graph, packages, "run", "revision")
+    assert not server.custom_nodes
+    instance["settings"] = {}
+    server.start_nodes(graph, packages, "run", "revision")
+    running = server.custom_nodes["ei/cognition/custom/echo"]
+    assert running.ready()
+    running.stop()
+    server.custom_nodes.clear()
+    assert instance["settings"] == {}
+    declaration["settings"][0]["default"] = "invalid"
+    release_path.write_text(json.dumps(release))
+    with pytest.raises(NodeRegistryError, match="extensions"):
+      load_registry(packages)
   finally:
     server.server_close()

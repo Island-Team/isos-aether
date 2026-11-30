@@ -1,10 +1,10 @@
-"""Human-sink renderers in ei.lib.logger — one event is always one line."""
+"""Human-sink renderers in ei.lib.observability.logging — one event is always one line."""
 
 from __future__ import annotations
 
 import logging
 
-from ei.lib import logger as logger_mod
+from ei.lib.observability import logging as logger_mod
 
 
 def _event_dict() -> dict:
@@ -18,20 +18,22 @@ def _event_dict() -> dict:
   }
 
 
-def test_render_file_escapes_multiline_prompt() -> None:
-  rendered = logger_mod._render_file(None, None, _event_dict())
+def test_readable_renderer_excludes_multiline_prompt() -> None:
+  rendered = logger_mod._render_diagnostic_text(None, None, _event_dict())
   lines = rendered.splitlines()
   assert len(lines) == 1
-  assert "prompt=Preamble.\\nno data received" in rendered
+  assert "prompt=" not in rendered
+  assert "Preamble" not in rendered
   assert rendered.startswith(
-    "2026-08-18T10:00:00Z INFO ei/ei.core.cognition.context first_context_snapshot"
+    "ei.core.cognition.context.py@IsOS-aether-v0.2.3[INFO][2026-08-18T10:00:00Z]: first context snapshot"
   )
 
 
-def test_render_console_escapes_multiline_prompt() -> None:
+def test_render_console_excludes_multiline_prompt() -> None:
   rendered = logger_mod._render_console(None, None, _event_dict())
   assert len(rendered.splitlines()) == 1
-  assert "\\nno data received" in rendered
+  assert "prompt=" not in rendered
+  assert "no data received" not in rendered
 
 
 def test_render_console_colors_warning_and_error(monkeypatch) -> None:
@@ -42,22 +44,24 @@ def test_render_console_colors_warning_and_error(monkeypatch) -> None:
   error = logger_mod._render_console(
     None, None, {"event": "err", "level": "error", "logger": "x", "timestamp": "-"}
   )
-  assert "\x1b[33mWARNING\x1b[0m" in warning
-  assert "\x1b[31mERROR\x1b[0m" in error
-  assert "\x1b[33mWARNING\x1b[0m\x1b[2m@" in warning
+  assert "\x1b[33m[WARN]\x1b[0m" in warning
+  assert "[WARN]" in warning
+  assert "\x1b[31m[ERROR]\x1b[0m" in error
+  assert "[ERROR]" in error
+  assert "\x1b[" not in warning.split(": ", 1)[1]
 
 
-def test_render_file_normalizes_crlf_and_cr() -> None:
+def test_readable_renderer_normalizes_crlf_and_cr() -> None:
   event = {"event": "e", "level": "info", "logger": "ei.core", "timestamp": "-"}
   event["text"] = "a\r\nb\rc"
-  rendered = logger_mod._render_file(None, None, event)
+  rendered = logger_mod._render_diagnostic_text(None, None, event)
   assert "\r" not in rendered
-  assert "a\\nb\\nc" in rendered
+  assert "text=" not in rendered
 
 
 def _record(message: dict) -> logging.LogRecord:
   return logging.LogRecord(
-    "ei.core.cognition.decision.model", logging.INFO, __file__, 1, message, (), None
+    "ei.core.cognition.model.binding", logging.INFO, __file__, 1, message, (), None
   )
 
 
@@ -102,3 +106,21 @@ def test_repeat_suppressor_ignores_poll_sequence_and_raw_json() -> None:
   assert suppressor.filter(first) is True
   assert suppressor.filter(unchanged_poll) is False
   assert suppressor.filter(changed_payload) is True
+
+
+def test_console_only_colors_severity_and_uses_blue_for_debug(monkeypatch) -> None:
+  monkeypatch.setattr(logger_mod, "_CONSOLE_COLOR", True)
+  rendered = logger_mod._render_console(
+    None,
+    None,
+    {"event": "diagnostic", "level": "debug", "logger": "ei.test", "timestamp": "-"},
+  )
+  assert "\x1b[34m[DEBUG]\x1b[0m" in rendered
+  assert rendered.startswith("ei.test.py@IsOS-aether-v0.2.3")
+  assert "\x1b[" not in rendered.split(": ", 1)[1]
+
+
+def test_console_omits_flow_details_but_keeps_status_warnings() -> None:
+  selector = logger_mod._OperationalFilter()
+  assert not selector.filter(_record({"event": "resource_read", "log_kind": "flow"}))
+  assert selector.filter(_record({"event": "connection_lost"}))

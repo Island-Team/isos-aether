@@ -1,6 +1,7 @@
 //! Typed HTTP, manager, owner, and public data boundaries.
 
 pub(crate) mod data;
+pub(crate) mod client;
 pub(crate) mod http;
 pub(crate) mod handoff;
 

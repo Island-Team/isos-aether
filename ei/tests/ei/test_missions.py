@@ -6,18 +6,22 @@ import asyncio
 from datetime import UTC, datetime
 
 import pytest
-from ei.core.cognition.decision import MissionFailedError, decision_entry
-from ei.core.cognition.missions import (
+from ei.core.mission.decision import MissionFailedError, decision_entry
+from ei.core.mission.plans import (
+  PlanRecord,
+  PlanStep,
+  PlanStepStatus,
+  StepOutcome,
+)
+from ei.core.mission.queue import (
   MissionConflictError,
   MissionNotFoundError,
   MissionNotPendingError,
   MissionQueue,
   MissionStartedError,
 )
-from ei.core.cognition.missions.document import MissionDocument, MissionPlan
-from ei.core.system.backend_handoff import BackendSessionHandoff
-from ei.core.system.models.mission import MissionPriorityBand, MissionState
-from ei.core.system.models.plan import PlanRecord, PlanStep, PlanStepStatus, StepOutcome
+from ei.core.mission.queue.document import MissionDocument, MissionPlan
+from ei.core.mission.records import MissionPriorityBand, MissionState
 from structlog.testing import capture_logs
 
 
@@ -188,35 +192,6 @@ async def test_history_overwrites_a_mission_regardless_of_intervening_updates() 
 
 
 @pytest.mark.asyncio
-async def test_backend_handoff_restores_running_mission_as_pending() -> None:
-  original = MissionQueue(capacity=2)
-  record = await original.submit("retain me", source="test")
-  assert record is not None
-  original.mark_running(record)
-  plan = PlanRecord(
-    mission_id=record.id,
-    priority=record.priority,
-    order=record.order,
-    source=record.source,
-    outcome=StepOutcome.ABORTED,
-    started_at=datetime.now(UTC),
-    finished_at=datetime.now(UTC),
-  )
-  handoff = BackendSessionHandoff()
-  handoff.capture([record], plan)
-
-  records, plans = handoff.consume()
-  restored = MissionQueue(capacity=2)
-  restored.restore(records)
-
-  assert handoff.revision == 1
-  assert [item.id for item in restored.pending()] == [record.id]
-  assert restored.pending()[0].state is MissionState.PENDING
-  assert restored.pending()[0].started_at is None
-  assert plans[record.id].mission_id == record.id
-
-
-@pytest.mark.asyncio
 async def test_shutdown_suspends_running_mission_for_next_launch() -> None:
   class StoppingPlanner:
     async def run(self, _mission, stop):
@@ -263,24 +238,6 @@ async def test_exact_get_and_collection_readers_return_isolated_snapshots() -> N
   assert queue.get(record.id) is not exact
   assert queue.get(record.id).order == "original"  # type: ignore[union-attr]
   assert queue.get("missing") is None
-
-
-@pytest.mark.asyncio
-async def test_backend_restore_preserves_priority_band_in_record_and_document() -> None:
-  source = MissionQueue(capacity=1)
-  record = await source.submit(
-    "restore urgent", source="test", priority_band=MissionPriorityBand.URGENT
-  )
-  assert record is not None
-  restored = MissionQueue(capacity=1)
-
-  restored.restore([record])
-
-  restored_record = restored.get(record.id)
-  restored_document = restored.document(record.id)
-  assert restored_record is not None and restored_document is not None
-  assert restored_record.priority_band is MissionPriorityBand.URGENT
-  assert restored_document.priority_band is MissionPriorityBand.URGENT
 
 
 @pytest.mark.asyncio

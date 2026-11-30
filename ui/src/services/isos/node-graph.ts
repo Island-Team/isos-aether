@@ -1,117 +1,192 @@
+import type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.0';
+export type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.0';
+import type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
+export type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
 import { request } from './api-client';
-
-/** One registered node type. Placement belongs to this definition, not an instance setting. */
-export interface NodeTypeDefinition {
-  id: string;
-  package?: { id: string; version: string };
-  deprecated?: boolean;
-  description?: string;
-  core: string;
-  layer: string;
-  group: string;
-  kind: string;
-  interaction_roles?: ('publisher' | 'subscriber' | 'service' | 'action')[];
-  lifecycle: 'internal' | 'process' | 'adapter';
-  capabilities: string[];
-  settings: SettingDefinition[];
-  inputs: PortDefinition[];
-  outputs: PortDefinition[];
-  implementation?: { kind: 'built_in' | 'native_plugin' | 'managed_process' | 'in_process' | 'external'; abi?: string; library?: string; interface?: string; version?: string; lifecycle_adapter?: string };
-  service_inputs?: Record<string, ServiceDefinition>;
-  service_outputs?: Record<string, ServiceDefinition>;
-  safety_adapter_type?: string | null;
-}
-export interface ServiceDefinition { owner: string; service: string; version: string; protocol: 'grpc' | 'http' | 'websocket' | 'socket'; carrier: 'in_process' | 'tcp' | 'unix_socket'; socket_protocol?: string; required?: boolean }
-export interface ServiceBinding { owner: string; service: string; version: string; node?: string }
+import type {
+  NodeTypeDefinition,
+  NodeExtension,
+  ServiceDefinition,
+  ServiceBinding,
+  SettingDefinition,
+  PortDefinition,
+  DataSchema,
+  DataTypeDefinition,
+  NodeSource,
+  DesiredRate,
+  PortInput,
+  InputBinding,
+  EosPoolDefinition,
+  EosResourceBinding,
+  EosInstance,
+  NodeInstance,
+  NodeGraph,
+  FlatNodeGraph,
+  NodeGraphDocument,
+  NodeGraphDiagnostic,
+  ValidatedEdge,
+  NodeGraphValidation,
+  ConnectionPreviewResult,
+  ProcessStatus,
+  RunControlReply,
+  StopTerminal,
+  StopControlReply,
+  NodeSetDefinition,
+  NodeSetPreview,
+  SetupStatus,
+  LogLine,
+  LogPage,
+  LogLevel,
+  LogScope,
+  LogAnchor,
+  LogDiagnosticCode,
+  LogDiagnostic,
+  CurrentLogPage,
+  CurrentLogQuery,
+  CoreReadinessEntry,
+  CoreReadiness,
+  LinkPreview,
+  AdapterFamilyOption,
+  PrimitiveBindingOption,
+  HardwareTargetOption,
+  SettingOption,
+  SettingOptionGroup,
+  NodeOptions,
+  PrimitiveSpec,
+  GraphPoolEntry,
+  NodeTypeCatalog,
+  GraphCatalogSnapshot,
+  PackageConfigField,
+  PackageConfigSection,
+  PackageConfigDescriptor,
+  PackageConfigDocument,
+  PackageConfigValidation,
+  OwnerServiceHealth,
+  SystemHealth,
+} from '../../../../contract/client/isos.v0.1.1';
+export type {
+  NodeTypeDefinition,
+  NodeExtension,
+  ServiceDefinition,
+  ServiceBinding,
+  SettingDefinition,
+  PortDefinition,
+  DataSchema,
+  DataTypeDefinition,
+  NodeSource,
+  DesiredRate,
+  PortInput,
+  InputBinding,
+  EosPoolDefinition,
+  EosResourceBinding,
+  EosInstance,
+  NodeInstance,
+  NodeGraph,
+  NodeGraphDocument,
+  NodeGraphDiagnostic,
+  ValidatedEdge,
+  NodeGraphValidation,
+  ConnectionPreviewResult,
+  ProcessStatus,
+  RunControlReply,
+  StopTerminal,
+  StopControlReply,
+  NodeSetDefinition,
+  NodeSetPreview,
+  SetupStatus,
+  LogLine,
+  LogPage,
+  LogLevel,
+  LogScope,
+  LogAnchor,
+  LogDiagnosticCode,
+  LogDiagnostic,
+  CurrentLogPage,
+  CurrentLogQuery,
+  CoreReadinessEntry,
+  CoreReadiness,
+  LinkPreview,
+  AdapterFamilyOption,
+  PrimitiveBindingOption,
+  HardwareTargetOption,
+  SettingOption,
+  SettingOptionGroup,
+  NodeOptions,
+  PrimitiveSpec,
+  GraphPoolEntry,
+  NodeTypeCatalog,
+  GraphCatalogSnapshot,
+  PackageConfigField,
+  PackageConfigSection,
+  PackageConfigDescriptor,
+  PackageConfigDocument,
+  PackageConfigValidation,
+  OwnerServiceHealth,
+  SystemHealth,
+} from '../../../../contract/client/isos.v0.1.1';
 export function catalogTypeKey(type: Pick<NodeTypeDefinition, 'core' | 'layer' | 'group' | 'id' | 'package'>): string {
   return JSON.stringify([type.core, type.layer, type.group, type.id, type.package?.id ?? null, type.package?.version ?? null]);
 }
-export interface SettingDefinition { name: string; data_type: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'positive_integer' | 'nonnegative_integer' | 'positive_number' | 'endpoint' | 'string_array' | 'string_table'; required: boolean; description?: string; unit?: string; min?: number; max?: number; choices?: string[]; default?: unknown; selector?: { provider: 'package' | 'registry' | 'graph' | 'ui' | 'owner'; resource: string; package_from?: string; filter?: Record<string, string> } }
-export interface PortDefinition { name: string; data_type: string; contract?: { owner: string; id: string; version: string }; required: boolean; cardinality?: 'one' | 'many'; description?: string; frequency_hz?: number | null; transport?: 'in_process' | 'unix_socket' | 'websocket' | 'ros2' | 'http' | string; delivery_mode?: 'request' | 'event' | 'stream' | 'snapshot' | string; data_class?: string }
-export interface DataSchema { title?: string; description?: string; type?: string; properties?: Record<string, { type?: string; description?: string; 'x-unit'?: string; minimum?: number; maximum?: number }>; required?: string[]; [key: string]: unknown }
-export interface DataTypeDefinition { id: string; version: string; purpose: string; media_type: string; codec: string; schema: DataSchema; max_payload_bytes: number }
-
-export interface NodeSource { node: string; output: string; priority?: number; [key: string]: unknown }
-export interface DesiredRate { min?: number; max?: number }
-export interface PortInput { sources: NodeSource | NodeSource[]; desired_rate_hz?: DesiredRate }
-export type InputBinding = NodeSource | NodeSource[] | PortInput;
-export interface NodeInstance {
-  id: string;
-  node_type: string;
-  label: string;
-  description: string;
-  package?: { id: string; version: string };
-  capabilities?: string[];
-  settings?: Record<string, unknown>;
-  inputs?: Record<string, InputBinding>;
-  service_bindings?: Record<string, ServiceBinding>;
-  references?: string[];
-  frame_id?: string;
-  joint_names?: string[];
-  adapter?: { type: string; package?: { id: string; version: string }; settings?: Record<string, unknown> };
-  health_timing?: { poll_interval_ms: number; stale_after_ms: number };
-  observation?: { max_rate_hz: number; max_payload_bytes: number };
-  movement?: { modes: string[]; limits: Record<string, number> };
-  [key: string]: unknown;
+function fromWireGraph(graph: NodeGraph | FlatNodeGraph): NodeGraph {
+  if (!['0.3.0', '0.3.1', '0.2.1'].includes(graph.version) || !isObject(graph.nodes)) return graph as NodeGraph;
+  const { nodes, ...rest } = graph;
+  const firstRobot = Object.entries(graph.robots || {})[0];
+  const robot = (graph.version === '0.3.1' || Boolean(graph.robots)) ? { id: firstRobot?.[0] || '', name: firstRobot?.[1].name || '' } : graph.robot || { id: '', name: '' };
+  const result: NodeGraph = { ...rest, robot, cores: { isos: { layers: {} }, ei: { layers: {} }, ...(graph.version === '0.3.0' ? { eos: { layers: {} } } : {}) } };
+  for (const [path, value] of Object.entries(nodes)) {
+    const parts = path.split('/');
+    const expectedLength = (graph.version === '0.3.1' || Boolean(graph.robots)) && parts[0] === 'eos' ? 5 : 4;
+    if (parts.length !== expectedLength || parts.some((part) => !part) || !isObject(value) || typeof value.node_type !== 'string' || 'id' in value) return graph as NodeGraph;
+    const [coreId, layerId, groupId, id] = parts[0] === 'eos' && parts.length === 5 ? [`eos/${parts[1]}`, parts[2], parts[3], parts[4]] : parts;
+    const core = result.cores[coreId] ||= { layers: {} };
+    const layer = core.layers[layerId] ||= { groups: {} };
+    const group = layer.groups[groupId] ||= { nodes: {} };
+    group.nodes[id] = { ...value, id } as NodeInstance;
+  }
+  return result;
 }
-export interface NodeGraph {
-  version: string;
-  robot: { id: string; name: string };
-  cores: Record<string, { layers: Record<string, { groups: Record<string, { nodes: Record<string, NodeInstance> }> }> }>;
-  [key: string]: unknown;
+function toWireGraph(graph: NodeGraph): NodeGraph | FlatNodeGraph {
+  if (!['0.3.0', '0.3.1', '0.2.1'].includes(graph.version)) return graph;
+  if (graph.version === '0.2.1' && !graph.robots) return graph;
+  const { cores, robot, ...withoutRobot } = graph;
+  const rest = (graph.version === '0.3.1' || Boolean(graph.robots)) ? withoutRobot : { ...withoutRobot, robot };
+  const nodes: FlatNodeGraph['nodes'] = {};
+  for (const [coreId, core] of Object.entries(cores)) for (const [layerId, layer] of Object.entries(core.layers)) for (const [groupId, group] of Object.entries(layer.groups)) for (const [id, node] of Object.entries(group.nodes)) {
+    const { id: _id, ...value } = node;
+    nodes[`${coreId}/${layerId}/${groupId}/${id}`] = value;
+  }
+  const result = { ...rest, nodes } as FlatNodeGraph;
+  if (graph.version === '0.2.1') {
+    const packages: Record<string, string> = {};
+    for (const pin of graphPackagePins(graph)) {
+      if (packages[pin.id] && packages[pin.id] !== pin.version) throw new Error(`Package ${pin.id} selects conflicting versions; use separate profiles.`);
+      packages[pin.id] = pin.version;
+    }
+    result.requirements = { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', ...graph.requirements, packages };
+  }
+  return result;
 }
-export interface NodeGraphDocument { revision: string; graph: NodeGraph; pool_name?: string; read_only?: boolean; diagnostics?: NodeGraphDiagnostic[]; warnings?: NodeGraphDiagnostic[] }
-export interface NodeGraphDiagnostic { path: string; code?: string; message: string }
-export interface ValidatedEdge { path: string; source: string; output?: string; target: string; input: string; route_class: string; fixed: boolean; qos_eligible: boolean; routed: boolean; priority: number; frequency_hz?: number; data_type: string; transport: string }
-export interface NodeGraphValidation { valid: boolean; diagnostics: NodeGraphDiagnostic[]; warnings?: NodeGraphDiagnostic[]; edges?: ValidatedEdge[] }
-export interface ConnectionPreviewResult { allowed: boolean; edge?: ValidatedEdge; diagnostic?: NodeGraphDiagnostic }
-export interface ProcessStatus {
-  schema_version: '0.1.0' | '1.0.0';
-  saved_revision?: string;
-  active_revision?: string | null;
-  state?: 'stopped' | 'starting' | 'stopping' | 'running' | 'degraded';
-  startup_phase?: string | null;
-  last_error?: string | null;
-  run_id?: string | null;
-  run_id_state?: 'none' | 'known' | 'unknown' | 'unavailable';
-  terminal?: StopTerminal | null;
-  processes: { id: string; pid?: number; restarts: number; state?: string; last_error?: string | null; error?: string | null; health?: { error?: string | null } }[];
+/** Refuse a pool conversion if flattening would silently discard legacy data. */
+export function assertLegacyConversionSafe(graph: NodeGraph): void {
+  const onlyKeys = (value: object, allowed: string[]) => Object.keys(value).every((key) => allowed.includes(key));
+  if (!['0.2.0', '0.2.1'].includes(graph.version) || !onlyKeys(graph, ['version', 'robot', 'cores']) ||
+      Object.keys(graph.cores).length !== 3 || !['isos', 'ei', 'eos'].every((core) => core in graph.cores)) {
+    throw new Error('Legacy graph cannot be converted without losing data.');
+  }
+  for (const core of Object.values(graph.cores)) {
+    if (!onlyKeys(core, ['layers'])) throw new Error('Legacy graph contains unsupported core fields.');
+    for (const layer of Object.values(core.layers)) {
+      if (!onlyKeys(layer, ['groups'])) throw new Error('Legacy graph contains unsupported layer fields.');
+      for (const group of Object.values(layer.groups)) {
+        if (!onlyKeys(group, ['nodes'])) throw new Error('Legacy graph contains unsupported group fields.');
+        for (const [id, node] of Object.entries(group.nodes)) {
+          if (node.id !== id) throw new Error('Legacy node ID differs from its map key.');
+        }
+      }
+    }
+  }
 }
-/** Run/Restart returns a launch receipt; read process status separately. */
-export interface RunControlReply { started: string[]; active_revision: string; run_id: string }
-/** Stop is a terminal owner reply, not a process-status snapshot. */
-export interface StopTerminal { run_id: string; outcome: 'confirmed' | 'unknown'; reason_code: string | null; processes: { id: string; outcome: 'confirmed' | 'unknown'; reason_code: string | null }[] }
-export interface StopControlReply { stopped: string[]; terminal: StopTerminal | null }
-export interface InstalledPackage { schema_version: 1 | 2; id: string; version: string; source_commit: string | null; asset_sha256: string | null; local_link: string | null; configurable?: boolean }
-export interface NodeSetDefinition {
-  package: { id: string; version: string };
-  id: string;
-  label?: { en: string; cn: string };
-  description?: { en: string; cn: string };
-  parameters: Record<string, { type: 'string'; default?: string }>;
-  nodes: { ref: string; core: string; layer: string; group?: string; profile: NodeInstance }[];
-}
-export interface NodeSetPreview { graph: NodeGraph; added_paths: string[] }
-export interface SetupStatus { ready?: boolean; issues?: string[]; [key: string]: unknown }
-export interface LogLine { timestamp: string; level: string; source: string; message: string; core?: string; node_path?: string | null; event_code?: string; run_id?: string; correlation_id?: string | null; pid?: number | null; fields?: Record<string, string | number | boolean | null> }
-export interface LogPage { lines: LogLine[]; next_cursor: string | null; rotated: boolean }
-export type LogLevel = 'trace' | 'debug' | 'info' | 'warn' | 'error';
-export interface LogScope { kind: 'manager_session' | 'deployment_run'; run_id: string; active_revision: string | null }
-export interface LogAnchor { kind: 'first_prelaunch_failure' | 'first_ready_or_failure'; state: 'pending' | 'found' | 'unavailable'; event: LogLine | null }
-export type LogDiagnosticCode = 'log_run_changed' | 'log_cursor_expired' | 'log_collector_gap' | 'log_anchor_unavailable';
-export interface LogDiagnostic { code: LogDiagnosticCode; count: number | null }
-export interface CurrentLogPage extends LogPage { scope: LogScope; anchor: LogAnchor; diagnostics: LogDiagnostic[]; next_cursor: string }
-export interface CurrentLogQuery { source: string; level: LogLevel; node_path?: string; correlation_id?: string; cursor?: string; limit?: number }
-export interface CoreReadinessEntry { core: string; path: string | null; version: string | null; compatible: boolean; configured: boolean; enabled?: boolean; graph_configured: boolean; running: boolean; ready: boolean; reason?: string | null; action?: string | null }
-export interface CoreReadiness { cores: CoreReadinessEntry[] }
-export interface LinkPreview { id: string; version: string; ready: boolean; issues: string[] }
-export interface AdapterFamilyOption { id: string; device_kinds: string[]; package?: { id: string; version: string }; compiled: boolean; transport: string; description: string; available: boolean; reason?: string }
-export interface PrimitiveBindingOption { node_type: string; device_kind: string; movement_types: string[]; available: boolean; reason?: string }
-export interface HardwareTargetOption { path: string; node_type: string; device_kind: string; adapter_type: string; movement_types: string[]; available: boolean; reason?: string }
-export interface SettingOption { value: string; label: string; description: string; available: boolean; reason_code: string | null; reason: string | null; profile?: NodeInstance }
-export interface SettingOptionGroup { node_path: string; setting: string; selected: string | null; options: SettingOption[] }
-export interface NodeOptions { adapter_families: AdapterFamilyOption[]; primitive_bindings: PrimitiveBindingOption[]; targets: HardwareTargetOption[]; setting_options?: SettingOptionGroup[]; graph_revision?: string | null; read_only?: boolean }
-export interface PrimitiveSpec { name: string; version: string; device_class: string; movement_type: string; description: string }
+function fromWireDocument(document: NodeGraphDocument): NodeGraphDocument { return document?.graph ? { ...document, graph: fromWireGraph(document.graph) } : document; }
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -144,7 +219,17 @@ function isStringArray(value: unknown): value is string[] {
 /** Validate the editable graph tree before presenting controls. */
 export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
   if (!isObject(graph) || typeof graph.version !== 'string' || !isObject(graph.robot) || typeof graph.robot.id !== 'string' || typeof graph.robot.name !== 'string' || !isObject(graph.cores)) return false;
-  for (const core of Object.values(graph.cores)) {
+  if ((graph.version === '0.3.1' || Boolean(graph.robots))) {
+    if (!isObject(graph.robots) || !Object.keys(graph.robots).length || !isObject(graph.eos_instances) || !Object.keys(graph.eos_instances).length) return false;
+    if (Object.entries(graph.robots).some(([id, robot]) => !/^[A-Za-z0-9_-]{1,48}$/.test(id) || !isObject(robot) || typeof robot.name !== 'string' || !robot.name.trim())) return false;
+    if (Object.entries(graph.eos_instances).some(([id, instance]) => !/^[A-Za-z0-9_-]{1,48}$/.test(id) || !isObject(instance) || typeof instance.robot_id !== 'string' || !(instance.robot_id in (graph.robots as Record<string, unknown>)))) return false;
+    if (Object.values(graph.eos_instances).some((instance) => !isObject(instance) ||
+      instance.pools !== undefined && !isObject(instance.pools) ||
+      instance.pool_budget_bytes !== undefined && (typeof instance.pool_budget_bytes !== 'number' || !Number.isSafeInteger(instance.pool_budget_bytes) || instance.pool_budget_bytes <= 0))) return false;
+  }
+  for (const [coreId, core] of Object.entries(graph.cores)) {
+    if ((graph.version === '0.3.1' || Boolean(graph.robots)) && coreId === 'eos') return false;
+    if ((graph.version === '0.3.1' || Boolean(graph.robots)) && coreId.startsWith('eos/') && !(coreId.slice(4) in (graph.eos_instances as Record<string, unknown>))) return false;
     if (!isObject(core) || !isObject(core.layers)) return false;
     for (const layer of Object.values(core.layers)) {
       if (!isObject(layer) || !isObject(layer.groups)) return false;
@@ -161,6 +246,7 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
             }
           }
           if (node.service_bindings !== undefined && (!isObject(node.service_bindings) || Object.values(node.service_bindings).some((binding) => !isServiceBinding(binding)))) return false;
+          if (node.resources !== undefined && (!coreId.startsWith('eos') || !isObject(node.resources) || Object.values(node.resources).some((binding) => !isObject(binding) || typeof binding.pool !== 'string' || !binding.pool))) return false;
           if (node.settings !== undefined && !isObject(node.settings)) return false;
           if (node.package !== undefined && (!isObject(node.package) || typeof node.package.id !== 'string' || typeof node.package.version !== 'string')) return false;
           if (node.capabilities !== undefined && !isStringArray(node.capabilities)) return false;
@@ -181,15 +267,15 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
 export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: NodeTypeDefinition[] | null): string | null {
   if (document.read_only) return document.diagnostics?.map((issue) => issue.message).join('; ') || 'IsOS opened this graph read-only.';
   if (!nodeGraphHasEditableShape(document.graph)) return 'This graph structure cannot be edited by this IsosUI build.';
-  if (document.graph.version !== '0.2.1') return `Unsupported graph version ${document.graph.version}.`;
-  if (Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos') return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
+  if (!['0.2.1', '0.3.0', '0.3.1'].includes(document.graph.version)) return `Unsupported graph version ${document.graph.version}.`;
+  if (document.graph.version === '0.2.1' && !document.graph.robots && Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos') return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
   if (!types) return 'Node type catalog is unavailable.';
   const known = new Set(types.map(catalogTypeKey));
   for (const [coreId, core] of Object.entries(document.graph.cores)) {
     for (const [layerId, layer] of Object.entries(core.layers)) {
       for (const [groupId, group] of Object.entries(layer.groups)) {
         for (const [nodeId, node] of Object.entries(group.nodes)) {
-          if (!known.has(catalogTypeKey({ core: coreId, layer: layerId, group: groupId, id: node.node_type, package: node.package }))) return `Unsupported node type ${node.node_type} at ${coreId}/${layerId}/${groupId}/${nodeId}.`;
+          if (!known.has(catalogTypeKey({ core: coreId.split('/')[0], layer: layerId, group: groupId, id: node.node_type, package: node.package }))) return `Unsupported node type ${node.node_type} at ${coreId}/${layerId}/${groupId}/${nodeId}.`;
         }
       }
     }
@@ -203,21 +289,24 @@ export function graphPackagePins(graph: NodeGraph): { id: string; version: strin
   for (const core of Object.values(graph.cores)) for (const layer of Object.values(core.layers)) for (const group of Object.values(layer.groups)) for (const node of Object.values(group.nodes)) {
     if (node.package) pins.set(`${node.package.id}@${node.package.version}`, node.package);
     if (node.adapter?.package) pins.set(`${node.adapter.package.id}@${node.adapter.package.version}`, node.adapter.package);
+    const settings = node.settings || {};
+    if (typeof settings.package === 'string' && typeof settings.version === 'string') pins.set(`${settings.package}@${settings.version}`, { id: settings.package, version: settings.version });
+    if (Array.isArray(settings.skill_executables)) for (const entry of settings.skill_executables) {
+      const pin = (entry as { package?: { id: string; version: string } }).package;
+      if (pin) pins.set(`${pin.id}@${pin.version}`, pin);
+    }
   }
   return [...pins.values()];
 }
 
-export function getNodeGraph(): Promise<NodeGraphDocument> { return request('/graph'); }
-/** A fresh 0.2.1 draft fenced by the current saved revision, including an obsolete graph. */
-export function getNewNodeGraph(): Promise<NodeGraphDocument> { return request('/graph/new'); }
-/** Convert the bound 0.2.0 graph into an unsaved 0.2.1 draft under its byte revision. */
-export function convertNodeGraph(revision: string): Promise<NodeGraphDocument> { return request(`/graph/convert?revision=${encodeURIComponent(revision)}`); }
-export interface GraphPoolEntry { name: string; revision: string; version: string }
+export async function getNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph')); }
+/** A fresh draft fenced by the current saved revision, including an obsolete graph. */
+export async function getNewNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph/new')); }
+/** Convert a bound legacy graph into an unsaved current draft under its byte revision. */
+export async function convertNodeGraph(revision: string): Promise<NodeGraphDocument> { return fromWireDocument(await request(`/graph/convert?revision=${encodeURIComponent(revision)}`)); }
 export function getGraphPool(): Promise<{ graphs: GraphPoolEntry[] }> { return request('/graph-pool'); }
-export function getGraphPoolEntry(name: string): Promise<{ name: string; revision: string; graph: NodeGraph }> { return request(`/graph-pool/${encodeURIComponent(name)}`); }
-export function putGraphPoolEntry(name: string, revision: string, graph: NodeGraph): Promise<{ name: string; revision: string; graph: NodeGraph }> { return request(`/graph-pool/${encodeURIComponent(name)}`, 'PUT', { schema_version: '0.1.0', revision, graph }); }
-export interface NodeTypeCatalog { types: NodeTypeDefinition[]; data_types?: DataTypeDefinition[]; primitive_specs?: PrimitiveSpec[]; adapter_families?: (AdapterFamilyOption & { loadable?: boolean })[] }
-export interface GraphCatalogSnapshot { graph: NodeGraphDocument; selected: NodeTypeCatalog | null; global: NodeTypeCatalog | null; reason: string | null }
+export async function getGraphPoolEntry(name: string): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>('/graph-pool/' + encodeURIComponent(name)); return { ...entry, graph: fromWireGraph(entry.graph) }; }
+export async function putGraphPoolEntry(name: string, revision: string, graph: NodeGraph): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>(`/graph-pool/${encodeURIComponent(name)}`, 'PUT', { schema_version: '0.1.0', revision, graph: toWireGraph(graph) }); return { ...entry, graph: fromWireGraph(entry.graph) }; }
 export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): string | null {
   if (snapshot.graph.read_only) return nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null);
   return snapshot.reason || nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null);
@@ -226,12 +315,16 @@ export function getNodeTypes(): Promise<NodeTypeCatalog> { return request('/cata
 export function getSelectedNodeTypes(): Promise<{ graph_revision: string; catalog: NodeTypeCatalog }> { return request('/catalog/node-types/selected'); }
 /** One bounded retry handles Apply between graph and catalog reads; mismatch never becomes editable. */
 export async function getGraphCatalogSnapshot(): Promise<GraphCatalogSnapshot> {
-  const global = await getNodeTypes().catch(() => null);
-  let graph = await getNodeGraph();
-  if (graph.graph.version !== '0.2.1') return { graph, selected: global, global, reason: null };
+  const [global, initialGraph, initialSelected] = await Promise.all([
+    getNodeTypes().catch(() => null), getNodeGraph(),
+    getSelectedNodeTypes().then((response) => ({ response, failed: false as const })).catch(() => ({ response: null, failed: true as const })),
+  ]);
+  let graph = initialGraph;
+  if (!['0.2.1', '0.3.0', '0.3.1'].includes(graph.graph.version)) return { graph, selected: global, global, reason: null };
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const response = await getSelectedNodeTypes();
+      if (attempt === 0 && initialSelected.failed) throw new Error('selected catalog unavailable');
+      const response = attempt === 0 ? initialSelected.response! : await getSelectedNodeTypes();
       if (response.graph_revision === graph.revision) return { graph, selected: response.catalog, global, reason: null };
     } catch {
       return { graph, selected: null, global, reason: 'Selected node type catalog is unavailable.' };
@@ -265,39 +358,6 @@ export function combineNodeTypeCatalogs(selected: NodeTypeCatalog | null, global
 }
 export function getNodeSets(): Promise<{ sets: NodeSetDefinition[] }> { return request('/catalog/node-sets'); }
 export function getInstalledPackages(): Promise<{ installed: InstalledPackage[] }> { return request('/packages'); }
-export interface PackageConfigField {
-  name: string;
-  type: 'string' | 'integer' | 'boolean' | 'directory' | 'file' | 'enum';
-  required: boolean;
-  label: { en: string; cn: string };
-  description: { en: string; cn: string };
-  note?: { en: string; cn: string };
-  default?: string | number | boolean;
-  min?: number;
-  max?: number;
-  options?: { value: string; label: { en: string; cn: string } }[];
-}
-export interface PackageConfigSection {
-  id: string;
-  label: { en: string; cn: string };
-  description: { en: string; cn: string };
-  fields: PackageConfigField[];
-}
-export interface PackageConfigDescriptor {
-  contract: 'isos.package-config@v1';
-  schema_version: '0.1.0';
-  sections: PackageConfigSection[];
-}
-export interface PackageConfigDocument {
-  id: string;
-  version: string;
-  deployment: string;
-  revision: string;
-  toml: string;
-  descriptor: PackageConfigDescriptor;
-  values: Record<string, unknown>;
-}
-export interface PackageConfigValidation { valid: boolean; diagnostics: { path?: string; code?: string; message: string }[] }
 function packageConfigQuery(id: string, version: string): string {
   return `/packages/config?${new URLSearchParams({ id, version }).toString()}`;
 }
@@ -310,31 +370,17 @@ export function validatePackageConfig(id: string, version: string, update: { tom
 export function putPackageConfig(id: string, version: string, revision: string, update: { toml: string } | { values: Record<string, unknown> }): Promise<{ revision: string; toml: string }> {
   return request(packageConfigQuery(id, version), 'PUT', { schema_version: '0.1.0', id, version, revision, ...update });
 }
-export function previewNodeSet(set: NodeSetDefinition, graph: NodeGraph, values: Record<string, string>): Promise<NodeSetPreview> {
-  return request('/catalog/node-sets/preview', 'POST', { package: set.package, set_id: set.id, graph, values });
+export async function previewNodeSet(set: NodeSetDefinition, graph: NodeGraph, values: Record<string, string>): Promise<NodeSetPreview> {
+  const preview = await request<NodeSetPreview>('/catalog/node-sets/preview', 'POST', { package: set.package, set_id: set.id, graph: toWireGraph(graph), values });
+  return { ...preview, graph: fromWireGraph(preview.graph) };
 }
 export function getProcessStatus(signal?: AbortSignal): Promise<ProcessStatus> { return request('/runtime/process-status', 'GET', undefined, signal); }
-export interface OwnerServiceHealth {
-  core: 'eos' | 'ei';
-  state: 'idle' | 'ready' | 'running' | 'exited' | 'degraded' | 'failed' | 'unavailable';
-  run_id?: string | null;
-  revision?: string | null;
-  reason?: string;
-}
-export interface SystemHealth { service: 'isos'; state: 'ready'; owners: OwnerServiceHealth[] }
 export function getSystemHealth(signal?: AbortSignal): Promise<SystemHealth> { return request('/system/health', 'GET', undefined, signal); }
-export interface PackageDownloadPreview {
-  id: string; version: string; publisher: string; source_url: string | null;
-  url: string; size_bytes: number; sha256: string; trust: string; approval: string;
-}
 export function previewPackageDownload(id: string, version: string): Promise<{ preview: PackageDownloadPreview }> {
   return request('/packages/preview-download', 'POST', { id, version });
 }
 export function installBackend(id: string, version: string, approval: string): Promise<unknown> {
   return request('/packages/install', 'POST', { id, version, approval });
-}
-export function installSourceBackend(id: string, version: string, path: string): Promise<unknown> {
-  return request('/packages/install-source', 'POST', { id, version, path });
 }
 export function linkBackend(id: string, version: string, path: string, manifest?: string): Promise<unknown> {
   return request('/packages/link', 'POST', { id, version, path, ...(manifest ? { manifest } : {}) });
@@ -350,7 +396,7 @@ export function getCoreReadiness(): Promise<CoreReadiness> { return request('/co
 export function previewBackendLink(path: string, manifest?: string): Promise<LinkPreview> {
   return request('/packages/preview-link', 'POST', { path, ...(manifest ? { manifest } : {}) });
 }
-export function getNodeOptions(graph: NodeGraph, signal?: AbortSignal): Promise<NodeOptions> { const body = { schema_version: '0.1.0', graph }; return signal ? request('/catalog/node-options', 'POST', body, signal) : request('/catalog/node-options', 'POST', body); }
+export function getNodeOptions(graph: NodeGraph, signal?: AbortSignal): Promise<NodeOptions> { const body = { schema_version: '0.1.0', graph: toWireGraph(graph) }; return signal ? request('/catalog/node-options', 'POST', body, signal) : request('/catalog/node-options', 'POST', body); }
 export async function getCurrentLogPage(query: CurrentLogQuery, signal?: AbortSignal): Promise<CurrentLogPage> {
   const { source, level, node_path, correlation_id, cursor, limit = 100 } = query;
   const params = new URLSearchParams({ view: 'current', source, level, limit: String(Math.max(1, Math.min(200, Math.floor(limit)))) });
@@ -378,11 +424,18 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   return page.diagnostics.every((item: unknown) => isObject(item) && codes.includes(String(item.code)) && (item.count === null || (Number.isSafeInteger(item.count) && Number(item.count) >= 0)));
 }
 export function validateNodeGraph(graph: NodeGraph): Promise<NodeGraphValidation> {
-  return request('/graph/validate', 'POST', { schema_version: '0.1.0', graph });
+  return request('/graph/validate', 'POST', { schema_version: '0.1.0', graph: toWireGraph(graph) });
 }
 export function validateConnection(graph: NodeGraph, source: string, output: string, target: string, input: string): Promise<ConnectionPreviewResult> {
-  return request('/graph/connection', 'POST', { schema_version: '0.1.0', graph, source, output, target, input });
+  return request('/graph/connection', 'POST', { schema_version: '0.1.0', graph: toWireGraph(graph), source, output, target, input });
 }
-export function applyNodeGraph(poolName: string, revision: string): Promise<NodeGraphDocument> {
-  return request('/graph', 'PUT', { schema_version: '0.1.0', pool_name: poolName, revision });
+export async function applyNodeGraph(poolName: string, revision: string): Promise<NodeGraphDocument> {
+  return fromWireDocument(await request('/graph', 'PUT', { schema_version: '0.1.0', pool_name: poolName, revision }));
+}
+
+export function getGraphLayout(name: string): Promise<WebUiGraphLayoutDocument> {
+  return request(`/graph-pool/${encodeURIComponent(name)}/layout`);
+}
+export function putGraphLayout(name: string, revision: string, layout: WebUiGraphLayout): Promise<WebUiGraphLayoutDocument> {
+  return request(`/graph-pool/${encodeURIComponent(name)}/layout`, 'PUT', { schema_version: '0.1.0', revision, layout });
 }

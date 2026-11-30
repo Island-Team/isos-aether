@@ -1,0 +1,40 @@
+{
+  "contract": "isos.foundation@v1",
+  "cases": [
+    {
+      "name": "structured-secret-redaction",
+      "request": {"op": "sanitize_value", "key": "access_token", "value": "private"},
+      "value": "<redacted>"
+    },
+    {
+      "name": "payload-exclusion",
+      "request": {"op": "sanitize_value", "key": "camera_image", "value": "private media"},
+      "value": "<excluded>"
+    },
+    {
+      "name": "unicode-inline-secret",
+      "request": {"op": "sanitize_text", "text": "你好 token=private", "max_bytes": 128},
+      "value": "你好 token=<redacted>"
+    },
+    {
+      "name": "paused-clock-does-not-extrapolate",
+      "request": {
+        "op": "align_clock",
+        "samples": [{"clock_id": "simulation:demo", "host_clock_id": "steady_boot:test", "epoch": 2, "step": 0, "simulation_ns": 0, "host_monotonic_ns": 10, "paused": true, "uncertainty_ns": 1}],
+        "config": {"max_sample_age_ns": 100, "min_rate": 0.0, "max_rate": 10.0, "max_uncertainty_ns": 10},
+        "now_ns": 20
+      },
+      "value": {"clock_id": "simulation:demo", "host_clock_id": "steady_boot:test", "epoch": 2, "simulation_ns": 0, "source_simulation_ns": 0, "host_reference_ns": 10, "rate": 0.0, "uncertainty_ns": 1, "paused": true, "sample_age_ns": 10}
+    },
+    {
+      "name": "stale-clock-rejection",
+      "request": {
+        "op": "align_clock",
+        "samples": [{"clock_id": "simulation:demo", "host_clock_id": "steady_boot:test", "epoch": 2, "step": 0, "simulation_ns": 0, "host_monotonic_ns": 10, "paused": true, "uncertainty_ns": 1}],
+        "config": {"max_sample_age_ns": 100, "min_rate": 0.0, "max_rate": 10.0, "max_uncertainty_ns": 10},
+        "now_ns": 111
+      },
+      "error_contains": "stale"
+    }
+  ]
+}

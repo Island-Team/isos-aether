@@ -10,8 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from ei.core.system.isolated import DATA_TYPES as ISOLATED_DATA_TYPES
-from ei.core.system.isolated import PORTS, IsolatedNode
+from ei.core.system.builtins import claims, definitions
+from ei.core.system.extensions import validate_extensions
 from ei.core.system.node_registry import (
   BUILTIN_PLACEMENTS,
   NodeRegistryError,
@@ -19,6 +19,8 @@ from ei.core.system.node_registry import (
   load_registry,
 )
 from ei.lib.config import GatewayConfig, ServerConfig
+from ei.lib.node import input_sources
+from ei.node.node import PORTS
 from ei.reader_features import SETUP_FEATURES, product_version
 
 SCHEMA_VERSION = 1
@@ -70,6 +72,7 @@ def _validate_ei_graph(
   *,
   validate_edges: bool = True,
   registry: dict[str, dict[str, Any]] | None = None,
+  routes: list[dict[str, Any]] | None = None,
 ) -> None:
   """Validate the current IsOS EI graph projection and its local routes."""
   if not isinstance(graph, dict) or graph.get("version") != "0.2.1":
@@ -77,404 +80,14 @@ def _validate_ei_graph(
       "/graph/version", "unsupported_graph_version", "EI requires graph 0.2.1"
     )
   _validate_ei_projection(
-    graph, validate_edges=validate_edges, registry=registry or load_registry([])
+    graph,
+    validate_edges=validate_edges,
+    registry=registry or load_registry([]),
+    routes=routes,
   )
 
 
 EI_NODE_TYPES = BUILTIN_PLACEMENTS
-
-def _isolated_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  """Catalog a direct-invocation node without claiming a graph route."""
-  _, input_port, input_type, output_type = PORTS[node_type]
-  model = node_type in IsolatedNode.MODEL_TYPES
-  fields = [
-    {
-      "name": "max_input_age_ms",
-      "data_type": "integer",
-      "default": 5000,
-      "min": 1,
-      "max": 60000,
-      "unit": "ms",
-      "required": False,
-    },
-    {"name": "frame_id", "data_type": "string", "required": False},
-    {
-      "name": "deadline_ms",
-      "data_type": "integer",
-      "default": 1000,
-      "min": 1,
-      "max": 30000,
-      "unit": "ms",
-      "required": False,
-    },
-    {
-      "name": "max_output_bytes",
-      "data_type": "integer",
-      "default": 65536,
-      "min": 1,
-      "max": 65536,
-      "unit": "byte",
-      "required": False,
-    },
-    {
-      "name": "max_rate_hz",
-      "data_type": "number",
-      "default": 20,
-      "min": 0.000001,
-      "max": 100,
-      "unit": "Hz",
-      "required": False,
-    },
-  ]
-  if model:
-    fields.append(
-      {"name": "model_resource_id", "data_type": "string", "required": True}
-    )
-    fields.append(
-      {
-        "name": "shadow_mode",
-        "data_type": "boolean",
-        "default": True,
-        "required": False,
-      }
-    )
-  elif group == "memory":
-    fields.append(
-      {
-        "name": "max_records",
-        "data_type": "integer",
-        "default": 32,
-        "min": 1,
-        "max": 256,
-        "required": False,
-      }
-    )
-  else:
-    fields.append(
-      {
-        "name": "shadow_mode",
-        "data_type": "boolean",
-        "default": True,
-        "required": False,
-      }
-    )
-  return {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": "Isolated EI cognition node; direct owner invocation only.",
-    "kind": "software",
-    "lifecycle": "internal",
-    "capabilities": [],
-    "implementation": {"kind": "built_in"},
-    "availability": "requires_verified_model"
-    if model
-    else "ready_for_direct_invocation",
-    "package_required": model,
-    "settings_fields": fields,
-    "inputs": [
-      _port(
-        input_port, "One bounded typed input.", input_type, "evidence", required=False
-      )
-    ],
-    "outputs": [
-      _port(
-        "output",
-        "Bounded typed output.",
-        output_type,
-        "proposal"
-        if output_type in {"grounded_goal@v0.2", "motion_proposal@v0.2"}
-        else "evidence",
-        required=False,
-      )
-    ],
-  }
-
-
-# Input ports each full-cognition stage may receive over graph edges. Fixed
-# owner-injected inputs (gateway/admitted/emergency_stop, intent, body, memory,
-# progress, bounds, registry, latch) are intentionally excluded.
-PIPELINE_STAGE_PORTS = {
-  "ei.io.link.gateway@v0.2": set(),
-  "ei.evidence.perception.admission@v0.2": {"resource", "hearing", "result"},
-  "ei.cognition.context.builder@v0.2": {"observations"},
-  "ei.cognition.missions.queue@v0.2": {"result"},
-  "ei.cognition.decision.planner@v0.2": {"selected", "snapshot"},
-  "ei.governance.monitor.health@v0.2": {"health"},
-}
-
-
-def _activation_port(
-  transport: str, owner: str, contract_id: str, *, required: bool
-) -> dict[str, Any]:
-  return {
-    "name": "activation",
-    "description": "General button activation event.",
-    "data_type": "button_activation@v0.2",
-    "data_class": "event",
-    "transport": transport,
-    "delivery_mode": "event",
-    "cardinality": "one",
-    "required": required,
-    "contract": {"owner": owner, "id": contract_id, "version": "1"},
-  }
-
-
-def _activation_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  first = layer == "io"
-  last = layer == "governance"
-  stage = {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": "Pass one activation through the EI input, intent, and safety path.",
-    "kind": "software",
-    "lifecycle": "internal",
-    "implementation": (
-      {
-        "kind": "external",
-        "interface": "ei.owner.stage.v1",
-        "version": "1",
-        "lifecycle_adapter": "ei-owner-stage",
-      }
-      if first or last
-      else {
-        "kind": "native_plugin",
-        "abi": "isos_node_v1",
-        "library": "native/libei_demo_stage.so",
-      }
-    ),
-    "capabilities": ["bridge"] if first or last else [],
-    "settings_fields": [],
-    "service_inputs": {},
-    "inputs": [
-      _activation_port(
-        "unix_socket" if first else "in_process",
-        "isos" if first else "ei",
-        "button-activation" if first else "activation-local",
-        required=True,
-      )
-    ],
-    "outputs": [
-      _activation_port(
-        "unix_socket" if last else "in_process",
-        "ei",
-        "activation-to-eos" if last else "activation-local",
-        required=False,
-      )
-    ],
-  }
-  if first or last:
-    stage["bridge"] = {
-      "adapter": "unix_socket",
-      "inputs": ["activation"] if first else [],
-      "outputs": ["activation"] if last else [],
-    }
-  return stage
-
-
-def _context_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  """Stage that organizes agent input context before cognition.
-
-  It receives the button activation and the latest arm observation, then
-  emits the activation onward so the cognition forwarder can reason over a
-  model-ready context derived from admitted perception.
-  """
-  stage = {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": (
-      "Organize agent input context from observations and forward the "
-      "activation toward cognition."
-    ),
-    "kind": "software",
-    "lifecycle": "internal",
-    "implementation": {
-      "kind": "native_plugin",
-      "abi": "isos_node_v1",
-      "library": "native/libei_demo_stage.so",
-    },
-    "capabilities": [],
-    "settings_fields": [],
-    "service_inputs": {},
-    "inputs": [
-      _activation_port(
-        "in_process",
-        "ei",
-        "activation-local",
-        required=True,
-      ),
-      {
-        "name": "observation",
-        "description": "Latest admitted arm observation folded into context.",
-        "data_type": "arm_monitor_state@v0.2",
-        "data_class": "observation",
-        "transport": "in_process",
-        "delivery_mode": "event",
-        "cardinality": "one",
-        "required": False,
-        "contract": {"owner": "ei", "id": "arm-monitor-local", "version": "1"},
-      },
-    ],
-    "outputs": [
-      _activation_port(
-        "in_process",
-        "ei",
-        "activation-local",
-        required=False,
-      ),
-      {
-        "name": "snapshot",
-        "description": "Model-ready context snapshot built from admitted observations.",
-        "data_type": "context_snapshot@v0.2",
-        "data_class": "evidence",
-        "transport": "in_process",
-        "delivery_mode": "event",
-        "cardinality": "one",
-        "required": False,
-        "contract": {"owner": "ei", "id": "context-local", "version": "1"},
-      },
-    ],
-  }
-  return stage
-
-
-def _snapshot_port(
-  transport: str, owner: str, contract_id: str, *, required: bool
-) -> dict[str, Any]:
-  return {
-    "name": "snapshot",
-    "description": "Model-ready context snapshot carried between cognition stages.",
-    "data_type": "context_snapshot@v0.2",
-    "data_class": "evidence",
-    "transport": transport,
-    "delivery_mode": "event",
-    "cardinality": "one",
-    "required": required,
-    "contract": {"owner": owner, "id": contract_id, "version": "1"},
-  }
-
-
-def _forwarder_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  """Cognition intent forwarder that receives both activation and context snapshot."""
-  stage = {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": (
-      "Consume the context snapshot while forwarding the activation event "
-      "toward the safety gate."
-    ),
-    "kind": "software",
-    "lifecycle": "internal",
-    "implementation": {
-      "kind": "external",
-      "interface": "ei.owner.stage.v1",
-      "version": "1",
-      "lifecycle_adapter": "ei-owner-stage",
-    },
-    "capabilities": [],
-    "settings_fields": [],
-    "service_inputs": {},
-    "inputs": [
-      _activation_port("in_process", "ei", "activation-local", required=True),
-      _snapshot_port("in_process", "ei", "context-local", required=False),
-    ],
-    "outputs": [
-      _activation_port("in_process", "ei", "activation-local", required=False),
-    ],
-  }
-  return stage
-
-
-def _monitor_port(
-  transport: str, owner: str, contract_id: str, *, required: bool
-) -> dict[str, Any]:
-  return {
-    "name": "observation",
-    "description": "Read-only six-joint arm state.",
-    "data_type": "arm_monitor_state@v0.2",
-    "data_class": "observation",
-    "transport": transport,
-    "delivery_mode": "event",
-    "cardinality": "one",
-    "required": required,
-    "contract": {"owner": owner, "id": contract_id, "version": "1"},
-  }
-
-
-def _monitor_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  first = layer == "io"
-  last = layer == "governance"
-  stage = {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": "Pass a fenced read-only mock-arm observation toward IsOS.",
-    "kind": "software",
-    "lifecycle": "internal",
-    "implementation": (
-      {
-        "kind": "external",
-        "interface": "ei.owner.stage.v1",
-        "version": "1",
-        "lifecycle_adapter": "ei-owner-stage",
-      }
-      if first or last
-      else {
-        "kind": "native_plugin",
-        "abi": "isos_node_v1",
-        "library": "native/libei_demo_stage.so",
-      }
-    ),
-    "capabilities": ["bridge"] if first or last else [],
-    "settings_fields": (
-      [
-        {
-          "name": "forward_rate_hz",
-          "data_type": "number",
-          "label": "Monitor forward rate (Hz)",
-          "description": "Maximum EOS arm-state reads per second.",
-          "default": 20,
-          "min": 1,
-          "max": 20,
-          "required": False,
-        }
-      ]
-      if last
-      else []
-    ),
-    "service_inputs": {},
-    "inputs": [
-      _monitor_port(
-        "unix_socket" if first else "in_process",
-        "eos" if first else "ei",
-        "arm-monitor-to-ei" if first else "arm-monitor-local",
-        required=True,
-      )
-    ],
-    "outputs": [
-      _monitor_port(
-        "unix_socket" if last else "in_process",
-        "ei",
-        "arm-monitor-to-isos" if last else "arm-monitor-local",
-        required=False,
-      )
-    ],
-  }
-  if first or last:
-    stage["bridge"] = {
-      "adapter": "unix_socket",
-      "inputs": ["observation"] if first else [],
-      "outputs": ["observation"] if last else [],
-    }
-  return stage
 
 
 def _valid_custom_settings(settings: Any, fields: Any) -> bool:
@@ -525,7 +138,11 @@ def _valid_custom_settings(settings: Any, fields: Any) -> bool:
       ):
         return False
     elif kind in {"number", "positive_number"}:
-      if type(value) not in {int, float} or not isfinite(value) or (kind == "positive_number" and value <= 0):
+      if (
+        type(value) not in {int, float}
+        or not isfinite(value)
+        or (kind == "positive_number" and value <= 0)
+      ):
         return False
     else:
       return False
@@ -537,204 +154,158 @@ def _valid_custom_settings(settings: Any, fields: Any) -> bool:
   return True
 
 
-def _generic_stage(
-  node_type: str,
-  layer: str,
-  group: str,
-  description: str,
-  inputs: list[dict[str, Any]],
-  outputs: list[dict[str, Any]],
-) -> dict[str, Any]:
-  """Generic stage builder for in-process EI stages."""
-  return {
-    "id": node_type,
-    "core": "ei",
-    "layer": layer,
-    "group": group,
-    "description": description,
-    "kind": "software",
-    "lifecycle": "internal",
-    "implementation": {
-      "kind": "external",
-      "interface": "ei.owner.stage.v1",
-      "version": "1",
-      "lifecycle_adapter": "ei-owner-stage",
-    },
-    "capabilities": [],
-    "settings_fields": [],
-    "service_inputs": {},
-    "inputs": inputs,
-    "outputs": outputs,
-  }
-
-
-def _data_type(identifier: str, purpose: str) -> dict[str, Any]:
-  return {
-    "id": identifier,
-    "version": "0.2",
-    "codec": "json_v1",
-    "media_type": "application/json",
-    "max_payload_bytes": 65536,
-    "purpose": purpose,
-    "schema": {"type": "object"},
-  }
-
-
 # Data types carried on the full-cognition pipeline edges. IsOS merges these
 # into its catalog so edge admission can resolve their unit schemas.
-EI_DATA_TYPES = [
-  _data_type("resource_bundle@v0.2", "Resource descriptors emitted by the EI gateway."),
-  _data_type("observation_set@v0.2", "Admitted observation set rendered for cognition."),
-  _data_type("context_snapshot@v0.2", "Bounded model-ready context snapshot."),
-  _data_type("selected_mission@v0.2", "Mission selected for the planner."),
-  _data_type("primitive_proposal@v0.2", "Typed primitive proposal from the planner."),
-  _data_type("health_update@v0.2", "Backend health update from the gateway."),
-] + ISOLATED_DATA_TYPES
 
 
-def _safety_gate_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  stage = _activation_stage(node_type, layer, group)
-  stage["description"] = (
-    "Gate button activation and planner proposals before EOS admission."
-  )
-  stage["inputs"].append(
-    _port(
-      "proposal",
-      "Typed primitive proposal from the planner.",
-      "primitive_proposal@v0.2",
-      "proposal",
-      required=False,
-    )
-  )
-  return stage
+def _input_sources(binding: Any, path: str = "/inputs") -> list[dict[str, Any]]:
+  try:
+    return input_sources(binding)
+  except ValueError as error:
+    raise SetupDiagnostic(path, "invalid_node_input", str(error)) from error
 
 
-def _port(
-  name: str,
-  description: str,
-  data_type: str,
-  data_class: str,
-  *,
-  contract_owner: str = "ei",
-  contract_id: str | None = None,
-  required: bool = True,
-) -> dict[str, Any]:
-  if contract_id is None:
-    contract_id = name + "-local"
-  return {
-    "name": name,
-    "description": description,
-    "data_type": data_type,
-    "data_class": data_class,
-    "transport": "in_process",
-    "delivery_mode": "event",
-    "cardinality": "one",
-    "required": required,
-    "contract": {"owner": contract_owner, "id": contract_id, "version": "1"},
+def _validate_local_routes(
+  graph: dict[str, Any],
+  registry: dict[str, dict[str, Any]],
+  routes: list[dict[str, Any]],
+) -> None:
+  instances = {
+    f"ei/{layer_id}/{group_id}/{node_id}": node
+    for layer_id, layer in graph["cores"]["ei"]["layers"].items()
+    for group_id, group in layer["groups"].items()
+    for node_id, node in group["nodes"].items()
   }
-
-
-def _gateway_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  return _generic_stage(
-    node_type, layer, group,
-    "Connects a stable backend alias to verified EOS discovery and operation results.",
-    inputs=[
-      _port("gateway", "Gateway endpoint configuration.", "gateway_endpoint@v0.2", "configuration", contract_id="gateway-cfg", required=False),
-      _port("admitted", "Previously admitted command state.", "admission_record@v0.2", "command", contract_id="gateway-admitted", required=False),
-      _port("emergency_stop", "Emergency stop signal.", "emergency_stop@v0.2", "command", contract_id="gateway-emergency", required=False),
-    ],
-    outputs=[
-      _port("discovery", "Discovered backend resources.", "discovery_result@v0.2", "evidence", contract_id="gateway-discovery", required=False),
-      _port("resource", "Resource descriptors for admission.", "resource_bundle@v0.2", "evidence", contract_id="gateway-resource", required=False),
-      _port("result", "Operation result feedback.", "operation_result@v0.2", "feedback", contract_id="gateway-result", required=False),
-      _port("health", "Backend health update.", "health_update@v0.2", "feedback", contract_id="gateway-health", required=False),
-    ],
-  )
-
-
-def _admission_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  return _generic_stage(
-    node_type, layer, group,
-    "Validates and bounds attributed EOS and operator evidence.",
-    inputs=[
-      _port("resource", "Resource descriptors from gateway.", "resource_bundle@v0.2", "evidence", contract_id="gateway-resource", required=False),
-      _port("hearing", "Direct operator/operator input.", "hearing_event@v0.2", "evidence", required=False),
-      _port("result", "Past operation result for admission context.", "operation_result@v0.2", "feedback", required=False),
-    ],
-    outputs=[
-      _port("observations", "Admitted observations rendered for cognition.", "observation_set@v0.2", "evidence", required=False),
-    ],
-  )
-
-
-def _builder_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  return _generic_stage(
-    node_type, layer, group,
-    "Renders a deterministic bounded context snapshot from evidence.",
-    inputs=[
-      _port("observations", "Admitted observations from admission.", "observation_set@v0.2", "evidence", required=False),
-      _port("body", "Embodied state information.", "body_state@v0.2", "evidence", required=False),
-      _port("memory", "Recalled memory items.", "memory_set@v0.2", "evidence", required=False),
-    ],
-    outputs=[
-      _port("snapshot", "Model-ready context snapshot.", "context_snapshot@v0.2", "evidence", required=False),
-    ],
-  )
-
-
-def _queue_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  return _generic_stage(
-    node_type, layer, group,
-    "Owns mission admission, selection, revisions, and durable lifecycle.",
-    inputs=[
-      _port("intent", "Mission intent (owner-internal, not wired in graph).", "mission_intent@v0.2", "mission", required=False),
-      _port("result", "Previous operation result.", "operation_result@v0.2", "feedback", required=False),
-    ],
-    outputs=[
-      _port("selected", "Selected mission for planner.", "selected_mission@v0.2", "mission", required=False),
-      _port("lifecycle", "Mission lifecycle event.", "mission_lifecycle@v0.2", "mission", required=False),
-    ],
-  )
-
-
-def _planner_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  stage = _generic_stage(
-    node_type, layer, group,
-    "Produces typed primitive proposals and plan state from a mission and context.",
-    inputs=[
-      _port("selected", "Selected mission from queue.", "selected_mission@v0.2", "mission", required=False),
-      _port("snapshot", "Context snapshot from builder.", "context_snapshot@v0.2", "evidence", required=False),
-    ],
-    outputs=[
-      _port("proposal", "Typed primitive proposal.", "primitive_proposal@v0.2", "proposal", required=False),
-      _port("plan_state", "Plan state update.", "plan_state@v0.2", "mission", required=False),
-    ],
-  )
-  stage["availability"] = "requires_verified_model"
-  stage["package_required"] = True
-  return stage
-
-
-def _health_monitor_stage(node_type: str, layer: str, group: str) -> dict[str, Any]:
-  return _generic_stage(
-    node_type, layer, group,
-    "Tracks backend health and progress and owns the emergency latch.",
-    inputs=[
-      _port("health", "Health update from gateway.", "health_update@v0.2", "feedback", contract_id="gateway-health", required=False),
-      _port("progress", "Long-running operation progress (owner-internal).", "progress_update@v0.2", "feedback", required=False),
-      _port("bounds", "Safety bounds configuration.", "safety_bounds@v0.2", "evidence", required=False),
-    ],
-    outputs=[
-      _port("status", "Health status report.", "health_status@v0.2", "feedback", required=False),
-      _port("latch", "Emergency latch activation.", "emergency_latch@v0.2", "evidence", required=False),
-    ],
-  )
+  edges: dict[str, set[str]] = {path: set() for path in instances}
+  for target, instance in instances.items():
+    target_type = instance["node_type"]
+    inputs = {port["name"]: port for port in registry[target_type]["inputs"]}
+    for input_name, binding in instance.get("inputs", {}).items():
+      _, layer_id, group_id, node_id = target.split("/")
+      path = (
+        f"/graph/cores/ei/layers/{_pointer_segment(layer_id)}"
+        f"/groups/{_pointer_segment(group_id)}/nodes/{_pointer_segment(node_id)}"
+        f"/inputs/{_pointer_segment(input_name)}"
+      )
+      sources = _input_sources(binding, path)
+      input_port = inputs[input_name]
+      if input_port.get("cardinality", "one") != "many" and len(sources) != 1:
+        raise SetupDiagnostic(
+          path, "invalid_node_input", "input cardinality permits one source"
+        )
+      for source in sources:
+        if source["node"] not in instances:
+          if source["node"].startswith("ei/"):
+            raise SetupDiagnostic(
+              path, "invalid_node_input", "local source node is missing"
+            )
+          # The owner projection intentionally omits external source owners.
+          continue
+        source_type = instances[source["node"]]["node_type"]
+        output_port = next(
+          (
+            port
+            for port in registry[source_type]["outputs"]
+            if port["name"] == source["output"]
+          ),
+          None,
+        )
+        if output_port is None or output_port["data_type"] != input_port["data_type"]:
+          raise SetupDiagnostic(
+            path,
+            "invalid_node_input",
+            "source output is missing or has incompatible payload type",
+          )
+        generic = (
+          "publication_router_v1" in registry[source_type].get("capabilities", [])
+          and "publication_router_v1" in registry[target_type].get("capabilities", [])
+          and input_port.get("transport")
+          == output_port.get("transport")
+          == "in_process"
+          and input_port.get("delivery_mode")
+          == output_port.get("delivery_mode")
+          == "event"
+          and input_port.get("contract") == output_port.get("contract")
+          and input_port.get("contract") is not None
+          and (
+            "data_class" not in input_port
+            or "data_class" not in output_port
+            or input_port["data_class"] == output_port["data_class"]
+          )
+        )
+        if generic and (
+          source.get("priority", 0) != 0
+          or source.get("frequency_hz") is not None
+          or (
+            isinstance(binding, dict)
+            and isinstance(binding.get("desired_rate_hz"), dict)
+            and binding["desired_rate_hz"].get("max") is not None
+          )
+        ):
+          raise SetupDiagnostic(
+            path,
+            "edge_qos_unavailable",
+            "EI publication FIFO does not support priority or rate caps",
+          )
+        if not generic and not any(
+          route.get("source_type") == source_type
+          and route.get("output") == source["output"]
+          and route.get("target_type") == target_type
+          and route.get("input") == input_name
+          and route.get("data_type") == input_port["data_type"]
+          and route.get("delivery_mode")
+          == input_port.get("delivery_mode")
+          == output_port.get("delivery_mode")
+          and route.get("transport")
+          == input_port.get("transport")
+          == output_port.get("transport")
+          and route.get("contract")
+          == input_port.get("contract")
+          == output_port.get("contract")
+          for route in routes
+        ):
+          raise SetupDiagnostic(
+            path, "invalid_node_input", "local route is not declared"
+          )
+        # SDK stateful feedback callbacks only latch bounded input; the SDK
+        # forbids publication on their callback stack. An independently owned
+        # task decides whether and when to consume that state.
+        stateful_feedback = (
+          generic
+          and f"stateful_feedback_v1:{input_name}"
+          in registry[target_type].get("capabilities", [])
+        )
+        if not stateful_feedback:
+          edges[source["node"]].add(target)
+  # Ordinary publication edges must remain acyclic; only the explicitly
+  # declared SDK stateful-feedback boundary above breaks dependency cycles.
+  pending = {path: 0 for path in instances}
+  for targets in edges.values():
+    for target in targets:
+      pending[target] += 1
+  ready = [path for path, count in pending.items() if count == 0]
+  visited = 0
+  while ready:
+    source = ready.pop()
+    visited += 1
+    for target in edges[source]:
+      pending[target] -= 1
+      if pending[target] == 0:
+        ready.append(target)
+  if visited != len(instances):
+    raise SetupDiagnostic(
+      "/graph", "invalid_node_input", "local node routes contain a cycle"
+    )
 
 
 def _validate_ei_projection(
-  graph: dict[str, Any], *, validate_edges: bool, registry: dict[str, dict[str, Any]]
+  graph: dict[str, Any],
+  *,
+  validate_edges: bool,
+  registry: dict[str, dict[str, Any]],
+  routes: list[dict[str, Any]] | None = None,
 ) -> None:
-  """Admit the three activation stages and their declared input links."""
+  """Admit registered EI instances and their explicitly declared local routes."""
   cores = graph.get("cores")
   if not isinstance(cores, dict) or set(cores) != {"ei"}:
     raise SetupDiagnostic(
@@ -774,15 +345,14 @@ def _validate_ei_projection(
             f"{node_type} belongs at ei/{placement[0]}/{placement[1]}",
           )
         assert spec is not None
-        if node_type in PORTS:
+        definition = (
+          definitions().get(node_type) if isinstance(node_type, str) else None
+        )
+        if definition is not None and definition.graph_error is not None:
           raise SetupDiagnostic(
-            f"{node_path}/node_type", "isolated_node_only",
-            "EI isolated library nodes have no graph execution route",
-          )
-        if node_type == "ei.cognition.decision.planner@v0.2":
-          raise SetupDiagnostic(
-            f"{node_path}/node_type", "missing_model_package",
-            "EI planner requires a verified model package before graph execution",
+            f"{node_path}/node_type",
+            definition.graph_error,
+            f"EI node is unavailable for graph execution: {definition.graph_error}",
           )
         custom = node_type not in EI_NODE_TYPES
         if custom:
@@ -797,70 +367,67 @@ def _validate_ei_projection(
               "EI node package pin does not match its registered release",
             )
         settings = node.get("settings", {})
-        monitor_egress = node_type == "ei.governance.monitor.arm_status@v0.2"
+        try:
+          validate_extensions(spec, settings)
+        except (ValueError, TypeError, KeyError) as exc:
+          raise SetupDiagnostic(
+            node_path, "invalid_node_settings", "EI node extensions are invalid"
+          ) from exc
         valid_settings = (
           _valid_custom_settings(settings, spec.get("settings", []))
           if custom
-          else isinstance(settings, dict)
-          and (
-            (
-              set(settings) <= {"forward_rate_hz"}
-              and (
-                "forward_rate_hz" not in settings
-                or type(settings["forward_rate_hz"]) in (int, float)
-                and 1 <= settings["forward_rate_hz"] <= 20
-              )
-            )
-            if monitor_egress
-            else not settings
-          )
+          else isinstance(settings, dict) and not settings
         )
+        if definition is not None:
+          try:
+            settings = definition.validate_settings(settings)
+            valid_settings = True
+          except (ValueError, TypeError):
+            valid_settings = False
         if (
           set(node)
-          - {"id", "label", "description", "node_type", "settings", "inputs", "package"}
+          - {"id", "label", "description", "node_type", "settings", "inputs", "package", "debug_inputs"}
           or not valid_settings
         ):
           raise SetupDiagnostic(
             node_path, "invalid_node_settings", "EI node settings are invalid"
           )
         inputs = node.get("inputs", {})
-        port_name = (
-          "observation"
-          if isinstance(node_type, str) and node_type.endswith(".arm_status@v0.2")
-          else "activation"
-        )
-        # Full-cognition pipeline stages admit only their edge-wired ports.
-        if isinstance(node_type, str) and node_type in PIPELINE_STAGE_PORTS:
-          allowed_ports = PIPELINE_STAGE_PORTS[node_type]
-        elif node_type == "ei.cognition.intent.context@v0.2":
-          allowed_ports = {"activation", "observation"}
-        elif node_type == "ei.cognition.intent.forwarder@v0.2":
-          allowed_ports = {"activation", "snapshot"}
-        elif node_type == "ei.governance.safety.gate@v0.2":
-          allowed_ports = {"activation", "proposal"}
-        elif custom:
-          allowed_ports = {item["name"] for item in spec.get("inputs", [])}
+        if definition is not None:
+          allowed_ports = definition.input_names()
         else:
-          allowed_ports = {port_name}
+          allowed_ports = {item["name"] for item in spec.get("inputs", [])}
+        debug_inputs = node.get("debug_inputs", [])
+        if (
+          not isinstance(debug_inputs, list)
+          or len(debug_inputs) > 64
+          or any(not isinstance(port, str) or port not in allowed_ports for port in debug_inputs)
+          or len(set(debug_inputs)) != len(debug_inputs)
+          or (bool(debug_inputs) and (
+            spec.get("kind") != "software"
+            or spec.get("layer") == "dispatcher"
+            or spec.get("safety_adapter_type") is not None
+          ))
+        ):
+          raise SetupDiagnostic(node_path, "invalid_debug_inputs", "debug_inputs must name distinct registered inputs")
         if not isinstance(inputs, dict) or set(inputs) - allowed_ports:
           raise SetupDiagnostic(
             f"{node_path}/inputs",
             "unsupported_node_port",
             "EI stage has an unsupported input port",
           )
-        for input_name, link in inputs.items():
-          if (
-            not isinstance(link, dict)
-            or not isinstance(link.get("node"), str)
-            or not isinstance(link.get("output"), str)
-            or (not custom and link.get("output") != input_name)
-            or set(link) - {"node", "output", "priority", "frequency_hz"}
-          ):
-            raise SetupDiagnostic(
-              f"{node_path}/inputs/{input_name}",
-              "invalid_node_input",
-              f"{input_name} requires a source node and {input_name} output",
-            )
+        for input_name, binding in inputs.items():
+          path = f"{node_path}/inputs/{input_name}"
+          sources = _input_sources(binding, path)
+          if definition is not None and definition.validate_input_binding is not None:
+            try:
+              definition.validate_input_binding(settings, input_name, sources)
+            except ValueError as error:
+              raise SetupDiagnostic(path, "invalid_node_input", str(error)) from error
+  if validate_edges:
+    _validate_local_routes(
+      graph, registry, routes if routes is not None else claims()[0]
+    )
 
 
 def _reply(
@@ -943,7 +510,10 @@ def _validate_setup_request(request: dict[str, Any]) -> dict[str, Any]:
   except (NodeRegistryError, OSError, ValueError, TypeError) as exc:
     raise SetupDiagnostic("/packages", "invalid_node_registry", str(exc)) from exc
   _validate_ei_graph(
-    graph, validate_edges=request["op"] not in {"catalog", "options"}, registry=registry
+    graph,
+    validate_edges=request["op"] not in {"catalog", "options"},
+    registry=registry,
+    routes=[*claims()[0], *load_claims(request["packages"], registry)[0]],
   )
   if not isinstance(request["endpoints"], dict):
     raise TypeError("setup endpoints must be an object")
@@ -978,184 +548,6 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
   return ManagedValues.model_validate({"server": server, "gateway": gateway_values})
 
 
-def _route(
-  source: str,
-  target: str,
-  port: str,
-  transport: str,
-  data_type: str,
-  owner: str,
-  contract: str,
-) -> dict[str, Any]:
-  return {
-    "source_type": source,
-    "output": port,
-    "target_type": target,
-    "input": port,
-    "transport": transport,
-    "delivery_mode": "event",
-    "data_type": data_type,
-    "contract": {"owner": owner, "id": contract, "version": "1"},
-  }
-
-
-EI_ROUTES = [
-  _route(
-    "isos.ui.button.trigger@v0.2",
-    "ei.io.input.trigger@v0.2",
-    "activation",
-    "unix_socket",
-    "button_activation@v0.2",
-    "isos",
-    "button-activation",
-  ),
-  _route(
-    "ei.io.input.trigger@v0.2",
-    "ei.cognition.intent.context@v0.2",
-    "activation",
-    "in_process",
-    "button_activation@v0.2",
-    "ei",
-    "activation-local",
-  ),
-  _route(
-    "ei.cognition.state.arm_status@v0.2",
-    "ei.cognition.intent.context@v0.2",
-    "observation",
-    "in_process",
-    "arm_monitor_state@v0.2",
-    "ei",
-    "arm-monitor-local",
-  ),
-  _route(
-    "ei.cognition.intent.context@v0.2",
-    "ei.cognition.intent.forwarder@v0.2",
-    "activation",
-    "in_process",
-    "button_activation@v0.2",
-    "ei",
-    "activation-local",
-  ),
-  _route(
-    "ei.cognition.intent.forwarder@v0.2",
-    "ei.governance.safety.gate@v0.2",
-    "activation",
-    "in_process",
-    "button_activation@v0.2",
-    "ei",
-    "activation-local",
-  ),
-  _route(
-    "ei.governance.safety.gate@v0.2",
-    "eos.interface.ingress.trigger@v0.2",
-    "activation",
-    "unix_socket",
-    "button_activation@v0.2",
-    "ei",
-    "activation-to-eos",
-  ),
-  _route(
-    "eos.interface.egress.arm_status@v0.2",
-    "ei.io.input.arm_status@v0.2",
-    "observation",
-    "unix_socket",
-    "arm_monitor_state@v0.2",
-    "eos",
-    "arm-monitor-to-ei",
-  ),
-  _route(
-    "ei.io.input.arm_status@v0.2",
-    "ei.cognition.state.arm_status@v0.2",
-    "observation",
-    "in_process",
-    "arm_monitor_state@v0.2",
-    "ei",
-    "arm-monitor-local",
-  ),
-  _route(
-    "ei.cognition.state.arm_status@v0.2",
-    "ei.governance.monitor.arm_status@v0.2",
-    "observation",
-    "in_process",
-    "arm_monitor_state@v0.2",
-    "ei",
-    "arm-monitor-local",
-  ),
-  _route(
-    "ei.governance.monitor.arm_status@v0.2",
-    "isos.ui.monitor.arm@v0.2",
-    "observation",
-    "unix_socket",
-    "arm_monitor_state@v0.2",
-    "ei",
-    "arm-monitor-to-isos",
-  ),
-  _route(
-    "ei.io.link.gateway@v0.2",
-    "ei.evidence.perception.admission@v0.2",
-    "resource",
-    "in_process",
-    "resource_bundle@v0.2",
-    "ei",
-    "gateway-resource",
-  ),
-  _route(
-    "ei.evidence.perception.admission@v0.2",
-    "ei.cognition.context.builder@v0.2",
-    "observations",
-    "in_process",
-    "observation_set@v0.2",
-    "ei",
-    "observations-local",
-  ),
-  _route(
-    "ei.cognition.context.builder@v0.2",
-    "ei.cognition.decision.planner@v0.2",
-    "snapshot",
-    "in_process",
-    "context_snapshot@v0.2",
-    "ei",
-    "snapshot-local",
-  ),
-  _route(
-    "ei.cognition.missions.queue@v0.2",
-    "ei.cognition.decision.planner@v0.2",
-    "selected",
-    "in_process",
-    "selected_mission@v0.2",
-    "ei",
-    "selected-local",
-  ),
-  _route(
-    "ei.cognition.decision.planner@v0.2",
-    "ei.governance.safety.gate@v0.2",
-    "proposal",
-    "in_process",
-    "primitive_proposal@v0.2",
-    "ei",
-    "proposal-local",
-  ),
-  _route(
-    "ei.io.link.gateway@v0.2",
-    "ei.governance.monitor.health@v0.2",
-    "health",
-    "in_process",
-    "health_update@v0.2",
-    "ei",
-    "gateway-health",
-  ),
-  _route(
-    "ei.cognition.intent.context@v0.2",
-    "ei.cognition.intent.forwarder@v0.2",
-    "snapshot",
-    "in_process",
-    "context_snapshot@v0.2",
-    "ei",
-    "context-local",
-  ),
-]
-
-
 def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
   op = request["op"]
   if op == "identity":
@@ -1171,7 +563,9 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
         "node_type_version": "0.2",
         "supported_graph_versions": list(SUPPORTED_GRAPH_VERSIONS),
         "supported_node_type_versions": list(SUPPORTED_NODE_TYPE_VERSIONS),
-        "supported_node_types": sorted(node_id for node_id in EI_NODE_TYPES if node_id not in PORTS),
+        "supported_node_types": sorted(
+          node_id for node_id in EI_NODE_TYPES if node_id not in PORTS
+        ),
         "features": list(SETUP_FEATURES),
         "setup_schema_version": SETUP_SCHEMA_VERSION,
       },
@@ -1179,6 +573,7 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
   if op == "catalog":
     registry = load_registry(request["packages"])
     package_routes, package_bridges = load_claims(request["packages"], registry)
+    builtin_routes, builtin_data_types = claims()
     return {
       "schema_version": SETUP_SCHEMA_VERSION,
       "ok": True,
@@ -1186,52 +581,21 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
       "files": [],
       "catalog": {
         "profiles": [_profile()],
-        "stage_types": [
-          (
-            _gateway_stage(node_type, layer, group)
-            if node_type == "ei.io.link.gateway@v0.2"
-            else _isolated_stage(node_type, layer, group)
-            if node_type in PORTS
-            else _admission_stage(node_type, layer, group)
-            if node_type == "ei.evidence.perception.admission@v0.2"
-            else _builder_stage(node_type, layer, group)
-            if node_type == "ei.cognition.context.builder@v0.2"
-            else _queue_stage(node_type, layer, group)
-            if node_type == "ei.cognition.missions.queue@v0.2"
-            else _planner_stage(node_type, layer, group)
-            if node_type == "ei.cognition.decision.planner@v0.2"
-            else _health_monitor_stage(node_type, layer, group)
-            if node_type == "ei.governance.monitor.health@v0.2"
-            else _monitor_stage(node_type, layer, group)
-            if node_type.endswith(".arm_status@v0.2")
-            else _safety_gate_stage(node_type, layer, group)
-            if node_type == "ei.governance.safety.gate@v0.2"
-            else _context_stage(node_type, layer, group)
-            if node_type == "ei.cognition.intent.context@v0.2"
-            else _forwarder_stage(node_type, layer, group)
-            if node_type == "ei.cognition.intent.forwarder@v0.2"
-            else _activation_stage(node_type, layer, group)
-          )
-          for node_type, (layer, group) in EI_NODE_TYPES.items()
-        ]
+        "stage_types": [definition.catalog() for definition in definitions().values()]
         + [
           {key: value for key, value in spec.items() if not key.startswith("_")}
           for node_id, spec in registry.items()
           if node_id not in EI_NODE_TYPES
         ],
         "routed_edges": [],
-        "port_routes": EI_ROUTES + package_routes,
+        "port_routes": builtin_routes + package_routes,
         "bridge_adapters": [
-          {"core": "ei", "adapter": "unix_socket", "node_type": node_type}
-          for node_type in (
-            "ei.io.input.trigger@v0.2",
-            "ei.governance.safety.gate@v0.2",
-            "ei.io.input.arm_status@v0.2",
-            "ei.governance.monitor.arm_status@v0.2",
-          )
+          {"core": "ei", "adapter": "unix_socket", "node_type": definition.id}
+          for definition in definitions().values()
+          if definition.bridge
         ]
         + package_bridges,
-        "data_types": EI_DATA_TYPES,
+        "data_types": builtin_data_types,
         "defaults": ManagedValues().model_dump(mode="json"),
       },
     }

@@ -31,7 +31,11 @@ fn revision(bytes: &[u8]) -> String {
 }
 
 fn selected_adapter(paths: &Paths, role: &str) -> Result<PathBuf> {
-  match role {
+  match if role.starts_with("eos-") {
+    "eos"
+  } else {
+    role
+  } {
     "eos" => crate::runtime::process::core_bins::resolve("aether-profile"),
     "ei" => {
       let _ = paths;
@@ -66,6 +70,65 @@ fn package_refs(paths: &Paths, graph: &Value) -> Result<Vec<Value>> {
       )
     })
     .collect()
+}
+
+fn verified_package_refs(verified: &[packages::VerifiedPackage]) -> Vec<Value> {
+  verified
+    .iter()
+    .map(|package| {
+      json!({"id":package.release.id,"version":package.release.version,
+      "path":package.store,"payload_root":package.root})
+    })
+    .collect()
+}
+
+/// Package-aware owners load all core declarations, including catalog entries
+/// that are not selected as instances. Check the actual receiving owner before
+/// sending any such registry to a reader that cannot interpret extensions.
+pub(crate) fn check_extension_support(
+  paths: &Paths,
+  role: &str,
+  verified: &[packages::VerifiedPackage],
+  environment: Option<&std::collections::BTreeMap<String, String>>,
+  direct: bool,
+) -> Result<()> {
+  let core = if role.starts_with("eos-") {
+    "eos"
+  } else {
+    role
+  };
+  let required = verified
+    .iter()
+    .filter_map(|package| package.release.node_contributions.as_ref())
+    .flat_map(|contributions| &contributions.node_types)
+    .any(|definition| {
+      definition["core"] == core
+        && definition["extensions"]
+          .as_array()
+          .is_some_and(|extensions| !extensions.is_empty())
+    });
+  if !required {
+    return Ok(());
+  }
+  let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":"identity","core":core});
+  let reply = if direct {
+    invoke_with_env(&selected_adapter(paths, role)?, &request, environment)?
+  } else {
+    // Keep the exact deployment role in socket selection (eos-<instance>),
+    // while the wire identity remains the public core name eos.
+    invoke_managed(paths, role, &request, environment)?
+  };
+  ensure!(reply["ok"] == true, "{role} extension identity rejected");
+  validate_identity(core, &reply["identity"])?;
+  ensure!(
+    reply["identity"]["features"]
+      .as_array()
+      .is_some_and(|features| features
+        .iter()
+        .any(|feature| feature == "node-extensions-v1")),
+    "{role} owner lacks required capability node-extensions-v1"
+  );
+  Ok(())
 }
 
 fn command_arg(graph: &Value, node: &str, flag: &str) -> Result<Option<String>> {
@@ -116,7 +179,7 @@ fn listener(value: Option<String>, default: u16) -> Result<Value> {
 }
 
 fn eos_gateway_port(graph: &Value) -> Result<u16> {
-  if graph["cores"].get("eos").is_some() {
+  if graph["cores"].get("eos").is_some() || graph["version"] == "0.3.1" {
     return Ok(16200);
   }
   let pointer = "/cores/isos/layers/process/groups/component/nodes/eos/settings/args";
@@ -182,6 +245,94 @@ pub(crate) fn endpoints(paths: &Paths, name: &str, graph: &Value) -> Result<Valu
   }))
 }
 
+pub(crate) fn instance_endpoints(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  instance_id: &str,
+) -> Result<Value> {
+  let instances = graph["eos_instances"]
+    .as_object()
+    .context("EOS instance map missing")?;
+  let index = instances
+    .keys()
+    .position(|id| id == instance_id)
+    .context("unknown EOS instance")?;
+  ensure!(
+    index < 100,
+    "too many EOS instances for managed endpoint range"
+  );
+  let mut values = endpoints(paths, name, graph)?;
+  values["eos_socket"]["path"] = json!(
+    paths
+      .owner_runtime(&format!("eos-{instance_id}"))
+      .join(format!("{name}-{instance_id}-eos.sock"))
+  );
+  values["eos_gateway"]["port"] = json!(16500 + index as u16);
+  values["eos_control"]["port"] = json!(16300 + 2 * index as u16);
+  values["eos_catalog"]["port"] = json!(16301 + 2 * index as u16);
+  Ok(values)
+}
+
+pub(crate) fn call_instance(
+  paths: &Paths,
+  name: &str,
+  instance_id: &str,
+  op: &str,
+  graph: &Value,
+  graph_revision: &str,
+  verified: &[packages::VerifiedPackage],
+) -> Result<Value> {
+  ensure!(
+    matches!(op, "validate" | "render" | "options" | "catalog"),
+    "invalid EOS setup operation"
+  );
+  let projection = crate::domain::graph::multi_eos::eos_owner_projection(graph, instance_id)?;
+  check_extension_support(paths, &format!("eos-{instance_id}"), verified, None, false)?;
+  let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":op,"core":"eos",
+    "revision":graph_revision,"graph":projection,
+    "endpoints":instance_endpoints(paths,name,graph,instance_id)?,
+    "packages":verified_package_refs(verified)});
+  invoke_managed(paths, &format!("eos-{instance_id}"), &request, None)
+}
+
+pub(crate) fn call_multi_ei(
+  paths: &Paths,
+  name: &str,
+  op: &str,
+  graph: &Value,
+  graph_revision: &str,
+) -> Result<Value> {
+  let verified = packages::verify_graph_packages(paths, graph)?;
+  call_multi_ei_with_verified_packages(paths, name, op, graph, graph_revision, &verified)
+}
+
+pub(crate) fn call_multi_ei_with_verified_packages(
+  paths: &Paths,
+  name: &str,
+  op: &str,
+  graph: &Value,
+  graph_revision: &str,
+  verified: &[packages::VerifiedPackage],
+) -> Result<Value> {
+  ensure!(
+    matches!(op, "validate" | "render" | "options" | "catalog"),
+    "invalid EI setup operation"
+  );
+  let projection = json!({"version":"0.2.1","robot":{"id":"fleet","name":"Fleet"},
+    "cores":{"ei":graph["cores"]["ei"]}});
+  let environment = crate::domain::graph::generated::ei_launch_env(graph)?;
+  check_extension_support(paths, "ei", verified, Some(&environment), false)?;
+  let mut values = endpoints(paths, name, graph)?;
+  values["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
+    (id.clone(), json!({"transport":"uds","path":super::owner_services::socket(paths,&format!("eos-{id}")),"robot_id":instance["robot_id"]}))
+  }).collect());
+  let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":op,"core":"ei",
+    "revision":graph_revision,"graph":projection,"endpoints":values,
+    "packages":verified_package_refs(verified)});
+  invoke_managed(paths, "ei", &request, Some(&environment))
+}
+
 fn request(
   paths: &Paths,
   name: &str,
@@ -189,16 +340,25 @@ fn request(
   op: &str,
   graph: &Value,
   graph_revision: &str,
+  direct: bool,
 ) -> Result<Value> {
-  request_with_packages(
+  let verified = packages::verify_graph_packages(paths, graph)?;
+  let request = request_with_packages(
     paths,
     name,
     role,
     op,
     graph,
     graph_revision,
-    package_refs(paths, graph)?,
-  )
+    verified_package_refs(&verified),
+  )?;
+  let environment = if role == "ei" {
+    Some(crate::domain::graph::generated::ei_launch_env(graph)?)
+  } else {
+    None
+  };
+  check_extension_support(paths, role, &verified, environment.as_ref(), direct)?;
+  Ok(request)
 }
 
 fn request_with_packages(
@@ -340,7 +500,7 @@ fn invoke_with_env(
 
 fn validate_reply(request: &Value, reply: &Value) -> Result<()> {
   let typed: SetupReply =
-    serde_json::from_value(reply.clone()).context("setup adapter response violates schema 2")?;
+    SetupReply::decode(reply).context("setup adapter response violates schema 3")?;
   ensure!(
     typed.schema_version == SETUP_SCHEMA_VERSION,
     "setup adapter schema mismatch"
@@ -466,12 +626,35 @@ pub fn call(
   graph: &Value,
   graph_revision: &str,
 ) -> Result<Value> {
-  let request = request(paths, name, role, op, graph, graph_revision)?;
+  let verified = packages::verify_graph_packages(paths, graph)?;
+  call_with_verified_packages(paths, name, role, op, graph, graph_revision, &verified)
+}
+
+/// Reuse the exact package verification performed by this admission request.
+pub(crate) fn call_with_verified_packages(
+  paths: &Paths,
+  name: &str,
+  role: &str,
+  op: &str,
+  graph: &Value,
+  graph_revision: &str,
+  verified: &[packages::VerifiedPackage],
+) -> Result<Value> {
+  let request = request_with_packages(
+    paths,
+    name,
+    role,
+    op,
+    graph,
+    graph_revision,
+    verified_package_refs(verified),
+  )?;
   let environment = if role == "ei" {
     Some(crate::domain::graph::generated::ei_launch_env(graph)?)
   } else {
     None
   };
+  check_extension_support(paths, role, verified, environment.as_ref(), false)?;
   invoke_managed(paths, role, &request, environment.as_ref())
 }
 
@@ -485,7 +668,7 @@ pub fn preview_options(
   graph: &Value,
   graph_revision: &str,
 ) -> Result<Value> {
-  let request = request(paths, name, role, "options", graph, graph_revision)?;
+  let request = request(paths, name, role, "options", graph, graph_revision, true)?;
   let environment = if role == "ei" {
     Some(crate::domain::graph::generated::ei_launch_env(graph)?)
   } else {
@@ -506,7 +689,7 @@ pub fn preview_catalog(
   graph: &Value,
   graph_revision: &str,
 ) -> Result<Value> {
-  let request = request(paths, name, role, "catalog", graph, graph_revision)?;
+  let request = request(paths, name, role, "catalog", graph, graph_revision, true)?;
   let environment = if role == "ei" {
     Some(crate::domain::graph::generated::ei_launch_env(graph)?)
   } else {
@@ -529,7 +712,7 @@ pub fn catalog_with_verified_packages(
   graph_revision: &str,
   verified: &[crate::domain::packages::VerifiedPackage],
 ) -> Result<Value> {
-  // This entry point is only for a saved 0.1.0 selected catalog. The caller
+  // This entry point is only for a revisioned selected catalog. The caller
   // supplies the exact verified package stores; type admission follows after
   // the owner catalog is merged. Global discovery could admit an unrelated
   // identity or reject a contributed type before its sidecar is loaded.
@@ -537,28 +720,15 @@ pub fn catalog_with_verified_packages(
     graph_contract::uses_revisioned_generation(graph),
     "selected catalog requires a revisioned graph"
   );
-  let packages = verified
-    .iter()
-    .map(|package| {
-      json!({"id":package.release.id,"version":package.release.version,
-          "path":package.store,"payload_root":package.root})
-    })
-    .collect();
-  let request = request_with_packages(
+  call_with_verified_packages(
     paths,
     name,
     role,
     "catalog",
     graph,
     graph_revision,
-    packages,
-  )?;
-  let environment = if role == "ei" {
-    Some(crate::domain::graph::generated::ei_launch_env(graph)?)
-  } else {
-    None
-  };
-  invoke_managed(paths, role, &request, environment.as_ref())
+    verified,
+  )
 }
 
 pub fn identity(paths: &Paths, role: &str) -> Result<Value> {
@@ -572,6 +742,40 @@ pub fn identity_for_graph(paths: &Paths, role: &str, graph: &Value) -> Result<Va
   } else {
     None
   };
+  if role == "eos"
+    && let Some(instances) = graph["eos_instances"].as_object()
+  {
+    let identities = std::thread::scope(|scope| {
+      let probes = instances
+        .keys()
+        .map(|id| {
+          scope.spawn(move || {
+            let reply = invoke_managed(
+              paths,
+              &format!("eos-{id}"),
+              &json!({"schema_version":SETUP_SCHEMA_VERSION,"op":"identity","core":"eos"}),
+              None,
+            )?;
+            ensure!(reply["ok"] == true, "EOS instance {id} identity rejected");
+            let identity = reply
+              .get("identity")
+              .cloned()
+              .context("identity reply missing identity")?;
+            validate_identity("eos", &identity)?;
+            Ok(identity)
+          })
+        })
+        .collect::<Vec<_>>();
+      probes
+        .into_iter()
+        .map(|probe| probe.join().expect("EOS identity probe panicked"))
+        .collect::<Result<Vec<Value>>>()
+    })?;
+    return identities
+      .into_iter()
+      .next()
+      .context("no EOS instances selected");
+  }
   let reply = invoke_managed(
     paths,
     role,
@@ -650,13 +854,16 @@ pub fn prepare_run(paths: &Paths, name: &str, expected_revision: &str) -> Result
   };
   let prepared = crate::domain::graph::graph_apply::prepare(paths, name, &proposal)
     .map_err(anyhow::Error::new)?;
-  verify_rendered_snapshot(paths, name, &graph, expected_revision, &prepared.files)?;
-  verify_launch_inputs(paths, name)?;
+  // A verified V2 generation already checks current launch paths and bytes.
+  // Legacy snapshots still require their separate launch-input validation.
+  if !verify_rendered_snapshot_inner(paths, name, &graph, expected_revision, &prepared.files)? {
+    verify_launch_inputs(paths, name)?;
+  }
   Ok(())
 }
 
 fn graph_has_nodes(graph: &Value) -> bool {
-  graph["cores"].as_object().is_some_and(|cores| {
+  let core_nodes = graph["cores"].as_object().is_some_and(|cores| {
     cores.values().any(|core| {
       core["layers"].as_object().is_some_and(|layers| {
         layers.values().any(|layer| {
@@ -670,7 +877,15 @@ fn graph_has_nodes(graph: &Value) -> bool {
         })
       })
     })
-  })
+  });
+  core_nodes
+    || graph["eos_instances"].as_object().is_some_and(|instances| {
+      instances.values().any(|instance| {
+        instance["layers"]
+          .as_object()
+          .is_some_and(|layers| !layers.is_empty())
+      })
+    })
 }
 
 /// Revalidate a previously applied graph against the currently configured cores.
@@ -697,12 +912,111 @@ pub fn refresh_after_init(paths: &Paths, name: &str) -> Result<Option<String>> {
   Ok(None)
 }
 
-pub fn render_graph(
+pub(crate) fn render_graph(
   paths: &Paths,
   name: &str,
   graph: &Value,
   expected_revision: &str,
+  verified: &[packages::VerifiedPackage],
 ) -> Result<Vec<(PathBuf, Vec<u8>)>> {
+  if graph["version"] == "0.3.1" {
+    let mut files = Vec::new();
+    let mut seen = BTreeSet::new();
+    let (eos_replies, ei_reply) = std::thread::scope(|scope| {
+      let eos = scope.spawn(|| {
+        graph["eos_instances"]
+          .as_object()
+          .into_iter()
+          .flatten()
+          .map(|(id, _)| {
+            call_instance(
+              paths,
+              name,
+              id,
+              "render",
+              graph,
+              expected_revision,
+              verified,
+            )
+            .map(|reply| (id, reply))
+          })
+          .collect::<Result<Vec<_>>>()
+      });
+      let ei = ei_owner_selected(graph).then(|| {
+        scope.spawn(|| {
+          call_multi_ei_with_verified_packages(
+            paths,
+            name,
+            "render",
+            graph,
+            expected_revision,
+            verified,
+          )
+        })
+      });
+      let eos = eos.join().expect("EOS render worker panicked");
+      let ei = ei
+        .map(|worker| worker.join().expect("EI render worker panicked"))
+        .transpose();
+      (eos, ei)
+    });
+    for (id, reply) in eos_replies? {
+      ensure!(
+        reply["ok"] == true,
+        "EOS {id} setup rejected graph: {}",
+        reply["diagnostics"]
+      );
+      for entry in reply["files"]
+        .as_array()
+        .context("EOS render files missing")?
+      {
+        let (path, bytes) = safe_file("eos", entry)?;
+        let path = PathBuf::from(format!("eos-{id}")).join(path.strip_prefix("eos")?);
+        ensure!(seen.insert(path.clone()), "duplicate EOS rendered file");
+        files.push((path, bytes));
+      }
+    }
+    if let Some(reply) = ei_reply? {
+      ensure!(
+        reply["ok"] == true,
+        "EI setup rejected graph: {}",
+        reply["diagnostics"]
+      );
+      for entry in reply["files"]
+        .as_array()
+        .context("EI render files missing")?
+      {
+        let (path, bytes) = safe_file("ei", entry)?;
+        ensure!(seen.insert(path.clone()), "duplicate EI rendered file");
+        files.push((path, bytes));
+      }
+    }
+    let mut inputs = Vec::new();
+    for binary in ["aether-profile", "aether-runtime"] {
+      let path = crate::runtime::process::core_bins::resolve(binary)?;
+      inputs.push(
+        json!({"core":"eos","binary":binary,"path":path,"sha256":revision(&fs::read(&path)?)}),
+      );
+    }
+    if inference_selected(graph) {
+      let path = inference_provider_path()?;
+      inputs.push(json!({"core":"eos","binary":"providers-config","path":path,
+        "sha256":revision(&fs::read(&path)?)}));
+    }
+    if ei_owner_selected(graph) {
+      for binary in ["ei-config", "ei"] {
+        let path = selected_adapter(paths, "ei")?.with_file_name(binary);
+        inputs.push(
+          json!({"core":"ei","binary":binary,"path":path,"sha256":revision(&fs::read(&path)?)}),
+        );
+      }
+    }
+    files.push((
+      PathBuf::from("launch-inputs.json"),
+      serde_json::to_vec_pretty(&inputs)?,
+    ));
+    return Ok(files);
+  }
   let ei_process = ei_owner_selected(graph);
   let eos_selected = graph["cores"].get("eos").is_some();
   let roles = ["eos", "ei"]
@@ -711,7 +1025,16 @@ pub fn render_graph(
   let mut files = Vec::new();
   let mut seen_files = BTreeSet::new();
   for role in roles {
-    let reply = call(paths, name, role, "render", graph, expected_revision).map_err(|error| {
+    let reply = call_with_verified_packages(
+      paths,
+      name,
+      role,
+      "render",
+      graph,
+      expected_revision,
+      verified,
+    )
+    .map_err(|error| {
       if graph_contract::uses_revisioned_generation(graph) {
         anyhow::Error::new(crate::domain::graph::generated::owner_rejected(role))
       } else {
@@ -756,6 +1079,11 @@ pub fn render_graph(
       );
     }
   }
+  if inference_selected(graph) {
+    let path = inference_provider_path()?;
+    inputs.push(json!({"core":"eos","binary":"providers-config","path":path,
+      "sha256":revision(&fs::read(&path)?)}));
+  }
   if ei_process {
     for binary in ["ei-config", "ei"] {
       let path = selected_adapter(paths, "ei")?.with_file_name(binary);
@@ -771,8 +1099,41 @@ pub fn render_graph(
   Ok(files)
 }
 
+/// Select provider configuration only for graph-authored inference instances.
+pub(crate) fn inference_selected(graph: &Value) -> bool {
+  match graph {
+    Value::Object(fields) => {
+      fields
+        .get("node_type")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.starts_with("eos.inference."))
+        || fields.values().any(inference_selected)
+    }
+    Value::Array(values) => values.iter().any(inference_selected),
+    _ => false,
+  }
+}
+
+pub(crate) fn inference_provider_path() -> Result<PathBuf> {
+  let path = std::env::var_os("EOS_PROVIDERS_CONFIG")
+    .map(PathBuf::from)
+    .context("set EOS_PROVIDERS_CONFIG before configuring inference nodes")?;
+  ensure!(path.is_absolute(), "EOS_PROVIDERS_CONFIG must be absolute");
+  let metadata = fs::symlink_metadata(&path)?;
+  ensure!(
+    metadata.is_file() && metadata.len() <= 1024 * 1024,
+    "EOS provider configuration must be a bounded regular file"
+  );
+  Ok(path)
+}
+
 pub(crate) fn ei_owner_selected(graph: &Value) -> bool {
   crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
+    || (graph["version"] == "0.3.1"
+      && graph
+        .pointer("/cores/ei/layers")
+        .and_then(Value::as_object)
+        .is_some_and(|layers| !layers.is_empty()))
     || graph
       .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
       .is_some_and(|node| node["enabled"] != false)
@@ -782,9 +1143,13 @@ pub fn verify_launch_inputs(paths: &Paths, name: &str) -> Result<()> {
   let graph_path = paths.node_graph_path(name);
   let saved = graph_contract::read(&graph_path)?;
   let file = if graph_contract::uses_revisioned_generation(&saved.value) {
+    if crate::domain::graph::generated::selected(paths, name, &saved.value, &saved.revision, None)?
+      .is_some()
+    {
+      return Ok(());
+    }
     verify_revisioned(paths, name, &saved.value, &saved.revision)?;
-    crate::domain::graph::generated::selected_root(paths, name, &saved.value, &saved.revision)?
-      .join("core-setup/launch-inputs.json")
+    snapshot_root(paths, name, &saved.revision).join("core-setup/launch-inputs.json")
   } else {
     paths.generated(name).join("core-setup/launch-inputs.json")
   };
@@ -807,6 +1172,7 @@ pub fn verify_launch_inputs(paths: &Paths, name: &str) -> Result<()> {
     );
     ensure!(path.is_absolute(), "launch input path must be absolute");
     let configured = match input["core"].as_str() {
+      Some("eos") if input["binary"] == "providers-config" => inference_provider_path()?,
       Some("eos") => crate::runtime::process::core_bins::resolve(
         input["binary"]
           .as_str()
@@ -899,7 +1265,19 @@ pub fn verify_revisioned(
       file.display()
     );
   }
-  for required in ["eos/graph.json", "core-setup/launch-inputs.json"] {
+  let mut required = vec!["core-setup/launch-inputs.json".to_owned()];
+  if graph["version"] == "0.3.1" {
+    required.extend(
+      graph["eos_instances"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(id, _)| format!("eos-{id}/graph.json")),
+    );
+  } else {
+    required.push("eos/graph.json".into());
+  }
+  for required in required {
     ensure!(
       entries.iter().any(|entry| entry["path"] == required),
       "generated manifest lacks {required}"
@@ -925,17 +1303,28 @@ pub fn verify_revisioned(
   Ok(())
 }
 
-pub fn verify_rendered_snapshot(
+#[cfg(test)]
+fn verify_rendered_snapshot(
   paths: &Paths,
   name: &str,
   graph: &Value,
   graph_revision: &str,
   expected: &[(PathBuf, Vec<u8>)],
 ) -> Result<()> {
+  verify_rendered_snapshot_inner(paths, name, graph, graph_revision, expected).map(|_| ())
+}
+
+fn verify_rendered_snapshot_inner(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  graph_revision: &str,
+  expected: &[(PathBuf, Vec<u8>)],
+) -> Result<bool> {
   if crate::domain::graph::generated::selected(paths, name, graph, graph_revision, Some(expected))?
     .is_some()
   {
-    return Ok(());
+    return Ok(true);
   }
   verify_revisioned(paths, name, graph, graph_revision)?;
   let root = snapshot_root(paths, name, graph_revision);
@@ -965,7 +1354,7 @@ pub fn verify_rendered_snapshot(
       relative.display()
     );
   }
-  Ok(())
+  Ok(false)
 }
 
 #[cfg(test)]
@@ -1011,8 +1400,230 @@ mod tests {
       .unwrap(),
     )
     .unwrap();
-    let options = crate::domain::graph::node_options::for_graph(&paths, &graph).unwrap();
+    let options = crate::domain::graph::node_options::for_graph(&paths, "default", &graph).unwrap();
     assert!(options["setting_options"].is_array());
+  }
+
+  fn extension_package(core: &str) -> packages::VerifiedPackage {
+    packages::VerifiedPackage {
+      root: PathBuf::from("/verified/payload"), store: PathBuf::from("/verified/store"), sidecar: None,
+      release: serde_json::from_value(json!({
+        "contract":"isos.package@v1","schema_version":"0.2.2","id":"vendor/extensions","kind":"backend","version":"1.0.0","source_commit":"a".repeat(40),"assets":[],
+        "node_contributions":{"node_types":[{"id":format!("{core}.custom.group.node@v0.2"),"core":core,"extensions":[{"id":"isos.node.presentation","version":"1","kind":"presentation","required":false,"config":{"settings":{"prompt":{"widget":"text"}}}}]}]}
+      })).unwrap(),
+      receipt: serde_json::from_value(json!({"schema_version":2,"id":"vendor/extensions","version":"1.0.0"})).unwrap(),
+    }
+  }
+
+  #[test]
+  fn graph_identity_queries_the_selected_eos_instance_socket() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(temp.path());
+    paths.prepare().unwrap();
+    fs::write(paths.socket(), b"manager selected").unwrap();
+    let listener = std::os::unix::net::UnixListener::bind(super::super::owner_services::socket(
+      &paths,
+      "eos-primary",
+    ))
+    .unwrap();
+    let serving = thread::spawn(move || {
+      let (mut stream, _) = listener.accept().unwrap();
+      let mut byte = [0];
+      let mut header = Vec::new();
+      while !header.ends_with(b"\r\n\r\n") {
+        stream.read_exact(&mut byte).unwrap();
+        header.push(byte[0]);
+      }
+      let header = String::from_utf8(header).unwrap();
+      let length = header
+        .lines()
+        .find_map(|line| line.strip_prefix("Content-Length: "))
+        .unwrap()
+        .parse::<usize>()
+        .unwrap();
+      let mut request = vec![0; length];
+      stream.read_exact(&mut request).unwrap();
+      let request: Value = serde_json::from_slice(&request).unwrap();
+      assert_eq!(request["core"], "eos");
+      assert_eq!(request["op"], "identity");
+      let body = serde_json::to_vec(&json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[],"identity":{
+        "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3
+      }})).unwrap();
+      write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+      )
+      .unwrap();
+      stream.write_all(&body).unwrap();
+    });
+    let identity =
+      identity_for_graph(&paths, "eos", &json!({"eos_instances":{"primary":{}}})).unwrap();
+    assert_eq!(identity["core"], "eos");
+    serving.join().unwrap();
+  }
+
+  #[test]
+  fn extension_gate_uses_exact_eos_instance_and_rejects_before_package_request() {
+    use std::os::unix::net::UnixListener;
+    for supported in [false, true] {
+      let temp = tempfile::tempdir().unwrap();
+      let paths = paths(temp.path());
+      paths.prepare().unwrap();
+      fs::write(paths.socket(), b"manager selected").unwrap();
+      let listener =
+        UnixListener::bind(super::super::owner_services::socket(&paths, "eos-arm")).unwrap();
+      let serving = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut bytes = Vec::new();
+        let mut byte = [0];
+        while !bytes.ends_with(b"\r\n\r\n") {
+          stream.read_exact(&mut byte).unwrap();
+          bytes.push(byte[0]);
+        }
+        let headers = String::from_utf8(bytes).unwrap();
+        let length = headers
+          .lines()
+          .find_map(|line| line.strip_prefix("Content-Length: "))
+          .unwrap()
+          .parse::<usize>()
+          .unwrap();
+        let mut body = vec![0; length];
+        stream.read_exact(&mut body).unwrap();
+        let request: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(request["op"], "identity");
+        assert_eq!(request["core"], "eos");
+        assert!(request.get("packages").is_none());
+        let body = serde_json::to_vec(&json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[],"identity":{
+          "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3,
+          "features":if supported {json!(["node-extensions-v1"])} else {json!([])}
+        }})).unwrap();
+        write!(
+          stream,
+          "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+          body.len()
+        )
+        .unwrap();
+        stream.write_all(&body).unwrap();
+      });
+      let result =
+        check_extension_support(&paths, "eos-arm", &[extension_package("eos")], None, false);
+      assert_eq!(result.is_ok(), supported, "{result:?}");
+      if !supported {
+        assert!(
+          result
+            .unwrap_err()
+            .to_string()
+            .contains("node-extensions-v1")
+        );
+      }
+      serving.join().unwrap();
+    }
+  }
+
+  #[test]
+  fn verified_setup_checks_capability_before_sending_package_graph() {
+    use std::os::unix::net::UnixListener;
+    for instance in [false, true] {
+      for operation in ["catalog", "validate", "render"] {
+        for supported in [false, true] {
+          let temp = tempfile::tempdir().unwrap();
+          let paths = paths(temp.path());
+          paths.prepare().unwrap();
+          fs::write(paths.socket(), b"manager selected").unwrap();
+          let role = if instance { "eos-arm" } else { "eos" };
+          let listener =
+            UnixListener::bind(super::super::owner_services::socket(&paths, role)).unwrap();
+          let serving = thread::spawn(move || {
+            for op in if supported {
+              vec!["identity", operation]
+            } else {
+              vec!["identity"]
+            } {
+              let (mut stream, _) = listener.accept().unwrap();
+              let mut headers = Vec::new();
+              let mut byte = [0];
+              while !headers.ends_with(b"\r\n\r\n") {
+                stream.read_exact(&mut byte).unwrap();
+                headers.push(byte[0]);
+              }
+              let headers = String::from_utf8(headers).unwrap();
+              let length = headers
+                .lines()
+                .find_map(|line| line.strip_prefix("Content-Length: "))
+                .unwrap()
+                .parse::<usize>()
+                .unwrap();
+              let mut body = vec![0; length];
+              stream.read_exact(&mut body).unwrap();
+              let request: Value = serde_json::from_slice(&body).unwrap();
+              assert_eq!(request["op"], op);
+              let mut reply = json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[]});
+              if op == "identity" {
+                assert!(request.get("packages").is_none());
+                reply["identity"] = json!({"core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3,
+              "features":if supported {json!(["node-extensions-v1"])} else {json!([])}});
+              } else {
+                assert_eq!(request["packages"][0]["id"], "vendor/extensions");
+                assert_eq!(request["graph"]["version"], "0.2.1");
+                if operation == "catalog" {
+                  reply["catalog"] = json!({"node_types":[]});
+                }
+              }
+              let body = serde_json::to_vec(&reply).unwrap();
+              write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+              )
+              .unwrap();
+              stream.write_all(&body).unwrap();
+            }
+          });
+          let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{"isos":{"layers":{}},"eos":{"layers":{}}}});
+          let verified = [extension_package("eos")];
+          let result = if instance {
+            let graph = json!({"version":"0.3.1","robots":{"r":{"name":"R"}},
+            "eos_instances":{"arm":{"robot_id":"r","layers":{}}},
+            "cores":{"isos":{"layers":{}}}});
+            call_instance(
+              &paths, "default", "arm", operation, &graph, "revision", &verified,
+            )
+          } else {
+            call_with_verified_packages(
+              &paths, "default", "eos", operation, &graph, "revision", &verified,
+            )
+          };
+          assert_eq!(result.is_ok(), supported, "{result:?}");
+          if !supported {
+            assert!(
+              result
+                .unwrap_err()
+                .to_string()
+                .contains("node-extensions-v1")
+            );
+          }
+          serving.join().unwrap();
+        }
+      }
+    }
+  }
+
+  #[test]
+  fn legacy_packages_do_not_probe_owner_identity() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(temp.path());
+    check_extension_support(&paths, "eos-arm", &[], None, false).unwrap();
+    let mut package = extension_package("eos");
+    package
+      .release
+      .node_contributions
+      .as_mut()
+      .unwrap()
+      .node_types[0]["extensions"] = json!([]);
+    check_extension_support(&paths, "eos-arm", &[package], None, false).unwrap();
+    // Another core's declarations are not loaded by this owner.
+    check_extension_support(&paths, "ei", &[extension_package("eos")], None, false).unwrap();
   }
 
   #[test]
@@ -1040,12 +1651,12 @@ mod tests {
   fn owner_projection_keeps_only_its_core_layers() {
     let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
       "isos":{"layers":{"ui":{"groups":{}}}},
-      "ei":{"layers":{"io":{"groups":{}},"cognition":{"groups":{}},"governance":{"groups":{}}}},
+      "ei":{"layers":{"bridge":{"groups":{}},"cognition":{"groups":{}}}},
       "eos":{"layers":{"interface":{"groups":{}},"dispatcher":{"groups":{}},"hardware":{"groups":{}}}}
     }});
     let ei = crate::domain::graph::single_core::owner_projection(&graph, "ei").unwrap();
     let eos = crate::domain::graph::single_core::owner_projection(&graph, "eos").unwrap();
-    assert!(ei.pointer("/cores/ei/layers/io").is_some());
+    assert!(ei.pointer("/cores/ei/layers/bridge").is_some());
     assert!(ei.pointer("/cores/eos").is_none());
     assert!(eos.pointer("/cores/eos/layers/hardware").is_some());
     assert!(eos.pointer("/cores/ei").is_none());
@@ -1069,7 +1680,7 @@ mod tests {
     let paths = paths(temp.path());
     let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{
       "isos":{"layers":{"ui":{"groups":{}}}},
-      "ei":{"layers":{"io":{"groups":{}}}},
+      "ei":{"layers":{"bridge":{"groups":{}}}},
       "eos":{"layers":{"hardware":{"groups":{}}}}
     }});
     assert!(ei_owner_selected(&graph));
@@ -1126,7 +1737,7 @@ mod tests {
     assert!(invoke(&script, &json!({"schema_version":3,"op":"render"})).is_err());
     fs::write(&script, "#!/bin/sh\ncat >/dev/null\nprintf '{\"schema_version\":3,\"ok\":true,\"diagnostics\":[],\"files\":[]}'\n").unwrap();
     assert!(invoke(&script, &json!({"schema_version":3,"op":"identity"})).is_err());
-    fs::write(&script, "#!/bin/sh\ncat >/dev/null\nprintf '{\"schema_version\":3,\"ok\":false,\"diagnostics\":[{\"path\":\"/graph/cores/isos/layers/ei_io/groups/link/nodes/gateway/node_type\",\"code\":\"unsupported_node_type_version\",\"message\":\"unsupported type\"}],\"files\":[]}'\nexit 2\n").unwrap();
+    fs::write(&script, "#!/bin/sh\ncat >/dev/null\nprintf '{\"schema_version\":3,\"ok\":false,\"diagnostics\":[{\"path\":\"/graph/cores/isos/layers/ei_bridge/groups/link/nodes/gateway/node_type\",\"code\":\"unsupported_node_type_version\",\"message\":\"unsupported type\"}],\"files\":[]}'\nexit 2\n").unwrap();
     let rejected = invoke(&script, &json!({"schema_version":3,"op":"render"})).unwrap();
     assert_eq!(rejected["ok"], false);
     assert_eq!(

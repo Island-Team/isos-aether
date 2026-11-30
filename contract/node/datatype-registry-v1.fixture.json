@@ -1,0 +1,1184 @@
+{
+  "format_version": 1,
+  "identities": [
+    {
+      "id": "record@v0.1",
+      "version": "0.1",
+      "origin": "canonical",
+      "valid": true
+    },
+    {
+      "id": "record@v0.1",
+      "version": "0.1",
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "id": "test.record@v0.1",
+      "version": "0.1",
+      "origin": "contributed",
+      "valid": true
+    },
+    {
+      "id": "test..record@v0.1",
+      "version": "0.1",
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "id": "test.record@v0.1",
+      "version": "0.2",
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "id": "test.record@v1",
+      "version": "1",
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "id": "test/record@v0.1",
+      "version": "0.1",
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "id": "example.value@v1",
+      "version": "1",
+      "origin": "canonical",
+      "valid": true
+    },
+    {
+      "id": "record",
+      "version": "1",
+      "origin": "canonical",
+      "valid": true
+    },
+    {
+      "id": "example.value@v1",
+      "version": "1",
+      "origin": "contributed",
+      "valid": false
+    }
+  ],
+  "descriptors": [
+    {
+      "name": "complete",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "max_payload_bytes",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "purpose",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": " ",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "codec",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "media_type",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "image/jpeg",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "schema",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "invalid"
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "non-json-codec",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "image/jpeg",
+        "codec": "jpeg_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown_descriptor_field",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64,
+        "extra": true
+      },
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "name": "boolean_schema",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": true,
+        "max_payload_bytes": 64
+      },
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "name": "oversized_unsigned_bound",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 18446744073709551616
+      },
+      "origin": "contributed",
+      "valid": false
+    },
+    {
+      "name": "missing_local_ref",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$ref": "#/$defs/Missing"
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "external_ref",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$ref": "https://example.invalid/unavailable"
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": false
+    },
+    {
+      "name": "local_ref",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$defs": {
+            "Value": {
+              "type": "integer"
+            }
+          },
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/Value"
+            }
+          }
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "recursive_ref",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$defs": {
+            "Item": {
+              "type": "object",
+              "properties": {
+                "next": {
+                  "$ref": "#/$defs/Item"
+                }
+              }
+            }
+          },
+          "$ref": "#/$defs/Item"
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "literal_ref",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "const": {
+            "$ref": "https://example.invalid/literal"
+          }
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "non_whitespace_control",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "\u001c",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    },
+    {
+      "name": "explicit_draft4",
+      "origin": "contributed",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-04/schema#",
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "exclusiveMinimum": true
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "max_payload_bytes": 64
+      },
+      "valid": true
+    }
+  ],
+  "registrations": [
+    {
+      "name": "same-reference",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": true,
+      "ids": [
+        "test.record@v0.1"
+      ]
+    },
+    {
+      "name": "same-canonical-reference",
+      "entries": [
+        {
+          "origin": "canonical",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "canonical",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": true,
+      "ids": [
+        "test.record@v0.1"
+      ]
+    },
+    {
+      "name": "canonical-protection",
+      "entries": [
+        {
+          "origin": "canonical",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "conflict-purpose",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Different meaning",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "conflict-max_payload_bytes",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 32
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "conflict-schema",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object"
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "conflict-codec",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "other_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "deterministic-order",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.z@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.a@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": true,
+      "ids": [
+        "test.a@v0.1",
+        "test.z@v0.1"
+      ]
+    },
+    {
+      "name": "contributed_cannot_preempt_canonical",
+      "entries": [
+        {
+          "origin": "contributed",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        },
+        {
+          "origin": "canonical",
+          "descriptor": {
+            "id": "test.record@v0.1",
+            "version": "0.1",
+            "purpose": "Conformance record",
+            "media_type": "application/json",
+            "codec": "json_v1",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "max_payload_bytes": 64
+          }
+        }
+      ],
+      "valid": false
+    }
+  ],
+  "payloads": [
+    {
+      "name": "valid",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 1
+      },
+      "limit": 64,
+      "valid": true
+    },
+    {
+      "name": "wrong-type",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": "one"
+      },
+      "limit": 64,
+      "valid": false
+    },
+    {
+      "name": "extra-field",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 1,
+        "extra": 1
+      },
+      "limit": 64,
+      "valid": false
+    },
+    {
+      "name": "encoded-bound",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 1
+      },
+      "limit": 1,
+      "valid": false
+    },
+    {
+      "name": "u64_max_admitted_bound",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 1
+      },
+      "limit": 18446744073709551615,
+      "valid": true
+    },
+    {
+      "name": "valid_datetime",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "required": [
+            "timestamp"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "timestamp": "2026-11-24T12:00:00Z"
+      },
+      "limit": 64,
+      "valid": true
+    },
+    {
+      "name": "invalid_datetime",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "required": [
+            "timestamp"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "timestamp": "not-a-date"
+      },
+      "limit": 64,
+      "valid": false
+    },
+    {
+      "name": "draft4_valid",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-04/schema#",
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "exclusiveMinimum": true
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 2
+      },
+      "limit": 64,
+      "valid": true
+    },
+    {
+      "name": "draft4_exclusive_minimum",
+      "descriptor": {
+        "id": "test.record@v0.1",
+        "version": "0.1",
+        "purpose": "Conformance record",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-04/schema#",
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 1,
+              "exclusiveMinimum": true
+            }
+          },
+          "required": [
+            "value"
+          ]
+        },
+        "max_payload_bytes": 64
+      },
+      "payload": {
+        "value": 1
+      },
+      "limit": 64,
+      "valid": false
+    }
+  ]
+}

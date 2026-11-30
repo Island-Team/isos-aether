@@ -1,5 +1,5 @@
 {
-  "schema": "ei-jsonl-events-a03-fixtures-v2",
+  "schema": "ei-jsonl-events-a03-fixtures-v3",
   "cases": [
     {
       "id": "managed_run_valid",
@@ -150,11 +150,7 @@
       "expected": "accept"
     },
     {
-      "id": "safety_first_refusal",
-      "expected": "accept"
-    },
-    {
-      "id": "latch_never_suppressed",
+      "id": "execution_first_refusal",
       "expected": "accept"
     },
     {
@@ -186,7 +182,7 @@
       "expected": "accept"
     },
     {
-      "id": "proposal_precedes_gate",
+      "id": "proposal_precedes_execution",
       "expected": "accept"
     },
     {
@@ -202,15 +198,7 @@
       "expected": "accept"
     },
     {
-      "id": "reset_one_shot_requested",
-      "expected": "accept"
-    },
-    {
-      "id": "reset_refused_closed_reason",
-      "expected": "accept"
-    },
-    {
-      "id": "distinct_safety_correlation_first",
+      "id": "distinct_execution_correlation_first",
       "expected": "accept"
     }
   ]

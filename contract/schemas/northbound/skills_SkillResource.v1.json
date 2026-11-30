@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillResource.v1",
+  "additionalProperties": false,
+  "description": "One resource template advertised as planning input for a skill.",
+  "properties": {
+    "uri_template": {
+      "title": "Uri Template",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    }
+  },
+  "required": [
+    "uri_template",
+    "description"
+  ],
+  "title": "SkillResource",
+  "type": "object"
+}

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
-from ei.contracts.io.link import NumericRange, ResourceKind, TerminalStatus
-from ei.contracts.system.registry import ACTION_CONTRACTS, RESOURCE_CONTRACTS
-from ei.core.io.link import EosClient, LinkPrimitiveError
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos import EosClient, LinkPrimitiveError
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import NumericRange, ResourceKind, TerminalStatus
+from ei.core.bridge.schema import ACTION_CONTRACTS, RESOURCE_CONTRACTS
 from ei.generated.eos import capabilities_pb2, gateway_pb2, skills_pb2
 from ei.lib.config import GatewayConfig
 from google.protobuf import json_format, struct_pb2

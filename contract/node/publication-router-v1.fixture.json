@@ -1,0 +1,255 @@
+{
+  "description": "Two independently declared producers broadcast to two merged input ports without pair routes. Both endpoints must advertise publication_router_v1.",
+  "graph": {
+    "version": "0.2.1",
+    "cores": {
+      "ei": {
+        "layers": {
+          "mission": {
+            "groups": {
+              "example": {
+                "nodes": {
+                  "a": {
+                    "id": "a",
+                    "node_type": "ei.mission.example.a@v0.2"
+                  },
+                  "b": {
+                    "id": "b",
+                    "node_type": "ei.mission.example.b@v0.2"
+                  },
+                  "c": {
+                    "id": "c",
+                    "node_type": "ei.mission.example.c@v0.2",
+                    "inputs": {
+                      "data": [
+                        {
+                          "node": "ei/mission/example/a",
+                          "output": "data"
+                        },
+                        {
+                          "node": "ei/mission/example/b",
+                          "output": "data"
+                        }
+                      ]
+                    }
+                  },
+                  "d": {
+                    "id": "d",
+                    "node_type": "ei.mission.example.d@v0.2",
+                    "inputs": {
+                      "data": [
+                        {
+                          "node": "ei/mission/example/a",
+                          "output": "data"
+                        },
+                        {
+                          "node": "ei/mission/example/b",
+                          "output": "data"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "saved_graph": {
+    "version": "0.3.1",
+    "robots": {
+      "robot": {
+        "name": "Fixture robot"
+      }
+    },
+    "eos_instances": {
+      "primary": {
+        "robot_id": "robot"
+      }
+    },
+    "nodes": {
+      "ei/mission/example/a": {
+        "node_type": "ei.mission.example.a@v0.2"
+      },
+      "ei/mission/example/b": {
+        "node_type": "ei.mission.example.b@v0.2"
+      },
+      "ei/mission/example/c": {
+        "node_type": "ei.mission.example.c@v0.2",
+        "inputs": {
+          "data": [
+            {
+              "node": "ei/mission/example/a",
+              "output": "data"
+            },
+            {
+              "node": "ei/mission/example/b",
+              "output": "data"
+            }
+          ]
+        }
+      },
+      "ei/mission/example/d": {
+        "node_type": "ei.mission.example.d@v0.2",
+        "inputs": {
+          "data": [
+            {
+              "node": "ei/mission/example/a",
+              "output": "data"
+            },
+            {
+              "node": "ei/mission/example/b",
+              "output": "data"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "catalog": {
+    "types": [
+      {
+        "id": "ei.mission.example.a@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "example",
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "data",
+            "data_type": "example.value@v1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "contract": {
+              "owner": "ei",
+              "id": "example.value",
+              "version": "1"
+            },
+            "cardinality": "many"
+          }
+        ]
+      },
+      {
+        "id": "ei.mission.example.b@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "example",
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "data",
+            "data_type": "example.value@v1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "contract": {
+              "owner": "ei",
+              "id": "example.value",
+              "version": "1"
+            },
+            "cardinality": "many"
+          }
+        ]
+      },
+      {
+        "id": "ei.mission.example.c@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "example",
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "inputs": [
+          {
+            "name": "data",
+            "data_type": "example.value@v1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "contract": {
+              "owner": "ei",
+              "id": "example.value",
+              "version": "1"
+            },
+            "cardinality": "many"
+          }
+        ],
+        "outputs": []
+      },
+      {
+        "id": "ei.mission.example.d@v0.2",
+        "core": "ei",
+        "layer": "mission",
+        "group": "example",
+        "capabilities": [
+          "publication_router_v1"
+        ],
+        "inputs": [
+          {
+            "name": "data",
+            "data_type": "example.value@v1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "contract": {
+              "owner": "ei",
+              "id": "example.value",
+              "version": "1"
+            },
+            "cardinality": "many"
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "port_routes": [],
+    "data_types": [
+      {
+        "id": "example.value@v1",
+        "version": "1",
+        "purpose": "Shared value for publication conformance",
+        "media_type": "application/json",
+        "codec": "json_v1",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "max_payload_bytes": 1024
+      }
+    ]
+  },
+  "expected_edges": 4,
+  "rejections": [
+    {
+      "remove_capability_from": "ei.mission.example.c@v0.2",
+      "code": "edge_route_unavailable"
+    },
+    {
+      "change_input_contract_version": "2",
+      "code": "edge_protocol"
+    },
+    {
+      "source_priority": 1,
+      "code": "edge_qos_unavailable"
+    },
+    {
+      "desired_rate_hz": {
+        "max": 30
+      },
+      "code": "edge_qos_unavailable"
+    }
+  ]
+}

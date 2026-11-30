@@ -26,7 +26,10 @@
 .node-graph-core-status > summary::-webkit-details-marker { display: none; }
 .node-graph-core-status > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .node-graph-core-status__dot { width: 8px; height: 8px; padding: 0 !important; border-radius: 50%; background: var(--text-secondary); }
+.node-graph-core-status--idle .node-graph-core-status__dot,
+.node-graph-core-status--running .node-graph-core-status__dot,
 .node-graph-core-status--ready .node-graph-core-status__dot { background: var(--success); }
+.node-graph-core-status--unavailable .node-graph-core-status__dot,
 .node-graph-core-status--attention .node-graph-core-status__dot { background: var(--warning); }
 .node-graph-core-status__detail { position: absolute; z-index: 40; top: calc(100% + 5px); right: 0; width: min(320px, 85vw); padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elevated); box-shadow: var(--shadow-lg); white-space: normal; overflow-wrap: anywhere; }
 .node-graph-core-status__detail p { margin: 5px 0 0; font-size: .76rem; }
@@ -40,12 +43,6 @@
 .node-graph-advanced[open] > div > small { padding: 0 4px 6px; color: var(--text-secondary); font-size: .7rem; }
 .node-graph-recovery { font-size: .82rem; }
 .node-graph-note { margin: 3px 12px; color: var(--text-secondary); font-size: .82rem; line-height: 1.35; overflow-wrap: anywhere; }
-.node-graph-dependency-repair { display: grid; gap: 8px; max-height: 220px; margin: 6px 12px; padding: 10px; overflow: auto; border: 1px solid var(--warning); border-radius: 6px; background: var(--bg-elevated); font-size: .82rem; }
-.node-graph-dependency-repair ul { margin: 0; padding-left: 20px; }
-.node-graph-dependency-repair__pin { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
-.node-graph-dependency-repair__pin p { margin: 0; width: 100%; }
-.node-graph-dependency-repair__pin label { flex: 1 1 220px; }
-.node-graph-dependency-repair > button { justify-self: start; }
 .node-graph-body { position: relative; display: grid; grid-template-columns: var(--library-width, 260px) minmax(0, 1fr) var(--side-width, 320px); flex: 1; min-height: 0; }
 .node-graph-body--library-collapsed { grid-template-columns: minmax(0, 1fr) var(--side-width, 320px); }
 .node-graph-body--side-collapsed { grid-template-columns: var(--library-width, 260px) minmax(0, 1fr); }
@@ -277,3 +274,22 @@
 .node-graph-card__actions button { min-height: 30px; padding: 3px 7px; font-size: .72rem; }
 .node-graph-card__result { display: block; margin-top: 5px; overflow-wrap: anywhere; }
 @media (pointer: coarse) { .node-graph-card__actions button { min-height: 44px; } }
+
+.node-part-binding { min-width: 0; margin: 8px 0; padding: 6px; border: 1px solid var(--border); border-radius: 5px; }
+.node-part-binding legend { font-size: .72rem; font-weight: 700; }
+.node-part-binding label { display: grid; gap: 3px; margin: 5px 0; font-size: .72rem; }
+.node-part-binding select { width: 100%; min-width: 0; max-width: 100%; min-height: 30px; color: var(--text); background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; }
+.node-part-binding small { display: block; color: var(--text-secondary); font-size: .68rem; }
+.node-part-binding details { margin: 6px 0; }
+.node-part-binding summary { cursor: pointer; font-size: .72rem; }
+
+.node-limits-inspector {
+  min-width: 0;
+  fieldset { min-width: 0; margin: 10px 0; padding: 8px; border: 1px solid var(--border); }
+  legend, code { overflow-wrap: anywhere; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .78rem; }
+  th, td { padding: 5px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  caption { text-align: left; margin: 8px 0; }
+  pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
+  details { margin: 10px 0; }
+}

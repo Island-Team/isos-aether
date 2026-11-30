@@ -1,0 +1,24 @@
+[package]
+name = "aether-system"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+autobins = false
+
+[dependencies]
+aether-lib = { path = "../../lib/foundation" }
+eos-node-sdk = { path = "../../lib/node" }
+isos-foundation = { path = "../../../crates/isos-foundation" }
+aether-hal = { path = "../hal" }
+aether-node = { path = "../../node" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+sha2 = "0.10"
+libc = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+
+[dev-dependencies]
+tempfile = "3"

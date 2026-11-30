@@ -385,7 +385,7 @@ fn ensure_setup_inner(
   if let Some(logs) = logs {
     let _ = logs.append_event("isos", "debug", "setup_paths_ready", "IsOS paths prepared");
   }
-  if !paths.config.join("isos/launch.toml").exists() && std::env::var_os("ISOS_MODE").is_none() {
+  if !paths.config.join("isos.toml").exists() && std::env::var_os("ISOS_MODE").is_none() {
     paths.set_mode("product")?;
   }
   starter::init(paths, name)?;
@@ -403,7 +403,6 @@ pub(crate) fn serve_foreground(
   run_graph: bool,
   no_ui: bool,
 ) -> Result<()> {
-  ensure_setup(&paths, &name)?;
   preflight::verify_active_isos(&paths)?;
   ensure!(
     !ui_live || paths.mode()? == "dev",
@@ -420,11 +419,9 @@ pub(crate) fn serve_foreground(
     "IsOS API port belongs to another listener; stop it or configure a different port"
   );
   catch_interrupts()?;
-  let logs = log_store::LogStore::new(&paths, &name)?;
+  let _log_launch = log_store::launch_guard(&paths)?;
+  let logs = log_store::LogStore::begin_launch(&paths, &name)?;
   logs.begin_manager_session()?;
-  if paths.mode()? == "dev" {
-    logs.replace_dev_history(&paths, &name)?;
-  }
   manager_log::install(logs.clone())?;
   logs.append_event(
     "isos",
@@ -432,6 +429,7 @@ pub(crate) fn serve_foreground(
     "workbench_starting",
     "IsOS workbench starting",
   )?;
+  ensure_setup(&paths, &name)?;
   let mut owner_services =
     crate::runtime::owners::owner_services::OwnerServices::start(&paths, &name);
   let main_log = logs.root().join("isos.jsonl");
@@ -564,7 +562,10 @@ pub(crate) fn serve_foreground(
       );
     }
     if run_graph {
-      match manager_call(&paths, &name, "deployment_start") {
+      match owner_services
+        .wait_ready(|| INTERRUPTED.load(Ordering::SeqCst))
+        .and_then(|()| manager_call(&paths, &name, "deployment_start"))
+      {
         Ok(started) => {
           if let Err(error) = print_run_startup(&paths, &name, &started, !no_ui) {
             eprintln!("Could not display graph status: {error}");
@@ -653,11 +654,8 @@ pub(crate) fn print_run_startup(
   );
   println!(
     "Unified log: {}",
-    paths
-      .data
-      .join("log/deployments")
-      .join(name)
-      .join("isos.jsonl")
+    log_store::directory(paths, name)?
+      .join("isos.log")
       .display()
   );
   Ok(())

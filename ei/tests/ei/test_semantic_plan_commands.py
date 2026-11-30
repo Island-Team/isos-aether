@@ -1,10 +1,10 @@
 """Mission goal → semantic plan → concurrent commands."""
 
-from ei.core.cognition.decision.command import (
+from ei.core.mission.decision.command import (
   parse_command_reply,
   parse_primitive_command,
 )
-from ei.core.system.models.plan import PlanEditKind
+from ei.core.mission.plans import PlanEditKind
 
 
 def test_plan_is_runtime_editable_without_todo_commands() -> None:

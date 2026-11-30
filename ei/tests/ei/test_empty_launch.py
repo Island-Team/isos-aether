@@ -8,13 +8,13 @@ import json
 import ei.core as core_module
 import pytest
 import websockets
-from ei.core.system import composition
-from ei.io.northbound import (
+from ei.core.bridge.operator.northbound import (
   HEALTH_PATH,
   PRIMITIVES_PATH,
   PROMPTS_PATH,
   SKILLS_PATH,
 )
+from ei.core.system import composition
 
 
 async def _frame(port: int, path: str) -> dict:
@@ -29,7 +29,7 @@ async def test_empty_launch_is_ready_with_no_primitives_skills_or_model_requests
   config = launch_config.model_copy(
     update={
       "launch": launch_config.launch.model_copy(
-        update={"backend": False, "sandbox": False, "memory": False}
+        update={"backend": False, "memory": False}
       ),
       "server": launch_config.server.model_copy(update={"port": unused_tcp_port}),
     }
@@ -66,7 +66,7 @@ async def test_empty_launch_is_ready_with_no_primitives_skills_or_model_requests
       "count": 0,
     }
     prompts = await _frame(unused_tcp_port, PROMPTS_PATH)
-    assert "No backend or sandbox is enabled" in prompts["system"]
+    assert "No external backend is enabled" in prompts["system"]
   finally:
     stop.set()
     await task

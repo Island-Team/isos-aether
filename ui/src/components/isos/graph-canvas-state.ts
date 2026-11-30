@@ -1,4 +1,4 @@
-import type { NodeGraph } from '@/services/isos/node-graph';
+import type { NodeGraph, WebUiGraphLayout, WebUiGraphLayoutDocument } from '@/services/isos/node-graph';
 import type { NodeChange } from 'reactflow';
 import { canonicalNodePath, graphNodes, removeNode } from './node-graph-edits';
 
@@ -37,33 +37,29 @@ export function fitGraphPanelWidths(widths: GraphPanelWidths, viewportWidth: num
 }
 
 const forwardDemoPath = [
-  'isos/ui/button/trigger', 'ei/io/input/trigger', 'ei/cognition/intent/forwarder',
-  'ei/governance/safety/gate', 'eos/interface/ingress/trigger',
-  'eos/skill/demo/joint_delta', 'eos/dispatcher/arm/delta', 'eos/hardware/mock/arm',
+  'isos/ui/button/trigger', 'ei/bridge/input/trigger', 'ei/bridge/output/forwarder',
+  'eos/interface/ingress/trigger',
+  'eos/skill/demo/joint_position', 'eos/dispatcher/parts/control', 'eos/hardware/mock/arm',
 ];
-const returnDemoPath = [
-  'eos/hardware/mock/arm_observer', 'eos/dispatcher/arm/monitor',
-  'eos/skill/demo/arm_status', 'eos/interface/egress/arm_status',
-  'ei/io/input/arm_status', 'ei/cognition/state/arm_status',
-  'ei/governance/monitor/arm_status', 'isos/ui/monitor/arm',
-];
+const statusDemoPath = ['eos/hardware/mock/arm_observer', 'eos/hardware/status/arm'];
 
-/** Place the two declared demo chains in opposite lanes; authored positions still win. */
+/** Place the command path and independent status pool; authored positions still win. */
 export function asyncDemoLayout(paths: string[]): { positions: NodePositions; mirrors: NodeMirrors; lanes: Record<string, 'forward' | 'return'> } | null {
-  if (paths.length !== 16 || ![...forwardDemoPath, ...returnDemoPath].every((path) => paths.includes(path))) return null;
+  const byGeneric = new Map(paths.map((path) => [path.startsWith('eos/') && path.split('/').length === 5 ? `eos/${path.split('/').slice(2).join('/')}` : path, path]));
+  if (![...forwardDemoPath, ...statusDemoPath].every((path) => byGeneric.has(path))) return null;
   const positions: NodePositions = {};
   const mirrors: NodeMirrors = {};
   const lanes: Record<string, 'forward' | 'return'> = {};
-  forwardDemoPath.forEach((path, index) => { positions[path] = { x: 50 + index * 340, y: 90 }; lanes[path] = 'forward'; });
-  returnDemoPath.forEach((path, index) => { positions[path] = { x: 50 + (7 - index) * 340, y: 490 }; mirrors[path] = true; lanes[path] = 'return'; });
+  forwardDemoPath.forEach((generic, index) => { const path = byGeneric.get(generic)!; positions[path] = { x: 50 + index * 340, y: 90 }; });
+  statusDemoPath.forEach((generic, index) => { const path = byGeneric.get(generic)!; positions[path] = { x: 1750 + index * 340, y: 490 }; });
   return { positions, mirrors, lanes };
 }
 
 /** A stable graph identity keeps visual positions separate from graph revisions. */
 export function graphLayoutKey(graph: NodeGraph): string {
-  const base = `isosui-v2-layout:${encodeURIComponent(graph.robot.id)}`;
-  // Use fresh positions for the two independent demo chains.
-  return asyncDemoLayout(graphNodes(graph, []).map((entry) => entry.path)) ? `${base}:async-lanes-v2` : base;
+  const identity = (graph.version === '0.3.1' || Boolean(graph.robots)) ? Object.keys(graph.robots || {}).sort().join(',') : graph.robot.id;
+  const base = `isosui-v2-layout:${encodeURIComponent(identity)}`;
+  return asyncDemoLayout(graphNodes(graph, []).map((entry) => entry.path)) ? `${base}:status-pool-v1` : base;
 }
 
 export function graphMirrorKey(graph: NodeGraph): string { return `${graphLayoutKey(graph)}:mirrors`; }
@@ -116,4 +112,23 @@ export function applyNodeSelection(current: string[], changes: NodeChange[]): st
   const next = new Set(current);
   for (const change of selection) if (change.selected) next.add(change.id); else next.delete(change.id);
   return [...next];
+}
+
+/** Save only nodes in this graph, including displayed fallback coordinates. */
+export function persistedGraphLayout(graph: NodeGraph, positions: NodePositions, mirrors: NodeMirrors): WebUiGraphLayout {
+  const paths = graphNodes(graph, []).map((entry) => entry.path);
+  const displayed = preserveNodePositions(paths, positions);
+  return {
+    schema_version: '0.1.0',
+    positions: Object.fromEntries(paths.map((path) => [path, displayed[path]])),
+    mirrors: Object.fromEntries(paths.filter((path) => mirrors[path] !== undefined).map((path) => [path, mirrors[path]])),
+  };
+}
+
+/** A saved file wins; import old browser geometry only before its first save. */
+export function restoredGraphLayout(document: WebUiGraphLayoutDocument, legacyPositions: string | null, legacyMirrors: string | null): { positions: NodePositions; mirrors: NodeMirrors } {
+  return {
+    positions: !document.revision && legacyPositions ? parseNodePositions(legacyPositions) : parseNodePositions(JSON.stringify(document.layout.positions)),
+    mirrors: !document.revision && legacyMirrors ? parseNodeMirrors(legacyMirrors) : parseNodeMirrors(JSON.stringify(document.layout.mirrors)),
+  };
 }

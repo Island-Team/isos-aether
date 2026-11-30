@@ -1,0 +1,1183 @@
+# Canonical documentation identities. Paths occur once per language.
+# Edit authored prose and this registry; run scripts/format.py --scope docs.
+version = 1
+
+[pages."contributors"]
+en = "CONTRIBUTORS.md"
+zh = "CONTRIBUTORS_cn.md"
+parent = "docs"
+
+[pages."project"]
+en = "README.md"
+zh = "README_cn.md"
+
+[pages."contracts.resources"]
+en = "contract/README.md"
+zh = "contract/README_cn.md"
+parent = "contracts"
+
+[pages."contract.node"]
+en = "contract/node/README.md"
+zh = "contract/node/README_cn.md"
+parent = "contracts.resources"
+
+[pages."contract.proto"]
+en = "contract/proto/README.md"
+zh = "contract/proto/README_cn.md"
+parent = "contracts.resources"
+
+[pages."contract.proto.southbound"]
+en = "contract/proto/southbound/README.md"
+zh = "contract/proto/southbound/README_cn.md"
+parent = "contracts.resources"
+
+[pages."crates.isos.tests.fixtures.control-grants"]
+en = "crates/isos/tests/fixtures/control_grants/README.md"
+zh = "crates/isos/tests/fixtures/control_grants/README_cn.md"
+parent = "contributing"
+
+[pages."crates.isos.tests.fixtures.dependent-stop"]
+en = "crates/isos/tests/fixtures/dependent_stop/README.md"
+zh = "crates/isos/tests/fixtures/dependent_stop/README_cn.md"
+parent = "contributing"
+
+[pages."crates.isos.tests.fixtures.ei-stage-reader"]
+en = "crates/isos/tests/fixtures/ei_stage_reader/README.md"
+zh = "crates/isos/tests/fixtures/ei_stage_reader/README_cn.md"
+parent = "contributing"
+
+[pages."crates.isos.tests.fixtures.generated-config-preflight"]
+en = "crates/isos/tests/fixtures/generated_config_preflight/README.md"
+zh = "crates/isos/tests/fixtures/generated_config_preflight/README_cn.md"
+parent = "contributing"
+
+[pages."crates.isos.tests.fixtures.jsonl-events"]
+en = "crates/isos/tests/fixtures/jsonl_events/README.md"
+zh = "crates/isos/tests/fixtures/jsonl_events/README_cn.md"
+parent = "design.isos.logger"
+
+[pages."crates.isos.tests.fixtures.log-cursors"]
+en = "crates/isos/tests/fixtures/log_cursors/README.md"
+zh = "crates/isos/tests/fixtures/log_cursors/README_cn.md"
+parent = "design.isos.logger"
+
+[pages."crates.isos.tests.fixtures.package-verification"]
+en = "crates/isos/tests/fixtures/package_verification/README.md"
+zh = "crates/isos/tests/fixtures/package_verification/README_cn.md"
+parent = "sdk.package"
+
+[pages."crates.isos.tests.fixtures.r04-skill-events"]
+en = "crates/isos/tests/fixtures/r04_skill_events/README.md"
+zh = "crates/isos/tests/fixtures/r04_skill_events/README_cn.md"
+parent = "contributing"
+
+[pages."crates.isos.tests.fixtures.reader-features"]
+en = "crates/isos/tests/fixtures/reader_features/README.md"
+zh = "crates/isos/tests/fixtures/reader_features/README_cn.md"
+parent = "sdk.package"
+
+[pages."crates.isos.tests.fixtures.skill-selection"]
+en = "crates/isos/tests/fixtures/skill_selection/README.md"
+zh = "crates/isos/tests/fixtures/skill_selection/README_cn.md"
+parent = "contributing"
+
+[pages."docs"]
+en = "docs/README.md"
+zh = "docs_cn/README_cn.md"
+parent = "project"
+
+[pages."interfaces"]
+en = "docs/api/README.md"
+zh = "docs_cn/api/README_cn.md"
+parent = "docs"
+
+[pages."sdk"]
+en = "docs/api/sdk.md"
+zh = "docs_cn/api/sdk_cn.md"
+parent = "project"
+
+[pages."sdk.ei.authoring"]
+en = "docs/api/sdk/ei/authoring.md"
+zh = "docs_cn/api/sdk/ei/authoring_cn.md"
+parent = "sdk"
+
+[pages."sdk.ei.library"]
+en = "docs/api/sdk/ei/library.md"
+zh = "docs_cn/api/sdk/ei/library_cn.md"
+parent = "sdk"
+
+[pages."sdk.ei.worker"]
+en = "docs/api/sdk/ei/worker.md"
+zh = "docs_cn/api/sdk/ei/worker_cn.md"
+parent = "sdk"
+
+[pages."sdk.eos"]
+en = "docs/api/sdk/eos.md"
+zh = "docs_cn/api/sdk/eos_cn.md"
+parent = "sdk"
+
+[pages."sdk.eos.hardware"]
+en = "docs/api/sdk/eos/hardware.md"
+zh = "docs_cn/api/sdk/eos/hardware_cn.md"
+parent = "sdk.eos"
+
+[pages."sdk.eos.library"]
+en = "docs/api/sdk/eos/library.md"
+zh = "docs_cn/api/sdk/eos/library_cn.md"
+parent = "sdk.eos"
+
+[pages."sdk.eos.pools"]
+en = "docs/api/sdk/eos/pools.md"
+zh = "docs_cn/api/sdk/eos/pools_cn.md"
+parent = "sdk.eos"
+
+[pages."sdk.foundation"]
+en = "docs/api/sdk/foundation.md"
+zh = "docs_cn/api/sdk/foundation_cn.md"
+parent = "sdk"
+
+[pages."sdk.infra"]
+en = "docs/api/sdk/infra.md"
+zh = "docs_cn/api/sdk/infra_cn.md"
+parent = "sdk"
+
+[pages."sdk.isos"]
+en = "docs/api/sdk/isos.md"
+zh = "docs_cn/api/sdk/isos_cn.md"
+parent = "sdk"
+
+[pages."sdk.native"]
+en = "docs/api/sdk/native.md"
+zh = "docs_cn/api/sdk/native_cn.md"
+parent = "sdk"
+
+[pages."sdk.node"]
+en = "docs/api/sdk/node.md"
+zh = "docs_cn/api/sdk/node_cn.md"
+parent = "sdk"
+
+[pages."sdk.package"]
+en = "docs/api/sdk/package.md"
+zh = "docs_cn/api/sdk/package_cn.md"
+parent = "sdk"
+
+[pages."interfaces.servers"]
+en = "docs/api/server.md"
+zh = "docs_cn/api/server_cn.md"
+parent = "interfaces"
+
+[pages."interfaces.server.ei"]
+en = "docs/api/server/ei.md"
+zh = "docs_cn/api/server/ei_cn.md"
+parent = "interfaces.servers"
+
+[pages."interfaces.server.eos"]
+en = "docs/api/server/eos.md"
+zh = "docs_cn/api/server/eos_cn.md"
+parent = "interfaces.servers"
+
+[pages."interfaces.server.isos"]
+en = "docs/api/server/isos.md"
+zh = "docs_cn/api/server/isos_cn.md"
+parent = "interfaces.servers"
+
+[pages."types"]
+en = "docs/api/type.md"
+zh = "docs_cn/api/type_cn.md"
+parent = "docs"
+
+[pages."types.cognition"]
+en = "docs/api/type/cognition.md"
+zh = "docs_cn/api/type/cognition_cn.md"
+parent = "types"
+
+[pages."types.hardware"]
+en = "docs/api/type/hardware.md"
+zh = "docs_cn/api/type/hardware_cn.md"
+parent = "types"
+
+[pages."types.scene"]
+en = "docs/api/type/scene.md"
+zh = "docs_cn/api/type/scene_cn.md"
+parent = "types"
+
+[pages."system.overview"]
+en = "docs/architecture.md"
+zh = "docs_cn/architecture_cn.md"
+parent = "project"
+
+[pages."versions"]
+en = "docs/changelog.md"
+zh = "docs_cn/changelog_cn.md"
+parent = "docs"
+
+[pages."contracts"]
+en = "docs/contract.md"
+zh = "docs_cn/contract_cn.md"
+parent = "docs"
+
+[pages."contributing"]
+en = "docs/contributing.md"
+zh = "docs_cn/contributing_cn.md"
+parent = "project"
+
+[pages."conventions"]
+en = "docs/conventions.v2.0.1.md"
+zh = "docs_cn/conventions.v2.0.1_cn.md"
+parent = "contributing"
+
+[pages."design"]
+en = "docs/core/README.md"
+zh = "docs_cn/core/README_cn.md"
+parent = "docs"
+
+[pages."design.ei"]
+en = "docs/core/ei/README.md"
+zh = "docs_cn/core/ei/README.md"
+parent = "design"
+
+[pages."design.ei.cognition.context"]
+en = "docs/core/ei/cognition/context.md"
+zh = "docs_cn/core/ei/cognition/context.md"
+parent = "design.ei"
+
+[pages."design.ei.cognition.model"]
+en = "docs/core/ei/cognition/model.md"
+zh = "docs_cn/core/ei/cognition/model_cn.md"
+parent = "design.ei"
+
+[pages."design.ei.mission.decision"]
+en = "docs/core/ei/mission/decision.md"
+zh = "docs_cn/core/ei/mission/decision.md"
+parent = "design.ei"
+
+[pages."design.ei.mission.memory"]
+en = "docs/core/ei/mission/memory.md"
+zh = "docs_cn/core/ei/mission/memory.md"
+parent = "design.ei"
+
+[pages."design.ei.mission.missions"]
+en = "docs/core/ei/mission/missions.md"
+zh = "docs_cn/core/ei/mission/missions.md"
+parent = "design.ei"
+
+[pages."design.ei.runtime.bridge"]
+en = "docs/core/ei/runtime/bridge.md"
+zh = "docs_cn/core/ei/runtime/bridge.md"
+parent = "design.ei"
+
+[pages."design.ei.runtime.runtime"]
+en = "docs/core/ei/runtime/runtime.md"
+zh = "docs_cn/core/ei/runtime/runtime.md"
+parent = "design.ei"
+
+[pages."design.ei.runtime.sdk"]
+en = "docs/core/ei/runtime/sdk.md"
+zh = "docs_cn/core/ei/runtime/sdk_cn.md"
+parent = "design.ei"
+
+[pages."design.eos"]
+en = "docs/core/eos/README.md"
+zh = "docs_cn/core/eos/README_cn.md"
+parent = "design"
+
+[pages."design.eos.dispatcher"]
+en = "docs/core/eos/dispatcher.md"
+zh = "docs_cn/core/eos/dispatcher_cn.md"
+parent = "design.eos"
+
+[pages."design.eos.gateway"]
+en = "docs/core/eos/gateway.md"
+zh = "docs_cn/core/eos/gateway_cn.md"
+parent = "design.eos"
+
+[pages."design.eos.hardware"]
+en = "docs/core/eos/hardware.md"
+zh = "docs_cn/core/eos/hardware_cn.md"
+parent = "design.eos"
+
+[pages."design.eos.pools"]
+en = "docs/core/eos/pools.md"
+zh = "docs_cn/core/eos/pools_cn.md"
+parent = "design.eos"
+
+[pages."design.eos.providers"]
+en = "docs/core/eos/providers.md"
+zh = "docs_cn/core/eos/providers_cn.md"
+parent = "design.eos"
+
+[pages."design.eos.runtime"]
+en = "docs/core/eos/runtime.md"
+zh = "docs_cn/core/eos/runtime.md"
+parent = "design.eos"
+
+[pages."design.eos.sdk"]
+en = "docs/core/eos/sdk.md"
+zh = "docs_cn/core/eos/sdk_cn.md"
+parent = "design.eos"
+
+[pages."design.isos"]
+en = "docs/core/isos/README.md"
+zh = "docs_cn/core/isos/README_cn.md"
+parent = "design"
+
+[pages."design.isos.logger"]
+en = "docs/core/isos/logger.md"
+zh = "docs_cn/core/isos/logger_cn.md"
+parent = "design.isos"
+
+[pages."design.isos.pkg"]
+en = "docs/core/isos/pkg.md"
+zh = "docs_cn/core/isos/pkg_cn.md"
+parent = "design.isos"
+
+[pages."design.isos.robot"]
+en = "docs/core/isos/robot.md"
+zh = "docs_cn/core/isos/robot_cn.md"
+parent = "design.isos"
+
+[pages."design.isos.runtime"]
+en = "docs/core/isos/runtime.md"
+zh = "docs_cn/core/isos/runtime_cn.md"
+parent = "design.isos"
+
+[pages."design.isos.sdk"]
+en = "docs/core/isos/sdk.md"
+zh = "docs_cn/core/isos/sdk_cn.md"
+parent = "design.isos"
+
+[pages."design.isos.ui.webui"]
+en = "docs/core/isos/ui/webui.md"
+zh = "docs_cn/core/isos/ui/webui_cn.md"
+parent = "design.isos"
+
+[pages."nodes"]
+en = "docs/node/README.md"
+zh = "docs_cn/node/README_cn.md"
+parent = "docs"
+
+[pages."nodes.ei"]
+en = "docs/node/ei/README.md"
+zh = "docs_cn/node/ei/README_cn.md"
+parent = "nodes"
+
+[pages."nodes.ei.bridge"]
+en = "docs/node/ei/bridge.md"
+zh = "docs_cn/node/ei/bridge_cn.md"
+parent = "nodes.ei"
+
+[pages."nodes.ei.bridge.command"]
+en = "docs/node/ei/bridge/command.md"
+zh = "docs_cn/node/ei/bridge/command_cn.md"
+parent = "nodes.ei"
+
+[pages."nodes.ei.cognition.context"]
+en = "docs/node/ei/cognition/context.md"
+zh = "docs_cn/node/ei/cognition/context_cn.md"
+parent = "nodes.ei"
+
+[pages."nodes.ei.cognition.model"]
+en = "docs/node/ei/cognition/model.md"
+zh = "docs_cn/node/ei/cognition/model_cn.md"
+parent = "nodes.ei"
+
+[pages."nodes.ei.mission"]
+en = "docs/node/ei/mission.md"
+zh = "docs_cn/node/ei/mission_cn.md"
+parent = "nodes.ei"
+
+[pages."nodes.eos"]
+en = "docs/node/eos/README.md"
+zh = "docs_cn/node/eos/README_cn.md"
+parent = "nodes"
+
+[pages."nodes.eos.dispatcher"]
+en = "docs/node/eos/dispatcher.md"
+zh = "docs_cn/node/eos/dispatcher_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.eos.hardware"]
+en = "docs/node/eos/hardware.md"
+zh = "docs_cn/node/eos/hardware_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.eos.inference"]
+en = "docs/node/eos/inference.md"
+zh = "docs_cn/node/eos/inference_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.eos.interface"]
+en = "docs/node/eos/interface.md"
+zh = "docs_cn/node/eos/interface_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.eos.pool"]
+en = "docs/node/eos/pool.md"
+zh = "docs_cn/node/eos/pool_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.eos.skill"]
+en = "docs/node/eos/skill.md"
+zh = "docs_cn/node/eos/skill_cn.md"
+parent = "nodes.eos"
+
+[pages."nodes.isos"]
+en = "docs/node/isos/README.md"
+zh = "docs_cn/node/isos/README_cn.md"
+parent = "nodes"
+
+[pages."nodes.isos.ui.input"]
+en = "docs/node/isos/ui/input.md"
+zh = "docs_cn/node/isos/ui/input_cn.md"
+parent = "nodes.isos"
+
+[pages."nodes.isos.ui.monitor"]
+en = "docs/node/isos/ui/monitor.md"
+zh = "docs_cn/node/isos/ui/monitor_cn.md"
+parent = "nodes.isos"
+
+[pages."packages"]
+en = "docs/package.md"
+zh = "docs_cn/package_cn.md"
+parent = "docs"
+
+[pages."ei.first-use"]
+en = "docs/start/ei.md"
+zh = "docs_cn/start/ei_cn.md"
+parent = "isos.first-use"
+
+[pages."eos.first-use"]
+en = "docs/start/eos.md"
+zh = "docs_cn/start/eos_cn.md"
+parent = "isos.first-use"
+
+[pages."isos.first-use"]
+en = "docs/start/isos.md"
+zh = "docs_cn/start/isos_cn.md"
+parent = "project"
+
+[pages."ei.examples"]
+en = "ei/examples/README.md"
+zh = "ei/examples/README_cn.md"
+parent = "examples"
+
+[pages."ei.tests.benchmarks"]
+en = "ei/tests/benchmarks/README.md"
+zh = "ei/tests/benchmarks/README_cn.md"
+parent = "contributing"
+
+[pages."ei.tests.fixtures.jsonl-events"]
+en = "ei/tests/fixtures/jsonl_events/README.md"
+zh = "ei/tests/fixtures/jsonl_events/README_cn.md"
+parent = "design.isos.logger"
+
+[pages."eos"]
+en = "eos/README.md"
+zh = "eos/README_cn.md"
+parent = "eos.first-use"
+
+[pages."examples"]
+en = "examples/README.md"
+zh = "examples/README_cn.md"
+parent = "docs"
+
+[pages."tests.fixtures.edge-contract"]
+en = "tests/fixtures/edge_contract/README.md"
+zh = "tests/fixtures/edge_contract/README_cn.md"
+parent = "contributing"
+
+[pages."tests.fixtures.ei-model-inference"]
+en = "tests/fixtures/ei_model_inference/README.md"
+zh = "tests/fixtures/ei_model_inference/README_cn.md"
+parent = "contributing"
+
+[pages."tests.fixtures.jsonl-events"]
+en = "tests/fixtures/jsonl_events/README.md"
+zh = "tests/fixtures/jsonl_events/README_cn.md"
+parent = "design.isos.logger"
+
+[pages."tests.fixtures.q01-vision-provenance"]
+en = "tests/fixtures/q01_vision_provenance/README.md"
+zh = "tests/fixtures/q01_vision_provenance/README_cn.md"
+parent = "contributing"
+
+[pages."tests.fixtures.r02-grpc-gateway"]
+en = "tests/fixtures/r02_grpc_gateway/README.md"
+zh = "tests/fixtures/r02_grpc_gateway/README_cn.md"
+parent = "contributing"
+
+[pages."tests.fixtures.r03-admission-revision"]
+en = "tests/fixtures/r03_admission_revision/README.md"
+zh = "tests/fixtures/r03_admission_revision/README_cn.md"
+parent = "contributing"
+
+[pages."ui.tests.fixtures.browser-results"]
+en = "ui/tests/fixtures/browser_results/README.md"
+zh = "ui/tests/fixtures/browser_results/README_cn.md"
+parent = "contributing"
+
+[pages."ui.tests.fixtures.log-cursors"]
+en = "ui/tests/fixtures/log_cursors/README.md"
+zh = "ui/tests/fixtures/log_cursors/README_cn.md"
+parent = "design.isos.logger"
+
+[topics."sdk.choose-an-implementation"]
+page = "sdk"
+anchor = "doc-sdk-choose-an-implementation"
+
+[topics."sdk.compatibility"]
+page = "sdk"
+anchor = "doc-sdk-compatibility"
+
+[topics."sdk.ei.authoring.graph-connections-and-execution-settings"]
+page = "sdk.ei.authoring"
+anchor = "doc-sdk-ei-authoring-graph-connections-and-execution-settings"
+
+[topics."sdk.ei.authoring.node-authoring"]
+page = "sdk.ei.authoring"
+anchor = "doc-sdk-ei-authoring-node-authoring"
+
+[topics."sdk.ei.authoring.ei-and-eos-authoring-shape"]
+page = "sdk.ei.authoring"
+anchor = "doc-sdk-ei-authoring-ei-and-eos-authoring-shape"
+
+[topics."sdk.ei.authoring.compiled-definitions"]
+page = "sdk.ei.authoring"
+anchor = "doc-sdk-ei-authoring-compiled-definitions"
+
+[topics."sdk.ei.library.missionqueue-missionstore"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-missionqueue-missionstore"
+
+[topics."sdk.ei.library.memory-stores-recall"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-memory-stores-recall"
+
+[topics."sdk.ei.library.sqlitevecindex-embedtext"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-sqlitevecindex-embedtext"
+
+[topics."sdk.ei.library.eos-client-calls"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-eos-client-calls"
+
+[topics."sdk.ei.library.isolated-ei-cognition-nodes"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-isolated-ei-cognition-nodes"
+
+[topics."sdk.ei.library.direct-call-policies"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-direct-call-policies"
+
+[topics."sdk.ei.library.direct-call-prediction"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-direct-call-prediction"
+
+[topics."sdk.ei.library.direct-call-memory"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-direct-call-memory"
+
+[topics."sdk.ei.library.foundation"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-foundation"
+
+[topics."sdk.ei.worker.ei-activation-nodes"]
+page = "sdk.ei.worker"
+anchor = "doc-sdk-ei-worker-ei-activation-nodes"
+
+[topics."sdk.ei.worker.package-contributed-ei-nodes"]
+page = "sdk.ei.worker"
+anchor = "doc-sdk-ei-worker-package-contributed-ei-nodes"
+
+[topics."sdk.ei.worker.direct-stage-calls"]
+page = "sdk.ei.worker"
+anchor = "doc-sdk-ei-worker-direct-stage-calls"
+
+[topics."sdk.eos.rust-skill-executable-contract"]
+page = "sdk.eos"
+anchor = "doc-sdk-eos-rust-skill-executable-contract"
+
+[topics."sdk.eos.local-configuration"]
+page = "sdk.eos"
+anchor = "doc-sdk-eos-local-configuration"
+
+[topics."sdk.eos.contract-source-map"]
+page = "sdk.eos"
+anchor = "doc-sdk-eos-contract-source-map"
+
+[topics."sdk.eos.native-callbacks-and-worker-interface"]
+page = "sdk.eos"
+anchor = "doc-sdk-eos-native-callbacks-and-worker-interface"
+
+[topics."sdk.eos.start-with-one-file"]
+page = "sdk.eos"
+anchor = "doc-sdk-eos-start-with-one-file"
+
+[topics."sdk.eos.hardware.general-eos-hardware-declarations"]
+page = "sdk.eos.hardware"
+anchor = "doc-sdk-eos-hardware-general-eos-hardware-declarations"
+
+[topics."sdk.eos.hardware.direct-only-mock-camera"]
+page = "sdk.eos.hardware"
+anchor = "doc-sdk-eos-hardware-direct-only-mock-camera"
+
+[topics."sdk.eos.library.isolated-eos-node-library"]
+page = "sdk.eos.library"
+anchor = "doc-sdk-eos-library-isolated-eos-node-library"
+
+[topics."sdk.eos.pools.binary-image-resources"]
+page = "sdk.eos.pools"
+anchor = "doc-sdk-eos-pools-binary-image-resources"
+
+[topics."sdk.isos.run-the-single-file-example"]
+page = "sdk.isos"
+anchor = "doc-sdk-isos-run-the-single-file-example"
+
+[topics."sdk.isos.presentation-descriptor-boundary"]
+page = "sdk.isos"
+anchor = "doc-sdk-isos-presentation-descriptor-boundary"
+
+[topics."sdk.isos.generic-output-data-selection"]
+page = "sdk.isos"
+anchor = "doc-sdk-isos-generic-output-data-selection"
+
+[topics."sdk.native.choose-the-abi"]
+page = "sdk.native"
+anchor = "doc-sdk-native-choose-the-abi"
+
+[topics."sdk.native.binary-media-abi-v3"]
+page = "sdk.native"
+anchor = "doc-sdk-native-binary-media-abi-v3"
+
+[topics."sdk.node.node-profile-in-the-saved-graph"]
+page = "sdk.node"
+anchor = "doc-sdk-node-node-profile-in-the-saved-graph"
+
+[topics."sdk.node.saved-node-instance"]
+page = "sdk.node"
+anchor = "doc-sdk-node-saved-node-instance"
+
+[topics."sdk.node.robot-bound-graph-031"]
+page = "sdk.node"
+anchor = "doc-sdk-node-robot-bound-graph-031"
+
+[topics."sdk.node.graph-edges"]
+page = "sdk.node"
+anchor = "doc-sdk-node-graph-edges"
+
+[topics."sdk.node.publication-multiplicity"]
+page = "sdk.node"
+anchor = "doc-sdk-node-publication-multiplicity"
+
+[topics."sdk.node.node-ports"]
+page = "sdk.node"
+anchor = "doc-sdk-node-node-ports"
+
+[topics."sdk.node.node-data-types"]
+page = "sdk.node"
+anchor = "doc-sdk-node-node-data-types"
+
+[topics."sdk.node.unified-datatype-registration"]
+page = "sdk.node"
+anchor = "doc-sdk-node-unified-datatype-registration"
+
+[topics."sdk.node.settings-and-selectors"]
+page = "sdk.node"
+anchor = "doc-sdk-node-settings-and-selectors"
+
+[topics."sdk.node.versioned-node-extensions"]
+page = "sdk.node"
+anchor = "doc-sdk-node-versioned-node-extensions"
+
+[topics."sdk.node.node-declaration-rules"]
+page = "sdk.node"
+anchor = "doc-sdk-node-node-declaration-rules"
+
+[topics."sdk.node.custom-node-registry-v023"]
+page = "sdk.node"
+anchor = "doc-sdk-node-custom-node-registry-v023"
+
+[topics."sdk.node.migrate-a-saved-profile-or-package-implementation"]
+page = "sdk.node"
+anchor = "doc-sdk-node-migrate-a-saved-profile-or-package-implementation"
+
+[topics."sdk.node.debug-input-admission"]
+page = "sdk.node"
+anchor = "doc-sdk-node-debug-input-admission"
+
+[topics."sdk.node.namespaces"]
+page = "sdk.node"
+anchor = "doc-sdk-node-namespaces"
+
+[topics."sdk.node.type"]
+page = "sdk.node"
+anchor = "doc-sdk-node-type"
+
+[topics."sdk.package.package-release-contract"]
+page = "sdk.package"
+anchor = "doc-sdk-package-package-release-contract"
+
+[topics."sdk.package.generic-package-resources"]
+page = "sdk.package"
+anchor = "doc-sdk-package-generic-package-resources"
+
+[topics."sdk.package.generic-process-contribution"]
+page = "sdk.package"
+anchor = "doc-sdk-package-generic-process-contribution"
+
+[topics."sdk.package.verified-package-admission"]
+page = "sdk.package"
+anchor = "doc-sdk-package-verified-package-admission"
+
+[topics."sdk.package.reader-and-feature-preflight"]
+page = "sdk.package"
+anchor = "doc-sdk-package-reader-and-feature-preflight"
+
+[topics."sdk.package.minimal-native-release-example"]
+page = "sdk.package"
+anchor = "doc-sdk-package-minimal-native-release-example"
+
+[topics."interfaces.servers.versions-and-compatibility"]
+page = "interfaces.servers"
+anchor = "doc-interfaces-servers-versions-and-compatibility"
+
+[topics."interfaces.server.ei.northbound-websocket-api"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-northbound-websocket-api"
+
+[topics."interfaces.server.ei.ei-local-diagnostics"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-ei-local-diagnostics"
+
+[topics."interfaces.server.ei.persistent-owner-control-socket"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-persistent-owner-control-socket"
+
+[topics."interfaces.server.ei.ei-reader-identity"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-ei-reader-identity"
+
+[topics."interfaces.server.ei.ei-setup-exchange"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-ei-setup-exchange"
+
+[topics."interfaces.server.ei.model-inference-owner-exchange"]
+page = "interfaces.server.ei"
+anchor = "doc-interfaces-server-ei-model-inference-owner-exchange"
+
+[topics."interfaces.server.eos.eos-configuration-projection"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-configuration-projection"
+
+[topics."interfaces.server.eos.eos-control-admission"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-control-admission"
+
+[topics."interfaces.server.eos.typed-browser-request"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-typed-browser-request"
+
+[topics."interfaces.server.eos.authorized-browser-result"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-authorized-browser-result"
+
+[topics."interfaces.server.eos.eos-local-jsonl-log-contract"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-local-jsonl-log-contract"
+
+[topics."interfaces.server.eos.eos-grpc-and-owner-ipc"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-grpc-and-owner-ipc"
+
+[topics."interfaces.server.eos.eos-package-node-contributions"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-package-node-contributions"
+
+[topics."interfaces.server.eos.eos-owner-lifecycle"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-owner-lifecycle"
+
+[topics."interfaces.server.eos.package-observer-runtime"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-package-observer-runtime"
+
+[topics."interfaces.server.eos.owner-package-process-handoff"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-owner-package-process-handoff"
+
+[topics."interfaces.server.eos.eos-reader-identity"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-reader-identity"
+
+[topics."interfaces.server.eos.eos-setup-exchange"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-setup-exchange"
+
+[topics."interfaces.server.eos.eos-demo-arm-activation"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-demo-arm-activation"
+
+[topics."interfaces.server.eos.eos-mock-arm-observation"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-mock-arm-observation"
+
+[topics."interfaces.server.eos.eos-loopback-http-bridge"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-eos-loopback-http-bridge"
+
+[topics."interfaces.server.eos.startup-and-local-control-fields"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-startup-and-local-control-fields"
+
+[topics."interfaces.server.eos.runtime-service-invocation"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-runtime-service-invocation"
+
+[topics."interfaces.server.eos.camera-frame-subscription"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-camera-frame-subscription"
+
+[topics."interfaces.server.eos.grpc-r02-frozen-rust-subset"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-grpc-r02-frozen-rust-subset"
+
+[topics."interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract"]
+page = "interfaces.server.eos"
+anchor = "doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract"
+
+[topics."interfaces.server.isos.catalog-http-api"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-catalog-http-api"
+
+[topics."interfaces.server.isos.cores-api-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-cores-api-v1"
+
+[topics."interfaces.server.isos.local-http-envelope-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-local-http-envelope-v1"
+
+[topics."interfaces.server.isos.graph-pool-api-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-graph-pool-api-v1"
+
+[topics."interfaces.server.isos.get-apiisosv1graph-poolnamelayout"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout"
+
+[topics."interfaces.server.isos.graph-api-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-graph-api-v1"
+
+[topics."interfaces.server.isos.ei-to-eos-projection-compatibility"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-ei-to-eos-projection-compatibility"
+
+[topics."interfaces.server.isos.owner-control-projection"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-owner-control-projection"
+
+[topics."interfaces.server.isos.packages-http-api"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-packages-http-api"
+
+[topics."interfaces.server.isos.presentation-http-route"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-presentation-http-route"
+
+[topics."interfaces.server.isos.runtime-api-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-runtime-api-v1"
+
+[topics."interfaces.server.isos.version-and-health-api"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-version-and-health-api"
+
+[topics."interfaces.server.isos.manager-ipc-v1"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-manager-ipc-v1"
+
+[topics."interfaces.server.isos.control-grant-boundary"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-control-grant-boundary"
+
+[topics."interfaces.server.isos.dependent-stop-contract"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-dependent-stop-contract"
+
+[topics."interfaces.server.isos.local-core-log-contract"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-local-core-log-contract"
+
+[topics."interfaces.server.isos.bound-package-process-handoff"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-bound-package-process-handoff"
+
+[topics."interfaces.server.isos.selected-core-setup-adapter"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-selected-core-setup-adapter"
+
+[topics."interfaces.server.isos.vision-bindings-and-websocket-frames"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-vision-bindings-and-websocket-frames"
+
+[topics."interfaces.server.isos.browser-command-forwarding"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-browser-command-forwarding"
+
+[topics."interfaces.server.isos.post-apiisosv1visioncontrol"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-post-apiisosv1visioncontrol"
+
+[topics."interfaces.server.isos.post-apiisosv1nodesdebug"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-post-apiisosv1nodesdebug"
+
+[topics."interfaces.server.isos.managerlogcursors"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-managerlogcursors"
+
+[topics."interfaces.server.isos.logcursors"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-logcursors"
+
+[topics."types.cognition.context-and-semantic-action-values"]
+page = "types.cognition"
+anchor = "doc-types-cognition-context-and-semantic-action-values"
+
+[topics."types.cognition.model-inference-values"]
+page = "types.cognition"
+anchor = "doc-types-cognition-model-inference-values"
+
+[topics."types.hardware.jointpositioncommandv02"]
+page = "types.hardware"
+anchor = "doc-types-hardware-jointpositioncommandv02"
+
+[topics."types.hardware.jointdeltacommandv02"]
+page = "types.hardware"
+anchor = "doc-types-hardware-jointdeltacommandv02"
+
+[topics."types.hardware.armmonitorstatev02"]
+page = "types.hardware"
+anchor = "doc-types-hardware-armmonitorstatev02"
+
+[topics."types.hardware.jointstatev02"]
+page = "types.hardware"
+anchor = "doc-types-hardware-jointstatev02"
+
+[topics."types.hardware.imageframev02"]
+page = "types.hardware"
+anchor = "doc-types-hardware-imageframev02"
+
+[topics."types.scene.eos-physical-scene-data"]
+page = "types.scene"
+anchor = "doc-types-scene-eos-physical-scene-data"
+
+[topics."system.overview.isos"]
+page = "system.overview"
+anchor = "doc-system-overview-isos"
+
+[topics."system.overview.ei"]
+page = "system.overview"
+anchor = "doc-system-overview-ei"
+
+[topics."system.overview.eos"]
+page = "system.overview"
+anchor = "doc-system-overview-eos"
+
+[topics."versions.current-version-identities"]
+page = "versions"
+anchor = "doc-versions-current-version-identities"
+
+[topics."versions.retired-dispatcher-docs"]
+page = "versions"
+anchor = "doc-versions-retired-dispatcher-docs"
+
+[topics."contracts.unified-contract-validation"]
+page = "contracts"
+anchor = "doc-contracts-unified-contract-validation"
+
+[topics."contributing.documentation-ownership"]
+page = "contributing"
+anchor = "doc-contributing-documentation-ownership"
+
+[topics."contributing.version-and-contract-changes"]
+page = "contributing"
+anchor = "doc-contributing-version-and-contract-changes"
+
+[topics."contributing.verify-the-changed-boundary"]
+page = "contributing"
+anchor = "doc-contributing-verify-the-changed-boundary"
+
+[topics."conventions.documentation-structure-and-writing"]
+page = "conventions"
+anchor = "doc-conventions-documentation-structure-and-writing"
+
+[topics."conventions.change-and-release-workflow"]
+page = "conventions"
+anchor = "doc-conventions-change-and-release-workflow"
+
+[topics."design.ei.mission.memory.design"]
+page = "design.ei.mission.memory"
+anchor = "doc-design-ei-mission-memory-design"
+
+[topics."design.ei.runtime.bridge.discovery-and-registry"]
+page = "design.ei.runtime.bridge"
+anchor = "doc-design-ei-runtime-bridge-discovery-and-registry"
+
+[topics."design.ei.runtime.bridge.observation-admission"]
+page = "design.ei.runtime.bridge"
+anchor = "doc-design-ei-runtime-bridge-observation-admission"
+
+[topics."design.ei.runtime.bridge.operation-identity-and-reconciliation"]
+page = "design.ei.runtime.bridge"
+anchor = "doc-design-ei-runtime-bridge-operation-identity-and-reconciliation"
+
+[topics."design.ei.runtime.bridge.cpu-owner-data-lane"]
+page = "design.ei.runtime.bridge"
+anchor = "doc-design-ei-runtime-bridge-cpu-owner-data-lane"
+
+[topics."design.ei.runtime.runtime.local-clock-foundation"]
+page = "design.ei.runtime.runtime"
+anchor = "doc-design-ei-runtime-runtime-local-clock-foundation"
+
+[topics."design.ei.runtime.runtime.event-mapping-and-durable-recovery"]
+page = "design.ei.runtime.runtime"
+anchor = "doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"
+
+[topics."design.eos.dispatcher.eos-local-logs"]
+page = "design.eos.dispatcher"
+anchor = "doc-design-eos-dispatcher-eos-local-logs"
+
+[topics."design.eos.runtime.eos-runtime-foundation"]
+page = "design.eos.runtime"
+anchor = "doc-design-eos-runtime-eos-runtime-foundation"
+
+[topics."nodes.ei.bridge.command.eibridgecommandrobotv02"]
+page = "nodes.ei.bridge.command"
+anchor = "doc-nodes-ei-bridge-command-eibridgecommandrobotv02"
+
+[topics."nodes.ei.cognition.context.eicognitioncontextrobotv02"]
+page = "nodes.ei.cognition.context"
+anchor = "doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"
+
+[topics."nodes.ei.cognition.context.bounded-target-execution"]
+page = "nodes.ei.cognition.context"
+anchor = "doc-nodes-ei-cognition-context-bounded-target-execution"
+
+[topics."nodes.ei.mission.eimissiondecisionplannerv02"]
+page = "nodes.ei.mission"
+anchor = "doc-nodes-ei-mission-eimissiondecisionplannerv02"
+
+[topics."nodes.eos.dispatcher.dispatcherparts-group"]
+page = "nodes.eos.dispatcher"
+anchor = "doc-nodes-eos-dispatcher-dispatcherparts-group"
+
+[topics."nodes.eos.hardware.hardwaremock-group"]
+page = "nodes.eos.hardware"
+anchor = "doc-nodes-eos-hardware-hardwaremock-group"
+
+[topics."nodes.eos.hardware.eos-mock-arm-hardware-boundary"]
+page = "nodes.eos.hardware"
+anchor = "doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary"
+
+[topics."nodes.eos.hardware.hardware-status-pool"]
+page = "nodes.eos.hardware"
+anchor = "doc-nodes-eos-hardware-hardware-status-pool"
+
+[topics."nodes.eos.interface.eosinterfaceingresscommandv02"]
+page = "nodes.eos.interface"
+anchor = "doc-nodes-eos-interface-eosinterfaceingresscommandv02"
+
+[topics."nodes.eos.interface.eosinterfaceegresscameraflowv02"]
+page = "nodes.eos.interface"
+anchor = "doc-nodes-eos-interface-eosinterfaceegresscameraflowv02"
+
+[topics."nodes.eos.interface.statussnapshot-combined-robot-status"]
+page = "nodes.eos.interface"
+anchor = "doc-nodes-eos-interface-statussnapshot-combined-robot-status"
+
+[topics."nodes.isos.ui.input.button-group-interface"]
+page = "nodes.isos.ui.input"
+anchor = "doc-nodes-isos-ui-input-button-group-interface"
+
+[topics."nodes.isos.ui.monitor.camera-control-source"]
+page = "nodes.isos.ui.monitor"
+anchor = "doc-nodes-isos-ui-monitor-camera-control-source"
+
+[topics."packages.sync-exact-graph-pins"]
+page = "packages"
+anchor = "doc-packages-sync-exact-graph-pins"
+
+[topics."packages.configure-and-compose"]
+page = "packages"
+anchor = "doc-packages-configure-and-compose"
+
+[topics."packages.qualification-and-publication"]
+page = "packages"
+anchor = "doc-packages-qualification-and-publication"
+
+[topics."ei.first-use.part-context-and-semantic-actions"]
+page = "ei.first-use"
+anchor = "doc-ei-first-use-part-context-and-semantic-actions"
+
+[topics."eos.first-use.inspect-observation-delivery"]
+page = "eos.first-use"
+anchor = "doc-eos-first-use-inspect-observation-delivery"
+
+[topics."isos.installation"]
+page = "isos.first-use"
+anchor = "doc-isos-installation"
+
+[topics."isos.first-deployment"]
+page = "isos.first-use"
+anchor = "doc-isos-first-deployment"
+
+[topics."isos.cli"]
+page = "isos.first-use"
+anchor = "doc-isos-cli"
+
+[topics."isos.first-use.vision-model-robot-graph"]
+page = "isos.first-use"
+anchor = "doc-isos-first-use-vision-model-robot-graph"
+
+[topics."isos.first-use.debug-graph-nodes"]
+page = "isos.first-use"
+anchor = "doc-isos-first-use-debug-graph-nodes"
+
+[topics."ei.examples.singlefilepy"]
+page = "ei.examples"
+anchor = "doc-ei-examples-singlefilepy"
+
+[topics."ei.examples.contextchainpy"]
+page = "ei.examples"
+anchor = "doc-ei-examples-contextchainpy"
+
+[topics."ei.examples.libraryusagepy"]
+page = "ei.examples"
+anchor = "doc-ei-examples-libraryusagepy"
+
+[topics."isos.production"]
+page = "isos.first-use"
+anchor = "doc-isos-production"
+
+[topics."isos.development"]
+page = "isos.first-use"
+anchor = "doc-isos-development"
+
+[topics."sdk.node.requirements"]
+page = "sdk.node"
+anchor = "doc-sdk-node-requirements"
+
+[topics."packages.profiles"]
+page = "packages"
+anchor = "doc-packages-profiles"
+
+[topics."interfaces.servers.owner-node-debugging"]
+page = "interfaces.servers"
+anchor = "doc-interfaces-servers-owner-node-debugging"
+
+[pages."testing"]
+en = "docs/testing.md"
+zh = "docs_cn/testing_cn.md"
+parent = "contributing"

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.segmentation_mask_ref.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "byte_length": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "bytes"
+    },
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "encoding": {
+      "const": "u8"
+    },
+    "height_px": {
+      "maximum": 8192,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "px"
+    },
+    "mask_kind": {
+      "const": "binary"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "source_image_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    },
+    "width_px": {
+      "maximum": 8192,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "px"
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "artifact_id",
+    "sha256",
+    "byte_length",
+    "width_px",
+    "height_px",
+    "source_image_id",
+    "mask_kind",
+    "encoding"
+  ],
+  "type": "object"
+}

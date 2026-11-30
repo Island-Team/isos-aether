@@ -1,6 +1,6 @@
 use crate::app::{config, foreground::INTERRUPTED, server as http};
 use crate::domain::{
-  graph::{graph_contract, graph_apply, starter},
+  graph::{graph_contract, starter},
   services,
 };
 use crate::runtime::{logs as log_store, owners::core_setup, process};
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
   fs,
-  io::{BufRead, BufReader, Read, Write},
+  io::{Read, Write},
   os::unix::{
     fs::PermissionsExt,
     net::{UnixListener, UnixStream},
@@ -57,9 +57,36 @@ pub(crate) fn manager_session_id() -> &'static str {
   })
 }
 
-pub(crate) fn next_correlation_id() -> String {
-  static NEXT_CORRELATION: AtomicU64 = AtomicU64::new(1);
-  format!("p{}", NEXT_CORRELATION.fetch_add(1, Ordering::Relaxed))
+/// Diagnostic identity allocation is optional and never blocks command/Stop execution.
+pub(crate) fn next_correlation_id() -> Option<String> {
+  static IDS: OnceLock<Result<isos_foundation::identity::IdAllocator, String>> = OnceLock::new();
+  let allocated = IDS
+    .get_or_init(isos_foundation::identity::IdAllocator::random)
+    .as_ref()
+    .map_err(String::as_str)
+    .and_then(|ids| ids.next().map_err(|_| "correlation index exhausted"));
+  diagnostic_correlation(allocated)
+}
+
+fn diagnostic_correlation(
+  allocated: std::result::Result<isos_foundation::identity::Id, &str>,
+) -> Option<String> {
+  static WARNED: std::sync::Once = std::sync::Once::new();
+  match allocated {
+    Ok(id) => Some(id.to_string()),
+    Err(error) => {
+      WARNED.call_once(|| tracing::warn!(%error, "diagnostic correlation allocation unavailable"));
+      None
+    }
+  }
+}
+
+/// Existing error envelopes require a string. This reserved marker is neither
+/// unique nor canonical, and readers must never use it to group operations.
+pub(crate) const CORRELATION_UNAVAILABLE: &str = "correlation_unavailable";
+
+pub(crate) fn required_correlation_id() -> String {
+  next_correlation_id().unwrap_or_else(|| CORRELATION_UNAVAILABLE.to_owned())
 }
 
 pub(crate) fn next_run_id() -> String {
@@ -69,22 +96,6 @@ pub(crate) fn next_run_id() -> String {
     manager_session_id().trim_start_matches('m'),
     NEXT_RUN.fetch_add(1, Ordering::Relaxed)
   )
-}
-
-fn validate_saved_graph(paths: &config::Paths, name: &str, source: &str) -> Result<()> {
-  let saved = graph_contract::parse(source.as_bytes())?;
-  ensure!(
-    saved.value["version"] == "0.2.1",
-    "graph version must be 0.2.1"
-  );
-  let proposal = graph_apply::Proposal {
-    graph: saved.value,
-    bytes: source.as_bytes().to_vec(),
-    revision: saved.revision,
-    warnings: Vec::new(),
-  };
-  graph_apply::prepare(paths, name, &proposal).map_err(anyhow::Error::new)?;
-  Ok(())
 }
 
 pub(crate) fn manager_identity(paths: &config::Paths) -> Result<Value> {
@@ -128,6 +139,136 @@ mod identity_tests {
   use super::*;
 
   #[test]
+  fn missing_diagnostic_identity_does_not_synthesize_a_root() {
+    assert!(diagnostic_correlation(Err("fixture entropy unavailable")).is_none());
+    assert!(isos_foundation::identity::Id::parse(CORRELATION_UNAVAILABLE).is_err());
+    // Error-envelope fallback is deliberately not a globally unique identity.
+    let record = isos_foundation::logging::normalize_event(&json!({
+      "source":"isos.runtime.test", "event_code":"stop_diagnostic", "message":"Stop diagnostic without correlation", "correlation_id":null
+    })).unwrap();
+    assert!(record["correlation_id"].is_null());
+  }
+
+  #[test]
+  fn shared_correlations_roundtrip_real_ei_and_eos_event_producers() {
+    use crate::runtime::owners::event_policy;
+    let correlation = next_correlation_id().expect("shared identity allocation");
+    assert!(isos_foundation::identity::Id::parse(&correlation).is_ok());
+    let next = next_correlation_id().unwrap();
+    assert_ne!(correlation, next);
+    assert_eq!(
+      isos_foundation::identity::Id::parse(&correlation)
+        .unwrap()
+        .root(),
+      isos_foundation::identity::Id::parse(&next).unwrap().root()
+    );
+    let mut eos_bytes = Vec::new();
+    {
+      let sink = aether_lib::events::EventSink::new(
+        aether_lib::events::Source::Eos,
+        "r_shared_id".to_owned(),
+        &mut eos_bytes,
+        aether_lib::time::SystemClock,
+      )
+      .unwrap();
+      sink
+        .emit_correlated(
+          aether_lib::events::Event::Ready { node_count: 1 },
+          None,
+          Some(&correlation),
+        )
+        .unwrap();
+    }
+    let eos = event_policy::parse_child(&eos_bytes, "eos", "r_shared_id", 42).unwrap();
+    event_policy::validate_stored(&eos).unwrap();
+    assert_eq!(eos["correlation_id"], correlation);
+    // Use the actual Python EI reviewed producer, not a hand-written fixture.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let python = std::env::var_os("EI_PYTHON")
+      .unwrap_or_else(|| root.join("ei/.venv/bin/python").into_os_string());
+    let script = "import sys\nfrom ei.lib.observability.events import EventSink\nsink=EventSink('r_shared_id',sys.stdout)\nassert sink.emit('ei_execution_rejected',fields={'reason_code':'policy_denied'},correlation_id=sys.argv[1])";
+    let output = std::process::Command::new(python)
+      .arg("-c")
+      .arg(script)
+      .arg(&correlation)
+      .current_dir(&root)
+      .env(
+        "PYTHONPATH",
+        format!(
+          "{}:{}",
+          root.join("crates/isos-foundation/python").display(),
+          root.display()
+        ),
+      )
+      .output()
+      .expect("EI Python producer");
+    assert!(
+      output.status.success(),
+      "{}",
+      String::from_utf8_lossy(&output.stderr)
+    );
+    // EI writes the current local-core envelope, collected through owner pools.
+    let ei: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(ei["correlation_id"], correlation);
+    let directory = tempfile::tempdir().unwrap();
+    let paths = config::Paths {
+      config: directory.path().join("config"),
+      data: directory.path().join("data"),
+      runtime: directory.path().join("run"),
+    };
+    paths.prepare().unwrap();
+    let logs = log_store::LogStore::new(&paths, "default").unwrap();
+    logs.append_owner_pool("ei", &[ei]).unwrap();
+    let owner_page = logs
+      .read_local_current(
+        &paths,
+        Some("r_shared_id"),
+        log_store::CurrentQuery {
+          source: "ei",
+          level: "info",
+          node_path: None,
+          correlation_id: Some(&correlation),
+          cursor: None,
+          limit: 10,
+          active_revision: None,
+        },
+      )
+      .unwrap();
+    assert!(
+      owner_page["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|record| record["correlation_id"] == correlation)
+    );
+    logs
+      .append_event_context(
+        "runtime",
+        "info",
+        "shared_identity_probe",
+        "Shared identity diagnostic",
+        log_store::LogContext {
+          run_id: Some(manager_session_id()),
+          correlation_id: Some(&correlation),
+          node_path: None,
+          fields: json!({}),
+        },
+      )
+      .unwrap();
+    let page = logs.read("runtime", None, 10).unwrap();
+    assert!(
+      page["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|record| record["correlation_id"] == correlation)
+    );
+    // Existing run prefixes remain their separate, unchanged admission contract.
+    assert!(next_run_id().starts_with('r'));
+    assert!(manager_session_id().starts_with('m'));
+  }
+
+  #[test]
   fn manager_identity_reuses_the_running_executable_digest() {
     let directory = tempfile::tempdir().unwrap();
     let paths = config::Paths {
@@ -149,6 +290,8 @@ mod operations;
 pub(crate) mod owner_deployment;
 pub(crate) mod isos_external;
 pub(crate) mod package_services;
+#[cfg(test)]
+mod package_service_config_tests;
 mod socket;
 mod daemon_runtime;
 mod client;
@@ -157,6 +300,6 @@ pub(crate) use operations::api_call;
 pub(crate) use socket::{bind_daemon, handle_client};
 pub(crate) use daemon_runtime::daemon;
 pub(crate) use client::{
-  RemoteDiagnosticError, manager_call, manager_call_revision, manager_status_for_http,
-  manager_status_for_poll, service_call,
+  RemoteDiagnosticError, manager_call, manager_call_revision, manager_request,
+  manager_status_for_http, manager_status_for_poll, service_call,
 };

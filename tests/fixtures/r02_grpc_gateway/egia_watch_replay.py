@@ -2,7 +2,7 @@
 """Replay R02-12 watch recovery through the selected EGIA typed client.
 
 This is client-layer evidence against a controlled gRPC producer. EOS producer
-behavior is separately tested in crates/aether-runtime/tests/grpc_resources.rs.
+behavior is separately tested in eos/core/runtime/tests/grpc_resources.rs.
 Run with Island-egia's dependency environment from the EOS repository root.
 """
 

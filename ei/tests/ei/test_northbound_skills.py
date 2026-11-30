@@ -8,12 +8,16 @@ from collections.abc import AsyncIterator
 
 import pytest
 import websockets
-from ei.core.evidence.perception.admission import Admission
-from ei.core.io.link import LinkPrimitiveError, SkillBinding
-from ei.core.io.link.client import SkillExecutionSnapshot
-from ei.core.system.models.status import HealthState
-from ei.io import SKILLS_COMMAND_PATH, SKILLS_EXECUTION_PATH, NorthboundServer
-from ei.io.state import ServerState
+from ei.core.bridge.eos import LinkPrimitiveError, SkillBinding
+from ei.core.bridge.eos.client import SkillExecutionSnapshot
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import (
+  SKILLS_COMMAND_PATH,
+  SKILLS_EXECUTION_PATH,
+  NorthboundServer,
+)
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
 
 
 def _execution(sequence: int, status: str = "running") -> SkillExecutionSnapshot:

@@ -1,0 +1,47 @@
+{
+  "id": "isos.ui.monitor.camera@v0.2",
+  "description": "Displays a run-fenced camera flow",
+  "core": "isos",
+  "layer": "ui",
+  "group": "monitor",
+  "kind": "software",
+  "lifecycle": "internal",
+  "implementation": {
+    "kind": "external",
+    "interface": "isos.ui.node.v1",
+    "version": "1",
+    "lifecycle_adapter": "isos-workbench"
+  },
+  "capabilities": [
+    "bridge"
+  ],
+  "interaction_roles": [
+    "subscriber"
+  ],
+  "settings": [],
+  "outputs": [],
+  "inputs": [
+    {
+      "name": "frame",
+      "data_type": "image_frame@v0.2",
+      "required": true,
+      "description": "Frame from the declared EOS camera transfer",
+      "transport": "unix_socket",
+      "delivery_mode": "stream",
+      "cardinality": "one",
+      "data_class": "image",
+      "contract": {
+        "owner": "eos",
+        "id": "camera-flow-to-isos",
+        "version": "1"
+      }
+    }
+  ],
+  "bridge": {
+    "adapter": "unix_socket",
+    "inputs": [
+      "frame"
+    ],
+    "outputs": []
+  }
+}

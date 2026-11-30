@@ -19,3 +19,16 @@ it('opens EI and EOS readiness details only when their status is clicked', async
   await act(async () => root.unmount());
   host.remove();
 });
+
+it('shows live owner health before readiness finishes and reports a failed EOS instance', async () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  await act(async () => root.render(<CoreStatusBadge name="EOS" lang="en" health={{ service: 'isos', state: 'ready', owners: [{ core: 'eos', state: 'idle' }] }} />));
+  expect(host.querySelector('summary')?.getAttribute('aria-label')).toBe('EOS: Idle');
+  await act(async () => root.render(<CoreStatusBadge name="EOS" lang="en" health={{ service: 'isos', state: 'ready', owners: [{ core: 'eos', state: 'running' }, { core: 'eos', state: 'unavailable', reason: 'owner timed out' }] }} />));
+  expect(host.querySelector('summary')?.getAttribute('aria-label')).toBe('EOS: Unavailable');
+  expect(host.textContent).toContain('owner timed out');
+  await act(async () => root.render(<CoreStatusBadge name="EI" lang="cn" health={{ service: 'isos', state: 'ready', owners: [{ core: 'ei', state: 'running' }] }} />));
+  expect(host.querySelector('summary')?.getAttribute('aria-label')).toBe('EI: 运行中');
+  await act(async () => root.unmount());
+});

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ei.core.system.models.observation import ObservationRecord
+from ei.core.bridge.observation import ObservationRecord
 
 __all__ = [
   "build_object_digest",

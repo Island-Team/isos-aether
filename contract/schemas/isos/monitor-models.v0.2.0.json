@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/isos/monitor-models.v0.2.0.json",
+  "title": "Monitor camera control and inference contracts",
+  "x-source": "client/monitor.v0.2.0.ts",
+  "$defs": {
+    "CameraControlReply": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "yaw_deg": {
+          "type": "number"
+        },
+        "pitch_deg": {
+          "type": "number"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "number"
+        },
+        "lease_ms": {
+          "type": "number"
+        },
+        "max_rate_hz": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "position",
+        "yaw_deg",
+        "pitch_deg",
+        "session_id",
+        "sequence",
+        "lease_ms",
+        "max_rate_hz"
+      ],
+      "additionalProperties": true
+    },
+    "CameraControlRequest": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "ui_path": {
+          "type": "string"
+        },
+        "control_node": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "const": "acquire"
+            },
+            {
+              "const": "pose"
+            },
+            {
+              "const": "release"
+            }
+          ]
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "number"
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "yaw_deg": {
+          "type": "number"
+        },
+        "pitch_deg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "run_id",
+        "revision",
+        "ui_path",
+        "control_node",
+        "source_path",
+        "operation",
+        "session_id",
+        "sequence"
+      ],
+      "additionalProperties": true
+    },
+    "CameraPose": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "yaw_deg": {
+          "type": "number"
+        },
+        "pitch_deg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "position",
+        "yaw_deg",
+        "pitch_deg"
+      ],
+      "additionalProperties": true
+    },
+    "FreeCameraCapability": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "free_fly"
+        },
+        "control_node": {
+          "type": "string"
+        },
+        "ingress_path": {
+          "type": "string"
+        },
+        "position_limit": {
+          "type": "number"
+        },
+        "pitch_limit_deg": {
+          "type": "number"
+        },
+        "default_speed": {
+          "type": "number"
+        },
+        "max_speed": {
+          "type": "number"
+        },
+        "max_rate_hz": {
+          "type": "number"
+        },
+        "lease_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "mode",
+        "control_node",
+        "ingress_path",
+        "position_limit",
+        "pitch_limit_deg",
+        "default_speed",
+        "max_speed",
+        "max_rate_hz",
+        "lease_ms"
+      ],
+      "additionalProperties": true
+    },
+    "InferenceMonitorData": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "prompt_tokens": {
+                  "type": "number"
+                },
+                "completion_tokens": {
+                  "type": "number"
+                },
+                "total_tokens": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "prompt_tokens",
+                "completion_tokens",
+                "total_tokens"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "finish_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "http_status": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "ModelMonitorSnapshot": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "monitors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "monitor_path": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "source_path": {
+                "type": "string"
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/InferenceMonitorData"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              },
+              "info": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/InferenceMonitorData"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              }
+            },
+            "required": [
+              "monitor_path",
+              "label",
+              "source_path",
+              "result",
+              "info"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "run_id",
+        "revision",
+        "monitors"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

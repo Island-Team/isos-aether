@@ -51,7 +51,11 @@ class Layout:
     if self.is_source_ei_checkout:
       return self.share
     if self.mode is Mode.SYSTEM:
-      return self.prefix.parent / "contract" if self.prefix.name == "ei" else self.share / "contract"
+      return (
+        self.prefix.parent / "contract"
+        if self.prefix.name == "ei"
+        else self.share / "contract"
+      )
     return self.prefix / "contract"
 
   @property
@@ -60,12 +64,24 @@ class Layout:
     return self.share / "prompts"
 
   @property
+  def flat_ei_config(self) -> Path | None:
+    """Recognize the shared flat tree by an EI-owned file, not a directory."""
+    common = self.prefix.parent / "config"
+    if self.prefix.name == "ei" and any(
+      (common / name).is_file() for name in ("ei.toml", "prompt.toml")
+    ):
+      return common
+    return None
+
+  @property
   def ei_defaults(self) -> Path:
     """Factory configuration inspected by IsOS before managed launch."""
+    if self.flat_ei_config is not None:
+      return self.flat_ei_config
     if self.mode is Mode.SYSTEM:
       return self.prefix / "share/defaults/ei"
     if self.is_source_ei_checkout:
-      return self.prefix.parent / "config/defaults/ei"
+      return self.prefix.parent / "config"
     return self.share / "defaults/ei"
 
   @property
@@ -79,10 +95,24 @@ class Layout:
       return self.prefix / "share/doc/island"
     return self.share / "doc"
 
+  @property
+  def uses_default_etc(self) -> bool:
+    """Whether the resolved config root retains the selected layout default."""
+    return self.etc == _defaults(self.mode, self.prefix)["etc"].resolve()
+
   def component_etc(self, component: str) -> Path:
     """Return one component's namespaced configuration root."""
+    if component == "ei" and not self.uses_default_etc:
+      if any(
+        (self.etc / name).is_file()
+        for name in ("ei.toml", "prompt.toml", "eos.toml", "isos.toml", "ui.toml")
+      ):
+        return self.etc
+      return self.etc / _component(component)
     if self.is_source_ei_checkout and component == "ei":
-      return self.prefix.parent / "config/ei"
+      return self.prefix.parent / "config"
+    if component == "ei" and self.flat_ei_config is not None:
+      return self.flat_ei_config
     return self.etc / _component(component)
 
   def component_state(self, component: str) -> Path:
@@ -92,10 +122,6 @@ class Layout:
   def component_cache(self, component: str) -> Path:
     """Return one component's rebuildable-cache root."""
     return self.cache / _component(component) / "cache"
-
-  def component_log(self, component: str) -> Path:
-    """Return one component's diagnostic-log root."""
-    return self.log / _component(component) / "log"
 
   def component_run(self, component: str) -> Path:
     """Return one component's process-lifetime root."""

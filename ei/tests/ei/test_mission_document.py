@@ -6,15 +6,20 @@ import asyncio
 from datetime import UTC, datetime
 
 import pytest
-from ei.core.cognition.missions import MissionProtectedError, MissionQueue
-from ei.core.cognition.missions.document import (
+from ei.core.mission.plans import (
+  ActionRecord,
+  PlanRecord,
+  StepOutcome,
+  StepRecord,
+)
+from ei.core.mission.queue import MissionProtectedError, MissionQueue
+from ei.core.mission.queue.document import (
   ActionState,
   MissionAction,
   MissionDocument,
   MissionStep,
   StepState,
 )
-from ei.core.system.models.plan import ActionRecord, PlanRecord, StepOutcome, StepRecord
 from ei.lib.config import MissionTemplateConfig
 from pydantic import ValidationError
 

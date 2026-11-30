@@ -16,15 +16,17 @@ use std::{
   path::{Component, Path, PathBuf},
 };
 
-const REQUIRED_EI: &[&str] = &[
+// Owner-rendered execution overlays remain private generated interfaces.
+const REQUIRED_EI: &[&str] = &["ei.toml", "modes.toml", "profiles/isos.toml"];
+const REQUIRED_FACTORY_EI: &[&str] = &["ei.toml", "prompt.toml", "eos.toml"];
+const EI_INPUTS: &[&str] = &[
   "ei.toml",
-  "modes.toml",
-  "profiles/isos.toml",
+  "prompt.toml",
+  "eos.toml",
   "models.toml",
+  "modes.toml",
   "prompts.toml",
   "missions.toml",
-  "safety/gate.toml",
-  "sandbox.toml",
 ];
 type Files = Vec<(PathBuf, Vec<u8>)>;
 type Defaults = (Option<DefaultRoots>, Vec<DefaultEntry>, Files);
@@ -95,7 +97,7 @@ fn launch_input_changed(stage: &'static str) -> Diagnostic {
   failure(
     "generated_launch_input_mismatch",
     stage,
-    "A configured core binary changed since Apply; Apply the saved graph again",
+    "A configured core input changed since Apply; Apply the saved graph again",
   )
 }
 fn render_mismatch() -> Diagnostic {
@@ -110,7 +112,7 @@ pub fn owner_rejected(role: &str) -> Diagnostic {
     code: "generated_owner_rejected",
     stage: "render",
     path: match role {
-      "ei" => "/cores/isos/layers/ei_io",
+      "ei" => "/cores/isos/layers/ei_bridge",
       "eos" => "/cores/isos/layers/eos_dispatcher",
       _ => "/cores/isos",
     }
@@ -369,6 +371,7 @@ fn check_parent_dirs(path: &Path, stage: &'static str) -> Result<(), Diagnostic>
   Ok(())
 }
 
+#[cfg(test)]
 fn walk_tree(
   root: &Path,
   source: &str,
@@ -454,11 +457,95 @@ fn walk_tree(
   Ok((entries, files))
 }
 
+/// Capture only EI-owned settings, prompt data and declared EOS resources.
+/// The shared config directory also contains manager/UI state and graph pools.
+fn walk_ei_inputs(root: &Path, source: &str) -> Result<(Vec<DefaultEntry>, Files), Diagnostic> {
+  if !root.is_absolute() {
+    return Err(unsafe_path("defaults"));
+  }
+  for ancestor in root.ancestors() {
+    if fs::symlink_metadata(ancestor).is_ok_and(|meta| meta.file_type().is_symlink()) {
+      return Err(unsafe_path("defaults"));
+    }
+  }
+  if !fs::symlink_metadata(root)
+    .map_err(|_| missing("defaults"))?
+    .file_type()
+    .is_dir()
+  {
+    return Err(unsafe_path("defaults"));
+  }
+  let mut candidates: Vec<PathBuf> = EI_INPUTS.iter().map(|name| root.join(name)).collect();
+  let profiles = root.join("profiles");
+  let mut pending = match fs::symlink_metadata(&profiles) {
+    Ok(_) => vec![profiles],
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => vec![],
+    Err(_) => return Err(unsafe_path("defaults")),
+  };
+  while let Some(dir) = pending.pop() {
+    if !fs::symlink_metadata(&dir)
+      .map_err(|_| missing("defaults"))?
+      .file_type()
+      .is_dir()
+    {
+      return Err(unsafe_path("defaults"));
+    }
+    for child in fs::read_dir(&dir).map_err(|_| missing("defaults"))? {
+      let child = child.map_err(|_| missing("defaults"))?.path();
+      let meta = fs::symlink_metadata(&child).map_err(|_| missing("defaults"))?;
+      if meta.file_type().is_symlink() {
+        return Err(unsafe_path("defaults"));
+      }
+      if meta.file_type().is_dir() {
+        pending.push(child);
+      } else if child
+        .extension()
+        .is_some_and(|extension| extension == "toml")
+      {
+        candidates.push(child);
+      }
+    }
+  }
+  let mut entries = Vec::new();
+  let mut files = Vec::new();
+  for child in candidates {
+    match fs::symlink_metadata(&child) {
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+      Err(_) => return Err(unsafe_path("defaults")),
+      Ok(_) => {}
+    }
+    let bytes = inspect_regular(&child, "defaults")?;
+    if bytes.len() > 1024 * 1024 || entries.len() >= 128 {
+      return Err(unsafe_path("defaults"));
+    }
+    if std::str::from_utf8(&bytes)
+      .ok()
+      .and_then(|source| toml::from_str::<toml::Value>(source).ok())
+      .is_none()
+    {
+      return Err(failure(
+        "generated_invalid_default",
+        "defaults",
+        "Restore valid EI defaults and Apply again",
+      ));
+    }
+    let relative = child
+      .strip_prefix(root)
+      .map_err(|_| unsafe_path("defaults"))?;
+    entries.push(DefaultEntry {
+      source: source.into(),
+      path: checked_relative(relative).map_err(|_| unsafe_path("defaults"))?,
+      sha256: digest(&bytes),
+    });
+    files.push((relative.to_owned(), bytes));
+  }
+  entries.sort_by(|a, b| (&a.source, &a.path).cmp(&(&b.source, &b.path)));
+  files.sort_by(|a, b| a.0.cmp(&b.0));
+  Ok((entries, files))
+}
+
 fn defaults(graph: &Value) -> Result<Defaults, Diagnostic> {
-  let enabled = crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
-    || graph
-      .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
-      .is_some_and(|node| node["enabled"] != false);
+  let enabled = ei_enabled(graph);
   if !enabled {
     return Ok((None, Vec::new(), Vec::new()));
   }
@@ -476,13 +563,12 @@ fn defaults(graph: &Value) -> Result<Defaults, Diagnostic> {
     .or_else(|| bin.parent().map(Path::to_path_buf))
     .ok_or_else(|| missing("binary"))?;
   validate_factory_root(&factory, &prefix)?;
-  let (mut component_entries, component_files) = walk_tree(&component, "component", None)?;
-  require_component_defaults(&component_entries)?;
-  let source_mode = prefix.join("pyproject.toml").is_file()
-    && prefix.join("__init__.py").is_file()
-    && prefix.join("../Cargo.toml").is_file();
-  let allowed_links = source_mode.then(|| prefix.join("../config/ei"));
-  let (factory_entries, _) = walk_tree(&factory, "factory", allowed_links.as_deref())?;
+  let (mut component_entries, component_files) = walk_ei_inputs(&component, "component")?;
+  let (factory_entries, factory_files) = walk_ei_inputs(&factory, "factory")?;
+  require_factory_defaults(&factory_entries)?;
+  let mut effective: BTreeMap<PathBuf, Vec<u8>> = factory_files.into_iter().collect();
+  effective.extend(component_files);
+  let component_files = effective.into_iter().collect();
   component_entries.extend(factory_entries);
   component_entries.sort_by(|a, b| (&a.source, &a.path).cmp(&(&b.source, &b.path)));
   Ok((
@@ -495,13 +581,9 @@ fn defaults(graph: &Value) -> Result<Defaults, Diagnostic> {
   ))
 }
 
-fn require_component_defaults(entries: &[DefaultEntry]) -> Result<(), Diagnostic> {
-  for required in REQUIRED_EI
-    .iter()
-    .copied()
-    .filter(|path| *path != "profiles/isos.toml")
-  {
-    if !entries.iter().any(|entry| entry.path == required) {
+fn require_factory_defaults(entries: &[DefaultEntry]) -> Result<(), Diagnostic> {
+  for required in REQUIRED_FACTORY_EI {
+    if !entries.iter().any(|entry| entry.path == *required) {
       return Err(missing("defaults"));
     }
   }
@@ -516,14 +598,7 @@ fn validate_factory_root(factory: &Path, prefix: &Path) -> Result<(), Diagnostic
       "Select the factory defaults used by the EI launcher",
     )
   };
-  let source_mode = prefix.join("pyproject.toml").is_file()
-    && prefix.join("__init__.py").is_file()
-    && prefix.join("../Cargo.toml").is_file();
-  let expected = if source_mode {
-    prefix.join("../config/defaults/ei")
-  } else {
-    prefix.join("share/defaults/ei")
-  };
+  let expected = prefix.join("../config");
   if factory.canonicalize().map_err(|_| invalid())?
     != expected.canonicalize().map_err(|_| invalid())?
   {
@@ -533,6 +608,11 @@ fn validate_factory_root(factory: &Path, prefix: &Path) -> Result<(), Diagnostic
 }
 fn ei_enabled(graph: &Value) -> bool {
   crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
+    || (graph["version"] == "0.3.1"
+      && graph
+        .pointer("/cores/ei/layers")
+        .and_then(Value::as_object)
+        .is_some_and(|layers| !layers.is_empty()))
     || graph
       .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
       .is_some_and(|node| node["enabled"] != false)
@@ -622,6 +702,52 @@ fn code_entries(root: &Path, allow_empty: bool) -> Result<Vec<EiCodeEntry>, Diag
   Ok(entries)
 }
 
+fn source_foundation_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic> {
+  let repository = prefix.parent().ok_or_else(|| missing("binary"))?;
+  let package = repository.join("crates/isos-foundation/python/isos_foundation");
+  if !package.exists() {
+    // Legacy/custom test owners without this declared dependency remain valid.
+    let project = match fs::read_to_string(prefix.join("pyproject.toml")) {
+      Ok(value) => value,
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+      Err(_) => return Err(missing("binary")),
+    };
+    return if project.contains("isos-foundation") {
+      Err(missing("binary"))
+    } else {
+      Ok(Vec::new())
+    };
+  }
+  let mut entries = code_entries(&package, false)?;
+  // Match the Python source loader's exact precedence; never scan PATH or cwd.
+  let candidates = [
+    package.join("_native/libisos_foundation.so"),
+    repository.join("target/debug/libisos_foundation.so"),
+    repository.join("target/release/libisos_foundation.so"),
+  ];
+  let library = candidates
+    .into_iter()
+    .find(|path| path.is_file())
+    .ok_or_else(|| missing("binary"))?;
+  if !library.starts_with(&package) {
+    let bytes = inspect_regular(&library, "binary")?;
+    entries.push(EiCodeEntry {
+      root: library
+        .parent()
+        .ok_or_else(|| missing("binary"))?
+        .to_string_lossy()
+        .into_owned(),
+      path: library
+        .file_name()
+        .ok_or_else(|| missing("binary"))?
+        .to_string_lossy()
+        .into_owned(),
+      sha256: digest(&bytes),
+    });
+  }
+  Ok(entries)
+}
+
 fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic> {
   const MODULE_DIRS: &[&str] = &[
     "api",
@@ -659,6 +785,7 @@ fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic>
       entries.extend(code_entries(&root, true)?);
     }
   }
+  entries.extend(source_foundation_entries(prefix)?);
   entries.sort_by(|a, b| (&a.root, &a.path).cmp(&(&b.root, &b.path)));
   Ok(entries)
 }
@@ -710,7 +837,7 @@ fn capture_ei_chain(graph: &Value) -> Result<Option<EiChain>, Diagnostic> {
   );
   // IsOS selects EI's component configuration root for both the reader probe
   // and the managed child. The launcher must not choose a different root.
-  let etc = ei_component_etc(&prefix, source_mode);
+  let etc = ei_component_etc(&prefix);
   binding.insert("EI_ETC".into(), etc.to_string_lossy().into_owned());
   Ok(Some(EiChain {
     prefix: prefix.to_string_lossy().into_owned(),
@@ -727,12 +854,8 @@ fn capture_ei_chain(graph: &Value) -> Result<Option<EiChain>, Diagnostic> {
   }))
 }
 
-fn ei_component_etc(prefix: &Path, source_mode: bool) -> PathBuf {
-  if source_mode {
-    prefix.join("../config/ei")
-  } else {
-    prefix.join("etc/ei")
-  }
+fn ei_component_etc(prefix: &Path) -> PathBuf {
+  prefix.join("../config")
 }
 
 /// Nonsecret, pinned environment handed to both the capability probe and child.
@@ -776,10 +899,17 @@ fn package_config_inventory(
   graph: &Value,
 ) -> Result<Vec<PackageConfigEntry>, Diagnostic> {
   let mut selections: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
-  if let Some(layers) = graph
-    .pointer("/cores/eos/layers")
-    .and_then(Value::as_object)
-  {
+  let layers = std::iter::once(graph.pointer("/cores/eos/layers"))
+    .chain(
+      graph["eos_instances"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(_, instance)| instance.get("layers")),
+    )
+    .flatten()
+    .filter_map(Value::as_object);
+  for layers in layers {
     for layer in layers.values() {
       if let Some(groups) = layer.get("groups").and_then(Value::as_object) {
         for group in groups.values() {
@@ -1034,10 +1164,24 @@ fn effective_files(
       }
     }
   }
-  for required in ["eos/graph.json", "core-setup/launch-inputs.json"] {
+  for required in ["core-setup/launch-inputs.json"] {
     if !files.contains_key(Path::new(required)) {
       return Err(missing("render"));
     }
+  }
+  if graph["version"] == "0.3.1" {
+    for id in graph["eos_instances"]
+      .as_object()
+      .into_iter()
+      .flatten()
+      .map(|(id, _)| id)
+    {
+      if !files.contains_key(&PathBuf::from(format!("eos-{id}/graph.json"))) {
+        return Err(missing("render"));
+      }
+    }
+  } else if !files.contains_key(Path::new("eos/graph.json")) {
+    return Err(missing("render"));
   }
   Ok((files.into_iter().collect(), roots, defaults))
 }
@@ -1075,6 +1219,7 @@ fn inventory(
   graph: &Value,
   revision: &str,
   owner_files: &[(PathBuf, Vec<u8>)],
+  stage: &'static str,
 ) -> Result<(Manifest, Files), Diagnostic> {
   let (mut files, roots, defaults) = effective_files(graph, owner_files)?;
   if let Some(selection) = crate::runtime::process::skill_selection::render(paths, graph, revision)
@@ -1108,7 +1253,7 @@ fn inventory(
   let mut launch_inputs: Vec<LaunchInput> =
     serde_json::from_slice(launch_bytes).map_err(|_| missing("binary"))?;
   launch_inputs.sort_by(|a, b| (&a.core, &a.binary).cmp(&(&b.core, &b.binary)));
-  check_launch_inputs(paths, graph, &launch_inputs, "binary")?;
+  check_launch_inputs(paths, graph, &launch_inputs, stage)?;
   let mut manifest = Manifest {
     schema_version: 2,
     revision: revision.to_owned(),
@@ -1120,7 +1265,13 @@ fn inventory(
     default_roots: roots,
     defaults,
     secret_refs: secret_refs(graph)?,
-    ei_chain: capture_ei_chain(graph)?,
+    ei_chain: capture_ei_chain(graph).map_err(|error| {
+      if stage == "snapshot" {
+        mismatch()
+      } else {
+        error
+      }
+    })?,
   };
   manifest.generation = generation(&manifest).map_err(|_| mismatch())?;
   Ok((manifest, files))
@@ -1134,6 +1285,10 @@ fn check_launch_inputs(
 ) -> Result<(), Diagnostic> {
   let mut expected = BTreeSet::new();
   if graph["cores"].get("eos").is_some()
+    || (graph["version"] == "0.3.1"
+      && graph["eos_instances"]
+        .as_object()
+        .is_some_and(|instances| !instances.is_empty()))
     || (graph["version"] == "0.2.1"
       && graph
         .pointer("/cores/isos/layers")
@@ -1144,11 +1299,10 @@ fn check_launch_inputs(
       expected.insert(("eos".to_owned(), binary.to_owned()));
     }
   }
-  if crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
-    || graph
-      .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
-      .is_some_and(|node| node["enabled"] != false)
-  {
+  if crate::runtime::owners::core_setup::inference_selected(graph) {
+    expected.insert(("eos".to_owned(), "providers-config".to_owned()));
+  }
+  if ei_enabled(graph) {
     for binary in ["ei-config", "ei"] {
       expected.insert(("ei".to_owned(), binary.to_owned()));
     }
@@ -1162,6 +1316,10 @@ fn check_launch_inputs(
   }
   for input in inputs {
     let selected = match input.core.as_str() {
+      "eos" if input.binary == "providers-config" => {
+        crate::runtime::owners::core_setup::inference_provider_path()
+          .map_err(|_| launch_input_changed(stage))?
+      }
       "eos" => crate::runtime::process::core_bins::resolve(&input.binary)
         .map_err(|_| launch_input_changed(stage))?,
       "ei" => crate::runtime::owners::core_setup::adapter_path(paths, "ei")
@@ -1315,7 +1473,7 @@ pub fn publish(
   let generated = paths.generated(name);
   private_dir(&generated)?;
   private_dir(&generated.join("v2"))?;
-  let (manifest, files) = inventory(paths, name, graph, revision, owner_files)?;
+  let (manifest, files) = inventory(paths, name, graph, revision, owner_files, "binary")?;
   let root = leaf(&generated, revision, &manifest.generation);
   if root.exists() {
     verify_leaf(&root, &manifest)?;
@@ -1482,16 +1640,33 @@ pub fn selected(
       if manifest.revision != revision || &manifest.generation != generation {
         return Err(mismatch());
       }
-      let roots = defaults(graph)?;
-      if manifest.default_roots != roots.0 || manifest.defaults != roots.1 {
-        return Err(mismatch());
-      }
-      if manifest.packages != package_inventory(paths, graph)?
-        || manifest.package_configs != package_config_inventory(paths, name, graph)?
-        || manifest.secret_refs != secret_refs(graph)?
-        || manifest.ei_chain != capture_ei_chain(graph).map_err(|_| mismatch())?
-      {
-        return Err(mismatch());
+      // Rendering already captures these inputs. Reuse that request-local
+      // inventory instead of hashing packages, defaults and the EI chain twice.
+      let rendered = owner_files
+        .map(|files| inventory(paths, name, graph, revision, files, "snapshot"))
+        .transpose()?;
+      if let Some((current, _)) = &rendered {
+        if manifest.default_roots != current.default_roots
+          || manifest.defaults != current.defaults
+          || manifest.packages != current.packages
+          || manifest.package_configs != current.package_configs
+          || manifest.secret_refs != current.secret_refs
+          || manifest.ei_chain != current.ei_chain
+        {
+          return Err(mismatch());
+        }
+      } else {
+        let roots = defaults(graph)?;
+        if manifest.default_roots != roots.0 || manifest.defaults != roots.1 {
+          return Err(mismatch());
+        }
+        if manifest.packages != package_inventory(paths, graph)?
+          || manifest.package_configs != package_config_inventory(paths, name, graph)?
+          || manifest.secret_refs != secret_refs(graph)?
+          || manifest.ei_chain != capture_ei_chain(graph).map_err(|_| mismatch())?
+        {
+          return Err(mismatch());
+        }
       }
       check_launch_inputs(paths, graph, &manifest.launch_inputs, "snapshot")?;
       verify_leaf(&root, &manifest)?;
@@ -1505,15 +1680,13 @@ pub fn selected(
       if stored_inputs != manifest.launch_inputs {
         return Err(mismatch());
       }
-      if let Some(owner_files) = owner_files {
-        let (current, files) = inventory(paths, name, graph, revision, owner_files)?;
-        if current.files != manifest.files
+      if let Some((current, files)) = rendered
+        && (current.files != manifest.files
           || files.iter().any(|(path, bytes)| {
             fs::read(root.join(path)).ok().as_deref() != Some(bytes.as_slice())
-          })
-        {
-          return Err(render_mismatch());
-        }
+          }))
+      {
+        return Err(render_mismatch());
       }
       if !marked {
         let _lock = crate::runtime::lock::Lock::take(paths).map_err(|_| mismatch())?;
@@ -1559,6 +1732,7 @@ pub fn selected(
   }
 }
 
+#[cfg(test)]
 pub fn selected_root(
   paths: &Paths,
   name: &str,
@@ -1603,8 +1777,48 @@ mod tests {
   use serde_json::json;
 
   #[test]
+  fn flat_ei_snapshot_scopes_owned_inputs_and_ignores_other_owners() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path();
+    for name in REQUIRED_FACTORY_EI {
+      fs::write(root.join(name), "# owned\n").unwrap();
+    }
+    fs::write(root.join("ui.toml"), "invalid TOML {{").unwrap();
+    fs::write(root.join("isos.toml"), "invalid TOML {{").unwrap();
+    fs::write(root.join("auth.json"), "private credentials").unwrap();
+    fs::create_dir(root.join("graph-pool")).unwrap();
+    fs::write(root.join("graph-pool/demo.nodes.json"), "large graph").unwrap();
+    let (entries, files) = walk_ei_inputs(root, "factory").unwrap();
+    require_factory_defaults(&entries).unwrap();
+    assert_eq!(files.len(), 3);
+    assert!(!entries.iter().any(|entry| entry.path.contains("auth")));
+    fs::write(root.join("models.toml"), "[models]\n").unwrap();
+    assert_eq!(walk_ei_inputs(root, "component").unwrap().1.len(), 4);
+    fs::remove_file(root.join("prompt.toml")).unwrap();
+    let entries = walk_ei_inputs(root, "factory").unwrap().0;
+    assert!(require_factory_defaults(&entries).is_err());
+    std::os::unix::fs::symlink(root.join("ui.toml"), root.join("prompt.toml")).unwrap();
+    assert!(walk_ei_inputs(root, "factory").is_err());
+  }
+
+  #[test]
+  fn instance_services_cannot_bypass_package_configuration_inventory() {
+    let temp = tempfile::tempdir().unwrap();
+    let graph = json!({"version":"0.3.1","cores":{},"eos_instances":{"primary":{
+      "robot_id":"robot","layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{
+        "node_type":"eos.hardware.camera.device@v0.2",
+        "adapter":{"package":{"id":"vendor/camera","version":"source"},
+          "settings":{"service_instance":"camera"}}
+      }}}}}}
+    }}});
+    let error = package_config_inventory(&paths(temp.path()), "default", &graph).unwrap_err();
+    assert_eq!(error.code, "generated_missing_input");
+    assert_eq!(error.stage, "package");
+  }
+
+  #[test]
   fn owner_rejection_points_to_current_graph_layer() {
-    assert_eq!(owner_rejected("ei").path, "/cores/isos/layers/ei_io");
+    assert_eq!(owner_rejected("ei").path, "/cores/isos/layers/ei_bridge");
     assert_eq!(
       owner_rejected("eos").path,
       "/cores/isos/layers/eos_dispatcher"
@@ -1897,11 +2111,14 @@ mod tests {
       .unwrap()
       .sha256 = digest(b"changed");
     fs::write(&manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
-    let error = selected(&paths, "test", &graph, &revision, None).unwrap_err();
-    assert_eq!(
-      (error.code, error.stage),
-      ("generated_render_mismatch", "snapshot")
-    );
+    let rendered = files(b"first");
+    for owner_files in [None, Some(rendered.as_slice())] {
+      let error = selected(&paths, "test", &graph, &revision, owner_files).unwrap_err();
+      assert_eq!(
+        (error.code, error.stage),
+        ("generated_render_mismatch", "snapshot")
+      );
+    }
   }
 
   #[test]
@@ -2034,10 +2251,10 @@ mod tests {
   fn factory_default_root_must_match_selected_launcher_prefix() {
     let temp = tempfile::tempdir().unwrap();
     let prefix = temp.path().join("selected-ei");
-    let factory = prefix.join("share/defaults/ei");
+    let factory = prefix.join("../config");
     fs::create_dir_all(&factory).unwrap();
     assert!(validate_factory_root(&factory, &prefix).is_ok());
-    let other = temp.path().join("other-ei/share/defaults/ei");
+    let other = temp.path().join("other-config");
     fs::create_dir_all(&other).unwrap();
     let error = validate_factory_root(&other, &prefix).unwrap_err();
     assert_eq!(
@@ -2047,18 +2264,54 @@ mod tests {
     fs::write(prefix.join("pyproject.toml"), "[project]\n").unwrap();
     fs::write(prefix.join("__init__.py"), "").unwrap();
     fs::write(temp.path().join("Cargo.toml"), "[workspace]\n").unwrap();
-    let source_factory = temp.path().join("config/defaults/ei");
+    let source_factory = temp.path().join("config");
     fs::create_dir_all(&source_factory).unwrap();
     assert!(validate_factory_root(&source_factory, &prefix).is_ok());
-    assert!(validate_factory_root(&factory, &prefix).is_err());
+    assert!(validate_factory_root(&factory, &prefix).is_ok());
   }
 
   #[test]
   fn isos_selects_ei_component_config_for_source_and_install() {
     let prefix = Path::new("/opt/isos/share/isos/ei");
-    assert_eq!(ei_component_etc(prefix, false), prefix.join("etc/ei"));
+    assert_eq!(ei_component_etc(prefix), prefix.join("../config"));
     let source = Path::new("/checkout/ei");
-    assert_eq!(ei_component_etc(source, true), source.join("../config/ei"));
+    assert_eq!(ei_component_etc(source), source.join("../config"));
+  }
+
+  #[test]
+  fn source_foundation_python_and_selected_native_bytes_are_pinned() {
+    let temp = tempfile::tempdir().unwrap();
+    let prefix = temp.path().join("ei");
+    fs::create_dir_all(&prefix).unwrap();
+    fs::write(
+      prefix.join("pyproject.toml"),
+      "# isos-foundation dependency",
+    )
+    .unwrap();
+    let package = temp
+      .path()
+      .join("crates/isos-foundation/python/isos_foundation");
+    fs::create_dir_all(&package).unwrap();
+    fs::write(package.join("__init__.py"), "initial").unwrap();
+    let native = temp.path().join("target/debug/libisos_foundation.so");
+    fs::create_dir_all(native.parent().unwrap()).unwrap();
+    fs::write(&native, "native-a").unwrap();
+    let first = source_ei_code_entries(&prefix).unwrap();
+    fs::write(package.join("__init__.py"), "changed").unwrap();
+    let second = source_ei_code_entries(&prefix).unwrap();
+    assert_ne!(first, second);
+    fs::write(&native, "native-b").unwrap();
+    let third = source_ei_code_entries(&prefix).unwrap();
+    assert_ne!(second, third);
+    // Once staged, the package-owned library wins over checkout candidates.
+    fs::create_dir_all(package.join("_native")).unwrap();
+    fs::write(package.join("_native/libisos_foundation.so"), "staged").unwrap();
+    let staged = source_ei_code_entries(&prefix).unwrap();
+    fs::write(&native, "unused-checkout-build").unwrap();
+    assert_eq!(staged, source_ei_code_entries(&prefix).unwrap());
+    fs::remove_file(package.join("_native/libisos_foundation.so")).unwrap();
+    fs::remove_file(native).unwrap();
+    assert!(source_ei_code_entries(&prefix).is_err());
   }
 
   #[test]
@@ -2082,24 +2335,23 @@ mod tests {
 
   #[test]
   fn each_required_ei_default_is_checked_before_render() {
-    let required: Vec<_> = REQUIRED_EI
+    let required: Vec<_> = REQUIRED_FACTORY_EI
       .iter()
       .copied()
-      .filter(|path| *path != "profiles/isos.toml")
       .map(|path| DefaultEntry {
         source: "component".into(),
         path: path.into(),
         sha256: digest(path.as_bytes()),
       })
       .collect();
-    require_component_defaults(&required).unwrap();
-    for omitted in ["prompts.toml", "missions.toml", "safety/gate.toml"] {
+    require_factory_defaults(&required).unwrap();
+    for omitted in ["ei.toml", "prompt.toml", "eos.toml"] {
       let subset: Vec<_> = required
         .iter()
         .filter(|entry| entry.path != omitted)
         .cloned()
         .collect();
-      let error = require_component_defaults(&subset).unwrap_err();
+      let error = require_factory_defaults(&subset).unwrap_err();
       assert_eq!(
         (error.code, error.stage, error.path.as_str()),
         ("generated_missing_input", "defaults", ""),
