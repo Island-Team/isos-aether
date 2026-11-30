@@ -12,7 +12,7 @@ from typing import Any, cast
 import grpc
 import pytest
 from ei.config_cli import main
-from ei.core.io.link import EosClient
+from ei.core.bridge.eos import EosClient
 from ei.lib.config import GatewayConfig, load_mode_config, resolve_etc_root
 from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 
@@ -113,7 +113,7 @@ def test_adapter_renders_uds_overlay_that_runtime_loader_accepts(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(item["content"], encoding="utf-8")
   preset = load_mode_config(
-    root / "ei", defaults=(Path(__file__).parents[3] / "config/defaults/ei").resolve()
+    root / "ei", defaults=(Path(__file__).parents[3] / "config").resolve()
   )
   assert preset.gateway.endpoint == f"unix://{socket_path}"
 
@@ -166,28 +166,32 @@ def test_setup_identity_reports_product_and_contract_versions(
       "supported_graph_versions": ["0.2.1"],
       "supported_node_type_versions": ["0.2"],
       "supported_node_types": [
-        "ei.cognition.context.builder@v0.2",
-        "ei.cognition.decision.planner@v0.2",
-        "ei.cognition.intent.context@v0.2",
-        "ei.cognition.intent.forwarder@v0.2",
-        "ei.cognition.missions.queue@v0.2",
-        "ei.cognition.state.arm_status@v0.2",
-        "ei.evidence.perception.admission@v0.2",
-        "ei.governance.monitor.arm_status@v0.2",
-        "ei.governance.monitor.health@v0.2",
-        "ei.governance.safety.gate@v0.2",
-        "ei.io.input.arm_status@v0.2",
-        "ei.io.input.trigger@v0.2",
-        "ei.io.link.gateway@v0.2",
+        "ei.bridge.command.dispatch@v0.2",
+        "ei.bridge.command.robot@v0.2",
+        "ei.bridge.command.translator@v0.2",
+        "ei.bridge.input.arm_status@v0.2",
+        "ei.bridge.input.trigger@v0.2",
+        "ei.bridge.link.gateway@v0.2",
+        "ei.bridge.monitor.arm_status@v0.2",
+        "ei.bridge.monitor.health@v0.2",
+        "ei.bridge.output.forwarder@v0.2",
+        "ei.bridge.output.model_monitor@v0.2",
+        "ei.cognition.context.compiler@v0.2",
+        "ei.cognition.context.part@v0.2",
+        "ei.cognition.context.robot@v0.2",
+        "ei.cognition.model.infer@v0.2",
+        "ei.cognition.model.llama@v0.2",
+        "ei.mission.decision.planner@v0.2",
+        "ei.mission.queue.priority@v0.2",
       ],
       "features": [
         "setup-v3",
+        "node-extensions-v1",
         "catalog",
         "custom-node-v1",
         "graph-0.2-ei-projection",
         "health-only-owner-v1",
         "activation-owner-v1",
-        "arm-monitor-owner-v1",
       ],
       "setup_schema_version": 3,
     },

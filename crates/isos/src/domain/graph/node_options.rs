@@ -7,6 +7,33 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, time::Instant};
 
+fn all_instances(graph: &Value) -> Vec<(String, String, &Value)> {
+  let mut result: Vec<_> = graph_contract::instances(graph)
+    .into_iter()
+    .map(|entry| (entry.path, entry.pointer, entry.node))
+    .collect();
+  for (owner, instance) in graph["eos_instances"].as_object().into_iter().flatten() {
+    for (layer, layer_value) in instance["layers"].as_object().into_iter().flatten() {
+      for (group, group_value) in layer_value["groups"].as_object().into_iter().flatten() {
+        for (id, node) in group_value["nodes"].as_object().into_iter().flatten() {
+          result.push((
+            format!("eos/{owner}/{layer}/{group}/{id}"),
+            format!(
+              "/eos_instances/{}/layers/{}/groups/{}/nodes/{}",
+              pointer_segment(owner),
+              pointer_segment(layer),
+              pointer_segment(group),
+              pointer_segment(id)
+            ),
+            node,
+          ));
+        }
+      }
+    }
+  }
+  result
+}
+
 fn device_kind<'a>(catalog: &'a Value, node_type: &str) -> Option<&'a str> {
   catalog["types"].as_array()?.iter().find(|entry| {
     entry["id"] == node_type && entry["core"] == "isos" && entry["layer"] == "eos_hardware"
@@ -16,8 +43,8 @@ fn device_kind<'a>(catalog: &'a Value, node_type: &str) -> Option<&'a str> {
 
 pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
   ensure!(
-    graph["version"] == "0.2.1",
-    "node graph must be version 0.2.1"
+    graph["version"] == "0.2.1" || graph["version"] == "0.3.1",
+    "node graph must be version 0.2.1 or 0.3.1"
   );
   let families = catalog["adapter_families"]
     .as_array()
@@ -28,7 +55,8 @@ pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
   let mut adapter_families = Vec::new();
   for family in families {
     let compiled = family["compiled"].as_bool().unwrap_or(false);
-    let reason = if compiled {
+    let available = compiled || family["loadable"].as_bool().unwrap_or(false);
+    let reason = if available {
       Value::Null
     } else {
       family.get("reason").cloned().unwrap_or(json!(
@@ -38,7 +66,7 @@ pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
     adapter_families.push(json!({
             "id":family["id"],"device_kinds":family["device_kinds"],"package":family.get("package"),
             "compiled":compiled,"transport":family["transport"],"description":family["description"],
-            "supported_primitives":family.get("supported_primitives"),"available":compiled,"reason":reason
+            "supported_primitives":family.get("supported_primitives"),"available":available,"reason":reason
         }));
   }
   let mut primitive_bindings = Vec::new();
@@ -49,6 +77,9 @@ pub fn compose(graph: &Value, catalog: &Value) -> Result<Value> {
       "isos.eos_dispatcher.primitive_manipulator@v0.2",
     ),
   ] {
+    if graph["version"] == "0.3.1" {
+      continue;
+    }
     let primitives: Vec<_> = specs.iter().filter(|spec| spec["device_class"] == kind).map(|spec| json!({
             "name":spec["name"],"version":spec["version"],"movement_type":spec["movement_type"],"description":spec["description"]
         })).collect();
@@ -145,7 +176,7 @@ fn stable_id(value: &str) -> bool {
 }
 
 fn node_path(value: &str) -> bool {
-  value.split('/').count() == 4
+  (value.split('/').count() == 4 || (value.starts_with("eos/") && value.split('/').count() == 5))
     && value.split('/').all(|part| {
       !part.is_empty()
         && part.len() <= 48
@@ -304,58 +335,42 @@ fn check_selectors(definition: &Value, node: &Value, pointer: &str) -> Result<()
 
 fn graph_selector_rows(graph: &Value, catalog: &Value, filter: &Value) -> Vec<Value> {
   let mut rows = Vec::new();
-  let Some(cores) = graph["cores"].as_object() else {
-    return rows;
-  };
-  for (core_id, core) in cores {
+  for (path, _pointer, node) in all_instances(graph) {
+    let core_id = path.split('/').next().unwrap_or("");
     if filter["core"]
       .as_str()
       .is_some_and(|value| value != core_id)
     {
       continue;
     }
-    let Some(layers) = core["layers"].as_object() else {
+    let Some(definition) = graph_contract::type_for_node(catalog, node) else {
       continue;
     };
-    for (layer_id, layer) in layers {
-      let Some(groups) = layer["groups"].as_object() else {
+    if filter["capability"].as_str().is_some_and(|value| {
+      !definition["capabilities"]
+        .as_array()
+        .is_some_and(|items| items.iter().any(|item| item == value))
+    }) {
+      continue;
+    }
+    if filter.get("output_data_type").is_some() || filter.get("output_transport").is_some() {
+      let compatible = definition["outputs"].as_array().is_some_and(|ports| {
+        ports.iter().any(|port| {
+          filter["output_data_type"]
+            .as_str()
+            .is_none_or(|value| port["data_type"] == value)
+            && filter["output_transport"]
+              .as_str()
+              .is_none_or(|value| port["transport"] == value)
+        })
+      });
+      if !compatible {
         continue;
-      };
-      for (group_id, group) in groups {
-        let Some(nodes) = group["nodes"].as_object() else {
-          continue;
-        };
-        for (node_id, node) in nodes {
-          let Some(definition) = graph_contract::type_for_node(catalog, node) else {
-            continue;
-          };
-          if filter["capability"].as_str().is_some_and(|value| {
-            !definition["capabilities"]
-              .as_array()
-              .is_some_and(|items| items.iter().any(|item| item == value))
-          }) {
-            continue;
-          }
-          if filter.get("output_data_type").is_some() || filter.get("output_transport").is_some() {
-            let compatible = definition["outputs"].as_array().is_some_and(|ports| {
-              ports.iter().any(|port| {
-                filter["output_data_type"]
-                  .as_str()
-                  .is_none_or(|value| port["data_type"] == value)
-                  && filter["output_transport"]
-                    .as_str()
-                    .is_none_or(|value| port["transport"] == value)
-              })
-            });
-            if !compatible {
-              continue;
-            }
-          }
-          let path = format!("{core_id}/{layer_id}/{group_id}/{node_id}");
-          rows.push(json!({"value":path,"label":path,"description":definition["description"],"available":true}));
-        }
       }
     }
+    rows.push(
+      json!({"value":path,"label":path,"description":definition["description"],"available":true}),
+    );
   }
   rows
 }
@@ -401,44 +416,190 @@ fn needs_owner_options(graph: &Value, catalog: &Value, role: &str) -> bool {
     })
 }
 
-pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Result<Value> {
-  if let Some(diagnostic) = graph_contract::admission_diagnostic(graph, Some(catalog)) {
+fn selected_device_profile(profile: &Value, id: &str, version: &str) -> Value {
+  let mut selected = profile.clone();
+  for pointer in ["/package", "/adapter/package"] {
+    if let Some(package) = selected.pointer_mut(pointer)
+      && package["id"] == id
+    {
+      package["version"] = json!(version);
+    }
+  }
+  selected
+}
+
+#[derive(Clone, Debug)]
+struct ServiceProblem {
+  code: &'static str,
+  reason: String,
+}
+
+fn config_problem(error: &anyhow::Error) -> ServiceProblem {
+  // Configuration parsers can include authored values and private paths in
+  // their diagnostics. Only known validation fields enter public selectors.
+  let text = error.to_string();
+  let field = text
+    .strip_prefix("required config field ")
+    .and_then(|value| value.strip_suffix(" missing"))
+    .filter(|value| {
+      value.len() <= 128
+        && !value.is_empty()
+        && value
+          .bytes()
+          .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+    });
+  let detail = if let Some(field) = field {
+    format!("Set required package configuration field {field}.")
+  } else {
+    match text.as_str() {
+      "configured path missing" => {
+        "A configured package path does not exist; review package host paths.".into()
+      }
+      "configured path has wrong kind" => {
+        "A configured package path has the wrong file or directory type.".into()
+      }
+      "package config identity differs from exact package pin" => {
+        "Package configuration does not match the selected exact package pin.".into()
+      }
+      _ => "Package configuration is invalid; review the selected package configuration.".into(),
+    }
+  };
+  ServiceProblem {
+    code: "package_service_config_invalid",
+    reason: detail,
+  }
+}
+
+fn requirement_fields(service: &crate::domain::registry::release::RuntimeService) -> String {
+  let mut fields = std::collections::BTreeSet::new();
+  for requirement in &service.requirements {
+    let Some(rest) = requirement.path.strip_prefix("${config.") else {
+      continue;
+    };
+    let Some((field, _)) = rest.split_once('}') else {
+      continue;
+    };
+    if field.len() <= 128
+      && !field.is_empty()
+      && field
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+    {
+      fields.insert(field);
+    }
+  }
+  fields.into_iter().take(16).collect::<Vec<_>>().join(", ")
+}
+
+fn service_problem(
+  deployment: &str,
+  services: &[crate::domain::registry::release::RuntimeService],
+  instance: &str,
+  load: impl FnOnce(&str, &str) -> Result<packages::package_config::Saved>,
+) -> Option<ServiceProblem> {
+  let Some(service) = services
+    .iter()
+    .find(|service| service.config_service_type == instance)
+  else {
+    return Some(ServiceProblem {
+      code: "package_service_undeclared",
+      reason: "The verified package does not declare this service instance.".into(),
+    });
+  };
+  let saved = match load(deployment, instance) {
+    Ok(saved) => saved,
+    Err(error) => return Some(config_problem(&error)),
+  };
+  packages::package_config::external_inputs(service, &saved, instance)
+    .err()
+    .map(|error| {
+      let (code, message) = match error.to_string().as_str() {
+        "required local path is missing" => (
+          "package_service_requirement_missing",
+          "Configure the required package host or service paths",
+        ),
+        "service requirement path is missing" => (
+          "package_service_requirement_missing",
+          "A required package file or directory is missing",
+        ),
+        "service requirement has wrong path kind" => (
+          "package_service_requirement_invalid",
+          "A required package path has the wrong file or directory type",
+        ),
+        "service requirement path is not absolute" => (
+          "package_service_requirement_invalid",
+          "Required package paths must be absolute",
+        ),
+        _ => (
+          "package_service_requirement_invalid",
+          "Package service requirements could not be verified",
+        ),
+      };
+      let fields = requirement_fields(service);
+      ServiceProblem {
+        code,
+        reason: if fields.is_empty() {
+          format!("{message}.")
+        } else {
+          format!("{message}: {fields}.")
+        },
+      }
+    })
+}
+
+pub fn compose_with_paths(
+  paths: &Paths,
+  deployment: &str,
+  graph: &Value,
+  catalog: &Value,
+) -> Result<Value> {
+  process::validate_deployment_name(deployment)?;
+  let diagnostic = if graph["version"] == "0.3.1" {
+    graph_contract::to_internal(graph).err()
+  } else {
+    graph_contract::admission_diagnostic(graph, Some(catalog))
+  };
+  if let Some(diagnostic) = diagnostic {
     anyhow::bail!(diagnostic);
   }
   let mut data = compose(graph, catalog)?;
   let mut groups: BTreeMap<(String, String), Value> = BTreeMap::new();
-  if graph["version"] == "0.2.1" {
-    let mut nodes = Vec::new();
-    if let Some(cores) = graph["cores"].as_object() {
-      for (core_id, core) in cores {
-        if let Some(layers) = core["layers"].as_object() {
-          for (layer_id, layer) in layers {
-            if let Some(families) = layer["groups"].as_object() {
-              for (family_id, family) in families {
-                if let Some(instances) = family["nodes"].as_object() {
-                  for (node_id, node) in instances {
-                    let short = format!("{core_id}/{layer_id}/{family_id}/{node_id}");
-                    let pointer = format!(
-                      "/cores/{}/layers/{}/groups/{}/nodes/{}",
-                      pointer_segment(core_id),
-                      pointer_segment(layer_id),
-                      pointer_segment(family_id),
-                      pointer_segment(node_id)
-                    );
-                    nodes.push((short, pointer, family_id.as_str(), node));
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+  if graph["version"] == "0.2.1" || graph["version"] == "0.3.1" {
+    let nodes = all_instances(graph);
     // The process type is package-contributed. A damaged exact pin still
     // produces a repairable unavailable selected row.
-    for (short, pointer, _kind, node) in nodes {
+    for (short, pointer, node) in nodes {
       if let Some(definition) = graph_contract::type_for_node(catalog, node) {
         check_selectors(definition, node, &pointer)?;
+        if graph["version"] == "0.3.1" && definition["lifecycle"] == "adapter" {
+          let options = data["adapter_families"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|family| {
+              family.get("package").filter(|pin| !pin.is_null()) == node.get("package")
+                && family["device_kinds"]
+                  .as_array()
+                  .is_some_and(|kinds| kinds.contains(&definition["kind"]))
+            })
+            .map(|family| json!({
+              "value":family["id"],"label":family["id"],
+              "description":family["description"],"available":family["available"],
+              "reason_code":if family["available"] == true {Value::Null} else {json!("adapter_unavailable")},
+              "reason":family["reason"]
+            }))
+            .collect();
+          groups.insert(
+            (short.clone(), "adapter.type".into()),
+            group(
+              &short,
+              "adapter.type",
+              node["adapter"]["type"].as_str().map(str::to_owned),
+              options,
+              "adapter_unavailable",
+            ),
+          );
+        }
         for setting in definition["settings"].as_array().into_iter().flatten() {
           let selector = &setting["selector"];
           if selector["provider"] != "graph" {
@@ -501,6 +662,9 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
     }
   }
   for role in ["eos", "ei"] {
+    if graph["version"] == "0.3.1" {
+      continue;
+    }
     let prefix = if role == "eos" { "eos_" } else { "ei_" };
     let legacy_selected = graph["cores"]["isos"]["layers"]
       .as_object()
@@ -514,8 +678,9 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
     }
     let revision = graph_contract::revision(&serde_json::to_vec(graph)?);
     let owner_started = Instant::now();
-    let reply =
-      crate::runtime::owners::core_setup::preview_options(paths, "default", role, graph, &revision);
+    let reply = crate::runtime::owners::core_setup::preview_options(
+      paths, deployment, role, graph, &revision,
+    );
     tracing::debug!(
       event_code = "node_options_stage",
       stage = "owner_preview",
@@ -627,9 +792,10 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
   }
   // Verified package node sets are the package's camera inventory. Keep the
   // service and device choices separate so a new camera has no implicit source.
-  for instance in super::graph_contract::instances(graph) {
-    let path = instance.path;
-    let node = instance.node;
+  // Share verification only within this draft request; later edits recheck it.
+  let mut camera_packages = BTreeMap::new();
+  let mut camera_services = BTreeMap::new();
+  for (path, _pointer, node) in all_instances(graph) {
     if node["node_type"] != "eos.hardware.camera.device@v0.2" {
       continue;
     }
@@ -639,7 +805,11 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
     ) else {
       continue;
     };
-    let Ok(verified) = packages::verify(paths, id, version) else {
+    let Some(verified) = camera_packages
+      .entry((id.to_owned(), version.to_owned()))
+      .or_insert_with(|| packages::verify(paths, id, version).ok())
+      .as_ref()
+    else {
       continue;
     };
     let Some(contributions) = verified.release.node_contributions.as_ref() else {
@@ -659,19 +829,33 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
         ) else {
           continue;
         };
-        let available = contributions
-          .runtime_services
-          .iter()
-          .find(|entry| entry.id == service)
-          .is_some_and(|entry| {
-            packages::package_config::selected(paths, "default", id, version, &[service.to_owned()])
-              .and_then(|saved| packages::package_config::external_inputs(entry, &saved, service))
-              .is_ok()
+        let problem = camera_services
+          .entry((id.to_owned(), version.to_owned(), service.to_owned()))
+          .or_insert_with(|| {
+            service_problem(
+              deployment,
+              &contributions.runtime_services,
+              service,
+              |deployment, service| {
+                packages::package_config::selected(
+                  paths,
+                  deployment,
+                  id,
+                  version,
+                  &[service.to_owned()],
+                )
+              },
+            )
           });
-        services.entry(service.to_owned()).or_insert_with(|| json!({"value":service,"label":service,
+        let available = problem.is_none();
+        let reason_code = problem.as_ref().map(|problem| problem.code);
+        let reason = problem.as_ref().map(|problem| problem.reason.as_str());
+        services.entry(service.to_owned()).or_insert_with(|| {
+          json!({"value":service,"label":service,
           "description":set.description.as_ref().map(|text| text.en.as_str()).unwrap_or(service),
-          "available":available,"reason_code":if available {Value::Null} else {json!("service_unavailable")},
-          "reason":if available {Value::Null} else {json!("Package service is unavailable")}}));
+          "available":available,"reason_code":reason_code,
+          "reason":reason})
+        });
         if node["adapter"]["settings"]["service_instance"] == service
           && (node["adapter"]["type"].as_str().is_none_or(str::is_empty)
             || node["adapter"]["type"] == profile["adapter"]["type"])
@@ -679,9 +863,9 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
           devices.push(
             json!({"value":device,"label":profile["label"].as_str().unwrap_or(device),
             "description":profile["description"].as_str().unwrap_or(""),"available":available,
-            "reason_code":if available {Value::Null} else {json!("service_unavailable")},
-            "reason":if available {Value::Null} else {json!("Package service is unavailable")},
-            "profile":profile}),
+            "reason_code":reason_code,
+            "reason":reason,
+            "profile":selected_device_profile(profile, id, version)}),
           );
         }
       }
@@ -717,7 +901,7 @@ pub fn compose_with_paths(paths: &Paths, graph: &Value, catalog: &Value) -> Resu
   Ok(data)
 }
 
-pub fn for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
+pub fn for_graph(paths: &Paths, deployment: &str, graph: &Value) -> Result<Value> {
   if let Some(diagnostic) = graph_contract::version_diagnostic(graph) {
     anyhow::bail!(diagnostic);
   }
@@ -730,7 +914,7 @@ pub fn for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
     success = catalog.is_ok(),
     elapsed_ms = catalog_started.elapsed().as_millis() as u64
   );
-  let result = compose_with_paths(paths, graph, &catalog?);
+  let result = compose_with_paths(paths, deployment, graph, &catalog?);
   tracing::debug!(
     event_code = "node_options_stage",
     stage = "total",
@@ -743,13 +927,172 @@ pub fn for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
 mod tests {
   use super::*;
   #[test]
+  fn camera_device_profile_preserves_selected_source_pin_without_repinning_dependencies() {
+    let profile = json!({"package":{"id":"vendor/camera","version":"0.2.8"},
+      "adapter":{"package":{"id":"vendor/camera","version":"0.2.8"}},
+      "datatype":{"package":{"id":"vendor/camera","version":"0.2.8"}}});
+    let selected = selected_device_profile(&profile, "vendor/camera", "source");
+    assert_eq!(selected["package"]["version"], "source");
+    assert_eq!(selected["adapter"]["package"]["version"], "source");
+    assert_eq!(selected["datatype"], profile["datatype"]);
+    let mut dependency = profile.clone();
+    dependency["adapter"]["package"]["id"] = json!("vendor/driver");
+    assert_eq!(
+      selected_device_profile(&dependency, "vendor/camera", "source")["adapter"],
+      dependency["adapter"]
+    );
+    assert_eq!(profile["package"]["version"], "0.2.8");
+  }
+
+  fn camera_service() -> crate::domain::registry::release::RuntimeService {
+    serde_json::from_value(json!({"id":"worker", "entrypoint":"bin/worker",
+      "config_service_type":"camera", "node_types":["eos.hardware.camera.device@v0.2"],
+      "requirements":[{"path":"${config.host.python_interpreter}","kind":"file"}]}))
+    .unwrap()
+  }
+
+  fn saved_config(values: toml::Value) -> packages::package_config::Saved {
+    packages::package_config::Saved {
+      id: "vendor/camera".into(),
+      version: "1.0.0".into(),
+      deployment: "robot-a".into(),
+      revision: String::new(),
+      toml: String::new(),
+      values,
+      descriptor: serde_json::from_value(
+        json!({"contract":"isos.package.config", "schema_version":"1", "sections":[]}),
+      )
+      .unwrap(),
+    }
+  }
+
+  #[test]
+  fn service_prerequisites_use_selected_deployment_and_config_service_type() {
+    let temp = tempfile::NamedTempFile::new().unwrap();
+    let values =
+      toml::Value::try_from(json!({"host":{"python_interpreter":temp.path().to_str().unwrap()}}))
+        .unwrap();
+    let problem = service_problem(
+      "robot-a",
+      &[camera_service()],
+      "camera",
+      |deployment, instance| {
+        assert_eq!(deployment, "robot-a");
+        assert_eq!(instance, "camera");
+        Ok(saved_config(values))
+      },
+    );
+    assert!(problem.is_none());
+  }
+
+  #[test]
+  fn missing_prerequisites_report_declared_fields_without_private_paths() {
+    let problem = service_problem("robot-a", &[camera_service()], "camera", |_, _| {
+      Ok(saved_config(
+        toml::Value::try_from(json!({"host":{"python_interpreter":""}})).unwrap(),
+      ))
+    })
+    .unwrap();
+    assert_eq!(problem.code, "package_service_requirement_missing");
+    assert!(problem.reason.contains("host.python_interpreter"));
+    let problem = service_problem("robot-a", &[camera_service()], "camera", |_, _| {
+      Ok(saved_config(
+        toml::Value::try_from(
+          json!({"host":{"python_interpreter":"/private/credential/not-present"}}),
+        )
+        .unwrap(),
+      ))
+    })
+    .unwrap();
+    assert_eq!(problem.code, "package_service_requirement_missing");
+    assert!(!problem.reason.contains("/private"));
+  }
+
+  #[test]
+  fn config_diagnostics_preserve_safe_keys_and_redact_authored_values() {
+    let problem = config_problem(&anyhow::anyhow!(
+      "required config field host.python_interpreter missing"
+    ));
+    assert!(problem.reason.contains("host.python_interpreter"));
+    let problem = config_problem(&anyhow::anyhow!(
+      "TOML parse error: password = /private/credential"
+    ));
+    assert_eq!(problem.code, "package_service_config_invalid");
+    assert!(!problem.reason.contains("password"));
+    assert!(!problem.reason.contains("/private"));
+  }
+
+  #[test]
+  fn undeclared_service_does_not_load_configuration() {
+    let problem = service_problem("robot-a", &[camera_service()], "unknown", |_, _| {
+      panic!("must not load undeclared service")
+    })
+    .unwrap();
+    assert_eq!(problem.code, "package_service_undeclared");
+  }
+
+  #[test]
+  fn multi_eos_starter_exposes_editable_options_without_legacy_bindings() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let graph = super::super::starter::test_draft(&paths, "demo").unwrap();
+    let catalog = json!({"adapter_families":[],"primitive_specs":[],"types":[]});
+    let options = compose_with_paths(&paths, "demo", &graph, &catalog).unwrap();
+    assert_eq!(options["primitive_bindings"], json!([]));
+    assert!(options["setting_options"].is_array());
+  }
+
+  #[test]
+  fn multi_eos_adapter_choices_match_exact_pin_kind_and_loadability() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let mut graph = super::super::starter::test_draft(&paths, "demo").unwrap();
+    let arm = &mut graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]
+      ["arm"];
+    arm["package"] = json!({"id":"vendor/robot","version":"1.2.3"});
+    arm["adapter"]["type"] = json!("vendor-arm");
+    let family = json!({"id":"vendor-arm","device_kinds":["manipulator"],"compiled":false,"loadable":true,"transport":"unix_socket","description":"Verified plugin","package":{"id":"vendor/robot","version":"1.2.3"}});
+    let mut wrong_pin = family.clone();
+    wrong_pin["package"]["version"] = json!("1.2.4");
+    let mut wrong_kind = family.clone();
+    wrong_kind["device_kinds"] = json!(["camera"]);
+    let mut catalog = json!({"adapter_families":[family,wrong_pin,wrong_kind],"primitive_specs":[],"types":[{
+      "id":"eos.hardware.mock.arm@v0.2","core":"eos","layer":"hardware","group":"mock","kind":"manipulator","lifecycle":"adapter","settings":[],"package":{"id":"vendor/robot","version":"1.2.3"}
+    }]});
+    let options = compose_with_paths(&paths, "demo", &graph, &catalog).unwrap();
+    let group = &options["setting_options"][0];
+    assert_eq!(group["node_path"], "eos/primary/hardware/mock/arm");
+    assert_eq!(group["setting"], "adapter.type");
+    assert_eq!(group["selected"], "vendor-arm");
+    assert_eq!(group["options"].as_array().unwrap().len(), 1);
+    assert_eq!(group["options"][0]["available"], true);
+    catalog["adapter_families"][0]["loadable"] = json!(false);
+    let options = compose_with_paths(&paths, "demo", &graph, &catalog).unwrap();
+    assert_eq!(
+      options["setting_options"][0]["options"][0]["available"],
+      false
+    );
+    assert_eq!(
+      options["setting_options"][0]["options"][0]["reason_code"],
+      "adapter_unavailable"
+    );
+  }
+  #[test]
   fn health_wrapper_has_no_runtime_selector() {
-    let descriptor = json!({"id":"ei.cognition.context.builder@v0.2","settings":[]});
-    let node = json!({"id":"builder","node_type":"ei.cognition.context.builder@v0.2"});
+    let descriptor = json!({"id":"ei.mission.queue.priority@v0.2","settings":[]});
+    let node = json!({"id":"builder","node_type":"ei.mission.queue.priority@v0.2"});
     check_selectors(
       &descriptor,
       &node,
-      "/cores/ei/layers/cognition/groups/context/nodes/builder",
+      "/cores/ei/layers/mission/groups/queue/nodes/builder",
     )
     .unwrap();
   }

@@ -7,6 +7,8 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 127
 fi
 
+# Foundation is built explicitly with the EI distribution; runtime imports never build it.
+uv build --project "$EI_ROOT/../crates/isos-foundation" --out-dir "$EI_ROOT/../crates/isos-foundation/dist" --wheel
 cd "$EI_ROOT"
 if [[ -f "$EI_ROOT/../contract/node/isos_node_v1.h" ]]; then
   cmp "$EI_ROOT/native/isos_node_v1.h" "$EI_ROOT/../contract/node/isos_node_v1.h"

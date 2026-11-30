@@ -18,7 +18,7 @@ dry_run = bool(args)
 print("WARNING: emergency force-exit bypasses owner Stop and cannot prove physical safety.", file=sys.stderr)
 
 names = {"isos", "aether-profile", "aether-runtime", "aether-server", "ei-runtime", "ei"}
-run_dir = pathlib.Path(os.environ.get("ISOS_STOP_RUN_DIR", root / "data/isos/run")).resolve()
+run_dir = pathlib.Path(os.environ.get("ISOS_STOP_RUN_DIR", pathlib.Path(os.environ.get("ISOS_HOME", root)) / "data/isos/run")).resolve()
 
 def within(path, directory):
     try:

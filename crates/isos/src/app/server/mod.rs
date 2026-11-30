@@ -42,8 +42,146 @@ fn catalog_slots() -> &'static Arc<Semaphore> {
   SLOTS.get_or_init(|| Arc::new(Semaphore::new(2)))
 }
 
-async fn selected_catalog_read(paths: Paths, graph: Value) -> Result<Value> {
-  bounded_catalog_read(move || process::catalog_for_graph(&paths, &graph)).await
+#[derive(Debug)]
+struct SharedCatalogError(Arc<anyhow::Error>);
+impl std::fmt::Display for SharedCatalogError {
+  fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    std::fmt::Display::fmt(&self.0, formatter)
+  }
+}
+impl std::error::Error for SharedCatalogError {
+  fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+    Some(self.0.as_ref().as_ref())
+  }
+}
+type CatalogResult = std::result::Result<Value, Arc<anyhow::Error>>;
+type CatalogFlight = tokio::sync::watch::Sender<Option<CatalogResult>>;
+
+fn catalog_flights() -> &'static std::sync::Mutex<std::collections::HashMap<String, CatalogFlight>>
+{
+  static FLIGHTS: OnceLock<std::sync::Mutex<std::collections::HashMap<String, CatalogFlight>>> =
+    OnceLock::new();
+  FLIGHTS.get_or_init(Default::default)
+}
+
+// Share only unfinished reads; later reads must verify packages and owner state again.
+async fn shared_catalog_read<F>(key: String, work: F) -> Result<Value>
+where
+  F: FnOnce() -> Result<Value> + Send + 'static,
+{
+  let (mut receiver, start) = {
+    let mut flights = catalog_flights()
+      .lock()
+      .map_err(|_| anyhow::anyhow!("catalog flights poisoned"))?;
+    if let Some(sender) = flights.get(&key) {
+      (sender.subscribe(), None)
+    } else {
+      let (sender, receiver) = tokio::sync::watch::channel(None);
+      flights.insert(key.clone(), sender.clone());
+      (receiver, Some(sender))
+    }
+  };
+  if let Some(sender) = start {
+    tokio::spawn(async move {
+      let result = bounded_catalog_read(work).await.map_err(Arc::new);
+      // Remove before publishing: a subsequent request always starts a fresh verification.
+      if let Ok(mut flights) = catalog_flights().lock() {
+        flights.remove(&key);
+      }
+      sender.send_replace(Some(result));
+    });
+  }
+  loop {
+    if let Some(result) = receiver.borrow_and_update().clone() {
+      return result.map_err(|error| anyhow::Error::new(SharedCatalogError(error)));
+    }
+    receiver.changed().await?;
+  }
+}
+
+async fn selected_catalog_read(paths: Paths, deployment: String, graph: Value) -> Result<Value> {
+  let key = serde_json::to_string(&json!([
+    paths.config,
+    paths.data,
+    paths.runtime,
+    deployment,
+    graph
+  ]))?;
+  shared_catalog_read(key, move || {
+    let progress = crate::runtime::logs::progress::Progress::start(
+      &paths,
+      &deployment,
+      "selected_catalog",
+      "Checking graph node catalog",
+      None,
+    );
+    let result = process::catalog_for_graph(&paths, &graph);
+    progress.finish(result.is_ok());
+    result
+  })
+  .await
+}
+
+#[cfg(test)]
+mod catalog_flight_tests {
+  use super::*;
+  use std::sync::atomic::{AtomicUsize, Ordering};
+
+  #[tokio::test]
+  async fn cancelling_the_first_waiter_does_not_cancel_the_shared_read() {
+    let temp = tempfile::tempdir().unwrap();
+    let key = temp.path().to_string_lossy().into_owned();
+    let started = Arc::new(tokio::sync::Notify::new());
+    let signal = started.clone();
+    let (release, wait) = std::sync::mpsc::channel();
+    let first_key = key.clone();
+    let first = tokio::spawn(shared_catalog_read(first_key, move || {
+      signal.notify_one();
+      wait
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
+      Ok(json!({"types":[]}))
+    }));
+    started.notified().await;
+    let follower = shared_catalog_read(key, || panic!("the existing read must be shared"));
+    tokio::pin!(follower);
+    assert!(futures_util::poll!(follower.as_mut()).is_pending());
+    first.abort();
+    assert!(first.await.unwrap_err().is_cancelled());
+    release.send(()).unwrap();
+    assert_eq!(follower.await.unwrap(), json!({"types":[]}));
+  }
+
+  #[tokio::test]
+  async fn identical_reads_share_work_without_retaining_a_stale_result() {
+    let temp = tempfile::tempdir().unwrap();
+    let key = temp.path().to_string_lossy().into_owned();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let read = || {
+      let calls = calls.clone();
+      shared_catalog_read(key.clone(), move || {
+        calls.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        Ok(json!({"types":[]}))
+      })
+    };
+    let (one, two) = tokio::join!(read(), read());
+    assert_eq!(one.unwrap(), two.unwrap());
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    read().await.unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert!(
+      shared_catalog_read(key.clone(), || anyhow::bail!("owner unavailable"))
+        .await
+        .is_err()
+    );
+    assert_eq!(
+      shared_catalog_read(key, || Ok(json!({"recovered":true})))
+        .await
+        .unwrap(),
+      json!({"recovered":true})
+    );
+  }
 }
 
 async fn bounded_catalog_read<F>(work: F) -> Result<Value>
@@ -183,7 +321,7 @@ fn record(app: &App, source: &str, message: &str) {
   }
 }
 
-fn record_graph_failure(app: &App, result: &ApiResult, apply: bool) {
+fn record_graph_failure(app: &App, result: &ApiResult) {
   let body = match result {
     Ok(Json(body)) if body["data"]["valid"] == false => body,
     Err((StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED, _)) => return,
@@ -214,26 +352,25 @@ fn record_graph_failure(app: &App, result: &ApiResult, apply: bool) {
     }
     let correlation = body["error"]["correlation_id"]
       .as_str()
-      .filter(|s| s.len() <= 128 && !s.chars().any(char::is_control))
+      .filter(|s| {
+        !s.is_empty()
+          && *s != crate::runtime::manager::CORRELATION_UNAVAILABLE
+          && s.len() <= 128
+          && !s.chars().any(char::is_control)
+      })
       .map(str::to_owned)
-      .unwrap_or_else(crate::runtime::manager::next_correlation_id);
+      .or_else(crate::runtime::manager::next_correlation_id);
     let manager_scope = logs
       .manager_scope_id()
       .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
-    let append = if apply {
-      LogStore::append_apply_failure_context
-    } else {
-      LogStore::append_event_context
-    };
-    let _ = append(
-      &logs,
+    let _ = logs.append_event_context(
       "isos",
       "error",
       "deployment_preflight_failed",
       "Deployment preflight failed before launch",
       crate::runtime::logs::LogContext {
         run_id: Some(&manager_scope),
-        correlation_id: Some(&correlation),
+        correlation_id: correlation.as_deref(),
         node_path: None,
         fields: Value::Object(fields),
       },
@@ -267,7 +404,7 @@ fn record_package(
       .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
     let _ = logs.append_event_context("packages", level, code,
             if level == "error" { "Package verification or installation failed" } else if code == "package_verified" { "Verified package release recorded" } else { "Local package link recorded without a release manifest" },
-            crate::runtime::logs::LogContext { run_id: Some(&manager_scope), correlation_id: Some(&correlation), node_path: None,
+            crate::runtime::logs::LogContext { run_id: Some(&manager_scope), correlation_id: correlation.as_deref(), node_path: None,
             fields: json!({"package_id":id,"package_version":version,
                 "source_commit":receipt.as_ref().and_then(|receipt| receipt.source_commit.as_deref()),
                 "asset_sha256":receipt.as_ref().and_then(|receipt| receipt.asset_sha256.as_deref()),
@@ -360,6 +497,8 @@ async fn log_request(
       correlation_id: None,
       node_path: None,
       fields: json!({
+        "log_kind": if status < 400 {"flow"} else {"status"},
+        "stream_id": format!("{method} {route}"),
         "method": method,
         "route": route,
         "status": status,
@@ -423,6 +562,42 @@ mod tests {
   use std::time::{Duration, Instant};
 
   #[tokio::test]
+  async fn health_preserves_owner_identity_when_owner_probe_fails() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    paths.prepare().unwrap();
+    for key in ["ei", "eos-primary"] {
+      // A socket pathname can be present before a service is ready or after failure.
+      drop(UnixListener::bind(paths.runtime.join(format!("{key}-owner.sock"))).unwrap());
+    }
+    let app = Arc::new(App {
+      paths,
+      deployment: "default".into(),
+    });
+    let request = Request::builder()
+      .uri("/api/isos/v1/system/health")
+      .header(header::HOST, "127.0.0.1:16000")
+      .body(Body::empty())
+      .unwrap();
+    let response = router(app).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    let owners = body["data"]["owners"].as_array().unwrap();
+    assert_eq!(owners.len(), 2);
+    for (owner, (key, core)) in owners.iter().zip([("ei", "ei"), ("eos-primary", "eos")]) {
+      assert_eq!(owner["id"], key);
+      assert_eq!(owner["core"], core);
+      assert_eq!(owner["state"], "unavailable");
+      assert!(!owner["reason"].as_str().unwrap().is_empty());
+    }
+  }
+
+  #[tokio::test]
   async fn http_log_records_matched_route_without_query_values() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
@@ -431,7 +606,14 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let logs = LogStore::new(&paths, "default").unwrap();
+    let logs =
+      LogStore::new(&paths, "default")
+        .unwrap()
+        .with_policy(isos_foundation::logging::LogPolicy {
+          level: "debug".into(),
+          detail: "verbose".into(),
+          ..Default::default()
+        });
     let app = Arc::new(App {
       paths,
       deployment: "default".into(),
@@ -542,10 +724,10 @@ mod tests {
       runtime: temp.path().join("run"),
     };
     paths.prepare().unwrap();
-    let graph = crate::domain::graph::starter::draft(&paths, "default").unwrap();
+    let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
     let first = catalog_slots().clone().acquire_owned().await.unwrap();
     let second = catalog_slots().clone().acquire_owned().await.unwrap();
-    let pending = selected_catalog_read(paths, graph);
+    let pending = selected_catalog_read(paths, "default".into(), graph);
     tokio::pin!(pending);
     assert!(
       tokio::time::timeout(Duration::from_millis(25), &mut pending)
@@ -654,7 +836,7 @@ mod tests {
     let result = Ok(Json(json!({"data":{"valid":false,"diagnostics":[
         {"code":"unsupported_core","path":"/cores/evil","message":"unsupported core evil"}
     ]}})));
-    record_graph_failure(&app, &result, false);
+    record_graph_failure(&app, &result);
     let lines = LogStore::new(&app.paths, "default")
       .unwrap()
       .read("isos", None, 10)
@@ -681,7 +863,6 @@ mod tests {
           ]}}}),
         ),
       )),
-      false,
     );
     let lines = LogStore::new(&app.paths, "default")
       .unwrap()
@@ -697,7 +878,6 @@ mod tests {
       &Ok(Json(json!({"data":{"valid":false,"diagnostics":[
           {"code":"unsupported_core","path":"/cores/bad\nkey"}
       ]}}))),
-      false,
     );
     let lines = LogStore::new(&app.paths, "default")
       .unwrap()
@@ -714,7 +894,6 @@ mod tests {
         StatusCode::FORBIDDEN,
         "cross-site request requires Origin",
       )),
-      false,
     );
     assert_eq!(
       LogStore::new(&app.paths, "default")
@@ -815,7 +994,7 @@ mod tests {
       },
       deployment: "default".into(),
     });
-    let mut graph = crate::domain::graph::starter::draft(&app.paths, "default").unwrap();
+    let mut graph = crate::domain::graph::starter::test_draft(&app.paths, "default").unwrap();
     assert!(graph["cores"]["ei"].is_object());
     assert!(graph["cores"]["eos"].is_object());
     assert!(
@@ -823,8 +1002,9 @@ mod tests {
         .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
         .is_none()
     );
-    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["intent"]["nodes"]["forwarder"]["node_type"] =
-      json!("ei.cognition.intent.unregistered@v0.2");
+    graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]["forwarder"]["node_type"] =
+      json!("ei.bridge.output.unregistered@v0.2");
+    let graph = graph_contract::to_flat(&graph).unwrap();
     let path = app.paths.node_graph_path("default");
     let saved = serde_json::to_vec_pretty(&graph).unwrap();
     config::atomic_write(&path, &saved).unwrap();
@@ -843,10 +1023,23 @@ mod tests {
     let body: Value =
       serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
     assert_eq!(body["data"]["valid"], false);
-    assert!(matches!(
-      body["data"]["diagnostics"][0]["code"].as_str(),
-      Some("unsupported_node_type" | "owner_reader_unavailable")
-    ));
+    assert!(
+      matches!(
+        body["data"]["diagnostics"][0]["code"].as_str(),
+        Some("unsupported_node_type" | "owner_reader_unavailable")
+      ) || (body["data"]["diagnostics"][0]["code"] == "owner_rejected"
+        && body["data"]["diagnostics"][0]["path"] == "/cores/ei"
+        && body["data"]["diagnostics"][0]["message"].as_str().is_some_and(|message| message.contains("unsupported_node_type_version") && message.contains("ei.bridge.output.unregistered@v0.2")))
+        || (body["data"]["diagnostics"][0]["code"] == "owner_rejected"
+        && body["data"]["diagnostics"][0]["path"] == "/eos_instances/primary"
+        && body["data"]["diagnostics"][0]["message"].as_str().is_some_and(|message| {
+          // The unregistered EI intent cannot qualify the built-in ingress
+          // alias, so EOS may reject its exact route before EI validation runs.
+          message.contains("EOS instance rejected its graph projection")
+            && message.contains("unsupported_demo_topology: profile: EOS demo eos/interface/ingress/trigger has invalid input route")
+        })),
+      "{body:#?}"
+    );
     let apply = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
@@ -871,30 +1064,6 @@ mod tests {
       },
       deployment: "default".into(),
     }))
-  }
-
-  #[tokio::test]
-  async fn source_install_requires_dev_mode() {
-    let temp = tempfile::tempdir().unwrap();
-    let app = Arc::new(App {
-      paths: Paths {
-        config: temp.path().join("config"),
-        data: temp.path().join("data"),
-        runtime: temp.path().join("run"),
-      },
-      deployment: "default".into(),
-    });
-    let request = Request::builder()
-      .method(Method::POST)
-      .uri("/api/isos/v1/packages/install-source")
-      .header(header::HOST, "127.0.0.1:16000")
-      .header(header::CONTENT_TYPE, "application/json")
-      .body(Body::from(
-        r#"{"id":"island/mujoco-sim","version":"0.2.7","path":"/tmp/source"}"#,
-      ))
-      .unwrap();
-    let response = router(app).oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
   }
 
   #[tokio::test]
@@ -1046,12 +1215,12 @@ mod tests {
       deployment: "default".into(),
     });
     let store = LogStore::new(&app.paths, "default").unwrap();
-    let path = store.root().join("owner-pool/eos.jsonl");
+    let path = store.state_root().join("owner-pool/eos.jsonl");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let run_id = store.manager_scope_id().unwrap();
     fs::write(&path, format!("{}\n{}\n",
-      json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","message":"ready","run_id":run_id}),
-      json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","message":"failed","run_id":run_id})
+      json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"ready","run_id":run_id}),
+      json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"failed","run_id":run_id})
     )).unwrap();
     for (route, status, expected) in [
       (
@@ -1121,7 +1290,7 @@ mod tests {
   }
 
   #[tokio::test]
-  async fn new_graph_draft_fences_obsolete_saved_graph_without_changing_it() {
+  async fn new_graph_rejects_obsolete_disk_demo_without_changing_it() {
     let temp = tempfile::tempdir().unwrap();
     let app = Arc::new(App {
       paths: Paths {
@@ -1141,17 +1310,7 @@ mod tests {
       .body(Body::empty())
       .unwrap();
     let response = router(app).oneshot(request).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
-    let body: Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(body["data"]["revision"], graph_contract::revision(old));
-    assert_eq!(body["data"]["graph"]["version"], "0.2.1");
-    assert_eq!(body["data"]["graph"]["robot"]["id"], "default");
-    assert_eq!(body["data"]["graph"]["cores"].as_object().unwrap().len(), 3);
-    assert_eq!(
-      body["data"]["graph"]["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["trigger"]["node_type"],
-      "ei.io.input.trigger@v0.2"
-    );
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(fs::read(path).unwrap(), old);
   }
 

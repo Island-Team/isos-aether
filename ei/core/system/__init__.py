@@ -1,1 +1,1 @@
-"""EI-wide runtime composition, supervision, and sandbox helpers."""
+"""EI-wide runtime composition and supervision."""

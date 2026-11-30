@@ -8,16 +8,16 @@ from datetime import UTC, datetime
 
 import pytest
 import websockets
-from ei.core.cognition.missions import MissionQueue
-from ei.core.cognition.missions.document import (
-  MissionAction,
-  MissionDocument,
-  MissionStep,
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import NorthboundServer
+from ei.core.bridge.operator.northbound import (
+  HEALTH_PATH,
+  MISSIONS_COMMAND_PATH,
+  MISSIONS_STREAM_PATH,
 )
-from ei.core.cognition.missions.store import MissionStore, MissionStoreError
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.mission import MissionPriorityBand, MissionState
-from ei.core.system.models.plan import (
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
+from ei.core.mission.plans import (
   ActionRecord,
   PlanAnnotation,
   PlanRecord,
@@ -26,14 +26,14 @@ from ei.core.system.models.plan import (
   StepOutcome,
   StepRecord,
 )
-from ei.core.system.models.status import HealthState, SafetyStatus
-from ei.io import NorthboundServer
-from ei.io.northbound import (
-  HEALTH_PATH,
-  MISSIONS_COMMAND_PATH,
-  MISSIONS_STREAM_PATH,
+from ei.core.mission.queue import MissionQueue
+from ei.core.mission.queue.document import (
+  MissionAction,
+  MissionDocument,
+  MissionStep,
 )
-from ei.io.state import ServerState
+from ei.core.mission.queue.store import MissionStore, MissionStoreError
+from ei.core.mission.records import MissionPriorityBand, MissionState
 from ei.lib.config import MissionTemplateConfig, MissionTemplateStepConfig
 
 
@@ -127,7 +127,7 @@ def _running_plan() -> PlanRecord:
 
 
 @pytest.mark.asyncio
-async def test_status_includes_safety_counters() -> None:
+async def test_status_omits_retired_safety_counters() -> None:
   state = ServerState(version="test")
   state.status = HealthState.READY
   server = NorthboundServer(
@@ -136,18 +136,13 @@ async def test_status_includes_safety_counters() -> None:
     host="127.0.0.1",
     port=0,
     status_frequency_hz=10,
-    safety=lambda: SafetyStatus(admitted=7, rejected=2, estop_engaged=True),
   )
   await server.start()
   _, port = server.address
   try:
     async with websockets.connect(f"ws://127.0.0.1:{port}{HEALTH_PATH}") as ws:
       frame = json.loads(await asyncio.wait_for(ws.recv(), timeout=2))
-      assert frame["safety"] == {
-        "admitted": 7,
-        "rejected": 2,
-        "estop_engaged": True,
-      }
+      assert "safety" not in frame
   finally:
     await server.stop()
 
@@ -168,7 +163,7 @@ async def test_status_safety_absent_without_gate() -> None:
   try:
     async with websockets.connect(f"ws://127.0.0.1:{port}{HEALTH_PATH}") as ws:
       frame = json.loads(await asyncio.wait_for(ws.recv(), timeout=2))
-      assert frame["safety"] is None
+      assert "safety" not in frame
   finally:
     await server.stop()
 

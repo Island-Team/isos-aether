@@ -6,6 +6,8 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from ei.core.bridge.observation import ObservationRecord
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder
 from ei.core.cognition.context.detection_digest import (
   build_detection_digest,
@@ -15,8 +17,6 @@ from ei.core.cognition.context.object_digest import (
   build_object_digest,
   build_object_lines,
 )
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.observation import ObservationRecord
 from ei.lib.config import (
   AgentPromptConfig,
   PromptConfig,
@@ -58,7 +58,6 @@ def _prompts(*sections: PromptSectionConfig, token_budget: int = 4096) -> Prompt
     reasoner=_lane("reasoner"),
     summarizer=_lane("summarizer"),
     proposer=_lane("proposer"),
-    sentinel=_lane("sentinel"),
     profile_writer=_lane("profile_writer"),
   )
 

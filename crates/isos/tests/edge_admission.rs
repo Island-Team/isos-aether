@@ -5,6 +5,97 @@ use edge_admission::{admit, admit_partial, missing_input_warnings};
 use serde_json::json;
 
 #[test]
+fn generic_publication_admission_conforms_to_shared_fixture() {
+  let fixture: serde_json::Value = serde_json::from_str(include_str!(
+    "../../../contract/node/publication-router-v1.fixture.json"
+  ))
+  .unwrap();
+  let graph = &fixture["graph"];
+  let catalog = &fixture["catalog"];
+  let edges = admit(graph, catalog).unwrap();
+  assert_eq!(
+    edges.len(),
+    fixture["expected_edges"].as_u64().unwrap() as usize
+  );
+  assert!(
+    edges
+      .iter()
+      .all(|edge| edge.route_class == "ei_local" && edge.routed)
+  );
+  let input = "/cores/ei/layers/mission/groups/example/nodes/c/inputs/data";
+  let mut priority = graph.clone();
+  priority.pointer_mut(input).unwrap()[0]["priority"] = json!(1);
+  assert_eq!(
+    admit(&priority, catalog).unwrap_err().code,
+    "edge_qos_unavailable"
+  );
+  priority.pointer_mut(input).unwrap()[0]["priority"] = json!(0);
+  assert!(admit(&priority, catalog).is_ok());
+  let mut capped = graph.clone();
+  let sources = capped.pointer_mut(input).unwrap().take();
+  *capped.pointer_mut(input).unwrap() = json!({"sources":sources,"desired_rate_hz":{"max":30}});
+  assert_eq!(
+    admit(&capped, catalog).unwrap_err().code,
+    "edge_qos_unavailable"
+  );
+
+  let mut changed = catalog.clone();
+  changed["types"][2]["capabilities"] = json!([]);
+  assert_eq!(
+    admit(graph, &changed).unwrap_err().code,
+    "edge_route_unavailable"
+  );
+  changed = catalog.clone();
+  changed["types"][2]["inputs"][0]["contract"]["version"] = json!("2");
+  assert_eq!(admit(graph, &changed).unwrap_err().code, "edge_protocol");
+  changed = catalog.clone();
+  changed["types"][2]["inputs"][0]["cardinality"] = json!("one");
+  assert_eq!(admit(graph, &changed).unwrap_err().code, "edge_cardinality");
+  changed = catalog.clone();
+  for definition in changed["types"].as_array_mut().unwrap() {
+    for direction in ["inputs", "outputs"] {
+      for port in definition[direction].as_array_mut().unwrap() {
+        port["delivery_mode"] = json!("stream");
+      }
+    }
+  }
+  assert_eq!(
+    admit(graph, &changed).unwrap_err().code,
+    "edge_route_unavailable"
+  );
+}
+
+#[test]
+fn publication_router_capability_does_not_authorize_other_owners_or_carriers() {
+  let definition = json!({"core":"ei","capabilities":["publication_router_v1"]});
+  let output = json!({"transport":"in_process","delivery_mode":"event"});
+  assert!(edge_admission::generic_ei_publication(
+    &definition,
+    &definition,
+    &output
+  ));
+  let mut other = definition.clone();
+  other["core"] = json!("eos");
+  assert!(!edge_admission::generic_ei_publication(
+    &other,
+    &definition,
+    &output
+  ));
+  assert!(!edge_admission::generic_ei_publication(
+    &definition,
+    &other,
+    &output
+  ));
+  let mut socket = output.clone();
+  socket["transport"] = json!("unix_socket");
+  assert!(!edge_admission::generic_ei_publication(
+    &definition,
+    &definition,
+    &socket
+  ));
+}
+
+#[test]
 fn current_graph_admits_matching_typed_edge() {
   let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"eos_process":{"groups":{"source":{"nodes":{"a":{"id":"a","node_type":"isos.eos_process.source@v0.2"}}},"sink":{"nodes":{"b":{"id":"b","node_type":"isos.eos_process.sink@v0.2","inputs":{"data":{"node":"isos/eos_process/source/a","output":"data"}}}}}}}}}}});
   let mut catalog = json!({"types":[
@@ -33,13 +124,13 @@ fn unsupported_graph_version_is_rejected() {
 }
 
 fn bridge_route() -> (serde_json::Value, serde_json::Value) {
-  let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"ui":{"groups":{"source":{"nodes":{"front":{"id":"front","node_type":"isos.ui.source@v0.2"}}}}}}},"ei":{"layers":{"io":{"groups":{"sink":{"nodes":{"preview":{"id":"preview","node_type":"ei.io.sink@v0.2","inputs":{"frame":{"node":"isos/ui/source/front","output":"frame"}}}}}}}}}}});
+  let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"ui":{"groups":{"source":{"nodes":{"front":{"id":"front","node_type":"isos.ui.source@v0.2"}}}}}}},"ei":{"layers":{"bridge":{"groups":{"sink":{"nodes":{"preview":{"id":"preview","node_type":"ei.bridge.sink@v0.2","inputs":{"frame":{"node":"isos/ui/source/front","output":"frame"}}}}}}}}}}});
   let protocol = json!({"owner":"isos","id":"frame-http","version":"1.0"});
   let port = json!({"name":"frame","data_type":"camera_frame","transport":"http","delivery_mode":"stream","data_class":"image","contract":protocol});
   let catalog = json!({"types":[
     {"id":"isos.ui.source@v0.2","core":"isos","layer":"ui","group":"source","capabilities":["bridge"],"bridge":{"adapter":"http","inputs":[],"outputs":["frame"]},"inputs":[],"outputs":[port]},
-    {"id":"ei.io.sink@v0.2","core":"ei","layer":"io","group":"sink","capabilities":["bridge"],"bridge":{"adapter":"http","inputs":["frame"],"outputs":[]},"inputs":[port],"outputs":[]}
-  ],"bridge_adapters":[{"core":"isos","adapter":"http","node_type":"isos.ui.source@v0.2"},{"core":"ei","adapter":"http","node_type":"ei.io.sink@v0.2"}],"port_routes":[{"source_type":"isos.ui.source@v0.2","output":"frame","target_type":"ei.io.sink@v0.2","input":"frame","transport":"http","delivery_mode":"stream","data_type":"camera_frame","contract":protocol}],"data_types":[{"id":"camera_frame","version":"1.0","purpose":"Camera frame","media_type":"application/json","codec":"json_v1","schema":{"type":"object","properties":{"width":{"type":"integer","x-unit":"px"}}},"max_payload_bytes":1024}]});
+    {"id":"ei.bridge.sink@v0.2","core":"ei","layer":"bridge","group":"sink","capabilities":["bridge"],"bridge":{"adapter":"http","inputs":["frame"],"outputs":[]},"inputs":[port],"outputs":[]}
+  ],"bridge_adapters":[{"core":"isos","adapter":"http","node_type":"isos.ui.source@v0.2"},{"core":"ei","adapter":"http","node_type":"ei.bridge.sink@v0.2"}],"port_routes":[{"source_type":"isos.ui.source@v0.2","output":"frame","target_type":"ei.bridge.sink@v0.2","input":"frame","transport":"http","delivery_mode":"stream","data_type":"camera_frame","contract":protocol}],"data_types":[{"id":"camera_frame","version":"1.0","purpose":"Camera frame","media_type":"application/json","codec":"json_v1","schema":{"type":"object","properties":{"width":{"type":"integer","x-unit":"px"}}},"max_payload_bytes":1024}]});
   (graph, catalog)
 }
 
@@ -134,7 +225,10 @@ fn connection_preview_allows_other_required_inputs_to_be_unconnected() {
   let warnings = missing_input_warnings(&graph, &catalog);
   assert_eq!(warnings.len(), 1);
   assert_eq!(warnings[0].code, "edge_required_input");
-  assert_eq!(warnings[0].target.as_deref(), Some("ei/io/sink/preview"));
+  assert_eq!(
+    warnings[0].target.as_deref(),
+    Some("ei/bridge/sink/preview")
+  );
   assert_eq!(admit_partial(&graph, &catalog).unwrap().len(), 1);
 }
 
@@ -142,7 +236,7 @@ fn connection_preview_allows_other_required_inputs_to_be_unconnected() {
 fn input_port_range_derives_edge_cap_and_rejects_legacy_edge_cap() {
   let (mut graph, mut catalog) = bridge_route();
   catalog["types"][0]["outputs"][0]["frequency_hz"] = json!(5.0);
-  let path = "/cores/ei/layers/io/groups/sink/nodes/preview/inputs/frame";
+  let path = "/cores/ei/layers/bridge/groups/sink/nodes/preview/inputs/frame";
   let source = graph.pointer_mut(path).unwrap().take();
   *graph.pointer_mut(path).unwrap() =
     json!({"sources":source,"desired_rate_hz":{"min":10.0,"max":24.0}});

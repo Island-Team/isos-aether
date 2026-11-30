@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillStartRequest.v1",
+  "additionalProperties": false,
+  "description": "Start one idempotent EOS skill execution.",
+  "properties": {
+    "robot_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    },
+    "operation": {
+      "const": "start",
+      "title": "Operation",
+      "type": "string"
+    },
+    "request_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "arguments": {
+      "additionalProperties": true,
+      "title": "Arguments",
+      "type": "object"
+    },
+    "timeout_s": {
+      "exclusiveMinimum": 0,
+      "maximum": 3600,
+      "title": "Timeout S",
+      "type": "number"
+    }
+  },
+  "required": [
+    "robot_id",
+    "name",
+    "version",
+    "operation",
+    "request_id",
+    "timeout_s"
+  ],
+  "title": "SkillStartRequest",
+  "type": "object"
+}

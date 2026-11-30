@@ -8,12 +8,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 FIXTURE = Path(__file__).parent
 DOCS = (
-    "docs/isos/interfaces/api/client.md",
-    "docs_cn/isos/interfaces/api/client_cn.md",
-    "docs/isos/core/ui/webui.md",
-    "docs_cn/isos/core/ui/webui_cn.md",
-    "docs/isos/core/logger.md",
-    "docs_cn/isos/core/logger_cn.md",
+    "docs/api/server/isos.md",
+    "docs_cn/api/server/isos_cn.md",
+    "docs/core/isos/ui/webui.md",
+    "docs_cn/core/isos/ui/webui_cn.md",
+    "docs/core/isos/logger.md",
+    "docs_cn/core/isos/logger_cn.md",
     "ui/tests/fixtures/log_cursors/README.md",
     "ui/tests/fixtures/log_cursors/README_cn.md",
 )

@@ -1,0 +1,26 @@
+[package]
+name = "aether-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aether-lib = { path = "../lib/foundation" }
+eos-node-sdk = { path = "../lib/node" }
+toml = "0.8"
+sha2 = "0.10"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+libc = "0.2"
+jsonschema = { version = "0.34", default-features = false }
+base64 = "0.22"
+jpeg-decoder = { version = "0.3.2", default-features = false }
+
+[build-dependencies]
+serde_json = "1"
+
+[lib]
+path = "node.rs"
+
+[dev-dependencies]
+tempfile = "3"

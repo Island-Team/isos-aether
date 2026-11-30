@@ -87,12 +87,11 @@ def _graph(*, contended: bool) -> dict:
       "inputs": {},
     }
   wires = (
-    ("perception", "resource", "link", "resource"),
-    ("perception", "result", "link", "result"),
-    ("context", "observations", "perception", "observations"),
-    ("decision", "selected", "missions", "selected"),
+    ("observations", "resource", "link", "resource"),
+    ("observations", "result", "link", "result"),
+    ("context", "observations", "observations", "observations"),
+    ("decision", "selected", "queue", "selected"),
     ("decision", "snapshot", "context", "snapshot"),
-    ("safety", "proposal", "decision", "proposal"),
     ("monitor", "health", "link", "health"),
   )
   for target, input_name, source, output in wires:
@@ -100,9 +99,9 @@ def _graph(*, contended: bool) -> dict:
       "node": paths[source],
       "output": output,
     }
-  nodes[paths["perception"]]["inputs"]["resource"]["priority"] = 0
+  nodes[paths["observations"]]["inputs"]["resource"]["priority"] = 0
   if contended:
-    nodes[paths["perception"]]["inputs"]["resource"]["frequency_hz"] = 30
+    nodes[paths["observations"]]["inputs"]["resource"]["frequency_hz"] = 30
     nodes[paths["context"]]["inputs"]["observations"]["priority"] = -10
   layers: dict = {}
   for path, node in nodes.items():

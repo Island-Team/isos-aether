@@ -1,11 +1,63 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeGraph, NodeTypeDefinition } from '@/services/isos/node-graph';
-import { addNode, addableTypes, admittedConnection, bindPrimitiveTarget, canonicalNodePath, connectNodes, disconnectInput, graphNodes, inputSources, nextNodeId, nodePath, packageGraphDraft, removeNode, removedNodePaths, renameNode, updateNode } from './node-graph-edits';
+import { addNode, addableTypes, admittedConnection, bindPrimitiveTarget, canonicalNodePath, connectNodes, disconnectInput, graphNodes, inputSources, nextNodeId, nodePath, packageGraphDraft, removeNode, removedNodePaths, renameNode, setDispatcherParts, updateNode } from './node-graph-edits';
 
 it('keeps legacy types for graph resolution but hides them from new additions', () => {
   const current = { ...camera, id: 'isos.ui.workbench.health@v0.2' };
   const legacy = { ...camera, id: 'isos.ui.workbench.panel@v0.2', deprecated: true };
   expect(addableTypes([legacy, current])).toEqual([current]);
+});
+
+describe('robot-bound dispatcher editing', () => {
+  const contract = { owner: 'isos', id: 'joint_position_command@v0.2', version: '1.0' };
+  const partDispatcher: NodeTypeDefinition = { id: 'eos.dispatcher.parts.control@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] };
+  const hardware: NodeTypeDefinition = { id: 'eos.hardware.mock.arm@v0.2', core: 'eos', layer: 'hardware', group: 'mock', kind: 'manipulator', lifecycle: 'adapter', capabilities: [], settings: [], inputs: [{ name: 'command', data_type: 'joint_position_command@v0.2', data_class: 'command', transport: 'in_process', delivery_mode: 'event', contract, required: true }], outputs: [] };
+  const producer: NodeTypeDefinition = { id: 'eos.skill.demo.joint_position@v0.2', core: 'eos', layer: 'skill', group: 'demo', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [{ ...hardware.inputs[0], name: 'command' }] };
+  const graph = (): NodeGraph => ({ version: '0.3.1', robot: { id: 'r1', name: 'R1' }, robots: { r1: { name: 'R1' }, r2: { name: 'R2' } }, eos_instances: { a: { robot_id: 'r1' }, b: { robot_id: 'r2' } }, cores: { isos: { layers: {} }, ei: { layers: {} } } });
+
+  it('adds nodes to the selected instance and exposes named ports from the exact hardware command input', () => {
+    let draft = addNode(addNode(addNode(graph(), partDispatcher, 'control', 'a'), hardware, 'arm', 'a'), producer, 'command', 'a');
+    const dispatcherPath = nodePath(partDispatcher, 'control', 'a');
+    const hardwarePath = nodePath(hardware, 'arm', 'a');
+    draft = setDispatcherParts(draft, dispatcherPath, [{ port: 'left_arm', hardware_node: hardwarePath, hardware_input: 'command' }]);
+    const entries = graphNodes(draft, [partDispatcher, hardware, producer]);
+    expect(entries.find((entry) => entry.path === dispatcherPath)?.definition?.inputs).toEqual([{ ...hardware.inputs[0], name: 'left_arm', required: false }]);
+    expect(entries.find((entry) => entry.path === dispatcherPath)?.definition?.outputs).toEqual([{ ...hardware.inputs[0], name: 'left_arm', required: false }]);
+    expect(entries.find((entry) => entry.path === hardwarePath)?.node.inputs?.command).toEqual({ node: dispatcherPath, output: 'left_arm' });
+    draft = connectNodes(draft, [partDispatcher, hardware, producer], nodePath(producer, 'command', 'a'), 'command', dispatcherPath, 'left_arm');
+    expect(entries.find((entry) => entry.path === dispatcherPath)?.node.inputs?.left_arm).toBeUndefined();
+    expect(graphNodes(draft, []).find((entry) => entry.path === dispatcherPath)?.node.inputs?.left_arm).toEqual({ node: nodePath(producer, 'command', 'a'), output: 'command' });
+    const renamed = setDispatcherParts(draft, dispatcherPath, [{ port: 'arm', hardware_node: hardwarePath, hardware_input: 'command' }]);
+    expect(graphNodes(renamed, []).find((entry) => entry.path === dispatcherPath)?.node.inputs?.arm).toEqual({ node: nodePath(producer, 'command', 'a'), output: 'command' });
+    expect(graphNodes(renamed, []).find((entry) => entry.path === hardwarePath)?.node.inputs?.command).toEqual({ node: dispatcherPath, output: 'arm' });
+  });
+
+  it('keeps same local node IDs separate across EOS instances', () => {
+    const draft = addNode(addNode(graph(), hardware, 'arm', 'a'), hardware, 'arm', 'b');
+    expect(graphNodes(draft, [hardware]).map((entry) => entry.path)).toEqual(['eos/a/hardware/mock/arm', 'eos/b/hardware/mock/arm']);
+  });
+
+  it('retains static request and receipt ports and the carrier edge when editing hardware bindings', () => {
+    const request = { name: 'request', data_type: 'robot_command@v0.1', transport: 'in_process', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'robot_command@v0.1', version: '0.1' }, required: false };
+    const receipt = { name: 'receipt', data_type: 'command_receipt@v0.1', transport: 'unix_socket', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'command_receipt@v0.1', version: '0.1' }, required: false };
+    const control = { ...partDispatcher, inputs: [request], outputs: [receipt] };
+    const ingress = { ...producer, id: 'eos.interface.ingress.command@v0.2', layer: 'interface', group: 'ingress', outputs: [{ ...request, name: 'command' }] };
+    const types = [control, ingress, hardware];
+    const dispatcherPath = nodePath(control, 'control', 'a');
+    const hardwarePath = nodePath(hardware, 'arm', 'a');
+    const ingressPath = nodePath(ingress, 'command', 'a');
+    let draft = addNode(addNode(addNode(graph(), control, 'control', 'a'), hardware, 'arm', 'a'), ingress, 'command', 'a');
+    draft = setDispatcherParts(draft, dispatcherPath, [{ port: 'left_arm', hardware_node: hardwarePath, hardware_input: 'command' }], types);
+    const definition = graphNodes(draft, types).find((entry) => entry.path === dispatcherPath)!.definition!;
+    expect(definition.inputs.map((port) => port.name)).toEqual(['request', 'left_arm']);
+    expect(definition.outputs.map((port) => port.name)).toEqual(['receipt', 'left_arm']);
+    draft = connectNodes(draft, types, ingressPath, 'command', dispatcherPath, 'request');
+    const renamed = setDispatcherParts(draft, dispatcherPath, [{ port: 'arm', hardware_node: hardwarePath, hardware_input: 'command' }], types);
+    expect(graphNodes(renamed, types).find((entry) => entry.path === dispatcherPath)?.node.inputs?.request).toEqual({ node: ingressPath, output: 'command' });
+    for (const port of ['request', 'receipt']) expect(() => setDispatcherParts(draft, dispatcherPath, [{ port, hardware_node: hardwarePath, hardware_input: 'command' }], types)).toThrow('reserved');
+    const wrong = { ...ingress, outputs: [{ ...request, name: 'command', data_type: 'text_message@v0.1' }] };
+    expect(() => connectNodes(disconnectInput(draft, dispatcherPath, 'request'), [control, wrong, hardware], ingressPath, 'command', dispatcherPath, 'request')).toThrow('same data type');
+  });
 });
 
 const movementContract = { owner: 'eos', id: 'base-movement', version: '1.0' };
@@ -93,7 +145,7 @@ describe('current node graph edits', () => {
   });
 
   it('requires an exact owner-admitted output and rejects design-only routes', () => {
-    const source = 'isos/ui/source/front', target = 'ei/io/sink/preview';
+    const source = 'isos/ui/source/front', target = 'ei/bridge/sink/preview';
     const edge = { path: '/inputs/frame', source, output: 'frame', target, input: 'frame', route_class: 'owner_bridge', fixed: false, routed: true, qos_eligible: false, priority: 0, data_type: 'camera_frame', transport: 'http' };
     expect(admittedConnection({ allowed: true, edge }, source, 'frame', target, 'frame')).toBe(true);
     expect(admittedConnection({ allowed: true, edge }, source, 'other', target, 'frame')).toBe(false);

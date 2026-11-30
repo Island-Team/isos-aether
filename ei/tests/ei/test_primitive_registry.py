@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
-from ei.contracts.io.link import NumericRange
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import NumericRange
 
 
 @dataclass(frozen=True)

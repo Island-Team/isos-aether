@@ -6,15 +6,20 @@ import asyncio
 from datetime import UTC, datetime
 
 import pytest
-from ei.core.cognition.missions import MissionQueue, MissionStore
-from ei.core.cognition.missions.document import (
+from ei.core.mission.plans import (
+  PlanRecord,
+  PlanStep,
+  PlanStepStatus,
+  StepOutcome,
+)
+from ei.core.mission.queue import MissionQueue, MissionStore
+from ei.core.mission.queue.document import (
   MissionAction,
   MissionDocument,
   MissionStep,
 )
-from ei.core.cognition.missions.store import MissionCheckpointPhase, MissionStoreError
-from ei.core.system.models.mission import MissionPriorityBand, MissionState
-from ei.core.system.models.plan import PlanRecord, PlanStep, PlanStepStatus, StepOutcome
+from ei.core.mission.queue.store import MissionCheckpointPhase, MissionStoreError
+from ei.core.mission.records import MissionPriorityBand, MissionState
 
 
 def _plan(mission_id: str, order: str) -> PlanRecord:

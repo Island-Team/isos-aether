@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAMS = ("isos", "aether-profile", "aether-runtime", "aether-server", "libaether_runtime.so")
@@ -16,6 +16,14 @@ PROGRAMS = ("isos", "aether-profile", "aether-runtime", "aether-server", "libaet
 def target_dir() -> Path:
   path = Path(os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))
   return path if path.is_absolute() else ROOT / path
+
+
+def generated_foundation_artifact(path: Path) -> bool:
+  relative = path.relative_to(ROOT)
+  return relative.parts[:2] == ("crates", "isos-foundation") and any(
+    part in {"build", "dist", "_native"} or part.endswith(".egg-info")
+    for part in relative.parts[2:]
+  )
 
 
 def fingerprint(mode: str) -> str:
@@ -27,11 +35,10 @@ def fingerprint(mode: str) -> str:
   for command in ([cargo, "--version"], [rustc, "--version"]):
     digest.update(subprocess.check_output(command))
   digest.update(mode.encode())
-  paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", ROOT / "config/isos/install.toml",
-           ROOT / "config/isos/isos.example.toml", ROOT / "config/isosui.toml",
-           ROOT / "config/version-support.toml"]
-  paths += [path for directory in (ROOT / "crates", ROOT / "contract", ROOT / "templates", ROOT / ".cargo") if directory.exists()
-            for path in directory.rglob("*") if path.is_file() and not any(part in {"target", "__pycache__", ".git"} for part in path.parts)]
+  paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock",
+           ROOT / "contract/version-support.toml"]
+  paths += [path for directory in (ROOT / "crates", ROOT / "eos", ROOT / "contract", ROOT / "templates", ROOT / ".cargo") if directory.exists()
+            for path in directory.rglob("*") if path.is_file() and not generated_foundation_artifact(path) and not any(part in {"target", "__pycache__", ".git"} for part in path.parts)]
   paths += [path for path in ROOT.glob("rust-toolchain*") if path.is_file()]
   for path in sorted(paths):
     digest.update(str(path.relative_to(ROOT)).encode() + b"\0")
@@ -58,7 +65,7 @@ def main() -> int:
   mode, action = sys.argv[1:]
   directory = target_dir() / ("debug" if mode == "dev" else "release")
   stamp = target_dir() / f".isos-rust-{mode}-inputs.sha256"
-  outputs = [directory / name for name in PROGRAMS]
+  outputs = [directory / name for name in PROGRAMS] + [directory / "libisos_foundation.so"]
   value = fingerprint(mode) + "\n" + output_fingerprint(outputs)
   if action == "check":
     return 0 if stamp.is_file() and stamp.read_text().strip() == value and all(path.is_file() for path in outputs) else 1

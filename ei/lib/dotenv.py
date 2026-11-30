@@ -38,7 +38,7 @@ def load_env_file(path: Path) -> list[str]:
     key = key.strip()
     if not key or not key.isidentifier():
       continue
-    if os.environ.get(key):
+    if key in os.environ:
       continue
     os.environ[key] = _unquote(value.strip())
     loaded.append(key)

@@ -13,3 +13,11 @@
 .node-graph-logs__stream { display: flex; flex: 1; flex-direction: column; min-height: 70px; overflow: hidden; }
 .node-graph-logs__browser { flex: 0 1 80px; border-top: 1px solid var(--border); }
 .node-graph-logs p { margin: 2px 10px; font-size: .75rem; }
+
+.node-graph-log-level--red { color: var(--error); }
+.node-graph-log-level--yellow { color: var(--warning); }
+.node-graph-log-level--green { color: var(--success); }
+.node-graph-log-level--blue { color: #2563eb; }
+[data-theme="dark"] .node-graph-log-level--blue { color: #60a5fa; }
+
+.node-graph-log-level--gray { color: var(--text-muted); }

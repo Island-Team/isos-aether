@@ -6,14 +6,19 @@ import asyncio
 from datetime import UTC, datetime
 
 import pytest
-from ei.contracts.governance.safety import ActionInvocation, GateVerdict, StepContext
-from ei.contracts.io.link import PrimitiveAck
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import PrimitiveAck
+from ei.core.bridge.execution_types import (
+  ActionInvocation,
+  ExecutionResult,
+  StepContext,
+)
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder
-from ei.core.cognition.decision import DecisionPlanner, MissionFailedError
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.mission import MissionRecord
-from ei.core.system.models.model_io import ModelActivity, ModelExchange
-from ei.core.system.models.plan import (
+from ei.core.cognition.model.client import ChatMessage, ModelResponse, Usage
+from ei.core.cognition.model_io import ModelActivity, ModelExchange
+from ei.core.mission.decision import DecisionPlanner, MissionFailedError
+from ei.core.mission.plans import (
   ActionRecord,
   PlanRecord,
   PlanStep,
@@ -21,9 +26,8 @@ from ei.core.system.models.plan import (
   StepOutcome,
   StepRecord,
 )
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.mission.records import MissionRecord
 from ei.lib.config import DecisionConfig, PromptConfig, load_prompt_config
-from ei.lib.vlm import ChatMessage, ModelResponse, Usage
 
 
 class ScriptedModel:
@@ -151,8 +155,10 @@ class BlockingThirdController(ScriptedModel):
 
 
 class FakeGate:
-  def __init__(self, verdict: GateVerdict | None = None) -> None:
-    self.verdict = verdict or GateVerdict(
+  recovery_pending = False
+
+  def __init__(self, verdict: ExecutionResult | None = None) -> None:
+    self.verdict = verdict or ExecutionResult(
       admitted=True,
       ack=PrimitiveAck(
         primitive_version="1.0.0",
@@ -165,7 +171,7 @@ class FakeGate:
     )
     self.calls: list[tuple[ActionInvocation, StepContext | None]] = []
 
-  async def execute(self, invocation, context=None) -> GateVerdict:
+  async def execute(self, invocation, context=None) -> ExecutionResult:
     self.calls.append((invocation, context))
     return self.verdict
 
@@ -505,7 +511,7 @@ async def test_direct_primitive_mission_finishes_after_backend_acceptance(
   prompts = load_prompt_config(etc_root)
   model = ScriptedModel([])
   gate = FakeGate(
-    GateVerdict(
+    ExecutionResult(
       admitted=True,
       ack=PrimitiveAck(
         primitive_version="2.0.0" if primitive == "speaker.play" else "1.0.0",
@@ -882,7 +888,7 @@ async def test_atomic_failed_plan_final_marks_mission_failed(etc_root) -> None:
 @pytest.mark.asyncio
 async def test_failed_gate_result_is_observed_before_replanning(etc_root) -> None:
   prompts = load_prompt_config(etc_root)
-  gate = FakeGate(GateVerdict(admitted=False, reason="estop_engaged"))
+  gate = FakeGate(ExecutionResult(admitted=False, reason="unknown_primitive"))
   model = ScriptedModel(
     [
       (
@@ -893,7 +899,7 @@ async def test_failed_gate_result_is_observed_before_replanning(etc_root) -> Non
       "final motion was blocked",
     ]
   )
-  reasoner = ScriptedModel(['plan fail move "motion blocked by estop"'])
+  reasoner = ScriptedModel(['plan fail move "primitive unavailable"'])
   planner, _ = _planner(
     model,
     Admission(8),
@@ -904,7 +910,7 @@ async def test_failed_gate_result_is_observed_before_replanning(etc_root) -> Non
 
   assert await planner.run(_mission(), asyncio.Event()) == "motion was blocked"
 
-  assert "rejected by gate (estop_engaged)" in model.requests[1][1].content
+  assert "rejected before egress (unknown_primitive)" in model.requests[1][1].content
   record = planner.last_plan()
   assert record is not None
   assert record.steps[0].outcome is StepOutcome.FAILED
@@ -1269,7 +1275,7 @@ async def test_execution_failure_returns_to_fast_controller(etc_root) -> None:
     ]
   )
   reasoner = ScriptedModel(["plan retry move"])
-  gate = FakeGate(GateVerdict(admitted=False, reason="estop_engaged"))
+  gate = FakeGate(ExecutionResult(admitted=False, reason="unknown_primitive"))
   planner, _ = _planner(
     controller,
     Admission(8),
@@ -1281,7 +1287,9 @@ async def test_execution_failure_returns_to_fast_controller(etc_root) -> None:
   assert await planner.run(_mission(), asyncio.Event()) == "motion safely stopped"
   assert reasoner.requests == []
   assert len(controller.requests) == 2
-  assert "rejected by gate (estop_engaged)" in str(controller.requests[1][1].content)
+  assert "rejected before egress (unknown_primitive)" in str(
+    controller.requests[1][1].content
+  )
 
 
 @pytest.mark.asyncio
@@ -1301,7 +1309,7 @@ async def test_fast_controller_can_delegate_execution_failure_repair(
     ]
   )
   reasoner = ScriptedModel([RuntimeError("reasoner unavailable"), "plan retry move"])
-  gate = FakeGate(GateVerdict(admitted=False, reason="estop_engaged"))
+  gate = FakeGate(ExecutionResult(admitted=False, reason="unknown_primitive"))
   planner, _ = _planner(
     controller,
     Admission(8),
@@ -1344,3 +1352,29 @@ async def test_reasoner_tokens_share_the_mission_budget(etc_root) -> None:
 
   assert len(controller.requests) == 1
   assert len(reasoner.requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_unresolved_receipt_blocks_skill_before_transport(etc_root) -> None:
+  prompts = load_prompt_config(etc_root)
+  executor = FakeGate()
+  executor.recovery_pending = True
+  planner, _ = _planner(ScriptedModel([]), Admission(8), prompts, gate=executor)
+
+  class NoTransport:
+    def client(self, _alias):
+      raise AssertionError("unresolved work must not start another skill")
+
+  planner._skill_clients = NoTransport()
+  outcome, accepted, timed_out, execution = await planner._execute_skill(
+    _mission(),
+    ActionInvocation(
+      action="inspect", action_kind="skill", version="1.0.0", robot_id="robot-a"
+    ),
+    StepContext(mission_id="mission-1"),
+    action_index=0,
+    active_actions=[],
+    checkpoint=lambda: None,
+  )
+  assert outcome == "operation recovery unresolved"
+  assert not accepted and not timed_out and execution is None

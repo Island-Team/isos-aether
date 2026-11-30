@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.image_frame.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "contentEncoding": "base64",
+      "type": "string"
+    },
+    "encoding": {
+      "enum": [
+        "jpeg",
+        "rgb8"
+      ]
+    },
+    "height_px": {
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "px"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "enum": [
+            "system",
+            "simulation",
+            "monotonic"
+          ]
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id"
+      ],
+      "type": "object"
+    },
+    "width_px": {
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "px"
+    }
+  },
+  "required": [
+    "sample",
+    "width_px",
+    "height_px",
+    "encoding",
+    "data"
+  ],
+  "type": "object"
+}

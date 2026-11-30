@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ei.contracts.northbound.primitive_invoke_request.v1",
-  "description": "One operator primitive call with an explicit EOS target.\n\n``arguments`` is the unvalidated body, exactly like a planner step —\nschema validation belongs to the safety gate, not the route.",
+  "description": "One operator primitive call with an explicit EOS target.\n\n``arguments`` is the raw body passed to Link for schema validation before EOS submission.",
   "properties": {
     "primitive": {
       "description": "primitive name from the catalog",
@@ -30,7 +30,7 @@
     },
     "arguments": {
       "additionalProperties": true,
-      "description": "raw arguments; the gate validates them",
+      "description": "raw arguments; Link validates the primitive schema",
       "title": "Arguments",
       "type": "object"
     },

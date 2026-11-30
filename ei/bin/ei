@@ -36,10 +36,10 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
         exit 127
       fi
       "$BOOTSTRAP_PYTHON" -m venv "$VENV"
-      "$PYTHON" -m pip install --quiet -e "$ROOT"
+      "$PYTHON" -m pip install --quiet -e "$ROOT/../crates/isos-foundation" -e "$ROOT"
     fi
   fi
-  export PYTHONPATH="$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH="$ROOT/../crates/isos-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
   export EI_ETC="${EI_ETC:-${ISLAND_ETC:-$ROOT/../config}/ei}"
 else
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-python3.12}}"
@@ -63,11 +63,6 @@ fi
 
 if [[ "$CAPABILITY_PROBE" -eq 1 ]]; then
   exec "$PYTHON" -B -m "$MODULE_ROOT.reader_features"
-fi
-
-if [[ "${1:-}" == "safety" ]]; then
-  shift
-  exec "$PYTHON" -B -m "$MODULE_ROOT.safety_cli" "$@"
 fi
 
 exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"

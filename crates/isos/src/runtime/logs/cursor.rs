@@ -2,7 +2,7 @@
 
 use super::{LogStore, event_policy, token_valid};
 #[cfg(test)]
-use super::{level_rank, source_valid};
+use super::{CorrelationFilter, level_rank, source_valid};
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
@@ -180,22 +180,15 @@ fn identity(path: &Path) -> Result<String> {
 }
 
 fn deployment(store: &LogStore) -> Result<String> {
-  Ok(
-    store
-      .root
-      .file_name()
-      .context("deployment log root")?
-      .to_string_lossy()
-      .into_owned(),
-  )
+  Ok(store.deployment.clone())
 }
 
 fn state_path(store: &LogStore) -> PathBuf {
-  store.root.join("cursor-state.json")
+  store.state.join("cursor-state.json")
 }
 
 fn scope_key_path(store: &LogStore) -> PathBuf {
-  store.root.join("scope-key")
+  store.state.join("scope-key")
 }
 
 fn scope_key(store: &LogStore) -> Result<[u8; 32]> {
@@ -214,7 +207,7 @@ fn create_scope_key(store: &LogStore) -> Result<()> {
   }
   let mut random = [0_u8; 32];
   File::open("/dev/urandom")?.read_exact(&mut random)?;
-  let temporary = store.root.join(format!(
+  let temporary = store.state.join(format!(
     ".scope-key-{}-{}.tmp",
     std::process::id(),
     NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
@@ -228,7 +221,7 @@ fn create_scope_key(store: &LogStore) -> Result<()> {
     file.write_all(&random)?;
     file.sync_all()?;
     match fs::hard_link(&temporary, &path) {
-      Ok(()) => File::open(&store.root)?.sync_all()?,
+      Ok(()) => File::open(&store.state)?.sync_all()?,
       Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
         scope_key(store)?;
       }
@@ -248,7 +241,7 @@ fn scope_seal(store: &LogStore, state: &State) -> Result<String> {
 }
 
 fn intent_path(store: &LogStore) -> PathBuf {
-  store.root.join("cursor-session-intent.json")
+  store.state.join("cursor-session-intent.json")
 }
 
 fn read_intent(store: &LogStore, name: &str) -> Result<Option<String>> {
@@ -282,7 +275,7 @@ fn clear_intent(store: &LogStore) -> Result<()> {
   let path = intent_path(store);
   if path.exists() {
     fs::remove_file(path)?;
-    File::open(&store.root)?.sync_all()?;
+    File::open(&store.state)?.sync_all()?;
   }
   Ok(())
 }
@@ -595,7 +588,7 @@ pub(super) fn begin_manager_session(store: &LogStore) -> Result<()> {
   Ok(())
 }
 
-pub(super) fn reset_confirmed_dev_history(store: &LogStore) -> Result<()> {
+pub(super) fn reset_confirmed_history(store: &LogStore) -> Result<()> {
   let _guard = store.lock.lock().unwrap();
   let mut state = load_state(store)?.state;
   state.never_run = true;
@@ -688,7 +681,7 @@ pub(super) fn publish_run(store: &LogStore, run_id: &str) -> Result<()> {
 }
 
 pub(super) fn key(store: &LogStore) -> Result<[u8; 32]> {
-  let path = store.root.join("cursor-key");
+  let path = store.state.join("cursor-key");
   if let Ok(bytes) = private_read(&path, 32)
     && bytes.len() == 32
   {
@@ -838,6 +831,7 @@ pub(super) fn read_current(
       400,
     ));
   }
+  let correlation = CorrelationFilter::new(query.correlation_id);
   let filters = filter_hash(
     query.source,
     query.level,
@@ -997,9 +991,7 @@ pub(super) fn read_current(
         if query.node_path.is_some() && value["node_path"].as_str() != query.node_path {
           continue;
         }
-        if query.correlation_id.is_some()
-          && value["correlation_id"].as_str() != query.correlation_id
-        {
+        if !correlation.matches(value["correlation_id"].as_str()) {
           continue;
         }
         lines.push(value);

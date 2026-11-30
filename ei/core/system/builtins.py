@@ -1,0 +1,135 @@
+"""Discover trusted shipped SDK declarations in deterministic order."""
+
+from __future__ import annotations
+
+import copy
+import importlib
+import pkgutil
+import re
+from collections.abc import Iterable, Mapping
+from functools import lru_cache
+from types import MappingProxyType
+from typing import Any, cast
+
+from ei.lib.node.datatype import DataTypeRegistry, canonical_descriptors
+from ei.lib.node.types import Emit, Node, NodeContext, NodeDefinition
+
+
+def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
+  result: dict[str, NodeDefinition] = {}
+  payloads = []
+  for definition in items:
+    if not isinstance(definition, NodeDefinition) or not re.fullmatch(
+      r"ei\.[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+@v0\.2", definition.id
+    ):
+      raise ValueError("invalid built-in node definition")
+    if definition.id in result:
+      raise ValueError(f"duplicate built-in node: {definition.id}")
+    catalog = definition.catalog()
+    layer, group = definition.placement
+    if any(
+      catalog.get(key) != value
+      for key, value in (
+        ("id", definition.id),
+        ("core", "ei"),
+        ("layer", layer),
+        ("group", group),
+      )
+    ):
+      raise ValueError(f"built-in catalog identity mismatch: {definition.id}")
+    if definition.graph_error is None and not definition.runtime_factory:
+      raise ValueError(f"missing built-in runtime factory: {definition.id}")
+    if definition.runtime_factory is not None:
+      module, separator, factory = definition.runtime_factory.partition(":")
+      if not separator or module != "ei.lib.node.runtime" or factory != "factory":
+        raise ValueError(f"invalid built-in runtime factory: {definition.id}")
+    declared = {port["name"] for port in catalog["inputs"]}
+    if not definition.input_names() <= declared:
+      raise ValueError(f"unknown built-in graph input: {definition.id}")
+    payloads.extend(definition.data_types)
+    result[definition.id] = definition
+  canonical = canonical_descriptors()
+  identifiers = {value["id"] for value in canonical}
+  DataTypeRegistry(
+    (value for value in payloads if value["id"] not in identifiers),
+    canonical=canonical,
+    references=(value for value in payloads if value["id"] in identifiers),
+  )
+  return MappingProxyType(dict(sorted(result.items())))
+
+
+@lru_cache(maxsize=1)
+def definitions() -> Mapping[str, NodeDefinition]:
+  from ei.lib.node import module_nodes
+
+  package = importlib.import_module("ei.node")
+  descriptors = []
+  modules = sorted(
+    pkgutil.walk_packages(package.__path__, package.__name__ + "."),
+    key=lambda item: item.name,
+  )
+  for entry in modules:
+    if entry.ispkg or entry.name.rsplit(".", 1)[-1].startswith("_"):
+      continue
+    module = importlib.import_module(entry.name)
+    for spec in module_nodes(module):
+      identity = spec.id.removeprefix("ei.").split("@", 1)[0]
+      if entry.name != f"ei.node.{identity}":
+        raise ValueError(f"built-in node module must match its identity: {spec.id}")
+      descriptors.append(spec.definition())
+  return collect(descriptors)
+
+
+def create(
+  definition: NodeDefinition,
+  context: NodeContext,
+  emit: Emit,
+  *,
+  autostart: bool = True,
+) -> Node:
+  if definition.graph_error is not None or definition.runtime_factory is None:
+    raise ValueError(definition.graph_error or "builtin_runtime_unavailable")
+  settings = definition.validate_settings(context.instance.get("settings", {}))
+  configured = NodeContext(
+    {**context.instance, "node_type": definition.id, "settings": settings},
+    context.run_id,
+    context.revision,
+  )
+  module_name, name = definition.runtime_factory.split(":")
+  try:
+    factory = getattr(importlib.import_module(module_name), name)
+    node = factory(configured, emit)
+  except (ImportError, AttributeError) as error:
+    raise ValueError("builtin_runtime_unavailable") from error
+  if not all(
+    callable(getattr(node, method, None)) for method in ("input", "ready", "stop")
+  ):
+    stop = getattr(node, "stop", None)
+    if callable(stop):
+      stop()
+    raise TypeError("built-in factory returned an invalid lifecycle")
+  from ei.lib.node.runtime import Runtime
+
+  if isinstance(node, Runtime) and autostart:
+    node.start()
+  return cast(Node, node)
+
+
+def claims() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+  """Return isolated snapshots of exact routes and deduplicated shared schemas."""
+  from ei.lib.contracts import descriptors
+
+  routes = []
+  canonical = canonical_descriptors()
+  data_types = descriptors("ei") + descriptors("isolated")
+  for definition in definitions().values():
+    routes.extend(definition.routes)
+    data_types.extend(definition.data_types)
+  identifiers = {value["id"] for value in canonical}
+  registry = DataTypeRegistry(
+    (value for value in data_types if value["id"] not in identifiers),
+    canonical=canonical,
+    references=(value for value in data_types if value["id"] in identifiers),
+  )
+  selected = {value["id"] for value in data_types}
+  return copy.deepcopy(routes), [registry[key] for key in registry if key in selected]

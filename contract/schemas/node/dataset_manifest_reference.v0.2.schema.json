@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.dataset_manifest_reference.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "episode_count": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "manifest_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "manifest_id",
+    "episode_count",
+    "sha256"
+  ],
+  "type": "object"
+}

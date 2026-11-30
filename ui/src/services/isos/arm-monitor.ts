@@ -1,40 +1,11 @@
+import type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/client/isos.v0.1.1';
+export type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/client/isos.v0.1.1';
 import { request } from './api-client';
-import type { NodeGraph } from './node-graph';
-
-export interface ArmMonitorObservation {
-  run_id: string;
-  revision: string;
-  source_node: 'eos/hardware/mock/arm' | 'eos/hardware/mock/arm_observer';
-  sequence: number;
-  sampled_at_monotonic_ns: number;
-  joint_names: string[];
-  joint_positions_rad: number[] | null;
-  state: 'ready' | 'degraded' | 'stale' | 'stopped';
-  reason_code: string | null;
-}
-export interface ArmMonitorSnapshot {
-  state: 'running' | 'stopped';
-  data_type: 'arm_monitor_state@v0.2';
-  run_id: string | null;
-  active_revision: string | null;
-  observation: ArmMonitorObservation | null;
-}
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const sixNames = (value: unknown): value is string[] => Array.isArray(value) && value.length === 6 && value.every((name) => typeof name === 'string' && !!name);
 const sixPositions = (value: unknown): value is number[] => Array.isArray(value) && value.length === 6 && value.every((position) => typeof position === 'number' && Number.isFinite(position));
 export const DEFAULT_MONITOR_REFRESH_HZ = 5;
-
-export function monitorRefreshHz(graph: NodeGraph | null): number {
-  const groups = graph?.cores?.isos?.layers?.ui?.groups;
-  if (!groups) return DEFAULT_MONITOR_REFRESH_HZ;
-  for (const group of Object.values(groups)) for (const node of Object.values(group.nodes)) {
-    if (node.node_type !== 'isos.ui.monitor.arm@v0.2') continue;
-    const value = node.settings?.refresh_rate_hz;
-    return typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 5 ? value : DEFAULT_MONITOR_REFRESH_HZ;
-  }
-  return DEFAULT_MONITOR_REFRESH_HZ;
-}
 
 export function decodeArmMonitor(value: unknown): ArmMonitorSnapshot {
   if (!record(value) || value.data_type !== 'arm_monitor_state@v0.2') throw new Error('Invalid arm monitor response.');

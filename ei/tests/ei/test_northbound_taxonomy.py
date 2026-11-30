@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from ei.contracts.io.link import WORLD_RESOURCE_KINDS, ResourceKind
-from ei.io import (
+from ei.core.bridge.eos_types import WORLD_RESOURCE_KINDS, ResourceKind
+from ei.core.bridge.operator import (
   PART_PATHS,
   PRIMITIVE_INVOKE_PATH,
   PRIMITIVES_PATH,
   SKILLS_PATH,
 )
-from ei.io.northbound import ALLOWED_ORIGINS
+from ei.core.bridge.operator.northbound import ALLOWED_ORIGINS
 
 
 def test_only_public_webui_browser_origin_is_allowed() -> None:
@@ -21,11 +21,11 @@ def test_world_and_primitive_routes_follow_the_contracts_taxonomy() -> None:
 
 
 def test_removed_runtime_routes_have_no_export() -> None:
-  from ei import io
+  from ei.core.bridge import operator
 
-  assert not hasattr(io, "ACTION_INVOKE_PATH")
-  assert not hasattr(io, "TOOLS_PATH")
-  assert not hasattr(io, "PERCEPTION_RASTER_MAP_PATH")
+  assert not hasattr(operator, "ACTION_INVOKE_PATH")
+  assert not hasattr(operator, "TOOLS_PATH")
+  assert not hasattr(operator, "PERCEPTION_RASTER_MAP_PATH")
 
 
 def test_routes_cover_every_v3_world_resource() -> None:

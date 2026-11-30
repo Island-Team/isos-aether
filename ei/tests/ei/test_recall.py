@@ -5,19 +5,19 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder
-from ei.core.cognition.decision import DecisionPlanner
-from ei.core.cognition.memory import EpisodicStore, RecallService, ReferenceStore
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.mission import MissionRecord
-from ei.core.system.models.plan import (
+from ei.core.mission.decision import DecisionPlanner
+from ei.core.mission.memory import EpisodicStore, RecallService, ReferenceStore
+from ei.core.mission.plans import (
   ActionRecord,
   PlanRecord,
   PlanStep,
   StepOutcome,
   StepRecord,
 )
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.mission.records import MissionRecord
 from ei.lib.config import DecisionConfig, load_prompt_config
 
 

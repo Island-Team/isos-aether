@@ -14,6 +14,7 @@ use tracing_subscriber::{
 struct EventFields {
   code: String,
   message: String,
+  cause: String,
 }
 
 impl Visit for EventFields {
@@ -21,6 +22,7 @@ impl Visit for EventFields {
     match field.name() {
       "message" => self.message = format!("{value:?}"),
       "event_code" => self.code = format!("{value:?}"),
+      "error" => self.cause = format!("{value:?}"),
       _ => {}
     }
   }
@@ -29,6 +31,7 @@ impl Visit for EventFields {
     match field.name() {
       "message" => self.message = value.to_owned(),
       "event_code" => self.code = value.to_owned(),
+      "error" => self.cause = value.to_owned(),
       _ => {}
     }
   }
@@ -41,6 +44,7 @@ impl<S: Subscriber> Layer<S> for ManagerLayer {
     let mut fields = EventFields {
       code: "manager_event".into(),
       message: String::new(),
+      cause: String::new(),
     };
     event.record(&mut fields);
     let level = event.metadata().level().as_str().to_ascii_lowercase();
@@ -52,22 +56,24 @@ impl<S: Subscriber> Layer<S> for ManagerLayer {
       "manager_request_failed" => "IsOS manager request failed",
       "manager_client_failed" => "IsOS manager client failed",
       "manager_accept_failed" => "IsOS manager accept failed",
-      "source_build_started" => "Building local source package",
-      "source_build_completed" => "Local source package built and verified",
-      "source_build_cancelled" => "Local source package build cancelled",
-      "source_build_failed" => "Local source package build failed",
       "deployment_graph_validation_started" => "Validating deployment graph",
       "deployment_owners_starting" => "Starting deployment owners",
       "deployment_supervisor_failed" => "Deployment supervisor failed",
       "service_supervisor_failed" => "Service supervisor failed",
       "workbench_failed" => "IsOS workbench failed",
+      "graph_catalog_unavailable" => "Graph catalog unavailable; see JSONL diagnostics",
       _ => "IsOS manager event",
     };
     // Private diagnostics retain the actual cause; the shared event stays sanitized.
+    let cause = if fields.cause.is_empty() {
+      String::new()
+    } else {
+      format!(": {}", fields.cause)
+    };
     if let Err(error) = self.0.append_diagnostic(
       &level,
       &fields.code,
-      &format!("{}: {}", event.metadata().target(), fields.message),
+      &format!("{}: {}{cause}", event.metadata().target(), fields.message),
     ) {
       eprintln!("isos log sink failed: {error:#}");
     }
@@ -82,4 +88,36 @@ pub fn install(store: LogStore) -> Result<()> {
     tracing_subscriber::registry().with(ManagerLayer(store)),
   )?;
   Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  #[test]
+  fn error_causes_reach_private_jsonl_without_exposing_secrets_in_readable_status() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = crate::app::config::Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let store = LogStore::new(&paths, "default").unwrap();
+    let subscriber = tracing_subscriber::registry().with(ManagerLayer(store.clone()));
+    tracing::subscriber::with_default(subscriber, || {
+      let error =
+        anyhow::anyhow!("missing package service; password = \"private value with spaces\"")
+          .context("package source lookup failed");
+      tracing::warn!(event_code="graph_catalog_unavailable", error=%format!("{error:#}"), "Saved graph remains readable");
+    });
+    let diagnostic = std::fs::read_to_string(store.root().join("isos.jsonl")).unwrap();
+    assert!(diagnostic.contains("missing package service"));
+    assert!(diagnostic.contains("package source lookup failed"));
+    assert!(!diagnostic.contains("private value"));
+    assert!(!diagnostic.contains("value with spaces"));
+    let readable = std::fs::read_to_string(store.root().join("isos.log")).unwrap();
+    assert!(readable.contains("[WARN]"));
+    assert!(readable.contains("Graph catalog unavailable; see JSONL diagnostics"));
+    assert!(!readable.contains("missing package service"));
+    assert!(!readable.contains('\u{1b}'));
+  }
 }

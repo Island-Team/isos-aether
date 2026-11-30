@@ -38,6 +38,13 @@ struct Receipt {
   children: Vec<Child>,
 }
 
+struct Declaration {
+  path: String,
+  node_type: String,
+  entrypoint: PathBuf,
+  settings: Option<Value>,
+}
+
 fn receipt_path(paths: &Paths, name: &str) -> PathBuf {
   paths.runtime.join(format!("{name}.isos-external.json"))
 }
@@ -127,10 +134,7 @@ fn rpc(child: &Child, run_id: &str, revision: &str, op: &str, payload: Value) ->
   Ok(reply)
 }
 
-fn declarations(
-  graph: &Value,
-  packages: &[VerifiedPackage],
-) -> Result<Vec<(String, String, PathBuf)>> {
+fn declarations(graph: &Value, packages: &[VerifiedPackage]) -> Result<Vec<Declaration>> {
   let mut result = Vec::new();
   let Some(layers) = graph
     .pointer("/cores/isos/layers")
@@ -190,11 +194,42 @@ fn declarations(
           "IsOS external process adapter is unsupported"
         );
         let entrypoint = packages::checked_file(&package.root, &declaration.entrypoint, true)?;
-        result.push((
-          format!("isos/{layer}/{group}/{id}"),
-          node_type.to_owned(),
+        let settings = if definition["settings"]
+          .as_array()
+          .is_some_and(|items| !items.is_empty())
+          || node["settings"]
+            .as_object()
+            .is_some_and(|items| !items.is_empty())
+          || definition["extensions"]
+            .as_array()
+            .is_some_and(|items| !items.is_empty())
+        {
+          crate::domain::registry::node_schema::validate_instance_settings(node, definition)?;
+          let mut effective = serde_json::Map::new();
+          for setting in definition["settings"].as_array().into_iter().flatten() {
+            if let (Some(name), Some(default)) = (setting["name"].as_str(), setting.get("default"))
+            {
+              effective.insert(name.to_owned(), default.clone());
+            }
+          }
+          if let Some(values) = node["settings"].as_object() {
+            effective.extend(values.clone());
+          }
+          let value = Value::Object(effective);
+          ensure!(
+            serde_json::to_vec(&value)?.len() <= 65_536,
+            "external node settings exceed 64 KiB"
+          );
+          Some(value)
+        } else {
+          None
+        };
+        result.push(Declaration {
+          path: format!("isos/{layer}/{group}/{id}"),
+          node_type: node_type.to_owned(),
           entrypoint,
-        ));
+          settings,
+        });
       }
     }
   }
@@ -228,13 +263,24 @@ pub(crate) fn start(
     children: Vec::new(),
   };
   config::atomic_write(&receipt_path(paths, name), &serde_json::to_vec(&receipt)?)?;
-  for (node_path, node_type, entrypoint) in nodes {
+  for node in nodes {
+    let Declaration {
+      path: node_path,
+      node_type,
+      entrypoint,
+      settings,
+    } = node;
     let hash = hex::encode(Sha256::digest(node_path.as_bytes()));
     let socket = paths
       .runtime
       .join(format!("{name}.ui-{}.sock", &hash[..16]));
     ensure!(!socket.exists(), "external node socket already exists");
-    let mut process = Command::new(entrypoint)
+    let mut command = Command::new(entrypoint);
+    command.env_remove("ISOS_NODE_SETTINGS");
+    if let Some(settings) = settings {
+      command.env("ISOS_NODE_SETTINGS", serde_json::to_string(&settings)?);
+    }
+    let mut process = command
       .env("ISOS_NODE_SOCKET", &socket)
       .env("ISOS_NODE_PATH", &node_path)
       .env("ISOS_RUN_ID", run_id)
@@ -367,6 +413,131 @@ mod tests {
   use super::*;
   use crate::domain::{packages::Receipt as PackageReceipt, registry::release::Release};
 
+  /// Build the actual SDK example, then run this boundary qualification explicitly.
+  #[test]
+  #[ignore = "requires ISOS_SDK_EXAMPLE pointing to built isos_single_file"]
+  fn typed_sdk_example_runs_through_owner() {
+    let executable =
+      std::env::var_os("ISOS_SDK_EXAMPLE").expect("build SDK example and set ISOS_SDK_EXAMPLE");
+    let inventory = Command::new(&executable).arg("inspect").output().unwrap();
+    assert!(inventory.status.success());
+    let inventory: Value = serde_json::from_slice(&inventory.stdout).unwrap();
+    let definition = inventory[0]["node_type"].clone();
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let root = temp.path().join("package");
+    fs::create_dir_all(root.join("bin")).unwrap();
+    fs::copy(executable, root.join("bin/node")).unwrap();
+    let release: Release = serde_json::from_value(json!({
+      "contract":"isos.package@v1","schema_version":"0.2.2","id":"example/isos-sdk","kind":"component","version":"0.2.3",
+      "source_commit":"0123456789012345678901234567890123456789","assets":[],
+      "node_contributions":{"node_types":[definition],"data_types":inventory[0]["data_types"],
+        "processes":[{"node_type":"isos.ui.example.scale@v0.2","entrypoint":"bin/node","lifecycle_adapter":"unix-socket-v1","resources":[]}]}
+    })).unwrap();
+    let package = VerifiedPackage {
+      root: root.clone(),
+      store: root,
+      release,
+      sidecar: None,
+      receipt: PackageReceipt {
+        schema_version: 2,
+        id: "example/isos-sdk".into(),
+        version: "0.2.3".into(),
+        source_commit: None,
+        asset_sha256: None,
+        local_link: None,
+        source_checkout: None,
+        source_kind: None,
+        release_sha256: None,
+        payload_sha256: None,
+        sidecar_sha256: None,
+      },
+    };
+    let graph = crate::domain::graph::graph_contract::parse(include_bytes!(
+      "../../../../../examples/isos-sdk.nodes.json"
+    ))
+    .unwrap()
+    .value;
+    let revision = "a".repeat(64);
+    supports(&graph, std::slice::from_ref(&package)).unwrap();
+    start(&paths, "default", &graph, "sdk-run", &revision, &[package]).unwrap();
+    assert_eq!(
+      status(&paths, "default", "sdk-run", &revision).unwrap()["ready"],
+      true
+    );
+    let path = "isos/ui/example/scale";
+    assert!(
+      request(
+        &paths,
+        "default",
+        "stale",
+        &revision,
+        path,
+        "input",
+        json!({"port":"sample","value":{"value":3.0}})
+      )
+      .is_err()
+    );
+    assert!(
+      request(
+        &paths,
+        "default",
+        "sdk-run",
+        &revision,
+        path,
+        "input",
+        json!({"port":"sample","value":{"value":"bad"}})
+      )
+      .is_err()
+    );
+    assert_eq!(
+      status(&paths, "default", "sdk-run", &revision).unwrap()["ready"],
+      true
+    );
+    request(
+      &paths,
+      "default",
+      "sdk-run",
+      &revision,
+      path,
+      "input",
+      json!({"port":"sample","value":{"value":3.0}}),
+    )
+    .unwrap();
+    assert_eq!(
+      request(
+        &paths,
+        "default",
+        "sdk-run",
+        &revision,
+        path,
+        "read",
+        json!({"port":"scaled","value":null})
+      )
+      .unwrap()["payload"],
+      json!({"value":6.0})
+    );
+    assert!(stop(&paths, "default", "stale", &revision).is_err());
+    stop(&paths, "default", "sdk-run", &revision).unwrap();
+    assert!(!receipt_path(&paths, "default").exists());
+    assert!(
+      request(
+        &paths,
+        "default",
+        "sdk-run",
+        &revision,
+        path,
+        "read",
+        json!({"port":"scaled","value":null})
+      )
+      .is_err()
+    );
+  }
+
   #[test]
   fn verified_external_child_runs_inputs_reads_and_stops() {
     let temp = tempfile::tempdir().unwrap();
@@ -385,6 +556,10 @@ s = socket.socket(socket.AF_UNIX)
 s.bind(os.environ['ISOS_NODE_SOCKET'])
 s.listen(8)
 value = {'count': 0}
+if 'ISOS_NODE_SETTINGS' in os.environ:
+    settings = json.loads(os.environ['ISOS_NODE_SETTINGS'])
+    assert settings == {'instruction': '\u4f60\u597d'}, settings
+    value = {'count': len(settings['instruction'])}
 while True:
     c, _ = s.accept()
     with c:
@@ -424,7 +599,7 @@ s.close()
     };
     let graph: Value = serde_json::from_str(r#"{"version":"0.2.1","cores":{"isos":{"layers":{"ui":{"groups":{"community":{"nodes":{"panel":{"id":"panel","node_type":"isos.ui.community.panel@v0.2","package":{"id":"community/panel","version":"1.0.0"}}}}}}}}}}"#).unwrap();
     supports(&graph, &[package]).unwrap();
-    let packages = [VerifiedPackage { root: temp.path().join("package"), store: temp.path().join("package"), release: serde_json::from_value(json!({
+    let mut packages = [VerifiedPackage { root: temp.path().join("package"), store: temp.path().join("package"), release: serde_json::from_value(json!({
       "contract":"island.package.release","schema_version":"0.2.0","id":"community/panel","kind":"program","version":"1.0.0","source_commit":"0123456789012345678901234567890123456789","assets":[],
       "node_contributions":{"node_types":[{"id":"isos.ui.community.panel@v0.2","implementation":{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}}],
       "processes":[{"node_type":"isos.ui.community.panel@v0.2","entrypoint":"bin/node","lifecycle_adapter":"unix-socket-v1","resources":[]}]}
@@ -472,6 +647,45 @@ s.close()
     );
     stop(&paths, "default", "r1", &"a".repeat(64)).unwrap();
     assert!(!receipt_path(&paths, "default").exists());
+    packages[0].release.schema_version = "0.2.2".into();
+    let definition = &mut packages[0]
+      .release
+      .node_contributions
+      .as_mut()
+      .unwrap()
+      .node_types[0];
+    definition["settings"] = json!([{"name":"instruction","data_type":"string","required":false,"description":"Instruction","default":"你好"}]);
+    definition["extensions"] = json!([{"id":"isos.node.string_constraints","version":"1","kind":"validation","required":true,"config":{"settings":{"instruction":{"max_length":2}}}}]);
+    let mut invalid = graph.clone();
+    invalid["cores"]["isos"]["layers"]["ui"]["groups"]["community"]["nodes"]["panel"]["settings"] =
+      json!({"instruction":"too long"});
+    assert!(
+      start(
+        &paths,
+        "default",
+        &invalid,
+        "r2",
+        &"b".repeat(64),
+        &packages
+      )
+      .is_err()
+    );
+    assert!(!receipt_path(&paths, "default").exists());
+    start(&paths, "default", &graph, "r2", &"b".repeat(64), &packages).unwrap();
+    assert_eq!(
+      request(
+        &paths,
+        "default",
+        "r2",
+        &"b".repeat(64),
+        node_path,
+        "read",
+        json!({"port":"state","value":null})
+      )
+      .unwrap()["payload"]["count"],
+      2
+    );
+    stop(&paths, "default", "r2", &"b".repeat(64)).unwrap();
 
     // A child can exit before Stop. Its owned socket must still be removed.
     let stale_socket = paths.runtime.join("stale-external.sock");

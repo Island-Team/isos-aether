@@ -1,0 +1,65 @@
+[
+  {
+    "id": "hello",
+    "schema": "hello",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "ei",
+      "receiver": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "hello_ack",
+    "schema": "hello_ack",
+    "message": {
+      "schema_version": 2,
+      "contract_digest": "$CONTRACT_DIGEST",
+      "core": "eos",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "memory": [
+        "inline",
+        "cpu_shm"
+      ]
+    }
+  },
+  {
+    "id": "data",
+    "schema": "data",
+    "message": {
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "reply",
+    "schema": "reply",
+    "message": {
+      "status": 200
+    }
+  },
+  {
+    "id": "close",
+    "schema": "close",
+    "message": {}
+  },
+  {
+    "id": "owner_input",
+    "schema": "owner_input",
+    "message": {
+      "schema_version": 1,
+      "core": "eos",
+      "op": "input",
+      "run_id": "bridge-test",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "node": "eos/inference/audio/speech",
+      "port": "request",
+      "source_node": "ei/interface/operator/request",
+      "source_port": "request",
+      "payload": {}
+    }
+  }
+]

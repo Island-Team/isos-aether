@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.arm_monitor_state.v0.2",
+  "additionalProperties": false,
+  "else": {
+    "properties": {
+      "joint_positions_rad": {
+        "type": "null"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "state": {
+        "const": "ready"
+      }
+    }
+  },
+  "properties": {
+    "joint_names": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "joint_positions_rad": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-unit": "rad"
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revision": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "sampled_at_monotonic_ns": {
+      "minimum": 0,
+      "type": "integer",
+      "x-unit": "ns"
+    },
+    "sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "source_node": {
+      "pattern": "^eos/hardware/mock/[A-Za-z0-9_-]+$",
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "ready",
+        "degraded",
+        "stale",
+        "stopped"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "revision",
+    "source_node",
+    "sequence",
+    "sampled_at_monotonic_ns",
+    "joint_names",
+    "joint_positions_rad",
+    "state",
+    "reason_code"
+  ],
+  "then": {
+    "properties": {
+      "joint_positions_rad": {
+        "type": "array"
+      }
+    }
+  },
+  "type": "object"
+}

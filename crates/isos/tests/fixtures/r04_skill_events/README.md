@@ -1,6 +1,6 @@
 # R04 selected EOS skill events — design fixtures
 
-[中文](README_cn.md) · [IsOS event owner contract](../../../../../docs/isos/interfaces/core.md#core_events) · [Cursor owner contract](../../../../../docs/isos/interfaces/manager.md#manager_log_cursors) · [EOS owner contract](../../../../../docs/isos/interfaces/server/eos.md#events)
+[中文][doc:crates.isos.tests.fixtures.r04-skill-events:zh] · [IsOS event owner contract][doc:interfaces.server.isos.local-core-log-contract] · [Cursor owner contract][doc:interfaces.server.isos.managerlogcursors] · [EOS owner contract][doc:interfaces.server.eos.eos-local-jsonl-log-contract]
 
 `cases.json` pins EOS SkillService `192fbfa6fbed1e9b6a20dd8dc95501625b02d081` and freezes 31 selected-child accept/reject cases plus ten P07 cursor scenarios. `python3 tests/fixtures/r04_skill_events/check_cases.py` checks fixture shape and a reference owner-policy validator; it does **not** run IsOS. The implementation tests exercise the selected EOS runtime branch and keep old P06 policy cases passing.
 
@@ -9,3 +9,16 @@ Positive cases include queued, running, completed, a selected `0..1` version wit
 For the cursor scenarios, submit each accepted raw event through a real selected EOS child pipe and confirm the exact sanitized record appears in both `events/eos.jsonl` and `events.jsonl` with IsOS's observed PID. A rejected event appears in neither. Use a run whose first eligible record is a skill failure; queued/running records leave the anchor pending. Query `view=current` both unfiltered and with an excluding source or correlation filter: the anchor remains the failure. A later accepted event with the same code must appear as a separate position after the anchor. Cross a retained backup with the old cursor (`rotated:true`, no loss), then expire the segment (`log_cursor_expired`, sealed anchor retained). Inject an intake/write gap, report the known count or null, and retain the final run after Stop. Use status for live readiness. Save the full replay and log-rotation output under ignored `data/test/<run-id>/`.
 
 The selected-skill P01 pin limit (96-byte package ID, 64-byte version and owner grammar) must also be enforced in IsOS candidate preflight before an active deployment is stopped. That preflight is a separate remaining implementation gate. EOS worker reap and R06 physical stop ordering require their own evidence; a log line never proves an actuator stopped.
+
+<!-- doc-reading:start -->
+**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
+<!-- doc-reading:end -->
+
+<!-- doc-links:start -->
+[doc:contributing]: <../../../../../docs/contributing.md>
+[doc:crates.isos.tests.fixtures.r04-skill-events:zh]: <README_cn.md>
+[doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
+[doc:interfaces.server.isos.local-core-log-contract]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
+[doc:interfaces.server.isos.managerlogcursors]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-managerlogcursors>
+[doc:project]: <../../../../../README.md>
+<!-- doc-links:end -->

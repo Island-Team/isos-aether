@@ -26,7 +26,13 @@ run_logged() {
 }
 
 run_logged fmt cargo fmt --all -- --check
-run_logged clippy cargo clippy --workspace --all-targets -- -D warnings
-run_logged test cargo test --workspace --all-targets
+run_logged clippy cargo clippy --locked --workspace --all-targets -- -D warnings
+# Catalog probes execute owners from disk; Cargo test harnesses are insufficient.
+run_logged build cargo build --locked --workspace --all-targets
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
+[[ "$target_dir" == /* ]] || target_dir="$repo_root/$target_dir"
+export ISOS_AETHER_BIN_DIR="$target_dir/debug"
+export ISOS_EI_BIN_DIR="$repo_root/ei/bin"
+run_logged test cargo test --locked --workspace --all-targets -- --test-threads=1
 
-printf 'EOS v2 checks passed; logs: %s\n' "$log_dir"
+printf 'Rust workspace checks passed; logs: %s\n' "$log_dir"

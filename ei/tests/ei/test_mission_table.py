@@ -6,14 +6,14 @@ import asyncio
 from datetime import datetime
 
 import pytest
-from ei.core.cognition.missions import MissionQueue, ResubmitOutcome
-from ei.core.cognition.missions.priority import (
+from ei.core.mission.queue import MissionQueue, ResubmitOutcome
+from ei.core.mission.queue.priority import (
   MissionPriority,
   PriorityWeights,
   score_mission,
   should_preempt,
 )
-from ei.core.system.models.mission import MissionPriorityBand, MissionState
+from ei.core.mission.records import MissionPriorityBand, MissionState
 from ei.lib.config import PriorityConfig
 
 WEIGHTS = PriorityWeights()

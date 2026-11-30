@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:isos:transport:owner_input:2",
+  "title": "owner_input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "core",
+    "op",
+    "run_id",
+    "revision",
+    "node",
+    "port",
+    "source_node",
+    "source_port",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "core": {
+      "type": "string",
+      "enum": [
+        "ei",
+        "eos"
+      ]
+    },
+    "op": {
+      "type": "string",
+      "const": "input"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "node": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "port": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "source_node": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "source_port": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "payload": {}
+  }
+}

@@ -8,13 +8,18 @@ from datetime import UTC, datetime
 
 import pytest
 import websockets
-from ei.core.cognition.memory import EpisodicStore, ReferenceStore
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.plan import ActionRecord, PlanRecord, StepOutcome, StepRecord
-from ei.core.system.models.status import HealthState
-from ei.io import NorthboundServer
-from ei.io.northbound import REVIEW_PATH
-from ei.io.state import ServerState
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import NorthboundServer
+from ei.core.bridge.operator.northbound import REVIEW_PATH
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
+from ei.core.mission.memory import EpisodicStore, ReferenceStore
+from ei.core.mission.plans import (
+  ActionRecord,
+  PlanRecord,
+  StepOutcome,
+  StepRecord,
+)
 
 
 def _concluded_plan(

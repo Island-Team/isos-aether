@@ -9,8 +9,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from ei.core.system.isolated import IsolatedNode
 from ei.core.system.node_runtime import NativeNode
+from ei.node.node import IsolatedNode
 
 
 def test_native_system1_uses_real_v1_abi_and_stops(tmp_path: Path) -> None:

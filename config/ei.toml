@@ -1,0 +1,260 @@
+# EI configuration reference. Built-in defaults work without uncommenting anything.
+# Uncomment only intentional overrides; values below document the built-in preset.
+# Prompt templates in prompt.toml and resource declarations remain active data.
+# Local config/ei.toml overlays this file; legacy local module/profile files
+# still override matching local fields. Arrays replace complete arrays.
+# Secrets belong in the environment. Examples are recipes, not active settings.
+# Do not uncomment the same table or key twice.
+#
+# Example: choose the inline fleet mode (external EOS instances must exist).
+# default = "fleet"
+#
+# Example: change the EI listener without changing model or mode defaults.
+# [server]
+# port = 17060
+#
+# Example: point the existing fast binding to a selected compatible model service.
+# [models.gemma4-fast]
+# endpoint = "http://127.0.0.1:18011/v1"
+# model = "your-model-alias"
+# api_key_env = "EI_MODEL_API_KEY"
+#
+# Example: choose a local external EOS endpoint for live mode.
+# [modes.live.gateway]
+# host = "127.0.0.1"
+# grpc_port = 17003
+#
+# Example: replace the fleet with one explicit external robot.
+# [[modes.fleet.backends]]
+# id = "robot-1"
+# name = "local robot"
+# gateway = { host = "127.0.0.1", grpc_port = 17013 }
+#
+# Built-in defaults reference:
+# Canonical portable EI settings, models and external EOS modes.
+# Private config/ei.toml overlays these values; *.example.toml is notes only.
+# legacy local models.toml/modes.toml/profile files override matching combined fields.
+# Prompt bodies are authored in prompt.toml.
+# default = "live"
+
+# Canonical portable EI defaults; local config/ei.toml overlays these values.
+# EI northbound server binding — the WebUI-facing WebSocket interface (core/io).
+# Loopback default; deployments override via EI_ETC pointing at their own root.
+#
+# Port registry — every port EI binds is declared in etc/:
+#   ei.toml  [server].port            16060  operator WebSocket
+#   ei.toml [modes.<mode>.gateway].grpc_port  external EOS gRPC listener
+# ei.toml [models.<name>] names the external decision-model endpoint. The shipped selection
+# uses the Island-models Gemma4 router on :18011, which EI consumes but does
+# not bind. EOS owns speech recognition and synthesis.
+
+# Process/backend activation. These are the only master switches; the detailed
+# sections below configure enabled modules but do not activate them.
+# [launch]
+# backend = true
+# memory = false
+
+# [server]
+# host = "127.0.0.1"
+# port = 16060
+# Real-time health stream — status push frequency in Hz (2 = one frame every 0.5s).
+# status_frequency_hz = 2
+
+# Decision-model selection — names a [models.<name>] binding in this file. Override with
+# the explicit model argument where supported.
+# [model]
+# name = "gemma4-fast"
+
+# Perception — EI-side ingest and admission. The flat keys are the bounded
+# queue settings.
+# [perception]
+# capacity = 64
+# history_per_kind = 8
+
+# Decision — dual-model mission planner bounds. These terminate the planner loop;
+# they control planner execution budgets.
+# [decision]
+# Mission steps are unlimited by default. Set a positive value to enforce a
+# hard per-mission termination bound.
+# max_steps = 0
+# Bound successful model completions that cannot be parsed or validated. This
+# does not bound transport retries while the model service is unavailable.
+# max_invalid_replies = 3
+# model_retry_initial_s = 1.0
+# model_retry_max_s = 30.0
+# temperature = 0.2
+# Per-step egress timeout — a primitive call exceeding this is aborted.
+# step_timeout_s = 30.0
+# Pending mission queue bound — submissions beyond this are rejected.
+# mission_capacity = 8
+# Restore pending/running mission checkpoints from a previous process launch.
+# false clears all persisted mission history before the fresh session starts.
+# mission_preload = false
+# Load model-selectable canonical Missions and protected Plans from missions.toml.
+# load_mission_templates = false
+# Prior plans recalled into the prompt before decomposition (0 disables).
+# recall_limit = 3
+# Model invocation policy (docs/core/ei/mission/decision.md) — total model tokens per
+# mission before further calls are denied; 0 = unlimited.
+# mission_token_budget = 0
+# Cooldown between ordinary model calls; fault interrupts bypass it. 0 = none.
+# min_call_interval_s = 0.0
+# Every request enters the fast non-reasoning controller. It handles small
+# missions and executes validated plans while the reasoner plans asynchronously.
+# [decision.controller]
+# model = "gemma4-fast"
+# max_tokens = 128
+# reasoning_effort = "none"
+
+# Only the controller requests this lane with `reason`, after deciding that
+# current perception or recovery work needs comprehensive Plan changes.
+# [decision.reasoner]
+# model = "gemma4-reasoning"
+# max_tokens = 8192
+# reasoning_effort = "high"
+
+# Mission-table scoring (docs/core/ei/mission/missions.md). Origin is a class, not a
+# term: operator missions always outrank self-proposed ones regardless of
+# score; the margin is the same-class preemption hysteresis at step
+# boundaries.
+# [decision.priority]
+# w_urgency = 1.0
+# w_value = 1.0
+# Per estimated second of mission duration.
+# w_cost = 0.001
+# w_age = 0.25
+# age_tau_s = 300.0
+# default_cost_s = 60.0
+# operator_urgency = 0.8
+# operator_value = 0.8
+# preempt_margin = 0.5
+# max_preemptions = 2
+
+# Autonomous mission origination (docs/core/ei/mission/decision.md): the proposer
+# turns perception (hearing, scene) into missions. enabled=false launches
+# without the proposer subsystem — operator missions only.
+# [decision.proposer]
+# enabled = true
+# Idle-time reflection period: propose unprompted when nothing runs and the
+# table is empty.
+# idle_reflect_interval_s = 30.0
+# Debounce between proposal passes regardless of trigger.
+# min_proposal_interval_s = 5.0
+# Pending self-originated missions allowed at once.
+# max_self_pending = 4
+# Invocation-policy budget for proposer model calls; 0 = unlimited (§3.8).
+# proposal_token_budget = 0
+# Proposals are one compact JSON object and use the non-reasoning model lane.
+# proposal_max_tokens = 256
+
+# Memory — §3.2 vector recall and docs-corpus RAG, both riding the sqlite-vec
+# index in core/memory. When the extra is absent the launch logs
+# `vector_recall_unavailable` and both degrade to keyword search uniformly.
+# [memory]
+# Build the sqlite-vec recall index at launch when the vector dependency is present.
+# vector_recall = true
+# Plain-text docs corpus indexed for retrieval (relative to the resolved EI
+# documentation root, or absolute; empty disables docs retrieval).
+# docs_corpus = "."
+
+
+# [monitor]
+# heartbeat_interval_s = 5.0
+# failure_threshold = 3
+# A running mission with no fresh primitive result for this long is a deviation.
+# Keep above the model binding's timeout_seconds — reasoning-model inference
+# in flight is not a stall (the detector also floors at mission start).
+# stall_timeout_s = 150.0
+
+# Logging — three sinks share one processor chain (see docs/api/sdk/ei/library.md).
+# `level` is the minimum severity for every sink. `--log-level` overrides the
+# standalone level; managed owners use the resolved IsOS logging handoff. The console is colorized on a TTY and follows the
+# launch lifecycle: at least INFO during setup/shutdown, the `console.level`
+# below during runtime. JSONL detail and flow sampling remain separate from severity.
+# [logging]
+# level = "INFO"
+# detail = "standard" # minimal, standard, verbose
+# flow_interval_ms = 1000 # 100..60000; standard flow sampling interval
+# max_bytes = 8388608 # 65536..100000000 bytes per diagnostic file
+# backups = 5 # 1..10 rotated files
+# dedup = true
+# dedup_window_s = 30.0
+# dedup_capacity = 4096
+# [logging.console]
+# enabled = true
+# Omit level to inherit logging.level; an explicit console level narrows display.
+
+
+
+# Decision-model service bindings in this same ei.toml.
+# The sole packaged decision entry follows the sibling Island-models Gemma4
+# interface. Secrets never live here: api_key_env names the variable.
+
+# Island-models llama.cpp router — Gemma 4 26B A4B instruction model in Q8_0.
+# EI records the service's 262144-token context window and bounds each
+# completion request while leaving ample room for its prompt and mission state.
+# [models.gemma4-fast]
+# endpoint = "http://127.0.0.1:18011/v1"
+# model = "Gemma4-26B"
+# api_key_env = ""
+# timeout_seconds = 120
+# connect_timeout_seconds = 2
+# max_request_bytes = 16777216
+# max_response_bytes = 16777216
+# max_line_bytes = 1048576
+# context_window_tokens = 262144
+# max_tokens = 512
+# reasoning_effort = "none"
+# reasoning_options = ["none"]
+
+# [models.gemma4-reasoning]
+# endpoint = "http://127.0.0.1:18011/v1"
+# model = "Gemma4-26B"
+# api_key_env = ""
+# timeout_seconds = 120
+# connect_timeout_seconds = 2
+# max_request_bytes = 16777216
+# max_response_bytes = 16777216
+# max_line_bytes = 1048576
+# context_window_tokens = 262144
+# max_tokens = 8192
+# reasoning_effort = "high"
+# reasoning_options = ["high"]
+
+
+# Live profile: attach to an externally managed EOS process.
+
+# [modes.live]
+
+# [modes.live.gateway]
+# host = "127.0.0.1"
+# grpc_port = 16003
+
+# [modes.live.admission]
+# parts_poll_frequency_hz = 10.0
+
+# [modes.live.primitives]
+# expose_operator = false
+
+
+# Fleet profile: every entry is an external EOS process. `id` is EI's
+# stable robot alias; EOS's process UUID is learned during Discover.
+
+# [modes.fleet]
+
+# [modes.fleet.gateway]
+# host = "127.0.0.1"
+# grpc_port = 16003
+
+# [modes.fleet.primitives]
+# expose_operator = false
+
+# [[modes.fleet.backends]]
+# id = "robot-1"
+# name = "robot 1"
+# gateway = { host = "127.0.0.1", grpc_port = 16013 }
+
+# [[modes.fleet.backends]]
+# id = "robot-2"
+# name = "robot 2"
+# gateway = { host = "127.0.0.1", grpc_port = 16023 }

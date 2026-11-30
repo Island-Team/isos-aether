@@ -5,12 +5,12 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from ei.contracts.governance.safety import ActionInvocation
-from ei.contracts.io.link import PrimitiveAck
-from ei.core.cognition.missions import MissionQueue
-from ei.core.governance.safety import EstopLatch, SafetyGate
-from ei.core.io.link import ClientRegistry
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos import ClientRegistry
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import PrimitiveAck
+from ei.core.bridge.execution_types import ActionInvocation
+from ei.core.bridge.operations.execution import ActionExecutor
+from ei.core.mission.queue import MissionQueue
 
 
 class FakeLink:
@@ -59,12 +59,11 @@ def _links(
   return links, first, second
 
 
-def _gate() -> tuple[SafetyGate, FakeLink, FakeLink]:
+def _gate() -> tuple[ActionExecutor, FakeLink, FakeLink]:
   links, first, second = _links()
-  gate = SafetyGate(
+  gate = ActionExecutor(
     PrimitiveRegistry.from_contracts(["robot-a", "robot-b"]),
     links,
-    EstopLatch(FakeLink("monitor")),  # type: ignore[arg-type]
     MissionQueue(4),
   )
   return gate, first, second
@@ -113,40 +112,3 @@ async def test_unknown_explicit_target_is_rejected_before_egress() -> None:
   assert verdict.reason == "unknown_primitive"
   assert first.calls == []
   assert second.calls == []
-
-
-@pytest.mark.asyncio
-async def test_estop_egresses_to_every_robot_in_the_fleet() -> None:
-  links, first, second = _links()
-  latch = EstopLatch(links)
-
-  await latch.engage("bound violation")
-
-  assert latch.engaged is True
-  assert first.calls == [("safety.estop", "", {})]
-  assert second.calls == [("safety.estop", "", {})]
-
-
-@pytest.mark.asyncio
-async def test_estop_continues_after_one_robot_egress_fails() -> None:
-  links, first, second = _links(second_error=RuntimeError("gateway down"))
-  latch = EstopLatch(links)
-
-  await latch.engage("audit escalation")
-
-  assert latch.engaged is True
-  assert first.calls == [("safety.estop", "", {})]
-  assert second.calls == [("safety.estop", "", {})]
-
-
-@pytest.mark.asyncio
-async def test_latch_stays_engaged_after_every_runtime_start_time_changes() -> None:
-  links, first, second = _links()
-  latch = EstopLatch(links)
-  await latch.engage("test")
-
-  first.started_at = "2026-09-23T00:01:00Z"
-  assert latch.engaged is True
-
-  second.started_at = "2026-09-23T00:01:01Z"
-  assert latch.engaged is True

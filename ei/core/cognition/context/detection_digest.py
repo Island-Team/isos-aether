@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 
-from ei.core.system.models.observation import ObservationRecord
+from ei.core.bridge.observation import ObservationRecord
 
 __all__ = ["build_detection_digest", "build_detection_lines", "detection_renderings"]
 
-# Normal sandbox frames include arms, cameras, and a handful of materials.
+# Typical backend frames include arms, cameras, and a handful of materials.
 # Above this size, the inline summary reports an explicit omitted count.
 _MAX_INLINE_DETECTIONS = 32
 _MAX_INLINE_CHARS = 3072

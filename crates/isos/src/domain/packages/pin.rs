@@ -12,11 +12,46 @@ pub struct PackagePin {
 /// Collect only canonical, complete package pins declared by graph nodes.
 pub fn collect_pins(graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
   let mut pins = BTreeMap::new();
+  let projected;
+  let graph = if graph.get("nodes").is_some() {
+    projected = crate::domain::graph::graph_contract::to_internal(graph)?;
+    &projected
+  } else {
+    graph
+  };
   let cores = graph
     .get("cores")
     .and_then(serde_json::Value::as_object)
     .context("graph requires cores object before package pin collection")?;
-  for (core_id, core) in cores {
+  let mut owners: Vec<(String, &serde_json::Value, String)> = cores
+    .iter()
+    .map(|(id, core)| {
+      (
+        id.clone(),
+        core,
+        format!(
+          "/cores/{}",
+          crate::domain::graph::graph_contract::pointer_segment(id)
+        ),
+      )
+    })
+    .collect();
+  if graph["version"] == crate::domain::graph::multi_eos::MULTI_VERSION {
+    let instances = graph["eos_instances"]
+      .as_object()
+      .context("multi-EOS graph requires eos_instances")?;
+    owners.extend(instances.iter().map(|(id, instance)| {
+      (
+        format!("eos/{id}"),
+        instance,
+        format!(
+          "/eos_instances/{}",
+          crate::domain::graph::graph_contract::pointer_segment(id)
+        ),
+      )
+    }));
+  }
+  for (core_id, core, owner_pointer) in owners {
     let layers = core["layers"]
       .as_object()
       .with_context(|| format!("core {core_id} requires layers object"))?;
@@ -34,8 +69,8 @@ pub fn collect_pins(graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
             "{core_id}/{layer_id}/{group_id}/{node_id} requires node object"
           );
           let base = format!(
-            "/cores/{}/layers/{}/groups/{}/nodes/{}",
-            crate::domain::graph::graph_contract::pointer_segment(core_id),
+            "{}/layers/{}/groups/{}/nodes/{}",
+            owner_pointer,
             crate::domain::graph::graph_contract::pointer_segment(layer_id),
             crate::domain::graph::graph_contract::pointer_segment(group_id),
             crate::domain::graph::graph_contract::pointer_segment(node_id)
@@ -93,7 +128,8 @@ pub fn collect_pins(graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
                 .or_insert(path);
             }
           }
-          if !settings["package"].is_null() || !settings["version"].is_null() {
+          // A domain setting named version does not select a package.
+          if !settings["package"].is_null() {
             let path = format!("{base}/settings/package");
             let id = settings["package"]
               .as_str()
@@ -116,6 +152,15 @@ pub fn collect_pins(graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
       }
     }
   }
+  let mut versions = BTreeMap::new();
+  for ((id, version), path) in &pins {
+    if let Some((previous, previous_path)) = versions.insert(id, (version, path)) {
+      ensure!(
+        previous == version,
+        "package {id} selects conflicting versions {previous} at {previous_path} and {version} at {path}; use separate profiles"
+      );
+    }
+  }
   Ok(
     pins
       .into_iter()
@@ -127,6 +172,18 @@ pub fn collect_pins(graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
 #[cfg(test)]
 mod pin_tests {
   use super::*;
+
+  #[test]
+  fn domain_version_setting_does_not_select_a_package() {
+    let graph = serde_json::json!({"cores":{"ei":{"layers":{"bridge":{"groups":{"command":{"nodes":{
+      "translator":{"settings":{"version":"1","package":null}}
+    }}}}}}}});
+    assert!(collect_pins(&graph).unwrap().is_empty());
+    let mut incomplete = graph;
+    incomplete["cores"]["ei"]["layers"]["bridge"]["groups"]["command"]["nodes"]["translator"]["settings"] =
+      serde_json::json!({"package":"vendor/custom"});
+    assert!(collect_pins(&incomplete).is_err());
+  }
 
   #[test]
   fn adapter_only_package_pin_selects_sidecar_and_blocks_removal() {
@@ -174,5 +231,28 @@ mod pin_tests {
     let pins = collect_pins(&graph).unwrap();
     assert_eq!(pins.len(), 1);
     assert!(pins[0].path.contains("/hardware/"));
+  }
+
+  #[test]
+  fn multi_eos_instance_hardware_pin_is_collected() {
+    let graph = serde_json::json!({"version":"0.3.1","cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}},"eos_instances":{"arm":{"robot_id":"r","layers":{"hardware":{"groups":{"base":{"nodes":{"drive":{"adapter":{"package":{"id":"vendor/devices","version":"2.0.0"}}}}}}}}}}});
+    let pins = collect_pins(&graph).unwrap();
+    assert_eq!(pins.len(), 1);
+    assert!(
+      pins[0]
+        .path
+        .starts_with("/eos_instances/arm/layers/hardware")
+    );
+  }
+  #[test]
+  fn package_version_is_unique_across_eos_instances() {
+    let mut graph = serde_json::json!({"version":"0.3.1","cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}},"eos_instances":{}});
+    for (id, version) in [("left", "1.0.0"), ("right", "2.0.0")] {
+      graph["eos_instances"][id] = serde_json::json!({"robot_id":"r","layers":{"process":{"groups":{"custom":{"nodes":{"owner":{"package":{"id":"vendor/devices","version":version}}}}}}}});
+    }
+    let error = collect_pins(&graph).unwrap_err().to_string();
+    assert!(error.contains("conflicting versions"));
+    assert!(error.contains("/eos_instances/left/"));
+    assert!(error.contains("/eos_instances/right/"));
   }
 }

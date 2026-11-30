@@ -59,28 +59,43 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   assert identity["node_type_version"] == "0.2"
   assert identity["supported_graph_versions"] == ["0.2.1"]
   assert identity["supported_node_type_versions"] == ["0.2"]
-  assert len(identity["supported_node_types"]) == 13
+  assert identity["supported_node_types"] == [
+    "ei.bridge.command.dispatch@v0.2",
+    "ei.bridge.command.robot@v0.2",
+    "ei.bridge.command.translator@v0.2",
+    "ei.bridge.input.arm_status@v0.2",
+    "ei.bridge.input.trigger@v0.2",
+    "ei.bridge.link.gateway@v0.2",
+    "ei.bridge.monitor.arm_status@v0.2",
+    "ei.bridge.monitor.health@v0.2",
+    "ei.bridge.output.forwarder@v0.2",
+    "ei.bridge.output.model_monitor@v0.2",
+    "ei.cognition.context.compiler@v0.2",
+    "ei.cognition.context.part@v0.2",
+    "ei.cognition.context.robot@v0.2",
+    "ei.cognition.model.infer@v0.2",
+    "ei.cognition.model.llama@v0.2",
+    "ei.mission.decision.planner@v0.2",
+    "ei.mission.queue.priority@v0.2",
+  ]
   assert runtime_reply == {
     "binary": "ei",
     "product_version": setup_reply["identity"]["product_version"],
     "features": [
       "managed-config-v1",
+      "node-extensions-v1",
       "eos-gateway-client-v2",
       "ei-evidence-scheduler-v1",
     ],
   }
-  assert len(setup_reply["identity"]["supported_node_types"]) == 13
-  assert setup_reply["identity"]["supported_node_types"] == sorted(
-    setup_reply["identity"]["supported_node_types"]
-  )
   assert setup_reply["identity"]["features"] == [
     "setup-v3",
+    "node-extensions-v1",
     "catalog",
     "custom-node-v1",
     "graph-0.2-ei-projection",
     "health-only-owner-v1",
     "activation-owner-v1",
-    "arm-monitor-owner-v1",
   ]
   assert not any(key.startswith("supported_") for key in runtime_reply)
 

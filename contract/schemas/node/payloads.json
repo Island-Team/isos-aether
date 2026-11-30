@@ -1,0 +1,1576 @@
+{
+  "$id": "egia.contracts.node.payload_catalog.v1",
+  "format_version": 1,
+  "sources": [
+    "../models/asr_request.v1.json",
+    "../models/asr_response.v1.json",
+    "../models/detection_request.v1.json",
+    "../models/detection_response.v1.json",
+    "../models/face_request.v1.json",
+    "../models/face_response.v1.json",
+    "../models/human_pose_request.v1.json",
+    "../models/human_pose_response.v1.json",
+    "../models/human_request.v1.json",
+    "../models/human_response.v1.json",
+    "../models/tts_request.v1.json",
+    "../models/tts_response.v1.json",
+    "../models/vad_request.v1.json",
+    "../models/vad_response.v1.json",
+    "../models/vlm_request.v1.json",
+    "../models/vlm_response.v1.json",
+    "arm_monitor_state.v0.2.schema.json",
+    "audio_chunk_ref.v0.2.schema.json",
+    "base_state.v0.2.schema.json",
+    "base_twist_command.v0.2.schema.json",
+    "button_activation.v0.2.schema.json",
+    "contact_event.v0.2.schema.json",
+    "context_section.v0.1.schema.json",
+    "context_snapshot.v0.2.schema.json",
+    "control_mode_command.v0.2.schema.json",
+    "dataset_manifest_reference.v0.2.schema.json",
+    "depth_frame_ref.v0.2.schema.json",
+    "device_status.v0.2.schema.json",
+    "discovery_result.v0.2.schema.json",
+    "ei.stage.body.v0.1.schema.json",
+    "ei.stage.discovery.v0.1.schema.json",
+    "ei.stage.endpoint.v0.1.schema.json",
+    "ei.stage.health.v0.1.schema.json",
+    "ei.stage.hearing.v0.1.schema.json",
+    "ei.stage.intent.v0.1.schema.json",
+    "ei.stage.lifecycle.v0.1.schema.json",
+    "ei.stage.memory.v0.1.schema.json",
+    "ei.stage.observations.v0.1.schema.json",
+    "ei.stage.plan_state.v0.1.schema.json",
+    "ei.stage.proposal.v0.1.schema.json",
+    "ei.stage.resource.v0.1.schema.json",
+    "ei.stage.result.v0.1.schema.json",
+    "ei.stage.selected.v0.1.schema.json",
+    "ei.stage.snapshot.v0.1.schema.json",
+    "ei.stage.status.v0.1.schema.json",
+    "episode_reference.v0.2.schema.json",
+    "evidence_record.v0.2.schema.json",
+    "force_torque_sample.v0.2.schema.json",
+    "gap_record.v0.2.schema.json",
+    "gateway_endpoint.v0.2.schema.json",
+    "gripper_binary_command.v0.2.schema.json",
+    "gripper_state.v0.2.schema.json",
+    "grounded_goal.v0.2.schema.json",
+    "health_status.v0.2.schema.json",
+    "health_update.v0.2.schema.json",
+    "image_frame.v0.2.schema.json",
+    "imu_sample.v0.2.schema.json",
+    "inference_asr_request.v0.2.schema.json",
+    "inference_asr_result.v0.2.schema.json",
+    "inference_faces_request.v0.2.schema.json",
+    "inference_faces_result.v0.2.schema.json",
+    "inference_humans_request.v0.2.schema.json",
+    "inference_humans_result.v0.2.schema.json",
+    "inference_objects_request.v0.2.schema.json",
+    "inference_objects_result.v0.2.schema.json",
+    "inference_pose_request.v0.2.schema.json",
+    "inference_pose_result.v0.2.schema.json",
+    "inference_tts_request.v0.2.schema.json",
+    "inference_tts_result.v0.2.schema.json",
+    "inference_vad_request.v0.2.schema.json",
+    "inference_vad_result.v0.2.schema.json",
+    "inference_vlm_request.v0.2.schema.json",
+    "inference_vlm_result.v0.2.schema.json",
+    "joint_delta_command.v0.2.schema.json",
+    "joint_position_command.v0.2.schema.json",
+    "joint_state.v0.2.schema.json",
+    "language_instruction.v0.2.schema.json",
+    "manifest_request.v0.2.schema.json",
+    "memory_reference.v0.2.schema.json",
+    "mission_intent.v0.2.schema.json",
+    "mission_lifecycle.v0.2.schema.json",
+    "model_control.v0.2.schema.json",
+    "model_request.v0.2.schema.json",
+    "model_result.v0.2.schema.json",
+    "motion_proposal.v0.2.schema.json",
+    "normalized_axes_command.v0.2.schema.json",
+    "observation_set.v0.2.schema.json",
+    "operation_result.v0.2.schema.json",
+    "part_status.v0.1.schema.json",
+    "physical_detection.v0.2.schema.json",
+    "physical_event.v0.2.schema.json",
+    "plan_state.v0.2.schema.json",
+    "point_cloud.v0.2.schema.json",
+    "point_cloud_ref.v0.2.schema.json",
+    "pose_state.v0.2.schema.json",
+    "prediction.v0.2.schema.json",
+    "primitive_proposal.v0.2.schema.json",
+    "resource_bundle.v0.2.schema.json",
+    "sample_request.v0.2.schema.json",
+    "segmentation_mask_ref.v0.2.schema.json",
+    "selected_mission.v0.2.schema.json",
+    "semantic_action.v0.1.schema.json",
+    "stop_latch.v0.2.schema.json",
+    "stop_request.v0.2.schema.json",
+    "tactile_sample.v0.2.schema.json",
+    "text_message.v0.1.schema.json",
+    "vla_input.v0.2.schema.json",
+    "robot_snapshot.v0.1.schema.json",
+    "joint_channels.v0.1.schema.json",
+    "robot_command.v0.1.schema.json",
+    "command_receipt.v0.1.schema.json",
+    "camera_control.v0.1.schema.json"
+  ],
+  "payloads": [
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "arm_monitor_state@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Run-fenced six-joint mock arm observation",
+        "version": "0.2",
+        "schema": {
+          "$ref": "arm_monitor_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "audio_chunk_ref@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Bounded reference to microphone PCM audio bytes",
+        "version": "0.2",
+        "schema": {
+          "$ref": "audio_chunk_ref.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "base_state@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Frame-qualified mobile base pose and velocity",
+        "version": "0.2",
+        "schema": {
+          "$ref": "base_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "base_twist_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Bounded body-frame base velocity request",
+        "version": "0.2",
+        "schema": {
+          "$ref": "base_twist_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "isos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "button_activation@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "General user activation event",
+        "version": "0.2",
+        "schema": {
+          "$ref": "button_activation.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "contact_event@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Source-attributed physical contact transition",
+        "version": "0.2",
+        "schema": {
+          "$ref": "contact_event.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "control_mode_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Declared control mode request",
+        "version": "0.2",
+        "schema": {
+          "$ref": "control_mode_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "dataset_manifest_reference@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Digest-qualified local dataset manifest reference",
+        "version": "0.2",
+        "schema": {
+          "$ref": "dataset_manifest_reference.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "depth_frame_ref@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Bounded reference to calibrated physical depth pixels",
+        "version": "0.2",
+        "schema": {
+          "$ref": "depth_frame_ref.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "device_status@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Measured device safety status",
+        "version": "0.2",
+        "schema": {
+          "$ref": "device_status.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "episode_reference@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Digest-qualified local physical episode reference",
+        "version": "0.2",
+        "schema": {
+          "$ref": "episode_reference.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "evidence_record@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Bounded physical metadata record with source identity",
+        "version": "0.2",
+        "schema": {
+          "$ref": "evidence_record.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "force_torque_sample@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Calibrated three-axis force and torque sample",
+        "version": "0.2",
+        "schema": {
+          "$ref": "force_torque_sample.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "gap_record@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Explicit physical evidence loss record",
+        "version": "0.2",
+        "schema": {
+          "$ref": "gap_record.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "gripper_binary_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Binary gripper open or close request",
+        "version": "0.2",
+        "schema": {
+          "$ref": "gripper_binary_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "gripper_state@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Named gripper channels with explicit units",
+        "version": "0.2",
+        "schema": {
+          "$ref": "gripper_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "image_frame@v0.2",
+        "max_payload_bytes": 20971520,
+        "media_type": "application/json",
+        "purpose": "Bounded camera image with source time and frame identity",
+        "version": "0.2",
+        "schema": {
+          "$ref": "image_frame.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "imu_sample@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Calibrated inertial acceleration and angular velocity",
+        "version": "0.2",
+        "schema": {
+          "$ref": "imu_sample.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_asr_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.asr inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_asr_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_asr_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.asr inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_asr_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_faces_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.face inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_faces_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_faces_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.face inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_faces_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_humans_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.human inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_humans_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_humans_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.human inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_humans_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_objects_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.object_detection inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_objects_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_objects_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.object_detection inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_objects_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_pose_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.human_pose inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_pose_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_pose_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.human_pose inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_pose_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_tts_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.tts inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_tts_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_tts_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.tts inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_tts_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_vad_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.vad inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_vad_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_vad_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "audio.vad inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_vad_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_vlm_request@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.vlm inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_vlm_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "inference",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "inference_vlm_result@v0.2",
+        "max_payload_bytes": 25165824,
+        "media_type": "application/json",
+        "purpose": "vision.vlm inference delivery",
+        "version": "0.2",
+        "schema": {
+          "$ref": "inference_vlm_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "joint_delta_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Named manipulator joint increments",
+        "version": "0.2",
+        "schema": {
+          "$ref": "joint_delta_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "joint_position_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Named manipulator joint position request",
+        "version": "0.2",
+        "schema": {
+          "$ref": "joint_position_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "joint_state@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Named manipulator joint positions and velocities",
+        "version": "0.2",
+        "schema": {
+          "$ref": "joint_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "manifest_request@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Authorized dataset manifest selection and policy",
+        "version": "0.2",
+        "schema": {
+          "$ref": "manifest_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "normalized_axes_command@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Declared normalized axes with a bounded lease",
+        "version": "0.2",
+        "schema": {
+          "$ref": "normalized_axes_command.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "physical_detection@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Source-attributed physical obstacle detection",
+        "version": "0.2",
+        "schema": {
+          "$ref": "physical_detection.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "physical_event@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Measured physical limit proximity event",
+        "version": "0.2",
+        "schema": {
+          "$ref": "physical_event.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "pool",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "point_cloud@v0.2",
+        "max_payload_bytes": 16777216,
+        "media_type": "application/json",
+        "purpose": "Bounded XYZ point cloud in metres with source identity.",
+        "version": "0.2",
+        "schema": {
+          "$ref": "point_cloud.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "point_cloud_ref@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Bounded reference to calibrated XYZ point samples",
+        "version": "0.2",
+        "schema": {
+          "$ref": "point_cloud_ref.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "pose_state@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Frame-qualified position and unit-quaternion observation",
+        "version": "0.2",
+        "schema": {
+          "$ref": "pose_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "sample_request@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Run-local request for one deterministic mock camera sample",
+        "version": "0.2",
+        "schema": {
+          "$ref": "sample_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "segmentation_mask_ref@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Bounded reference to a binary physical mask",
+        "version": "0.2",
+        "schema": {
+          "$ref": "segmentation_mask_ref.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "stop_latch@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "EOS emergency Stop latch and proof reference",
+        "version": "0.2",
+        "schema": {
+          "$ref": "stop_latch.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "stop_request@v0.2",
+        "max_payload_bytes": 16384,
+        "media_type": "application/json",
+        "purpose": "Run-fenced request for emergency Stop",
+        "version": "0.2",
+        "schema": {
+          "$ref": "stop_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "tactile_sample@v0.2",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Calibrated bounded tactile pressure channels",
+        "version": "0.2",
+        "schema": {
+          "$ref": "tactile_sample.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "resource_bundle@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Resource descriptors emitted by the EI gateway.",
+        "schema": {
+          "$ref": "resource_bundle.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "observation_set@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Admitted observation set rendered for cognition.",
+        "schema": {
+          "$ref": "observation_set.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "context_snapshot@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Bounded model-ready context snapshot.",
+        "schema": {
+          "$ref": "context_snapshot.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "selected_mission@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Mission selected for the planner.",
+        "schema": {
+          "$ref": "selected_mission.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "primitive_proposal@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Typed primitive proposal from the planner.",
+        "schema": {
+          "$ref": "primitive_proposal.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "health_update@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Backend health update from the gateway.",
+        "schema": {
+          "$ref": "health_update.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "language_instruction@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Attributed operator instruction.",
+        "schema": {
+          "$ref": "language_instruction.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "vla_input@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Attributed image reference, language instruction and robot joint state for VLA grounding.",
+        "schema": {
+          "$ref": "vla_input.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "grounded_goal@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Model-grounded goal, never an actuator command.",
+        "schema": {
+          "$ref": "grounded_goal.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "motion_proposal@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Bounded short-horizon motion proposal.",
+        "schema": {
+          "$ref": "motion_proposal.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "prediction@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Shadow prediction with explicit uncertainty.",
+        "schema": {
+          "$ref": "prediction.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "isolated",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "memory_reference@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Bounded cognitive memory reference.",
+        "schema": {
+          "$ref": "memory_reference.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "model",
+      "owner": "ei",
+      "preserve_local_refs": true,
+      "descriptor": {
+        "id": "model_request@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 524288,
+        "purpose": "Bounded text/image inference request.",
+        "schema": {
+          "$ref": "model_request.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "model",
+      "owner": "ei",
+      "preserve_local_refs": true,
+      "descriptor": {
+        "id": "model_control@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Inference polling or cancellation identity.",
+        "schema": {
+          "$ref": "model_control.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "model",
+      "owner": "ei",
+      "preserve_local_refs": true,
+      "descriptor": {
+        "id": "model_result@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Run-fenced inference result snapshot.",
+        "schema": {
+          "$ref": "model_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.body@v0.1",
+        "schema": {
+          "$ref": "ei.stage.body.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.discovery@v0.1",
+        "schema": {
+          "$ref": "ei.stage.discovery.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.endpoint@v0.1",
+        "schema": {
+          "$ref": "ei.stage.endpoint.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.health@v0.1",
+        "schema": {
+          "$ref": "ei.stage.health.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.hearing@v0.1",
+        "schema": {
+          "$ref": "ei.stage.hearing.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.intent@v0.1",
+        "schema": {
+          "$ref": "ei.stage.intent.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.lifecycle@v0.1",
+        "schema": {
+          "$ref": "ei.stage.lifecycle.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.memory@v0.1",
+        "schema": {
+          "$ref": "ei.stage.memory.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.observations@v0.1",
+        "schema": {
+          "$ref": "ei.stage.observations.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.plan_state@v0.1",
+        "schema": {
+          "$ref": "ei.stage.plan_state.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.proposal@v0.1",
+        "schema": {
+          "$ref": "ei.stage.proposal.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.resource@v0.1",
+        "schema": {
+          "$ref": "ei.stage.resource.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.result@v0.1",
+        "schema": {
+          "$ref": "ei.stage.result.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.selected@v0.1",
+        "schema": {
+          "$ref": "ei.stage.selected.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.snapshot@v0.1",
+        "schema": {
+          "$ref": "ei.stage.snapshot.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "stage",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "ei.stage.status@v0.1",
+        "schema": {
+          "$ref": "ei.stage.status.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "text_message@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Source-attributed bounded text with observation ordering.",
+        "schema": {
+          "$ref": "text_message.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "part_status@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Part status in source time; status keys remain owned by the selected part interface.",
+        "schema": {
+          "$ref": "part_status.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "context_section@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Rendered part context preserving source identity, time, and ordering.",
+        "schema": {
+          "$ref": "context_section.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "semantic_action@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Validated model action intent; execution still requires configured Bridge mapping and EOS admission.",
+        "schema": {
+          "$ref": "semantic_action.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "gateway_endpoint@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Owner-managed gateway endpoint configuration; graph-authored inputs are forbidden.",
+        "schema": {
+          "$ref": "gateway_endpoint.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "discovery_result@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Owner-managed backend discovery result; no executable graph route is implied.",
+        "schema": {
+          "$ref": "discovery_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "operation_result@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Owner-attributed operation feedback; receiving gateway or Mission validates its domain fields.",
+        "schema": {
+          "$ref": "operation_result.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "health_status@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65561,
+        "purpose": "Read-only health report containing health and detail; no execution authority.",
+        "schema": {
+          "$ref": "health_status.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "mission_intent@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Owner-injected Mission intent; queue validates mission_id, text and optional priority.",
+        "schema": {
+          "$ref": "mission_intent.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "mission_lifecycle@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Mission completion feedback; queue validates mission_id and terminal state.",
+        "schema": {
+          "$ref": "mission_lifecycle.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "plan_state@v0.2",
+        "version": "0.2",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "Gated planner state declaration; graph execution remains unavailable.",
+        "schema": {
+          "$ref": "plan_state.v0.2.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "robot_snapshot@v0.1",
+        "version": "0.1",
+        "purpose": "Bounded heterogeneous robot status snapshot with exact source payloads",
+        "media_type": "application/json",
+        "max_payload_bytes": 32768,
+        "schema": {
+          "$ref": "robot_snapshot.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "joint_channels@v0.1",
+        "version": "0.1",
+        "purpose": "Measured prismatic and revolute joint channels in physical units",
+        "media_type": "application/json",
+        "max_payload_bytes": 16384,
+        "schema": {
+          "$ref": "joint_channels.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "robot_command@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 32768,
+        "purpose": "Fenced SDK Dispatcher admission robot command",
+        "schema": {
+          "$ref": "robot_command.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "eos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "command_receipt@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 32768,
+        "purpose": "Fenced SDK Dispatcher admission command receipt",
+        "schema": {
+          "$ref": "command_receipt.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "registry",
+      "owner": "isos",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "codec": "json_v1",
+        "id": "camera_control@v0.1",
+        "max_payload_bytes": 4096,
+        "media_type": "application/json",
+        "purpose": "Bounded virtual camera session and absolute pose control",
+        "version": "0.1",
+        "schema": {
+          "$ref": "camera_control.v0.1.schema.json"
+        }
+      }
+    }
+  ]
+}

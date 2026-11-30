@@ -1,6 +1,5 @@
 /** Shared IsOS HTTP envelope handling for browser and terminal clients. */
-interface ApiFailure { code: string; message: string; details: unknown; correlation_id: string }
-interface Envelope<T> { schema_version: '0.1.0'; ok: boolean; data: T | null; error: ApiFailure | null }
+import { HTTP_SCHEMA_VERSION, isEnvelope, type Envelope } from './http-envelope';
 type LoopbackRequestInit = RequestInit & { targetAddressSpace?: 'loopback' };
 
 export class IsosApiError extends Error {
@@ -48,9 +47,14 @@ export function createIsosClient(origin: string): <T>(path: string, method?: str
       throw new Error(`Cannot reach IsOS at ${origin}. Run isos serve and check the service address and port.`);
     }
     let envelope: Envelope<T> | null = null;
-    try { envelope = await response.json() as Envelope<T>; } catch { /* HTTP failures can be plain text. */ }
+    let value: unknown;
+    try { value = await response.json(); } catch { /* HTTP failures can be plain text. */ }
+    if (value !== undefined) {
+      if (value && typeof value === 'object' && 'schema_version' in value && value.schema_version !== HTTP_SCHEMA_VERSION) throw new Error('IsOS returned an unsupported API schema version.');
+      if (!isEnvelope<T>(value)) throw new Error('IsOS returned a malformed API envelope.');
+      envelope = value;
+    }
     if (response.ok && !envelope) throw new Error('The IsOS API address returned a page instead of API data. Check the API port, then run isos serve.');
-    if (envelope && envelope.schema_version !== '0.1.0') throw new Error('IsOS returned an unsupported API schema version.');
     if (!response.ok || !envelope?.ok || envelope.data === null) {
       const failure = envelope?.error;
       const code = diagnosticCode(failure?.details) || failure?.code;

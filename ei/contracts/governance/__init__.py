@@ -1,1 +1,0 @@
-"""EI consumer contract group."""

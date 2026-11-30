@@ -1,57 +1,135 @@
 #!/usr/bin/env python3
-"""Append one canonical core log record, or capture a command's output as records."""
+"""CLI adapter for shared native diagnostics; never implements a second writer."""
+
+from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
+
+from log_directory import settings
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def record(level: str, source: str, message: str) -> str:
-    return json.dumps(
-        {
-            "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-            "level": level.lower(),
-            "source": source,
-            "message": message.rstrip("\r\n"),
+def configure_foundation_import(root: Path = ROOT) -> None:
+    """Select this source checkout's or staged product's declared dependency."""
+    package_root = (
+        root / "crates/isos-foundation/python"
+        if (root / "Cargo.toml").is_file()
+        else root / "ei/pkg"
+    )
+    if not (package_root / "isos_foundation").is_dir():
+        raise ImportError(
+            "declared isos-foundation package is missing; build or install the platform dependency"
+        )
+    sys.path.insert(0, str(package_root))
+
+
+def logging_options(root: Path = ROOT, *, installer: bool = False) -> dict[str, Any]:
+    """Resolve the script's declared logging inputs; native code validates policy."""
+    values = settings(root, installer=installer).get("logging", {})
+    if not isinstance(values, dict):
+        raise TypeError("logging must be a table")
+    resolved = {}
+    for key, default in (
+        ("level", "info"),
+        ("detail", "standard"),
+        ("flow_interval_ms", 1000),
+        ("max_bytes", 8388608),
+        ("backups", 5),
+    ):
+        value = os.environ.get("ISOS_LOG_" + key.upper(), values.get(key, default))
+        if isinstance(default, int):
+            if isinstance(value, str):
+                value = int(value)
+            if type(value) is not int:
+                raise TypeError(f"logging.{key} must be an integer")
+        elif not isinstance(value, str):
+            raise TypeError(f"logging.{key} must be a string")
+        resolved[key] = value
+    return {
+        "policy": {
+            key: resolved[key] for key in ("level", "detail", "flow_interval_ms")
         },
-        ensure_ascii=False,
-        separators=(",", ":"),
-    )
+        "max_bytes": resolved["max_bytes"],
+        "backups": resolved["backups"],
+    }
 
 
-def append(output, readable, level: str, source: str, message: str) -> None:
-    line = record(level, source, message)
-    output.write(line + "\n")
-    entry = json.loads(line)
-    safe_message = entry["message"].replace("\r", "\\n").replace("\n", "\\n")
-    readable.write(
-        f'IsOS-v0.2.3@{source}: [{level.upper()}][{entry["timestamp"]}]{safe_message}\n'
-    )
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path)
     parser.add_argument("level", choices=("trace", "debug", "info", "warn", "error"))
     parser.add_argument("source")
     parser.add_argument("message", nargs="?")
     parser.add_argument("--stdin", action="store_true")
+    parser.add_argument("--installer", action="store_true")
+    parser.add_argument("--event-code")
+    parser.add_argument("--run-id")
+    parser.add_argument("--correlation-id")
+    parser.add_argument("--node-path")
+    parser.add_argument("--fields", type=json.loads, default={})
     args = parser.parse_args()
     if args.stdin == (args.message is not None):
         parser.error("provide a message or --stdin")
-    with args.path.open("a", encoding="utf-8") as output, args.path.with_suffix(".log").open("a", encoding="utf-8") as readable:
+    if not isinstance(args.fields, dict):
+        parser.error("--fields must be a JSON object")
+    failure = None
+    write = None
+    try:
+        if not args.path.is_absolute() or args.path.suffix != ".jsonl":
+            raise ValueError("log path must be an absolute .jsonl path")
+        options = logging_options(installer=args.installer)
+        configure_foundation_import()
+        from isos_foundation.logging import append_event
+
+        write = append_event
+    except (ImportError, RuntimeError, OSError, ValueError, TypeError) as error:
+        failure = error
+    event = {
+        "level": args.level,
+        "source": args.source,
+        "event_code": args.event_code
+        or ("process_output" if args.stdin else "diagnostic_message"),
+        **{
+            key: value
+            for key, value in (
+                ("run_id", args.run_id),
+                ("correlation_id", args.correlation_id),
+                ("node_path", args.node_path),
+            )
+            if value is not None
+        },
+        "fields": args.fields,
+    }
+    if args.stdin:
+        event["fields"] = {**args.fields, "log_kind": "detail"}
+    messages = sys.stdin if args.stdin else [args.message]
+    for message in messages:
+        if write is not None and message.rstrip("\r\n"):
+            try:
+                write(
+                    args.path.parent,
+                    args.path.stem,
+                    {**event, "message": message.rstrip("\r\n")},
+                    **options,
+                )
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                failure = error
+                write = None
         if args.stdin:
-            for line in sys.stdin:
-                append(output, readable, args.level, args.source, line)
-                output.flush()
-                readable.flush()
-                sys.stdout.write(line)
-                sys.stdout.flush()
-        else:
-            append(output, readable, args.level, args.source, args.message)
+            # A pre-build dependency or sink failure never truncates build output.
+            sys.stdout.write(message)
+            sys.stdout.flush()
+    if failure is not None:
+        print(f"diagnostics unavailable: {failure}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

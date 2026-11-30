@@ -1,0 +1,3703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
+  "title": "IsOS client wire and presentation contracts",
+  "x-source": "client/isos.v0.1.0.ts",
+  "$defs": {
+    "AdapterFamilyOption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "device_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "package": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "compiled": {
+          "type": "boolean"
+        },
+        "transport": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "device_kinds",
+        "compiled",
+        "transport",
+        "description",
+        "available"
+      ],
+      "additionalProperties": true
+    },
+    "ArmMonitorObservation": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "source_node": {
+          "anyOf": [
+            {
+              "const": "eos/hardware/mock/arm"
+            },
+            {
+              "const": "eos/hardware/mock/arm_observer"
+            }
+          ]
+        },
+        "sequence": {
+          "type": "number"
+        },
+        "sampled_at_monotonic_ns": {
+          "type": "number"
+        },
+        "joint_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "joint_positions_rad": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "const": "ready"
+            },
+            {
+              "const": "degraded"
+            },
+            {
+              "const": "stale"
+            },
+            {
+              "const": "stopped"
+            }
+          ]
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "revision",
+        "source_node",
+        "sequence",
+        "sampled_at_monotonic_ns",
+        "joint_names",
+        "joint_positions_rad",
+        "state",
+        "reason_code"
+      ],
+      "additionalProperties": true
+    },
+    "ArmMonitorSnapshot": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "anyOf": [
+            {
+              "const": "running"
+            },
+            {
+              "const": "stopped"
+            }
+          ]
+        },
+        "data_type": {
+          "const": "arm_monitor_state@v0.2"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "active_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "observation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArmMonitorObservation"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "data_type",
+        "run_id",
+        "active_revision",
+        "observation"
+      ],
+      "additionalProperties": true
+    },
+    "BinaryVisionFrame": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "frame"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "monitor_path": {
+          "type": "string"
+        },
+        "transfer_path": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "output_sequence": {
+          "type": "number"
+        },
+        "sample": {
+          "type": "object",
+          "properties": {
+            "source_time_ns": {
+              "type": "number"
+            },
+            "clock": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "number"
+            },
+            "frame_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_time_ns",
+            "clock",
+            "sequence",
+            "frame_id"
+          ],
+          "additionalProperties": true
+        },
+        "width_px": {
+          "type": "number"
+        },
+        "height_px": {
+          "type": "number"
+        },
+        "encoding": {
+          "const": "jpeg"
+        }
+      },
+      "required": [
+        "op",
+        "run_id",
+        "revision",
+        "monitor_path",
+        "transfer_path",
+        "source_path",
+        "output_sequence",
+        "sample",
+        "width_px",
+        "height_px",
+        "encoding"
+      ],
+      "additionalProperties": true
+    },
+    "ButtonActivation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0"
+        },
+        "source_node": {
+          "type": "string"
+        },
+        "output": {
+          "const": "activation"
+        },
+        "data_type": {
+          "const": "button_activation@v0.2"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "active_revision": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "event_id": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "activate"
+            }
+          },
+          "required": [
+            "event_id",
+            "kind"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_node",
+        "output",
+        "data_type",
+        "run_id",
+        "active_revision",
+        "payload"
+      ],
+      "additionalProperties": true
+    },
+    "ButtonActivationResult": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "const": "accepted"
+            },
+            {
+              "const": "running"
+            },
+            {
+              "const": "succeeded"
+            },
+            {
+              "const": "failed"
+            },
+            {
+              "const": "cancelled"
+            },
+            {
+              "const": "outcome_unknown"
+            }
+          ]
+        },
+        "joint_positions_rad": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "event_id",
+        "command_id",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "ButtonResultQuery": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "0.2.0"
+        },
+        "source_node": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "active_revision": {
+          "type": "string"
+        },
+        "event_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "source_node",
+        "run_id",
+        "active_revision",
+        "event_id"
+      ],
+      "additionalProperties": true
+    },
+    "ConnectionPreviewResult": {
+      "type": "object",
+      "properties": {
+        "allowed": {
+          "type": "boolean"
+        },
+        "edge": {
+          "$ref": "#/$defs/ValidatedEdge"
+        },
+        "diagnostic": {
+          "$ref": "#/$defs/NodeGraphDiagnostic"
+        }
+      },
+      "required": [
+        "allowed"
+      ],
+      "additionalProperties": true
+    },
+    "CoreReadiness": {
+      "type": "object",
+      "properties": {
+        "cores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoreReadinessEntry"
+          }
+        }
+      },
+      "required": [
+        "cores"
+      ],
+      "additionalProperties": true
+    },
+    "CoreReadinessEntry": {
+      "type": "object",
+      "properties": {
+        "core": {
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "compatible": {
+          "type": "boolean"
+        },
+        "configured": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "graph_configured": {
+          "type": "boolean"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "core",
+        "path",
+        "version",
+        "compatible",
+        "configured",
+        "graph_configured",
+        "running",
+        "ready"
+      ],
+      "additionalProperties": true
+    },
+    "CurrentLogPage": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LogLine"
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        },
+        "rotated": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "#/$defs/LogScope"
+        },
+        "anchor": {
+          "$ref": "#/$defs/LogAnchor"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LogDiagnostic"
+          }
+        }
+      },
+      "required": [
+        "lines",
+        "next_cursor",
+        "rotated",
+        "scope",
+        "anchor",
+        "diagnostics"
+      ],
+      "additionalProperties": true
+    },
+    "CurrentLogQuery": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "level": {
+          "$ref": "#/$defs/LogLevel"
+        },
+        "node_path": {
+          "type": "string"
+        },
+        "correlation_id": {
+          "type": "string"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "level"
+      ],
+      "additionalProperties": true
+    },
+    "DataSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "x-unit": {
+                "type": "string"
+              },
+              "minimum": {
+                "type": "number"
+              },
+              "maximum": {
+                "type": "number"
+              }
+            },
+            "required": [],
+            "additionalProperties": true
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "DataTypeDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "codec": {
+          "type": "string"
+        },
+        "schema": {
+          "$ref": "#/$defs/DataSchema"
+        },
+        "max_payload_bytes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "purpose",
+        "media_type",
+        "codec",
+        "schema",
+        "max_payload_bytes"
+      ],
+      "additionalProperties": true
+    },
+    "DesiredRate": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "EosInstance": {
+      "type": "object",
+      "properties": {
+        "robot_id": {
+          "type": "string"
+        },
+        "pools": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/EosPoolDefinition"
+          }
+        },
+        "pool_budget_bytes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "robot_id"
+      ],
+      "additionalProperties": true
+    },
+    "EosPoolDefinition": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "const": "status"
+            },
+            {
+              "const": "vision"
+            },
+            {
+              "const": "point_cloud"
+            },
+            {
+              "const": "custom"
+            }
+          ]
+        },
+        "source_node": {
+          "type": "string"
+        },
+        "source_port": {
+          "type": "string"
+        },
+        "type_id": {
+          "type": "string"
+        },
+        "max_sample_bytes": {
+          "type": "number"
+        },
+        "capacity_bytes": {
+          "type": "number"
+        },
+        "history": {
+          "type": "object",
+          "properties": {
+            "max_samples": {
+              "type": "number"
+            },
+            "max_bytes": {
+              "type": "number"
+            },
+            "max_age_ms": {
+              "type": "number"
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        },
+        "max_age_ms": {
+          "type": "number"
+        },
+        "require_source_age": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "source_node",
+        "source_port",
+        "type_id",
+        "max_sample_bytes",
+        "capacity_bytes"
+      ],
+      "additionalProperties": true
+    },
+    "EosResourceBinding": {
+      "type": "object",
+      "properties": {
+        "pool": {
+          "type": "string"
+        },
+        "access": {
+          "anyOf": [
+            {
+              "const": "auto"
+            },
+            {
+              "const": "borrow"
+            },
+            {
+              "const": "copy"
+            }
+          ]
+        },
+        "selection": {
+          "anyOf": [
+            {
+              "const": "latest"
+            },
+            {
+              "const": "newer"
+            },
+            {
+              "const": "history"
+            }
+          ]
+        },
+        "max_age_ms": {
+          "type": "number"
+        },
+        "lease_ms": {
+          "type": "number"
+        },
+        "timeout_ms": {
+          "type": "number"
+        },
+        "max_borrowed_bytes": {
+          "type": "number"
+        },
+        "max_handles": {
+          "type": "number"
+        },
+        "max_copy_bytes": {
+          "type": "number"
+        },
+        "max_copy_handles": {
+          "type": "number"
+        },
+        "max_rate_hz": {
+          "type": "number"
+        },
+        "max_tasks": {
+          "type": "number"
+        },
+        "max_waiters": {
+          "type": "number"
+        },
+        "release_grace_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "pool"
+      ],
+      "additionalProperties": true
+    },
+    "ExternalNodeReply": {
+      "type": "object",
+      "properties": {
+        "node_path": {
+          "type": "string"
+        },
+        "port": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "active_revision": {
+          "type": "string"
+        },
+        "payload": true
+      },
+      "required": [
+        "node_path",
+        "port",
+        "run_id",
+        "active_revision",
+        "payload"
+      ],
+      "additionalProperties": true
+    },
+    "ExternalNodeRequest": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "node_path": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "active_revision": {
+          "type": "string"
+        },
+        "op": {
+          "anyOf": [
+            {
+              "const": "input"
+            },
+            {
+              "const": "read"
+            }
+          ]
+        },
+        "port": {
+          "type": "string"
+        },
+        "payload": true
+      },
+      "required": [
+        "schema_version",
+        "node_path",
+        "run_id",
+        "active_revision",
+        "op",
+        "port",
+        "payload"
+      ],
+      "additionalProperties": true
+    },
+    "FlatNodeGraph": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "robot": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": true
+        },
+        "robots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "eos_instances": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/EosInstance"
+          }
+        },
+        "nodes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "version",
+        "nodes"
+      ],
+      "additionalProperties": true
+    },
+    "GraphCatalogSnapshot": {
+      "type": "object",
+      "properties": {
+        "graph": {
+          "$ref": "#/$defs/NodeGraphDocument"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeTypeCatalog"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "global": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeTypeCatalog"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "graph",
+        "selected",
+        "global",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "GraphPoolEntry": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "revision",
+        "version"
+      ],
+      "additionalProperties": true
+    },
+    "GraphVisionFrame": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "frame"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "monitor_path": {
+          "type": "string"
+        },
+        "transfer_path": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "output_sequence": {
+          "type": "number"
+        },
+        "frame": {
+          "$ref": "#/$defs/ImageFrame"
+        }
+      },
+      "required": [
+        "op",
+        "run_id",
+        "revision",
+        "monitor_path",
+        "transfer_path",
+        "source_path",
+        "output_sequence",
+        "frame"
+      ],
+      "additionalProperties": true
+    },
+    "HardwareTargetOption": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "device_kind": {
+          "type": "string"
+        },
+        "adapter_type": {
+          "type": "string"
+        },
+        "movement_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "node_type",
+        "device_kind",
+        "adapter_type",
+        "movement_types",
+        "available"
+      ],
+      "additionalProperties": true
+    },
+    "ImageFrame": {
+      "type": "object",
+      "properties": {
+        "sample": {
+          "type": "object",
+          "properties": {
+            "source_time_ns": {
+              "type": "number"
+            },
+            "clock": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "number"
+            },
+            "frame_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_time_ns",
+            "clock",
+            "sequence",
+            "frame_id"
+          ],
+          "additionalProperties": true
+        },
+        "width_px": {
+          "type": "number"
+        },
+        "height_px": {
+          "type": "number"
+        },
+        "encoding": {
+          "anyOf": [
+            {
+              "const": "jpeg"
+            },
+            {
+              "const": "rgb8"
+            }
+          ]
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sample",
+        "width_px",
+        "height_px",
+        "encoding",
+        "data"
+      ],
+      "additionalProperties": true
+    },
+    "InputBinding": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NodeSource"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeSource"
+          }
+        },
+        {
+          "$ref": "#/$defs/PortInput"
+        }
+      ]
+    },
+    "InstalledPackage": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "anyOf": [
+            {
+              "const": 1
+            },
+            {
+              "const": 2
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "asset_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "local_link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "configurable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "version",
+        "source_commit",
+        "asset_sha256",
+        "local_link"
+      ],
+      "additionalProperties": true
+    },
+    "LinkPreview": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "ready",
+        "issues"
+      ],
+      "additionalProperties": true
+    },
+    "LogAnchor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "const": "first_prelaunch_failure"
+            },
+            {
+              "const": "first_ready_or_failure"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "const": "pending"
+            },
+            {
+              "const": "found"
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        },
+        "event": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LogLine"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "event"
+      ],
+      "additionalProperties": true
+    },
+    "LogDiagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/LogDiagnosticCode"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "count"
+      ],
+      "additionalProperties": true
+    },
+    "LogDiagnosticCode": {
+      "anyOf": [
+        {
+          "const": "log_run_changed"
+        },
+        {
+          "const": "log_cursor_expired"
+        },
+        {
+          "const": "log_collector_gap"
+        },
+        {
+          "const": "log_anchor_unavailable"
+        }
+      ]
+    },
+    "LogLevel": {
+      "anyOf": [
+        {
+          "const": "trace"
+        },
+        {
+          "const": "debug"
+        },
+        {
+          "const": "info"
+        },
+        {
+          "const": "warn"
+        },
+        {
+          "const": "error"
+        }
+      ]
+    },
+    "LogLine": {
+      "type": "object",
+      "properties": {
+        "timestamp": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "core": {
+          "type": "string"
+        },
+        "node_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "event_code": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "correlation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "pid": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "const": null
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "timestamp",
+        "level",
+        "source",
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "LogPage": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LogLine"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "rotated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lines",
+        "next_cursor",
+        "rotated"
+      ],
+      "additionalProperties": true
+    },
+    "LogScope": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "const": "manager_session"
+            },
+            {
+              "const": "deployment_run"
+            }
+          ]
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "active_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "run_id",
+        "active_revision"
+      ],
+      "additionalProperties": true
+    },
+    "NodeExtension": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "const": "presentation"
+            },
+            {
+              "const": "validation"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "kind",
+        "required",
+        "config"
+      ],
+      "additionalProperties": true
+    },
+    "NodeGraph": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "robot": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": true
+        },
+        "robots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "eos_instances": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/EosInstance"
+          }
+        },
+        "cores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "layers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "groups": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "nodes": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "$ref": "#/$defs/NodeInstance"
+                            }
+                          }
+                        },
+                        "required": [
+                          "nodes"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "groups"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "layers"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "version",
+        "robot",
+        "cores"
+      ],
+      "additionalProperties": true
+    },
+    "NodeGraphDiagnostic": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "NodeGraphDocument": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "graph": {
+          "$ref": "#/$defs/NodeGraph"
+        },
+        "pool_name": {
+          "type": "string"
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeGraphDiagnostic"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeGraphDiagnostic"
+          }
+        }
+      },
+      "required": [
+        "revision",
+        "graph"
+      ],
+      "additionalProperties": true
+    },
+    "NodeGraphValidation": {
+      "type": "object",
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeGraphDiagnostic"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeGraphDiagnostic"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValidatedEdge"
+          }
+        }
+      },
+      "required": [
+        "valid",
+        "diagnostics"
+      ],
+      "additionalProperties": true
+    },
+    "NodeInstance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "node_type": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "package": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/InputBinding"
+          }
+        },
+        "service_bindings": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ServiceBinding"
+          }
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/EosResourceBinding"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frame_id": {
+          "type": "string"
+        },
+        "joint_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adapter": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "package": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "version"
+              ],
+              "additionalProperties": true
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": true
+        },
+        "health_timing": {
+          "type": "object",
+          "properties": {
+            "poll_interval_ms": {
+              "type": "number"
+            },
+            "stale_after_ms": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "poll_interval_ms",
+            "stale_after_ms"
+          ],
+          "additionalProperties": true
+        },
+        "observation": {
+          "type": "object",
+          "properties": {
+            "max_rate_hz": {
+              "type": "number"
+            },
+            "max_payload_bytes": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "max_rate_hz",
+            "max_payload_bytes"
+          ],
+          "additionalProperties": true
+        },
+        "movement": {
+          "type": "object",
+          "properties": {
+            "modes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "modes",
+            "limits"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "node_type",
+        "label",
+        "description"
+      ],
+      "additionalProperties": true
+    },
+    "NodeOptions": {
+      "type": "object",
+      "properties": {
+        "adapter_families": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdapterFamilyOption"
+          }
+        },
+        "primitive_bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrimitiveBindingOption"
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HardwareTargetOption"
+          }
+        },
+        "setting_options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SettingOptionGroup"
+          }
+        },
+        "graph_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "read_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "adapter_families",
+        "primitive_bindings",
+        "targets"
+      ],
+      "additionalProperties": true
+    },
+    "NodeSetDefinition": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "description": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "string"
+              },
+              "default": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "core": {
+                "type": "string"
+              },
+              "layer": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "profile": {
+                "$ref": "#/$defs/NodeInstance"
+              }
+            },
+            "required": [
+              "ref",
+              "core",
+              "layer",
+              "profile"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "package",
+        "id",
+        "parameters",
+        "nodes"
+      ],
+      "additionalProperties": true
+    },
+    "NodeSetPreview": {
+      "type": "object",
+      "properties": {
+        "graph": {
+          "$ref": "#/$defs/NodeGraph"
+        },
+        "added_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "graph",
+        "added_paths"
+      ],
+      "additionalProperties": true
+    },
+    "NodeSource": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "node",
+        "output"
+      ],
+      "additionalProperties": true
+    },
+    "NodeTypeCatalog": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeTypeDefinition"
+          }
+        },
+        "data_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DataTypeDefinition"
+          }
+        },
+        "primitive_specs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PrimitiveSpec"
+          }
+        },
+        "adapter_families": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/AdapterFamilyOption"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "loadable": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [],
+                "additionalProperties": true
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "types"
+      ],
+      "additionalProperties": true
+    },
+    "NodeTypeDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "package": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "deprecated": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "core": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "interaction_roles": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "const": "publisher"
+              },
+              {
+                "const": "subscriber"
+              },
+              {
+                "const": "service"
+              },
+              {
+                "const": "action"
+              }
+            ]
+          }
+        },
+        "lifecycle": {
+          "anyOf": [
+            {
+              "const": "internal"
+            },
+            {
+              "const": "process"
+            },
+            {
+              "const": "adapter"
+            }
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SettingDefinition"
+          }
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeExtension"
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortDefinition"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortDefinition"
+          }
+        },
+        "implementation": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "anyOf": [
+                {
+                  "const": "built_in"
+                },
+                {
+                  "const": "native_plugin"
+                },
+                {
+                  "const": "managed_process"
+                },
+                {
+                  "const": "in_process"
+                },
+                {
+                  "const": "external"
+                },
+                {
+                  "const": "host_pool"
+                }
+              ]
+            },
+            "abi": {
+              "type": "string"
+            },
+            "library": {
+              "type": "string"
+            },
+            "interface": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "lifecycle_adapter": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": true
+        },
+        "service_inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ServiceDefinition"
+          }
+        },
+        "service_outputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ServiceDefinition"
+          }
+        },
+        "safety_adapter_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "core",
+        "layer",
+        "group",
+        "kind",
+        "lifecycle",
+        "capabilities",
+        "settings",
+        "inputs",
+        "outputs"
+      ],
+      "additionalProperties": true
+    },
+    "OwnerServiceHealth": {
+      "type": "object",
+      "properties": {
+        "core": {
+          "anyOf": [
+            {
+              "const": "eos"
+            },
+            {
+              "const": "ei"
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "const": "idle"
+            },
+            {
+              "const": "ready"
+            },
+            {
+              "const": "running"
+            },
+            {
+              "const": "exited"
+            },
+            {
+              "const": "degraded"
+            },
+            {
+              "const": "failed"
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "core",
+        "state"
+      ],
+      "additionalProperties": true
+    },
+    "PackageConfigDescriptor": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "const": "isos.package-config@v1"
+        },
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageConfigSection"
+          }
+        }
+      },
+      "required": [
+        "contract",
+        "schema_version",
+        "sections"
+      ],
+      "additionalProperties": true
+    },
+    "PackageConfigDocument": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "deployment": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "toml": {
+          "type": "string"
+        },
+        "descriptor": {
+          "$ref": "#/$defs/PackageConfigDescriptor"
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "deployment",
+        "revision",
+        "toml",
+        "descriptor",
+        "values"
+      ],
+      "additionalProperties": true
+    },
+    "PackageConfigField": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "const": "string"
+            },
+            {
+              "const": "integer"
+            },
+            {
+              "const": "boolean"
+            },
+            {
+              "const": "directory"
+            },
+            {
+              "const": "file"
+            },
+            {
+              "const": "enum"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "description": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "note": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "object",
+                "properties": {
+                  "en": {
+                    "type": "string"
+                  },
+                  "cn": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "en",
+                  "cn"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "required",
+        "label",
+        "description"
+      ],
+      "additionalProperties": true
+    },
+    "PackageConfigSection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "description": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string"
+            },
+            "cn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en",
+            "cn"
+          ],
+          "additionalProperties": true
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageConfigField"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "description",
+        "fields"
+      ],
+      "additionalProperties": true
+    },
+    "PackageConfigValidation": {
+      "type": "object",
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "valid",
+        "diagnostics"
+      ],
+      "additionalProperties": true
+    },
+    "PackageDownloadPreview": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "number"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "trust": {
+          "type": "string"
+        },
+        "approval": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "publisher",
+        "source_url",
+        "url",
+        "size_bytes",
+        "sha256",
+        "trust",
+        "approval"
+      ],
+      "additionalProperties": true
+    },
+    "PortDefinition": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "data_type": {
+          "type": "string"
+        },
+        "contract": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "owner",
+            "id",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "cardinality": {
+          "anyOf": [
+            {
+              "const": "one"
+            },
+            {
+              "const": "many"
+            }
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "frequency_hz": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "transport": {
+          "anyOf": [
+            {
+              "const": "in_process"
+            },
+            {
+              "const": "unix_socket"
+            },
+            {
+              "const": "websocket"
+            },
+            {
+              "const": "ros2"
+            },
+            {
+              "const": "http"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "delivery_mode": {
+          "anyOf": [
+            {
+              "const": "request"
+            },
+            {
+              "const": "event"
+            },
+            {
+              "const": "stream"
+            },
+            {
+              "const": "snapshot"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "data_class": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "data_type",
+        "required"
+      ],
+      "additionalProperties": true
+    },
+    "PortInput": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeSource"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/NodeSource"
+              }
+            }
+          ]
+        },
+        "desired_rate_hz": {
+          "$ref": "#/$defs/DesiredRate"
+        }
+      },
+      "required": [
+        "sources"
+      ],
+      "additionalProperties": true
+    },
+    "PrimitiveBindingOption": {
+      "type": "object",
+      "properties": {
+        "node_type": {
+          "type": "string"
+        },
+        "device_kind": {
+          "type": "string"
+        },
+        "movement_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_type",
+        "device_kind",
+        "movement_types",
+        "available"
+      ],
+      "additionalProperties": true
+    },
+    "PrimitiveSpec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "device_class": {
+          "type": "string"
+        },
+        "movement_type": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "device_class",
+        "movement_type",
+        "description"
+      ],
+      "additionalProperties": true
+    },
+    "ProcessStatus": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "anyOf": [
+            {
+              "const": "0.1.0"
+            },
+            {
+              "const": "1.0.0"
+            }
+          ]
+        },
+        "saved_revision": {
+          "type": "string"
+        },
+        "active_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "const": "stopped"
+            },
+            {
+              "const": "starting"
+            },
+            {
+              "const": "stopping"
+            },
+            {
+              "const": "running"
+            },
+            {
+              "const": "degraded"
+            }
+          ]
+        },
+        "startup_phase": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "last_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "data_admission_open": {
+          "type": "boolean"
+        },
+        "run_id_state": {
+          "anyOf": [
+            {
+              "const": "none"
+            },
+            {
+              "const": "known"
+            },
+            {
+              "const": "unknown"
+            },
+            {
+              "const": "unavailable"
+            }
+          ]
+        },
+        "terminal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopTerminal"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "pid": {
+                "type": "number"
+              },
+              "restarts": {
+                "type": "number"
+              },
+              "state": {
+                "type": "string"
+              },
+              "last_error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              },
+              "health": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "const": null
+                      }
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "id",
+              "restarts"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "processes"
+      ],
+      "additionalProperties": true
+    },
+    "RunControlReply": {
+      "type": "object",
+      "properties": {
+        "started": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "active_revision": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "started",
+        "active_revision",
+        "run_id"
+      ],
+      "additionalProperties": true
+    },
+    "RuntimeStatusSnapshot": {
+      "type": "object",
+      "properties": {
+        "process_status": {
+          "$ref": "#/$defs/ProcessStatus"
+        },
+        "system_health": {
+          "$ref": "#/$defs/SystemHealth"
+        }
+      },
+      "required": [
+        "process_status",
+        "system_health"
+      ],
+      "additionalProperties": true
+    },
+    "ServiceBinding": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "service",
+        "version"
+      ],
+      "additionalProperties": true
+    },
+    "ServiceDefinition": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "const": "grpc"
+            },
+            {
+              "const": "http"
+            },
+            {
+              "const": "websocket"
+            },
+            {
+              "const": "socket"
+            }
+          ]
+        },
+        "carrier": {
+          "anyOf": [
+            {
+              "const": "in_process"
+            },
+            {
+              "const": "tcp"
+            },
+            {
+              "const": "unix_socket"
+            }
+          ]
+        },
+        "socket_protocol": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "owner",
+        "service",
+        "version",
+        "protocol",
+        "carrier"
+      ],
+      "additionalProperties": true
+    },
+    "SettingDefinition": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "data_type": {
+          "anyOf": [
+            {
+              "const": "string"
+            },
+            {
+              "const": "integer"
+            },
+            {
+              "const": "number"
+            },
+            {
+              "const": "boolean"
+            },
+            {
+              "const": "array"
+            },
+            {
+              "const": "object"
+            },
+            {
+              "const": "positive_integer"
+            },
+            {
+              "const": "nonnegative_integer"
+            },
+            {
+              "const": "positive_number"
+            },
+            {
+              "const": "endpoint"
+            },
+            {
+              "const": "string_array"
+            },
+            {
+              "const": "string_table"
+            },
+            {
+              "const": "object_array"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "default": true,
+        "selector": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "anyOf": [
+                {
+                  "const": "package"
+                },
+                {
+                  "const": "registry"
+                },
+                {
+                  "const": "graph"
+                },
+                {
+                  "const": "ui"
+                },
+                {
+                  "const": "owner"
+                }
+              ]
+            },
+            "resource": {
+              "type": "string"
+            },
+            "package_from": {
+              "type": "string"
+            },
+            "filter": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "provider",
+            "resource"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "name",
+        "data_type",
+        "required"
+      ],
+      "additionalProperties": true
+    },
+    "SettingOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "profile": {
+          "$ref": "#/$defs/NodeInstance"
+        }
+      },
+      "required": [
+        "value",
+        "label",
+        "description",
+        "available",
+        "reason_code",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "SettingOptionGroup": {
+      "type": "object",
+      "properties": {
+        "node_path": {
+          "type": "string"
+        },
+        "setting": {
+          "type": "string"
+        },
+        "selected": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SettingOption"
+          }
+        }
+      },
+      "required": [
+        "node_path",
+        "setting",
+        "selected",
+        "options"
+      ],
+      "additionalProperties": true
+    },
+    "SetupStatus": {
+      "type": "object",
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "StopControlReply": {
+      "type": "object",
+      "properties": {
+        "stopped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "terminal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopTerminal"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "stopped",
+        "terminal"
+      ],
+      "additionalProperties": true
+    },
+    "StopTerminal": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "const": "confirmed"
+            },
+            {
+              "const": "unknown"
+            }
+          ]
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "outcome": {
+                "anyOf": [
+                  {
+                    "const": "confirmed"
+                  },
+                  {
+                    "const": "unknown"
+                  }
+                ]
+              },
+              "reason_code": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "outcome",
+              "reason_code"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "run_id",
+        "outcome",
+        "reason_code",
+        "processes"
+      ],
+      "additionalProperties": true
+    },
+    "SystemHealth": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "const": "isos"
+        },
+        "state": {
+          "const": "ready"
+        },
+        "owners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OwnerServiceHealth"
+          }
+        }
+      },
+      "required": [
+        "service",
+        "state",
+        "owners"
+      ],
+      "additionalProperties": true
+    },
+    "UiConfig": {
+      "type": "object",
+      "properties": {
+        "default_interface": {
+          "anyOf": [
+            {
+              "const": "web"
+            },
+            {
+              "const": "tui"
+            }
+          ]
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "const": "en"
+            },
+            {
+              "const": "cn"
+            }
+          ]
+        },
+        "api_origin": {
+          "type": "string"
+        },
+        "poll_interval_ms": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "default_interface",
+        "locale",
+        "api_origin"
+      ],
+      "additionalProperties": true
+    },
+    "ValidatedEdge": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "route_class": {
+          "type": "string"
+        },
+        "fixed": {
+          "type": "boolean"
+        },
+        "qos_eligible": {
+          "type": "boolean"
+        },
+        "routed": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "number"
+        },
+        "frequency_hz": {
+          "type": "number"
+        },
+        "data_type": {
+          "type": "string"
+        },
+        "transport": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "source",
+        "target",
+        "input",
+        "route_class",
+        "fixed",
+        "qos_eligible",
+        "routed",
+        "priority",
+        "data_type",
+        "transport"
+      ],
+      "additionalProperties": true
+    },
+    "VisionBinding": {
+      "type": "object",
+      "properties": {
+        "monitor_path": {
+          "type": "string"
+        },
+        "transfer_path": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "interval_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "monitor_path",
+        "transfer_path",
+        "source_path",
+        "label",
+        "interval_ms"
+      ],
+      "additionalProperties": true
+    },
+    "VisionBindings": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VisionBinding"
+          }
+        }
+      },
+      "required": [
+        "run_id",
+        "revision",
+        "bindings"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

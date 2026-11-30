@@ -1,5 +1,6 @@
 import type { NodeGraph, NodeOptions, NodeTypeCatalog } from '@/services/isos/node-graph';
 import { graphNodes, type GraphNode } from './node-graph-edits';
+import { nodeExtensionError } from './node-extensions';
 import { settingOptionGroup, unavailableSelections } from './CatalogSelector';
 
 export interface OptionSnapshot { draft: string; options: NodeOptions }
@@ -51,7 +52,11 @@ export function catalogReloadGraph(savedRevision: string, currentRevision: strin
 }
 
 export function catalogSelectionBlocks(graphVersion: string | undefined, entries: GraphNode[], options: NodeOptions | null): boolean {
-  if (graphVersion !== '0.2.1') return false;
+  if (graphVersion !== '0.2.1' && graphVersion !== '0.3.0' && !['0.3.1', '0.2.1'].includes(graphVersion || '')) return false;
+  if (entries.some((entry) => {
+    if (!entry.definition) return false;
+    return !!nodeExtensionError(entry.definition, entry.node.settings);
+  })) return true;
   const selectors = entries.flatMap((entry) => (entry.definition?.settings || []).filter((field) => field.selector).map((field) => ({ entry, field })));
   if (selectors.some(({ field }) => field.selector?.provider === 'ui')) return true;
   const remote = selectors.filter(({ field }) => field.selector?.provider !== 'ui');

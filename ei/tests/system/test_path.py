@@ -19,14 +19,15 @@ def test_source_layout_is_checkout_relative_not_cwd(
   assert layout.mode is Mode.SOURCE
   assert layout.prefix == root
   assert layout.share == root.parent / "contract"
-  assert layout.ei_defaults == root.parent / "config/defaults/ei"
+  assert layout.ei_defaults == root.parent / "config"
   assert layout.etc == root / "etc"
-  assert layout.component_etc("ei") == root.parent / "config/ei"
+  assert layout.component_etc("ei") == root.parent / "config"
   assert layout.contracts == root.parent / "contract"
   assert layout.doc == root.parent / "docs"
-  assert (layout.doc / "ei").is_dir()
+  assert (layout.doc / "node/ei").is_dir()
+  assert (layout.doc / "core/ei").is_dir()
   assert layout.component_state("ei") == root.parent / "data/ei/state"
-  assert layout.component_log("eos") == root.parent / "data/eos/log"
+  assert layout.log == root.parent / "data"
   assert layout.component_run("isos") == root.parent / "data/isos/run"
 
 

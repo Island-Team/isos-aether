@@ -32,10 +32,10 @@ assert by_id["BR32"]["http_status"] == 400
 assert by_id["BR32"]["setup"]["bridge_operator_grant"] == "missing"
 assert by_id["BR32"]["setup"]["private_ipc_requests"] == 0
 for name, markers in {
-    "docs/isos/interfaces/server/eos.md": ("R07 authorized browser result", "bridge"),
-    "docs_cn/isos/interfaces/server/eos_cn.md": ("R07 浏览器授权结果后续查询", "bridge"),
-    "docs/eos/core/gateway/browser-results.md": ("InProgress", "InProgress"),
-    "docs_cn/eos/core/gateway/browser-results_cn.md": ("InProgress", "InProgress"),
+    "docs/api/server/eos.md": ('id="control--r07-authorized-browser-result"', "bridge"),
+    "docs_cn/api/server/eos_cn.md": ('id="control_cn--r07-浏览器授权结果后续查询"', "bridge"),
+    "docs/core/eos/gateway.md": ("InProgress", "InProgress"),
+    "docs_cn/core/eos/gateway_cn.md": ("InProgress", "InProgress"),
 }.items():
     text = (ROOT / name).read_text()
     for marker in markers:

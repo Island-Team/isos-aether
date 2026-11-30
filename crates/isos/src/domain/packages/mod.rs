@@ -1,11 +1,14 @@
 //! Verified local package store. Only explicit install changes the store.
 
+pub mod graphs;
 mod pin;
+pub mod sync;
+pub mod plan;
 mod replay;
 mod publication;
 pub mod updates;
 pub mod package_config;
-pub use pin::collect_pins;
+pub use pin::{collect_pins, PackagePin};
 use crate::{
   app::auth,
   app::config::{self, Paths},
@@ -20,7 +23,6 @@ use std::{
   fs,
   io::{Read, Write},
   os::unix::fs::{MetadataExt, PermissionsExt},
-  os::unix::net::UnixStream,
   os::unix::process::CommandExt,
   path::{Component, Path, PathBuf},
   process::{Command, Stdio},
@@ -81,11 +83,32 @@ pub fn install_approved(paths: &Paths, release: &Release, approval: &str) -> Res
       "approval",
     ));
   }
-  install_archive(paths, release, false, None)
+  install_archive(paths, release, false, None, false)
 }
 
 pub fn install_local(paths: &Paths, release: &Release, source: &Path) -> Result<PathBuf> {
-  install_archive(paths, release, true, Some(source))
+  install_archive(paths, release, true, Some(source), false)
+}
+
+pub fn install_local_with_reinstall(
+  paths: &Paths,
+  release: &Release,
+  source: &Path,
+  reinstall: bool,
+) -> Result<PathBuf> {
+  install_archive(paths, release, true, Some(source), reinstall)
+}
+pub fn install_approved_with_reinstall(
+  paths: &Paths,
+  release: &Release,
+  approval: &str,
+  reinstall: bool,
+) -> Result<PathBuf> {
+  ensure!(
+    download_preview(release)?.approval == approval,
+    "package download approval does not match asset"
+  );
+  install_archive(paths, release, false, None, reinstall)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -168,6 +191,9 @@ fn descriptor_failure(id: &str, version: &str, error: &anyhow::Error) -> anyhow:
 pub struct VerifiedPackage {
   pub root: PathBuf,
   pub store: PathBuf,
+  /// Verified declarations with the selected graph identity. For source slots,
+  /// version is `source`; release.json retains the build's numeric version.
+  /// This projection is for runtime selection, never catalog publication.
   pub release: Release,
   pub receipt: Receipt,
   pub sidecar: Option<PathBuf>,
@@ -222,16 +248,14 @@ pub fn has_camera_sources(package: &VerifiedPackage, node_type: &str) -> bool {
 pub fn package_path(paths: &Paths, id: &str, version: &str) -> Result<PathBuf> {
   let (namespace, name) = validate_identity(id, version)?;
   Ok(
-    paths
-      .data
-      .join("state/packages")
+    crate::domain::profiles::store(paths)?
       .join(namespace)
       .join(name)
       .join(version),
   )
 }
 
-fn validate_identity<'a>(id: &'a str, version: &str) -> Result<(&'a str, &'a str)> {
+pub(crate) fn validate_identity<'a>(id: &'a str, version: &str) -> Result<(&'a str, &'a str)> {
   let (namespace, name) = id
     .split_once('/')
     .ok_or_else(|| anyhow::anyhow!("package ID must be namespace/name"))?;
@@ -243,10 +267,11 @@ fn validate_identity<'a>(id: &'a str, version: &str) -> Result<(&'a str, &'a str
   };
   ensure!(slug(namespace) && slug(name), "invalid package ID");
   ensure!(
-    version.bytes().next().is_some_and(|b| b.is_ascii_digit())
-      && version
-        .bytes()
-        .all(|c| c.is_ascii_alphanumeric() || c == b'.' || c == b'-' || c == b'+'),
+    version == "source"
+      || (version.bytes().next().is_some_and(|b| b.is_ascii_digit())
+        && version
+          .bytes()
+          .all(|c| c.is_ascii_alphanumeric() || c == b'.' || c == b'-' || c == b'+')),
     "invalid version"
   );
   Ok((namespace, name))
@@ -468,6 +493,7 @@ fn checked_manifest_path(path: &Path) -> Result<PathBuf> {
 
 fn validate_payload(root: &Path, release: &Release) -> Result<()> {
   package_config::validate_package_files(root, release)?;
+  graphs::validate_payload(root, release)?;
   if let Some(contributions) = &release.node_contributions {
     for service in &contributions.runtime_services {
       crate::domain::launch::validate_service_payload(root, release, service)?;
@@ -523,7 +549,7 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
   if receipt.release_sha256.as_deref() != Some(digest(&release_bytes).as_str()) {
     return Err(failure(id, version, "package_changed", "manifest"));
   }
-  let release: Release = serde_json::from_slice(&release_bytes)
+  let mut release: Release = serde_json::from_slice(&release_bytes)
     .map_err(|_| failure(id, version, "unsupported_package_contract", "manifest"))?;
   release.validate().map_err(|error| {
     failure(
@@ -538,7 +564,8 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
     )
   })?;
   if release.id != id
-    || release.version != version
+    || (release.version != version
+      && !(version == "source" && receipt.source_kind.as_deref() == Some("local_source")))
     || receipt.source_commit.as_deref() != Some(release.source_commit.as_str())
     || canonical_json(&release)? != release_bytes
   {
@@ -589,6 +616,11 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
     return Err(failure(id, version, "package_changed", "payload"));
   }
   validate_payload(&root, &release).map_err(|error| descriptor_failure(id, version, &error))?;
+  // The persisted manifest retains the build version; graph-facing identity uses
+  // the explicitly selected source slot only after full manifest validation.
+  if version == "source" {
+    release.version = version.into();
+  }
   let projection = sidecar_bytes(&release)?;
   let sidecar = store.join("node-types.json");
   match projection {
@@ -760,6 +792,8 @@ pub fn read_manifest(path: &Path) -> Result<Release> {
   ensure!(
     value["contract"] == support.package_contract
       && (value["schema_version"] == support.package_schema
+        || value["schema_version"] == "0.2.2"
+        || value["schema_version"] == "0.2.1"
         || value["schema_version"] == "0.2.0"
         || value["schema_version"] == "0.1.0"),
     "unsupported_package_contract"
@@ -878,6 +912,10 @@ pub fn inspect_link_candidate(source: &Path, manifest: &Path) -> Result<Release>
 }
 
 fn unpack_archive(archive: &Path, destination: &Path) -> Result<()> {
+  unpack_archive_bounded(archive, destination, None)
+}
+
+fn unpack_archive_bounded(archive: &Path, destination: &Path, bound: Option<u64>) -> Result<()> {
   let file = fs::File::open(archive)?;
   let reader: Box<dyn Read> = if archive.to_string_lossy().ends_with(".gz") {
     Box::new(flate2::read::GzDecoder::new(file))
@@ -916,6 +954,10 @@ fn unpack_archive(archive: &Path, destination: &Path) -> Result<()> {
       .checked_add(entry.size())
       .ok_or_else(|| anyhow::anyhow!("archive is too large"))?;
     ensure!(total <= 4_000_000_000, "archive expands beyond 4 GB limit");
+    ensure!(
+      bound.is_none_or(|bound| total <= bound),
+      "archive exceeds declared unpacked size"
+    );
     let target = destination.join(&path);
     if entry.header().entry_type().is_dir() {
       fs::create_dir_all(&target)?;
@@ -943,6 +985,7 @@ fn install_archive(
   release: &Release,
   allow_unapproved: bool,
   source: Option<&Path>,
+  reinstall: bool,
 ) -> Result<PathBuf> {
   release.validate().map_err(|error| {
     failure(
@@ -961,6 +1004,7 @@ fn install_archive(
     "local manifests require --allow-unapproved"
   );
   let _lock = Lock::take(paths)?;
+  let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
   let asset = release
     .select_asset(&release::Platform::current())
     .map_err(|_| {
@@ -973,12 +1017,18 @@ fn install_archive(
     })?;
   let target = package_path(paths, &release.id, &release.version)?;
   if target.exists() {
-    return Err(failure(
-      &release.id,
-      &release.version,
-      "package_version_exists",
-      "admission",
-    ));
+    let receipt: Receipt =
+      serde_json::from_slice(&read_bounded(&target.join("receipt.json"), 65_536)?)?;
+    ensure!(
+      receipt.release_sha256.as_deref() == Some(digest(&canonical_json(release)?).as_str()),
+      "published package identity changed; choose a new version"
+    );
+    if !reinstall {
+      verify(paths, &release.id, &release.version)?;
+      return Ok(target);
+    }
+    crate::domain::profiles::ensure_unreferenced(paths, &release.id, &release.version)?;
+    ensure_local_unreferenced(paths, &release.id, &release.version)?;
   }
   fs::create_dir_all(target.parent().unwrap())?;
   let staging_guard = tempfile::Builder::new()
@@ -1002,7 +1052,7 @@ fn install_archive(
     })?;
     let payload = staging.join("payload");
     fs::create_dir(&payload)?;
-    unpack_archive(&archive, &payload).map_err(|_| {
+    unpack_archive_bounded(&archive, &payload, asset.unpacked_size_bytes).map_err(|_| {
       failure(
         &release.id,
         &release.version,
@@ -1061,7 +1111,16 @@ fn install_archive(
       }
     }
     fs::File::open(&payload)?.sync_all()?;
-    fs::rename(&payload, &target)?;
+    if target.exists() {
+      let backup = staging.join("previous");
+      fs::rename(&target, &backup)?;
+      if let Err(error) = fs::rename(&payload, &target) {
+        fs::rename(&backup, &target).context("restore package after failed repair publication")?;
+        return Err(error.into());
+      }
+    } else {
+      fs::rename(&payload, &target)?;
+    }
     fs::File::open(target.parent().unwrap())?.sync_all()?;
     Ok(())
   })();
@@ -1115,7 +1174,10 @@ pub fn install_source(
   expected_id: Option<&str>,
   expected_version: Option<&str>,
 ) -> Result<(Release, PathBuf)> {
-  install_source_with_cancel(paths, source, expected_id, expected_version, None)
+  let installed = install_source_with_cancel(paths, source, expected_id, expected_version, None)?;
+  // This public entry point is reached only after explicit source-build consent.
+  sync::register_source(paths, &installed.0.id, source)?;
+  Ok(installed)
 }
 
 fn install_source_with_cancel(
@@ -1134,18 +1196,13 @@ fn install_source_with_cancel(
     "--source must be an absolute checkout path"
   );
   let source = checked_root(source)?;
-  let (before_commit, before_clean) = git_identity(&source)?;
-  ensure!(
-    before_clean,
-    "source checkout has uncommitted or untracked files"
-  );
   let script = checked_file(&source, "build.sh", true)?;
   let staging = tempfile::Builder::new()
     .prefix("isos-source-build-")
     .tempdir()?;
   let mut command = Command::new(&script);
   command.arg("--output").arg(staging.path());
-  if let Some(version) = expected_version {
+  if let Some(version) = expected_version.filter(|version| *version != "source") {
     command.arg("--version").arg(version);
   }
   command.current_dir(&source);
@@ -1164,117 +1221,20 @@ fn install_source_with_cancel(
       "source package ID differs from requested ID"
     );
   }
-  if let Some(version) = expected_version {
+  if let Some(version) = expected_version.filter(|version| *version != "source") {
     ensure!(
       release.version == version,
       "source package version differs from requested version"
     );
   }
-  let (after_commit, after_clean) = git_identity(&source)?;
-  ensure!(
-    after_clean && before_commit == after_commit,
-    "source checkout changed during build"
-  );
-  ensure!(
-    release.source_commit == before_commit,
-    "manifest source_commit differs from source HEAD"
-  );
   ensure!(
     !cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)),
     "source build cancelled"
   );
-  let path = install_source_archive(paths, &release, &archive, &source)?;
+  let selector = expected_version.unwrap_or(&release.version);
+  let path = install_source_archive(paths, &release, &archive, &source, selector)?;
+  let release = verify(paths, &release.id, selector)?.release;
   Ok((release, path))
-}
-
-/// Rebuild a source-marked package before admission. The old candidate remains
-/// usable until the replacement has passed all archive and payload checks.
-pub fn refresh_graph_sources(paths: &Paths, graph: &serde_json::Value) -> Result<()> {
-  refresh_graph_sources_inner(paths, graph, None)
-}
-
-pub fn refresh_graph_sources_cancellable(
-  paths: &Paths,
-  graph: &serde_json::Value,
-  cancel: &AtomicBool,
-) -> Result<()> {
-  refresh_graph_sources_inner(paths, graph, Some(cancel))
-}
-
-fn refresh_graph_sources_inner(
-  paths: &Paths,
-  graph: &serde_json::Value,
-  cancel: Option<&AtomicBool>,
-) -> Result<()> {
-  for pin in collect_pins(graph)? {
-    ensure!(
-      !cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)),
-      "source build cancelled"
-    );
-    if !package_path(paths, &pin.id, &pin.version)?
-      .join("receipt.json")
-      .exists()
-    {
-      continue;
-    }
-    let receipt = read_receipt(paths, &pin.id, &pin.version)?;
-    if let Some(source) = receipt.source_checkout {
-      let source = checked_root(&source)?;
-      let (source_commit, clean) = git_identity(&source)?;
-      ensure!(clean, "source checkout has uncommitted or untracked files");
-      if receipt.source_kind.as_deref() == Some("local_source")
-        && receipt.source_commit.as_deref() == Some(source_commit.as_str())
-        && verify(paths, &pin.id, &pin.version).is_ok()
-      {
-        let (after_commit, after_clean) = git_identity(&source)?;
-        ensure!(
-          after_clean && after_commit == source_commit,
-          "source checkout changed during cache verification"
-        );
-        tracing::info!(
-          event_code = "source_build_cached",
-          "Using verified local source package {}@{} at {}",
-          pin.id,
-          pin.version,
-          source_commit
-        );
-        continue;
-      }
-      tracing::info!(
-        event_code = "source_build_started",
-        "Building local source package {}@{}",
-        pin.id,
-        pin.version
-      );
-      if let Err(error) =
-        install_source_with_cancel(paths, &source, Some(&pin.id), Some(&pin.version), cancel)
-      {
-        if cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
-          tracing::warn!(
-            event_code = "source_build_cancelled",
-            "Local source package build cancelled: {}@{}",
-            pin.id,
-            pin.version
-          );
-        } else {
-          tracing::warn!(
-            event_code = "source_build_failed",
-            "Local source package build failed: {}@{}: {error:#}",
-            pin.id,
-            pin.version
-          );
-        }
-        return Err(error);
-      }
-      tracing::info!(
-        event_code = "source_build_completed",
-        "Local source package ready: {}@{}",
-        pin.id,
-        pin.version
-      );
-    }
-  }
-  Ok(())
 }
 
 fn read_receipt(paths: &Paths, id: &str, version: &str) -> Result<Receipt> {
@@ -1287,10 +1247,13 @@ fn install_source_archive(
   release: &Release,
   archive: &Path,
   source: &Path,
+  selector: &str,
 ) -> Result<PathBuf> {
-  let target = package_path(paths, &release.id, &release.version)?;
+  let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  let target = package_path(paths, &release.id, selector)?;
   if target.exists() {
-    let existing = read_receipt(paths, &release.id, &release.version)?;
+    let existing = read_receipt(paths, &release.id, selector)?;
+    crate::domain::profiles::ensure_source_refresh_safe(paths, &release.id, selector)?;
     ensure!(
       matches!(
         existing.source_kind.as_deref(),
@@ -1310,17 +1273,30 @@ fn install_source_archive(
   };
   let built = install_local(&isolated, release, archive)?;
   let mut receipt = read_receipt(&isolated, &release.id, &release.version)?;
+  receipt.version = selector.into();
   receipt.source_kind = Some("local_source".into());
   receipt.source_checkout = Some(source.to_owned());
   config::atomic_write(&built.join("receipt.json"), &canonical_json(&receipt)?)?;
-  verify(&isolated, &release.id, &release.version)?;
+  let mut projection: Release = serde_json::from_slice(&canonical_json(release)?)?;
+  projection.version = selector.into();
+  if let Some(sidecar) = sidecar_bytes(&projection)? {
+    receipt.sidecar_sha256 = Some(digest(&sidecar));
+    config::atomic_write(&built.join("node-types.json"), &sidecar)?;
+    config::atomic_write(&built.join("receipt.json"), &canonical_json(&receipt)?)?;
+  }
+  let selected_build = package_path(&isolated, &release.id, selector)?;
+  if built != selected_build {
+    fs::rename(&built, &selected_build)?;
+  }
+  let built = selected_build;
+  verify(&isolated, &release.id, selector)?;
   if !target.exists() {
     fs::rename(&built, &target)?;
   } else {
     let backup = target
       .parent()
       .unwrap()
-      .join(format!(".{}-source-backup", release.version));
+      .join(format!(".{selector}-source-backup"));
     ensure!(
       !backup.exists(),
       "previous source replacement needs recovery"
@@ -1332,7 +1308,7 @@ fn install_source_archive(
     }
     fs::remove_dir_all(&backup)?;
   }
-  verify(paths, &release.id, &release.version)?;
+  verify(paths, &release.id, selector)?;
   Ok(target)
 }
 
@@ -1583,6 +1559,60 @@ fn checked_release_preflight(release: &Release, gh: &str) -> Result<bool> {
   Ok(false)
 }
 
+pub(super) fn uses_managed_qualification(release: &Release) -> bool {
+  matches!(release.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3")
+}
+
+fn requires_candidate_config(release: &Release) -> bool {
+  release.schema_version == "0.2.1"
+    || (matches!(release.schema_version.as_str(), "0.2.2" | "0.2.3")
+      && (release.package_config.is_some()
+        || release
+          .node_contributions
+          .as_ref()
+          .is_some_and(|contributions| !contributions.runtime_services.is_empty())))
+}
+
+fn expected_probe_abi(release: &Release, library: &str) -> Result<&'static str> {
+  if !matches!(release.schema_version.as_str(), "0.2.2" | "0.2.3") {
+    return Ok(if release.schema_version == "0.2.1" {
+      "isos_node_v2"
+    } else {
+      "isos_node_v1"
+    });
+  }
+  let mut claims = BTreeSet::new();
+  if release
+    .adapters
+    .iter()
+    .any(|adapter| adapter.library == library)
+  {
+    claims.insert("isos_node_v2");
+  }
+  for node in release
+    .node_contributions
+    .as_ref()
+    .into_iter()
+    .flat_map(|contributions| &contributions.node_types)
+  {
+    let implementation = &node["implementation"];
+    if implementation["kind"] == "native_plugin" && implementation["library"] == library {
+      let abi = match implementation["abi"].as_str() {
+        Some("isos_node_v1") => "isos_node_v1",
+        Some("isos_node_v2") => "isos_node_v2",
+        Some("isos_node_v3") => "isos_node_v3",
+        _ => anyhow::bail!("unsupported declared native ABI for {library}"),
+      };
+      claims.insert(abi);
+    }
+  }
+  ensure!(
+    claims.len() == 1,
+    "native qualification requires one explicit ABI per library: {library}"
+  );
+  Ok(*claims.first().unwrap())
+}
+
 /// Probe verified native libraries in a separate EOS process. Loading a
 /// candidate library in the manager would execute untrusted constructors in
 /// the manager address space, even if no node instance is created.
@@ -1618,7 +1648,7 @@ fn probe_native_adapters(paths: &Paths, release: &Release) -> Result<&'static st
   let mut candidates = BTreeSet::new();
   for adapter in &release.adapters {
     let (library, _) = verify_adapter_file(&verified.root, &adapter.library, &adapter.sha256)?;
-    candidates.insert(library);
+    candidates.insert((library, expected_probe_abi(release, &adapter.library)?));
   }
   if let Some(contributions) = &release.node_contributions {
     for name in native_libraries {
@@ -1628,10 +1658,10 @@ fn probe_native_adapters(paths: &Paths, release: &Release) -> Result<&'static st
         .find(|library| library.path == name)
         .with_context(|| format!("native node library {name} is undeclared"))?;
       let (library, _) = verify_adapter_file(&verified.root, &library.path, &library.sha256)?;
-      candidates.insert(library);
+      candidates.insert((library, expected_probe_abi(release, name)?));
     }
   }
-  for library in candidates {
+  for (library, expected_abi) in candidates {
     let mut child = Command::new(&binary)
       .arg("--probe-adapter")
       .arg(&library)
@@ -1660,11 +1690,6 @@ fn probe_native_adapters(paths: &Paths, release: &Release) -> Result<&'static st
     );
     let report: serde_json::Value =
       serde_json::from_slice(&output.stdout).context("EOS adapter probe returned invalid JSON")?;
-    let expected_abi = if release.schema_version == "0.2.1" {
-      "isos_node_v2"
-    } else {
-      "isos_node_v1"
-    };
     ensure!(
       report["ok"] == true && report["abi"] == expected_abi,
       "EOS adapter probe returned incomplete proof for {}",
@@ -1748,10 +1773,10 @@ pub fn check_source(
   };
   let installed = install_local(&isolated, &release, &archive)?;
   verify(&isolated, &release.id, &release.version)?;
-  let config_sha256 = if release.schema_version == "0.2.1" {
+  let config_sha256 = if requires_candidate_config(&release) {
     let file = package_config_file
       .as_deref()
-      .context("schema 0.2.1 check requires --package-config")?;
+      .context("service configuration check requires --package-config")?;
     let source = fs::read_to_string(file)?;
     let selected = replay::selected_service_instances(&graphs, &release)?;
     let declared = release
@@ -1775,7 +1800,7 @@ pub fn check_source(
   } else {
     ensure!(
       package_config_file.is_none(),
-      "legacy package check does not accept --package-config"
+      "package without a configuration contract does not accept --package-config"
     );
     None
   };
@@ -1789,11 +1814,11 @@ pub fn check_source(
         outcome = format!("failed: {error:#}");
         break;
       }
-      if release.schema_version == "0.2.1" {
+      if uses_managed_qualification(&release) {
         let apply = crate::domain::graph::graph_apply::apply_new(
           &isolated,
           &replay::qualification_name(&value)?,
-          value,
+          replay::qualification_graph(&value)?,
           "",
         );
         match apply {
@@ -2044,7 +2069,7 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     attestation["replay_evidence_sha256"] == serde_json::json!(replay_hashes),
     "checked replay evidence changed"
   );
-  if release.schema_version == "0.2.1" {
+  if requires_candidate_config(&release) {
     let file = package_config_file
       .as_deref()
       .context("checked package config missing")?;
@@ -2092,11 +2117,11 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
   for (index, graph) in graphs.iter().enumerate() {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     crate::runtime::process::validate_value(&isolated, &graph_value)?;
-    if release.schema_version == "0.2.1" {
+    if uses_managed_qualification(&release) {
       crate::domain::graph::graph_apply::apply_new(
         &isolated,
         &replay::qualification_name(&graph_value)?,
-        graph_value.clone(),
+        replay::qualification_graph(&graph_value)?,
         "",
       )
       .map_err(|error| anyhow::anyhow!("fresh Apply failed: {error}"))?;
@@ -2166,6 +2191,53 @@ mod source_install_tests {
     ] {
       assert!(checked_patch_version(version).is_err(), "{version}");
     }
+  }
+
+  #[test]
+  fn extension_schema_qualification_uses_declared_abi_and_optional_configuration() {
+    let mut release: Release = serde_json::from_value(serde_json::json!({
+      "contract":"isos.package@v1","schema_version":"0.2.2","id":"vendor/example","kind":"component","version":"0.2.0","source_commit":"a".repeat(40),"assets":[],
+      "node_contributions":{"node_types":[{"core":"ei","implementation":{"kind":"native_plugin","abi":"isos_node_v1","library":"lib/node.so"}}]}
+    })).unwrap();
+    assert!(uses_managed_qualification(&release));
+    assert!(!requires_candidate_config(&release));
+    release.schema_version = "0.2.3".into();
+    assert!(uses_managed_qualification(&release));
+    assert!(!requires_candidate_config(&release));
+    assert_eq!(
+      expected_probe_abi(&release, "lib/node.so").unwrap(),
+      "isos_node_v1"
+    );
+    release.node_contributions.as_mut().unwrap().node_types[0]["implementation"]["abi"] =
+      serde_json::json!("isos_node_v2");
+    assert_eq!(
+      expected_probe_abi(&release, "lib/node.so").unwrap(),
+      "isos_node_v2"
+    );
+    release.node_contributions.as_mut().unwrap().node_types[0]["implementation"]["abi"] =
+      serde_json::json!("isos_node_v3");
+    assert_eq!(
+      expected_probe_abi(&release, "lib/node.so").unwrap(),
+      "isos_node_v3"
+    );
+    release.node_contributions.as_mut().unwrap().node_types[0]["implementation"]["abi"] =
+      serde_json::json!("unknown");
+    assert!(expected_probe_abi(&release, "lib/node.so").is_err());
+    release.package_config = Some(serde_json::from_value(serde_json::json!({"descriptor":"config/form.json","descriptor_sha256":"b".repeat(64),"template":"config/default.toml","template_sha256":"c".repeat(64)})).unwrap());
+    assert!(requires_candidate_config(&release));
+    release.package_config = None;
+    release.schema_version = "0.2.1".into();
+    assert!(requires_candidate_config(&release));
+    assert_eq!(
+      expected_probe_abi(&release, "lib/node.so").unwrap(),
+      "isos_node_v2"
+    );
+    release.schema_version = "0.2.0".into();
+    assert!(!uses_managed_qualification(&release));
+    assert_eq!(
+      expected_probe_abi(&release, "lib/node.so").unwrap(),
+      "isos_node_v1"
+    );
   }
 
   #[test]
@@ -2386,6 +2458,7 @@ pub fn link_with_manifest(
   manifest: Option<&Path>,
 ) -> Result<PathBuf> {
   let _lock = Lock::take(paths)?;
+  let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
   let source = if source.is_absolute() {
     source.to_path_buf()
   } else {
@@ -2513,6 +2586,9 @@ pub fn link_with_manifest(
 pub fn node_type_sidecars(paths: &Paths) -> Result<Vec<PathBuf>> {
   let mut sidecars = Vec::new();
   for receipt in list(paths)? {
+    if crate::domain::profiles::ensure_selected(paths, &receipt.id, &receipt.version).is_err() {
+      continue;
+    }
     if let Ok(verified) = verify(paths, &receipt.id, &receipt.version)
       && let Some(file) = verified.sidecar
     {
@@ -2534,31 +2610,131 @@ pub fn node_type_sidecars_for_graph(
   )
 }
 
+/// Resolve the complete installed dependency closure without granting graph wiring.
+pub fn required_pins(paths: &Paths, graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
+  Ok(
+    resolve_graph_packages(graph, |pin| verify(paths, &pin.id, &pin.version))?
+      .into_iter()
+      .map(|(pin, _)| pin)
+      .collect(),
+  )
+}
+
+// Retain each verified handle while traversing dependencies so shared packages
+// are verified once, including when they are also direct graph references.
+fn resolve_graph_packages<P: std::borrow::Borrow<VerifiedPackage>>(
+  graph: &serde_json::Value,
+  mut load: impl FnMut(&PackagePin) -> Result<P>,
+) -> Result<Vec<(PackagePin, P)>> {
+  fn visit<P: std::borrow::Borrow<VerifiedPackage>>(
+    pin: PackagePin,
+    load: &mut impl FnMut(&PackagePin) -> Result<P>,
+    selected: &mut BTreeMap<String, (PackagePin, P)>,
+    visiting: &mut BTreeSet<String>,
+  ) -> Result<()> {
+    if let Some((previous, _)) = selected.get(&pin.id) {
+      ensure!(
+        previous.version == pin.version,
+        "conflicting package versions for {}: {} and {}",
+        pin.id,
+        previous.version,
+        pin.version
+      );
+    }
+    ensure!(
+      !visiting.contains(&pin.id),
+      "package dependency cycle at {}",
+      pin.id
+    );
+    if selected.contains_key(&pin.id) {
+      return Ok(());
+    }
+    ensure!(
+      selected.len() + visiting.len() < 256,
+      "dependency closure exceeds 256 packages"
+    );
+    visiting.insert(pin.id.clone());
+    let package = load(&pin).map_err(|error| match error.downcast::<PackageFailure>() {
+      Ok(failure) => anyhow::Error::new(failure.at(pin.path.clone())),
+      Err(error) => error,
+    })?;
+    for dependency in &package.borrow().release.dependencies {
+      visit(
+        PackagePin {
+          id: dependency.id.clone(),
+          version: dependency.version.clone(),
+          path: pin.path.clone(),
+        },
+        load,
+        selected,
+        visiting,
+      )?;
+    }
+    visiting.remove(&pin.id);
+    selected.insert(pin.id.clone(), (pin, package));
+    Ok(())
+  }
+  let mut selected = BTreeMap::new();
+  let mut visiting = BTreeSet::new();
+  for pin in collect_pins(graph)? {
+    visit(pin, &mut load, &mut selected, &mut visiting)?;
+  }
+  Ok(selected.into_values().collect())
+}
+
+/// Select an owner projection from this request's verified package closure.
+/// This does not re-read payloads or provide verification across requests.
+pub(crate) fn selected_graph_packages<'a>(
+  graph: &serde_json::Value,
+  verified: &'a [VerifiedPackage],
+) -> Result<Vec<&'a VerifiedPackage>> {
+  let available: BTreeMap<_, _> = verified
+    .iter()
+    .map(|package| {
+      (
+        (
+          package.release.id.as_str(),
+          package.release.version.as_str(),
+        ),
+        package,
+      )
+    })
+    .collect();
+  Ok(
+    resolve_graph_packages(graph, |pin| {
+      available
+        .get(&(pin.id.as_str(), pin.version.as_str()))
+        .copied()
+        .ok_or_else(|| failure(&pin.id, &pin.version, "package_missing_file", "manifest"))
+    })?
+    .into_iter()
+    .map(|(_, package)| package)
+    .collect(),
+  )
+}
+
 pub fn verify_graph_packages(
   paths: &Paths,
   graph: &serde_json::Value,
 ) -> Result<Vec<VerifiedPackage>> {
-  collect_pins(graph)?
-    .into_iter()
-    .map(|pin| {
-      verify(paths, &pin.id, &pin.version).map_err(|error| {
-        match error.downcast::<PackageFailure>() {
-          Ok(failure) => anyhow::Error::new(failure.at(pin.path)),
-          Err(error) => error,
-        }
-      })
-    })
-    .collect()
+  let selected = resolve_graph_packages(graph, |pin| verify(paths, &pin.id, &pin.version))?;
+  let pins: Vec<_> = selected.iter().map(|(pin, _)| pin.clone()).collect();
+  crate::domain::profiles::check_graph_pins(paths, &pins)?;
+  Ok(selected.into_iter().map(|(_, package)| package).collect())
 }
 
 pub fn list(paths: &Paths) -> Result<Vec<Receipt>> {
-  let base = paths.data.join("state/packages");
+  let base = crate::domain::profiles::store(paths)?;
   if !base.exists() {
     return Ok(Vec::new());
   }
   let mut receipts: Vec<Receipt> = Vec::new();
   for ns in fs::read_dir(base)? {
-    for name in fs::read_dir(ns?.path())? {
+    let ns = ns?;
+    if ns.file_name().to_string_lossy().starts_with('.') {
+      continue;
+    }
+    for name in fs::read_dir(ns.path())? {
       for version in fs::read_dir(name?.path())? {
         let path = version?.path().join("receipt.json");
         if path.is_file()
@@ -2575,13 +2751,16 @@ pub fn list(paths: &Paths) -> Result<Vec<Receipt>> {
 }
 
 pub fn listing(paths: &Paths) -> Result<Vec<serde_json::Value>> {
-  let base = paths.data.join("state/packages");
+  let base = crate::domain::profiles::store(paths)?;
   if !base.exists() {
     return Ok(Vec::new());
   }
   let mut rows = Vec::new();
   for namespace in fs::read_dir(base)? {
     let namespace = namespace?;
+    if namespace.file_name().to_string_lossy().starts_with('.') {
+      continue;
+    }
     for name in fs::read_dir(namespace.path())? {
       let name = name?;
       for version in fs::read_dir(name.path())? {
@@ -2639,11 +2818,85 @@ pub fn listing(paths: &Paths) -> Result<Vec<serde_json::Value>> {
 
 pub fn remove(paths: &Paths, id: &str, version: &str) -> Result<()> {
   let _lock = Lock::take(paths)?;
+  let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  for installed in list(paths)? {
+    if installed.id == id && installed.version == version {
+      continue;
+    }
+    let package = verify(paths, &installed.id, &installed.version)?;
+    ensure!(
+      !package
+        .release
+        .dependencies
+        .iter()
+        .any(|dependency| dependency.id == id && dependency.version == version),
+      "package {id}@{version} is required by installed package {}@{}",
+      installed.id,
+      installed.version
+    );
+  }
+  crate::domain::profiles::ensure_unreferenced(paths, id, version)?;
   let path = package_path(paths, id, version)?;
   ensure!(
     path.join("receipt.json").is_file(),
     "package version is not installed"
   );
+  ensure_local_unreferenced(paths, id, version)?;
+  fs::remove_dir_all(path)?;
+  Ok(())
+}
+
+pub(crate) fn ensure_local_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()> {
+  crate::domain::profiles::ensure_active_unreferenced(paths, id, version)?;
+  let generated = paths.data.join("state/generated");
+  if generated.exists() {
+    for deployment in fs::read_dir(generated)? {
+      let root = deployment?.path();
+      let selected = root.join("selection.json");
+      if !selected.exists() {
+        continue;
+      }
+      let selection: serde_json::Value = serde_json::from_slice(&fs::read(selected)?)?;
+      let deployment = root
+        .file_name()
+        .and_then(|v| v.to_str())
+        .context("invalid deployment directory")?;
+      let saved = fs::read(paths.node_graph_path(deployment))
+        .context("read current applied deployment graph")?;
+      let current_revision = crate::domain::graph::graph_contract::revision(&saved);
+
+      for (revision, entry) in selection["entries"]
+        .as_object()
+        .context("invalid generated selection")?
+      {
+        if revision != &current_revision {
+          continue;
+        }
+        let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
+        ensure!(valid_hash(revision), "invalid generated revision");
+        let generation = entry["generation"]
+          .as_str()
+          .context("legacy generated selection must be reapplied before package removal")?;
+        ensure!(valid_hash(generation), "invalid generated generation");
+        let manifest: serde_json::Value = serde_json::from_slice(&fs::read(
+          root
+            .join("v2")
+            .join(revision)
+            .join(generation)
+            .join("manifest.json"),
+        )?)?;
+        let packages = manifest["packages"]
+          .as_array()
+          .context("invalid generated package inventory")?;
+        ensure!(
+          !packages
+            .iter()
+            .any(|p| p["id"] == id && p["version"] == version),
+          "package is referenced by an applied deployment; change requirements and re-Apply first"
+        );
+      }
+    }
+  }
   let deployment_dir = paths.config.join("deployments");
   let deployments = match fs::read_dir(&deployment_dir) {
     Ok(deployments) => Some(deployments),
@@ -2670,19 +2923,6 @@ pub fn remove(paths: &Paths, id: &str, version: &str) -> Result<()> {
       }
     }
   }
-  if UnixStream::connect(paths.socket()).is_ok() {
-    let active =
-      crate::runtime::manager::manager_call(paths, "default", "deployment_active_packages")?;
-    ensure!(
-      !active["packages"]
-        .as_array()
-        .is_some_and(|packages| packages
-          .iter()
-          .any(|package| package["id"] == id && package["version"] == version)),
-      "package is referenced by an active deployment; stop it before removal"
-    );
-  }
-  fs::remove_dir_all(path)?;
   Ok(())
 }
 
@@ -2703,7 +2943,10 @@ pub fn search(query: &str) -> Result<serde_json::Value> {
 pub fn publish(paths: &Paths, manifest_path: &Path) -> Result<()> {
   let release = read_manifest(manifest_path)?;
   ensure!(
-    release.schema_version != "0.2.0" && release.schema_version != "0.2.1",
+    !matches!(
+      release.schema_version.as_str(),
+      "0.2.0" | "0.2.1" | "0.2.2" | "0.2.3"
+    ),
     "new package releases require a qualified isos pkg release --checked <directory>"
   );
   let credentials = auth::read(paths)?;
@@ -2765,7 +3008,10 @@ pub fn publish(paths: &Paths, manifest_path: &Path) -> Result<()> {
 pub fn upload(paths: &Paths, manifest_path: &Path, asset_path: &Path) -> Result<()> {
   let release = read_manifest(manifest_path)?;
   ensure!(
-    release.schema_version != "0.2.0" && release.schema_version != "0.2.1",
+    !matches!(
+      release.schema_version.as_str(),
+      "0.2.0" | "0.2.1" | "0.2.2" | "0.2.3"
+    ),
     "new package releases require isos pkg release --checked <directory>"
   );
   let gh = std::env::var("ISOS_GH").unwrap_or_else(|_| "gh".into());
@@ -3066,6 +3312,391 @@ mod verification_tests {
     (temp, paths, source)
   }
 
+  fn graph_with_packages(pins: &[(&str, &str)]) -> serde_json::Value {
+    let nodes: serde_json::Map<String, serde_json::Value> = pins
+      .iter()
+      .enumerate()
+      .map(|(index, (id, version))| {
+        (
+          format!("node{index}"),
+          serde_json::json!({"package":{"id":id,"version":version}}),
+        )
+      })
+      .collect();
+    serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":nodes}}}}}}})
+  }
+
+  #[test]
+  fn graph_closure_loads_shared_transitive_packages_once_and_selects_without_io() {
+    let mut fixtures = Vec::new();
+    let mut verified = Vec::new();
+    for id in [
+      "test/root",
+      "test/second",
+      "test/shared",
+      "test/leaf",
+      "test/unselected",
+    ] {
+      let (temp, paths, source) = fixture();
+      link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
+      let mut package = verify(&paths, "test/verified", "0.1.1").unwrap();
+      package.release.id = id.into();
+      verified.push(package);
+      fixtures.push(temp);
+    }
+    for (index, dependency) in [(0, "test/shared"), (1, "test/shared"), (2, "test/leaf")] {
+      verified[index].release.dependencies =
+        serde_json::from_value(serde_json::json!([{"id":dependency,"version":"0.1.1"}])).unwrap();
+    }
+    let graph = graph_with_packages(&[
+      ("test/root", "0.1.1"),
+      ("test/second", "0.1.1"),
+      ("test/shared", "0.1.1"),
+    ]);
+    let mut calls = BTreeMap::new();
+    let resolved = resolve_graph_packages(&graph, |pin| {
+      *calls.entry(pin.id.clone()).or_insert(0) += 1;
+      Ok(
+        verified
+          .iter()
+          .find(|package| package.release.id == pin.id)
+          .unwrap(),
+      )
+    })
+    .unwrap();
+    assert_eq!(resolved.len(), 4);
+    assert_eq!(calls.len(), 4);
+    assert!(calls.values().all(|count| *count == 1));
+    // The handle selection is request-local: even missing payload files cause
+    // no filesystem reads. A later verification must still reject tampering.
+    drop(fixtures);
+    let selected =
+      selected_graph_packages(&graph_with_packages(&[("test/root", "0.1.1")]), &verified).unwrap();
+    assert_eq!(
+      selected
+        .iter()
+        .map(|package| package.release.id.as_str())
+        .collect::<Vec<_>>(),
+      ["test/leaf", "test/root", "test/shared"]
+    );
+    // Owner-local projections can reuse the same node ID while selecting
+    // distinct packages. Neither projection inherits the other's root.
+    let second =
+      selected_graph_packages(&graph_with_packages(&[("test/second", "0.1.1")]), &verified)
+        .unwrap();
+    assert_eq!(
+      second
+        .iter()
+        .map(|package| package.release.id.as_str())
+        .collect::<Vec<_>>(),
+      ["test/leaf", "test/second", "test/shared"]
+    );
+    let conflict = graph_with_packages(&[("test/root", "0.1.1"), ("test/shared", "2.0.0")]);
+    assert!(
+      selected_graph_packages(&conflict, &verified)
+        .unwrap_err()
+        .to_string()
+        .contains("conflicting")
+    );
+    verified[3].release.dependencies =
+      serde_json::from_value(serde_json::json!([{"id":"test/root","version":"0.1.1"}])).unwrap();
+    assert!(
+      selected_graph_packages(&graph, &verified)
+        .unwrap_err()
+        .to_string()
+        .contains("cycle")
+    );
+  }
+
+  #[test]
+  fn graph_closure_missing_dependency_preserves_referencing_node_path() {
+    let (_temp, paths, source) = fixture();
+    link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
+    let mut package = verify(&paths, "test/verified", "0.1.1").unwrap();
+    package.release.dependencies =
+      serde_json::from_value(serde_json::json!([{"id":"test/missing","version":"1.0.0"}])).unwrap();
+    let graph = graph_with_packages(&[("test/verified", "0.1.1")]);
+    let expected = collect_pins(&graph).unwrap()[0].path.clone();
+    let error = selected_graph_packages(&graph, &[package]).unwrap_err();
+    let failure = error.downcast_ref::<PackageFailure>().unwrap();
+    assert_eq!(failure.id, "test/missing");
+    assert_eq!(failure.path, expected);
+  }
+
+  #[test]
+  fn installed_dependency_closure_verifies_missing_conflicts_cycles_and_removal() {
+    let (temp, paths, source) = fixture();
+    let mut value: serde_json::Value =
+      serde_json::from_slice(&fs::read(source.join("release.json")).unwrap()).unwrap();
+    value["schema_version"] = serde_json::json!("0.2.3");
+    value["dependencies"] = serde_json::json!([{"id":"test/dependency","version":"1.0.0"}]);
+    fs::write(
+      source.join("release.json"),
+      serde_json::to_vec(&value).unwrap(),
+    )
+    .unwrap();
+    link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
+    let graph = serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":{"one":{"package":{"id":"test/verified","version":"0.1.1"}}}}}}}}}});
+    assert!(required_pins(&paths, &graph).is_err());
+    let dependency = temp.path().join("dependency");
+    fs::create_dir(&dependency).unwrap();
+    value["id"] = serde_json::json!("test/dependency");
+    value["version"] = serde_json::json!("1.0.0");
+    value["dependencies"] = serde_json::json!([]);
+    fs::write(
+      dependency.join("release.json"),
+      serde_json::to_vec(&value).unwrap(),
+    )
+    .unwrap();
+    link_with_manifest(&paths, "test/dependency", "1.0.0", &dependency, None).unwrap();
+    let pins = required_pins(&paths, &graph).unwrap();
+    assert_eq!(pins.len(), 2);
+    assert_eq!(verify_graph_packages(&paths, &graph).unwrap().len(), 2);
+    let profile = crate::domain::profiles::Profile {
+      name: "dependency-test".into(),
+      home: temp.path().to_owned(),
+      store: crate::domain::profiles::store(&paths).unwrap(),
+    };
+    config::atomic_write(
+      &paths.config.join("profile.json"),
+      &serde_json::to_vec(&profile).unwrap(),
+    )
+    .unwrap();
+    config::atomic_write(&paths.config.join("package-selections.json"), b"{}").unwrap();
+    crate::domain::profiles::commit(&paths, &graph).unwrap();
+    let selected = crate::domain::profiles::selections(&paths)
+      .unwrap()
+      .unwrap();
+    assert_eq!(selected["test/verified"], "0.1.1");
+    assert_eq!(selected["test/dependency"], "1.0.0");
+    config::atomic_write(
+      &paths.config.join("package-selections.json"),
+      br#"{"test/verified":"0.1.1"}"#,
+    )
+    .unwrap();
+    assert!(crate::domain::packages::verify_graph_packages(&paths, &graph).is_err());
+    crate::domain::profiles::commit(&paths, &graph).unwrap();
+
+    assert!(
+      remove(&paths, "test/dependency", "1.0.0")
+        .unwrap_err()
+        .to_string()
+        .contains("required by")
+    );
+    let second_dependency = temp.path().join("dependency-v2");
+    fs::create_dir(&second_dependency).unwrap();
+    value["version"] = serde_json::json!("2.0.0");
+    fs::write(
+      second_dependency.join("release.json"),
+      serde_json::to_vec(&value).unwrap(),
+    )
+    .unwrap();
+    link_with_manifest(&paths, "test/dependency", "2.0.0", &second_dependency, None).unwrap();
+    value["version"] = serde_json::json!("1.0.0");
+    let mut conflicting = graph.clone();
+    conflicting["cores"]["ei"]["layers"]["process"]["groups"]["custom"]["nodes"]["two"] =
+      serde_json::json!({"package":{"id":"test/dependency","version":"2.0.0"}});
+    assert!(
+      required_pins(&paths, &conflicting)
+        .unwrap_err()
+        .to_string()
+        .contains("conflicting")
+    );
+    value["dependencies"] = serde_json::json!([{"id":"test/verified","version":"0.1.1"}]);
+    fs::write(
+      dependency.join("release.json"),
+      serde_json::to_vec(&value).unwrap(),
+    )
+    .unwrap();
+    // Relink updates this explicit local candidate after its authored bytes change.
+    let store = package_path(&paths, "test/dependency", "1.0.0").unwrap();
+    fs::remove_dir_all(store).unwrap();
+    link_with_manifest(&paths, "test/dependency", "1.0.0", &dependency, None).unwrap();
+    assert!(
+      required_pins(&paths, &graph)
+        .unwrap_err()
+        .to_string()
+        .contains("cycle")
+    );
+  }
+
+  #[test]
+  fn source_selector_builds_disk_contents_without_git_and_preserves_failed_candidate() {
+    let (_temp, paths, source) = fixture();
+    let script = source.join("build.sh");
+    fs::write(
+      &script,
+      r#"#!/usr/bin/env python3
+import hashlib, json, pathlib, sys, tarfile
+assert sys.argv[1] == '--output' and len(sys.argv) == 3
+output = pathlib.Path(sys.argv[2])
+manifest = json.loads(pathlib.Path('release.json').read_text())
+archive = output / 'bundle.tar.gz'
+with tarfile.open(archive, 'w:gz') as bundle:
+    bundle.add('payload.bin', arcname='payload.bin')
+manifest['assets'][0]['size_bytes'] = archive.stat().st_size
+manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+(output / 'release.json').write_text(json.dumps(manifest))
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    let (release, installed) =
+      install_source(&paths, &source, Some("test/verified"), Some("source")).unwrap();
+    assert_eq!(release.version, "source");
+    assert_eq!(installed.file_name().unwrap(), "source");
+    let raw = read_manifest(&installed.join("release.json")).unwrap();
+    assert_eq!(raw.version, "0.1.1");
+    let checked = verify(&paths, "test/verified", "source").unwrap();
+    assert_eq!(checked.receipt.source_kind.as_deref(), Some("local_source"));
+    let sidecar: serde_json::Value =
+      serde_json::from_slice(&fs::read(checked.sidecar.unwrap()).unwrap()).unwrap();
+    assert_eq!(sidecar["package"]["version"], "source");
+    let graph = serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":{"one":{"package":{"id":"test/verified","version":"source"}}}}}}}}}});
+    assert_eq!(collect_pins(&graph).unwrap()[0].version, "source");
+    fs::write(source.join("payload.bin"), b"edited uncommitted bytes").unwrap();
+    install_source(&paths, &source, Some("test/verified"), Some("source")).unwrap();
+    assert_eq!(
+      fs::read(installed.join("payload.bin")).unwrap(),
+      b"edited uncommitted bytes"
+    );
+    fs::write(&script, b"#!/bin/sh\nexit 7\n").unwrap();
+    assert!(install_source(&paths, &source, Some("test/verified"), Some("source")).is_err());
+    assert_eq!(
+      fs::read(installed.join("payload.bin")).unwrap(),
+      b"edited uncommitted bytes"
+    );
+    assert!(verify(&paths, "test/verified", "source").is_ok());
+    // Admission must use the prepared candidate, even if the source tree can no
+    // longer build. Nondeterministic archive metadata must not rewrite Apply inputs.
+    fs::write(
+      &script,
+      b"#!/bin/sh\ntouch implicit-build-attempted\nexit 7\n",
+    )
+    .unwrap();
+    let receipt_before = fs::read(installed.join("receipt.json")).unwrap();
+    let mut draft = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
+    draft["nodes"]
+      .as_object_mut()
+      .unwrap()
+      .values_mut()
+      .next()
+      .unwrap()["package"] = serde_json::json!({"id":"test/verified","version":"source"});
+    let error = crate::domain::graph::graph_apply::apply_new(&paths, "default", draft, "")
+      .err()
+      .unwrap();
+    assert!(matches!(
+      error,
+      crate::domain::graph::graph_apply::ApplyError::Diagnostic(_)
+        | crate::domain::graph::graph_apply::ApplyError::Generated(_)
+    ));
+    assert!(!source.join("implicit-build-attempted").exists());
+    assert_eq!(
+      fs::read(installed.join("receipt.json")).unwrap(),
+      receipt_before
+    );
+  }
+
+  #[test]
+  fn archive_install_is_idempotent_and_repair_preserves_release_identity() {
+    let (temp, paths, source) = fixture();
+    let archive = temp.path().join("bundle.tar.gz");
+    assert!(
+      Command::new("tar")
+        .arg("-czf")
+        .arg(&archive)
+        .arg("-C")
+        .arg(&source)
+        .arg("payload.bin")
+        .status()
+        .unwrap()
+        .success()
+    );
+    let mut value: serde_json::Value =
+      serde_json::from_slice(&fs::read(source.join("release.json")).unwrap()).unwrap();
+    let bytes = fs::read(&archive).unwrap();
+    value["assets"][0]["size_bytes"] = serde_json::json!(bytes.len());
+    value["assets"][0]["sha256"] = serde_json::json!(digest(&bytes));
+    let release: Release = serde_json::from_value(value.clone()).unwrap();
+    let target = install_local(&paths, &release, &archive).unwrap();
+    assert_eq!(install_local(&paths, &release, &archive).unwrap(), target);
+    // Archive packages place their payload at the installed release root.
+    fs::write(target.join("payload.bin"), b"corrupted").unwrap();
+    assert!(install_local(&paths, &release, &archive).is_err());
+    install_local_with_reinstall(&paths, &release, &archive, true).unwrap();
+    assert_eq!(fs::read(target.join("payload.bin")).unwrap(), b"original");
+    value["description"] = serde_json::json!("changed release");
+    let changed: Release = serde_json::from_value(value).unwrap();
+    assert!(install_local_with_reinstall(&paths, &changed, &archive, true).is_err());
+    assert_eq!(fs::read(target.join("payload.bin")).unwrap(), b"original");
+  }
+
+  #[test]
+  fn legacy_schema_pins_and_extension_schema_remain_linkable() {
+    for schema in ["0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3"] {
+      let (_temp, paths, source) = fixture();
+      let manifest = source.join("release.json");
+      let mut release: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+      release["schema_version"] = serde_json::json!(schema);
+      fs::write(&manifest, serde_json::to_vec(&release).unwrap()).unwrap();
+      assert_eq!(read_manifest(&manifest).unwrap().schema_version, schema);
+      link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
+      let verified = verify(&paths, "test/verified", "0.1.1").unwrap();
+      assert_eq!(verified.release.schema_version, schema);
+      assert_eq!(verified.release.version, "0.1.1");
+    }
+  }
+
+  #[test]
+  fn extension_schema_archive_installs_and_direct_publication_stays_blocked() {
+    for schema in ["0.2.2", "0.2.3"] {
+      let (temp, paths, source) = fixture();
+      let manifest = source.join("release.json");
+      let mut value: serde_json::Value =
+        serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+      value["schema_version"] = serde_json::json!(schema);
+      fs::write(&manifest, serde_json::to_vec(&value).unwrap()).unwrap();
+      let archive = temp.path().join("bundle.tar.gz");
+      assert!(
+        Command::new("tar")
+          .arg("-czf")
+          .arg(&archive)
+          .arg("-C")
+          .arg(&source)
+          .arg("payload.bin")
+          .status()
+          .unwrap()
+          .success()
+      );
+      let bytes = fs::read(&archive).unwrap();
+      value["assets"][0]["size_bytes"] = serde_json::json!(bytes.len());
+      value["assets"][0]["sha256"] = serde_json::json!(digest(&bytes));
+      fs::write(&manifest, serde_json::to_vec(&value).unwrap()).unwrap();
+      let release = read_manifest(&manifest).unwrap();
+      install_local(&paths, &release, &archive).unwrap();
+      assert_eq!(
+        verify(&paths, "test/verified", "0.1.1")
+          .unwrap()
+          .release
+          .schema_version,
+        schema
+      );
+      assert!(
+        publish(&paths, &manifest)
+          .unwrap_err()
+          .to_string()
+          .contains("qualified")
+      );
+      assert!(
+        upload(&paths, &manifest, &archive)
+          .unwrap_err()
+          .to_string()
+          .contains("--checked")
+      );
+    }
+  }
+
   #[test]
   fn verified_link_detects_payload_manifest_sidecar_and_symlink_mutation() {
     for mutation in ["payload", "manifest", "sidecar", "symlink"] {
@@ -3100,11 +3731,14 @@ mod verification_tests {
   fn verified_package_rechecks_same_size_payload_on_every_request() {
     let (_temp, paths, source) = fixture();
     link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
+    let graph = graph_with_packages(&[("test/verified", "0.1.1")]);
+    assert!(verify_graph_packages(&paths, &graph).is_ok());
     assert!(verify(&paths, "test/verified", "0.1.1").is_ok());
     // The linked tree has the same length after this edit; a metadata or
     // size-only cache would incorrectly continue to admit it.
     fs::write(source.join("payload.bin"), b"replaced").unwrap();
     assert!(verify(&paths, "test/verified", "0.1.1").is_err());
+    assert!(verify_graph_packages(&paths, &graph).is_err());
   }
 
   #[test]

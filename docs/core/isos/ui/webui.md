@@ -1,0 +1,163 @@
+# Workbench design
+
+[Core overview][doc:design.isos] · [First use][doc:isos.first-use] · [Server API][doc:interfaces.server.isos]
+
+## Graph editor
+
+<a id="owner-projections-and-editor-state"></a>
+
+The browser owns unsaved graph drafts and local panel geometry. IsOS owns saved bytes, exact package inventory, revisions, admission and deployment identity. EOS owns live actuator admission and observation. The terminal client consumes the same owner state through shared services. Neither client can redefine readiness or Stop outcomes.
+
+**Package drafts:** **New package graph** creates an empty current-format graph locally, independently of the disk demo and saved graph. A conflicted demo does not prevent creating a new package graph; saving still requires a new pool name, and Apply retains normal verification.
+
+**Graph layout:** Save file and successful Apply persist displayed node coordinates and port mirroring in a graph-specific layout file through the [layout API][doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]. Opening or reloading a named graph restores that file, even in another browser; graph names remain independent when they share a robot. Before its first layout save, the editor can import existing browser geometry. The shared demo reads its graph and coordinates from the selected configuration directory on each load; **Load current node demo** opens the `demo` pool entry, and saving writes back to its Git-tracked graph and layout in a source checkout. Missing layouts return empty maps. Removed nodes are omitted on save and newly added nodes retain their displayed placement. Layout-only edits show unsaved changes and participate in discard/unload prompts; panel widths remain local preferences.
+
+Initial graph loading starts global discovery, the saved graph read and the selected-catalog read concurrently. Graph and selected catalog form one revision-checked snapshot; a mismatched selected revision triggers a fresh graph read and one selected-catalog retry before the editor fails closed. The canvas can render once this snapshot passes revision and edit-generation checks; package inventory, health and readiness load independently. Missing optional projections do not erase a valid canvas. A late response cannot replace a newer snapshot or a locally edited generation. Unsupported or mismatched snapshots remain read-only.
+
+A missing optional metadata array is an empty presentation collection, never inferred runtime authority. Adapter choices originate from the owner-validated draft: stale choices remain visible but disabled until a current response arrives. Selection copies stable IDs and declared settings, never a private service endpoint.
+
+**Load current node demo** reads the named `demo` pool file and its layout from disk, using the same canonical graph as CLI initialization. It includes operator text, generic EI control, combined EOS status, one selected agent image pool and free spectator Vision. Loading remains an unsaved edit; it does not install the required MuJoCo package, Apply, or Run. Missing package prerequisites remain explicit errors. Existing saved graphs require explicit load, save and Apply migration.
+
+The text node card and Vision command dock discover the unique authored `text → goal` connection to the explicit `ei.cognition.context.robot@v0.2` session controller; legacy robot sessions remain supported. Start, Stop and status polling address that controller. Multiple matching controllers do not select an arbitrary target. These UI controls do not restrict other connections between compatible text payloads.
+
+**Dependency failures and retry:** A package or selected catalog failure preserves the canvas and saved graph with an actionable read-only diagnostic. While Graph and the browser tab are visible, unavailable catalogs, draft options or failed initial graph reads retry every five seconds, without overlapping an unfinished scheduled read or exhausting an attempt count. Recovery clears the temporary fault and updates only revision-checked catalogs, preserving unsaved graph and layout edits. Successful HTTP replies with unavailable selected choices also keep retrying; the diagnostic identifies the first unavailable node, setting, value and provider reason. Retries wait for an in-flight options read instead of periodically cancelling slow reads. Failed recovery keeps retrying; hiding, unmounting or successful recovery stops scheduled retries. Background reads never replay Apply, Run or command publication.
+
+<a id="catalog-rates-and-visual-semantics"></a><a id="part-node-cards"></a>
+
+**Part-node cards:** Single-part Dispatcher cards expose hardware and command-input binding plus direct/delta mode without opening the inspector. Their fixed command handles reflect the selected hardware output and configured input representation. Card controls and the inspector edit the same graph draft; binding and mode edits preserve graph revision fencing. Already-owned hardware and hardware from another EOS instance are unavailable for selection. Incompatible producer edges must be corrected when the selected input contract changes. Detailed joint directions remain saved node configuration, not browser-only layout state. The [part-node contract][doc:nodes.eos.dispatcher] defines supported modes and conversion semantics.
+
+<a id="node-settings-and-limit-inspection"></a>
+
+**Node settings and limit inspection:** Every selected node has a settings provenance table and a limits panel. The table distinguishes an authored value, a published catalog default, an undeclared authored field, and an unresolved owner default. Object settings, including inherited EI execution queues, publication deadlines and Stop/task limits, expand from the published default shape. Numeric bounds are shown only when supplied by a contract or descriptor. Missing owner-specific bounds and resolved values remain unavailable; this browser view is the current draft, not a compiled runtime pool plan.
+
+Resource readers expose every field in the shared resource-binding schema, including freshness, leases, copies, borrowed bytes, handles, tasks, waiters, rates and release grace. Related pools expose sample size, capacity, history and freshness; the selected EOS instance exposes its total budget. Editing one value preserves unrecognized fields and other EOS instances. Adapter nodes show observation, health and movement fields even when unset. Camera sampling shows the effective declared setting source and retains the authored legacy adapter rate as read-only provenance; complete JSON can still edit it explicitly. Model image/request budgets appear through their registered settings, without browser defaults.
+
+Transport and payload descriptors, including nested schema bounds, are read-only contract data. The complete node JSON editor retains unknown configuration and supports explicit field removal, while identity changes use the normal node controls. Draft changes still require graph validation and Apply; viewing or editing this panel does not change the running owner or grant actuator admission.
+
+<a id="graph-interaction-and-configuration"></a>
+
+The selected file and revision remain bound to the draft. Restoring the last browser-selected pool file falls back to the demo or first available file. Switching files or exact package pins protects unsaved work. Saving replaces the bound file; a missing file requires a new name. Applying validates and saves the exact draft before requesting Apply. A newer draft or validation refusal prevents that request. Returning browser focus or tab visibility preserves a healthy catalog, draft choices and graph-check results without another catalog request. An unavailable catalog retries on return through the same nonoverlapping recovery path as the five-second timer. Explicit reload and package-change events still refresh the catalog, preserving the canvas until a response passes revision checks; external package refresh does not replace unsaved graph bytes. A rendering failure keeps Logs and Retry display accessible without reloading the page.
+
+**Focus recovery verification (2026-11-29):** From `ui/`, `npm test -- --run src/components/isos/NodeGraphManager.selected-catalog.test.tsx` passed 39 cases, including unchanged focus/visibility, nonoverlapping unavailable-catalog recovery and package-change invalidation. The saved-graph subscription adds four cases for unchanged reconnects, changed revisions and offline recovery. The full UI suite passed 354 tests; `npm run build` passed type checking, both browser builds and the TUI build.
+
+**Inspection:** Hover opens a node information card after about half a second; focus or its information button opens it immediately. Touch uses the same button. Cards separate catalog and instance descriptions and show live health only when reported by its owner. They stay inside the viewport without blocking dragging or wiring. Selecting or dragging raises a node above its neighbors. R swaps the selected node's port sides and wire endpoints as local geometry only.
+
+Communication badges and borders render declared publisher, subscriber, service and action roles. Older catalogs may infer publisher/subscriber from actual ports, but cannot infer service/action authority from names. Wire shapes show carrier, colors show payload and priority, and topology links remain visibly distinct. These styles grant no runtime route.
+
+**QoS editing:** Selecting a wire and checking the graph obtains owner-confirmed route classification. Only an admitted eligible nonfixed edge offers priority editing. Port rates remain source declarations and destination preferences; the destination inspector edits the latter. Committing a change invalidates route authority, so another check is required before a further QoS edit. Invalid values block saving. Exact ranges and scheduling meaning belong to the graph contract.
+
+**Settings:** Configure opens required fields beside the node; Advanced exposes optional settings and catalog defaults. An override appears only after editing, and resetting removes it. Stale owner choices remain visible but disabled while the current draft resolves. A failed refresh shows a repair reason. Enter/Space operate controls, Escape closes the card, and the full inspector retains ports and diagnostics.
+
+**Package library:** Node and package views share one inspector. Node view groups by core/layer/group/node and exact package pin; package view includes installed releases without nodes and narrows contributions to the selected pin. Switching views does not change inspection. A contributed node carries its exact pin. Package configuration drafts survive other selections; changing pins protects dirty state. Reload rereads saved configuration, while Refresh rereads inventory/catalogs. Typed fields and Raw TOML share the observed configuration revision; saving uses that revision and cannot alter an active run.
+
+## Client consistency
+
+<a id="client-consistency"></a><a id="command-generations-and-uncertainty"></a>
+
+**Command generations and uncertainty:** Each command record belongs to one run, saved revision, selected binding and generated command identity. Only the current generation can update the visible result. Binding change, run replacement, Stop or unmount aborts pending reads and invalidates late replies. Browser storage cannot preserve command authority across runs.
+
+Before a send, the client rereads saved graph and process state, checks the selected binding and target, finishes the final IsOS fence, then obtains EOS process-local monotonic time. It rechecks current local state immediately before sending. This ordering prevents blocking graph reads from consuming a command deadline that has already started. A lost or timed-out send retains its identity and displays uncertainty; it never causes automatic movement resubmission.
+
+A correlated owner reply supplies the actual command state. Unknown identity, malformed response or unrecognized status is a protocol failure, never inferred completion. Result reads allow one pending request per command, start after one second, back off to at most ten seconds and stop automatically after sixty seconds or twelve attempts. Hidden documents pause reads; resuming rechecks run and revision. A failed follow-up retains the last known result and distinguishes unavailable evidence from a new terminal outcome.
+
+<a id="stop-evidence-and-reconciliation"></a>
+
+**Stop evidence and reconciliation:** The client fences pending command reads as soon as Stop is clicked and prevents invocation for the captured run. A local click stays pending until a governed manager response arrives. Confirmed Stop requires matching run identity and well-formed terminal evidence covering all stopped children. Missing, malformed or mismatched proof stays unconfirmed; owner-reported uncertainty stays explicit. A command cancellation does not establish physical Stop.
+
+After Stop, a fresh status read reconciles live state independently. Failure of that read cannot erase the recorded Stop outcome. All workbench controls use the same interpretation, and Stop remains reachable through offline owners, stale graphs, unknown command outcomes and floating panels. Transport failure displays unavailable evidence without automatically retrying a lifecycle operation.
+
+<a id="logs-and-subscription-generations"></a>
+
+**Logs and subscription generations:** One visible Logs consumer owns its opaque cursor for one scope and filter set. Filter change resets the cursor; run change invalidates it. The startup anchor remains visible independently of filters. Failed reads retain rows and cursor, retrying after two, five, ten and at most thirty seconds. Visibility recovery triggers an immediate recheck.
+
+A hidden or collapsed monitor, Vision or Logs panel closes or pauses its observation. Reopening verifies current binding, run and revision before accepting new data. Vision keeps only the newest admitted output sequence and clears stale images on disconnect. Bounded reconnect fetches bindings afresh; it never replays control. These are client consistency algorithms; transport fields, exact messages and errors remain in the owning API.
+
+<a id="independent-views-and-subscriptions"></a>
+
+Home requests graph, package inventory, setup, readiness, process status and quick owner health independently. Expensive graph validation cannot block showing a quick owner identity. One shared runtime-status connection supplies visible views, with bounded reconnect and HTTP fallback. A status observation cannot replace command-time checks or Stop proof.
+
+The Graph header displays live owner health immediately from the shared status stream, with an independent quick HTTP health request and nonoverlapping 1.5-second fallback polling. Idle, Running and Unavailable describe observed owner state; catalog/configuration readiness remains separate in the details and never gates these badges.
+
+**Readiness:** A slow catalog read is not cancelled by the background timer. Invoke remains disabled until saved graph, selected catalog, process and discovery agree. Missing optional inputs produce addressed warnings; they do not invent data or routes.
+
+> **Tip:** After repairing a graph, Apply it again before running the new path.
+
+**Status cadence:** Visible views share one status stream; hiding the tab closes it. During stream failure, Home independently polls process and owner health every 1.5 seconds with one request per kind in flight, while the root checks saved graph changes every 30 seconds. On visibility return, the shell waits for the reconnected status stream to report a changed saved revision before rereading an already loaded graph. An initial unavailable graph can retry immediately, and offline polling retains its 30-second fallback. Streamed saved-revision changes trigger graph refresh. Late responses cannot overwrite a newer refresh or lifecycle operation. Home sends the saved revision currently displayed, and reported owner/run mismatches remain explicit.
+
+**Result display:** Sending is local pending state. A failed send without a correlated reply retains its ID as submission outcome unavailable. A failed later read retains the last known owner state as result unavailable; paused progress shows a Refresh action, never implied completion. Draft changes block new submissions but cannot invent a terminal outcome for an existing command. Command IDs and log correlation IDs are different identities: prefill a log filter only from a valid correlated owner event; otherwise show the command ID separately and open unfiltered current-run logs.
+
+**Log display:** The first current-scope ready/failure anchor stays above filters and may remain pending. Empty filtered results are not evidence of success or a retention gap. Scope unavailability retains old rows marked stale while live status recovers identity; the browser never substitutes a manager session for a deployment run. Stop preserves the selected run until a new run is admitted. Explicit Stop refusal, unavailable response and unconfirmed proof have separate labels.
+
+## Monitor and camera input
+
+<a id="monitor-workspace-and-camera-input"></a><a id="scope-and-current-implementation"></a>
+
+**Scope and current implementation:** Monitor is the unified monitoring workspace, replacing separate Vision, EI, EOS and Logs navigation entries. Graph-selected camera streams form the main canvas. Logs and model status appear in draggable, closable floating panels with 80% background opacity by default. The top navigation's Monitor settings button opens a side drawer for panel visibility, opacity and resetting floating positions; clicking outside or pressing Escape collapses it. Panel titles support mouse dragging and arrow-key movement. Positions are saved locally per robot and clamped to the canvas.
+
+`isos.ui.model.monitor@v0.2` consumes only the `result` and `info` outputs of one EI inference node (generic infer or llama) through an explicit `ei.bridge.output.model_monitor@v0.2` carrier. The result shows model text; request info shows identity, status, model, input/output/total tokens, elapsed time, finish reason and errors. Unavailable values display “—”. Run or revision mismatch clears data. The [node contract][doc:nodes.isos.ui.monitor] owns exact connections and payload constraints.
+
+Camera viewing retains the admitted camera → Vision egress → `isos.ui.monitor.camera@v0.2` binding and binary JPEG subscription. Ordinary cameras remain read-only; only a source whose virtual-view capability EOS confirms can be controlled. Click a live free-camera image to acquire mouse capture and a short control session. Mouse movement changes direction, WASD translates relative to the view, Shift boosts speed and Escape exits. Control leaves physics stepping, agent cameras and actuators unchanged. Blur, hiding, capture loss, disconnect, Stop and run replacement clear input and release control; reconnect never resumes it automatically. Unsupported or denied mouse capture uses a focused WASD mode with drag-to-look; Escape still releases it.
+
+Input integrates monotonic frame time, normalizes diagonals and clamps suspended frame intervals to 50 ms. The browser follows the [camera control source rate bound][doc:nodes.isos.ui.monitor.camera-control-source], retaining one in-flight request and the latest local pose. The [IsOS server contract][doc:interfaces.server.isos.post-apiisosv1visioncontrol] owns the wire and lease rules. Camera sockets resolve the same runtime API origin as HTTP.
+
+**Canvas layout:** One visible camera fills the viewport while preserving aspect ratio; multiple views retain draggable/resizable geometry. Locally stored normalized positions and dimensions are clamped on resize and scoped by robot/binding identity. Disconnect keeps the surface with visible stale state. Fill window and browser fullscreen retain access to deployment Stop; fullscreen and pointer capture require independent user gestures. Layout editing and camera input do not run simultaneously.
+
+**Remaining acceptance:** Automatic view discovery, Orbit, vertical movement, adjustable speed and visible directional controls remain unavailable. Qualify real-browser layout, capture/fullscreen denial, focus loss, reconnect, lease expiry and Stop under image/control saturation. Measure acknowledgement-to-display latency with model execution and verify spectator input leaves physics, sensor poses and actuators unchanged.
+
+<a id="image-decoding-limits"></a>
+
+**Image decoding:** The browser validates packet framing, bounded headers, current binding/run, JPEG representation and output sequence before accepting a frame. It uses the selected source’s finite admitted byte bound rather than a fixed global media cap. Exact wire fields and bounds belong to the [Vision contract][doc:interfaces.server.isos.vision-bindings-and-websocket-frames].
+
+**Snapshot display:** The arm-status monitor is a snapshot consumer, not another hardware node. Its display preference is 1–5 Hz, default 5 Hz, and never changes hardware sampling.
+
+## Implementation limits
+
+<a id="limits-and-future-direction"></a>
+
+The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped per-stage/drop diagnostics are target work in the [whole-core architecture][doc:system.overview.isos], not current UI authority.
+
+[中文][doc:design.isos.ui.webui:zh]
+
+## Application settings
+
+<a id="application-settings"></a>
+
+The Web client keeps every preference it owns in one record, `isosui:preferences:v1`, managed by the Settings page instead of scattered browser keys. The record holds the theme (`system`, `light` or `dark`), the accent, the interface language, the default page, whether to restore the last page, and that last page. Each field is validated on read: a corrupt record, an unknown value or an unavailable storage falls back to the defaults instead of blocking the launch.
+
+**First launch:** with no stored record and no `?page=` in the URL, the client opens the node graph (2D). Later launches resolve the page in this order: an explicit `?page=` in the URL, then the remembered page while **remember the last page** is enabled, then the default page. A URL prefix (`/en/` or `/cn/`) still decides the interface language before the stored preference and the browser language.
+
+**Migration:** records written before this page existed (`island-theme`, `island-accent`) are adopted on the first read and removed after the first write, so a returning browser keeps its theme and accent without a second migration step.
+
+**Terminal entry:** the Settings page exposes the TUI entry. Until that route ships, the entry reports that the terminal workbench is under development, and `isos tui` remains the current way to start the terminal client.
+
+**Scope:** the page manages client preferences only. Server-owned UI settings such as `ui.default_interface`, the locale and the poll intervals remain in `config/isosui.toml` and `/api/isos/v1/system/ui-config`; the page never rewrites them.
+
+<!-- doc-reading:start -->
+**Read before this:** [Project README][doc:project] → [IsOS manager design][doc:design.isos]
+<!-- doc-reading:end -->
+
+<!-- doc-navigation:start -->
+<details>
+<summary>Folder: core/isos/ui</summary>
+
+Browse documents and subfolders here.
+
+- [Parent folder](../README.md)
+
+</details>
+<!-- doc-navigation:end -->
+
+<!-- doc-links:start -->
+[doc:design.isos]: <../README.md>
+[doc:design.isos.ui.webui:zh]: <../../../../docs_cn/core/isos/ui/webui_cn.md>
+[doc:interfaces.server.isos]: <../../../api/server/isos.md>
+[doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
+[doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
+[doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
+[doc:isos.first-use]: <../../../start/isos.md>
+[doc:nodes.eos.dispatcher]: <../../../node/eos/dispatcher.md>
+[doc:nodes.isos.ui.monitor]: <../../../node/isos/ui/monitor.md>
+[doc:nodes.isos.ui.monitor.camera-control-source]: <../../../node/isos/ui/monitor.md#doc-nodes-isos-ui-monitor-camera-control-source>
+[doc:project]: <../../../../README.md>
+[doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>
+<!-- doc-links:end -->

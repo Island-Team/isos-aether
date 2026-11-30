@@ -10,15 +10,16 @@ import argparse
 import asyncio
 import json
 import os
+import sys
 from pathlib import Path
 
 from ei.core import launch
-from ei.core.io.link import EosClient
+from ei.core.bridge.eos import EosClient
+from ei.core.bridge.operations.ledger import OperationLedger, PendingOperation
 from ei.core.system.stages import StageRuntime, compose_stages
-from ei.lib import shared_events
 from ei.lib.config import LaunchConfig
-from ei.lib.operation_ledger import OperationLedger, PendingOperation
-from ei.lib.safety_state import SafetyState, runtime_lock
+from ei.lib.durable_state import runtime_lock
+from ei.lib.observability import events as shared_events
 
 VELOCITY = {
   "linear_x_m_s": 0.1,
@@ -75,10 +76,9 @@ async def _launch_from_checkpoint(
 ) -> None:
   """Run the production pending-operation startup loop in a fresh process."""
   run_id = shared_events.select_run_id(True, os.environ.get("ISOS_RUN_ID"))
-  shared_events.configure(run_id)
+  shared_events.configure(run_id, stream=sys.stderr)
   shared_events.emit("ei_starting")
-  with runtime_lock(state_root / "safety"):
-    reset_authorization = SafetyState(state_root / "safety").consume_reset()
+  with runtime_lock(state_root):
     runtime = StageRuntime(compose_stages(graph), run_id)
     await launch(
       config,
@@ -86,8 +86,6 @@ async def _launch_from_checkpoint(
       managed=True,
       state_dir=state_root,
       etc=etc_root,
-      reset_authorization=reset_authorization,
-      reset_checked=True,
     )
 
 

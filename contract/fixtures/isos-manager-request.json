@@ -1,0 +1,139 @@
+{
+  "valid": [
+    {
+      "schema_version": "0.1.0",
+      "op": "manager_identity"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "manager_shutdown"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_list"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_validate"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_status"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_start",
+      "payload": {
+        "deployment": "default",
+        "revision": "abcdef"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_restart",
+      "payload": {
+        "deployment": "default",
+        "revision": "abcdef"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_stop",
+      "payload": {
+        "deployment": "default",
+        "revision": "abcdef"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_status",
+      "payload": {
+        "deployment": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_active_packages",
+      "payload": {
+        "deployment": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_stop_dispatcher",
+      "payload": {
+        "deployment": "default",
+        "revision": "default",
+        "eos_instance": "default",
+        "dispatcher": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_start",
+      "payload": {
+        "service_id": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_stop",
+      "payload": {
+        "service_id": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_restart",
+      "payload": {
+        "service_id": "default"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_logs",
+      "payload": {
+        "service_id": "default",
+        "cursor": "opaque",
+        "limit": 5
+      }
+    }
+  ],
+  "invalid": [
+    {},
+    {
+      "schema_version": 1,
+      "op": "manager_identity"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "unknown"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "manager_shutdown",
+      "payload": {}
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "deployment_stop",
+      "deployment": "default"
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_start",
+      "payload": {
+        "service_id": "s",
+        "deployment": "d"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "op": "services_logs",
+      "payload": {
+        "service_id": "s",
+        "limit": -1
+      }
+    }
+  ]
+}

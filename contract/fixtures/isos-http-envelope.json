@@ -1,0 +1,90 @@
+{
+  "valid": [
+    {
+      "schema_version": "0.1.0",
+      "ok": true,
+      "data": {
+        "state": "ready"
+      },
+      "error": null
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": false,
+      "data": null,
+      "error": {
+        "code": "invalid_request",
+        "message": "invalid request",
+        "details": null,
+        "correlation_id": "req-1"
+      }
+    }
+  ],
+  "invalid": [
+    {},
+    {
+      "schema_version": "0.1.0",
+      "ok": "true",
+      "data": {},
+      "error": null
+    },
+    {
+      "schema_version": "0.2.0",
+      "ok": true,
+      "data": {},
+      "error": null
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": true,
+      "data": {},
+      "error": {}
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": false,
+      "data": {},
+      "error": {
+        "code": "x",
+        "message": "x",
+        "details": null,
+        "correlation_id": "r"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": false,
+      "data": null,
+      "error": {
+        "code": 1,
+        "message": "x",
+        "details": null,
+        "correlation_id": "r"
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": false,
+      "data": null,
+      "error": {
+        "code": "x",
+        "message": "x",
+        "details": null
+      }
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": true,
+      "data": {},
+      "error": null,
+      "extra": true
+    },
+    {
+      "schema_version": "0.1.0",
+      "ok": true,
+      "data": {},
+      "error": null,
+      "constructor": true
+    }
+  ]
+}

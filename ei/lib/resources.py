@@ -84,17 +84,34 @@ def configured_resources(
   from ei.lib.product_config import load
 
   selected_config = config or os.environ.get("ISLAND_CONFIG")
+  common = layout.prefix.parent / "config/eos.toml"
   if selected_config is None:
-    bundled = layout.prefix / "etc/island.toml"
-    system_config = layout.etc / "island.toml"
-    if layout.is_source_ei_checkout:
-      config_path = layout.prefix.parent / "config/ei/island.toml"
-    elif (
-      layout.mode is Mode.SYSTEM and not system_config.is_file() and bundled.is_file()
-    ):
-      config_path = bundled
+    custom = (
+      next(
+        (
+          path
+          for path in (layout.etc / "eos.toml", layout.etc / "island.toml")
+          if path.is_file()
+        ),
+        None,
+      )
+      if (not layout.uses_default_etc or layout.mode is Mode.SYSTEM)
+      else None
+    )
+    if custom is not None:
+      config_path = custom
+    elif common.is_file() or layout.is_source_ei_checkout:
+      config_path = common
     else:
-      config_path = system_config
+      bundled = layout.prefix / "etc/island.toml"
+      system_config = layout.etc / "island.toml"
+      config_path = (
+        bundled
+        if layout.mode is Mode.SYSTEM
+        and not system_config.is_file()
+        and bundled.is_file()
+        else system_config
+      )
   else:
     selected = Path(selected_config).expanduser()
     config_path = (
@@ -106,7 +123,9 @@ def configured_resources(
   if layout.mode is Mode.SYSTEM and (layout.prefix / "etc/island.toml").is_file():
     defaults = layout.prefix / "share/defaults/island.toml"
   if layout.is_source_ei_checkout:
-    defaults = layout.prefix.parent / "config/defaults/island.toml"
+    defaults = layout.prefix.parent / "config/eos.toml"
+  if common.is_file():
+    defaults = common
   product = load(config_path, defaults=defaults)
   return SharedResources.resolve(product, layout)
 
@@ -114,4 +133,4 @@ def configured_resources(
 def repository_resources(root: Path) -> SharedResources:
   """Load the shared-resource index declared by a source checkout."""
   layout = Layout.resolve(mode="source", prefix=root, environ={})
-  return configured_resources(layout, root.parent / "config/ei/island.toml")
+  return configured_resources(layout, root.parent / "config/eos.toml")

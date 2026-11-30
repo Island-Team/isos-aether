@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-from ei.core.cognition.decision.coordination_auction import award
-from ei.core.cognition.decision.coordination_bidders import (
+from ei.core.bridge.eos import DeviceBinding, EosDiscovery, PrimitiveBinding
+from ei.core.mission.decision.coordination_auction import award
+from ei.core.mission.decision.coordination_bidders import (
   BidderProfile,
   bidder_profiles,
 )
-from ei.core.cognition.decision.coordination_board import StepState, TaskBoard
-from ei.core.cognition.decision.coordination_leases import (
+from ei.core.mission.decision.coordination_board import StepState, TaskBoard
+from ei.core.mission.decision.coordination_leases import (
   LeaseClaim,
   LeaseOutcome,
   ZoneLeases,
 )
-from ei.core.cognition.decision.profiles import Profile, ProfileStep
-from ei.core.io.link import DeviceBinding, EosDiscovery, PrimitiveBinding
+from ei.core.mission.decision.profiles import Profile, ProfileStep
 
 
 def _step(step_id: str, primitive: str, **kwargs) -> ProfileStep:

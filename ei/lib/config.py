@@ -1,6 +1,6 @@
 """Configuration loading — TOML via stdlib tomllib into Pydantic models.
 
-Implements the ``etc/`` contract from ``docs/ei/core/runtime/runtime.md``: the config
+Implements the ``etc/`` contract from ``docs/core/ei/runtime/runtime.md``: the config
 root is resolved from ``--etc`` or ``EI_ETC`` at startup; a missing root
 aborts launch before any module initializes. Launch-mode presets name external
 EOS gRPC endpoints; resource and primitive routes are discovered at runtime.
@@ -22,13 +22,12 @@ from ei.lib.layout import Layout
 __all__ = [
   "AgentPromptConfig",
   "BackendEndpointConfig",
+  "ConsoleLogConfig",
   "CoordinationConfig",
   "DecisionConfig",
-  "DecisionSentinelConfig",
   "GatewayConfig",
   "LaunchConfig",
   "LaunchPolicyConfig",
-  "LogSinkConfig",
   "LoggingConfig",
   "MemoryConfig",
   "MissionTemplateCatalog",
@@ -44,9 +43,6 @@ __all__ = [
   "PromptInstructionSection",
   "PromptSectionConfig",
   "ProposerConfig",
-  "SafetyConfig",
-  "SafetyRateConfig",
-  "SandboxRuntimeConfig",
   "ServerConfig",
   "load_launch_config",
   "load_logging_config",
@@ -56,13 +52,11 @@ __all__ = [
   "load_model_config",
   "load_model_selection",
   "load_prompt_config",
-  "load_safety_config",
-  "load_sandbox_config",
 ]
 
 
 class ServerConfig(BaseModel):
-  """Northbound bind address for the EI server (``etc/ei/ei.toml``)."""
+  """Northbound bind address for the EI server (``config/ei.toml``)."""
 
   host: str = "127.0.0.1"
   port: int = Field(default=16060, ge=1, le=65535)
@@ -128,25 +122,26 @@ class PrimitivesConfig(BaseModel):
   expose_operator: bool = False
 
 
-class LogSinkConfig(BaseModel):
-  """One logging sink (``[logging.<sink>]`` in ``etc/ei/ei.toml``)."""
+class ConsoleLogConfig(BaseModel):
+  """Optional operational console output; files always use the shared policy."""
 
   model_config = ConfigDict(extra="forbid")
 
   enabled: bool = True
-  level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
-  overwrite: bool = False
+  level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] | None = None
 
 
 class LoggingConfig(BaseModel):
-  """Logging sinks and verbosity (``[logging]`` in ``etc/ei/ei.toml``)."""
+  """Logging sinks and verbosity (``[logging]`` in ``config/ei.toml``)."""
 
   model_config = ConfigDict(extra="forbid")
 
-  level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "DEBUG"
-  console: LogSinkConfig = Field(default_factory=LogSinkConfig)
-  replay: LogSinkConfig = Field(default_factory=lambda: LogSinkConfig(level="DEBUG"))
-  files: LogSinkConfig = Field(default_factory=lambda: LogSinkConfig(level="DEBUG"))
+  level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+  detail: Literal["minimal", "standard", "verbose"] = "standard"
+  flow_interval_ms: int = Field(default=1000, ge=100, le=60000)
+  max_bytes: int = Field(default=8_388_608, ge=65536, le=100000000)
+  backups: int = Field(default=5, ge=1, le=10)
+  console: ConsoleLogConfig = Field(default_factory=ConsoleLogConfig)
   dedup: bool = Field(
     default=True,
     description="collapse identical repeated events in file sinks into counted lines",
@@ -163,41 +158,16 @@ class LoggingConfig(BaseModel):
     le=65_536,
     description="maximum distinct event identities retained by each sink",
   )
-  replay_max_bytes: int = Field(
-    default=32 * 1024 * 1024,
-    ge=1024,
-    description="JSONL replay rotation threshold in bytes",
-  )
-  replay_backup_count: int = Field(
-    default=5,
-    ge=1,
-    le=100,
-    description="number of rotated JSONL replay files retained",
-  )
-
-  @model_validator(mode="after")
-  def _diagnostic_files_are_required(self) -> LoggingConfig:
-    if not self.files.enabled:
-      raise ValueError(
-        "logging.files.enabled must be true so terminal events and errors "
-        "also have a diagnostic log"
-      )
-    levels = {"DEBUG": 10, "INFO": 20, "WARNING": 30, "ERROR": 40}
-    if self.console.enabled and levels[self.files.level] > levels[self.console.level]:
-      raise ValueError(
-        "logging.files.level must be at least as verbose as logging.console.level"
-      )
-    return self
 
 
 class ModelSelection(BaseModel):
-  """Which ``models.toml`` binding to use (``[model]`` in ``etc/ei/ei.toml``)."""
+  """Which ``models.toml`` binding to use (``[model]`` in ``config/ei.toml``)."""
 
   name: str = "local"
 
 
 class PerceptionConfig(BaseModel):
-  """EI-side perception settings (``[perception]`` in ``etc/ei/ei.toml``).
+  """EI-side perception settings (``[perception]`` in ``config/ei.toml``).
 
   The table is flat on the wire: ``capacity``/``history_per_kind`` are the
   admission bounds (the former ``[queue]`` section).
@@ -283,7 +253,7 @@ class CoordinationConfig(BaseModel):
   Enabled, the coordinator replaces the decision subsystem — missions
   decompose into stored profiles (§3.3), ready steps are auctioned to
   (backend, part) bidders (§3.5), and each executor serializes its own
-  calls through the safety gate — one executing step per executor, many
+  calls through the execution service — one executing step per executor, many
   executors in parallel.
   """
 
@@ -315,18 +285,6 @@ class CoordinationConfig(BaseModel):
   )
 
 
-class DecisionSentinelConfig(BaseModel):
-  """Lightweight model watching perception while the planner is thinking."""
-
-  enabled: bool = True
-  model: str | None = Field(
-    default=None,
-    description="model binding; null reuses the selected decision binding",
-  )
-  max_tokens: int = Field(default=64, ge=8, le=512)
-  retry_s: float = Field(default=1.0, gt=0)
-
-
 class DecisionControllerConfig(BaseModel):
   """Fast non-reasoning controller lane."""
 
@@ -352,13 +310,12 @@ class DecisionReasonerConfig(BaseModel):
 
 
 class DecisionConfig(BaseModel):
-  """Mission planner bounds (``[decision]`` in ``etc/ei/ei.toml``).
+  """Mission planner bounds (``[decision]`` in ``config/ei.toml``).
 
   The shipped runtime is continuous: step and token bounds default to
   unlimited, while consecutive invalid model replies are bounded and transport
   failures retry with capped backoff. Optional positive execution bounds are
-  operator policy, not safety-gate checks; gate thresholds live in
-  ``etc/ei/safety/``.
+  operator planning policy.
   """
 
   model_config = ConfigDict(extra="forbid")
@@ -412,7 +369,7 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy budget: total model tokens per mission before further"
-      " calls are denied; 0 = unlimited (docs/ei/core/runtime/runtime.md)"
+      " calls are denied; 0 = unlimited (docs/core/ei/runtime/runtime.md)"
     ),
   )
   min_call_interval_s: float = Field(
@@ -420,12 +377,11 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy cooldown between ordinary model calls; fault interrupts"
-      " bypass it; 0 = no cooldown (docs/ei/core/runtime/runtime.md)"
+      " bypass it; 0 = no cooldown (docs/core/ei/runtime/runtime.md)"
     ),
   )
   controller: DecisionControllerConfig = Field(default_factory=DecisionControllerConfig)
   reasoner: DecisionReasonerConfig = Field(default_factory=DecisionReasonerConfig)
-  sentinel: DecisionSentinelConfig = Field(default_factory=DecisionSentinelConfig)
   priority: PriorityConfig = Field(default_factory=PriorityConfig)
   proposer: ProposerConfig = Field(default_factory=ProposerConfig)
   coordination: CoordinationConfig = Field(default_factory=CoordinationConfig)
@@ -437,32 +393,8 @@ class DecisionConfig(BaseModel):
     return self
 
 
-class SafetyRateConfig(BaseModel):
-  """Egress rate budget (``[rate]`` in ``etc/ei/safety/gate.toml``).
-
-  The budget itself is owned and maintained by the monitor (its
-  ``RateWindow``); the composition root passes this value in.
-  """
-
-  max_calls_per_minute: int = Field(default=60, ge=1)
-
-
-class SafetyConfig(BaseModel):
-  """Mission-level gate and audit thresholds (``etc/ei/safety/gate.toml``)."""
-
-  rate: SafetyRateConfig = Field(default_factory=SafetyRateConfig)
-  audit_interval_s: float = Field(
-    default=5.0, gt=0, description="background audit-loop tick period"
-  )
-  fault_estop_ticks: int = Field(
-    default=3,
-    ge=1,
-    description="consecutive audit ticks holding an unrecovered fault before estop",
-  )
-
-
 class MemoryConfig(BaseModel):
-  """Vector recall and docs-corpus settings (``[memory]`` in ``etc/ei/ei.toml``).
+  """Vector recall and docs-corpus settings (``[memory]`` in ``config/ei.toml``).
 
   Both recall paths ride the sqlite-vec index in ``core/memory``; when the
   extra is absent the composition root passes no index and recall degrades
@@ -488,75 +420,10 @@ class LaunchPolicyConfig(BaseModel):
 
   backend: bool = True
   memory: bool = True
-  sandbox: bool = True
-
-
-class SandboxConfig(BaseModel):
-  """Reserved EI-side sandbox settings (``[sandbox]``)."""
-
-
-class SandboxDeviceConfig(BaseModel):
-  enabled: bool = True
-  device: str = "default"
-
-
-class SandboxMicConfig(SandboxDeviceConfig):
-  backend: Literal["auto", "pipewire", "pulseaudio", "alsa"] = "auto"
-  sample_rate_hz: int = Field(default=16000, gt=0, le=192000)
-  channels: Literal[1] = 1
-  capture_duration_s: float = Field(default=5.0, gt=0, le=3600)
-  snapshot_window_ms: int = Field(default=1000, ge=100, le=10000)
-
-
-class SandboxCameraConfig(SandboxDeviceConfig):
-  backend: Literal["auto", "gstreamer"] = "auto"
-  width_px: int = Field(default=640, gt=0, le=7680)
-  height_px: int = Field(default=480, gt=0, le=4320)
-  jpeg_quality: int = Field(default=85, ge=1, le=100)
-  max_frames: int = Field(default=8, ge=1, le=64)
-  min_interval_ms: int = Field(default=100, ge=0, le=60000)
-
-
-class SandboxSpeakerConfig(SandboxDeviceConfig):
-  backend: Literal["auto", "pipewire", "pulseaudio", "alsa"] = "auto"
-  max_wav_bytes: int = Field(default=32 * 1024 * 1024, gt=0)
-  max_play_s: float = Field(default=300.0, gt=0, le=3600)
-
-
-class SandboxGatewayConfig(BaseModel):
-  host: str = "127.0.0.1"
-  grpc_port: int = Field(default=16022, ge=1, le=65535)
-
-
-class SandboxWebSocketConfig(BaseModel):
-  """Sandbox media bounds for the route served by EI northbound."""
-
-  host: str | None = "127.0.0.1"
-  port: int | None = Field(default=None, ge=1, le=65535)
-  max_message_bytes: int = Field(default=2 * 1024 * 1024, gt=0)
-
-
-class SandboxRuntimeConfig(BaseModel):
-  """Out-of-process playground settings from ``sandbox.toml``."""
-
-  gateway: SandboxGatewayConfig = Field(default_factory=SandboxGatewayConfig)
-  websocket: SandboxWebSocketConfig = Field(default_factory=SandboxWebSocketConfig)
-  fallback_timeout_s: float = Field(default=5.0, ge=0)
-  backend_retry_interval_s: float = Field(default=5.0, gt=0)
-  mic: SandboxMicConfig = Field(default_factory=SandboxMicConfig)
-  camera: SandboxCameraConfig = Field(default_factory=SandboxCameraConfig)
-  speaker: SandboxSpeakerConfig = Field(default_factory=SandboxSpeakerConfig)
-
-  @model_validator(mode="after")
-  def _loopback_only(self) -> SandboxRuntimeConfig:
-    loopback = {"127.0.0.1", "localhost"}
-    if self.gateway.host not in loopback:
-      raise ValueError("sandbox listener must bind to a loopback host")
-    return self
 
 
 class MonitorConfig(BaseModel):
-  """Execution-monitoring bounds (``[monitor]`` in ``etc/ei/ei.toml``)."""
+  """Backend connectivity and mission progress settings (``[monitor]`` in ``config/ei.toml``)."""
 
   heartbeat_interval_s: float = Field(default=5.0, gt=0)
   failure_threshold: int = Field(
@@ -566,21 +433,6 @@ class MonitorConfig(BaseModel):
     default=60.0,
     gt=0,
     description="running mission with no fresh primitive result this long is a deviation",
-  )
-  v_max_m_s: float = Field(
-    default=2.0,
-    gt=0,
-    description="hardcoded base planar-velocity bound, checked every frame",
-  )
-  omega_max_rad_s: float = Field(
-    default=3.14159,
-    gt=0,
-    description="hardcoded base yaw-rate bound, checked every frame",
-  )
-  bound_escalation_ticks: int = Field(
-    default=5,
-    ge=1,
-    description="consecutive bound-violation frames before the estop latch engages",
   )
 
 
@@ -750,7 +602,7 @@ class AgentPromptConfig(BaseModel):
 
 
 class PromptConfig(BaseModel):
-  """All Agent-owned model prompts from ``etc/ei/prompts.toml``."""
+  """All Agent-owned model prompts from ``config/prompt.toml``."""
 
   version: str = "4"
   token_budget: int = Field(default=32768, ge=256)
@@ -759,7 +611,6 @@ class PromptConfig(BaseModel):
   reasoner: AgentPromptConfig
   summarizer: AgentPromptConfig
   proposer: AgentPromptConfig
-  sentinel: AgentPromptConfig
   profile_writer: AgentPromptConfig
 
   @model_validator(mode="after")
@@ -771,7 +622,6 @@ class PromptConfig(BaseModel):
         self.reasoner,
         self.summarizer,
         self.proposer,
-        self.sentinel,
         self.profile_writer,
       )
       for section in lane.dynamic_sections
@@ -785,7 +635,6 @@ class PromptConfig(BaseModel):
         "reasoner",
         "summarizer",
         "proposer",
-        "sentinel",
         "profile_writer",
       )
       for section in getattr(self, lane).sections
@@ -796,12 +645,16 @@ class PromptConfig(BaseModel):
 
 
 class ModelConfig(BaseModel):
-  """Decision-model binding (``[models.<name>]`` in ``etc/ei/models.toml``)."""
+  """Decision-model binding in combined ei.toml or legacy models.toml."""
 
   endpoint: str
   model: str
   api_key_env: str = "EI_MODEL_API_KEY"
   timeout_seconds: float = Field(default=60.0, gt=0)
+  connect_timeout_seconds: float = Field(default=2.0, gt=0)
+  max_request_bytes: int = Field(default=16 * 1024 * 1024, ge=1)
+  max_response_bytes: int = Field(default=16 * 1024 * 1024, ge=1)
+  max_line_bytes: int = Field(default=1024 * 1024, ge=1)
   context_window_tokens: int = Field(
     default=262144,
     ge=4096,
@@ -856,7 +709,7 @@ class BackendEndpointConfig(BaseModel):
 
 
 class ModeConfig(BaseModel):
-  """One resolved ``[modes.<name>]`` preset from ``etc/ei/modes.toml``.
+  """One resolved [modes.<name>] preset from combined/legacy EI settings.
 
   The backend-facing half of the configuration: external EOS gRPC endpoint,
   ingest rates, operator policy, and optional fleet endpoint aliases.
@@ -881,7 +734,6 @@ class LaunchConfig(BaseModel):
   logging: LoggingConfig = LoggingConfig()
   decision: DecisionConfig = Field(default_factory=DecisionConfig)
   memory: MemoryConfig = Field(default_factory=MemoryConfig)
-  sandbox: SandboxConfig = Field(default_factory=SandboxConfig)
   monitor: MonitorConfig = Field(default_factory=MonitorConfig)
   perception: PerceptionConfig = Field(default_factory=PerceptionConfig)
   prompts: PromptConfig
@@ -896,6 +748,69 @@ class LaunchConfig(BaseModel):
     if not self.backends:
       return [BackendEndpointConfig(id="default", gateway=self.gateway)]
     return list(self.backends)
+
+
+def _builtin_settings() -> dict[str, Any]:
+  """Portable product defaults; user TOML contains optional overrides only.
+
+  Generic validated models retain their reusable constructor defaults. This
+  named product preset selects the shipped model lanes and external EOS modes
+  without discovering an endpoint or starting any service.
+  """
+  lanes: tuple[tuple[str, int, Literal["none", "high"]], ...] = (
+    ("gemma4-fast", 512, "none"),
+    ("gemma4-reasoning", 8192, "high"),
+  )
+  models = {
+    name: ModelConfig(
+      endpoint="http://127.0.0.1:18011/v1",
+      model="Gemma4-26B",
+      api_key_env="",
+      timeout_seconds=120,
+      max_tokens=tokens,
+      reasoning_effort=effort,
+      reasoning_options=[effort],
+    ).model_dump(exclude_none=True)
+    for name, tokens, effort in lanes
+  }
+  modes = {
+    name: ModeConfig(
+      mode=name,
+      gateway=GatewayConfig(host="127.0.0.1", grpc_port=16003),
+      admission=AdmissionConfig(),
+      backends=backends,
+    ).model_dump(exclude={"mode"}, exclude_none=True)
+    for name, backends in (
+      ("live", []),
+      (
+        "fleet",
+        [
+          BackendEndpointConfig(
+            id=f"robot-{index}",
+            name=f"robot {index}",
+            gateway=GatewayConfig(host="127.0.0.1", grpc_port=port),
+          )
+          for index, port in ((1, 16013), (2, 16023))
+        ],
+      ),
+    )
+  }
+  return {
+    "default": "live",
+    "launch": LaunchPolicyConfig(memory=False).model_dump(),
+    "server": ServerConfig(status_frequency_hz=2).model_dump(),
+    "model": ModelSelection(name="gemma4-fast").model_dump(),
+    "perception": PerceptionConfig().model_dump(),
+    "decision": DecisionConfig(
+      controller=DecisionControllerConfig(max_tokens=128),
+      proposer=ProposerConfig(proposal_max_tokens=256),
+    ).model_dump(),
+    "memory": MemoryConfig(docs_corpus=".").model_dump(),
+    "monitor": MonitorConfig(stall_timeout_s=150).model_dump(),
+    "logging": LoggingConfig().model_dump(),
+    "models": models,
+    "modes": modes,
+  }
 
 
 class ConfigError(Exception):
@@ -964,36 +879,145 @@ def _defaults_root(defaults: Path | str | None) -> Path:
   return root
 
 
+def _optional_config_doc(path: Path) -> dict[str, Any]:
+  """Read an optional regular TOML file without hiding invalid local sources."""
+  if not path.exists():
+    if path.is_symlink():
+      raise ConfigError(f"configuration source is a broken link: {path}")
+    return {}
+  if not path.is_file():
+    raise ConfigError(f"configuration source must be a regular file: {path}")
+  return _load_toml(path)
+
+
 def _config_doc(
   root: Path, relative: str | Path, defaults: Path | str | None
 ) -> dict[str, Any]:
   """Merge one factory TOML document with its deployment overlay."""
   factory_file = _defaults_root(defaults) / relative
   overlay_file = root / relative
-  base = _load_toml(factory_file) if factory_file.is_file() else {}
-  overlay = _load_toml(overlay_file) if overlay_file.is_file() else {}
+  base = _optional_config_doc(factory_file)
+  overlay = _optional_config_doc(overlay_file)
   merged = _deep_merge(base, overlay)
   return merged
 
 
+def _settings_with_defaults(explicit: dict[str, Any]) -> dict[str, Any]:
+  """Fill product defaults without crossing a gateway transport variant.
+
+  Only inherited built-in TCP fields are removed for an explicit UDS endpoint.
+  Conflicting fields from explicit documents remain intact for validation.
+  """
+  defaults = _builtin_settings()
+  mode_overrides = explicit.get("modes", {})
+  if isinstance(mode_overrides, dict):
+    for name, mode in mode_overrides.items():
+      if not isinstance(mode, dict) or name not in defaults["modes"]:
+        continue
+      gateway = mode.get("gateway")
+      inherited = defaults["modes"][name]["gateway"]
+      if (
+        isinstance(gateway, dict)
+        and "transport" in gateway
+        and gateway["transport"] != inherited["transport"]
+      ):
+        defaults["modes"][name]["gateway"] = {}
+  return _deep_merge(defaults, explicit)
+
+
+def _settings_doc(
+  root: Path,
+  module: str,
+  defaults: Path | str | None,
+  *,
+  profile_mode: str | None = None,
+) -> dict[str, Any]:
+  """Compose explicit source precedence, then fill the built-in preset.
+
+  A selected legacy factory profile supplies a mode when no factory inline mode
+  exists. Factory ei.toml and the legacy module follow, then local ei.toml,
+  local legacy module and the selected local profile. Defaults fill that result.
+  """
+  factory = _defaults_root(defaults)
+  relatives = ("ei.toml",) if module == "ei.toml" else ("ei.toml", module)
+  factory_document: dict[str, Any] = {}
+  for relative in relatives:
+    factory_document = _deep_merge(
+      factory_document, _optional_config_doc(factory / relative)
+    )
+  document: dict[str, Any] = {}
+  if profile_mode is not None:
+    profile = _profile_file(factory, profile_mode)
+    inline = factory_document.get("modes", {})
+    if profile is not None and (
+      not isinstance(inline, dict) or profile_mode not in inline
+    ):
+      profile_document = _load_toml(profile)
+      if profile_document:
+        profile_modes = profile_document.get("modes")
+        if not isinstance(profile_modes, dict):
+          raise ConfigError(
+            f"factory profile for {profile_mode!r} [modes] must be a table"
+          )
+        if not isinstance(profile_modes.get(profile_mode), dict):
+          raise ConfigError(
+            f"factory profile for {profile_mode!r} must define "
+            f"[modes.{profile_mode}] as a table"
+          )
+        document = profile_document
+  document = _deep_merge(document, factory_document)
+  for relative in relatives:
+    document = _deep_merge(document, _optional_config_doc(root / relative))
+  if profile_mode is not None:
+    profile = _profile_file(root, profile_mode)
+    if profile is not None:
+      profile_modes = _load_toml(profile).get("modes", {})
+      if not isinstance(profile_modes, dict):
+        raise ConfigError(f"profile for {profile_mode!r} [modes] must be a table")
+      overlay_entry = profile_modes.get(profile_mode, {})
+      if not isinstance(overlay_entry, dict):
+        raise ConfigError(f"profile for {profile_mode!r} must be a table")
+      modes = document.get("modes", {})
+      if not isinstance(modes, dict):
+        raise ConfigError("EI settings [modes] must be a table")
+      entry = modes.get(profile_mode)
+      if entry is not None and not isinstance(entry, dict):
+        raise ConfigError(f"mode {profile_mode!r} must be a table")
+      document = _deep_merge(document, {"modes": {profile_mode: overlay_entry}})
+  return _settings_with_defaults(document)
+
+
 def _profile_file(root: Path, mode: str) -> Path | None:
-  """Return a mode profile, preferring an un-suffixed deployment file."""
-  for name in (f"{mode}.toml", f"{mode}.example.toml"):
-    candidate = root / "profiles" / name
-    if candidate.is_file():
-      return candidate
+  """Return an actual profile; commented examples never supply runtime values."""
+  directory = root / "profiles"
+  if directory.exists() and not directory.is_dir():
+    raise ConfigError(f"profile configuration root must be a directory: {directory}")
+  candidate = directory / f"{mode}.toml"
+  if candidate.exists() or candidate.is_symlink():
+    _optional_config_doc(candidate)
+    return candidate
   return None
 
 
 def load_prompt_config(
   etc: str | Path | None = None,
+  *,
+  defaults: Path | str | None = None,
 ) -> PromptConfig:
-  """Load the single Agent-owned prompt document from ``etc/ei``."""
+  """Read combined prompt data, retaining explicit legacy file overlays."""
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  prompt_file = root / "prompts.toml"
-  if not prompt_file.is_file():
-    raise ConfigError(f"prompt config not found: {prompt_file}")
-  return PromptConfig.model_validate(_load_toml(prompt_file))
+  document: dict[str, Any] = {}
+  for directory in (_defaults_root(defaults), root):
+    combined = _optional_config_doc(directory / "ei.toml")
+    prompts = combined.get("prompts", {})
+    if not isinstance(prompts, dict):
+      raise ConfigError("EI [prompts] must be a table")
+    document = _deep_merge(document, prompts)
+    document = _deep_merge(document, _optional_config_doc(directory / "prompts.toml"))
+    document = _deep_merge(document, _optional_config_doc(directory / "prompt.toml"))
+  if not document:
+    raise ConfigError(f"prompt config not found in {root} or selected factory root")
+  return PromptConfig.model_validate(document)
 
 
 def load_mission_templates(
@@ -1018,51 +1042,34 @@ def load_mode_config(
   *,
   defaults: Path | str | None = None,
 ) -> ModeConfig:
-  """Resolve one launch-mode preset.
+  """Resolve an inline mode with optional legacy local profile overrides.
 
-  ``etc/ei/modes.toml`` holds only the ``default`` pointer; the mode tables live
-  one per file under ``etc/ei/profiles/`` (``<mode>.toml``, falling back to the
-  committed ``<mode>.example.toml`` template when the real file is absent —
-  deployment overrides are the un-suffixed names). An inline ``[modes]``
-  table in ``modes.toml`` is still honored when no profile file exists.
-
-  Selection order is explicit ``mode``, then the TOML ``default``.
-
-  Raises:
-    ConfigError: If the config root, ``modes.toml``, the named mode, or its
-      ``[gateway]`` table is missing.
+  Built-in product settings own the defaults; ei.toml can override settings,
+  model bindings, default selection and [modes]. Legacy modes.toml remains an explicit override under the same root;
+  profiles/<mode>.toml then overlays that mode. Example notes are never loaded.
+  A legacy selected factory profile supplies a mode only when inline settings
+  do not already define it. Explicit mode selection wins over the default.
   """
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
   factory_root = _defaults_root(defaults)
-  modes_doc = _config_doc(root, "modes.toml", factory_root)
+  modes_doc = _settings_doc(root, "modes.toml", factory_root)
   if not modes_doc:
-    raise ConfigError(
-      f"modes.toml not found in {root} or factory config {factory_root}"
-    )
+    raise ConfigError(f"EI mode settings not found in {root} or {factory_root}")
   selected = mode or str(modes_doc.get("default", "sim"))
-  factory_profile = _profile_file(factory_root, selected)
-  overlay_profile = _profile_file(root, selected)
-  if factory_profile is not None or overlay_profile is not None:
-    profile_doc = _deep_merge(
-      _load_toml(factory_profile) if factory_profile is not None else {},
-      _load_toml(overlay_profile) if overlay_profile is not None else {},
+  if selected == "sandbox":
+    raise ConfigError("sandbox mode was removed; select an external EOS profile")
+  # Built-in inline modes must not hide an explicitly selected legacy factory
+  # profile. Resolve that lower-priority source before local overlays.
+  modes_doc = _settings_doc(root, "modes.toml", factory_root, profile_mode=selected)
+  modes = modes_doc.get("modes", {})
+  if not isinstance(modes, dict):
+    raise ConfigError("EI settings [modes] must be a table")
+  mode_entry = modes.get(selected)
+  if not isinstance(mode_entry, dict):
+    raise ConfigError(
+      f"unknown launch mode {selected!r}: no [modes.{selected}] in ei.toml, "
+      "legacy modes.toml or selected profile"
     )
-    modes = profile_doc.get("modes", {})
-    if not isinstance(modes, dict):
-      raise ConfigError(f"profile for {selected!r} [modes] must be a table")
-    mode_entry = modes.get(selected)
-    if not isinstance(mode_entry, dict):
-      raise ConfigError(f"profile for {selected!r} has no [modes.{selected}] table")
-  else:
-    modes = modes_doc.get("modes", {})
-    if not isinstance(modes, dict):
-      raise ConfigError("modes.toml [modes] must be a table")
-    mode_entry = modes.get(selected)
-    if not isinstance(mode_entry, dict):
-      raise ConfigError(
-        f"unknown launch mode {selected!r}: no profiles/{selected}.toml, "
-        f"no {selected}.example.toml, no [modes.{selected}] in modes.toml"
-      )
 
   removed = sorted({"tools", "capabilities"}.intersection(mode_entry))
   if removed:
@@ -1129,25 +1136,29 @@ def load_launch_config(
   """Load factory launch config with the resolved ``etc`` overlay applied."""
   root = resolve_etc_root(etc)
 
-  ei_doc = _config_doc(root, "ei.toml", defaults)
+  ei_doc = _settings_doc(root, "ei.toml", defaults)
   removed = sorted({"tools", "capabilities"}.intersection(ei_doc))
   if removed:
     raise ConfigError(
       f"ei.toml uses removed configuration: {', '.join(removed)}; "
       "configure primitives in the selected mode profile"
     )
-  for section in ("memory", "sandbox"):
+  for section in ("memory",):
     section_doc = ei_doc.get(section, {})
     if isinstance(section_doc, dict) and "enabled" in section_doc:
       raise ConfigError(
         f"[{section}].enabled was removed; use [launch] {section} = true|false"
       )
-  launch_policy = LaunchPolicyConfig.model_validate(ei_doc.get("launch", {}))
+  launch_doc = ei_doc.get("launch", {})
+  if "sandbox" in ei_doc or (isinstance(launch_doc, dict) and "sandbox" in launch_doc):
+    raise ConfigError(
+      "sandbox configuration was removed; configure external EOS endpoints"
+    )
+  launch_policy = LaunchPolicyConfig.model_validate(launch_doc)
   server = ServerConfig.model_validate(ei_doc.get("server", {}))
   log_cfg = LoggingConfig.model_validate(ei_doc.get("logging", {}))
   decision = DecisionConfig.model_validate(ei_doc.get("decision", {}))
   memory = MemoryConfig.model_validate(ei_doc.get("memory", {}))
-  sandbox = SandboxConfig.model_validate(ei_doc.get("sandbox", {}))
   monitor = MonitorConfig.model_validate(ei_doc.get("monitor", {}))
   # The [perception] table is flat: capacity/history_per_kind (the former
   # [queue] section) land directly on PerceptionConfig.
@@ -1156,7 +1167,7 @@ def load_launch_config(
     dict(perception_table) if isinstance(perception_table, dict) else {}
   )
   perception = PerceptionConfig.model_validate(perception_doc)
-  models_doc = _config_doc(root, "models.toml", defaults)
+  models_doc = _settings_doc(root, "models.toml", defaults)
   if "speech" in ei_doc or "speech" in models_doc:
     raise ConfigError("[speech] was removed from EI; configure ASR and TTS in EOS")
   raw_bindings = models_doc.get("models", {})
@@ -1180,7 +1191,7 @@ def load_launch_config(
       raise ConfigError(
         f"decision {lane} binding {name!r} does not advertise reasoning mode {effort!r}"
       )
-  prompts = load_prompt_config(root)
+  prompts = load_prompt_config(root, defaults=defaults)
   missions = (
     load_mission_templates(root)
     if decision.load_mission_templates
@@ -1199,7 +1210,6 @@ def load_launch_config(
     logging=log_cfg,
     decision=decision,
     memory=memory,
-    sandbox=sandbox,
     monitor=monitor,
     perception=perception,
     prompts=prompts,
@@ -1213,59 +1223,23 @@ def load_logging_config(
 ) -> LoggingConfig:
   """Load the repository-wide logging policy without composing the pipeline."""
   root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  document = _config_doc(root, "ei.toml", defaults)
+  document = _settings_doc(root, "ei.toml", defaults)
   return LoggingConfig.model_validate(document.get("logging", {}))
-
-
-def load_sandbox_config(
-  etc: str | Path | None = None, *, defaults: Path | str | None = None
-) -> SandboxRuntimeConfig:
-  """Load the optional playground's independent listener/device settings."""
-  root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  document = _config_doc(root, "sandbox.toml", defaults)
-  devices = document.get("devices", {})
-  device_doc = dict(devices) if isinstance(devices, dict) else {}
-  payload = {
-    "gateway": document.get("gateway", {}),
-    "websocket": document.get("websocket", {}),
-    "fallback_timeout_s": document.get("fallback_timeout_s", 5.0),
-    "backend_retry_interval_s": document.get("backend_retry_interval_s", 5.0),
-    "mic": device_doc.get("mic", {}),
-    "camera": device_doc.get("camera", {}),
-    "speaker": device_doc.get("speaker", {}),
-  }
-  try:
-    return SandboxRuntimeConfig.model_validate(payload)
-  except ValueError as exc:
-    raise ConfigError(f"invalid sandbox.toml: {exc}") from exc
-
-
-def load_safety_config(
-  etc: str | Path | None = None, *, defaults: Path | str | None = None
-) -> SafetyConfig:
-  """Load cognitive-gate thresholds from ``etc/ei/safety/gate.toml``.
-
-  A missing file yields the defaults rather than aborting launch: the gate
-  stays fail-closed on unknown primitives and schema violations regardless.
-  """
-  root = resolve_etc_root(str(etc) if isinstance(etc, Path) else etc)
-  doc = _config_doc(root, "safety/gate.toml", defaults)
-  return SafetyConfig.model_validate(doc)
 
 
 def load_model_bindings(
   etc: str | None = None, *, defaults: Path | str | None = None
 ) -> dict[str, ModelConfig]:
-  """All model bindings in ``etc/ei/models.toml`` keyed by name.
+  """Bindings in combined ei.toml plus legacy models.toml, keyed by name.
 
   Model bindings are independent of EOS primitive and skill discovery.
   """
   root = resolve_etc_root(etc)
   factory_root = _defaults_root(defaults)
-  doc = _config_doc(root, "models.toml", factory_root)
+  doc = _settings_doc(root, "models.toml", factory_root)
   models = doc.get("models", {})
   if not isinstance(models, dict):
-    raise ConfigError("malformed model bindings in layered models.toml")
+    raise ConfigError("malformed model bindings in selected EI configuration")
   return {
     name: ModelConfig.model_validate(entry)
     for name, entry in models.items()
@@ -1276,9 +1250,9 @@ def load_model_bindings(
 def load_model_selection(
   etc: str | None = None, *, defaults: Path | str | None = None
 ) -> str | None:
-  """The ``[model] name`` default selection from ``etc/ei/ei.toml``, if set."""
+  """The ``[model] name`` default selection from ``config/ei.toml``, if set."""
   root = resolve_etc_root(etc)
-  ei_doc = _config_doc(root, "ei.toml", defaults)
+  ei_doc = _settings_doc(root, "ei.toml", defaults)
   return ModelSelection.model_validate(ei_doc.get("model", {})).name
 
 
@@ -1288,12 +1262,11 @@ def load_model_config(
   *,
   defaults: Path | str | None = None,
 ) -> ModelConfig:
-  """Load the decision-model binding named by ``name`` from ``etc/ei/models.toml``."""
+  """Load a named binding from combined settings and legacy model overrides."""
   root = resolve_etc_root(etc)
   selected = name or load_model_selection(etc, defaults=defaults)
   bindings = load_model_bindings(etc, defaults=defaults)
   entry = bindings.get(selected) if selected is not None else None
   if entry is None:
-    models_file = root / "models.toml"
-    raise ConfigError(f"no model binding named {selected!r} in {models_file}")
+    raise ConfigError(f"no model binding named {selected!r} in EI settings at {root}")
   return entry

@@ -6,12 +6,12 @@ import asyncio
 import json
 
 import pytest
-from ei.contracts.evidence.perception import DetectionSnapshot, WorldStateSnapshot
-from ei.contracts.io.link import ResourceKind
-from ei.core.evidence.perception.admission import Admission
-from ei.core.evidence.perception.body import parts_perception_entry
-from ei.core.io.link import EosClient, LinkPrimitiveError
-from ei.io import PartStore
+from ei.core.bridge.eos import EosClient, LinkPrimitiveError
+from ei.core.bridge.eos_types import ResourceKind
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.observations.body import parts_perception_entry
+from ei.core.bridge.operator import PartStore
+from ei.core.bridge.perception import DetectionSnapshot, WorldStateSnapshot
 from ei.lib.config import GatewayConfig
 
 from tests.ei.stub.gateway import StubGateway, start_stub_gateway, stop_stub_gateway

@@ -21,7 +21,7 @@ describe('IsOS Validate before Apply', () => {
     expect(applyNodeGraph).not.toHaveBeenCalled();
   });
   it('saves and applies a graph with a missing input warning', async () => {
-    const warning = { path: '/cores/ei/layers/io/groups/input/nodes/trigger/inputs/activation', code: 'edge_required_input', message: 'required input activation is not connected' };
+    const warning = { path: '/cores/ei/layers/bridge/groups/input/nodes/trigger/inputs/activation', code: 'edge_required_input', message: 'required input activation is not connected' };
     vi.mocked(validateNodeGraph).mockResolvedValue({ valid: true, diagnostics: [], warnings: [warning], edges: [] });
     vi.mocked(putGraphPoolEntry).mockResolvedValue({ name: 'demo', revision: 'new-r2', graph });
     vi.mocked(applyNodeGraph).mockResolvedValue({ revision: 'new-r2', graph });

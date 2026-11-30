@@ -4,15 +4,26 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{fs, os::unix::net::UnixStream, path::Path, process::Command};
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct InstallSettings {
   install: InstallSection,
 }
 
 #[derive(Deserialize)]
+#[serde(default)]
 struct InstallSection {
   release_repository: String,
   channel: String,
+}
+
+impl Default for InstallSection {
+  fn default() -> Self {
+    Self {
+      release_repository: "Island-Team/isos-aether".into(),
+      channel: "stable".into(),
+    }
+  }
 }
 
 #[derive(Deserialize)]
@@ -31,18 +42,39 @@ struct Asset {
 
 fn settings() -> Result<InstallSettings> {
   let executable = std::env::current_exe()?.canonicalize()?;
-  let installed = executable
-    .parent()
-    .and_then(|path| path.parent())
-    .map(|path| path.join("share/isos/config/install.toml"));
-  let selected = std::env::var_os("ISOS_INSTALL_CONFIG")
-    .map(std::path::PathBuf::from)
-    .or_else(|| installed.filter(|path| path.is_file()));
+  let selected = install_config_path(
+    std::env::var_os("ISOS_INSTALL_CONFIG")
+      .or_else(|| std::env::var_os("ISOS_CONFIG"))
+      .map(std::path::PathBuf::from),
+    &executable,
+    &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+  )?;
   let source = match selected {
-    Some(path) => fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?,
-    None => include_str!("../../../../../config/isos/install.toml").to_owned(),
+    Some((path, required)) => config::merged_owned_toml_source(&path, required, &["install"])?,
+    None => String::new(),
   };
   settings_from_source(&source, |name| std::env::var(name).ok())
+}
+
+fn install_config_path(
+  explicit: Option<std::path::PathBuf>,
+  executable: &Path,
+  source_root: &Path,
+) -> Result<Option<(std::path::PathBuf, bool)>> {
+  if let Some(path) = explicit {
+    ensure!(path.is_absolute(), "ISOS_INSTALL_CONFIG must be absolute");
+    return Ok(Some((path, true)));
+  }
+  if let Some(prefix) = executable.parent().and_then(Path::parent) {
+    let directory = prefix.join("share/isos/config");
+    if directory.is_dir() {
+      return Ok(Some((directory.join("isos.toml"), false)));
+    }
+  }
+  if source_root.join("Cargo.toml").is_file() && source_root.join("install.sh").is_file() {
+    return Ok(Some((source_root.join("config/isos.toml"), false)));
+  }
+  Ok(None)
 }
 
 fn settings_from_source(
@@ -267,8 +299,91 @@ mod tests {
   use super::*;
 
   #[test]
+  fn install_local_partial_values_layer_over_portable_defaults() {
+    let temporary = tempfile::tempdir().unwrap();
+    let local = temporary.path().join("install.toml");
+    let defaults = "";
+    let load = |required| -> Result<InstallSettings> {
+      let source = config::merged_owned_toml_source(&local, required, &["install"])?;
+      settings_from_source(&source, |_| None)
+    };
+    assert_eq!(load(false).unwrap().install.channel, "stable");
+    assert!(load(true).is_err());
+    fs::write(&local, "# local notes only\n").unwrap();
+    assert_eq!(load(true).unwrap().install.channel, "stable");
+    fs::write(&local, "[install]\nchannel='prerelease'\n").unwrap();
+    let partial = load(true).unwrap();
+    assert_eq!(partial.install.channel, "prerelease");
+    let factory: InstallSettings = toml::from_str(defaults).unwrap();
+    assert_eq!(
+      factory.install.release_repository,
+      "Island-Team/isos-aether"
+    );
+    assert_eq!(
+      partial.install.release_repository,
+      factory.install.release_repository
+    );
+    let source = config::merged_owned_toml_source(&local, true, &["install"]).unwrap();
+    assert_eq!(
+      settings_from_source(&source, |name| (name == "ISOS_RELEASE_CHANNEL")
+        .then(|| "stable".to_owned()))
+      .unwrap()
+      .install
+      .channel,
+      "stable"
+    );
+    fs::write(&local, include_str!("../../../../../config/isos.toml")).unwrap();
+    assert_eq!(load(true).unwrap().install.channel, "stable");
+    fs::write(&local, "[unknown]\nvalue=true\n").unwrap();
+    assert!(load(true).is_err());
+    fs::write(&local, "[install]\nchannel='invalid'\n").unwrap();
+    assert!(load(true).is_err());
+    fs::write(&local, "[bad TOML").unwrap();
+    assert!(load(true).is_err());
+  }
+
+  #[test]
+  fn install_selection_is_explicit_then_installed_then_anchored_checkout() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path();
+    let source = root.join("checkout");
+    let prefix = root.join("product");
+    let executable = prefix.join("bin/isos");
+    fs::create_dir_all(source.join("config/isos")).unwrap();
+    fs::write(
+      source.join("config/isos.toml"),
+      "[install]\nchannel='prerelease'\n",
+    )
+    .unwrap();
+    // A similarly named file alone does not make an unrelated tree a checkout.
+    assert!(
+      install_config_path(None, &executable, &source)
+        .unwrap()
+        .is_none()
+    );
+    fs::write(source.join("Cargo.toml"), "").unwrap();
+    fs::write(source.join("install.sh"), "").unwrap();
+    assert_eq!(
+      install_config_path(None, &executable, &source).unwrap(),
+      Some((source.join("config/isos.toml"), false))
+    );
+    let installed = prefix.join("share/isos/config");
+    fs::create_dir_all(&installed).unwrap();
+    assert_eq!(
+      install_config_path(None, &executable, &source).unwrap(),
+      Some((installed.join("isos.toml"), false))
+    );
+    let explicit = root.join("explicit.toml");
+    assert_eq!(
+      install_config_path(Some(explicit.clone()), &executable, &source).unwrap(),
+      Some((explicit, true))
+    );
+    assert!(install_config_path(Some("relative.toml".into()), &executable, &source).is_err());
+  }
+
+  #[test]
   fn release_environment_overrides_toml_and_is_validated() {
-    let source = include_str!("../../../../../config/isos/install.toml");
+    let source = "";
     let settings = settings_from_source(source, |name| {
       match name {
         "ISOS_RELEASE_REPOSITORY" => Some("Island-Team/test-releases"),

@@ -14,7 +14,7 @@ class WaitSet:
   inside ``Condition.wait`` can leave the lock held, deadlocking the next
   publisher. This class keeps a set of waiter futures instead — notify
   resolves them all, cancelled waiters simply drop out. Owners live in
-  ``ei.io`` (``PartStore``, ``ContextStore``) and ``core/perception``
+  ``ei.core.bridge.operator`` (``PartStore``, ``ContextStore``) and ``core/perception``
   (``SceneStore``), which is why it sits in the leaf ``lib`` layer.
   """
 

@@ -3,14 +3,13 @@
 
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from generated_config_preflight_cli import CleanHome
-
 
 ROOT = Path(__file__).resolve().parents[3]
 EI = ROOT / "ei"
@@ -40,8 +39,8 @@ class UnifiedOwnerReplay(unittest.TestCase):
         self.case.env.update({
             "ISOS_AETHER_BIN_DIR": str(BIN),
             "ISOS_EI_BIN_DIR": str(EI / "bin"),
-            "ISOS_EI_DEFAULTS_DIR": str(ROOT / "config/ei"),
-            "ISOS_EI_FACTORY_DEFAULTS_DIR": str(EI.parent / "config/defaults/ei"),
+            "ISOS_EI_DEFAULTS_DIR": str(ROOT / "config"),
+            "ISOS_EI_FACTORY_DEFAULTS_DIR": str(ROOT / "config"),
             "EI_PYTHON": str(EI / ".venv/bin/python"),
             "ISLAND_PREFIX": str(EI),
         })
@@ -57,7 +56,7 @@ class UnifiedOwnerReplay(unittest.TestCase):
         candidate.write_text(json.dumps(self.graph))
         revision = hashlib.sha256(candidate.read_bytes()).hexdigest()
         for role, executable, layer in (("eos", BIN / "aether-profile", "eos_dispatcher"),
-                                        ("ei", EI / "bin/ei-config", "ei_io")):
+                                        ("ei", EI / "bin/ei-config", "ei_bridge")):
             projection = {"version": "0.2.0", "robot": self.graph["robot"],
                           "cores": {"isos": {"layers": {name: content for name, content in
                           self.graph["cores"]["isos"]["layers"].items()
@@ -69,11 +68,11 @@ class UnifiedOwnerReplay(unittest.TestCase):
             env = self.case.env.copy()
             validate = dict(request, op="validate")
             checked = subprocess.run([str(executable), "setup", "--json"], input=json.dumps(validate),
-                                     env=env, text=True, capture_output=True, timeout=15)
+                                     env=env, text=True, capture_output=True, timeout=15, check=False)
             self.assertEqual(checked.returncode, 0, checked.stderr)
             self.assertTrue(json.loads(checked.stdout)["ok"], checked.stdout)
             output = subprocess.run([str(executable), "setup", "--json"], input=json.dumps(request),
-                                    env=env, text=True, capture_output=True, timeout=15)
+                                    env=env, text=True, capture_output=True, timeout=15, check=False)
             self.assertEqual(output.returncode, 0, output.stderr)
             reply = json.loads(output.stdout)
             self.assertTrue(reply["ok"], reply)
@@ -88,17 +87,17 @@ class UnifiedOwnerReplay(unittest.TestCase):
 
     def test_rejects_unknown_ei_type_with_precise_path_and_preserves_saved_graph(self):
         original = self.case.graph_path.read_bytes()
-        node = self.graph["cores"]["isos"]["layers"]["ei_io"]["groups"]["link"]["nodes"]["gateway"]
-        node["node_type"] = "isos.ei_io.future@v0.2"
+        node = self.graph["cores"]["isos"]["layers"]["ei_bridge"]["groups"]["link"]["nodes"]["gateway"]
+        node["node_type"] = "isos.ei_bridge.future@v0.2"
         candidate = self.case.root / "invalid.nodes.json"
         candidate.write_text(json.dumps(self.graph))
         result = self.case.command("config", "validate", candidate, success=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("/cores/isos/layers/ei_io/groups/link/nodes/gateway/node_type", result.stderr)
+        self.assertIn("/cores/isos/layers/ei_bridge/groups/link/nodes/gateway/node_type", result.stderr)
         self.assertEqual(self.case.graph_path.read_bytes(), original)
 
     def test_logical_eos_service_binding_validates_and_applies_without_address(self):
-        node = self.graph["cores"]["isos"]["layers"]["ei_io"]["groups"]["link"]["nodes"]["gateway"]
+        node = self.graph["cores"]["isos"]["layers"]["ei_bridge"]["groups"]["link"]["nodes"]["gateway"]
         del node["settings"]["gateway"]
         node["service_bindings"] = {"gateway": {
             "owner": "eos", "service": "island.eos.v1.GatewayService", "version": "1.0.0"
@@ -109,7 +108,7 @@ class UnifiedOwnerReplay(unittest.TestCase):
         original_revision = hashlib.sha256(self.saved).hexdigest()
         self.case.command("config", "apply", candidate, "--revision", original_revision)
         applied = json.loads(self.case.graph_path.read_text())
-        saved_node = applied["cores"]["isos"]["layers"]["ei_io"]["groups"]["link"]["nodes"]["gateway"]
+        saved_node = applied["cores"]["isos"]["layers"]["ei_bridge"]["groups"]["link"]["nodes"]["gateway"]
         self.assertEqual(saved_node["service_bindings"], node["service_bindings"])
         self.assertNotIn("gateway", saved_node["settings"])
 
@@ -125,7 +124,7 @@ class UnifiedOwnerReplay(unittest.TestCase):
         })
         self.assertEqual(status, 200, reply)
         groups = reply["data"]["setting_options"]
-        planner = "isos/ei_cognition/decision/planner"
+        planner = "isos/ei_mission/decision/planner"
         for setting in ("controller.model", "reasoner.model"):
             group = next(row for row in groups if row["node_path"] == planner
                          and row["setting"] == setting)

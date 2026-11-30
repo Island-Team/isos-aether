@@ -5,11 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ei.core.cognition.decision.profile_writer import ProfileWriter, ProfileWriterError
-from ei.core.cognition.decision.profiles import Profile, ProfileStore
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.cognition.model.client import ChatMessage, ModelResponse
+from ei.core.mission.decision.profile_writer import ProfileWriter, ProfileWriterError
+from ei.core.mission.decision.profiles import Profile, ProfileStore
 from ei.lib.config import load_prompt_config
-from ei.lib.vlm import ChatMessage, ModelResponse
 
 _PROFILE_V1 = """```toml
 name = "cabinet-a2"

@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 import websockets
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import CHAT_PATH, HEALTH_PATH, NorthboundServer
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
 from ei.core.cognition.context import context_entry
-from ei.core.cognition.missions import MissionQueue
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.status import HealthState
+from ei.core.mission.queue import MissionQueue
 from ei.core.system.supervisor import SubsystemSpec, Supervisor
-from ei.io import CHAT_PATH, HEALTH_PATH, NorthboundServer
-from ei.io.state import ServerState
 from ei.lib.config import load_prompt_config
 
 
@@ -23,7 +23,7 @@ async def _start_pipeline(
   queue_capacity: int = 8,
   port: int = 0,
 ) -> tuple[NorthboundServer, Admission, Supervisor, asyncio.Event]:
-  prompts = load_prompt_config(Path(__file__).resolve().parents[3] / "config/ei")
+  prompts = load_prompt_config(Path(__file__).resolve().parents[3] / "config")
   queue = Admission(queue_capacity)
   state = ServerState(version="test")
   server = NorthboundServer(

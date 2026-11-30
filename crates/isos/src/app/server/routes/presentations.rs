@@ -21,7 +21,7 @@ pub(crate) async fn process_status(State(app): State<Arc<App>>, headers: HeaderM
       "process status is unavailable",
     )
   })?;
-  ok(status)
+  ok_model("ProcessStatus", status)
 }
 
 #[derive(Deserialize)]

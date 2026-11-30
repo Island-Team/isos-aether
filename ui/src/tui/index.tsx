@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { logLevelColor, readableLogParts } from '../services/isos/log-format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
@@ -7,7 +8,7 @@ import type { CoreReadiness, CurrentLogPage, ProcessStatus, SetupStatus } from '
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs';
-interface UiConfig { default_interface: 'web' | 'tui'; locale: Locale; api_origin: string }
+import type { UiConfig } from '../../../contract/client/isos.v0.1.1';
 const words = {
   en: { title: 'IsOS', home: 'Home', eos: 'EOS', ei: 'EI', logs: 'Logs', state: 'State', saved: 'Saved revision', active: 'Active revision', run: 'Run', stop: 'Stop', refresh: 'Refresh', quit: 'Quit', loading: 'Connecting to IsOS…', unavailable: 'Unavailable', noLogs: 'No current events', noCore: 'No owner state', ready: 'Ready', blocked: 'Blocked', confirmRun: 'Press r again to Run the saved revision', confirmStop: 'Press s again to Stop the deployment', cancelled: 'Action cancelled', pending: 'Working…', unknown: 'Stop outcome is uncertain; inspect IsOS status and logs.' },
   cn: { title: 'IsOS', home: '首页', eos: 'EOS', ei: 'EI', logs: '日志', state: '状态', saved: '已保存修订', active: '活动修订', run: '运行', stop: '停止', refresh: '刷新', quit: '退出', loading: '正在连接 IsOS…', unavailable: '不可用', noLogs: '当前没有事件', noCore: '没有所有者状态', ready: '就绪', blocked: '阻止', confirmRun: '再次按 r 运行已保存修订', confirmStop: '再次按 s 停止部署', cancelled: '已取消操作', pending: '处理中…', unknown: '停止结果不确定；请查看 IsOS 状态和日志。' },
@@ -164,7 +165,7 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
         {setup?.issues?.map((issue, index) => <Text key={index} color="yellow">• {issue}</Text>)}
       </>}
       {(view === 'eos' || view === 'ei') && (owner?.length ? owner.map((entry, index) => <Text key={index} color={entry.ready ? 'green' : 'yellow'}>{entry.path ?? entry.core}: {entry.ready ? copy.ready : entry.reason ?? copy.blocked}</Text>) : <Text>{copy.noCore}</Text>)}
-      {view === 'logs' && (logs?.lines.length ? logs.lines.slice(-20).map((line, index) => <Text key={index}>[{line.level}] {line.source}: {line.message}</Text>) : <Text>{copy.noLogs}</Text>)}
+      {view === 'logs' && (logs?.lines.length ? logs.lines.slice(-20).map((line, index) => { const { source, level, tail } = readableLogParts(line); return <Text key={index}>{source}<Text color={logLevelColor(line.level)}>{level}</Text>{tail}</Text>; }) : <Text>{copy.noLogs}</Text>)}
     </Box>
     {error && <Text color="red">{error}</Text>}
     {notice && <Text color="yellow">{notice}</Text>}

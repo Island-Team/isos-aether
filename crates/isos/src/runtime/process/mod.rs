@@ -1,4 +1,4 @@
-//! IsOS-owned process projection of the shared v1 node graph.
+//! IsOS-owned process projection of the saved node graph.
 //!
 //! The graph remains the authored source. This module admits only registered
 //! IsOS process nodes and keeps direct child handles in the manager process.
@@ -400,8 +400,30 @@ fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>
     .map(|paths| packages::node_type_sidecars_for_graph(paths, &value))
     .transpose()?
     .unwrap_or_default();
-  let graph: Graph = serde_json::from_value(value.clone())?;
-  ensure!(graph.version == "0.2.1", "graph version must be 0.2.1");
+  // The 0.3.1 internal graph places EOS instances outside `cores`. IsOS
+  // process nodes keep their four-part paths, so project only the shared cores
+  // into the process reader's legacy envelope. EOS instance workers are owned
+  // by the separate owner-deployment path.
+  let process_value = if value["version"] == "0.3.1" {
+    ensure!(
+      value["eos_instances"]
+        .as_object()
+        .is_some_and(|instances| instances.values().all(|instance| {
+          instance["layers"]["process"]
+            .as_object()
+            .is_none_or(|layer| layer.is_empty())
+        })),
+      "EOS instance process nodes require the owner-deployment path"
+    );
+    serde_json::json!({"version":"0.2.1","robot":{},"cores":value["cores"]})
+  } else {
+    value.clone()
+  };
+  let graph: Graph = serde_json::from_value(process_value)?;
+  ensure!(
+    graph.version == "0.2.1",
+    "unsupported process graph version"
+  );
   let mut specs = BTreeMap::new();
   let mut package_processes = BTreeMap::new();
   for (core_id, core) in &graph.cores {
@@ -775,6 +797,7 @@ pub fn normalize_source(source: &str) -> Result<Value> {
     let value: toml::Value = toml::from_str(source)?;
     serde_json::to_value(value)?
   };
+  let graph = graph_contract::internal_if_flat(graph)?;
   if let Some(diagnostic) = graph_contract::version_diagnostic(&graph) {
     bail!(diagnostic);
   }
@@ -791,21 +814,34 @@ pub fn validate_value_with_profile(paths: &Paths, graph: &Value, profile: &Path)
   packages::verify_graph_packages(paths, graph)?;
   package_process::validate_graph(paths, graph)?;
   graph_contract::admit(graph, Some(&catalog_for_graph(paths, graph)?))?;
-  let eos_graph = crate::domain::graph::single_core::owner_projection(graph, "eos")?;
   paths.prepare()?;
-  let mut file = tempfile::Builder::new()
-    .prefix("isos-graph-")
-    .suffix(".json")
-    .tempfile_in(&paths.runtime)?;
-  serde_json::to_writer(&mut file, &eos_graph)?;
-  use std::io::Write;
-  file.flush()?;
-  validate_with_program(paths, file.path(), profile)?;
+  let eos_graphs = if graph["version"] == "0.3.1" {
+    graph["eos_instances"]
+      .as_object()
+      .context("missing EOS instances")?
+      .keys()
+      .map(|id| crate::domain::graph::multi_eos::eos_owner_projection(graph, id))
+      .collect::<Result<Vec<_>, _>>()?
+  } else {
+    vec![crate::domain::graph::single_core::owner_projection(
+      graph, "eos",
+    )?]
+  };
+  for eos_graph in eos_graphs {
+    let mut file = tempfile::Builder::new()
+      .prefix("isos-graph-")
+      .suffix(".json")
+      .tempfile_in(&paths.runtime)?;
+    serde_json::to_writer(&mut file, &eos_graph)?;
+    use std::io::Write;
+    file.flush()?;
+    validate_with_program(paths, file.path(), profile)?;
+  }
   project_with_packages(paths, &serde_json::to_string(graph)?)?;
   Ok(())
 }
 
-mod catalog;
+pub(crate) mod catalog;
 pub use catalog::{catalog_at, catalog_for_graph, catalog_for_option_graph};
 
 fn validate_with_program(paths: &Paths, path: &Path, program: &Path) -> Result<()> {
@@ -857,6 +893,17 @@ mod projection_tests {
         "control":{"id":"control","node_type":"isos.interface.http_gateway@v0.2","settings":{}}
       }}}}}}
     }});
+    assert!(project(&graph.to_string()).unwrap().is_empty());
+  }
+
+  #[test]
+  fn multi_eos_saved_graph_projects_isos_processes_without_legacy_version_gate() {
+    let graph = serde_json::json!({
+      "version":"0.3.1",
+      "robots":{"robot":{"id":"robot","name":"Robot"}},
+      "eos_instances":{"primary":{"robot_id":"robot"}},
+      "nodes":{}
+    });
     assert!(project(&graph.to_string()).unwrap().is_empty());
   }
 }

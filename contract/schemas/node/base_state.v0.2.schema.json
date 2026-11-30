@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.base_state.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "enum": [
+            "system",
+            "simulation",
+            "monotonic"
+          ]
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id"
+      ],
+      "type": "object"
+    },
+    "vx_m_s": {
+      "type": "number",
+      "x-unit": "m/s"
+    },
+    "vy_m_s": {
+      "type": "number",
+      "x-unit": "m/s"
+    },
+    "x_m": {
+      "type": "number",
+      "x-unit": "m"
+    },
+    "y_m": {
+      "type": "number",
+      "x-unit": "m"
+    },
+    "yaw_rad": {
+      "type": "number",
+      "x-unit": "rad"
+    },
+    "yaw_rate_rad_s": {
+      "type": "number",
+      "x-unit": "rad/s"
+    }
+  },
+  "required": [
+    "sample",
+    "x_m",
+    "y_m",
+    "yaw_rad",
+    "vx_m_s",
+    "vy_m_s",
+    "yaw_rate_rad_s"
+  ],
+  "type": "object"
+}

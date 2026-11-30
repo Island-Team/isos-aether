@@ -1,14 +1,11 @@
-"""EI decision pipeline — the implementation layer launched after ``ei/lib``.
+"""Compose EI cognition with EOS and operator bridge adapters.
 
-The composition root (:mod:`ei.main`, launched by ``bin/ei``) configures
-``ei/lib`` first, then calls :func:`launch` here. This module wires the
-pipeline in dependency order — ``link`` (southbound) feeds ``perception``,
-which feeds ``queue`` and then ``context``, while ``ei.io`` projects the
-result northbound to WebUI. As the wiring layer, this module is the one place
-inside the tree that imports ``ei.io`` (io.md's composition-root allowance;
-core never imports io otherwise). The supervisor starts the subsystems,
-reports readiness, then blocks until SIGINT/SIGTERM and shuts them down in
-reverse order.
+The composition root configures shared libraries, binds bridge discovery and
+observations to perception, and assembles missions, context, planning, memory,
+and execution bookkeeping. It alone wires the operator adapter to those
+collaborators. The supervisor starts tasks, reports readiness, and shuts them
+down in reverse order. Future model, mission tool, and skill factories are
+unavailable placeholders and are not constructed by this runtime.
 """
 
 from __future__ import annotations
@@ -22,7 +19,38 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as pkg_version
 from pathlib import Path
 
-from ei.contracts.io.link import ResourceKind
+from ei.core.bridge.eos import (
+  BackendStatusTracker,
+  ClientRegistry,
+  EosClient,
+  EosDiscovery,
+  backend_section_renderers,
+)
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import ResourceKind
+from ei.core.bridge.monitor import monitor_entry
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.observations.body import parts_perception_entry
+from ei.core.bridge.observations.distribution import DistributionGate
+from ei.core.bridge.operations.execution import ActionExecutor
+from ei.core.bridge.operator import (
+  ContextStore,
+  NorthboundServer,
+  PartStore,
+  PrimitivesStore,
+  PromptsStore,
+  ServerState,
+  SkillsStore,
+)
+from ei.core.bridge.operator.catalog import (
+  primitives_snapshot,
+  prompts_snapshot,
+  render_skills,
+  skills_snapshot,
+)
+from ei.core.bridge.operator.models.primitives import PrimitivesSnapshot
+from ei.core.bridge.operator.models.skills import SkillsSnapshot
+from ei.core.bridge.status import HealthState
 from ei.core.cognition.context import (
   ContextBuilder,
   ModeState,
@@ -30,16 +58,16 @@ from ei.core.cognition.context import (
   render_hardware,
 )
 from ei.core.cognition.context.mode import BackendMode
-from ei.core.cognition.decision import DecisionPlanner, decision_entry
-from ei.core.cognition.decision.model import (
+from ei.core.cognition.model.binding import (
   AvailabilityModel,
   ModelAvailabilityGate,
   VLMModel,
 )
-from ei.core.cognition.decision.model_io import ModelIOStore
-from ei.core.cognition.decision.proposer import proposer_entry
-from ei.core.cognition.decision.sentinel import SafetySentinel
-from ei.core.cognition.memory import (
+from ei.core.cognition.prompts import PromptSection, PromptsSnapshot
+from ei.core.mission.decision import DecisionPlanner, decision_entry
+from ei.core.mission.decision.model_io import ModelIOStore
+from ei.core.mission.decision.proposer import proposer_entry
+from ei.core.mission.memory import (
   EpisodicStore,
   LocalMemoryStore,
   RecallService,
@@ -49,75 +77,33 @@ from ei.core.cognition.memory import (
   load_docs_corpus,
   memory_consolidation_entry,
 )
-from ei.core.cognition.missions import MissionQueue, MissionStore
-from ei.core.cognition.missions.document import PlanState
-from ei.core.cognition.missions.store import MissionCheckpoint
-from ei.core.evidence.perception.admission import Admission
-from ei.core.evidence.perception.body import parts_perception_entry
-from ei.core.evidence.perception.distribution import DistributionGate
-from ei.core.governance.safety import (
-  BoundWatchdog,
-  EstopLatch,
-  PhysicalBounds,
-  RateWindow,
-  SafetyGate,
-  monitor_entry,
-  safety_audit_entry,
-)
-from ei.core.io.link import (
-  BackendStatusTracker,
-  ClientRegistry,
-  EosClient,
-  EosDiscovery,
-  backend_section_renderers,
-)
-from ei.core.system.backend_handoff import BackendSessionHandoff
-from ei.core.system.models.mission import MissionRecord, MissionState
-from ei.core.system.models.prompts import PromptSection, PromptsSnapshot
-from ei.core.system.models.status import HealthState, SafetyStatus
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.mission.queue import MissionQueue, MissionStore
+from ei.core.mission.queue.document import PlanState
+from ei.core.mission.queue.store import MissionCheckpoint
+from ei.core.mission.recall import RecallIndex
+from ei.core.mission.records import MissionRecord, MissionState
 from ei.core.system.stages import StagePayload, StageRuntime, StageValue
 from ei.core.system.supervisor import SubsystemSpec, Supervisor
-from ei.io import (
-  ContextStore,
-  NorthboundServer,
-  PartStore,
-  PrimitivesStore,
-  PromptsStore,
-  ServerState,
-  SkillsStore,
-)
-from ei.io.catalog import (
-  primitives_snapshot,
-  prompts_snapshot,
-  render_skills,
-  skills_snapshot,
-)
-from ei.io.models.primitives import PrimitivesSnapshot
-from ei.io.models.skills import SkillsSnapshot
-from ei.lib import shared_events
 from ei.lib.config import (
   LaunchConfig,
   load_model_config,
   load_model_selection,
-  load_safety_config,
   resolve_etc_root,
 )
-from ei.lib.logger import (
+from ei.lib.observability import events as shared_events
+from ei.lib.observability.logging import (
   get_logger,
   log_once,
   restore_console_level,
   show_lifecycle_logs,
 )
-from ei.lib.recall import RecallIndex
-from ei.lib.safety_state import ResetAuthorization, SafetyState
 
 _WAITING_FOR_BACKENDS = (
   "No backend session is active. No perception or primitives are bound. "
   "Waiting for backend connections."
 )
 _EMPTY_LAUNCH = (
-  "No backend or sandbox is enabled. Model execution and device routes are disabled."
+  "No external backend is enabled. Model execution and device routes are disabled."
 )
 
 
@@ -133,7 +119,6 @@ async def launch_empty(
   *,
   state_dir: Path | str | None = None,
   external_stop: asyncio.Event | None = None,
-  sandbox_media_socket: str | None = None,
 ) -> int:
   """Serve the intentional ready-empty mode without constructing a model."""
   log = get_logger("ei.core")
@@ -166,7 +151,6 @@ async def launch_empty(
     primitives_store=primitives,
     skills_store=skills,
     prompts_store=prompts,
-    sandbox_media_socket=sandbox_media_socket,
   )
   stop = external_stop or asyncio.Event()
   loop = asyncio.get_running_loop()
@@ -193,7 +177,7 @@ async def launch_empty(
   log.info("empty_launch_ready", memory=config.launch.memory)
   await stop.wait()
   state.status = HealthState.STOPPING
-  from ei.lib import shared_events
+  from ei.lib.observability import events as shared_events
 
   shared_events.emit("ei_stopping")
   await supervisor.stop()
@@ -213,7 +197,6 @@ _MODULE_ROLES = {
   "context": "assemble the model-facing context prompt from queue + memory",
   "decision": "dual-model mission planner: revise, act, and annotate",
   "proposer": "autonomous mission origination from perception (§3.9)",
-  "safety": "safety gate + periodic audit with e-stop authority",
   "monitor": "backend liveness probes and failure annotation",
   "memory": "episodic/working memory consolidation between missions",
 }
@@ -224,16 +207,12 @@ async def launch(
   *,
   stage_runtime: StageRuntime | None = None,
   managed: bool = False,
-  reset_authorization: ResetAuthorization | None = None,
-  reset_checked: bool = False,
   state_dir: Path | str | None = None,
   etc: str | None = None,
   defaults_root: Path | str | None = None,
   subsystems: list[SubsystemSpec] | None = None,
   recall_index: RecallIndex | None = None,
   external_stop: asyncio.Event | None = None,
-  session_handoff: BackendSessionHandoff | None = None,
-  sandbox_media_socket: str | None = None,
 ) -> int:
   """Start the pipeline supervisor; run until a termination signal arrives.
 
@@ -245,8 +224,6 @@ async def launch(
   """
   log = get_logger("ei.core")
   state_root = Path(state_dir or "data/ei/state")
-  if not reset_checked:
-    reset_authorization = SafetyState(state_root / "safety").consume_reset()
   etc_root = resolve_etc_root(etc)
   state = ServerState(version=_version())
   queue = Admission(
@@ -276,7 +253,7 @@ async def launch(
       description=ep.intro,
     )
 
-  # Every launch exposes an empty sandbox-facing phase first. Northbound is
+  # Every launch exposes an disconnected operator phase first. Northbound is
   # alive, but perception and primitives remain unbound until every
   # configured EOS endpoint completes mandatory discovery. Connection
   # failures warn once per endpoint while the daemon retries indefinitely.
@@ -303,12 +280,11 @@ async def launch(
     host=config.server.host,
     port=config.server.port,
     status_frequency_hz=config.server.status_frequency_hz,
-    mode="sandbox",
+    mode="disconnected",
     backend=lambda: [tracker.snapshot() for tracker in backend_trackers.values()],
     primitives_store=waiting_primitives,
     skills_store=waiting_skills,
     prompts_store=waiting_prompts,
-    sandbox_media_socket=sandbox_media_socket,
   )
   loop = asyncio.get_running_loop()
   stop = external_stop or asyncio.Event()
@@ -316,7 +292,7 @@ async def launch(
     loop.add_signal_handler(sig, stop.set)
   state.status = HealthState.DEGRADED
   await waiting_server.start()
-  log.info("sandbox_mode_entered", status="waiting_for_backend_connections")
+  log.info("backend_connections_waiting", status="waiting_for_backend_connections")
 
   pending = {ep.id for ep in endpoints}
   while pending and not stop.is_set():
@@ -391,7 +367,7 @@ async def launch(
     for kind in {item.kind for item in resources}
   }
   # The first distribution gate: typed read ports over the shared exchanges
-  # (monitor/safety consumers arrive with phase 7 — the ports exist and are
+  # (additional consumers can share the narrow read ports; they are
   # typed now so they attach here without touching the consumers).
   distribution_gate = DistributionGate(queue, part_stores)
   log.debug(
@@ -399,7 +375,7 @@ async def launch(
     parts=sorted(kind.value for kind in distribution_gate.context_port().part_stores),
   )
 
-  # Main chain: registry and gate sit below decision; the planner never
+  # Main chain: registry and execution sit below decision; the planner never
   # touches link or contracts itself. Every remote entry comes from the EOS
   # primitive registry discovered during mandatory endpoint initialization.
   registry = PrimitiveRegistry()
@@ -443,10 +419,9 @@ async def launch(
     client.add_refresh_listener(
       lambda refreshed, alias=ep.id: _refresh_hardware(refreshed, alias)
     )
-  gate_config = load_safety_config(etc_root, defaults=defaults_root)
   local_memory = LocalMemoryStore(state_root / "context_archive.jsonl")
   mission_store = MissionStore(state_root / "missions")
-  if session_handoff is None and not managed and not config.decision.mission_preload:
+  if not managed and not config.decision.mission_preload:
     mission_store.clear()
 
   def _fail_unrecoverable_coordination(checkpoint: MissionCheckpoint) -> None:
@@ -463,7 +438,7 @@ async def launch(
       document.plan.state = PlanState.FAILED
       document.plan.reason = mission.error
     mission_store.save_mission(mission, document, checkpoint.revisions)
-    from ei.lib import shared_events
+    from ei.lib.observability import events as shared_events
 
     shared_events.emit(
       "ei_recovery_required",
@@ -515,45 +490,9 @@ async def launch(
       missions=len(durable_checkpoints),
       plans=len(resumed_plans),
     )
-  if session_handoff is not None:
-    retained_missions, handoff_plans = session_handoff.consume()
-    if config.decision.coordination.enabled:
-      unsafe_ids = {
-        mission.id
-        for mission in retained_missions
-        if mission.state is MissionState.RUNNING
-      }
-      for mission_id in unsafe_ids:
-        checkpoint = mission_store.load(mission_id)
-        if checkpoint is not None:
-          _fail_unrecoverable_coordination(checkpoint)
-      retained_missions = [
-        mission
-        for mission in retained_missions
-        if mission.state is MissionState.PENDING
-      ]
-      handoff_plans = {
-        mission_id: plan
-        for mission_id, plan in handoff_plans.items()
-        if mission_id not in unsafe_ids
-      }
-    resumed_plans.update(handoff_plans)
-    retained_observations, retained_history = session_handoff.consume_observations()
-    queue.restore(retained_observations, retained_history)
-    missions.restore(retained_missions)
-    for retained_plan in resumed_plans.values():
-      if missions.document(retained_plan.mission_id) is not None:
-        missions.sync_plan(retained_plan, active=False)
-    if retained_missions:
-      log.info(
-        "backend_session_restored",
-        revision=session_handoff.revision,
-        missions=len(retained_missions),
-      )
-  # Monitor-owned safety state the whole pipeline shares: the estop latch
-  # (emergency egress is monitor → link direct, fleet-wide over every
-  # registered backend) and the egress rate window.
-  from ei.lib.operation_ledger import OperationLedger
+  # Recover durable receipts before allowing new execution; never replay an
+  # invocation whose physical outcome remains unknown.
+  from ei.core.bridge.operations.ledger import OperationLedger
 
   operation_ledger = OperationLedger(state_root)
   unresolved_operations = False
@@ -599,39 +538,14 @@ async def launch(
         fields={"reason_code": "unknown_outcome"},
         correlation_id=pending_operation.operation_id,
       )
-  latch = EstopLatch(
-    backend_clients,
-    state_root,
-    graph_revision=stage_runtime.source_revision if stage_runtime is not None else None,
-  )
-  if unresolved_operations and not latch.engaged:
-    await latch.engage("eos_unknown")
-  # Consume one-shot authorization even if the latch file is absent; a stale
-  # request must never become usable after a later, unrelated emergency.
-  await latch.consume_authorized_reset(
-    reset_authorization, unresolved_operations=unresolved_operations
-  )
-  rate_window = RateWindow(gate_config.rate.max_calls_per_minute)
   model_availability = ModelAvailabilityGate()
-  gate = SafetyGate(
+  executor = ActionExecutor(
     registry,
     backend_clients,
-    latch,
     missions,
-    queue,
-    gate_config,
-    rate_admit=rate_window.admit,
     availability_wait=model_availability.wait_available,
     operation_ledger=operation_ledger,
-  )
-  watchdog = BoundWatchdog(
-    PhysicalBounds(
-      v_max_m_s=config.monitor.v_max_m_s,
-      omega_max_rad_s=config.monitor.omega_max_rad_s,
-      escalation_ticks=config.monitor.bound_escalation_ticks,
-    ),
-    queue,
-    latch,
+    recovery_pending=unresolved_operations,
   )
   if config.launch.memory:
     episodic = EpisodicStore(state_root / "memory" / "episodic.db")
@@ -676,28 +590,6 @@ async def launch(
     model_availability,
   )
   model_io_store = ModelIOStore()
-  sentinel = None
-  if config.decision.sentinel.enabled:
-    sentinel_model = AvailabilityModel(
-      VLMModel(
-        load_model_config(
-          str(etc_root),
-          config.decision.sentinel.model or selected_model,
-          defaults=defaults_root,
-        )
-      ),
-      model_availability,
-    )
-    sentinel = SafetySentinel(
-      sentinel_model,
-      queue,
-      config.decision.sentinel,
-      config.prompts.sentinel,
-      token_budget=config.prompts.token_budget,
-      motion_stop=latch.motion_stop,
-      engage_estop=latch.engage,
-      exchange_sink=model_io_store.publish,
-    )
   decision_prompt = config.prompts.planner
   decision_instruction = prompts_snapshot(
     decision_prompt.instruction, decision_prompt.sections
@@ -715,7 +607,7 @@ async def launch(
     backend_clients.client(ep.id).add_refresh_listener(_refresh_catalogs)
   prompts_store = PromptsStore()
   await prompts_store.publish(decision_instruction)
-  backend_mode: BackendMode = "sandbox" if config.mode == "sandbox" else "live"
+  backend_mode: BackendMode = "live"
   mode_state = ModeState(backend_mode)
   context_builder = ContextBuilder(
     queue,
@@ -741,7 +633,7 @@ async def launch(
     controller_model,
     context_builder,
     registry,
-    gate,
+    executor,
     queue,
     episodic,
     working,
@@ -753,7 +645,6 @@ async def launch(
     activity_sink=model_io_store.publish_activity,
     should_yield=missions.check_preemption,
     plan_sink=_sync_plan,
-    sentinel=sentinel,
     resume_plan=lambda mission_id: resumed_plans.pop(mission_id, None),
     initial_plan=missions.plan_steps,
     reasoner_model=reasoner_model,
@@ -765,12 +656,11 @@ async def launch(
   stage_delivery_task: asyncio.Task[None] | None = None
   if stage_runtime is not None:
     owners = {
-      "perception": queue,
+      "observations": queue,
       "context": context_builder,
-      "missions": missions,
+      "queue": missions,
       "decision": planner,
-      "safety": gate,
-      "monitor": latch,
+      "monitor": backend_clients,
     }
     for path, instance in stage_runtime.composition.instances.items():
       owner = (
@@ -791,7 +681,7 @@ async def launch(
     perception_path = next(
       path
       for path, instance in stage_runtime.composition.instances.items()
-      if instance.type.group == "perception"
+      if instance.type.group == "observations"
     )
     context_path = next(
       path
@@ -916,13 +806,13 @@ async def launch(
     # §3.5 mode: the market replaces the serial planner. The planner object
     # stays wired (its plan/annotation hooks serve northbound), but no
     # mission ever enters it; the coordinator is the decision subsystem.
-    from ei.core.cognition.decision.coordination_coordinator import (
+    from ei.core.mission.decision.coordination_coordinator import (
       Coordinator,
       collect_bidders,
       coordinator_entry,
     )
-    from ei.core.cognition.decision.profile_writer import ProfileWriter
-    from ei.core.cognition.decision.profiles import ProfileStore
+    from ei.core.mission.decision.profile_writer import ProfileWriter
+    from ei.core.mission.decision.profiles import ProfileStore
 
     bidders = await collect_bidders(
       backend_clients, registry, [ep.id for ep in endpoints]
@@ -938,7 +828,7 @@ async def launch(
     endpoint_ids = [ep.id for ep in endpoints]
     coordinator = Coordinator(
       missions,
-      gate,
+      executor,
       writer,
       bidders,
       config=config.decision.coordination,
@@ -946,7 +836,7 @@ async def launch(
       queue=queue,
       rediscover=lambda: collect_bidders(backend_clients, registry, endpoint_ids),
     )
-    gate.set_running_missions(coordinator.running_mission_ids)
+    executor.set_running_missions(coordinator.running_mission_ids)
     log.info(
       "coordination_wired",
       bidders=sorted(bidder.id for bidder in bidders),
@@ -971,7 +861,6 @@ async def launch(
       active_mission=lambda: planner.running_mission_id,
       exchange_sink=model_io_store.publish,
       start=pipeline_started,
-      ensure_hearing_response=backend_mode == "sandbox",
     )
 
   async def _parts_entry(ready: asyncio.Event, stop: asyncio.Event) -> None:
@@ -986,7 +875,6 @@ async def launch(
           queue,
           ready,
           stop,
-          frame_monitor=watchdog.check_frame,
           backend=ep.id,
         ),
         name=f"ei-parts-{ep.id}",
@@ -1039,31 +927,6 @@ async def launch(
       start=pipeline_started,
     )
 
-  async def _safety_entry(ready: asyncio.Event, stop: asyncio.Event) -> None:
-    async def _emit_audit(source: str, kind: str, metadata: dict[str, str]) -> None:
-      # Invariant 3: the audit loop's own findings (fault-active re-entry,
-      # estop verdict) are admitted through the queue, never written around it.
-      await queue.enqueue(
-        kind="fault",
-        source=source,
-        text=f"audit {kind}",
-        metadata={"reason": kind, **metadata},
-      )
-
-    await safety_audit_entry(
-      gate,
-      queue,
-      audit_interval_s=gate_config.audit_interval_s,
-      fault_estop_ticks=gate_config.fault_estop_ticks,
-      active_mission=lambda: planner.running_mission_id,
-      annotate=planner.annotate,
-      interrupt=planner.request_interrupt,
-      engage_estop=latch.engage,
-      emit=_emit_audit,
-      ready=ready,
-      stop=stop,
-    )
-
   async def _monitor_entry(ready: asyncio.Event, stop: asyncio.Event) -> None:
     availability = True
 
@@ -1073,7 +936,7 @@ async def launch(
       if available == availability:
         return
       availability = available
-      from ei.lib import shared_events
+      from ei.lib.observability import events as shared_events
 
       if available:
         generation = max(
@@ -1095,9 +958,8 @@ async def launch(
       active_mission=lambda: planner.running_mission_id,
       annotate=planner.annotate,
       interrupt=planner.request_interrupt,
-      mission_started_at=lambda: planner.running_mission_started_at,
+      mission_started_monotonic=lambda: planner.running_mission_started_monotonic,
       backend=backend_trackers,
-      latch=latch,
       availability_changed=_availability_changed,
     )
 
@@ -1141,7 +1003,6 @@ async def launch(
     )
   pipeline_subsystems.extend(
     [
-      SubsystemSpec(name="safety", entry=_with_module_log("safety", _safety_entry)),
       SubsystemSpec(name="monitor", entry=_with_module_log("monitor", _monitor_entry)),
     ]
   )
@@ -1160,23 +1021,17 @@ async def launch(
     context_store=context_store,
     part_stores=part_stores,
     missions=missions,
-    gate=gate,
+    executor=executor,
     step_timeout_s=config.decision.step_timeout_s,
     current_plan=planner.current_plan,
     episodic=episodic,
     reference=reference,
-    safety=lambda: SafetyStatus(
-      admitted=gate.admitted_count,
-      rejected=gate.rejected_count,
-      estop_engaged=gate.estop_engaged,
-    ),
     backend=lambda: [tracker.snapshot() for tracker in backend_trackers.values()],
     model_io_store=model_io_store,
     primitives_store=primitives_store,
     skills_store=skills_store,
     skill_clients=backend_clients.all(),
     prompts_store=prompts_store,
-    sandbox_media_socket=sandbox_media_socket,
   )
   await server.start()
 
@@ -1191,12 +1046,11 @@ async def launch(
     # Context can now build the first complete prompt and the decision loop
     # can issue its first model request.
     pipeline_started.set()
-    if config.mode != "sandbox":
-      generation = max(
-        (client.generation for client in backend_clients.all().values()), default=0
-      )
-      if generation > 0:
-        shared_events.emit("ei_ready", fields={"generation": generation})
+    generation = max(
+      (client.generation for client in backend_clients.all().values()), default=0
+    )
+    if generation > 0:
+      shared_events.emit("ei_ready", fields={"generation": generation})
   restore_console_level()
 
   await stop.wait()
@@ -1222,42 +1076,7 @@ async def launch(
     stage_delivery_task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
       await stage_delivery_task
-  running_before_stop = missions.running_mission
   await supervisor.stop()
-  if session_handoff is not None:
-    retained = missions.pending()
-    if running_before_stop is not None:
-      settled = next(
-        (item for item in missions.records() if item.id == running_before_stop.id),
-        running_before_stop,
-      )
-      if settled.state in (MissionState.PENDING, MissionState.RUNNING) and all(
-        item.id != settled.id for item in retained
-      ):
-        retained.append(settled)
-    last_plan = planner.last_plan()
-    if (
-      running_before_stop is None
-      or last_plan is None
-      or last_plan.mission_id != running_before_stop.id
-    ):
-      last_plan = None
-    session_handoff.capture(
-      retained,
-      last_plan,
-      observations=queue.records(),
-      observation_history=queue.history(),
-    )
-    log.info(
-      "backend_session_captured",
-      revision=session_handoff.revision,
-      missions=len(retained),
-      settled_actions=(
-        sum(len(step.actions) for step in last_plan.steps)
-        if last_plan is not None
-        else 0
-      ),
-    )
   # Episodic and working close inside the memory subsystem's finally; the
   # reference store has no loop of its own, so it closes here, after every
   # subsystem (including the planner that reads it) has stopped. The recall

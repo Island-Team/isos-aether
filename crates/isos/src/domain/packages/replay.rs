@@ -4,16 +4,54 @@ use super::{Release, digest, verify, verified_adapter_library};
 use crate::{
   app::config::{self, Paths},
   domain::{
-    graph::{single_core, graph_contract},
+    graph::{single_core, graph_contract, multi_eos},
     launch,
   },
   runtime::process::core_bins,
 };
 
 pub(super) fn qualification_name(graph: &Value) -> Result<String> {
-  let revision = graph_contract::revision(&serde_json::to_vec_pretty(graph)?);
+  let revision =
+    graph_contract::revision(&serde_json::to_vec_pretty(&qualification_graph(graph)?)?);
   Ok(format!("pkg_{}", &revision[..12]))
 }
+/// Apply and run identity use canonical saved bytes, never the expanded reader view.
+pub(super) fn qualification_graph(graph: &Value) -> Result<Value> {
+  if graph.get("eos_instances").is_some()
+    && matches!(graph["version"].as_str(), Some("0.3.1" | "0.2.1"))
+  {
+    Ok(graph_contract::to_flat(&graph_contract::to_internal(
+      graph,
+    )?)?)
+  } else {
+    Ok(graph.clone())
+  }
+}
+
+fn service_owner(graph: &Value) -> Result<(String, Value)> {
+  ensure!(
+    graph.get("eos_instances").is_some()
+      && matches!(graph["version"].as_str(), Some("0.3.1" | "0.2.1")),
+    "service qualification requires a multi-EOS saved graph"
+  );
+  let saved = qualification_graph(graph)?;
+  let instances = saved["eos_instances"]
+    .as_object()
+    .context("candidate has no EOS instances")?;
+  ensure!(
+    instances.len() == 1,
+    "service qualification requires exactly one EOS instance per graph"
+  );
+  let id = instances
+    .keys()
+    .next()
+    .context("candidate has no EOS instance")?;
+  Ok((
+    format!("eos-{id}"),
+    multi_eos::eos_owner_projection(&graph_contract::to_internal(&saved)?, id)?,
+  ))
+}
+
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
@@ -41,7 +79,8 @@ pub(super) fn selected_service_instances(
   let declared = &contributions.runtime_services;
   for graph in graphs {
     let graph: Value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
-    let groups = graph
+    let (_, eos) = service_owner(&graph)?;
+    let groups = eos
       .pointer("/cores/eos/layers/hardware/groups")
       .and_then(Value::as_object)
       .context("candidate graph has no EOS hardware")?;
@@ -123,6 +162,86 @@ pub(super) fn selected_service_instances(
     "candidate graphs select no runtime services"
   );
   Ok(selected.into_iter().collect())
+}
+
+struct ReplayOwners(crate::runtime::owners::owner_services::OwnerServices);
+impl Drop for ReplayOwners {
+  fn drop(&mut self) {
+    self.0.shutdown_owned();
+  }
+}
+struct StopGuard<'a> {
+  paths: &'a Paths,
+  name: &'a str,
+  armed: bool,
+}
+impl Drop for StopGuard<'_> {
+  fn drop(&mut self) {
+    if self.armed {
+      let _ = crate::runtime::manager::owner_deployment::stop(self.paths, self.name);
+    }
+  }
+}
+
+struct ServiceStopGuard<'a> {
+  paths: &'a Paths,
+  name: &'a str,
+  run_id: &'a str,
+  revision: &'a str,
+  armed: bool,
+}
+impl Drop for ServiceStopGuard<'_> {
+  fn drop(&mut self) {
+    if self.armed {
+      let _ = crate::runtime::manager::package_services::stop_candidate_services(
+        self.paths,
+        self.name,
+        self.run_id,
+        self.revision,
+      );
+    }
+  }
+}
+
+fn dispatcher_part(eos: &Value, hardware: &str, input: &str) -> Result<(String, String)> {
+  let mut selected = None;
+  for instance in graph_contract::instances(eos) {
+    if instance.node["node_type"] == "eos.dispatcher.parts.part@v0.2" {
+      if instance.node["settings"]["hardware_node"] == hardware
+        && instance.node["settings"]["hardware_input"] == input
+      {
+        ensure!(
+          selected.is_none(),
+          "ambiguous Dispatcher owner for {hardware}/{input}"
+        );
+        selected = Some((instance.path.clone(), "command".to_owned()));
+      }
+      continue;
+    }
+    if instance.node["node_type"] != "eos.dispatcher.parts.control@v0.2" {
+      continue;
+    }
+    for part in instance.node["settings"]["parts"]
+      .as_array()
+      .into_iter()
+      .flatten()
+    {
+      if part["hardware_node"] == hardware && part["hardware_input"] == input {
+        ensure!(
+          selected.is_none(),
+          "ambiguous Dispatcher owner for {hardware}/{input}"
+        );
+        selected = Some((
+          instance.path.clone(),
+          part["port"]
+            .as_str()
+            .context("part port missing")?
+            .to_owned(),
+        ));
+      }
+    }
+  }
+  selected.context(format!("no Dispatcher owner for {hardware}/{input}"))
 }
 
 struct Owner {
@@ -237,7 +356,14 @@ pub(super) fn managed_replay(
   graph_path: &Path,
   output: &Path,
 ) -> Result<()> {
-  if release.schema_version == "0.2.1" {
+  if super::uses_managed_qualification(release) {
+    ensure!(
+      release
+        .node_contributions
+        .as_ref()
+        .is_some_and(|contributions| !contributions.runtime_services.is_empty()),
+      "unsupported qualification: managed replay requires EOS runtime services and observable package hardware; pure EI/IsOS or software-only packages are not qualified"
+    );
     return managed_replay_v2(paths, release, graph_path, output);
   }
   let graph: Value = crate::runtime::process::normalize_source(&fs::read_to_string(graph_path)?)?;
@@ -276,7 +402,6 @@ pub(super) fn managed_replay(
     .arg(&sidecar)
     .arg("--package-process")
     .arg(&handoff)
-    .env("EOS_LOG_DIR", &logs)
     .envs(resolved.environment)
     .stdin(Stdio::null())
     .stdout(Stdio::from(fs::File::create(
@@ -285,6 +410,7 @@ pub(super) fn managed_replay(
     .stderr(Stdio::from(fs::File::create(
       root.join("owner.stderr.log"),
     )?));
+  crate::runtime::logs::configure_child(&mut command, &logs);
   for adapter in &release.adapters {
     let (library, sha) =
       verified_adapter_library(paths, &release.id, &release.version, &adapter.family)?;
@@ -467,10 +593,11 @@ fn managed_replay_v2(
   output: &Path,
 ) -> Result<()> {
   let graph: Value = crate::runtime::process::normalize_source(&fs::read_to_string(graph_path)?)?;
-  let eos = single_core::owner_projection(&graph, "eos")?;
+  let (owner_key, eos) = service_owner(&graph)?;
   let verified = verify(paths, &release.id, &release.version)?;
   let root = output.join("managed-replay");
-  let revision = graph_contract::revision(&serde_json::to_vec_pretty(&graph)?);
+  let revision =
+    graph_contract::revision(&serde_json::to_vec_pretty(&qualification_graph(&graph)?)?);
   let name = qualification_name(&graph)?;
   let applied = graph_contract::read(&paths.node_graph_path(&name))?;
   ensure!(
@@ -478,17 +605,31 @@ fn managed_replay_v2(
     "candidate graph was not Applied exactly"
   );
   crate::runtime::owners::core_setup::verify_launch_inputs(paths, &name)?;
-  let _owners = crate::runtime::owners::owner_services::OwnerServices::start(paths, &name);
-  let owner_socket = crate::runtime::owners::owner_services::socket(paths, "eos");
+  let _owners =
+    ReplayOwners(crate::runtime::owners::owner_services::OwnerServices::start(paths, &name));
+  let owner_socket = crate::runtime::owners::owner_services::socket(paths, &owner_key);
   let run = crate::runtime::manager::owner_deployment::run(paths, &name, Some(&revision), false)
     .context("IsOS manager Run failed")?;
+  let mut stop_guard = StopGuard {
+    paths,
+    name: &name,
+    armed: true,
+  };
   config::atomic_write(&root.join("run.json"), &serde_json::to_vec_pretty(&run)?)?;
   let run_id = run["run_id"]
     .as_str()
     .context("manager Run has no run ID")?
     .to_owned();
+  let service_name = crate::runtime::manager::owner_deployment::package_service_name(
+    &name,
+    owner_key
+      .strip_prefix("eos-")
+      .context("missing EOS instance")?,
+  );
   let receipt: Value = serde_json::from_slice(&fs::read(
-    paths.runtime.join(format!("{name}.package-services.json")),
+    paths
+      .runtime
+      .join(format!("{service_name}.package-services.json")),
   )?)?;
   let sockets = receipt["children"]
     .as_array()
@@ -578,9 +719,14 @@ fn managed_replay_v2(
         let cases = command_cases(node_type, node);
         for (port, payload) in cases {
           let path = format!("eos/hardware/{group}/{id}");
+          let route = dispatcher_part(&eos, &path, port);
+          if port == "mode" && route.is_err() {
+            continue;
+          }
+          let (dispatcher, part_port) = route?;
           let command_id = format!("pkg-check-{command_count}");
           let envelope = json!({"schema_version":1,"core":"eos","op":"command","run_id":run_id,"revision":revision,
-            "node":path,"port":port,"command_id":command_id,"payload":payload});
+            "node":path,"port":port,"dispatcher":dispatcher,"part_port":part_port,"command_id":command_id,"payload":payload});
           let reply = exchange(&owner_socket, "command", &envelope)?;
           config::atomic_write(
             &root.join(format!("command-{command_count}.json")),
@@ -630,6 +776,7 @@ fn managed_replay_v2(
     Ok(())
   })();
   let stop = crate::runtime::manager::owner_deployment::stop(paths, &name);
+  stop_guard.armed = false;
   if let Ok(stop) = &stop {
     config::atomic_write(&root.join("stop.json"), &serde_json::to_vec_pretty(stop)?)?;
   }
@@ -652,7 +799,7 @@ fn managed_replay_v2(
   // The owner is persistent across graph replays. Its log directory belongs to
   // the first deployment that started it, so read through the owner endpoint.
   let eos_log = run_log(run_id.as_str(), |cursor| {
-    crate::runtime::owners::owner_services::log_page(paths, "eos", cursor)
+    crate::runtime::owners::owner_services::log_page(paths, &owner_key, cursor)
       .context("EOS manager replay log unavailable")
   })?;
   config::atomic_write(&root.join("eos.jsonl"), &eos_log)?;
@@ -662,22 +809,16 @@ fn managed_replay_v2(
       .any(|part| part == run_id.as_bytes()),
     "EOS replay log lacks run identity"
   );
-  let isos_log_path = paths
-    .data
-    .join("log/deployments")
-    .join(&name)
-    .join("isos.jsonl");
-  if isos_log_path.is_file() {
-    let isos_log = fs::read(&isos_log_path)?;
-    ensure!(
-      isos_log
-        .windows(run_id.len())
-        .any(|part| part == run_id.as_bytes()),
-      "package service log lacks run identity"
-    );
-    config::atomic_write(&root.join("isos.jsonl"), &isos_log)?;
-  }
-  child_failure_probe(paths, release, &graph, &revision, &verified, &root, &name)?;
+  let isos_log_path = crate::runtime::logs::directory(paths, &service_name)?.join("isos.jsonl");
+  let isos_log = fs::read(&isos_log_path).context("package service replay log unavailable")?;
+  ensure!(
+    isos_log
+      .windows(run_id.len())
+      .any(|part| part == run_id.as_bytes()),
+    "package service log lacks run identity"
+  );
+  config::atomic_write(&root.join("isos.jsonl"), &isos_log)?;
+  child_failure_probe(paths, release, &eos, &revision, &verified, &root, &name)?;
   Ok(())
 }
 
@@ -705,11 +846,19 @@ fn child_failure_probe(
   crate::runtime::manager::package_services::start_candidate_services(
     paths,
     &name,
+    &name,
     graph,
     run_id,
     revision,
     std::slice::from_ref(verified),
   )?;
+  let mut service_guard = ServiceStopGuard {
+    paths,
+    name: &name,
+    run_id,
+    revision,
+    armed: true,
+  };
   let ready = crate::runtime::manager::package_services::status(paths, &name, run_id, revision)?;
   ensure!(
     ready["ready"] == true,
@@ -762,6 +911,7 @@ fn child_failure_probe(
   let stop = crate::runtime::manager::package_services::stop_candidate_services(
     paths, &name, run_id, revision,
   );
+  service_guard.armed = false;
   ensure!(
     stop.is_err(),
     "failed package child incorrectly reported confirmed Stop"
@@ -804,6 +954,12 @@ fn command_cases(node_type: &str, node: &Value) -> Vec<(&'static str, Value)> {
     "eos.hardware.torso.normalized_axes@v0.2" => {
       vec![("command", json!({"axes":{"lift":0.0},"lease_ms":100}))]
     }
+    "eos.hardware.gimbal.normalized_axes@v0.2" => {
+      vec![(
+        "command",
+        json!({"axes":{"pan":0.0,"tilt":0.0},"lease_ms":100}),
+      )]
+    }
     _ => Vec::new(),
   }
 }
@@ -838,6 +994,73 @@ fn distinct_valid_payload(original: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn command_route_requires_exact_dispatcher_part_owner() {
+    let eos = json!({"cores":{"eos":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{
+      "control":{"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[
+        {"port":"drive","hardware_node":"eos/hardware/base/main","hardware_input":"command"}]}}
+    }}}}}}}});
+    assert_eq!(
+      dispatcher_part(&eos, "eos/hardware/base/main", "command").unwrap(),
+      ("eos/dispatcher/parts/control".into(), "drive".into())
+    );
+    assert!(dispatcher_part(&eos, "eos/hardware/base/main", "mode").is_err());
+  }
+
+  #[test]
+  fn individual_part_replay_finds_exact_binding_and_rejects_ambiguous_ownership() {
+    let mut eos = json!({"cores":{"eos":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{
+      "left":{"node_type":"eos.dispatcher.parts.part@v0.2","settings":{"hardware_node":"eos/hardware/base/main","hardware_input":"command"}}
+    }}}}}}}});
+    assert_eq!(
+      dispatcher_part(&eos, "eos/hardware/base/main", "command").unwrap(),
+      ("eos/dispatcher/parts/left".into(), "command".into())
+    );
+    assert!(dispatcher_part(&eos, "eos/hardware/base/main", "mode").is_err());
+    eos["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"]["nodes"]["legacy"] = json!({"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/base/main","hardware_input":"command"}]}});
+    assert!(dispatcher_part(&eos, "eos/hardware/base/main", "command").is_err());
+  }
+
+  #[test]
+  fn current_saved_and_internal_views_share_qualification_identity_and_owner() {
+    let mut saved = json!({"version":"0.2.1","robots":{"r":{"id":"r","name":"Robot"}},
+      "eos_instances":{"left":{"robot_id":"r"}},"nodes":{
+      "eos/left/hardware/camera/front":{"node_type":"eos.hardware.camera.device@v0.2",
+        "settings":{"width_px":1280,"height_px":720},
+        "adapter":{"package":{"id":"vendor/device","version":"0.2.1"}}}
+    }});
+    crate::domain::graph::requirements::refresh(&mut saved).unwrap();
+    let internal = graph_contract::to_internal(&saved).unwrap();
+    assert_eq!(qualification_graph(&internal).unwrap(), saved);
+    assert_eq!(
+      qualification_name(&internal).unwrap(),
+      qualification_name(&saved).unwrap()
+    );
+    let (key, owner) = service_owner(&internal).unwrap();
+    assert_eq!(key, "eos-left");
+    assert_eq!(owner["cores"]["eos"]["instance_id"], "left");
+    assert_eq!(
+      owner["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["front"]["settings"],
+      saved["nodes"]["eos/left/hardware/camera/front"]["settings"]
+    );
+    let mut multiple = saved.clone();
+    multiple["eos_instances"]["right"] = json!({"robot_id":"r"});
+    assert!(
+      service_owner(&multiple)
+        .unwrap_err()
+        .to_string()
+        .contains("exactly one EOS")
+    );
+    let mut unsupported = saved;
+    unsupported["version"] = json!("0.3.0");
+    assert!(
+      service_owner(&unsupported)
+        .unwrap_err()
+        .to_string()
+        .contains("multi-EOS saved graph")
+    );
+  }
 
   #[test]
   fn persistent_owner_log_selects_later_run_across_pages() {
@@ -903,6 +1126,31 @@ mod tests {
   }
 
   #[test]
+  fn extension_schema_without_service_replay_cannot_claim_qualification() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut release = release();
+    release.schema_version = "0.2.2".into();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+    };
+    let result = managed_replay(
+      &paths,
+      &release,
+      &temp.path().join("unused-graph"),
+      &temp.path().join("output"),
+    );
+    assert!(
+      result
+        .unwrap_err()
+        .to_string()
+        .contains("unsupported qualification")
+    );
+    assert!(!temp.path().join("output").exists());
+  }
+
+  #[test]
   fn v2_candidate_requires_exact_service_preset_devices() {
     let mut release = release();
     release.schema_version = "0.2.1".into();
@@ -917,22 +1165,36 @@ mod tests {
     let directory = tempfile::tempdir().unwrap();
     let graph = directory.path().join("candidate.json");
     let node = |device| {
-      json!({"node_type":"eos.hardware.camera.device@v0.2",
+      json!({"id":if device == "cam-0" {"front"} else {"rear"},"node_type":"eos.hardware.camera.device@v0.2",
       "adapter":{"package":{"id":"vendor/device","version":"0.2.1"},"settings":{"service_instance":"native","device_id":device}}})
     };
-    let mut value = json!({"version":"0.2.1","cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":node("cam-0")}}}}}}}});
-    fs::write(&graph, serde_json::to_vec(&value).unwrap()).unwrap();
+    let mut value = json!({"version":"0.2.1","robot":{"id":"r","name":"R"},"cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":node("cam-0")}}}}}}}});
+    value["cores"]["ei"] = json!({"layers":{}});
+    value["cores"]["isos"] = json!({"layers":{}});
+    fs::write(
+      &graph,
+      serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
+    )
+    .unwrap();
     assert!(selected_service_instances(std::slice::from_ref(&graph), &release).is_err());
     value["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["rear"] =
       node("cam-1");
-    fs::write(&graph, serde_json::to_vec(&value).unwrap()).unwrap();
+    fs::write(
+      &graph,
+      serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
+    )
+    .unwrap();
     assert_eq!(
       selected_service_instances(std::slice::from_ref(&graph), &release).unwrap(),
       ["native"]
     );
     value["cores"]["eos"]["layers"]["hardware"]["groups"]["camera"]["nodes"]["rear"]["adapter"]["settings"]
       ["device_id"] = json!("cam-0");
-    fs::write(&graph, serde_json::to_vec(&value).unwrap()).unwrap();
+    fs::write(
+      &graph,
+      serde_json::to_vec(&graph_contract::to_flat(&value).unwrap()).unwrap(),
+    )
+    .unwrap();
     assert!(selected_service_instances(std::slice::from_ref(&graph), &release).is_err());
   }
 

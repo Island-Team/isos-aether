@@ -85,12 +85,11 @@ def _graph() -> dict:
     for spec in STAGE_TYPES.values()
     if node["node_type"] == spec.id
   }
-  wire(paths["perception"], "resource", paths["link"], "resource")
-  wire(paths["perception"], "result", paths["link"], "result")
-  wire(paths["context"], "observations", paths["perception"], "observations")
-  wire(paths["decision"], "selected", paths["missions"], "selected")
+  wire(paths["observations"], "resource", paths["link"], "resource")
+  wire(paths["observations"], "result", paths["link"], "result")
+  wire(paths["context"], "observations", paths["observations"], "observations")
+  wire(paths["decision"], "selected", paths["queue"], "selected")
   wire(paths["decision"], "snapshot", paths["context"], "snapshot")
-  wire(paths["safety"], "proposal", paths["decision"], "proposal")
   wire(paths["monitor"], "health", paths["link"], "health")
   layers: dict = {}
   for path, node in nodes.items():
@@ -102,19 +101,19 @@ def _graph() -> dict:
 
 
 def _owner_graph() -> dict:
-  return {
+  graph = {
     "version": "0.2.1",
     "robot": {},
     "cores": {
       "ei": {
         "layers": {
-          "io": {
+          "bridge": {
             "groups": {
               "input": {
                 "nodes": {
                   "gateway": {
                     "id": "gateway",
-                    "node_type": "ei.io.input.trigger@v0.2",
+                    "node_type": "ei.bridge.input.trigger@v0.2",
                     "settings": {},
                     "inputs": {
                       "activation": {
@@ -131,51 +130,17 @@ def _owner_graph() -> dict:
             "groups": {
               "intent": {
                 "nodes": {
-                  "context": {
-                    "id": "context",
-                    "node_type": "ei.cognition.intent.context@v0.2",
-                    "settings": {},
-                    "inputs": {
-                      "activation": {
-                        "node": "ei/io/input/gateway",
-                        "output": "activation",
-                      },
-                      "observation": {
-                        "node": "ei/cognition/state/arm_status",
-                        "output": "observation",
-                      },
-                    },
-                  },
                   "builder": {
                     "id": "builder",
-                    "node_type": "ei.cognition.intent.forwarder@v0.2",
+                    "node_type": "ei.bridge.output.forwarder@v0.2",
                     "settings": {},
                     "inputs": {
                       "activation": {
-                        "node": "ei/cognition/intent/context",
+                        "node": "ei/bridge/input/gateway",
                         "output": "activation",
                       }
                     },
                   },
-                }
-              }
-            }
-          },
-          "governance": {
-            "groups": {
-              "safety": {
-                "nodes": {
-                  "gate": {
-                    "id": "gate",
-                    "node_type": "ei.governance.safety.gate@v0.2",
-                    "settings": {},
-                    "inputs": {
-                      "activation": {
-                        "node": "ei/cognition/intent/builder",
-                        "output": "activation",
-                      }
-                    },
-                  }
                 }
               }
             }
@@ -184,6 +149,10 @@ def _owner_graph() -> dict:
       }
     },
   }
+
+  layers = graph["cores"]["ei"]["layers"]
+  layers["bridge"]["groups"]["output"] = layers.pop("cognition")["groups"]["intent"]
+  return graph
 
 
 def _owner_setup(graph: dict, op: str = "render") -> dict:
@@ -211,26 +180,30 @@ def test_owner_projection_renders_no_stage_overlay() -> None:
 
 def test_owner_projection_rejects_authored_input_without_a_port() -> None:
   graph = _owner_graph()
-  gateway = graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["gateway"]
+  gateway = graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"][
+    "gateway"
+  ]
   gateway["inputs"] = {"in": {"node": "ei/cognition/context/builder", "output": "out"}}
   with pytest.raises(SetupDiagnostic) as error:
     _validate_ei_graph(graph)
   assert error.value.code == "unsupported_node_port"
   assert (
-    error.value.path == "/graph/cores/ei/layers/io/groups/input/nodes/gateway/inputs"
+    error.value.path
+    == "/graph/cores/ei/layers/bridge/groups/input/nodes/gateway/inputs"
   )
 
 
 def test_owner_projection_rejects_retired_type_at_exact_path() -> None:
   graph = _owner_graph()
-  graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["gateway"][
+  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["gateway"][
     "node_type"
   ] = "ei.retired.obsolete.node@v0.1"
   with pytest.raises(SetupDiagnostic) as error:
     _validate_ei_graph(graph)
   assert error.value.code == "unsupported_node_type_version"
   assert (
-    error.value.path == "/graph/cores/ei/layers/io/groups/input/nodes/gateway/node_type"
+    error.value.path
+    == "/graph/cores/ei/layers/bridge/groups/input/nodes/gateway/node_type"
   )
 
 
@@ -238,10 +211,29 @@ def test_owner_catalog_exposes_activation_context_and_monitor_stages() -> None:
   from ei.core.system.node_registry import BUILTIN_PLACEMENTS
 
   catalog = _setup_reply(_owner_setup(_owner_graph(), "catalog"))["catalog"]
-  # BUILTIN_PLACEMENTS now includes 7 activation MVP + 7 new pipeline stages
   assert len(catalog["stage_types"]) == len(BUILTIN_PLACEMENTS)
   assert catalog["routed_edges"] == []
   assert {item["id"] for item in catalog["data_types"]} == {
+    "image_frame@v0.2",
+    "robot_snapshot@v0.1",
+    "robot_command@v0.1",
+    "command_receipt@v0.1",
+    "button_activation@v0.2",
+    "arm_monitor_state@v0.2",
+    "gateway_endpoint@v0.2",
+    "discovery_result@v0.2",
+    "operation_result@v0.2",
+    "health_status@v0.2",
+    "mission_intent@v0.2",
+    "mission_lifecycle@v0.2",
+    "plan_state@v0.2",
+    "text_message@v0.1",
+    "part_status@v0.1",
+    "context_section@v0.1",
+    "semantic_action@v0.1",
+    "model_request@v0.2",
+    "model_control@v0.2",
+    "model_result@v0.2",
     "resource_bundle@v0.2",
     "observation_set@v0.2",
     "context_snapshot@v0.2",
@@ -256,77 +248,116 @@ def test_owner_catalog_exposes_activation_context_and_monitor_stages() -> None:
     "memory_reference@v0.2",
   }
   expected_mvp = {
-    "ei.io.input.trigger@v0.2",
-    "ei.cognition.intent.context@v0.2",
-    "ei.cognition.intent.forwarder@v0.2",
-    "ei.governance.safety.gate@v0.2",
-    "ei.io.input.arm_status@v0.2",
-    "ei.cognition.state.arm_status@v0.2",
-    "ei.governance.monitor.arm_status@v0.2",
+    "ei.bridge.input.trigger@v0.2",
+    "ei.bridge.output.forwarder@v0.2",
+    "ei.bridge.input.arm_status@v0.2",
+    "ei.bridge.monitor.arm_status@v0.2",
   }
   expected_pipeline = {
-    "ei.io.link.gateway@v0.2",
-    "ei.evidence.perception.admission@v0.2",
-    "ei.cognition.context.builder@v0.2",
-    "ei.cognition.missions.queue@v0.2",
-    "ei.cognition.decision.planner@v0.2",
-    "ei.governance.monitor.health@v0.2",
+    "ei.bridge.link.gateway@v0.2",
+    "ei.mission.queue.priority@v0.2",
+    "ei.mission.decision.planner@v0.2",
+    "ei.bridge.monitor.health@v0.2",
   }
   expected_isolated = {
     "ei.cognition.policy.system1_python@v0.2",
     "ei.cognition.policy.system1_native@v0.2",
     "ei.cognition.policy.vla@v0.2",
     "ei.cognition.world.predictor@v0.2",
-    "ei.cognition.memory.recall@v0.2",
-    "ei.cognition.memory.remember@v0.2",
+    "ei.mission.memory.recall@v0.2",
+    "ei.mission.memory.remember@v0.2",
   }
   all_ids = {item["id"] for item in catalog["stage_types"]}
   assert expected_mvp <= all_ids
   assert expected_pipeline <= all_ids
   assert expected_isolated <= all_ids
   by_id = {item["id"]: item for item in catalog["stage_types"]}
-  assert by_id["ei.cognition.policy.vla@v0.2"]["availability"] == "requires_verified_model"
-  assert by_id["ei.cognition.world.predictor@v0.2"]["availability"] == "ready_for_direct_invocation"
-  assert all(route["source_type"] not in expected_isolated and route["target_type"] not in expected_isolated
-             for route in catalog["port_routes"])
+  assert (
+    by_id["ei.cognition.policy.vla@v0.2"]["availability"] == "requires_verified_model"
+  )
+  assert (
+    by_id["ei.cognition.world.predictor@v0.2"]["availability"]
+    == "ready_for_direct_invocation"
+  )
+  assert all(
+    route["source_type"] not in expected_isolated
+    and route["target_type"] not in expected_isolated
+    for route in catalog["port_routes"]
+  )
   assert all_ids == set(BUILTIN_PLACEMENTS.keys())
   for item in catalog["stage_types"]:
-    if item["id"] == "ei.governance.monitor.arm_status@v0.2":
-      assert item["settings_fields"][0]["name"] == "forward_rate_hz"
-      assert item["settings_fields"][0]["data_type"] == "number"
-      assert "type" not in item["settings_fields"][0]
-      assert item["settings_fields"][0]["default"] == 20
-    elif item["id"] in expected_pipeline:
+    if item["id"] in expected_pipeline:
       # New pipeline stages use generic owner-stage pattern
-      assert item["settings_fields"] == []
+      assert {field["name"] for field in item["settings_fields"]} == {"execution"}
+    elif item["id"] in {
+      "ei.cognition.model.infer@v0.2",
+      "ei.cognition.model.llama@v0.2",
+      "ei.bridge.command.robot@v0.2",
+    }:
+      assert {field["name"] for field in item["settings_fields"]} >= {
+        "address",
+        "port",
+        "model",
+      }
+    elif item["id"] == "ei.bridge.command.dispatch@v0.2":
+      assert {field["name"] for field in item["settings_fields"]} == {
+        "execution",
+        "target_control",
+        "max_snapshot_age_ms",
+        "max_lease_ms",
+        "max_feedback_bytes",
+        "retained_commands",
+      }
+    elif item["id"] == "ei.cognition.context.robot@v0.2":
+      assert {field["name"] for field in item["settings_fields"]} == {
+        "execution",
+        "target_control",
+        "max_iterations",
+        "max_sessions",
+        "observation_timeout_seconds",
+        "max_snapshot_age_ms",
+        "stop_timeout_seconds",
+        "max_image_bytes",
+        "max_text_bytes",
+        "feedback_timeout_seconds",
+        "poll_interval_seconds",
+      }
     elif item["id"] in expected_isolated:
       assert item["implementation"]["kind"] == "built_in"
       assert item["settings_fields"]
       assert all(not port["required"] for port in item["inputs"])
+    elif item["id"] in {
+      "ei.cognition.context.part@v0.2",
+      "ei.cognition.context.compiler@v0.2",
+      "ei.bridge.command.translator@v0.2",
+    }:
+      assert item["settings_fields"]
     else:
-      assert item["settings_fields"] == []
+      assert {field["name"] for field in item["settings_fields"]} == {"execution"}
     assert all(port["delivery_mode"] == "event" for port in item["inputs"])
     assert all(port["delivery_mode"] == "event" for port in item["outputs"])
     if item["id"] == "ei.cognition.intent.context@v0.2":
       assert "snapshot" in {port["name"] for port in item["outputs"]}
 
 
-def test_monitor_forward_rate_setting_is_bounded() -> None:
+def test_retired_monitor_poll_setting_is_rejected() -> None:
   graph = _owner_graph()
-  graph["cores"]["ei"]["layers"]["governance"]["groups"]["monitor"] = {
+  graph["cores"]["ei"]["layers"].setdefault("bridge", {"groups": {}})["groups"][
+    "monitor"
+  ] = {
     "nodes": {
       "arm_status": {
-        "node_type": "ei.governance.monitor.arm_status@v0.2",
-        "settings": {"forward_rate_hz": 10},
+        "node_type": "ei.bridge.monitor.arm_status@v0.2",
+        "settings": {},
         "inputs": {},
       }
     }
   }
   _validate_ei_graph(graph)
-  settings = graph["cores"]["ei"]["layers"]["governance"]["groups"]["monitor"]["nodes"][
+  settings = graph["cores"]["ei"]["layers"]["bridge"]["groups"]["monitor"]["nodes"][
     "arm_status"
   ]["settings"]
-  settings["forward_rate_hz"] = 21
+  settings["forward_rate_hz"] = 10
   with pytest.raises(SetupDiagnostic) as error:
     _validate_ei_graph(graph)
   assert error.value.code == "invalid_node_settings"
@@ -334,9 +365,9 @@ def test_monitor_forward_rate_setting_is_bounded() -> None:
 
 def test_owner_projection_rejects_legacy_wrapper_type() -> None:
   graph = _owner_graph()
-  graph["cores"]["ei"]["layers"]["io"]["groups"]["input"]["nodes"]["gateway"][
+  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["gateway"][
     "node_type"
-  ] = "ei.io.input.gateway@v0.2"
+  ] = "ei.bridge.input.gateway@v0.2"
   with pytest.raises(SetupDiagnostic) as error:
     _validate_ei_graph(graph)
   assert error.value.code == "unsupported_node_type_version"
@@ -344,16 +375,16 @@ def test_owner_projection_rejects_legacy_wrapper_type() -> None:
 
 def test_owner_projection_accepts_empty_or_missing_description() -> None:
   graph = _owner_graph()
-  nodes = graph["cores"]["ei"]["layers"]["cognition"]["groups"]["intent"]["nodes"]
-  nodes["context"]["description"] = ""
+  nodes = graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]
+  nodes["builder"]["description"] = ""
   nodes["builder"].pop("description", None)
   _validate_ei_graph(graph)
 
 
-def test_composes_exact_seven_stage_instances() -> None:
+def test_composes_exact_six_stage_instances() -> None:
   composition = compose_stages(_graph())
-  assert len(composition.instances) == 7
-  assert len(composition.edges) == 7
+  assert len(composition.instances) == 6
+  assert len(composition.edges) == 6
   assert all(instance.description for instance in composition.instances.values())
 
 
@@ -417,7 +448,7 @@ def test_single_source_array_preserves_cardinality_one() -> None:
   )
   source = context["inputs"]["observations"]
   context["inputs"]["observations"] = [source]
-  assert len(compose_stages(graph).edges) == 7
+  assert len(compose_stages(graph).edges) == 6
   context["inputs"]["observations"] = [source, source]
   with pytest.raises(StageGraphError) as exc:
     compose_stages(graph)
@@ -468,7 +499,7 @@ def test_single_source_array_unsupported_qos_reports_edge_pointer() -> None:
     compose_stages(graph)
   assert exc.value.code == "unsupported_edge_control"
   assert exc.value.path == (
-    "/graph/cores/isos/layers/ei_cognition/groups/decision/nodes/planner/inputs/snapshot/0"
+    "/graph/cores/isos/layers/ei_mission/groups/decision/nodes/planner/inputs/snapshot/0"
   )
 
 
@@ -494,7 +525,7 @@ def test_empty_current_graph_has_no_stage_instances() -> None:
 
 @pytest.mark.parametrize(
   "group,input_name",
-  [("link", "admitted"), ("link", "emergency_stop"), ("safety", "latch")],
+  [("link", "gateway"), ("link", "proposal")],
 )
 def test_authored_command_or_latch_route_is_rejected(
   group: str, input_name: str
@@ -502,7 +533,7 @@ def test_authored_command_or_latch_route_is_rejected(
   graph = _graph()
   _, node = next((path, node) for path, node in _nodes(graph) if f"/{group}/" in path)
   node["inputs"][input_name] = {
-    "node": "isos/ei_cognition/decision/planner",
+    "node": "isos/ei_mission/decision/planner",
     "output": "proposal",
   }
   with pytest.raises(StageGraphError, match="fixed runtime input") as exc:
@@ -595,7 +626,7 @@ def test_link_disconnect_cannot_invent_successful_eos_result() -> None:
   with pytest.raises(ValueError, match="source output"):
     runtime.publish(
       "result",
-      _value("admission", "e1", "run-1", link.path, now),
+      _value("proposal", "e1", "run-1", link.path, now),
     )
   assert seen == []
 
@@ -608,7 +639,7 @@ def test_typed_payload_deep_freezes_admitted_arguments() -> None:
     "version": "1",
     "arguments": {"joint": [1, 2]},
   }
-  payload = StagePayload("admission", fields)
+  payload = StagePayload("proposal", fields)
   fields["arguments"]["joint"].append(3)
   assert payload.fields["arguments"]["joint"] == (1, 2)
   with pytest.raises(ValueError, match="proposal.device"):
@@ -941,3 +972,66 @@ async def test_async_stop_waits_for_owner_and_discards_pending() -> None:
   assert accepted == ["in-flight"]
   assert runtime.edge_counters[edge].gaps == 1
   assert runtime.diagnostics[-1].code == "evidence_stopped"
+
+
+def test_removed_safety_node_is_rejected() -> None:
+  graph = _owner_graph()
+  graph["cores"]["ei"]["layers"]["governance"] = {
+    "groups": {
+      "safety": {
+        "nodes": {
+          "gate": {
+            "node_type": "ei.governance.safety.gate@v0.2",
+            "inputs": {},
+          }
+        }
+      }
+    }
+  }
+  with pytest.raises(SetupDiagnostic) as error:
+    _validate_ei_graph(graph)
+  assert error.value.code == "unsupported_node_type_version"
+
+
+def test_forwarder_owns_activation_egress_without_safety_ports() -> None:
+  reply = _setup_reply(
+    {"schema_version": 3, "op": "catalog", "core": "ei", "packages": []}
+  )
+  nodes = {node["id"]: node for node in reply["catalog"]["stage_types"]}
+  forwarder = nodes["ei.bridge.output.forwarder@v0.2"]
+  assert forwarder["outputs"][0]["transport"] == "unix_socket"
+  assert forwarder["outputs"][0]["contract"]["id"] == "activation-to-eos"
+  assert forwarder["bridge"]["outputs"] == ["activation"]
+  gateway = nodes["ei.bridge.link.gateway@v0.2"]
+  assert {port["name"] for port in gateway["inputs"]} == {"gateway", "proposal"}
+  monitor = nodes["ei.bridge.monitor.health@v0.2"]
+  assert {port["name"] for port in monitor["inputs"]} == {"health"}
+  assert {port["name"] for port in monitor["outputs"]} == {"status"}
+  assert "ei.governance.safety.gate@v0.2" not in nodes
+
+
+@pytest.mark.parametrize(
+  "retired_type",
+  [
+    "ei.io.input.trigger@v0.2",
+    "ei.evidence.perception.admission@v0.2",
+    "ei.governance.monitor.health@v0.2",
+  ],
+)
+def test_retired_layer_types_are_not_registered(retired_type: str) -> None:
+  graph = _owner_graph()
+  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["gateway"][
+    "node_type"
+  ] = retired_type
+  with pytest.raises(SetupDiagnostic) as error:
+    _validate_ei_graph(graph)
+  assert error.value.code == "unsupported_node_type_version"
+
+
+def test_catalog_places_all_ei_nodes_in_owned_domain_layers() -> None:
+  reply = _setup_reply(
+    {"schema_version": 3, "op": "catalog", "core": "ei", "packages": []}
+  )
+  nodes = reply["catalog"]["stage_types"]
+  assert {node["layer"] for node in nodes} == {"bridge", "cognition", "mission"}
+  assert all(node["id"].startswith(f"ei.{node['layer']}.") for node in nodes)

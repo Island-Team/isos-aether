@@ -9,23 +9,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ei.core.system.isolated import PORTS
+from ei.core.system.builtins import definitions
+from ei.core.system.extensions import validate_extensions
 
 BUILTIN_PLACEMENTS = {
-  "ei.io.input.trigger@v0.2": ("io", "input"),
-  "ei.cognition.intent.context@v0.2": ("cognition", "intent"),
-  "ei.cognition.intent.forwarder@v0.2": ("cognition", "intent"),
-  "ei.governance.safety.gate@v0.2": ("governance", "safety"),
-  "ei.io.input.arm_status@v0.2": ("io", "input"),
-  "ei.cognition.state.arm_status@v0.2": ("cognition", "state"),
-  "ei.governance.monitor.arm_status@v0.2": ("governance", "monitor"),
-  "ei.io.link.gateway@v0.2": ("io", "link"),
-  "ei.evidence.perception.admission@v0.2": ("evidence", "perception"),
-  "ei.cognition.context.builder@v0.2": ("cognition", "context"),
-  "ei.cognition.missions.queue@v0.2": ("cognition", "missions"),
-  "ei.cognition.decision.planner@v0.2": ("cognition", "decision"),
-  "ei.governance.monitor.health@v0.2": ("governance", "monitor"),
-  **{node_id: ("cognition", spec[0]) for node_id, spec in PORTS.items()},
+  identifier: definition.placement for identifier, definition in definitions().items()
 }
 
 
@@ -127,9 +115,8 @@ def load_registry(packages: Any) -> dict[str, dict[str, Any]]:
   IsOS authenticates the package store. EI rechecks the release and library bytes
   before claiming support, so a changed store cannot become an executable route.
   """
-  registry: dict[str, dict[str, Any]] = {
-    node_id: {"id": node_id, "core": "ei", "layer": layer, "group": group}
-    for node_id, (layer, group) in BUILTIN_PLACEMENTS.items()
+  registry = {
+    identifier: definition.catalog() for identifier, definition in definitions().items()
   }
   if not isinstance(packages, list) or len(packages) > 256:
     raise NodeRegistryError("packages must be a bounded array")
@@ -147,9 +134,25 @@ def load_registry(packages: Any) -> dict[str, dict[str, Any]]:
     release_path = _safe_file(root, "release.json")
     if release_path.stat().st_size > 4_194_304:
       raise NodeRegistryError("package release is too large")
-    release = json.loads(release_path.read_bytes())
-    if (
-      release.get("id") != package["id"] or release.get("version") != package["version"]
+    release_bytes = release_path.read_bytes()
+    release = json.loads(release_bytes)
+    source_identity = False
+    if package["version"] == "source":
+      receipt_path = _safe_file(root, "receipt.json")
+      if receipt_path.stat().st_size > 65_536:
+        raise NodeRegistryError("package receipt is too large")
+      receipt = json.loads(receipt_path.read_bytes())
+      source_identity = (
+        receipt.get("schema_version") == 2
+        and receipt.get("id") == package["id"]
+        and receipt.get("version") == "source"
+        and receipt.get("source_kind") == "local_source"
+        and isinstance(receipt.get("source_checkout"), str)
+        and Path(receipt["source_checkout"]).is_absolute()
+        and receipt.get("release_sha256") == hashlib.sha256(release_bytes).hexdigest()
+      )
+    if release.get("id") != package["id"] or (
+      release.get("version") != package["version"] and not source_identity
     ):
       raise NodeRegistryError("package release identity changed")
     contributions = release.get("node_contributions") or {}
@@ -170,10 +173,18 @@ def load_registry(packages: Any) -> dict[str, dict[str, Any]]:
         raise NodeRegistryError("invalid EI node type ID")
       if node_id in registry:
         raise NodeRegistryError(f"duplicate EI node type {node_id}")
+      if "publication_router_v1" in node.get("capabilities", []):
+        raise NodeRegistryError(
+          "publication_router_v1 requires the EI local SDK host; package workers use explicit routes"
+        )
       if not all(
         isinstance(node.get(key), str) and node[key] for key in ("layer", "group")
       ):
         raise NodeRegistryError("EI node placement is missing")
+      try:
+        validate_extensions(node)
+      except (ValueError, TypeError, KeyError) as exc:
+        raise NodeRegistryError("invalid node extensions") from exc
       _implementation(payload_root, node, libraries)
       metadata: dict[str, Any] = {
         "_package_root": str(payload_root),
@@ -221,9 +232,7 @@ def load_claims(
       if not source_ei and not target_ei:
         continue
       if source in BUILTIN_PLACEMENTS or target in BUILTIN_PLACEMENTS:
-        raise NodeRegistryError(
-          "EI package route cannot replace built-in safety delivery"
-        )
+        raise NodeRegistryError("EI package route cannot replace built-in delivery")
       if (not source_ei and not source.startswith("eos.")) or (
         not target_ei and not target.startswith("eos.")
       ):

@@ -70,7 +70,8 @@ pub(super) async fn active_bridge_port(app: &App) -> Result<u64, (StatusCode, Js
       Value::Null,
     ));
   }
-  let graph: Value = serde_json::from_slice(&graph_bytes)
+  let graph: Value = graph_contract::parse(&graph_bytes)
+    .map(|saved| saved.value)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   let endpoints = core_setup::endpoints(&app.paths, &app.deployment, &graph)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;

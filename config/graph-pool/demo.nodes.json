@@ -1,425 +1,1088 @@
 {
-  "cores": {
-    "ei": {
-      "layers": {
-        "cognition": {
-          "groups": {
-            "intent": {
-              "nodes": {
-                "context": {
-                  "description": "Organize agent input context from observations for cognition",
-                  "id": "context",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/io/input/trigger",
-                      "output": "activation"
-                    },
-                    "observation": {
-                      "node": "ei/cognition/state/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EI input context",
-                  "node_type": "ei.cognition.intent.context@v0.2"
-                },
-                "forwarder": {
-                  "description": "Consume context snapshot and forward activation",
-                  "id": "forwarder",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/cognition/intent/context",
-                      "output": "activation"
-                    },
-                    "snapshot": {
-                      "node": "ei/cognition/intent/context",
-                      "output": "snapshot"
-                    }
-                  },
-                  "label": "EI cognition",
-                  "node_type": "ei.cognition.intent.forwarder@v0.2"
-                }
-              }
-            },
-            "state": {
-              "nodes": {
-                "arm_status": {
-                  "description": "Pass the observed arm state through cognition",
-                  "id": "arm_status",
-                  "inputs": {
-                    "observation": {
-                      "node": "ei/io/input/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EI cognition state",
-                  "node_type": "ei.cognition.state.arm_status@v0.2"
-                }
-              }
-            }
-          }
+  "eos_instances": {
+    "primary": {
+      "pools": {
+        "agent_image_0": {
+          "capacity_bytes": 8388608,
+          "kind": "vision",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4194304,
+          "source_node": "eos/primary/pool/ingest/agent_image_0",
+          "source_port": "data",
+          "type_id": "image_frame@v0.2"
         },
-        "governance": {
-          "groups": {
-            "monitor": {
-              "nodes": {
-                "arm_status": {
-                  "description": "Validate the arm observation before presentation",
-                  "id": "arm_status",
-                  "inputs": {
-                    "observation": {
-                      "node": "ei/cognition/state/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EI monitor governance",
-                  "node_type": "ei.governance.monitor.arm_status@v0.2",
-                  "settings": {
-                    "forward_rate_hz": 10
-                  }
-                }
-              }
-            },
-            "safety": {
-              "nodes": {
-                "gate": {
-                  "description": "Gate activation before EOS",
-                  "id": "gate",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/cognition/intent/forwarder",
-                      "output": "activation"
-                    }
-                  },
-                  "label": "EI safety",
-                  "node_type": "ei.governance.safety.gate@v0.2"
-                }
-              }
-            }
-          }
+        "agent_image_1": {
+          "capacity_bytes": 8388608,
+          "kind": "vision",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4194304,
+          "source_node": "eos/primary/pool/ingest/agent_image_1",
+          "source_port": "data",
+          "type_id": "image_frame@v0.2"
         },
-        "io": {
-          "groups": {
-            "input": {
-              "nodes": {
-                "arm_status": {
-                  "description": "Receive run-fenced arm state from EOS",
-                  "id": "arm_status",
-                  "inputs": {
-                    "observation": {
-                      "node": "eos/interface/egress/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EI monitor input",
-                  "node_type": "ei.io.input.arm_status@v0.2"
-                },
-                "trigger": {
-                  "description": "Receive button activation",
-                  "id": "trigger",
-                  "inputs": {
-                    "activation": {
-                      "node": "isos/ui/button/trigger",
-                      "output": "activation"
-                    }
-                  },
-                  "label": "EI input",
-                  "node_type": "ei.io.input.trigger@v0.2"
-                }
-              }
-            }
-          }
+        "agent_image_2": {
+          "capacity_bytes": 8388608,
+          "kind": "vision",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4194304,
+          "source_node": "eos/primary/pool/ingest/agent_image_2",
+          "source_port": "data",
+          "type_id": "image_frame@v0.2"
+        },
+        "state_0": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_0",
+          "source_port": "data",
+          "type_id": "pose_state@v0.2"
+        },
+        "state_1": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_1",
+          "source_port": "data",
+          "type_id": "gripper_state@v0.2"
+        },
+        "state_2": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_2",
+          "source_port": "data",
+          "type_id": "pose_state@v0.2"
+        },
+        "state_3": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_3",
+          "source_port": "data",
+          "type_id": "joint_channels@v0.1"
         }
-      }
-    },
-    "eos": {
-      "layers": {
-        "dispatcher": {
-          "groups": {
-            "arm": {
-              "nodes": {
-                "delta": {
-                  "description": "Admit the declared arm delta",
-                  "id": "delta",
-                  "inputs": {
-                    "delta": {
-                      "node": "eos/skill/demo/joint_delta",
-                      "output": "delta"
-                    }
-                  },
-                  "label": "Arm dispatcher",
-                  "node_type": "eos.dispatcher.arm.delta@v0.2"
-                },
-                "monitor": {
-                  "description": "Check every local arm sample before command admission",
-                  "id": "monitor",
-                  "inputs": {
-                    "observation": {
-                      "node": "eos/hardware/mock/arm_observer",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EOS arm safety monitor",
-                  "node_type": "eos.dispatcher.arm.monitor@v0.2"
-                }
-              }
-            }
-          }
-        },
-        "hardware": {
-          "groups": {
-            "camera": {
-              "nodes": {
-                "front_camera": {
-                  "adapter": {
-                    "package": {
-                      "id": "island/mujoco-sim",
-                      "version": "0.2.7"
-                    },
-                    "settings": {
-                      "device_id": "robocasa/camera/agentview-left",
-                      "frequency_hz": 30,
-                      "service_instance": "robocasa"
-                    },
-                    "type": "mujoco-v2"
-                  },
-                  "capabilities": [
-                    "jpeg"
-                  ],
-                  "description": "camera",
-                  "frame_id": "robocasa/camera/agentview-left",
-                  "health_timing": {
-                    "poll_interval_ms": 100,
-                    "stale_after_ms": 500
-                  },
-                  "id": "front_camera",
-                  "label": "Front camera",
-                  "node_type": "eos.hardware.camera.device@v0.2",
-                  "observation": {
-                    "max_payload_bytes": 20971520,
-                    "max_rate_hz": 30
-                  },
-                  "package": {
-                    "id": "island/mujoco-sim",
-                    "version": "0.2.7"
-                  },
-                  "settings": {
-                    "camera_height": 720,
-                    "camera_width": 1280
-                  }
-                }
-              }
-            },
-            "mock": {
-              "nodes": {
-                "arm": {
-                  "adapter": {
-                    "settings": {},
-                    "type": "mock-arm"
-                  },
-                  "capabilities": [
-                    "joint_positions"
-                  ],
-                  "description": "Hold six joint positions in memory",
-                  "frame_id": "mock_arm",
-                  "health_timing": {
-                    "poll_interval_ms": 10,
-                    "stale_after_ms": 50
-                  },
-                  "id": "arm",
-                  "inputs": {
-                    "delta": {
-                      "node": "eos/dispatcher/arm/delta",
-                      "output": "delta"
-                    }
-                  },
-                  "joint_names": [
-                    "joint_1",
-                    "joint_2",
-                    "joint_3",
-                    "joint_4",
-                    "joint_5",
-                    "joint_6"
-                  ],
-                  "label": "Mock six-joint arm",
-                  "movement": {
-                    "limits": {
-                      "max_joint_position_rad": 3.14,
-                      "max_joint_speed_rad_s": 1
-                    },
-                    "modes": [
-                      "joint_positions"
-                    ]
-                  },
-                  "node_type": "eos.hardware.mock.arm@v0.2",
-                  "observation": {
-                    "max_payload_bytes": 1024,
-                    "max_rate_hz": 100
-                  }
-                },
-                "arm_observer": {
-                  "description": "Source the independently sampled mock arm state without an actuator input",
-                  "id": "arm_observer",
-                  "label": "Arm observation source",
-                  "node_type": "eos.hardware.mock.arm_observer@v0.2"
-                }
-              }
-            }
-          }
-        },
-        "interface": {
-          "groups": {
-            "egress": {
-              "nodes": {
-                "arm_status": {
-                  "description": "Publish the latest checked arm observation to EI",
-                  "id": "arm_status",
-                  "inputs": {
-                    "observation": {
-                      "node": "eos/skill/demo/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EOS monitor egress",
-                  "node_type": "eos.interface.egress.arm_status@v0.2"
-                },
-                "front_vision_flow": {
-                  "capabilities": [
-                    "bridge"
-                  ],
-                  "description": "demo vision flow",
-                  "id": "front_vision_flow",
-                  "inputs": {
-                    "frame": {
-                      "desired_rate_hz": {
-                        "max": 32,
-                        "min": 15
-                      },
-                      "sources": {
-                        "node": "eos/hardware/camera/front_camera",
-                        "output": "frame"
-                      }
-                    }
-                  },
-                  "label": "Front vision flow",
-                  "node_type": "eos.interface.egress.vision_flow@v0.2"
-                }
-              }
-            },
-            "ingress": {
-              "nodes": {
-                "trigger": {
-                  "description": "Receive gated activation",
-                  "id": "trigger",
-                  "inputs": {
-                    "activation": {
-                      "node": "ei/governance/safety/gate",
-                      "output": "activation"
-                    }
-                  },
-                  "label": "EOS ingress",
-                  "node_type": "eos.interface.ingress.trigger@v0.2"
-                }
-              }
-            }
-          }
-        },
-        "skill": {
-          "groups": {
-            "demo": {
-              "nodes": {
-                "arm_status": {
-                  "description": "Pass checked arm state toward the interface",
-                  "id": "arm_status",
-                  "inputs": {
-                    "observation": {
-                      "node": "eos/dispatcher/arm/monitor",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "EOS skill status",
-                  "node_type": "eos.skill.demo.arm_status@v0.2"
-                },
-                "joint_delta": {
-                  "description": "Map activation to a small joint delta",
-                  "id": "joint_delta",
-                  "inputs": {
-                    "activation": {
-                      "node": "eos/interface/ingress/trigger",
-                      "output": "activation"
-                    }
-                  },
-                  "label": "Demo arm skill",
-                  "node_type": "eos.skill.demo.joint_delta@v0.2"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "isos": {
-      "layers": {
-        "ui": {
-          "groups": {
-            "button": {
-              "nodes": {
-                "trigger": {
-                  "description": "Submit an asynchronous movement; follow its result by event ID",
-                  "id": "trigger",
-                  "label": "Forward: move arm",
-                  "node_type": "isos.ui.button.trigger@v0.2"
-                }
-              }
-            },
-            "monitor": {
-              "nodes": {
-                "arm": {
-                  "description": "Read the latest arm state independently of movement completion",
-                  "id": "arm",
-                  "inputs": {
-                    "observation": {
-                      "node": "ei/governance/monitor/arm_status",
-                      "output": "observation"
-                    }
-                  },
-                  "label": "Return: arm state",
-                  "node_type": "isos.ui.monitor.arm@v0.2",
-                  "settings": {
-                    "refresh_rate_hz": 5
-                  }
-                }
-              }
-            },
-            "vision": {
-              "nodes": {
-                "front_monitor": {
-                  "description": "",
-                  "id": "front_monitor",
-                  "inputs": {
-                    "frame": {
-                      "desired_rate_hz": {
-                        "max": 32,
-                        "min": 15
-                      },
-                      "sources": {
-                        "node": "eos/interface/egress/front_vision_flow",
-                        "output": "frame"
-                      }
-                    }
-                  },
-                  "label": "Front vision",
-                  "node_type": "isos.ui.vision.monitor@v0.2"
-                }
-              }
-            }
-          }
-        }
-      }
+      },
+      "robot_id": "default"
     }
   },
-  "robot": {
-    "id": "default",
-    "name": "Async control and monitor demo"
+  "nodes": {
+    "ei/bridge/command/dispatch": {
+      "inputs": {
+        "context": {
+          "node": "ei/cognition/context/robot",
+          "output": "text"
+        },
+        "intent": {
+          "node": "ei/cognition/context/robot",
+          "output": "intent"
+        },
+        "motion": {
+          "node": "ei/cognition/context/robot",
+          "output": "motion"
+        },
+        "snapshot": {
+          "node": "ei/cognition/context/robot",
+          "output": "snapshot"
+        },
+        "stop": {
+          "node": "ei/cognition/context/robot",
+          "output": "cancel"
+        },
+        "text": {
+          "node": "ei/cognition/model/llama",
+          "output": "text"
+        }
+      },
+      "label": "Text to typed robot command",
+      "node_type": "ei.bridge.command.dispatch@v0.2",
+      "settings": {
+        "retained_commands": 4096,
+        "target_control": true
+      }
+    },
+    "ei/bridge/output/model_monitor": {
+      "inputs": {
+        "info": {
+          "node": "ei/cognition/model/llama",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Inference monitor transfer",
+      "node_type": "ei.bridge.output.model_monitor@v0.2"
+    },
+    "ei/cognition/context/robot": {
+      "inputs": {
+        "feedback": {
+          "node": "ei/bridge/command/dispatch",
+          "output": "feedback"
+        },
+        "goal": {
+          "node": "isos/ui/text/command",
+          "output": "text"
+        },
+        "image": {
+          "node": "eos/primary/interface/egress/model_image",
+          "output": "frame"
+        },
+        "receipt": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "receipt"
+        },
+        "snapshot": {
+          "node": "eos/primary/interface/egress/status",
+          "output": "snapshot"
+        }
+      },
+      "label": "Robot context and session",
+      "node_type": "ei.cognition.context.robot@v0.2",
+      "settings": {
+        "target_control": true
+      }
+    },
+    "ei/cognition/model/llama": {
+      "inputs": {
+        "cancel": {
+          "node": "ei/cognition/context/robot",
+          "output": "cancel"
+        },
+        "image": {
+          "node": "ei/cognition/context/robot",
+          "output": "image"
+        },
+        "text": {
+          "node": "ei/cognition/context/robot",
+          "output": "text"
+        }
+      },
+      "label": "Llama inference",
+      "node_type": "ei.cognition.model.llama@v0.2",
+      "settings": {
+        "enable_thinking": false,
+        "port": 18011
+      }
+    },
+    "eos/primary/dispatcher/parts/control": {
+      "description": "",
+      "inputs": {
+        "request": {
+          "node": "eos/primary/interface/ingress/command",
+          "output": "command"
+        }
+      },
+      "label": "Discovered robot body Dispatcher",
+      "node_type": "eos.dispatcher.parts.control@v0.2",
+      "settings": {
+        "parts": [
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/manipulator/right-arm",
+            "port": "right_arm"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/gripper/right-gripper",
+            "port": "right_gripper"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/base/mobile-base",
+            "port": "mobile_base"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/torso/torso",
+            "port": "torso"
+          }
+        ]
+      }
+    },
+    "eos/primary/hardware/base/mobile-base": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/base/mobile-base",
+          "frequency_hz": 10,
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "normalized_axes"
+      ],
+      "description": "Discovered PandaOmron base",
+      "frame_id": "world",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "mobile_base"
+        }
+      },
+      "label": "mobile-base",
+      "movement": {
+        "limits": {
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "normalized_axes"
+        ]
+      },
+      "node_type": "eos.hardware.base.normalized_axes@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/hardware/camera/agentview-left": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/camera/agentview-left",
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "Discovered PandaOmron camera",
+      "frame_id": "robot0_agentview_left",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {},
+      "label": "agentview-left",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 30
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "camera_height": 720,
+        "camera_width": 1280,
+        "capture_frequency_hz": 30,
+        "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/camera/agentview-right": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/camera/agentview-right",
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "Discovered PandaOmron camera",
+      "frame_id": "robot0_agentview_right",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {},
+      "label": "agentview-right",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 30
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "camera_height": 720,
+        "camera_width": 1280,
+        "capture_frequency_hz": 30,
+        "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/camera/eye-in-hand": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/camera/eye-in-hand",
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "Discovered PandaOmron camera",
+      "frame_id": "robot0_eye_in_hand",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {},
+      "label": "eye-in-hand",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 30
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "camera_height": 720,
+        "camera_width": 1280,
+        "capture_frequency_hz": 30,
+        "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/camera/free": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/camera/free",
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "Discovered PandaOmron camera",
+      "frame_id": "free",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "control": {
+          "node": "eos/primary/interface/ingress/free_camera",
+          "output": "control"
+        }
+      },
+      "label": "free",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 30
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "camera_height": 720,
+        "camera_width": 1280,
+        "capture_frequency_hz": 30,
+        "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/gripper/right-gripper": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/gripper/right-gripper",
+          "frequency_hz": 10,
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "binary"
+      ],
+      "description": "Discovered PandaOmron gripper",
+      "frame_id": "joint_local",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "right_gripper"
+        }
+      },
+      "label": "right-gripper",
+      "movement": {
+        "limits": {},
+        "modes": [
+          "binary"
+        ]
+      },
+      "node_type": "eos.hardware.gripper.binary@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/hardware/manipulator/right-arm": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/arm/right-arm",
+          "frequency_hz": 10,
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "normalized_cartesian"
+      ],
+      "description": "Discovered PandaOmron arm",
+      "frame_id": "robot_base",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "right_arm"
+        }
+      },
+      "label": "right-arm",
+      "movement": {
+        "limits": {
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "normalized_cartesian"
+        ]
+      },
+      "node_type": "eos.hardware.manipulator.normalized_cartesian@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/hardware/torso/torso": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "robocasa/torso/torso",
+          "frequency_hz": 10,
+          "robot_manifest_digest": "3f85c0bee8b37c4f3e8e5659c4e165b3fd0573440e5fcc44b56c6eae5cbbb38b",
+          "service_instance": "robocasa"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "normalized_axes"
+      ],
+      "description": "Discovered PandaOmron torso",
+      "frame_id": "joint_local",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "torso"
+        }
+      },
+      "label": "torso",
+      "movement": {
+        "limits": {
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "normalized_axes"
+        ]
+      },
+      "node_type": "eos.hardware.torso.normalized_axes@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/interface/egress/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/hardware/camera/free",
+          "output": "frame"
+        }
+      },
+      "label": "Camera transfer",
+      "node_type": "eos.interface.egress.camera_flow@v0.2"
+    },
+    "eos/primary/interface/egress/model_image": {
+      "description": "",
+      "inputs": {},
+      "label": "model_image",
+      "node_type": "eos.interface.egress.image_snapshot@v0.2",
+      "resources": {
+        "data": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4194304,
+          "max_copy_bytes": 16777216,
+          "pool": "agent_image_0"
+        }
+      }
+    },
+    "eos/primary/interface/egress/status": {
+      "description": "",
+      "inputs": {},
+      "label": "Available robot snapshot",
+      "node_type": "eos.interface.egress.status_snapshot@v0.2",
+      "resources": {
+        "robocasa/arm/right-arm": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_0"
+        },
+        "robocasa/base/mobile-base": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_2"
+        },
+        "robocasa/gripper/right-gripper": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_1"
+        },
+        "robocasa/torso/torso": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_3"
+        }
+      },
+      "settings": {
+        "capabilities": {
+          "controls": [
+            {
+              "description": "one environment control step; no velocity duration integration; Cartesian translation increments and rotation axis-angle vector scaled components, not absolute position or Euler angle targets; controller output_min/output_max scaling; output/actuator bounds={\"output_min\":[-0.05,-0.05,-0.05,-0.5,-0.5,-0.5],\"output_max\":[0.05,0.05,0.05,0.5,0.5,0.5],\"actuator_min\":[-80.0,-80.0,-80.0,-80.0,-80.0,-12.0,-12.0],\"actuator_max\":[80.0,80.0,80.0,80.0,80.0,12.0,12.0]}; physical output units={\"translation\":\"m\",\"rotation\":\"rad\"}",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "robot_base",
+              "id": "robocasa/arm/right-arm",
+              "motion": {
+                "kind": "arm_relative",
+                "max_effort": 0.5,
+                "scales": [
+                  0.05,
+                  0.05,
+                  0.05,
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "step_seconds": 0.05
+              },
+              "node": "eos/hardware/manipulator/right-arm",
+              "part": "robocasa/arm/right-arm",
+              "part_port": "right_arm",
+              "port": "command",
+              "positive_directions": {
+                "dpitch": "right-hand rotation about Y",
+                "droll": "right-hand rotation about X",
+                "dx": "+X",
+                "dy": "+Y",
+                "dyaw": "right-hand rotation about Z",
+                "dz": "+Z"
+              },
+              "prerequisites": [
+                "robocasa/arm/right-arm"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "dpitch": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "droll": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dx": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dy": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dyaw": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dz": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "dx",
+                      "dy",
+                      "dz",
+                      "droll",
+                      "dpitch",
+                      "dyaw"
+                    ],
+                    "type": "object"
+                  },
+                  "lease_ms": {
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "axes",
+                  "lease_ms"
+                ],
+                "type": "object"
+              },
+              "stop_payload": {
+                "axes": {
+                  "dpitch": 0,
+                  "droll": 0,
+                  "dx": 0,
+                  "dy": 0,
+                  "dyaw": 0,
+                  "dz": 0
+                },
+                "lease_ms": 50
+              },
+              "units": "normalized"
+            },
+            {
+              "description": "binary latch mapped to the gripper controller's signed input; controller output_min/output_max scaling; output/actuator bounds={\"output_min\":[-1.0,-1.0],\"output_max\":[1.0,1.0],\"actuator_min\":[0.0,-0.04],\"actuator_max\":[0.04,0.0]}",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "joint_local",
+              "id": "robocasa/gripper/right-gripper",
+              "motion": {
+                "closed_positions": [
+                  0,
+                  0
+                ],
+                "joint_names": [
+                  "gripper0_right_finger_joint1",
+                  "gripper0_right_finger_joint2"
+                ],
+                "kind": "gripper",
+                "max_effort": 0.5,
+                "open_positions": [
+                  0.04,
+                  -0.04
+                ],
+                "step_seconds": 0.05
+              },
+              "node": "eos/hardware/gripper/right-gripper",
+              "part": "robocasa/gripper/right-gripper",
+              "part_port": "right_gripper",
+              "port": "command",
+              "positive_directions": {
+                "close": "1 closes; 0 opens"
+              },
+              "prerequisites": [
+                "robocasa/gripper/right-gripper"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "open",
+                      "close"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "units": "normalized"
+            },
+            {
+              "description": "one environment control step; no velocity duration integration; normalized base input uses controller frame transform and actuator bias/weight; output/actuator bounds={\"output_min\":[-1.0,-1.0,-1.0],\"output_max\":[1.0,1.0,1.0],\"actuator_min\":[-1.0,-1.0,-1.5],\"actuator_max\":[1.0,1.0,1.5]}",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "base_link",
+              "id": "robocasa/base/mobile-base",
+              "motion": {
+                "kind": "base_relative",
+                "max_effort": 0.5,
+                "step_seconds": 0.05
+              },
+              "node": "eos/hardware/base/mobile-base",
+              "part": "robocasa/base/mobile-base",
+              "part_port": "mobile_base",
+              "port": "command",
+              "positive_directions": {
+                "x": "+X in base frame",
+                "y": "+Y in base frame",
+                "yaw": "right-hand rotation about base Z"
+              },
+              "prerequisites": [
+                "robocasa/base/mobile-base"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "y": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "yaw": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "yaw"
+                    ],
+                    "type": "object"
+                  },
+                  "lease_ms": {
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "axes",
+                  "lease_ms"
+                ],
+                "type": "object"
+              },
+              "stop_payload": {
+                "axes": {
+                  "x": 0,
+                  "y": 0,
+                  "yaw": 0
+                },
+                "lease_ms": 50
+              },
+              "units": "normalized"
+            },
+            {
+              "description": "one environment control step; no velocity duration integration; controller output_min/output_max scaling; output/actuator bounds={\"output_min\":[-0.05],\"output_max\":[0.05],\"actuator_min\":[-100000.0],\"actuator_max\":[100000.0]}",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "joint_local",
+              "id": "robocasa/torso/torso",
+              "motion": {
+                "joint_names": [
+                  "mobilebase0_joint_torso_height"
+                ],
+                "kind": "torso_relative",
+                "max_effort": 0.5,
+                "scales": [
+                  0.05
+                ],
+                "step_seconds": 0.05
+              },
+              "node": "eos/hardware/torso/torso",
+              "part": "robocasa/torso/torso",
+              "part_port": "torso",
+              "port": "command",
+              "positive_directions": {
+                "lift": "positive joint displacement along local axis [0.0, 0.0, 1.0]"
+              },
+              "prerequisites": [
+                "robocasa/torso/torso"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "lift": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "lift"
+                    ],
+                    "type": "object"
+                  },
+                  "lease_ms": {
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "axes",
+                  "lease_ms"
+                ],
+                "type": "object"
+              },
+              "stop_payload": {
+                "axes": {
+                  "lift": 0
+                },
+                "lease_ms": 50
+              },
+              "units": "normalized"
+            }
+          ]
+        },
+        "min_members": 1,
+        "warmup": {
+          "required_members": [
+            "robocasa/arm/right-arm",
+            "robocasa/base/mobile-base",
+            "robocasa/gripper/right-gripper",
+            "robocasa/torso/torso"
+          ],
+          "timeout_ms": 3000
+        }
+      }
+    },
+    "eos/primary/interface/ingress/command": {
+      "inputs": {
+        "command": {
+          "node": "ei/bridge/command/dispatch",
+          "output": "command"
+        }
+      },
+      "label": "Dispatcher command ingress",
+      "node_type": "eos.interface.ingress.command@v0.2",
+      "settings": {
+        "dispatcher": "eos/dispatcher/parts/control"
+      }
+    },
+    "eos/primary/interface/ingress/free_camera": {
+      "inputs": {
+        "control": {
+          "node": "isos/ui/control/free_camera",
+          "output": "control"
+        }
+      },
+      "label": "Free camera control transfer",
+      "node_type": "eos.interface.ingress.camera_control@v0.2"
+    },
+    "eos/primary/pool/ingest/agent_image_0": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/agentview-left",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/agent_image_1": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/agentview-right",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_1",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/agent_image_2": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/eye-in-hand",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_2",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_0": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/manipulator/right-arm",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_1": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/gripper/right-gripper",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_1",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_2": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/base/mobile-base",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_2",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_3": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/torso/torso",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_3",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "isos/ui/control/free_camera": {
+      "inputs": {},
+      "label": "Free camera control",
+      "node_type": "isos.ui.control.camera@v0.2"
+    },
+    "isos/ui/model/monitor": {
+      "inputs": {
+        "info": {
+          "node": "ei/bridge/output/model_monitor",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/bridge/output/model_monitor",
+          "output": "result"
+        }
+      },
+      "label": "Model status",
+      "node_type": "isos.ui.model.monitor@v0.2"
+    },
+    "isos/ui/monitor/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/interface/egress/camera_0",
+          "output": "frame"
+        }
+      },
+      "label": "Free camera",
+      "node_type": "isos.ui.monitor.camera@v0.2"
+    },
+    "isos/ui/text/command": {
+      "description": "",
+      "inputs": {},
+      "label": "Robot goal",
+      "node_type": "isos.ui.text.input@v0.2"
+    }
+  },
+  "requirements": {
+    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.3",
+    "packages": {
+      "island/mujoco-sim": "source"
+    }
+  },
+  "robots": {
+    "default": {
+      "name": "Model controlled simulated robot"
+    }
   },
   "version": "0.2.1"
 }

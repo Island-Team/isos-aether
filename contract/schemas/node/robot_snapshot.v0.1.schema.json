@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.robot_snapshot.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot_id",
+    "run_id",
+    "revision",
+    "robot_id",
+    "members",
+    "diagnostics",
+    "capabilities"
+  ],
+  "properties": {
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "robot_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "pool",
+          "type_id",
+          "source_node",
+          "source_port",
+          "payload",
+          "cursor",
+          "received_age_ms"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "pool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "type_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "source_node": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "source_port": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "payload": {},
+          "cursor": {
+            "type": "object"
+          },
+          "received_age_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object"
+    }
+  }
+}

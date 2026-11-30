@@ -36,9 +36,10 @@ for candidate in (REPOSITORY.parent, REPOSITORY / "package"):
   if str(candidate) not in sys.path:
     sys.path.insert(0, str(candidate))
 
-from ei.core.system.models.plan import PlanStep
 from ei.core.cognition.context import render_dynamic_message
-from ei.core.cognition.decision.planner import _render_plan_block
+from ei.core.cognition.model.client import ChatMessage, ModelClientError, VLMClient
+from ei.core.mission.decision.planner import _render_plan_block
+from ei.core.mission.plans import PlanStep
 from ei.lib.config import (
   ConfigError,
   load_mission_templates,
@@ -46,7 +47,6 @@ from ei.lib.config import (
   load_model_selection,
   load_prompt_config,
 )
-from ei.lib.vlm import ChatMessage, ModelClientError, VLMClient
 
 
 def _messages(

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillGetExecutionRequest.v1",
+  "additionalProperties": false,
+  "description": "Read the current complete execution snapshot.",
+  "properties": {
+    "operation": {
+      "const": "get_execution",
+      "title": "Operation",
+      "type": "string"
+    },
+    "robot_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "execution_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Execution Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "operation",
+    "robot_id",
+    "execution_id"
+  ],
+  "title": "SkillGetExecutionRequest",
+  "type": "object"
+}

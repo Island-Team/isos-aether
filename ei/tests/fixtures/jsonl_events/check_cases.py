@@ -21,8 +21,7 @@ EXPECTED_CODES = {
   "ei_discovery_restored",
   "ei_mission_started",
   "ei_mission_terminal",
-  "ei_safety_rejected",
-  "ei_safety_latched",
+  "ei_execution_rejected",
   "ei_operation_submitted",
   "ei_operation_terminal",
   "ei_operation_unknown",
@@ -33,9 +32,6 @@ EXPECTED_CODES = {
   "ei_admission_decided",
   "ei_mission_restored",
   "ei_monitor_episode",
-  "ei_safety_reset_requested",
-  "ei_safety_reset_completed",
-  "ei_safety_reset_refused",
 }
 EXPECTED_CASES = {
   "managed_run_valid",
@@ -75,8 +71,7 @@ EXPECTED_CASES = {
   "stored_8192",
   "stored_8193",
   "mission_after_checkpoint",
-  "safety_first_refusal",
-  "latch_never_suppressed",
+  "execution_first_refusal",
   "operation_unknown_no_replay",
   "terminal_requires_receipt",
   "recovery_needs_rediscovery",
@@ -84,18 +79,16 @@ EXPECTED_CASES = {
   "first_failure_not_suppressed",
   "stop_on_collector_outage",
   "stage_transition_correlated",
-  "proposal_precedes_gate",
+  "proposal_precedes_execution",
   "admission_after_durable_id",
   "mission_restored_pending",
   "monitor_fault_transition",
-  "reset_one_shot_requested",
-  "reset_refused_closed_reason",
-  "distinct_safety_correlation_first",
+  "distinct_execution_correlation_first",
 }
-assert POLICY["schema"] == "ei-jsonl-role-policy-a03-v2"
+assert POLICY["schema"] == "ei-jsonl-role-policy-a03-v3"
 assert POLICY["source"] == POLICY["core"] == "ei"
 assert set(POLICY["codes"]) == EXPECTED_CODES
-assert CASES["schema"] == "ei-jsonl-events-a03-fixtures-v2"
+assert CASES["schema"] == "ei-jsonl-events-a03-fixtures-v3"
 assert {row["id"] for row in CASES["cases"]} == EXPECTED_CASES
 assert len(CASES["cases"]) == len(EXPECTED_CASES)
 assert all(set(row) == {"id", "expected"} for row in CASES["cases"])
@@ -222,7 +215,10 @@ assert not valid_event(
   {**ready, "node_path": "/cores/isos/layers/eos_process/groups/driver/nodes/sim"}
 )
 assert not valid_event(
-  {**ready, "node_path": "/cores/isos/layers/ei_common/groups/agent/nodes/main/settings"}
+  {
+    **ready,
+    "node_path": "/cores/isos/layers/ei_common/groups/agent/nodes/main/settings",
+  }
 )
 assert not valid_event(
   {**ready, "node_path": "/cores/ei/layers/common/groups/agent/nodes/~2"}
@@ -284,9 +280,6 @@ for code, fields, level in [
   ("ei_admission_decided", {"operation_id": "op-a", "outcome": "admitted"}, "info"),
   ("ei_mission_restored", {"mission_id": "mission-a", "outcome": "pending"}, "warn"),
   ("ei_monitor_episode", {"outcome": "fault"}, "warn"),
-  ("ei_safety_reset_requested", {}, "warn"),
-  ("ei_safety_reset_completed", {}, "info"),
-  ("ei_safety_reset_refused", {"reason_code": "alias_coverage"}, "error"),
 ]:
   rule = POLICY["codes"][code]
   event = {

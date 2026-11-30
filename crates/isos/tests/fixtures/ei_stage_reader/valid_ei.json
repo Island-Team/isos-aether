@@ -13,11 +13,84 @@
                   "id": "builder",
                   "inputs": {
                     "observations": {
-                      "node": "isos/ei_evidence/perception/admission",
+                      "node": "isos/ei_bridge/observations/admission",
                       "output": "observations"
                     }
                   },
                   "node_type": "isos.ei_cognition.builder@v0.2",
+                  "settings": {}
+                }
+              }
+            }
+          }
+        },
+        "ei_bridge": {
+          "groups": {
+            "link": {
+              "nodes": {
+                "gateway": {
+                  "description": "Connects a stable backend alias to verified EOS discovery and operation results.",
+                  "id": "gateway",
+                  "inputs": {},
+                  "node_type": "isos.ei_bridge.gateway@v0.2",
+                  "settings": {
+                    "backend_alias": "robot-a",
+                    "gateway": {
+                      "host": "127.0.0.1",
+                      "port": 16200,
+                      "transport": "tcp"
+                    }
+                  }
+                }
+              }
+            },
+            "monitor": {
+              "nodes": {
+                "health": {
+                  "description": "Reports backend health without action policy.",
+                  "id": "health",
+                  "inputs": {
+                    "health": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "health"
+                    }
+                  },
+                  "node_type": "isos.ei_bridge.health@v0.2",
+                  "settings": {}
+                }
+              }
+            },
+            "observations": {
+              "nodes": {
+                "admission": {
+                  "description": "Validates and bounds attributed EOS and operator evidence.",
+                  "id": "admission",
+                  "inputs": {
+                    "resource": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "resource"
+                    },
+                    "result": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "result"
+                    }
+                  },
+                  "node_type": "isos.ei_bridge.admission@v0.2",
+                  "settings": {}
+                }
+              }
+            }
+          }
+        },
+        "ei_mission": {
+          "groups": {
+            "queue": {
+              "nodes": {
+                "queue": {
+                  "description": "Owns mission admission, selection, revisions, and durable lifecycle.",
+                  "id": "queue",
+                  "inputs": {},
+                  "node_type": "isos.ei_mission.queue@v0.2",
                   "settings": {}
                 }
               }
@@ -29,7 +102,7 @@
                   "id": "planner",
                   "inputs": {
                     "selected": {
-                      "node": "isos/ei_cognition/missions/queue",
+                      "node": "isos/ei_mission/queue/queue",
                       "output": "selected"
                     },
                     "snapshot": {
@@ -37,101 +110,8 @@
                       "output": "snapshot"
                     }
                   },
-                  "node_type": "isos.ei_cognition.planner@v0.2",
+                  "node_type": "isos.ei_mission.planner@v0.2",
                   "settings": {}
-                }
-              }
-            },
-            "missions": {
-              "nodes": {
-                "queue": {
-                  "description": "Owns mission admission, selection, revisions, and durable lifecycle.",
-                  "id": "queue",
-                  "inputs": {},
-                  "node_type": "isos.ei_cognition.queue@v0.2",
-                  "settings": {}
-                }
-              }
-            }
-          }
-        },
-        "ei_evidence": {
-          "groups": {
-            "perception": {
-              "nodes": {
-                "admission": {
-                  "description": "Validates and bounds attributed EOS and operator evidence.",
-                  "id": "admission",
-                  "inputs": {
-                    "resource": {
-                      "node": "isos/ei_io/link/gateway",
-                      "output": "resource"
-                    },
-                    "result": {
-                      "node": "isos/ei_io/link/gateway",
-                      "output": "result"
-                    }
-                  },
-                  "node_type": "isos.ei_evidence.admission@v0.2",
-                  "settings": {}
-                }
-              }
-            }
-          }
-        },
-        "ei_governance": {
-          "groups": {
-            "monitor": {
-              "nodes": {
-                "health": {
-                  "description": "Tracks backend health and progress and owns the emergency latch.",
-                  "id": "health",
-                  "inputs": {
-                    "health": {
-                      "node": "isos/ei_io/link/gateway",
-                      "output": "health"
-                    }
-                  },
-                  "node_type": "isos.ei_governance.health@v0.2",
-                  "settings": {}
-                }
-              }
-            },
-            "safety": {
-              "nodes": {
-                "gate": {
-                  "description": "Admits only exact current typed primitives through the fixed link route.",
-                  "id": "gate",
-                  "inputs": {
-                    "proposal": {
-                      "node": "isos/ei_cognition/decision/planner",
-                      "output": "proposal"
-                    }
-                  },
-                  "node_type": "isos.ei_governance.gate@v0.2",
-                  "settings": {}
-                }
-              }
-            }
-          }
-        },
-        "ei_io": {
-          "groups": {
-            "link": {
-              "nodes": {
-                "gateway": {
-                  "description": "Connects a stable backend alias to verified EOS discovery and operation results.",
-                  "id": "gateway",
-                  "inputs": {},
-                  "node_type": "isos.ei_io.gateway@v0.2",
-                  "settings": {
-                    "backend_alias": "robot-a",
-                    "gateway": {
-                      "host": "127.0.0.1",
-                      "port": 16200,
-                      "transport": "tcp"
-                    }
-                  }
                 }
               }
             }

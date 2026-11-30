@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.episode_reference.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "episode_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "record_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "episode_id",
+    "record_count",
+    "sha256"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.point_cloud_ref.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "byte_length": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "type": "integer",
+      "x-unit": "bytes"
+    },
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "encoding": {
+      "const": "xyz_f32_le"
+    },
+    "point_count": {
+      "maximum": 10000000,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "uncertainty_m": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number",
+      "x-unit": "m"
+    },
+    "unit": {
+      "const": "m"
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "artifact_id",
+    "sha256",
+    "byte_length",
+    "point_count",
+    "unit",
+    "encoding",
+    "uncertainty_m"
+  ],
+  "type": "object"
+}

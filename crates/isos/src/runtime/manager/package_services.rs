@@ -267,9 +267,10 @@ fn drain_one(
       .chars()
       .map(|ch| if ch.is_control() { ' ' } else { ch })
       .collect();
-    logs.append_event_context("package","info","package_service_output",&message,LogContext {
+    let message = isos_foundation::logging::sanitize_text(&message, 4096);
+    logs.append_event_context("package",if stream == "stderr" {"warn"} else {"info"},"package_service_output",&message,LogContext {
       run_id:Some(run_id),correlation_id:None,node_path:None,
-      fields:json!({"package":child.id,"version":child.version,"instance":child.instance,"stream":stream,"generation":child.generation}),
+      fields:json!({"package":child.id,"version":child.version,"instance":child.instance,"stream":stream,"generation":child.generation,"log_kind":"detail"}),
     })?;
   }
   Ok(())
@@ -396,6 +397,7 @@ fn child_for<'a>(
 fn start_inner(
   paths: &config::Paths,
   name: &str,
+  deployment: &str,
   graph: &Value,
   run_id: &str,
   revision: &str,
@@ -488,7 +490,7 @@ fn start_inner(
     let selected_settings = serde_json::to_string(&selected_settings)?;
     let saved = packages::package_config::selected(
       paths,
-      name,
+      deployment,
       &id,
       &version,
       std::slice::from_ref(&instance),
@@ -648,12 +650,13 @@ fn start_inner(
 pub(crate) fn start_candidate_services(
   paths: &config::Paths,
   name: &str,
+  deployment: &str,
   graph: &Value,
   run_id: &str,
   revision: &str,
   packages: &[VerifiedPackage],
 ) -> Result<Value> {
-  match start_inner(paths, name, graph, run_id, revision, packages) {
+  match start_inner(paths, name, deployment, graph, run_id, revision, packages) {
     Ok(handoff) => Ok(handoff),
     Err(error) => {
       let cleanup = match read(paths, name) {
@@ -1052,7 +1055,13 @@ mod tests {
     let file = paths.runtime.join("capture.stdout");
     fs::write(&file, b"ready\x1b[31m\n").unwrap();
     fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
-    let logs = LogStore::new(&paths, "default").unwrap();
+    let logs =
+      LogStore::new(&paths, "default")
+        .unwrap()
+        .with_policy(isos_foundation::logging::LogPolicy {
+          detail: "verbose".into(),
+          ..Default::default()
+        });
     let child = Child {
       id: "vendor/sim".into(),
       version: "0.2.1".into(),
@@ -1071,7 +1080,7 @@ mod tests {
     let mut offset = 0;
     drain_one(&logs, "run-one", &child, "stdout", &file, &mut offset).unwrap();
     assert_eq!(offset, 11);
-    let lines = fs::read_to_string(paths.data.join("log/deployments/default/isos.jsonl")).unwrap();
+    let lines = fs::read_to_string(paths.log_base().join("isos.jsonl")).unwrap();
     assert!(lines.contains("\"run_id\":\"run-one\""));
     assert!(lines.contains("package_service_output"));
     assert!(!lines.contains("\\u001b"));

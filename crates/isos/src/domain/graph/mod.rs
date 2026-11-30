@@ -7,3 +7,6 @@ pub(crate) mod node_sets;
 pub(crate) mod starter;
 pub(crate) mod vision_bindings;
 pub(crate) mod single_core;
+pub(crate) mod multi_eos;
+
+pub(crate) mod requirements;

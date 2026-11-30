@@ -1,0 +1,52 @@
+{
+  "valid": [
+    {
+      "id": "id1_0123456789abcdef0123456789abcdef",
+      "indices": [],
+      "parent": null
+    },
+    {
+      "id": "id1_0123456789abcdef0123456789abcdef_1",
+      "indices": [
+        1
+      ],
+      "parent": "id1_0123456789abcdef0123456789abcdef"
+    },
+    {
+      "id": "id1_0123456789abcdef0123456789abcdef_1_2_3_4",
+      "indices": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "parent": "id1_0123456789abcdef0123456789abcdef_1_2_3"
+    },
+    {
+      "id": "id1_0123456789abcdef0123456789abcdef_4294967295",
+      "indices": [
+        4294967295
+      ],
+      "parent": "id1_0123456789abcdef0123456789abcdef"
+    }
+  ],
+  "invalid": [
+    "",
+    "ID1_0123456789ABCDEF0123456789ABCDEF",
+    "id2_0123456789abcdef0123456789abcdef",
+    "id1_0123456789abcdef0123456789abcde",
+    "id1_0123456789abcdef0123456789abcdef0",
+    "id1_0123456789abcdef0123456789abcdef_0",
+    "id1_0123456789abcdef0123456789abcdef_01",
+    "id1_0123456789abcdef0123456789abcdef_-1",
+    "id1_0123456789abcdef0123456789abcdef_+1",
+    "id1_0123456789abcdef0123456789abcdef_1.0",
+    "id1_0123456789abcdef0123456789abcdef_4294967296",
+    "id1_0123456789abcdef0123456789abcdef_1_2_3_4_5",
+    "id1_0123456789abcdef0123456789abcdef_4294967295_4294967295_4294967295",
+    "id1_0123456789abcdef0123456789abcdef_1_",
+    "id1_0123456789abcdef0123456789abcdef_\u00e9",
+    "id1_0123456789abcdef0123456789abcdef\n",
+    "legacy-correlation"
+  ]
+}

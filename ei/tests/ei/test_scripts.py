@@ -8,10 +8,11 @@ import shutil
 import subprocess
 import sys
 import threading
-import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
+
+from ei.lib.config import ModelConfig, load_model_bindings
 
 
 def test_generated_eos_proto_is_current() -> None:
@@ -41,36 +42,42 @@ def test_generated_eos_proto_is_current() -> None:
   }
 
 
-def test_packaged_decision_models_define_fast_and_reasoning_lanes() -> None:
+def test_packaged_decision_models_define_fast_and_reasoning_lanes(tmp_path) -> None:
   root = Path(__file__).resolve().parents[2]
-  for path in (
-    root.parent / "config/ei/models.toml",
-    root.parent / "config/defaults/ei/models.toml",
-  ):
-    with path.open("rb") as stream:
-      document = tomllib.load(stream)
-    assert document["models"] == {
-      "gemma4-fast": {
-        "endpoint": "http://127.0.0.1:18011/v1",
-        "model": "Gemma4-26B",
-        "api_key_env": "",
-        "timeout_seconds": 120,
-        "context_window_tokens": 262144,
-        "max_tokens": 512,
-        "reasoning_effort": "none",
-        "reasoning_options": ["none"],
-      },
-      "gemma4-reasoning": {
-        "endpoint": "http://127.0.0.1:18011/v1",
-        "model": "Gemma4-26B",
-        "api_key_env": "",
-        "timeout_seconds": 120,
-        "context_window_tokens": 262144,
-        "max_tokens": 8192,
-        "reasoning_effort": "high",
-        "reasoning_options": ["high"],
-      },
-    }
+  expected = {
+    "gemma4-fast": {
+      "endpoint": "http://127.0.0.1:18011/v1",
+      "model": "Gemma4-26B",
+      "api_key_env": "",
+      "timeout_seconds": 120,
+      "connect_timeout_seconds": 2,
+      "max_request_bytes": 16777216,
+      "max_response_bytes": 16777216,
+      "max_line_bytes": 1048576,
+      "context_window_tokens": 262144,
+      "max_tokens": 512,
+      "reasoning_effort": "none",
+      "reasoning_options": ["none"],
+    },
+    "gemma4-reasoning": {
+      "endpoint": "http://127.0.0.1:18011/v1",
+      "model": "Gemma4-26B",
+      "api_key_env": "",
+      "timeout_seconds": 120,
+      "connect_timeout_seconds": 2,
+      "max_request_bytes": 16777216,
+      "max_response_bytes": 16777216,
+      "max_line_bytes": 1048576,
+      "context_window_tokens": 262144,
+      "max_tokens": 8192,
+      "reasoning_effort": "high",
+      "reasoning_options": ["high"],
+    },
+  }
+  bindings = load_model_bindings(str(tmp_path), defaults=root.parent / "config")
+  assert bindings == {
+    name: ModelConfig.model_validate(value) for name, value in expected.items()
+  }
 
 
 def test_model_script_calls_selection_from_ei_toml(tmp_path: Path) -> None:
@@ -120,8 +127,12 @@ def test_model_script_calls_selection_from_ei_toml(tmp_path: Path) -> None:
     'model = "Gemma4-26B"\n'
     'api_key_env = ""\n'
   )
-  shutil.copy(root.parent / "config/ei/prompts.toml", etc / "prompts.toml")
-  shutil.copy(root.parent / "config/ei/missions.toml", etc / "missions.toml")
+  shutil.copy(root.parent / "config/prompt.toml", etc / "prompt.toml")
+  with (etc / "ei.toml").open("a") as target:
+    target.write((root.parent / "config/ei.toml").read_text())
+  shutil.copy(
+    root / "tests/fixtures/mission_templates/missions.toml", etc / "missions.toml"
+  )
   uv = shutil.which("uv")
   assert uv is not None
   clean_path = f"/usr/bin:/bin:{Path(uv).parent}"
@@ -180,9 +191,9 @@ def test_print_prompt_renders_all_lanes_offline_from_arbitrary_cwd(
       sys.executable,
       str(root.parent / "scripts/ei/print_prompt.py"),
       "--etc",
-      str(root.parent / "config/ei"),
+      str(root.parent / "config"),
       "--mode",
-      "sandbox",
+      "live",
     ],
     cwd=tmp_path,
     check=True,
@@ -195,7 +206,6 @@ def test_print_prompt_renders_all_lanes_offline_from_arbitrary_cwd(
     "reasoner",
     "summarizer",
     "proposer",
-    "sentinel",
     "profile_writer",
   ):
     assert f"=== {lane}: static ===" in result.stdout
@@ -204,7 +214,7 @@ def test_print_prompt_renders_all_lanes_offline_from_arbitrary_cwd(
   assert "camera/vision=[camera-0,camera-1]" in result.stdout
   assert "base.velocity@mock-robot/base-0" in result.stdout
   assert "Skills:\nunavailable" in result.stdout
-  assert "Mode: SANDBOX" in result.stdout
+  assert "Mode: LIVE" in result.stdout
   assert "Available Mission templates:\n- none" in result.stdout
   assert "MISSION_TABLE empty" in result.stdout
   assert "context.read" not in result.stdout
@@ -222,7 +232,7 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
       sys.executable,
       str(root.parent / "scripts/ei/print_prompt.py"),
       "--etc",
-      str(root.parent / "config/ei"),
+      str(root.parent / "config"),
       "--json",
     ],
     cwd=tmp_path,
@@ -238,7 +248,6 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
     "reasoner",
     "summarizer",
     "proposer",
-    "sentinel",
     "profile_writer",
   }
   planner = snapshot["lanes"]["planner"]
@@ -254,7 +263,6 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
     "planner": "Execution history: none",
     "summarizer": "Detailed execution events: none",
     "proposer": "MISSION_TABLE empty",
-    "sentinel": "Newest safety-relevant state: unavailable",
     "profile_writer": "Previous profile validation: none",
   }
   for lane, ending in expected_endings.items():

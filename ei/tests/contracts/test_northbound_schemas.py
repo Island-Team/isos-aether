@@ -5,18 +5,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ei.io.models.invoke import (
+from ei.core.bridge.operator.models.invoke import (
   PrimitiveInvokeAck,
   PrimitiveInvokeError,
   PrimitiveInvokeRequest,
 )
-from ei.io.models.mission import (
+from ei.core.bridge.operator.models.mission import (
   MissionCommandAck,
   MissionCommandError,
   MissionCommandRequest,
 )
-from ei.io.models.primitives import PrimitivesSnapshot
-from ei.io.models.skills import (
+from ei.core.bridge.operator.models.primitives import PrimitivesSnapshot
+from ei.core.bridge.operator.models.skills import (
   SkillCommandAck,
   SkillCommandError,
   SkillCommandRequest,
@@ -26,9 +26,7 @@ from ei.io.models.skills import (
 )
 
 SCHEMA_DRAFT = "https://json-schema.org/draft/2020-12/schema"
-SCHEMA_ROOT = (
-  Path(__file__).resolve().parents[3] / "contract/schemas/northbound"
-)
+SCHEMA_ROOT = Path(__file__).resolve().parents[3] / "contract/schemas/northbound"
 
 
 def test_northbound_schemas_match_their_wire_models() -> None:
@@ -90,3 +88,16 @@ def test_northbound_schemas_match_their_wire_models() -> None:
     actual = json.loads((SCHEMA_ROOT / name).read_text(encoding="utf-8"))
     expected = {"$schema": SCHEMA_DRAFT, "$id": schema_id, **model.model_json_schema()}
     assert actual == expected
+
+
+def test_all_public_operator_models_have_checked_contracts() -> None:
+  from scripts.ei.check_northbound_schemas import cases
+
+  discovered = cases()
+  assert len(discovered) >= 50
+  for name, (schema_id, model) in discovered.items():
+    assert json.loads((SCHEMA_ROOT / name).read_text()) == {
+      "$schema": SCHEMA_DRAFT,
+      "$id": schema_id,
+      **model.model_json_schema(),
+    }
