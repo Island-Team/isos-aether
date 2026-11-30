@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { NodeGraph, ProcessStatus } from '../../services/isos/node-graph';
 import { GraphVision } from './GraphVision';
 const revision = 'a'.repeat(64);
-const binding = { monitor_path: 'isos/ui/vision/front', transfer_path: 'eos/interface/egress/front', source_path: 'eos/hardware/camera/front', label: 'Front', interval_ms: 200 };
-const graph = { version: '0.2.1', robot: { id: 'r', name: 'R' }, cores: { isos: { layers: { ui: { groups: { vision: { nodes: { front: { id: 'front', node_type: 'isos.ui.vision.monitor@v0.2', label: 'Front', description: '' } } } } } } } } } as NodeGraph;
+const binding = { monitor_path: 'isos/ui/monitor/front', transfer_path: 'eos/interface/egress/front', source_path: 'eos/hardware/camera/front', label: 'Front', interval_ms: 200 };
+const graph = { version: '0.2.1', robot: { id: 'r', name: 'R' }, cores: { isos: { layers: { ui: { groups: { monitor: { nodes: { front: { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Front', description: '' } } } } } } } } } as NodeGraph;
 function packet(frame: { sample: { source_time_ns: number; clock: string; sequence: number; frame_id: string }; width_px: number; height_px: number; encoding: string; data: string }, outputSequence: number): ArrayBuffer {
   const header = new TextEncoder().encode(JSON.stringify({ op: 'frame', run_id: 'run-1', revision,
     monitor_path: binding.monitor_path, transfer_path: binding.transfer_path, source_path: binding.source_path,

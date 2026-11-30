@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::sync::LazyLock;
+
+static REQUEST_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
+  let schema: Value = serde_json::from_str(include_str!(
+    "../../../../contract/schemas/isos/manager-request.v0.1.0.json"
+  ))
+  .expect("manager request schema JSON");
+  jsonschema::validator_for(&schema).expect("valid manager request schema")
+});
 
 /// The owner-only socket contract. Each operation carries only the fields it
 /// can use; unknown fields and operations fail before reaching the manager.
@@ -20,6 +29,7 @@ pub(crate) enum WireCommand {
   DeploymentStart(DeploymentMutation),
   DeploymentRestart(DeploymentMutation),
   DeploymentStop(DeploymentMutation),
+  DeploymentStopDispatcher(DispatcherStop),
   DeploymentStatus(DeploymentTarget),
   DeploymentActivePackages(DeploymentTarget),
   ServicesList,
@@ -43,6 +53,15 @@ pub(crate) struct DeploymentMutation {
   pub(crate) deployment: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub(crate) revision: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DispatcherStop {
+  pub(crate) deployment: String,
+  pub(crate) revision: String,
+  pub(crate) eos_instance: String,
+  pub(crate) dispatcher: String,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -74,6 +93,11 @@ impl WireRequest {
       self.schema_version == "0.1.0",
       "unsupported_schema_version: manager schema_version must be 0.1.0"
     );
+    let value = serde_json::to_value(self)?;
+    anyhow::ensure!(
+      REQUEST_SCHEMA.is_valid(&value),
+      "invalid_request: manager request violates canonical schema"
+    );
     Ok(())
   }
 }
@@ -86,6 +110,7 @@ impl WireCommand {
       Self::DeploymentStart(_) => "deployment_start",
       Self::DeploymentRestart(_) => "deployment_restart",
       Self::DeploymentStop(_) => "deployment_stop",
+      Self::DeploymentStopDispatcher(_) => "deployment_stop_dispatcher",
       Self::DeploymentStatus(_) => "deployment_status",
       Self::DeploymentActivePackages(_) => "deployment_active_packages",
       Self::ServicesList => "services_list",
@@ -103,6 +128,7 @@ impl WireCommand {
       Self::DeploymentStart(v) | Self::DeploymentRestart(v) | Self::DeploymentStop(v) => {
         Some(&v.deployment)
       }
+      Self::DeploymentStopDispatcher(v) => Some(&v.deployment),
       Self::DeploymentStatus(v) | Self::DeploymentActivePackages(v) => Some(&v.deployment),
       _ => None,
     }
@@ -198,6 +224,47 @@ pub(crate) struct WireError {
 #[cfg(test)]
 mod wire_tests {
   use super::*;
+
+  #[test]
+  fn canonical_manager_fixtures_match_typed_boundary() {
+    let fixtures: Value = serde_json::from_str(include_str!(
+      "../../../../contract/fixtures/isos-manager-request.json"
+    ))
+    .unwrap();
+    for value in fixtures["valid"].as_array().unwrap() {
+      assert!(
+        REQUEST_SCHEMA.is_valid(value),
+        "invalid shared fixture: {value}"
+      );
+      let request: WireRequest = serde_json::from_value(value.clone()).unwrap();
+      request.validate().unwrap();
+      assert_eq!(serde_json::to_value(request).unwrap(), *value);
+    }
+    for value in fixtures["invalid"].as_array().unwrap() {
+      assert!(!REQUEST_SCHEMA.is_valid(value));
+      let result = serde_json::from_value::<WireRequest>(value.clone())
+        .map_err(anyhow::Error::from)
+        .and_then(|request| request.validate());
+      assert!(result.is_err(), "accepted invalid shared fixture: {value}");
+    }
+    let schema: Value = serde_json::from_str(include_str!(
+      "../../../../contract/schemas/isos/manager-reply.v0.1.0.json"
+    ))
+    .unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let fixtures: Value = serde_json::from_str(include_str!(
+      "../../../../contract/fixtures/isos-manager-reply.json"
+    ))
+    .unwrap();
+    for value in fixtures["valid"].as_array().unwrap() {
+      assert!(validator.is_valid(value));
+      let reply: ApiResponse = serde_json::from_value(value.clone()).unwrap();
+      assert_eq!(serde_json::to_value(reply).unwrap(), *value);
+    }
+    for value in fixtures["invalid"].as_array().unwrap() {
+      assert!(!validator.is_valid(value));
+    }
+  }
 
   #[test]
   fn v1_request_rejects_flat_or_cross_operation_fields() {

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.button_activation.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "kind": {
+      "const": "activate"
+    }
+  },
+  "required": [
+    "event_id",
+    "kind"
+  ],
+  "type": "object"
+}

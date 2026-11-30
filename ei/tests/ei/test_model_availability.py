@@ -5,8 +5,8 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from ei.core.cognition.decision.model import ModelAvailabilityGate
-from ei.lib.vlm import ModelResponse
+from ei.core.cognition.model.binding import ModelAvailabilityGate
+from ei.core.cognition.model.client import ModelResponse
 
 
 @pytest.mark.asyncio

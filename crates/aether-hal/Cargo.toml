@@ -1,8 +1,0 @@
-[package]
-name = "aether-hal"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-aether-node-profile = { path = "../aether-node-profile" }

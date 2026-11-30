@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.physical_event.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "event": {
+      "const": "joint_limit_proximity"
+    },
+    "frame_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "provenance": {
+      "const": "input_joint_state"
+    },
+    "rule_version": {
+      "const": "1"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "source_time_ns": {
+      "minimum": 0,
+      "type": "integer",
+      "x-unit": "ns"
+    },
+    "state": {
+      "enum": [
+        "detected",
+        "clear",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "run_id",
+    "source_time_ns",
+    "frame_id",
+    "source_sequence",
+    "event",
+    "state",
+    "provenance",
+    "rule_version"
+  ],
+  "type": "object"
+}

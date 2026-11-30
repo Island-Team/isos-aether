@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.tactile_sample.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "calibration_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "pressure_pa": {
+      "items": {
+        "maximum": 10000000,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "type": "array",
+      "x-unit": "Pa"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "clock": {
+          "const": "monotonic"
+        },
+        "frame_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "type": "string"
+        },
+        "source_time_ns": {
+          "minimum": 0,
+          "type": "integer",
+          "x-unit": "ns"
+        }
+      },
+      "required": [
+        "source_time_ns",
+        "clock",
+        "sequence",
+        "frame_id",
+        "source_id"
+      ],
+      "type": "object"
+    },
+    "sensor_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "uncertainty_pa": {
+      "maximum": 10000000,
+      "minimum": 0,
+      "type": "number",
+      "x-unit": "Pa"
+    },
+    "validity": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "sample",
+    "calibration_id",
+    "validity",
+    "sensor_id",
+    "pressure_pa",
+    "uncertainty_pa"
+  ],
+  "type": "object"
+}

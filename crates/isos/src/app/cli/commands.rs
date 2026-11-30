@@ -19,8 +19,8 @@ use std::{
 
 pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigCommand) -> Result<()> {
   match cmd {
-    ConfigCommand::Init { output } => {
-      let default = starter::init(paths, name)?;
+    ConfigCommand::Init { output, template } => {
+      let default = starter::init_template(paths, name, template == "mock")?;
       if let Some(output) = output {
         ensure!(!output.exists(), "{} already exists", output.display());
         config::atomic_write(&output, &fs::read(default)?)?;
@@ -40,7 +40,6 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
     ConfigCommand::Validate { file } => {
       let source = fs::read_to_string(&file)?;
       let graph = process::normalize_source(&source)?;
-      ensure!(graph["version"] == "0.2.1", "graph version must be 0.2.1");
       let bytes = serde_json::to_vec_pretty(&graph)?;
       let proposal = graph_apply::Proposal {
         revision: graph_contract::revision(&bytes),
@@ -65,14 +64,14 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
           let manager = logs
             .manager_scope_id()
             .unwrap_or_else(|| manager_session_id().to_owned());
-          let _ = logs.append_apply_failure_context(
+          let _ = logs.append_event_context(
             "isos",
             "error",
             "deployment_preflight_failed",
             "Graph Apply failed; inspect the command diagnostic",
             log_store::LogContext {
               run_id: Some(&manager),
-              correlation_id: Some(&correlation),
+              correlation_id: correlation.as_deref(),
               node_path: None,
               fields: json!({}),
             },
@@ -128,6 +127,18 @@ pub(crate) fn install_package(
   mut args: InstallArgs,
   kind: Option<&str>,
 ) -> Result<()> {
+  if let Some(file) = &args.graph {
+    ensure!(
+      kind.is_none(),
+      "--graph is available through isos pkg install"
+    );
+    return sync_graph_packages(
+      paths,
+      file,
+      &args.approve_download,
+      args.approve_plan.as_deref(),
+    );
+  }
   if let Some(raw) = args.id.clone()
     && let Some((id, version)) = raw.split_once('@')
   {
@@ -142,6 +153,27 @@ pub(crate) fn install_package(
     args.id = Some(id.to_owned());
     args.version = version.to_owned();
   }
+  if args.source.is_none() && args.version == "source" {
+    ensure!(
+      args.manifest.is_none() && args.asset.is_none() && !args.reinstall,
+      "source selection cannot use archive or repair arguments"
+    );
+    let id = args
+      .id
+      .as_deref()
+      .context("source selection requires a package ID or --source path")?;
+    let roots = [packages::PackagePin {
+      id: id.into(),
+      version: "source".into(),
+      path: String::new(),
+    }];
+    let plan = packages::plan::plan_pins(paths, &roots, packages::catalog_release)?;
+    print_plan_space(paths, &plan)?;
+    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    packages::plan::execute(paths, &plan, &plan.approval)?;
+    println!("installed {id} source");
+    return Ok(());
+  }
   if let Some(source) = &args.source {
     ensure!(
       kind.is_none(),
@@ -155,24 +187,78 @@ pub(crate) fn install_package(
       args.manifest.is_none()
         && args.asset.is_none()
         && !args.allow_unapproved
-        && args.approve_download.is_none(),
+        && args.approve_download.is_empty(),
       "--source cannot be combined with --manifest, --asset, --allow-unapproved, or --approve-download"
     );
+    if args.approve_plan.is_some() {
+      let source = fs::canonicalize(source)?;
+      let candidates: Vec<_> = packages::listing(paths)?
+        .into_iter()
+        .filter(|row| {
+          row["source_kind"] == "local_source"
+            && row["source_checkout"]
+              .as_str()
+              .is_some_and(|path| Path::new(path) == source)
+            && args.id.as_deref().is_none_or(|id| row["id"] == id)
+            && (args.version == "latest" || row["version"] == args.version)
+        })
+        .collect();
+      ensure!(
+        candidates.len() == 1,
+        "plan approval requires one previously prepared source package; specify its ID and version"
+      );
+      let roots = [packages::PackagePin {
+        id: candidates[0]["id"]
+          .as_str()
+          .context("source receipt has no ID")?
+          .into(),
+        version: candidates[0]["version"]
+          .as_str()
+          .context("source receipt has no version")?
+          .into(),
+        path: String::new(),
+      }];
+      let plan = packages::plan::plan_pins(paths, &roots, packages::catalog_release)?;
+      print_plan_space(paths, &plan)?;
+      approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+      packages::plan::execute(paths, &plan, &plan.approval)?;
+      println!("installed {} {} (source)", roots[0].id, roots[0].version);
+      return Ok(());
+    }
     let expected_version = (args.version != "latest").then_some(args.version.as_str());
     let (release, path) =
       packages::install_source(paths, source, args.id.as_deref(), expected_version)?;
     println!(
-      "installed {} {} at {}",
+      "installed {} {} (source) at {}",
       release.id,
       release.version,
       path.display()
     );
+    let roots = [packages::PackagePin {
+      id: release.id.clone(),
+      version: release.version.clone(),
+      path: String::new(),
+    }];
+    let plan = packages::plan::plan_pins(paths, &roots, packages::catalog_release)?;
+    if plan
+      .packages
+      .iter()
+      .any(|package| !package.installed && package.id != release.id)
+    {
+      print_plan_space(paths, &plan)?;
+      approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+      packages::plan::execute(paths, &plan, &plan.approval)?;
+    }
     println!("Add the package to a deployment graph and run isos config apply");
     return Ok(());
   }
   ensure!(
     !args.allow_source_build,
     "--allow-source-build requires --source"
+  );
+  ensure!(
+    args.approve_download.len() <= 1,
+    "individual package installation accepts one --approve-download"
   );
   let release = match (&args.id, &args.manifest) {
     (Some(id), None) => packages::catalog_release(id, &args.version)?,
@@ -197,6 +283,9 @@ pub(crate) fn install_package(
       release.kind
     );
   }
+  if args.reinstall {
+    crate::domain::profiles::ensure_unreferenced(paths, &release.id, &release.version)?;
+  }
   if args.asset.is_none() {
     ensure!(
       args.manifest.is_none(),
@@ -206,47 +295,53 @@ pub(crate) fn install_package(
       !args.allow_unapproved,
       "catalog download requires an approved release"
     );
-    let preview = packages::download_preview(&release)?;
-    println!(
-      "Package: {}@{}\nPublisher: {}\nSource: {}\nAsset: {}\nSize: {} bytes\nSHA-256: {}\nTrust: {}\nApproval: {}",
-      preview.id,
-      preview.version,
-      preview.publisher,
-      preview.source_url.as_deref().unwrap_or("unspecified"),
-      preview.url,
-      preview.size_bytes,
-      preview.sha256,
-      preview.trust,
-      preview.approval
-    );
-    if let Some(approval) = &args.approve_download {
-      ensure!(
-        approval == &preview.approval,
-        "download approval does not match the selected release asset"
-      );
+    let plan = if args.reinstall {
+      packages::plan::plan_reinstall(paths, &release, packages::catalog_release)?
     } else {
-      ensure!(
-        io::stdin().is_terminal(),
-        "noninteractive download requires --approve-download <approval digest>"
-      );
-      print!("Download this exact asset? Type yes: ");
-      io::stdout().flush()?;
-      let mut answer = String::new();
-      io::stdin().read_line(&mut answer)?;
-      ensure!(answer.trim() == "yes", "package download cancelled");
+      packages::plan::plan_release(paths, &release, packages::catalog_release)?
+    };
+    print_plan_space(paths, &plan)?;
+    approve_install_plan(&plan, args.approve_plan.as_deref(), &args.approve_download)?;
+    if args.reinstall {
+      packages::plan::execute_reinstall(
+        paths,
+        &plan,
+        &plan.approval,
+        &release.id,
+        &release.version,
+      )?;
+    } else {
+      packages::plan::execute(paths, &plan, &plan.approval)?;
     }
+    println!("installed {} {} (release)", release.id, release.version);
+    return Ok(());
   } else {
     ensure!(
-      args.approve_download.is_none(),
+      args.approve_download.is_empty(),
       "--approve-download applies only to catalog downloads"
     );
   }
   let path = if let Some(asset) = args.asset.as_deref() {
     ensure!(args.allow_unapproved, "--asset requires --allow-unapproved");
-    packages::install_local(paths, &release, asset)?
+    let plan = if args.reinstall {
+      packages::plan::plan_reinstall(paths, &release, packages::catalog_release)?
+    } else {
+      packages::plan::plan_local(paths, &release, packages::catalog_release)?
+    };
+    print_plan_space(paths, &plan)?;
+    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    packages::plan::execute_with_local(
+      paths,
+      &plan,
+      &plan.approval,
+      &release.id,
+      &release.version,
+      asset,
+      args.reinstall,
+    )?;
+    packages::package_path(paths, &release.id, &release.version)?
   } else {
-    let approval = packages::download_preview(&release)?.approval;
-    packages::install_approved(paths, &release, &approval)?
+    unreachable!("catalog installation returned above")
   };
   println!(
     "installed {} {} at {}",
@@ -255,6 +350,119 @@ pub(crate) fn install_package(
     path.display()
   );
   println!("Add the package to a deployment graph and run isos config apply");
+  Ok(())
+}
+
+fn sync_graph_packages(
+  paths: &config::Paths,
+  file: &Path,
+  approvals: &[String],
+  approval: Option<&str>,
+) -> Result<()> {
+  let source = fs::read_to_string(file).context("cannot read package sync graph")?;
+  let graph = process::normalize_source(&source)?;
+  prepare_graph_packages(paths, &graph, approvals, approval, true)
+}
+
+fn prepare_graph_packages(
+  paths: &config::Paths,
+  graph: &Value,
+  approvals: &[String],
+  approval: Option<&str>,
+  commit_selection: bool,
+) -> Result<()> {
+  crate::domain::graph::requirements::check_isos(graph, env!("CARGO_PKG_VERSION"))?;
+  let plan = packages::plan::plan_graph(paths, graph, packages::catalog_release)?;
+  print_plan_space(paths, &plan)?;
+  approve_install_plan(&plan, approval, approvals)?;
+  packages::plan::execute(paths, &plan, &plan.approval)?;
+  if commit_selection {
+    crate::domain::profiles::commit(paths, graph)?;
+  }
+  for package in &plan.packages {
+    println!("verified {}@{}", package.id, package.version);
+  }
+  println!("graph packages synchronized; validate and Apply the graph to use them");
+  Ok(())
+}
+
+fn print_plan_space(paths: &config::Paths, plan: &packages::plan::InstallPlan) -> Result<()> {
+  let bytes = |value: Option<u64>| {
+    value
+      .map(|n| format!("{n} bytes"))
+      .unwrap_or_else(|| "unknown (source build or legacy size metadata)".into())
+  };
+  eprintln!(
+    "Download: {} bytes; additional payload: {}; estimated peak extra: {}; available: {} bytes",
+    plan.download_bytes,
+    bytes(plan.installed_bytes),
+    bytes(plan.peak_bytes),
+    packages::plan::available_bytes(paths)?
+  );
+  Ok(())
+}
+
+fn approve_install_plan(
+  plan: &packages::plan::InstallPlan,
+  approval: Option<&str>,
+  legacy: &[String],
+) -> Result<()> {
+  println!("{}", serde_json::to_string_pretty(plan)?);
+  if plan.packages.iter().all(|package| package.installed) {
+    return Ok(());
+  }
+  if let Some(approval) = approval {
+    ensure!(
+      approval == plan.approval,
+      "install plan approval is stale; review the new plan"
+    );
+    return Ok(());
+  }
+  // Preserve exact-asset scripting only for an independent single release.
+  if plan.packages.len() == 1
+    && !legacy.is_empty()
+    && let Some(release) = &plan.packages[0].release
+  {
+    ensure!(
+      legacy.contains(&packages::download_preview(release)?.approval),
+      "download approval does not match asset"
+    );
+    return Ok(());
+  }
+  ensure!(
+    io::stdin().is_terminal(),
+    "review the package list and disk requirements, then repeat with --approve-plan {}",
+    plan.approval
+  );
+  print!("Install this complete package plan? Type yes: ");
+  io::stdout().flush()?;
+  let mut answer = String::new();
+  io::stdin().read_line(&mut answer)?;
+  ensure!(answer.trim() == "yes", "package installation cancelled");
+  Ok(())
+}
+
+fn save_graph_requirements(paths: &config::Paths, file: &Path) -> Result<()> {
+  let _lock = crate::runtime::lock::Lock::take(paths)?;
+  let before = fs::read(file).context("cannot read requirements graph")?;
+  let mut graph: Value = serde_json::from_slice(&before)?;
+  ensure!(
+    graph_contract::is_saved(&graph) && graph["nodes"].is_object() && graph.get("cores").is_none(),
+    "convert the graph to {} before refreshing requirements",
+    graph_contract::SAVED_VERSION
+  );
+  crate::domain::graph::requirements::refresh(&mut graph)?;
+  graph_contract::to_internal(&graph)?;
+  let mut bytes = serde_json::to_vec_pretty(&graph)?;
+  bytes.push(b'\n');
+  ensure!(
+    fs::read(file)? == before,
+    "graph revision changed; reload before saving requirements"
+  );
+  if bytes != before {
+    config::atomic_write(file, &bytes)?;
+  }
+  println!("{}", serde_json::to_string_pretty(&graph["requirements"])?);
   Ok(())
 }
 
@@ -294,15 +502,14 @@ pub(crate) fn package_command(
       "{}",
       serde_json::to_string_pretty(&packages::catalog_release(&id, &version)?)?
     ),
-    PackageCommand::RefreshSources => {
-      let graph_path = paths.node_graph_path("default");
-      if graph_path.exists() {
-        let graph: Value = serde_json::from_slice(&fs::read(&graph_path)?)?;
-        packages::refresh_graph_sources(paths, &graph)?;
-        println!("source-installed packages for the bound graph are current");
-      } else {
-        println!("no bound graph; no source packages to refresh");
-      }
+    PackageCommand::Requirements { graph } => save_graph_requirements(paths, &graph)?,
+    PackageCommand::Sync {
+      graph,
+      approve_download,
+      approve_plan,
+    } => {
+      let file = graph.unwrap_or_else(|| paths.node_graph_path(deployment));
+      sync_graph_packages(paths, &file, &approve_download, approve_plan.as_deref())?;
     }
     PackageCommand::Update => {
       let snapshot = packages::updates::refresh(paths)?;
@@ -359,7 +566,10 @@ pub(crate) fn package_command(
             source: None,
             allow_source_build: false,
             allow_unapproved: false,
-            approve_download: approve_download.clone(),
+            graph: None,
+            reinstall: false,
+            approve_download: approve_download.iter().cloned().collect(),
+            approve_plan: None,
           },
           None,
         )?;
@@ -513,10 +723,48 @@ pub(crate) fn package_command(
             receipt["id"].as_str().unwrap_or("unknown"),
             receipt["version"].as_str().unwrap_or("unknown"),
             receipt["status"].as_str().unwrap_or("unavailable"),
-            receipt["source_kind"].as_str().unwrap_or("unknown source")
+            match receipt["source_kind"].as_str() {
+              Some("local_source") => "source",
+              Some("local_link") => "link",
+              Some("approved_catalog") => "release",
+              _ => "local archive",
+            }
           );
         }
       }
+    }
+    PackageCommand::Graphs { id, version } => {
+      println!(
+        "{}",
+        serde_json::to_string_pretty(&packages::graphs::list(paths, &id, &version)?)?
+      );
+    }
+    PackageCommand::InstallGraph {
+      id,
+      version,
+      graph_id,
+      name,
+      approve_plan,
+    } => {
+      let bytes = packages::graphs::read(paths, &id, &version, &graph_id)?;
+      let graph = process::normalize_source(std::str::from_utf8(&bytes)?)?;
+      let destination = paths
+        .config
+        .join("graph-pool")
+        .join(format!("{name}.nodes.json"));
+      process::validate_deployment_name(&name)?;
+      ensure!(
+        !destination.exists(),
+        "graph already exists: {}",
+        destination.display()
+      );
+      prepare_graph_packages(paths, &graph, &[], approve_plan.as_deref(), false)?;
+      let path = packages::graphs::import(paths, &name, &bytes)?;
+      crate::domain::profiles::commit(paths, &graph)?;
+      println!(
+        "installed graph {}; validate and Apply it before Run",
+        path.display()
+      );
     }
     PackageCommand::NodeSets => println!(
       "{}",
@@ -569,7 +817,7 @@ fn package_pin(pin: &str) -> Result<(&str, &str)> {
 }
 
 fn configured_nodes(paths: &config::Paths, name: &str, group_kind: &str) -> Result<Vec<Value>> {
-  let graph: Value = serde_json::from_slice(&fs::read(paths.node_graph_path(name))?)?;
+  let graph: Value = graph_contract::read(&paths.node_graph_path(name))?.value;
   let mut found = Vec::new();
   let cores = graph["cores"]
     .as_object()
@@ -760,7 +1008,7 @@ pub(crate) fn print_init_next_steps(mode: &str) {
   println!("  Configure ISOS_AETHER_BIN_DIR, ISOS_EI_BIN_DIR, and ISOSUI_DIST_DIR.");
   println!("  isos doctor                       # inspect build and launch readiness");
   println!("  isos                               # open the workbench; cores stay stopped");
-  println!("  In Graph, add a backend, then Check graph and Save graph before `isos run`.");
+  println!("  Prepare the robot demo package and model settings, then Check graph, Apply and Run.");
   println!("  Run `isos --help` for mode rules or `isos doctor` to check readiness.");
 }
 

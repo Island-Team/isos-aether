@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.camera_control.v0.1",
+  "title": "Virtual camera control",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "operation": {"type": "string", "enum": ["acquire", "pose", "release"]},
+    "session_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$"},
+    "sequence": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "position": {"type": "array", "items": {"type": "number", "minimum": -1000, "maximum": 1000}, "minItems": 3, "maxItems": 3},
+    "yaw_deg": {"type": "number", "minimum": -360, "maximum": 360},
+    "pitch_deg": {"type": "number", "minimum": -89, "maximum": 89}
+  },
+  "required": ["operation", "session_id", "sequence"],
+  "allOf": [{"if": {"properties": {"operation": {"const": "pose"}}}, "then": {"required": ["position", "yaw_deg", "pitch_deg"]}}]
+}

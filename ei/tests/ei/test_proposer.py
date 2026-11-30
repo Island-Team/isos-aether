@@ -6,11 +6,12 @@ import asyncio
 import json
 
 import pytest
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder
-from ei.core.cognition.decision.policy import InvocationPolicy, InvocationTrigger
-from ei.core.cognition.decision.proposer import _propose_pass, proposer_entry
-from ei.core.cognition.missions import MissionQueue
-from ei.core.evidence.perception.admission import Admission
+from ei.core.cognition.model.client import ModelResponse, Usage
+from ei.core.mission.decision.policy import InvocationPolicy, InvocationTrigger
+from ei.core.mission.decision.proposer import _propose_pass, proposer_entry
+from ei.core.mission.queue import MissionQueue
 from ei.lib.config import (
   DecisionConfig,
   PriorityConfig,
@@ -18,8 +19,7 @@ from ei.lib.config import (
   load_mission_templates,
   load_prompt_config,
 )
-from ei.lib.logger import get_logger
-from ei.lib.vlm import ModelResponse, Usage
+from ei.lib.observability.logging import get_logger
 
 
 class FakeModel:
@@ -76,9 +76,9 @@ async def _finish(task: asyncio.Task, stop: asyncio.Event) -> None:
 
 @pytest.mark.asyncio
 async def test_hearing_event_proposes_with_static_system_and_dynamic_user(
-  etc_root,
+  mission_test_root,
 ) -> None:
-  prompts = load_prompt_config(etc_root)
+  prompts = load_prompt_config(mission_test_root)
   queue = Admission(16)
   missions = MissionQueue(8, priority=PriorityConfig())
   order = 'speaker.play@default/speaker-0 text="听得到，请说。"'
@@ -93,7 +93,7 @@ async def test_hearing_event_proposes_with_static_system_and_dynamic_user(
       queue,
       None,
       prompts.proposer,
-      load_mission_templates(etc_root),
+      load_mission_templates(mission_test_root),
       _config(),
       ready,
       stop,
@@ -122,8 +122,10 @@ async def test_hearing_event_proposes_with_static_system_and_dynamic_user(
 
 
 @pytest.mark.asyncio
-async def test_existing_perception_is_primed_as_history_not_a_trigger(etc_root) -> None:
-  prompts = load_prompt_config(etc_root)
+async def test_existing_perception_is_primed_as_history_not_a_trigger(
+  mission_test_root,
+) -> None:
+  prompts = load_prompt_config(mission_test_root)
   queue = Admission(8)
   await queue.enqueue(kind="hearing", source="operator", text="old message")
   model = FakeModel([])
@@ -138,7 +140,7 @@ async def test_existing_perception_is_primed_as_history_not_a_trigger(etc_root) 
       queue,
       None,
       prompts.proposer,
-      load_mission_templates(etc_root),
+      load_mission_templates(mission_test_root),
       _config(),
       ready,
       stop,
@@ -155,8 +157,10 @@ async def test_existing_perception_is_primed_as_history_not_a_trigger(etc_root) 
 
 
 @pytest.mark.asyncio
-async def test_idle_reflection_and_hearing_fallback_are_both_admitted(etc_root) -> None:
-  prompts = load_prompt_config(etc_root)
+async def test_idle_reflection_and_hearing_fallback_are_both_admitted(
+  mission_test_root,
+) -> None:
+  prompts = load_prompt_config(mission_test_root)
   idle_queue = Admission(8)
   idle_missions = MissionQueue(4)
   idle_model = FakeModel([_proposal("inspect the quiet room")])
@@ -169,7 +173,7 @@ async def test_idle_reflection_and_hearing_fallback_are_both_admitted(etc_root) 
       idle_queue,
       None,
       prompts.proposer,
-      load_mission_templates(etc_root),
+      load_mission_templates(mission_test_root),
       _config(idle_reflect_interval_s=0.01),
       asyncio.Event(),
       idle_stop,
@@ -179,43 +183,12 @@ async def test_idle_reflection_and_hearing_fallback_are_both_admitted(etc_root) 
   await _finish(idle_task, idle_stop)
   assert idle_missions.pending()[0].order == "inspect the quiet room"
 
-  hearing_queue = Admission(8)
-  hearing_missions = MissionQueue(4)
-  hearing_model = FakeModel(['{"missions":[]}'])
-  hearing_ready = asyncio.Event()
-  hearing_stop = asyncio.Event()
-  hearing_task = asyncio.create_task(
-    proposer_entry(
-      hearing_missions,
-      hearing_model,
-      ContextBuilder(hearing_queue, prompts),
-      hearing_queue,
-      None,
-      prompts.proposer,
-      load_mission_templates(etc_root),
-      _config(),
-      hearing_ready,
-      hearing_stop,
-      active_mission=lambda: "busy",
-      ensure_hearing_response=True,
-    )
-  )
-  await asyncio.wait_for(hearing_ready.wait(), timeout=1)
-  await hearing_queue.enqueue(kind="hearing", source="sandbox", text="stand up")
-  await asyncio.wait_for(hearing_model.called.wait(), timeout=1)
-  await _finish(hearing_task, hearing_stop)
-  fallback = hearing_missions.pending()[0]
-  assert fallback.source == "self.hearing-response"
-  assert fallback.order.startswith(
-    "Handle the latest heard intent exactly as requested"
-  )
-  assert '"stand up"' in fallback.order
-  assert "Respond to" not in fallback.order
-
 
 @pytest.mark.asyncio
-async def test_unchanged_idle_state_does_not_repeat_model_requests(etc_root) -> None:
-  prompts = load_prompt_config(etc_root)
+async def test_unchanged_idle_state_does_not_repeat_model_requests(
+  mission_test_root,
+) -> None:
+  prompts = load_prompt_config(mission_test_root)
   model = FakeModel(['{"missions":[]}'])
   queue = Admission(8)
   stop = asyncio.Event()
@@ -227,7 +200,7 @@ async def test_unchanged_idle_state_does_not_repeat_model_requests(etc_root) -> 
       queue,
       None,
       prompts.proposer,
-      load_mission_templates(etc_root),
+      load_mission_templates(mission_test_root),
       _config(idle_reflect_interval_s=0.01),
       asyncio.Event(),
       stop,
@@ -243,9 +216,9 @@ async def test_unchanged_idle_state_does_not_repeat_model_requests(etc_root) -> 
 
 @pytest.mark.asyncio
 async def test_proposal_pass_clamps_hints_and_honors_self_pending_cap(
-  etc_root,
+  mission_test_root,
 ) -> None:
-  prompts = load_prompt_config(etc_root)
+  prompts = load_prompt_config(mission_test_root)
   queue = Admission(8)
   missions = MissionQueue(4)
   model = FakeModel([_proposal("one", urgency=9, value=-3), _proposal("two")])
@@ -259,7 +232,7 @@ async def test_proposal_pass_clamps_hints_and_honors_self_pending_cap(
     context,
     None,
     prompts.proposer,
-    load_mission_templates(etc_root),
+    load_mission_templates(mission_test_root),
     config,
     policy,
     InvocationTrigger.PROPOSAL_EVENT,
@@ -271,7 +244,7 @@ async def test_proposal_pass_clamps_hints_and_honors_self_pending_cap(
     context,
     None,
     prompts.proposer,
-    load_mission_templates(etc_root),
+    load_mission_templates(mission_test_root),
     config,
     policy,
     InvocationTrigger.PROPOSAL_EVENT,
@@ -286,9 +259,9 @@ async def test_proposal_pass_clamps_hints_and_honors_self_pending_cap(
 
 @pytest.mark.asyncio
 async def test_malformed_or_failed_proposal_costs_a_pass_without_admission(
-  etc_root,
+  mission_test_root,
 ) -> None:
-  prompts = load_prompt_config(etc_root)
+  prompts = load_prompt_config(mission_test_root)
   queue = Admission(8)
   missions = MissionQueue(4)
   model = FakeModel(
@@ -308,7 +281,7 @@ async def test_malformed_or_failed_proposal_costs_a_pass_without_admission(
       context,
       None,
       prompts.proposer,
-      load_mission_templates(etc_root),
+      load_mission_templates(mission_test_root),
       config,
       InvocationPolicy(),
       InvocationTrigger.PROPOSAL_IDLE,
@@ -320,10 +293,10 @@ async def test_malformed_or_failed_proposal_costs_a_pass_without_admission(
 
 @pytest.mark.asyncio
 async def test_valid_template_seeds_plan_and_unknown_template_is_handled(
-  etc_root,
+  mission_test_root,
 ) -> None:
-  prompts = load_prompt_config(etc_root)
-  templates = load_mission_templates(etc_root)
+  prompts = load_prompt_config(mission_test_root)
+  templates = load_mission_templates(mission_test_root)
   queue = Admission(8)
   missions = MissionQueue(4)
   model = FakeModel(

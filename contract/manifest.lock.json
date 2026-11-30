@@ -1,0 +1,3324 @@
+{
+  "format_version": 1,
+  "catalog_sha256": "f345461f3f52ce4775a5e8ffdea1611d714671adcf1b26553a9114a04565ed37",
+  "artifacts": [
+    {
+      "path": "client/isos.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "a4934d9437db9c31e632c65a7b77d68311818f1a49f792a2e305e64d751cda87"
+    },
+    {
+      "path": "client/isos.v0.1.1.ts",
+      "catalog": "isos-client-models",
+      "sha256": "1c3c2b470a6c815ca079f0020cec44559c18ca9999700c72529560df4b70bb88"
+    },
+    {
+      "path": "client/monitor.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "bd56b2982e45dd6eeab6300ad98d6ca8af84dbae2b3870a498fb6e8e9c2d0829"
+    },
+    {
+      "path": "client/monitor.v0.2.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "fafb24d5c540cbec1672c80b81deb8cd16b4917f8a3c8063e0f41729c239b2bd"
+    },
+    {
+      "path": "client/packages.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "8782d4875d27463f4111578fb22e440c54db240f9683c79babce20f9a5b5487f"
+    },
+    {
+      "path": "client/robot.v0.1.ts",
+      "catalog": "isos-client-models",
+      "sha256": "ae89562549111e66f64f9c013ee52fcb4fa6edc4d6db9894de73edcd75f5cb27"
+    },
+    {
+      "path": "client/web-ui-layout.v0.1.0.ts",
+      "catalog": "isos-client-models",
+      "sha256": "8f10f2a8e24dcd8aaca9f80b9d5494cff2797c8b8a871575569f8bd59add53f2"
+    },
+    {
+      "path": "fixtures/foundation/conformance.json",
+      "catalog": "foundation-fixtures",
+      "sha256": "c334e310b7046d677e53a3f0295111fadd8cf7c937a1d4ae3e6dd68f711d91da"
+    },
+    {
+      "path": "fixtures/isos-http-envelope.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "ac2501373ab2645172a9e5e358c3812caf410e2c122e7395c382ea41edcba064"
+    },
+    {
+      "path": "fixtures/isos-manager-reply.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "20f67afbb6a8309226cd7e30d99d5592c7ea2fb399cf82d1554186f15ba5b3fb"
+    },
+    {
+      "path": "fixtures/isos-manager-request.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "5f79996dfa1396787c244dc1ad204e3158fe508a219069ce58ed1334e1dfb8a3"
+    },
+    {
+      "path": "fixtures/isos-setup-reply.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "6a4db85f5d84da36353e938b3189877a05801d74347ae21737a3c3e5fd48e4ca"
+    },
+    {
+      "path": "foundation/isos_foundation.h",
+      "catalog": "foundation-abi",
+      "sha256": "79bd4ca0bd8d8dfae354ad3f068871e7a910ed06c3a5123ea47a1fb4a8de3813"
+    },
+    {
+      "path": "node/datatype-registry-v1.fixture.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "8355ddf5fdc8cf28dac554c057a51a665edc6ba4ab266430e0e29a1ccc1c3478"
+    },
+    {
+      "path": "node/isos_node.h",
+      "catalog": "node-abi",
+      "sha256": "28c19479c9fab7265dbe4ff06cd6947fc157a3b6f027835dfc9704778cd1abc1"
+    },
+    {
+      "path": "node/isos_node_v1.h",
+      "catalog": "node-abi",
+      "sha256": "1ab5ca79d24cf2e624992817e3b37a64cab7fc39f78c83b3a59212e799f8d5c0"
+    },
+    {
+      "path": "node/isos_node_v3.h",
+      "catalog": "node-abi",
+      "sha256": "3abefc04fb604c80c02c273f99daf1de0f490d28ebba87a997960ea4358cf6cf"
+    },
+    {
+      "path": "node/node-instance.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "199587d741dd7fb81a548096b78fba6e5e30a8c1e862362968f5ffb6d29eb26c"
+    },
+    {
+      "path": "node/node-instance.v2.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "9ce86a5272fe9f5d738936cc696be87bb7185ab380488bb6a3bdd6e3077afad8"
+    },
+    {
+      "path": "node/node-type.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "09955173a4fa5b7dd444c30404815ec1f72c6a816341ac0fcf597ffbe58f74fd"
+    },
+    {
+      "path": "node/pools.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "cce14ed363a407a67ed40415e85099195a1c912f05ef18315d51ee31e6533e9a"
+    },
+    {
+      "path": "node/publication-router-v1.fixture.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "5c7737dafa85b72cf59d0c2f73a29f35c8507e5d678827765a6ed6c51d5b19da"
+    },
+    {
+      "path": "node/saved-node-instance.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "3d689a30874933f73089e613904cdc9098d9bf8cd70dbf6fcd0f903e828ceec1"
+    },
+    {
+      "path": "node/saved-node-instance.v2.schema.json",
+      "catalog": "node-interfaces",
+      "sha256": "4d3566ff912e4a97eae888c2776196cf53f881b6703da369f35daeb28c20526b"
+    },
+    {
+      "path": "proto/actions/ack.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "46a42b3ad6b756016855b51c768de9ea7ab04b8a1e30c5937c89f8951f9a5050"
+    },
+    {
+      "path": "proto/actions/arm_init.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "4de62b7fd0d84e0604e84c9812f5c8635be316b8088952c9edea00cae97c3f86"
+    },
+    {
+      "path": "proto/actions/arm_movej.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "02218c559b132834cbf022fb93e83d1247615c146a22a714c4162cfde8ee32f9"
+    },
+    {
+      "path": "proto/actions/arm_movej.v1_1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "c4cb7c68ba049331e14bfd3c557ed20d44d7e2f1efe21f9e6b1c9120138bf004"
+    },
+    {
+      "path": "proto/actions/arm_movel.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "35e5ce2f1d25af8597d3cd32f2c1d0c3a026fb8f13f418456fd431e2807144e0"
+    },
+    {
+      "path": "proto/actions/arm_movel.v1_1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "3ad33c250c47e622ea527827c7df0843e625050d18a8e49a9ce9bad8e945c648"
+    },
+    {
+      "path": "proto/actions/arm_pick.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "0cdbc9bb29e4d574910c3c01bdcac430f4db8d4e068905e762c4206962ab6c4b"
+    },
+    {
+      "path": "proto/actions/base_gait.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "2fd6077cf6184beb28cd1d4648b6cfb039840d3c9768755bf548db718f311d26"
+    },
+    {
+      "path": "proto/actions/base_navigate.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "0fa5221e70f22e7b62bcd0d770c1fddf01049b63882e9d39d78d565207d3f1fa"
+    },
+    {
+      "path": "proto/actions/base_navigate.v1_1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "3cd789b765d3440ec8a0b2b7e2a1371fef32e722d9d934e898203c201f348971"
+    },
+    {
+      "path": "proto/actions/base_navigate.v1_2.proto",
+      "catalog": "actions-payloads",
+      "sha256": "a1a2f340cd7c9436a9c9f473748423e7094c108cf9807279216c349be5940c38"
+    },
+    {
+      "path": "proto/actions/base_posture.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "7ff224ce282a2478fda0cc714e8fbe8decafbed17177fd5d1853bb82d279113c"
+    },
+    {
+      "path": "proto/actions/base_velocity.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "a5f6f80fff59fa61a77824c61a0f2ab5ad6469df4e46112440c8b583eb26baae"
+    },
+    {
+      "path": "proto/actions/face_register.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "6d6db290d16877fd1c292d62f545942d36ae345e0ec3dd9e8ac05912d6bde28a"
+    },
+    {
+      "path": "proto/actions/gimbal_motion.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "d2092793ec9f12962549ae3295a8f49c90f37d564cb32d54568d0233166a7a0a"
+    },
+    {
+      "path": "proto/actions/gripper_motion.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "0f27eb612bdbbe3b8419f9e0562a01d41791b35d077fc4de248f2b7f9e148bbb"
+    },
+    {
+      "path": "proto/actions/gripper_motion.v1_1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "fdc42beb02b7acbef3bdec82e93fb6b926fac245ac971395f7a24e38c92ac937"
+    },
+    {
+      "path": "proto/actions/motion_stop.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "2daff37e55385aa261addf25fac9817e15c3bda31f2317dac8620f1708fd2cac"
+    },
+    {
+      "path": "proto/actions/robot_stop.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "7efa4c61e9ad68ac1a24e93eaffa952430792ce614b68735f3f44c70132e69da"
+    },
+    {
+      "path": "proto/actions/safety_estop.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "f6fc13c9c60b6eccb7b4f78d84169ade0cfadffac2697492ecad9cab7f6cadaf"
+    },
+    {
+      "path": "proto/actions/speaker_play.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "4e44bff6f72d398ed69d6861979308fe864d8a38c66663ad7f458aa7c89e61e7"
+    },
+    {
+      "path": "proto/actions/speaker_play.v1_1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "04a11c031b014167154ebaeeb34f4420dc7bf569a5da3db9ca47d098b5d1f557"
+    },
+    {
+      "path": "proto/actions/speaker_speak.v1.proto",
+      "catalog": "actions-payloads",
+      "sha256": "ae59fe29c9e961446bdd223bad4fb4174f75a68a8f016e5b1096a756cd886892"
+    },
+    {
+      "path": "proto/body/base.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "209ce45748c416c58a8edd49605b51c4826e40404c1369db3b188bff12c4e232"
+    },
+    {
+      "path": "proto/body/camera.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "d1335803b2b50188197b4deb0e95f3de086c606624b42f46595f8ec3abc059b8"
+    },
+    {
+      "path": "proto/body/gimbal.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "f7ca45706e60b2afebd58b5580bd668a54a438137d65098d43b46a99f013979d"
+    },
+    {
+      "path": "proto/body/gripper.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "c7bddaeee5f58b5fee1c46f4e9c1cf7e27ee438f3be493bf8675759a2e4b81bc"
+    },
+    {
+      "path": "proto/body/manipulator.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "1cdec9e9940726f8289d15062181369ed0ca45d2cb3d86e5ed41fb3995f16df5"
+    },
+    {
+      "path": "proto/body/mic.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "7de82dfdf1281c05b16a1fd321905fa8ca8a7d1eddd27e5385b2d12251577d0c"
+    },
+    {
+      "path": "proto/body/speaker.v1.proto",
+      "catalog": "body-payloads",
+      "sha256": "0f118ebc718247e30906f5a2b0174a88a3b5fc4e8595db6622dbfec53c263019"
+    },
+    {
+      "path": "proto/capabilities.proto",
+      "catalog": "owner-services",
+      "sha256": "13b5b3e884efba6a460130404e5ee82524a3673f205524039271bdbfcdb0620f"
+    },
+    {
+      "path": "proto/external/http/http.proto",
+      "catalog": "external-interfaces",
+      "sha256": "0f8f058c0aa38953860b8cde9b3d76f7c73d7d87f00d76081e2a4a0485a6aaeb"
+    },
+    {
+      "path": "proto/external/models/model_provider.proto",
+      "catalog": "external-interfaces",
+      "sha256": "1bae0b17ab0cc37b4e3cb294c3f04e8d492de7966e9084727eb3f247663d8614"
+    },
+    {
+      "path": "proto/gateway.proto",
+      "catalog": "owner-services",
+      "sha256": "a2ad174eca307d09f59dcfc8c906b8f8c403015cc9946d168a6a0f9ed6f4b39e"
+    },
+    {
+      "path": "proto/google/api/annotations.proto",
+      "catalog": "google-api-compat",
+      "sha256": "6d0a807698e86f2ff498415a8faa39475b820188c7dd119cce751fa6d32c925c"
+    },
+    {
+      "path": "proto/google/api/http.proto",
+      "catalog": "google-api-compat",
+      "sha256": "356cb6a48b94b5c90d3db3e8fe51d157b05d7450fc9ce76e3b435017dc2dfe52"
+    },
+    {
+      "path": "proto/options/schema.proto",
+      "catalog": "wire-annotations",
+      "sha256": "e52ae7b0e0118970bb82a01825513be65d8086596e5eb84f1eecd70e2c70c98f"
+    },
+    {
+      "path": "proto/perception/camera.proto",
+      "catalog": "perception-payloads",
+      "sha256": "407a95bdb1c726aeeb2e3b5bc67c18bb6be85805c8d459ddad4048cf654a1f01"
+    },
+    {
+      "path": "proto/perception/faces.proto",
+      "catalog": "perception-payloads",
+      "sha256": "4ecc4c5a63646c7ca6c1ee8cb4e37014fbffee8e5f2434ce4a1019168a9a4bf6"
+    },
+    {
+      "path": "proto/perception/humans.proto",
+      "catalog": "perception-payloads",
+      "sha256": "04baeeba1005a3e77e9e53bd4864454855490afb205a5fd7e6179b410330344b"
+    },
+    {
+      "path": "proto/perception/media.proto",
+      "catalog": "perception-payloads",
+      "sha256": "c8b2d41766a85a17f4ad1bb0e71e5dd022b4174c68e32f1899387bf5bbc7427d"
+    },
+    {
+      "path": "proto/perception/monitor.proto",
+      "catalog": "perception-payloads",
+      "sha256": "301e85b42d23fdae93e787de53137a334ebdb9be1b6f71ac34868eb8a66f2f54"
+    },
+    {
+      "path": "proto/perception/pose.proto",
+      "catalog": "perception-payloads",
+      "sha256": "7dabf5eebf6b39fbaaf7bc9d2366a38227a8f9d0fb29a66f427cf00685aec65c"
+    },
+    {
+      "path": "proto/perception/roles.proto",
+      "catalog": "perception-payloads",
+      "sha256": "55c89977c17ba6fcf1032c72163b846ec9e072227a506f41e70e3d3456ba3669"
+    },
+    {
+      "path": "proto/perception/vad.proto",
+      "catalog": "perception-payloads",
+      "sha256": "3c45e4748a3f627d916d281911c72680a6078e3eea70ca7add52f20a64986496"
+    },
+    {
+      "path": "proto/robot/descriptor.proto",
+      "catalog": "robot-payloads",
+      "sha256": "35702cd17d0f426210ee4dd5d5c5debaa8793d01186feb99fe02789eef2ccb2b"
+    },
+    {
+      "path": "proto/robot/navigation.proto",
+      "catalog": "robot-payloads",
+      "sha256": "e3646692684e72c311fed09da20baeaa3b879fcf8d61a6f5bf1e575a16c6e161"
+    },
+    {
+      "path": "proto/robot/primitive.proto",
+      "catalog": "robot-payloads",
+      "sha256": "67ad8988fa0175523df620953373f7e1f8e604b6f2183765aefa09123aaff019"
+    },
+    {
+      "path": "proto/skills.proto",
+      "catalog": "owner-services",
+      "sha256": "1c2ff29c351f6baa4dea97631afc38033fac2f0438578a83ced8566ff719047f"
+    },
+    {
+      "path": "proto/skills/catalog.proto",
+      "catalog": "skills-payloads",
+      "sha256": "a9b7fc6874a03d9874bc875dfeab0f476a3dd109219f3551df0b0fb761849984"
+    },
+    {
+      "path": "proto/skills/common.proto",
+      "catalog": "skills-payloads",
+      "sha256": "62583f64e04d85c7017edfaa7fe518e6ae0cfc3eb09cc770a57048b0c4781781"
+    },
+    {
+      "path": "proto/skills/execution.proto",
+      "catalog": "skills-payloads",
+      "sha256": "497dc5745be8a8f3fd5bcb12df9030f432bad9bbc7a2ff3d5e0eb2705f185a01"
+    },
+    {
+      "path": "proto/skills/journal.proto",
+      "catalog": "skills-payloads",
+      "sha256": "a30e736f297385e41d95850d21b1462c5887a49bf9f436eac6af6ab460a26996"
+    },
+    {
+      "path": "proto/skills/signal.proto",
+      "catalog": "skills-payloads",
+      "sha256": "9ba7de5361a5bd9f277c3ae540feadca55febe9ff936d4a0fb9b0b8f28c522b2"
+    },
+    {
+      "path": "proto/system/fact.proto",
+      "catalog": "system-payloads",
+      "sha256": "b7163197e010adfd7e0fd1eab8ae063f554cac7e82e122d3d1ccac17a7aa3b0b"
+    },
+    {
+      "path": "proto/system/resource.proto",
+      "catalog": "system-payloads",
+      "sha256": "9a4bde77fe5641f764d0d962a094481ce24ef1a332cf04b95fdd22e40986c66e"
+    },
+    {
+      "path": "proto/workflow.proto",
+      "catalog": "owner-services",
+      "sha256": "7282fffcce88582c581fc90453f3b4e69d2a3f231c478c3ce552f4652496b595"
+    },
+    {
+      "path": "proto/workflow/action.proto",
+      "catalog": "workflow-payloads",
+      "sha256": "fde38d7ba210642fd796c61d458ed3e5123fe8c7f95be34246118176ad3db2f9"
+    },
+    {
+      "path": "proto/workflow/state.proto",
+      "catalog": "workflow-payloads",
+      "sha256": "d5cdbc2d52e9d5333a47e2d94876e6aa1a0b79ca2b9ef1834207b69308fadb61"
+    },
+    {
+      "path": "proto/workflow/template.proto",
+      "catalog": "workflow-payloads",
+      "sha256": "64be55150f4461f0e18ee6816a4ef1821ae403d300b5a92397aaefbb3a13d7f1"
+    },
+    {
+      "path": "proto/world/arm.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "52c7d68f05dadda40a28346411a53d9c80b2718255844a74ce294cccbc2bb4ee"
+    },
+    {
+      "path": "proto/world/arm_status.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "15bdf1d97252367fb7a8f8ec73b0ac86be6495a2884e94507bae725cdd96e16a"
+    },
+    {
+      "path": "proto/world/asr.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "5c7982808b87da4f618a135ea4d736b1662e0f2c33487364a885e7be254fb625"
+    },
+    {
+      "path": "proto/world/base_obstacles.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "9a19b953871bd991f2bfac05c852024ec8a0897ece1b7309219491b5b9a77195"
+    },
+    {
+      "path": "proto/world/base_status.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "6d33b7f389cb12c8354982ff9d354b916ce255a5286b42b847a242bcbd2a8d46"
+    },
+    {
+      "path": "proto/world/detection.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "32a9ace19c4c242fc2436174aa3f27d400f93679fa6539dd4ca9206d0303fa38"
+    },
+    {
+      "path": "proto/world/gripper_status.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "89a8bcb57a30463ced78908669f9bfb69d65dbbc041d4a12d47e9ee071782800"
+    },
+    {
+      "path": "proto/world/vad.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "2e768e02e07ec015f8abc48b791cd3930f3718526045d0b176c5442ebc231e8c"
+    },
+    {
+      "path": "proto/world/vision.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "896bdc5ce24a8527f1a37ca754066a4a0868ff8ef20cfd674b8a486d82d7f93a"
+    },
+    {
+      "path": "proto/world/world.v1.proto",
+      "catalog": "world-payloads",
+      "sha256": "97259b6851dd4cfe9ed6b12e8b8150134c9dc2fd8fc12d1641b2e677315c4370"
+    },
+    {
+      "path": "schemas/actions/ack.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "92a866ee66b08eeaf8aff344fe26a993b977b03f737de49a7c5ec0c829cd880a"
+    },
+    {
+      "path": "schemas/actions/arm_init.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "4bf614db200012679194dea782a7777a57b0baa0ea1a185626910cfe21b70af5"
+    },
+    {
+      "path": "schemas/actions/arm_movej.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "8c9a1d2fcaf532ad573444d7f4491b7b3b54e3ff6661e38c54098d4873babe14"
+    },
+    {
+      "path": "schemas/actions/arm_movej.v1_1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "47ab3b52a3dcf7cc834681eb95239ddb218fbb89c5e172435f9be07f63f57869"
+    },
+    {
+      "path": "schemas/actions/arm_movel.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "99056fd09afc938f5ab90b51284ab318984e30af6396c1a02fe6def1ba229636"
+    },
+    {
+      "path": "schemas/actions/arm_movel.v1_1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "1ad397d703c76a4b7b6a97ae7891737621b463c5f61ebc2c0a9940ca91dbd04a"
+    },
+    {
+      "path": "schemas/actions/arm_pick.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "ce3c84f9f2d8ec39b5812488a0ee83271ddf7fd4e35a18ad36fc3bd4fc350aa0"
+    },
+    {
+      "path": "schemas/actions/base_gait.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "344a30487bef05c76445d19eaaf8a6b22070eccfde4086023f01d9f6c202be40"
+    },
+    {
+      "path": "schemas/actions/base_navigate.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "eca18f033dfe7c3ecfa731f7e71f53d6799c6add8d07b76538f4d943c9e8c62e"
+    },
+    {
+      "path": "schemas/actions/base_navigate.v1_1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "825ade25ae899f33c262e546b7d405246b4e66b20154a978cf3f5903e6884516"
+    },
+    {
+      "path": "schemas/actions/base_navigate.v1_2.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "9cfc94e3f26f3733d627d5f64d1f07c31f82e433c067e15b2a6751d6dc041ec2"
+    },
+    {
+      "path": "schemas/actions/base_posture.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "a986a88e9e5d8b9f66f3dc52a3f1e9b8d5d997390dfc878fd92099a5ea4c17dd"
+    },
+    {
+      "path": "schemas/actions/base_velocity.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "5476c4a0fad975bf68c6b5a899acfd70754b2ee211063b027cb9104a4e4b874c"
+    },
+    {
+      "path": "schemas/actions/face_register.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "ff34471d7123a671b103a2ec1adbe20d7706a13c930ab7d9ad0782e406e6a872"
+    },
+    {
+      "path": "schemas/actions/gimbal_motion.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "c00af08d1be6446f5d0b8c4187607982b46bd5a85f044b88506aab814116c1ae"
+    },
+    {
+      "path": "schemas/actions/gripper_motion.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "9d63b8b8f64237255632e636de89ddb5fdccd143a5be2871ca3fda60c3e5e5da"
+    },
+    {
+      "path": "schemas/actions/gripper_motion.v1_1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "67aeb267c10e98bc675f65bce582058f02ea7b67e626da2239f798ac5fad975e"
+    },
+    {
+      "path": "schemas/actions/motion_stop.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "072202ff162fbcf1181d604fed81e2d835ecf2d401a82aaa03a9d3f5a84c3e47"
+    },
+    {
+      "path": "schemas/actions/robot_stop.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "159df39e60a19df367eb418b1910ce59e7bc9776a370c22917df9beeb30a6746"
+    },
+    {
+      "path": "schemas/actions/safety_estop.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "785161d323e1e7963dcc6864e782d65ffc3547769735d2da6476be618007782a"
+    },
+    {
+      "path": "schemas/actions/speaker_play.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "ebcc1cba0392f0585c062d258dd012bbf32997f9d5b92bf123a4249384daf5ff"
+    },
+    {
+      "path": "schemas/actions/speaker_play.v1_1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "f3b202f0eb19a02cb1e40c7aef02d1769b799311a9ceb1b2960854e7c040e7cc"
+    },
+    {
+      "path": "schemas/actions/speaker_speak.v1.json",
+      "catalog": "actions-runtime-schemas",
+      "sha256": "3e3cdfc163adb78dabf006edee02f3ee3aa44b1d7ad94b048870578a5727ca4d"
+    },
+    {
+      "path": "schemas/body/base.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "863260690959ccb9d2c8b21560dda30f7ddbe467c1b0d4c89505d76cf0eaab25"
+    },
+    {
+      "path": "schemas/body/camera.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "b7e0b906e3c12c1d9c48fb599318bc0d3887d686e55042eecf2e53a576c8802a"
+    },
+    {
+      "path": "schemas/body/gimbal.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "86296833691df4e6abbe4ab19f7ea361bf8606ca85e7d7a58dd4e97a9e2a39f9"
+    },
+    {
+      "path": "schemas/body/gripper.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "ec9b2868e246cca97289ea369cf3dfe444886bb1906b2aa84eb9425eb4221646"
+    },
+    {
+      "path": "schemas/body/manipulator.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "d2c933b3802bcdd36e1425114ca59cb56960d6d4cd9c903d2fdd84718db38483"
+    },
+    {
+      "path": "schemas/body/mic.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "0f4ae754de96416a7f130823d11d03bccbd36a26d38983b704c7bb601316d251"
+    },
+    {
+      "path": "schemas/body/speaker.v1.json",
+      "catalog": "body-runtime-schemas",
+      "sha256": "18a7ec5786a50d7b45389b91df4652f528c63b7cc8ad01ce56b3475a19c20bc7"
+    },
+    {
+      "path": "schemas/eos.manifest.json",
+      "catalog": "eos-schema-manifest",
+      "sha256": "915e5dd807ac892b77adccef0d1460141f5f03d593ec544743d7bc459c2c8e8f"
+    },
+    {
+      "path": "schemas/isos/client-models.v0.1.0.json",
+      "catalog": "isos-client-schema",
+      "sha256": "0d12b63251e744df4859c71a600b6d5550537be0842f26ccaa736d4525342251"
+    },
+    {
+      "path": "schemas/isos/client-models.v0.1.1.json",
+      "catalog": "isos-client-schema",
+      "sha256": "703def8b3de3f84d606b52efa183a9344150ca92856685220008a54ab305c0f3"
+    },
+    {
+      "path": "schemas/isos/http-envelope.v0.1.0.json",
+      "catalog": "isos-control-schemas",
+      "sha256": "d7ccf6c6ee04b8043dd8b4bca66ee7cec5c07249a274390daa56078a9344d4a0"
+    },
+    {
+      "path": "schemas/isos/manager-reply.v0.1.0.json",
+      "catalog": "isos-control-schemas",
+      "sha256": "199ed01315fad1176b42d1e5a18939ff5b5b95bf283d1c33ec21be381434b298"
+    },
+    {
+      "path": "schemas/isos/manager-request.v0.1.0.json",
+      "catalog": "isos-control-schemas",
+      "sha256": "c1a02a4f031654f7545e3468c5bf6bdbaf656065c52e8c854f1d7fa603bb3c99"
+    },
+    {
+      "path": "schemas/isos/monitor-models.v0.1.0.json",
+      "catalog": "isos-client-schema",
+      "sha256": "1d15cd0bb3b90efebf5e69605ca75a64cd32e6ed62ac903a2ddb4ab88cab0af1"
+    },
+    {
+      "path": "schemas/isos/monitor-models.v0.2.0.json",
+      "catalog": "isos-client-schema",
+      "sha256": "f94617be7e815bef987dca57346189b1a9423ecbbd04988cdc70f3cd3f0d982b"
+    },
+    {
+      "path": "schemas/isos/packages-models.v0.1.0.json",
+      "catalog": "isos-client-schema",
+      "sha256": "4c2dec0775e77833a58f909823a1782202ee38602497144d090faec51bbbd524"
+    },
+    {
+      "path": "schemas/isos/setup-reply.v3.json",
+      "catalog": "isos-control-schemas",
+      "sha256": "ea78f29bf186de167c587533a2692afb5a1bda7bdf6937880bc9d3bbe7a543cc"
+    },
+    {
+      "path": "schemas/models/asr_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "39699bf8dc8f2a53737af6a0fb11ef7b3b3c0da4e9fc3720f21bca662ba64d4a"
+    },
+    {
+      "path": "schemas/models/asr_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "2fe832ccf5b2a0afec559fb1255abdede3a56e2eaebad90ee44b2da4defba22e"
+    },
+    {
+      "path": "schemas/models/chat_completion_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "badba927985b45b58ea5813e68acca79aef49512c2eecae6c36b80095d81b571"
+    },
+    {
+      "path": "schemas/models/chat_completion_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "6a135da7b3bbf51e6550fa323827d1bc3d1aed854c2082ab7b9b6c52c9856493"
+    },
+    {
+      "path": "schemas/models/detection_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "53dd4607a9daf1eaa73dd0800dd19a99732176b2aa7e6852a5987b778d6cf46b"
+    },
+    {
+      "path": "schemas/models/detection_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "202118362ebed738a9b778e04ab90d5b5e13415622bf006ab6e665e0f53e7c50"
+    },
+    {
+      "path": "schemas/models/face_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "01b5dcab7d8ef37b0606de751d14513d47702fded08e4a6701c9b1593222c501"
+    },
+    {
+      "path": "schemas/models/face_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "9d39421351129eaadc7ad7644deb41648b2db0b9b0293349e9c27a44c97e30b2"
+    },
+    {
+      "path": "schemas/models/gemma_posture_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "9183fbe625622b8d599132704b915ca7f8fc2e7cd265fedff5057917dfc462ae"
+    },
+    {
+      "path": "schemas/models/gemma_posture_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "89e5920f303b232004d1a8b8f7dd33f731c13290224e718ca9e1021c38ad4ca1"
+    },
+    {
+      "path": "schemas/models/grasp_plan_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "97993fc737ae50b74b1bd55de785159602a883a70e38dbccb90f44e1426b0a58"
+    },
+    {
+      "path": "schemas/models/grasp_plan_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "90a50f4d64e4e134874b44f159559a21e7262043ec9f539d10b22c5e59120d69"
+    },
+    {
+      "path": "schemas/models/human_pose_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "720cc9959b6316a48f7dab25a86f6cd999aac284b87a13c47f39f73927699198"
+    },
+    {
+      "path": "schemas/models/human_pose_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "f7e13ea969fc3b2c4628109322da2c2914a4ac0a7360711212599a4e2e222b59"
+    },
+    {
+      "path": "schemas/models/human_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "5f2414a86e48fad5ea9143dda47774942824efd80d31e300d242d4fa33e4e79c"
+    },
+    {
+      "path": "schemas/models/human_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "f595136619c1a929e8d082da7e39c97da03559d63ab806970e4872c40631a98d"
+    },
+    {
+      "path": "schemas/models/pose_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "e1b7c9afdf8186d34db23c14580377f8e87346e2610b09299617eb4d5c917e38"
+    },
+    {
+      "path": "schemas/models/pose_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "38bb130042005f26a86b86995d91acfa903fc3e4105b90fcb777ce41a12ddb5b"
+    },
+    {
+      "path": "schemas/models/posture_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "5c9555ae2a5a8dcfbcea74d9ea937fbe6e6e83e003fa3bb14fd88ee9e1f374c3"
+    },
+    {
+      "path": "schemas/models/posture_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "7d9c50cbc6e7c669cc82b2182bcafb0a8770f251ec13955c70fe704403fe04cc"
+    },
+    {
+      "path": "schemas/models/tts_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "a88c42d5922ba76cf8964a75af6da71e15c3b5bc3a4eb348de37a829baf4da1f"
+    },
+    {
+      "path": "schemas/models/tts_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "c128b985d30e8b57c74d0789bdc0a464e813fda0872162ebdc4fb9d49d169e98"
+    },
+    {
+      "path": "schemas/models/vad_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "f10f5a1ae89fe5a0370d4bc72595062a1dccc45693b7ac3ff8d8399ad39814b6"
+    },
+    {
+      "path": "schemas/models/vad_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "ef843b204a4173d1fe15a86a62b89fe71bfaf6edb9749f198dd7539968a8944a"
+    },
+    {
+      "path": "schemas/models/vlm_request.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "b5eadc1d89bb834a8cc8bd123a7b100619b99186d050a9ecd48d3455504d4876"
+    },
+    {
+      "path": "schemas/models/vlm_response.v1.json",
+      "catalog": "private-model-schemas",
+      "sha256": "b9b171060e908d8f8d641a68eac9bdecef316ff6301b4030de951459df35b603"
+    },
+    {
+      "path": "schemas/node/arm_monitor_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "5138b576b1d70d7c773de8230aabe2415e82318ec3f3a41d75cd9159846b3d44"
+    },
+    {
+      "path": "schemas/node/audio_chunk_ref.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "b25374f6fa5de0223da7ce41bea419b795aba9e15ffb4194942dd42c00bdc33c"
+    },
+    {
+      "path": "schemas/node/base_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "6f0b20b10b72bc947f97ba87b92a7293c33c3d9b614da4520e26c0e9cd721869"
+    },
+    {
+      "path": "schemas/node/base_twist_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "e377445f97138b0e368e7e1abd37f628929d445903755a766517d0349b13a21c"
+    },
+    {
+      "path": "schemas/node/button_activation.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "a82ad610f36b9f38e7bdb7d2d52e8c2e95be67288194360e01e4ad4f8777fdc6"
+    },
+    {
+      "path": "schemas/node/camera_control.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "cef5a2f6c4816168873e1e6d91d7bbb19a8720014ca5bdec8d31e8552777c117"
+    },
+    {
+      "path": "schemas/node/command_receipt.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "4b87689ec587978b33fdc2d7e315d87c2ac3efe0652dee340524371accca0abb"
+    },
+    {
+      "path": "schemas/node/contact_event.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "6213fb43a3775eb80c7d113ef64848ea1ec1008a1eabcd71f7ff375cb0aea101"
+    },
+    {
+      "path": "schemas/node/context_section.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "a1fccd5a62f1e4c0202475e16853dabc5a240d4a64032f7ce929907cc0e0167f"
+    },
+    {
+      "path": "schemas/node/context_snapshot.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "1196ff678f766748c43299488b790d743a0ac90a97101f94a7fc1220a2657997"
+    },
+    {
+      "path": "schemas/node/control_mode_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "96122ec83b0492e689b9f2df978aa8e235deb18f3a340fdaa941e11bb1ad202c"
+    },
+    {
+      "path": "schemas/node/dataset_manifest_reference.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "48ef27102454a73d1ef33a66a4e110a7b49dc46d40cdde9d5a333cdad2d53be1"
+    },
+    {
+      "path": "schemas/node/depth_frame_ref.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "a97b18f88751971e51df332a7dddfb8dac50c06ee87950f3eb755076e1c777f8"
+    },
+    {
+      "path": "schemas/node/device_status.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "2fa552bf5c184e8c3632409c4d1527aa79ca3241d69b02b47856f39e5d7a3923"
+    },
+    {
+      "path": "schemas/node/discovery_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "584d704952b6a82bf13ee865121a639d087ae03df8e14c2289ebc07d30a0613b"
+    },
+    {
+      "path": "schemas/node/ei.stage.body.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "c0bbefcf10135c9409e3293ba8bdf7cc5cde8707f7f2dc55e60de3f16c8981b5"
+    },
+    {
+      "path": "schemas/node/ei.stage.discovery.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "a08c718c2d05019ac3923f895bf4e8ecdd8577754e2bc3692a0b5c86b497249f"
+    },
+    {
+      "path": "schemas/node/ei.stage.endpoint.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "ce0042e987b624d83a8a6539c3bb72239526c3e1039f521943d61e61dce1b2df"
+    },
+    {
+      "path": "schemas/node/ei.stage.health.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "576ef26f46d7ad289557923ad0079de51002103a4b94c37f7e304d3df61187f4"
+    },
+    {
+      "path": "schemas/node/ei.stage.hearing.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "d1c7e0c41315be264b56d424371ae0d1031e0373e320e7d20f9c0d17b2d8b221"
+    },
+    {
+      "path": "schemas/node/ei.stage.intent.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "7661d077b687d453264199d24ed55b1752a71d014e53b6c58184b59456f65c45"
+    },
+    {
+      "path": "schemas/node/ei.stage.lifecycle.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "7b49519aea5c745e016b5269fa2177453cf93f71b5ca149e2706cefbc42c0421"
+    },
+    {
+      "path": "schemas/node/ei.stage.memory.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "f80d6fec7f00bd7c2adb3dedc51730c73dcb2aef9f6c9d097a0e9eaa0a35a960"
+    },
+    {
+      "path": "schemas/node/ei.stage.observations.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "38fd437756f0f5ca130d97435156ef296f6ac127ee402e27e852a55530d43cf9"
+    },
+    {
+      "path": "schemas/node/ei.stage.plan_state.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "8644e1633e6e8937be769e29e0eea9c30fbb34ed5acc078ccf29b8c0aebc423e"
+    },
+    {
+      "path": "schemas/node/ei.stage.proposal.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "1bcb465c350d03d94eb5255b21e6595fc67cff5f06445e7339fcd5d504ec6225"
+    },
+    {
+      "path": "schemas/node/ei.stage.resource.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "b25f429ac58c8da6ccbecff8ea2489796e53e8396aab3e49b420bc881b7c1a2b"
+    },
+    {
+      "path": "schemas/node/ei.stage.result.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "6842b28ed4235ba5c9df05802869e6cfc5b6b7811cd88cbd74d7c27234686978"
+    },
+    {
+      "path": "schemas/node/ei.stage.selected.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "90d35eadbb54ce940030c15c174033af44c1826a865845422d0553b0dfbf4f48"
+    },
+    {
+      "path": "schemas/node/ei.stage.snapshot.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "d571a4949a0ed3cef5fc14ebe20645a1a4ffedd51f1ab5b1b1e374517beabf81"
+    },
+    {
+      "path": "schemas/node/ei.stage.status.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "cd3ce6f6181cfa610038a1d654b30b64257b68770b3d246e8fce83ba74a6ba10"
+    },
+    {
+      "path": "schemas/node/episode_reference.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "4cd2c407715c7ee1e31eeafa329e8469fd4fd42fc7410ff07658922db9ca9133"
+    },
+    {
+      "path": "schemas/node/evidence_record.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "fb29166cab379ff670378859c5bd77ca0d59ae11124bbbbd2c3839bec272d6e8"
+    },
+    {
+      "path": "schemas/node/force_torque_sample.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "cd39d29dc393274873c830da92c448ea5d93a38a1f2ab48d155b6a6c3bff21ae"
+    },
+    {
+      "path": "schemas/node/gap_record.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "c8287edec71c5584465f4dcc891ac7649e1126ae4bbd8d0b367b5bdec3353efe"
+    },
+    {
+      "path": "schemas/node/gateway_endpoint.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "fa1cd192bfd26432d63aa84dd39896a2dab4b6f43a7f3cb30f6b33bd154e2c1b"
+    },
+    {
+      "path": "schemas/node/gripper_binary_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "971681ef9f909dcc2fbd66602d60bafe269b12c778c3a7c94914c3b6713d67da"
+    },
+    {
+      "path": "schemas/node/gripper_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "2fe6a916ff3c5175e37f17c7c20ca8c4af0be321aff2cb42b2c81e2ebf4ce93c"
+    },
+    {
+      "path": "schemas/node/grounded_goal.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "2006ff64ce2323219520fb971d4171e4b9179814b5174b9630526f08136992c0"
+    },
+    {
+      "path": "schemas/node/health_status.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "50f41381832441c33989978c0ed3fb2d4cfa203bf8f93efaca29fac75c080fc8"
+    },
+    {
+      "path": "schemas/node/health_update.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "ba8915f4f9bba0f6add6ded11dc0fd62774fead9c00688ea4b709d56655bcf2e"
+    },
+    {
+      "path": "schemas/node/image_frame.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "bc50ac55d1ff8a89d3c656b3f0882fabeee617e70b2d3d43b64bc4dfc451ea41"
+    },
+    {
+      "path": "schemas/node/imu_sample.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "29c20a68734391046892cd9ce93bb70d034e3f8411f40fd5b39442d3e6137b96"
+    },
+    {
+      "path": "schemas/node/inference_asr_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "3af2dea85101d2c06db879bba6f57188d325649b8f64c9fdebb4cf0cf95ee831"
+    },
+    {
+      "path": "schemas/node/inference_asr_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "8dd76d0db9fe36d299ce8e592bda6ed6a945a823e0587c6807625350edc877b7"
+    },
+    {
+      "path": "schemas/node/inference_faces_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "44762cba985b89e332c4f663c8840cfbcebef767bef0990d4f8fe1419d3262bd"
+    },
+    {
+      "path": "schemas/node/inference_faces_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "29d631767d6b996ae4c2ced399d5397c9061658e03ba55c927f12c94ca021c94"
+    },
+    {
+      "path": "schemas/node/inference_humans_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "9a6bfa79fae8b24f52e6ebaa08060c2c7a33f733c6c93a4d7d0cb6de391c6742"
+    },
+    {
+      "path": "schemas/node/inference_humans_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "39c3330f8fd62489008888e6653d70642a7489983d6078251daf12c9b6051c1c"
+    },
+    {
+      "path": "schemas/node/inference_objects_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "adab0d21c97f574560c3942c6c1dc98252cff095a52884c2a5651681982ce57c"
+    },
+    {
+      "path": "schemas/node/inference_objects_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "7608baffaf47cab0608fce26ed211f7386650d5362ee54d21f541fdd945d6292"
+    },
+    {
+      "path": "schemas/node/inference_pose_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "9ef021c58ea435cddcebc61ce9c424136653e34575ee78e8b4cd5ec8d146c4d1"
+    },
+    {
+      "path": "schemas/node/inference_pose_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "30e2b5702beb94792c0458e2d279d3687233d994137b6d1c4825edecf411c3b0"
+    },
+    {
+      "path": "schemas/node/inference_tts_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "064e471e0ac0055f1ce831f582d29e0a1ff69de8a31c5fd7d1a6a1ad11d78072"
+    },
+    {
+      "path": "schemas/node/inference_tts_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "efcc334082cd66688ddaee9aa0f22e27c479c75763f495efa086f6eac2efc8d5"
+    },
+    {
+      "path": "schemas/node/inference_vad_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "88ab38d039b889851733ef952439cf7b45c807935a1f73c4b2c8cbb976dd8c17"
+    },
+    {
+      "path": "schemas/node/inference_vad_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "85f935db2fba716f716ea48d9fd76ae33b5f643bee6246ecf05bd8c5c13cea4e"
+    },
+    {
+      "path": "schemas/node/inference_vlm_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "a8947b3798330199e136b60383b75f1de6569a4645fbf6fda940e99c9b5e65a7"
+    },
+    {
+      "path": "schemas/node/inference_vlm_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "b4e58f71ea2d2b9cc520036b51e265c32fceb66a4e8fc201711f01da20b70164"
+    },
+    {
+      "path": "schemas/node/joint_channels.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "803819bfb20d5c936ca7cb39c222a420b4a57962a5ddb8797d2b4fa946a94f89"
+    },
+    {
+      "path": "schemas/node/joint_delta_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "9f6ca5d995c4e18d3564794a32afff8a8639d6589a9e281c5a204df6941219cd"
+    },
+    {
+      "path": "schemas/node/joint_position_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "77eb02a7287d26fc242356057029f773cb5aff89b801697849447af9a26b097d"
+    },
+    {
+      "path": "schemas/node/joint_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "233acac57d40f7c9ca934be2814384a195e55857fc133439bab660e81061468c"
+    },
+    {
+      "path": "schemas/node/language_instruction.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "897289c5af6a1893f01ec2ee137dd79e6d5b7c87281e6decd028b2d0fd687a88"
+    },
+    {
+      "path": "schemas/node/manifest_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "00d11bc5cea83397123f8bff87f8c76e0bdcf7a9c711c43cd8994d03f963c334"
+    },
+    {
+      "path": "schemas/node/memory_reference.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "69499c0e6efc0a1fbd82564e3ee7a54efa57f450a5292b50e1a484a2ee7905a0"
+    },
+    {
+      "path": "schemas/node/mission_intent.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "f0dcd5f4e8b6edaffd7a2c4629dc3aca1f340626159d694b0ae87b603968dff2"
+    },
+    {
+      "path": "schemas/node/mission_lifecycle.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "ab13a87fd334b59d4f47b564a62dd735ea727e444dbabe6d41da9ae122c0ecc7"
+    },
+    {
+      "path": "schemas/node/model_control.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "b09a5d158404a1893550c17986a5c8dba3c2f69ff868d3a2a7a6b2c40336e7f7"
+    },
+    {
+      "path": "schemas/node/model_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "f5a01b41d5423c9f11abfbfbec83428f54e12e7e74175a2b314249c1eca6c484"
+    },
+    {
+      "path": "schemas/node/model_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "613cead4cd397f589ef07c0d88faa8b34df70f22723eb73dea18e97182e6d6f8"
+    },
+    {
+      "path": "schemas/node/motion_proposal.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "e320d3b6c017dee37628914944000a584f357c5faf69b6acce8112821a38fe48"
+    },
+    {
+      "path": "schemas/node/normalized_axes_command.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "fa3d149df8635c527143c09fce776e9694757d4bd6bb9415c44b91068ef720cb"
+    },
+    {
+      "path": "schemas/node/observation_set.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "469c5517a05147342bf83b119aacfa2065f5ef5269326eecbfa2a703de102ec0"
+    },
+    {
+      "path": "schemas/node/operation_result.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "8e67b61cc2ae25ebd4ddd920ef851bb90c3fcc1b78a80e5c25471714ac9c6edc"
+    },
+    {
+      "path": "schemas/node/part_status.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "12d52a6422bd514d5fb6aabb3cda745ead84559fe7b2bb4c9cd8348cf81a495d"
+    },
+    {
+      "path": "schemas/node/payloads.json",
+      "catalog": "node-payload-catalog",
+      "sha256": "99d1b3d31c3a7509766e870f44409e2f8cd14126f9ef9af87799d04a5d987955"
+    },
+    {
+      "path": "schemas/node/physical_detection.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "57af196c4b97deebbb59aa9b565816bb3732522a0097a8c14ae30939b059d50e"
+    },
+    {
+      "path": "schemas/node/physical_event.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "d44ef0f86b019f887f3c2f511b8a720c9958e626026498002b8bcaade499d815"
+    },
+    {
+      "path": "schemas/node/plan_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "e4e6e66cb40fe033906167d687eec485ed99f32dce50c02fd603f247178aaaf4"
+    },
+    {
+      "path": "schemas/node/point_cloud.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "247a802cde2e89879be22088333337f66c248edff16dd358a342e10fa89f64fe"
+    },
+    {
+      "path": "schemas/node/point_cloud_ref.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "3558f3404c3f9014b0f685225d107a2aeac5373a68a3079c392e79cce9cd1489"
+    },
+    {
+      "path": "schemas/node/pose_state.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "25593367624f42fc618cd14b099109955335ea799c1fbcd40f8f42b6d8c1bcfb"
+    },
+    {
+      "path": "schemas/node/prediction.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "24aa2368ce6a0ec0b36c7cd4f27df5dfacf5437bd9b3851a924f3d1ff5741b51"
+    },
+    {
+      "path": "schemas/node/primitive_proposal.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "bce2a4bdc23c1dcee5eae108bafae6774947a1c7c5a25ba12c1c0f1842da58d7"
+    },
+    {
+      "path": "schemas/node/resource_bundle.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "f243a7e0b75a92c987a8646c09450b7cbb3bba99cb002c02a3d825dbd3e3af1e"
+    },
+    {
+      "path": "schemas/node/robot_command.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "94bec78a136770138719d6178935162fecb69a1e4a805b5bc64b6d5a9e1427db"
+    },
+    {
+      "path": "schemas/node/robot_snapshot.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "7039f67c4c065fc351f06a4c8b5bae8bcec90c09393ea4cac994e640290ab666"
+    },
+    {
+      "path": "schemas/node/sample_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "348fc21a73db89b9fba0b7a32c7f239132f7bfcadbe423a3048405c8e56ee337"
+    },
+    {
+      "path": "schemas/node/segmentation_mask_ref.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "11ffc028cc7173d1a3219bf1e09579812bbedecf8b319681e6bf8ebb4f93727c"
+    },
+    {
+      "path": "schemas/node/selected_mission.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "8ae34ef15b38cc1e7f1da606051268257e2d51635ceca3517ef5e0ddbf3359c1"
+    },
+    {
+      "path": "schemas/node/semantic_action.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "c4f59162663653ef35df3878a424c766b0752f5731cae3a2a26195a70455cee6"
+    },
+    {
+      "path": "schemas/node/stop_latch.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "13b18532e5e77a75e1feee6191b0f99f1de630115dac6979412b699729675450"
+    },
+    {
+      "path": "schemas/node/stop_request.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "217cc0e8cb2d20ac893b1ba71de13b2accd5271fccc169992f20c6c5f8cbca65"
+    },
+    {
+      "path": "schemas/node/tactile_sample.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "e18d609da52e52cbcdfe409739f1589ed66b2819c7fe2c358817156a488fcb2b"
+    },
+    {
+      "path": "schemas/node/text_message.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "030ea91681781c248a689d94d56a6e8efe8496209a7f095f35d210238699945a"
+    },
+    {
+      "path": "schemas/node/vla_input.v0.2.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "059620ad6d498f7f00ace17df0fafdc9b13c8bdfc45b128812ef16b4a7449235"
+    },
+    {
+      "path": "schemas/north-http.openapi.json",
+      "catalog": "north-http-description",
+      "sha256": "4c0749bfa89d1761e6db817c34179de95af2625aae0830223722639e9ba5c7e1"
+    },
+    {
+      "path": "schemas/northbound/chat_ChatAck.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "1c14bb99ea1c4c2ec936f6cdd9195de065b5bfa2e305aeab3462531be393a6ab"
+    },
+    {
+      "path": "schemas/northbound/chat_ChatError.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "9437f969209ccb9b698086d8a7d42ad393ba9a79606103d94691e07d3c535ea6"
+    },
+    {
+      "path": "schemas/northbound/chat_ChatRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "77d256f4c16702bc8ba733932d4163f7a3ad362f3ea8c515acfb656993af1e59"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionCancelRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "5708f49fd33a7068fe71b9335d1a575f5a4ff6a6eb28476e43cf1f21a4709f6d"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionCommandMission.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "b2316bcfd6bd1aaf27a093adf5d5e20c0927e71f7ffebdade6fc202104f704f4"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionCreateRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "418e9dab8029d415f9dc84405f07c4940a66758f584eb12a57b6b9990c9662bd"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionDocumentProjection.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "aba01d711fe8a8f85aa2a60f517de44164e356e9e15176310598b52d0f88891b"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionHistoryEntry.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "c680230ec1d0ddbd4381fd06282aeffcb87eccaaf9ba6c11f03d05c95c2e4123"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionPriorityRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "36732c3432aeef35867244b6e385b4859526693016985f69d82e00c898e2edd2"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionTableEntry.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "933330b3cb6daff5d654f0b007318ba1b8d85fdefa404fb53032ae173ccf86a1"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionTableSnapshot.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "89260b16acbff7018da03297c86020e667cf47e8dab9894f5a10d020b77938b4"
+    },
+    {
+      "path": "schemas/northbound/mission_MissionUpdateRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "0f7a7344e5e260cba71bca6fbefb84b0ca4c47b55b7eeaff19bef66c65e492ce"
+    },
+    {
+      "path": "schemas/northbound/mission_PlanProjection.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "d720cbce662d2474c2be90fd02131bea79ae0302c1401a78dae9c962c8f2f869"
+    },
+    {
+      "path": "schemas/northbound/mission_command_ack.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "25259d899af7e0c337ea60bb4c35c2c455fc8b81597db56d8059e66bd9e4c56c"
+    },
+    {
+      "path": "schemas/northbound/mission_command_error.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "c3c77919863e9dd886b81770f69b121664841b160717c450afe797ed54b31564"
+    },
+    {
+      "path": "schemas/northbound/mission_command_request.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "3c56e39ae93c2690bd439f23a0a96223cd4cdd846772db895a0cbe43156f291a"
+    },
+    {
+      "path": "schemas/northbound/perceptions_PerceptionResource.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "9648145e78b70c7a687c0b90be448c6a767497cd07ff07cb0851fc4035b5a749"
+    },
+    {
+      "path": "schemas/northbound/perceptions_PerceptionsSnapshot.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "7013d5115e98f11c1965d2bf978fb474738c17b9ccf96399914c495d46785ccb"
+    },
+    {
+      "path": "schemas/northbound/plan_ActionProjection.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "8c374fa9e4c0e37388676d12e5c85d90fba560351b1fa26ada7f9d3a97181261"
+    },
+    {
+      "path": "schemas/northbound/plan_DecisionGraph.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "45b12d065ccd683f52db31457cfdaa49c75d238ee4575659edde091cc25ba027"
+    },
+    {
+      "path": "schemas/northbound/plan_PlanStepProjection.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "fa9068c9e4c9ffea72a9ab6a917603b98b00d0433e96f868e98659052b848d59"
+    },
+    {
+      "path": "schemas/northbound/plan_PlannedStepProjection.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "e7633f8ae7b75e20d8717f1752fa1402dbcc1a4961e08b0e440eb0012cf7d08a"
+    },
+    {
+      "path": "schemas/northbound/primitive_invoke_ack.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "605c3f5952f0f1a018753a5116511dd35188a5902d238de76b1fc4208c456337"
+    },
+    {
+      "path": "schemas/northbound/primitive_invoke_error.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "00e9805fa99a2ae4e8f7850caeec48b596478c1ea9512c1c10075f164668e1d0"
+    },
+    {
+      "path": "schemas/northbound/primitive_invoke_request.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "5a75b08ced254724c9058b4f07cf394cd2ce09536ad69e43306dd57692945ade"
+    },
+    {
+      "path": "schemas/northbound/primitives_NumericRange.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "20b378c66bc70603e7b6b0391c976b21fff9f2a4af8a42980103833f3a753c4f"
+    },
+    {
+      "path": "schemas/northbound/primitives_PrimitiveDependency.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "2e039bf97496490150eb00652f5fa2f1819c5af8352e62663c84d52cb4a41f5f"
+    },
+    {
+      "path": "schemas/northbound/primitives_PrimitiveDescriptor.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "bd3d528765e9e74d8ab2a8a261c7545fa1e6f292b89449cc83996b1f2607eb49"
+    },
+    {
+      "path": "schemas/northbound/primitives_snapshot.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "b1d84661a11d97f99ffd57a92bf6e4ed6ee31711f92ccc6f4002f64ddef341c2"
+    },
+    {
+      "path": "schemas/northbound/review_ReviewAck.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "d58b839abb99d47d7247b4654b939c956662abf2d09da2616e26ef82f5493a29"
+    },
+    {
+      "path": "schemas/northbound/review_ReviewError.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "1154eb45f81d6a489c4408e65504634842d2973760559abbb5338a98126e7f22"
+    },
+    {
+      "path": "schemas/northbound/review_ReviewRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "66d77c28848ba8c4b525822eaeb9ea3ddf02f3d9774929c7189c12106ce8c7ce"
+    },
+    {
+      "path": "schemas/northbound/skill_command_ack.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "fc50cf3473cee2ed86b047f0cec127a4a1f341324f94c3083a42059685bf4876"
+    },
+    {
+      "path": "schemas/northbound/skill_command_error.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "01d04b315e990a8fe2f332ba1f336c61b25e0d44be1d12d49f2b89ab1cb88593"
+    },
+    {
+      "path": "schemas/northbound/skill_command_request.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "0c4d658ce5ad546d3bf321ad22d879d2d7cb44d3670cc58cf14a785593b3a674"
+    },
+    {
+      "path": "schemas/northbound/skill_execution_snapshot.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "c2f2a3463dbe237fa519e06f01feffa2599777062eacea350ec0e5adac904fe5"
+    },
+    {
+      "path": "schemas/northbound/skill_watch_request.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "e13cad3afe5aba5119b7ff2c9748293b66969c5edb1b549ea5545940a0b43cf8"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillCancelRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "3f94f4757f4ab86d36a61121e2645f1b5cbd5143cf16dedcaaeb3974a832f524"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillDescriptor.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "81150769a3bcbfa536bb06a60afac94d07c50df7289a02a1aca670af1a48f843"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillGetExecutionRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "54272003c044dd08400ea965bc981dab47ef7f8beb542840caaaf7d8d70c996a"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillIdentity.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "c5b7d62a811b2884c75b27c709d513c7944fa7d6550a81f13d8039cfa9e6a32c"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillLookupRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "51af9ed8ed02366e02791471820f143d46e2d1b27553352adc98ff0f4141370c"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillPrimitiveReference.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "81388ae8b6168f97f41320ba436daa70a74dae63a0dd74d50ca0d41034b13097"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillResource.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "c5fc830bcb2305813fb52138b1ad14f71931260b36f2e85e4a110ddfd9aeedca"
+    },
+    {
+      "path": "schemas/northbound/skills_SkillStartRequest.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "0e9c4d543e794c5980ec8740518734e221f41d14a3a92325793b408a2789fac6"
+    },
+    {
+      "path": "schemas/northbound/skills_snapshot.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "daf6011c433c6444aada34d7c552f3333d4d57b6b413a2bf75fbfaf1e6255989"
+    },
+    {
+      "path": "schemas/northbound/status_BackendStatus.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "21e61c29973e54b414e885b46a3002a04218e46f8cd41128eb7c9ba83dd231f2"
+    },
+    {
+      "path": "schemas/northbound/status_BackendStatusFrame.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "f4b7e40392638993457e5ff9a59bcbeefa704b57a72fdeca02a26ad661c8c0d8"
+    },
+    {
+      "path": "schemas/northbound/status_ServerStatus.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "609cbbfe15696c37ec4b9dfb4bab960e19f8bd643ec8a94091c62676b774bac9"
+    },
+    {
+      "path": "schemas/northbound/status_SubsystemStatus.v1.json",
+      "catalog": "ei-northbound-schemas",
+      "sha256": "acf10dd2397c4f0ae49d4b38bb8ce95ad352306892b98df6bcaed7d627e08f7f"
+    },
+    {
+      "path": "schemas/transport/close.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "9187e2bb094757b43235286320810c938cddb921cc79df23052d6d288bca3c96"
+    },
+    {
+      "path": "schemas/transport/data.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "6c2075b91fa29f0e1ced39c0c12f70982afc7c471b6f2a3fdde9d16b47d715ff"
+    },
+    {
+      "path": "schemas/transport/hello.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "d78016a90b0c8e8a13b959fc120784460c9ba3da33f68dae3f1f5bf4fb83ec9b"
+    },
+    {
+      "path": "schemas/transport/hello_ack.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "d0ac04375e0ecf8253436574d8423257bd1431cedf37dbd7f4679da22435267a"
+    },
+    {
+      "path": "schemas/transport/owner_input.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "510b3c1b896dca5710271767777284b900128f4cb6b0e4f9432f6a68c433e412"
+    },
+    {
+      "path": "schemas/transport/reply.schema.json",
+      "catalog": "cpu-transport-schemas",
+      "sha256": "a080797097ac7aaf8108b552a4c57ad82b5f76afb07ef3e3461fa997d8c79175"
+    },
+    {
+      "path": "schemas/world/arm.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "fa013d86548600bd09e5166ec0502c20913e3243152949816436e269c139d746"
+    },
+    {
+      "path": "schemas/world/arm_status.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "01368173733044e4924f863ccdef097ec1c2c2a50ff6941c13fabbb6bd34530c"
+    },
+    {
+      "path": "schemas/world/asr.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "d6ed63f18eac7e0ab61d1cfbb69f48680843645d400e5ccd2a96dac2bfb178f3"
+    },
+    {
+      "path": "schemas/world/base_obstacles.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "0771991949b914fa2c1310341c907a07855bcbedf71041b21cae35763bf0d001"
+    },
+    {
+      "path": "schemas/world/base_status.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "0719e9a4bb06097c0a96a8d87c80b990734f0a0d4bc208f9011d4f4b83320b82"
+    },
+    {
+      "path": "schemas/world/detection.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "ae2fe112f473a3614901c0418a792e7f730d93891e41f74fad84a714c3d5f080"
+    },
+    {
+      "path": "schemas/world/gripper_status.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "33d9aee1ff32f12c891677a417c04bc480a2aab1dd15168b9c4ae3ce90687497"
+    },
+    {
+      "path": "schemas/world/vad.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "05f72e2addea0b16ab68b6798265b3339947e3bdc473fd9899bf31c03040ad3c"
+    },
+    {
+      "path": "schemas/world/vision.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "4151a451b41a2d0185cc5fbed06159730a9e4c5b2a034a9e95049beebc3723ef"
+    },
+    {
+      "path": "schemas/world/world.v1.json",
+      "catalog": "world-runtime-schemas",
+      "sha256": "a83fc22f3510c329fe5f5daaacea9fa1ac1aea1acd97218c330ef14a48139ad7"
+    },
+    {
+      "path": "transport/aib1.json",
+      "catalog": "cpu-transport",
+      "sha256": "c38c817e87fdb058483165fff49d9f62563e4da88282a5b1d7b4b74d913ef494"
+    },
+    {
+      "path": "transport/fixtures/frame_invalid.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "12153825e7642ee9c3d967fde249fb7935b236dca463c06cb076553bf4527043"
+    },
+    {
+      "path": "transport/fixtures/frame_valid.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "dbd7987ace382355c6511e29d99e4bcf89aecaa1fa4bb25d245d3fa2567c25b1"
+    },
+    {
+      "path": "transport/fixtures/invalid.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "ff00d579137f89bb7b11b8361e670a8e24034c194bd92924b237f0f42557c447"
+    },
+    {
+      "path": "transport/fixtures/valid.json",
+      "catalog": "shared-wire-fixtures",
+      "sha256": "c28e7c0f47ce2c245a9f4cf245d54e104bfef0d23b0c4a7c05c7a7c3aa7ff090"
+    }
+  ],
+  "schemas": [
+    {
+      "id": "egia.contracts.actions.ack.v1",
+      "sha256": "92a866ee66b08eeaf8aff344fe26a993b977b03f737de49a7c5ec0c829cd880a",
+      "locations": [
+        "schemas/actions/ack.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_ack_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_init.v1",
+      "sha256": "4bf614db200012679194dea782a7777a57b0baa0ea1a185626910cfe21b70af5",
+      "locations": [
+        "schemas/actions/arm_init.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_init_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_movej.v1",
+      "sha256": "8c9a1d2fcaf532ad573444d7f4491b7b3b54e3ff6661e38c54098d4873babe14",
+      "locations": [
+        "schemas/actions/arm_movej.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_movej_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_movej.v1_1",
+      "sha256": "47ab3b52a3dcf7cc834681eb95239ddb218fbb89c5e172435f9be07f63f57869",
+      "locations": [
+        "schemas/actions/arm_movej.v1_1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_movej_v1_1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_movel.v1",
+      "sha256": "99056fd09afc938f5ab90b51284ab318984e30af6396c1a02fe6def1ba229636",
+      "locations": [
+        "schemas/actions/arm_movel.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_movel_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_movel.v1_1",
+      "sha256": "1ad397d703c76a4b7b6a97ae7891737621b463c5f61ebc2c0a9940ca91dbd04a",
+      "locations": [
+        "schemas/actions/arm_movel.v1_1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_movel_v1_1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.arm_pick.v1",
+      "sha256": "ce3c84f9f2d8ec39b5812488a0ee83271ddf7fd4e35a18ad36fc3bd4fc350aa0",
+      "locations": [
+        "schemas/actions/arm_pick.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_arm_pick_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_gait.v1",
+      "sha256": "344a30487bef05c76445d19eaaf8a6b22070eccfde4086023f01d9f6c202be40",
+      "locations": [
+        "schemas/actions/base_gait.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_gait_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_navigate.v1",
+      "sha256": "eca18f033dfe7c3ecfa731f7e71f53d6799c6add8d07b76538f4d943c9e8c62e",
+      "locations": [
+        "schemas/actions/base_navigate.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_navigate_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_navigate.v1_1",
+      "sha256": "825ade25ae899f33c262e546b7d405246b4e66b20154a978cf3f5903e6884516",
+      "locations": [
+        "schemas/actions/base_navigate.v1_1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_navigate_v1_1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_navigate.v1_2",
+      "sha256": "9cfc94e3f26f3733d627d5f64d1f07c31f82e433c067e15b2a6751d6dc041ec2",
+      "locations": [
+        "schemas/actions/base_navigate.v1_2.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_navigate_v1_2"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_posture.v1",
+      "sha256": "a986a88e9e5d8b9f66f3dc52a3f1e9b8d5d997390dfc878fd92099a5ea4c17dd",
+      "locations": [
+        "schemas/actions/base_posture.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_posture_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.base_velocity.v1",
+      "sha256": "5476c4a0fad975bf68c6b5a899acfd70754b2ee211063b027cb9104a4e4b874c",
+      "locations": [
+        "schemas/actions/base_velocity.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_base_velocity_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.face_register.v1",
+      "sha256": "ff34471d7123a671b103a2ec1adbe20d7706a13c930ab7d9ad0782e406e6a872",
+      "locations": [
+        "schemas/actions/face_register.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_face_register_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.gimbal_motion.v1",
+      "sha256": "c00af08d1be6446f5d0b8c4187607982b46bd5a85f044b88506aab814116c1ae",
+      "locations": [
+        "schemas/actions/gimbal_motion.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_gimbal_motion_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.gripper_motion.v1",
+      "sha256": "9d63b8b8f64237255632e636de89ddb5fdccd143a5be2871ca3fda60c3e5e5da",
+      "locations": [
+        "schemas/actions/gripper_motion.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_gripper_motion_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.gripper_motion.v1_1",
+      "sha256": "67aeb267c10e98bc675f65bce582058f02ea7b67e626da2239f798ac5fad975e",
+      "locations": [
+        "schemas/actions/gripper_motion.v1_1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_gripper_motion_v1_1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.motion_stop.v1",
+      "sha256": "072202ff162fbcf1181d604fed81e2d835ecf2d401a82aaa03a9d3f5a84c3e47",
+      "locations": [
+        "schemas/actions/motion_stop.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_motion_stop_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.robot_stop.v1",
+      "sha256": "159df39e60a19df367eb418b1910ce59e7bc9776a370c22917df9beeb30a6746",
+      "locations": [
+        "schemas/actions/robot_stop.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_robot_stop_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.safety_estop.v1",
+      "sha256": "785161d323e1e7963dcc6864e782d65ffc3547769735d2da6476be618007782a",
+      "locations": [
+        "schemas/actions/safety_estop.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_safety_estop_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.speaker_play.v1",
+      "sha256": "ebcc1cba0392f0585c062d258dd012bbf32997f9d5b92bf123a4249384daf5ff",
+      "locations": [
+        "schemas/actions/speaker_play.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_speaker_play_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.speaker_play.v1_1",
+      "sha256": "f3b202f0eb19a02cb1e40c7aef02d1769b799311a9ceb1b2960854e7c040e7cc",
+      "locations": [
+        "schemas/actions/speaker_play.v1_1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_speaker_play_v1_1"
+      ]
+    },
+    {
+      "id": "egia.contracts.actions.speaker_speak.v1",
+      "sha256": "3e3cdfc163adb78dabf006edee02f3ee3aa44b1d7ad94b048870578a5727ca4d",
+      "locations": [
+        "schemas/actions/speaker_speak.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_actions_speaker_speak_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.arm_monitor_state.v0.2",
+      "sha256": "5138b576b1d70d7c773de8230aabe2415e82318ec3f3a41d75cd9159846b3d44",
+      "locations": [
+        "schemas/node/arm_monitor_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.audio_chunk_ref.v0.2",
+      "sha256": "b25374f6fa5de0223da7ce41bea419b795aba9e15ffb4194942dd42c00bdc33c",
+      "locations": [
+        "schemas/node/audio_chunk_ref.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.base_state.v0.2",
+      "sha256": "6f0b20b10b72bc947f97ba87b92a7293c33c3d9b614da4520e26c0e9cd721869",
+      "locations": [
+        "schemas/node/base_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.base_twist_command.v0.2",
+      "sha256": "e377445f97138b0e368e7e1abd37f628929d445903755a766517d0349b13a21c",
+      "locations": [
+        "schemas/node/base_twist_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.button_activation.v0.2",
+      "sha256": "a82ad610f36b9f38e7bdb7d2d52e8c2e95be67288194360e01e4ad4f8777fdc6",
+      "locations": [
+        "schemas/node/button_activation.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.camera_control.v0.1",
+      "sha256": "cef5a2f6c4816168873e1e6d91d7bbb19a8720014ca5bdec8d31e8552777c117",
+      "locations": [
+        "schemas/node/camera_control.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.command_receipt.v0.1",
+      "sha256": "4b87689ec587978b33fdc2d7e315d87c2ac3efe0652dee340524371accca0abb",
+      "locations": [
+        "schemas/node/command_receipt.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.contact_event.v0.2",
+      "sha256": "6213fb43a3775eb80c7d113ef64848ea1ec1008a1eabcd71f7ff375cb0aea101",
+      "locations": [
+        "schemas/node/contact_event.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.context_section.v0.1",
+      "sha256": "a1fccd5a62f1e4c0202475e16853dabc5a240d4a64032f7ce929907cc0e0167f",
+      "locations": [
+        "schemas/node/context_section.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.context_snapshot.v0.2",
+      "sha256": "1196ff678f766748c43299488b790d743a0ac90a97101f94a7fc1220a2657997",
+      "locations": [
+        "schemas/node/context_snapshot.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.control_mode_command.v0.2",
+      "sha256": "96122ec83b0492e689b9f2df978aa8e235deb18f3a340fdaa941e11bb1ad202c",
+      "locations": [
+        "schemas/node/control_mode_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.dataset_manifest_reference.v0.2",
+      "sha256": "48ef27102454a73d1ef33a66a4e110a7b49dc46d40cdde9d5a333cdad2d53be1",
+      "locations": [
+        "schemas/node/dataset_manifest_reference.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.depth_frame_ref.v0.2",
+      "sha256": "a97b18f88751971e51df332a7dddfb8dac50c06ee87950f3eb755076e1c777f8",
+      "locations": [
+        "schemas/node/depth_frame_ref.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.device_status.v0.2",
+      "sha256": "2fa552bf5c184e8c3632409c4d1527aa79ca3241d69b02b47856f39e5d7a3923",
+      "locations": [
+        "schemas/node/device_status.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.discovery_result.v0.2",
+      "sha256": "584d704952b6a82bf13ee865121a639d087ae03df8e14c2289ebc07d30a0613b",
+      "locations": [
+        "schemas/node/discovery_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.body.v0.1",
+      "sha256": "c0bbefcf10135c9409e3293ba8bdf7cc5cde8707f7f2dc55e60de3f16c8981b5",
+      "locations": [
+        "schemas/node/ei.stage.body.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.discovery.v0.1",
+      "sha256": "a08c718c2d05019ac3923f895bf4e8ecdd8577754e2bc3692a0b5c86b497249f",
+      "locations": [
+        "schemas/node/ei.stage.discovery.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.endpoint.v0.1",
+      "sha256": "ce0042e987b624d83a8a6539c3bb72239526c3e1039f521943d61e61dce1b2df",
+      "locations": [
+        "schemas/node/ei.stage.endpoint.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.health.v0.1",
+      "sha256": "576ef26f46d7ad289557923ad0079de51002103a4b94c37f7e304d3df61187f4",
+      "locations": [
+        "schemas/node/ei.stage.health.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.hearing.v0.1",
+      "sha256": "d1c7e0c41315be264b56d424371ae0d1031e0373e320e7d20f9c0d17b2d8b221",
+      "locations": [
+        "schemas/node/ei.stage.hearing.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.intent.v0.1",
+      "sha256": "7661d077b687d453264199d24ed55b1752a71d014e53b6c58184b59456f65c45",
+      "locations": [
+        "schemas/node/ei.stage.intent.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.lifecycle.v0.1",
+      "sha256": "7b49519aea5c745e016b5269fa2177453cf93f71b5ca149e2706cefbc42c0421",
+      "locations": [
+        "schemas/node/ei.stage.lifecycle.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.memory.v0.1",
+      "sha256": "f80d6fec7f00bd7c2adb3dedc51730c73dcb2aef9f6c9d097a0e9eaa0a35a960",
+      "locations": [
+        "schemas/node/ei.stage.memory.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.observations.v0.1",
+      "sha256": "38fd437756f0f5ca130d97435156ef296f6ac127ee402e27e852a55530d43cf9",
+      "locations": [
+        "schemas/node/ei.stage.observations.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.plan_state.v0.1",
+      "sha256": "8644e1633e6e8937be769e29e0eea9c30fbb34ed5acc078ccf29b8c0aebc423e",
+      "locations": [
+        "schemas/node/ei.stage.plan_state.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.proposal.v0.1",
+      "sha256": "1bcb465c350d03d94eb5255b21e6595fc67cff5f06445e7339fcd5d504ec6225",
+      "locations": [
+        "schemas/node/ei.stage.proposal.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.resource.v0.1",
+      "sha256": "b25f429ac58c8da6ccbecff8ea2489796e53e8396aab3e49b420bc881b7c1a2b",
+      "locations": [
+        "schemas/node/ei.stage.resource.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.result.v0.1",
+      "sha256": "6842b28ed4235ba5c9df05802869e6cfc5b6b7811cd88cbd74d7c27234686978",
+      "locations": [
+        "schemas/node/ei.stage.result.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.selected.v0.1",
+      "sha256": "90d35eadbb54ce940030c15c174033af44c1826a865845422d0553b0dfbf4f48",
+      "locations": [
+        "schemas/node/ei.stage.selected.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.snapshot.v0.1",
+      "sha256": "d571a4949a0ed3cef5fc14ebe20645a1a4ffedd51f1ab5b1b1e374517beabf81",
+      "locations": [
+        "schemas/node/ei.stage.snapshot.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.ei.stage.status.v0.1",
+      "sha256": "cd3ce6f6181cfa610038a1d654b30b64257b68770b3d246e8fce83ba74a6ba10",
+      "locations": [
+        "schemas/node/ei.stage.status.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.episode_reference.v0.2",
+      "sha256": "4cd2c407715c7ee1e31eeafa329e8469fd4fd42fc7410ff07658922db9ca9133",
+      "locations": [
+        "schemas/node/episode_reference.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.evidence_record.v0.2",
+      "sha256": "fb29166cab379ff670378859c5bd77ca0d59ae11124bbbbd2c3839bec272d6e8",
+      "locations": [
+        "schemas/node/evidence_record.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.force_torque_sample.v0.2",
+      "sha256": "cd39d29dc393274873c830da92c448ea5d93a38a1f2ab48d155b6a6c3bff21ae",
+      "locations": [
+        "schemas/node/force_torque_sample.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.gap_record.v0.2",
+      "sha256": "c8287edec71c5584465f4dcc891ac7649e1126ae4bbd8d0b367b5bdec3353efe",
+      "locations": [
+        "schemas/node/gap_record.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.gateway_endpoint.v0.2",
+      "sha256": "fa1cd192bfd26432d63aa84dd39896a2dab4b6f43a7f3cb30f6b33bd154e2c1b",
+      "locations": [
+        "schemas/node/gateway_endpoint.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.gripper_binary_command.v0.2",
+      "sha256": "971681ef9f909dcc2fbd66602d60bafe269b12c778c3a7c94914c3b6713d67da",
+      "locations": [
+        "schemas/node/gripper_binary_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.gripper_state.v0.2",
+      "sha256": "2fe6a916ff3c5175e37f17c7c20ca8c4af0be321aff2cb42b2c81e2ebf4ce93c",
+      "locations": [
+        "schemas/node/gripper_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.grounded_goal.v0.2",
+      "sha256": "2006ff64ce2323219520fb971d4171e4b9179814b5174b9630526f08136992c0",
+      "locations": [
+        "schemas/node/grounded_goal.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.health_status.v0.2",
+      "sha256": "50f41381832441c33989978c0ed3fb2d4cfa203bf8f93efaca29fac75c080fc8",
+      "locations": [
+        "schemas/node/health_status.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.health_update.v0.2",
+      "sha256": "ba8915f4f9bba0f6add6ded11dc0fd62774fead9c00688ea4b709d56655bcf2e",
+      "locations": [
+        "schemas/node/health_update.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.image_frame.v0.2",
+      "sha256": "bc50ac55d1ff8a89d3c656b3f0882fabeee617e70b2d3d43b64bc4dfc451ea41",
+      "locations": [
+        "schemas/node/image_frame.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.imu_sample.v0.2",
+      "sha256": "29c20a68734391046892cd9ce93bb70d034e3f8411f40fd5b39442d3e6137b96",
+      "locations": [
+        "schemas/node/imu_sample.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_asr_request.v0.2",
+      "sha256": "3af2dea85101d2c06db879bba6f57188d325649b8f64c9fdebb4cf0cf95ee831",
+      "locations": [
+        "schemas/node/inference_asr_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_asr_result.v0.2",
+      "sha256": "8dd76d0db9fe36d299ce8e592bda6ed6a945a823e0587c6807625350edc877b7",
+      "locations": [
+        "schemas/node/inference_asr_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_faces_request.v0.2",
+      "sha256": "44762cba985b89e332c4f663c8840cfbcebef767bef0990d4f8fe1419d3262bd",
+      "locations": [
+        "schemas/node/inference_faces_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_faces_result.v0.2",
+      "sha256": "29d631767d6b996ae4c2ced399d5397c9061658e03ba55c927f12c94ca021c94",
+      "locations": [
+        "schemas/node/inference_faces_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_humans_request.v0.2",
+      "sha256": "9a6bfa79fae8b24f52e6ebaa08060c2c7a33f733c6c93a4d7d0cb6de391c6742",
+      "locations": [
+        "schemas/node/inference_humans_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_humans_result.v0.2",
+      "sha256": "39c3330f8fd62489008888e6653d70642a7489983d6078251daf12c9b6051c1c",
+      "locations": [
+        "schemas/node/inference_humans_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_objects_request.v0.2",
+      "sha256": "adab0d21c97f574560c3942c6c1dc98252cff095a52884c2a5651681982ce57c",
+      "locations": [
+        "schemas/node/inference_objects_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_objects_result.v0.2",
+      "sha256": "7608baffaf47cab0608fce26ed211f7386650d5362ee54d21f541fdd945d6292",
+      "locations": [
+        "schemas/node/inference_objects_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_pose_request.v0.2",
+      "sha256": "9ef021c58ea435cddcebc61ce9c424136653e34575ee78e8b4cd5ec8d146c4d1",
+      "locations": [
+        "schemas/node/inference_pose_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_pose_result.v0.2",
+      "sha256": "30e2b5702beb94792c0458e2d279d3687233d994137b6d1c4825edecf411c3b0",
+      "locations": [
+        "schemas/node/inference_pose_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_tts_request.v0.2",
+      "sha256": "064e471e0ac0055f1ce831f582d29e0a1ff69de8a31c5fd7d1a6a1ad11d78072",
+      "locations": [
+        "schemas/node/inference_tts_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_tts_result.v0.2",
+      "sha256": "efcc334082cd66688ddaee9aa0f22e27c479c75763f495efa086f6eac2efc8d5",
+      "locations": [
+        "schemas/node/inference_tts_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_vad_request.v0.2",
+      "sha256": "88ab38d039b889851733ef952439cf7b45c807935a1f73c4b2c8cbb976dd8c17",
+      "locations": [
+        "schemas/node/inference_vad_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_vad_result.v0.2",
+      "sha256": "85f935db2fba716f716ea48d9fd76ae33b5f643bee6246ecf05bd8c5c13cea4e",
+      "locations": [
+        "schemas/node/inference_vad_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_vlm_request.v0.2",
+      "sha256": "a8947b3798330199e136b60383b75f1de6569a4645fbf6fda940e99c9b5e65a7",
+      "locations": [
+        "schemas/node/inference_vlm_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.inference_vlm_result.v0.2",
+      "sha256": "b4e58f71ea2d2b9cc520036b51e265c32fceb66a4e8fc201711f01da20b70164",
+      "locations": [
+        "schemas/node/inference_vlm_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.joint_channels.v0.1",
+      "sha256": "803819bfb20d5c936ca7cb39c222a420b4a57962a5ddb8797d2b4fa946a94f89",
+      "locations": [
+        "schemas/node/joint_channels.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.joint_delta_command.v0.2",
+      "sha256": "9f6ca5d995c4e18d3564794a32afff8a8639d6589a9e281c5a204df6941219cd",
+      "locations": [
+        "schemas/node/joint_delta_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.joint_position_command.v0.2",
+      "sha256": "77eb02a7287d26fc242356057029f773cb5aff89b801697849447af9a26b097d",
+      "locations": [
+        "schemas/node/joint_position_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.joint_state.v0.2",
+      "sha256": "233acac57d40f7c9ca934be2814384a195e55857fc133439bab660e81061468c",
+      "locations": [
+        "schemas/node/joint_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.language_instruction.v0.2",
+      "sha256": "897289c5af6a1893f01ec2ee137dd79e6d5b7c87281e6decd028b2d0fd687a88",
+      "locations": [
+        "schemas/node/language_instruction.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.manifest_request.v0.2",
+      "sha256": "00d11bc5cea83397123f8bff87f8c76e0bdcf7a9c711c43cd8994d03f963c334",
+      "locations": [
+        "schemas/node/manifest_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.memory_reference.v0.2",
+      "sha256": "69499c0e6efc0a1fbd82564e3ee7a54efa57f450a5292b50e1a484a2ee7905a0",
+      "locations": [
+        "schemas/node/memory_reference.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.mission_intent.v0.2",
+      "sha256": "f0dcd5f4e8b6edaffd7a2c4629dc3aca1f340626159d694b0ae87b603968dff2",
+      "locations": [
+        "schemas/node/mission_intent.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.mission_lifecycle.v0.2",
+      "sha256": "ab13a87fd334b59d4f47b564a62dd735ea727e444dbabe6d41da9ae122c0ecc7",
+      "locations": [
+        "schemas/node/mission_lifecycle.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.model_control.v0.2",
+      "sha256": "b09a5d158404a1893550c17986a5c8dba3c2f69ff868d3a2a7a6b2c40336e7f7",
+      "locations": [
+        "schemas/node/model_control.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.model_request.v0.2",
+      "sha256": "f5a01b41d5423c9f11abfbfbec83428f54e12e7e74175a2b314249c1eca6c484",
+      "locations": [
+        "schemas/node/model_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.model_result.v0.2",
+      "sha256": "613cead4cd397f589ef07c0d88faa8b34df70f22723eb73dea18e97182e6d6f8",
+      "locations": [
+        "schemas/node/model_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.motion_proposal.v0.2",
+      "sha256": "e320d3b6c017dee37628914944000a584f357c5faf69b6acce8112821a38fe48",
+      "locations": [
+        "schemas/node/motion_proposal.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.normalized_axes_command.v0.2",
+      "sha256": "fa3d149df8635c527143c09fce776e9694757d4bd6bb9415c44b91068ef720cb",
+      "locations": [
+        "schemas/node/normalized_axes_command.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.observation_set.v0.2",
+      "sha256": "469c5517a05147342bf83b119aacfa2065f5ef5269326eecbfa2a703de102ec0",
+      "locations": [
+        "schemas/node/observation_set.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.operation_result.v0.2",
+      "sha256": "8e67b61cc2ae25ebd4ddd920ef851bb90c3fcc1b78a80e5c25471714ac9c6edc",
+      "locations": [
+        "schemas/node/operation_result.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.part_status.v0.1",
+      "sha256": "12d52a6422bd514d5fb6aabb3cda745ead84559fe7b2bb4c9cd8348cf81a495d",
+      "locations": [
+        "schemas/node/part_status.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.physical_detection.v0.2",
+      "sha256": "57af196c4b97deebbb59aa9b565816bb3732522a0097a8c14ae30939b059d50e",
+      "locations": [
+        "schemas/node/physical_detection.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.physical_event.v0.2",
+      "sha256": "d44ef0f86b019f887f3c2f511b8a720c9958e626026498002b8bcaade499d815",
+      "locations": [
+        "schemas/node/physical_event.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.plan_state.v0.2",
+      "sha256": "e4e6e66cb40fe033906167d687eec485ed99f32dce50c02fd603f247178aaaf4",
+      "locations": [
+        "schemas/node/plan_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.point_cloud.v0.2",
+      "sha256": "247a802cde2e89879be22088333337f66c248edff16dd358a342e10fa89f64fe",
+      "locations": [
+        "schemas/node/point_cloud.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.point_cloud_ref.v0.2",
+      "sha256": "3558f3404c3f9014b0f685225d107a2aeac5373a68a3079c392e79cce9cd1489",
+      "locations": [
+        "schemas/node/point_cloud_ref.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.pose_state.v0.2",
+      "sha256": "25593367624f42fc618cd14b099109955335ea799c1fbcd40f8f42b6d8c1bcfb",
+      "locations": [
+        "schemas/node/pose_state.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.prediction.v0.2",
+      "sha256": "24aa2368ce6a0ec0b36c7cd4f27df5dfacf5437bd9b3851a924f3d1ff5741b51",
+      "locations": [
+        "schemas/node/prediction.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.primitive_proposal.v0.2",
+      "sha256": "bce2a4bdc23c1dcee5eae108bafae6774947a1c7c5a25ba12c1c0f1842da58d7",
+      "locations": [
+        "schemas/node/primitive_proposal.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.resource_bundle.v0.2",
+      "sha256": "f243a7e0b75a92c987a8646c09450b7cbb3bba99cb002c02a3d825dbd3e3af1e",
+      "locations": [
+        "schemas/node/resource_bundle.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_command.v0.1",
+      "sha256": "94bec78a136770138719d6178935162fecb69a1e4a805b5bc64b6d5a9e1427db",
+      "locations": [
+        "schemas/node/robot_command.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.robot_snapshot.v0.1",
+      "sha256": "7039f67c4c065fc351f06a4c8b5bae8bcec90c09393ea4cac994e640290ab666",
+      "locations": [
+        "schemas/node/robot_snapshot.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.sample_request.v0.2",
+      "sha256": "348fc21a73db89b9fba0b7a32c7f239132f7bfcadbe423a3048405c8e56ee337",
+      "locations": [
+        "schemas/node/sample_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.segmentation_mask_ref.v0.2",
+      "sha256": "11ffc028cc7173d1a3219bf1e09579812bbedecf8b319681e6bf8ebb4f93727c",
+      "locations": [
+        "schemas/node/segmentation_mask_ref.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.selected_mission.v0.2",
+      "sha256": "8ae34ef15b38cc1e7f1da606051268257e2d51635ceca3517ef5e0ddbf3359c1",
+      "locations": [
+        "schemas/node/selected_mission.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.semantic_action.v0.1",
+      "sha256": "c4f59162663653ef35df3878a424c766b0752f5731cae3a2a26195a70455cee6",
+      "locations": [
+        "schemas/node/semantic_action.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.stop_latch.v0.2",
+      "sha256": "13b18532e5e77a75e1feee6191b0f99f1de630115dac6979412b699729675450",
+      "locations": [
+        "schemas/node/stop_latch.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.stop_request.v0.2",
+      "sha256": "217cc0e8cb2d20ac893b1ba71de13b2accd5271fccc169992f20c6c5f8cbca65",
+      "locations": [
+        "schemas/node/stop_request.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.tactile_sample.v0.2",
+      "sha256": "e18d609da52e52cbcdfe409739f1589ed66b2819c7fe2c358817156a488fcb2b",
+      "locations": [
+        "schemas/node/tactile_sample.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.text_message.v0.1",
+      "sha256": "030ea91681781c248a689d94d56a6e8efe8496209a7f095f35d210238699945a",
+      "locations": [
+        "schemas/node/text_message.v0.1.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.node.vla_input.v0.2",
+      "sha256": "059620ad6d498f7f00ace17df0fafdc9b13c8bdfc45b128812ef16b4a7449235",
+      "locations": [
+        "schemas/node/vla_input.v0.2.schema.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.base.v1",
+      "sha256": "863260690959ccb9d2c8b21560dda30f7ddbe467c1b0d4c89505d76cf0eaab25",
+      "locations": [
+        "schemas/body/base.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_base_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.camera.v1",
+      "sha256": "b7e0b906e3c12c1d9c48fb599318bc0d3887d686e55042eecf2e53a576c8802a",
+      "locations": [
+        "schemas/body/camera.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_camera_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.gimbal.v1",
+      "sha256": "86296833691df4e6abbe4ab19f7ea361bf8606ca85e7d7a58dd4e97a9e2a39f9",
+      "locations": [
+        "schemas/body/gimbal.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_gimbal_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.gripper.v1",
+      "sha256": "ec9b2868e246cca97289ea369cf3dfe444886bb1906b2aa84eb9425eb4221646",
+      "locations": [
+        "schemas/body/gripper.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_gripper_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.manipulator.v1",
+      "sha256": "d2c933b3802bcdd36e1425114ca59cb56960d6d4cd9c903d2fdd84718db38483",
+      "locations": [
+        "schemas/body/manipulator.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_manipulator_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.mic.v1",
+      "sha256": "0f4ae754de96416a7f130823d11d03bccbd36a26d38983b704c7bb601316d251",
+      "locations": [
+        "schemas/body/mic.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_mic_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.body.speaker.v1",
+      "sha256": "18a7ec5786a50d7b45389b91df4652f528c63b7cc8ad01ce56b3475a19c20bc7",
+      "locations": [
+        "schemas/body/speaker.v1.json#",
+        "schemas/north-http.openapi.json#/components/schemas/EOS_body_speaker_v1"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.asr_request.v1",
+      "sha256": "39699bf8dc8f2a53737af6a0fb11ef7b3b3c0da4e9fc3720f21bca662ba64d4a",
+      "locations": [
+        "schemas/models/asr_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.asr_response.v1",
+      "sha256": "2fe832ccf5b2a0afec559fb1255abdede3a56e2eaebad90ee44b2da4defba22e",
+      "locations": [
+        "schemas/models/asr_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.chat_completion_request.v1",
+      "sha256": "badba927985b45b58ea5813e68acca79aef49512c2eecae6c36b80095d81b571",
+      "locations": [
+        "schemas/models/chat_completion_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.chat_completion_response.v1",
+      "sha256": "6a135da7b3bbf51e6550fa323827d1bc3d1aed854c2082ab7b9b6c52c9856493",
+      "locations": [
+        "schemas/models/chat_completion_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.detection_request.v1",
+      "sha256": "53dd4607a9daf1eaa73dd0800dd19a99732176b2aa7e6852a5987b778d6cf46b",
+      "locations": [
+        "schemas/models/detection_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.detection_response.v1",
+      "sha256": "202118362ebed738a9b778e04ab90d5b5e13415622bf006ab6e665e0f53e7c50",
+      "locations": [
+        "schemas/models/detection_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.face_request.v1",
+      "sha256": "01b5dcab7d8ef37b0606de751d14513d47702fded08e4a6701c9b1593222c501",
+      "locations": [
+        "schemas/models/face_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.face_response.v1",
+      "sha256": "9d39421351129eaadc7ad7644deb41648b2db0b9b0293349e9c27a44c97e30b2",
+      "locations": [
+        "schemas/models/face_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.human_pose_request.v1",
+      "sha256": "720cc9959b6316a48f7dab25a86f6cd999aac284b87a13c47f39f73927699198",
+      "locations": [
+        "schemas/models/human_pose_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.human_pose_response.v1",
+      "sha256": "f7e13ea969fc3b2c4628109322da2c2914a4ac0a7360711212599a4e2e222b59",
+      "locations": [
+        "schemas/models/human_pose_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.human_request.v1",
+      "sha256": "5f2414a86e48fad5ea9143dda47774942824efd80d31e300d242d4fa33e4e79c",
+      "locations": [
+        "schemas/models/human_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.human_response.v1",
+      "sha256": "f595136619c1a929e8d082da7e39c97da03559d63ab806970e4872c40631a98d",
+      "locations": [
+        "schemas/models/human_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.pose_request.v1",
+      "sha256": "e1b7c9afdf8186d34db23c14580377f8e87346e2610b09299617eb4d5c917e38",
+      "locations": [
+        "schemas/models/pose_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.pose_response.v1",
+      "sha256": "38bb130042005f26a86b86995d91acfa903fc3e4105b90fcb777ce41a12ddb5b",
+      "locations": [
+        "schemas/models/pose_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.posture_request.v1",
+      "sha256": "5c9555ae2a5a8dcfbcea74d9ea937fbe6e6e83e003fa3bb14fd88ee9e1f374c3",
+      "locations": [
+        "schemas/models/posture_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.posture_response.v1",
+      "sha256": "7d9c50cbc6e7c669cc82b2182bcafb0a8770f251ec13955c70fe704403fe04cc",
+      "locations": [
+        "schemas/models/posture_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.tts_request.v1",
+      "sha256": "a88c42d5922ba76cf8964a75af6da71e15c3b5bc3a4eb348de37a829baf4da1f",
+      "locations": [
+        "schemas/models/tts_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.tts_response.v1",
+      "sha256": "c128b985d30e8b57c74d0789bdc0a464e813fda0872162ebdc4fb9d49d169e98",
+      "locations": [
+        "schemas/models/tts_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.vad_request.v1",
+      "sha256": "f10f5a1ae89fe5a0370d4bc72595062a1dccc45693b7ac3ff8d8399ad39814b6",
+      "locations": [
+        "schemas/models/vad_request.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.model.vad_response.v1",
+      "sha256": "ef843b204a4173d1fe15a86a62b89fe71bfaf6edb9749f198dd7539968a8944a",
+      "locations": [
+        "schemas/models/vad_response.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.arm-status.v1",
+      "sha256": "01368173733044e4924f863ccdef097ec1c2c2a50ff6941c13fabbb6bd34530c",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_arm_status_v1",
+        "schemas/world/arm_status.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.arm.v1",
+      "sha256": "fa013d86548600bd09e5166ec0502c20913e3243152949816436e269c139d746",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_arm_v1",
+        "schemas/world/arm.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.asr.v1",
+      "sha256": "d6ed63f18eac7e0ab61d1cfbb69f48680843645d400e5ccd2a96dac2bfb178f3",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_asr_v1",
+        "schemas/world/asr.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.base-obstacles.v1",
+      "sha256": "0771991949b914fa2c1310341c907a07855bcbedf71041b21cae35763bf0d001",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_base_obstacles_v1",
+        "schemas/world/base_obstacles.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.base-status.v1",
+      "sha256": "0719e9a4bb06097c0a96a8d87c80b990734f0a0d4bc208f9011d4f4b83320b82",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_base_status_v1",
+        "schemas/world/base_status.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.detection.v1",
+      "sha256": "ae2fe112f473a3614901c0418a792e7f730d93891e41f74fad84a714c3d5f080",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_detection_v1",
+        "schemas/world/detection.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.gripper-status.v1",
+      "sha256": "33d9aee1ff32f12c891677a417c04bc480a2aab1dd15168b9c4ae3ce90687497",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_gripper_status_v1",
+        "schemas/world/gripper_status.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.vad.v1",
+      "sha256": "05f72e2addea0b16ab68b6798265b3339947e3bdc473fd9899bf31c03040ad3c",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_vad_v1",
+        "schemas/world/vad.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.vision.v1",
+      "sha256": "4151a451b41a2d0185cc5fbed06159730a9e4c5b2a034a9e95049beebc3723ef",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_vision_v1",
+        "schemas/world/vision.v1.json#"
+      ]
+    },
+    {
+      "id": "egia.contracts.perception.world.world.v1",
+      "sha256": "a83fc22f3510c329fe5f5daaacea9fa1ac1aea1acd97218c330ef14a48139ad7",
+      "locations": [
+        "schemas/north-http.openapi.json#/components/schemas/EOS_world_world_v1",
+        "schemas/world/world.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.chat.ChatAck.v1",
+      "sha256": "1c14bb99ea1c4c2ec936f6cdd9195de065b5bfa2e305aeab3462531be393a6ab",
+      "locations": [
+        "schemas/northbound/chat_ChatAck.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.chat.ChatError.v1",
+      "sha256": "9437f969209ccb9b698086d8a7d42ad393ba9a79606103d94691e07d3c535ea6",
+      "locations": [
+        "schemas/northbound/chat_ChatError.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.chat.ChatRequest.v1",
+      "sha256": "77d256f4c16702bc8ba733932d4163f7a3ad362f3ea8c515acfb656993af1e59",
+      "locations": [
+        "schemas/northbound/chat_ChatRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionCancelRequest.v1",
+      "sha256": "5708f49fd33a7068fe71b9335d1a575f5a4ff6a6eb28476e43cf1f21a4709f6d",
+      "locations": [
+        "schemas/northbound/mission_MissionCancelRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionCommandMission.v1",
+      "sha256": "b2316bcfd6bd1aaf27a093adf5d5e20c0927e71f7ffebdade6fc202104f704f4",
+      "locations": [
+        "schemas/northbound/mission_MissionCommandMission.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionCreateRequest.v1",
+      "sha256": "418e9dab8029d415f9dc84405f07c4940a66758f584eb12a57b6b9990c9662bd",
+      "locations": [
+        "schemas/northbound/mission_MissionCreateRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionDocumentProjection.v1",
+      "sha256": "aba01d711fe8a8f85aa2a60f517de44164e356e9e15176310598b52d0f88891b",
+      "locations": [
+        "schemas/northbound/mission_MissionDocumentProjection.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionHistoryEntry.v1",
+      "sha256": "c680230ec1d0ddbd4381fd06282aeffcb87eccaaf9ba6c11f03d05c95c2e4123",
+      "locations": [
+        "schemas/northbound/mission_MissionHistoryEntry.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionPriorityRequest.v1",
+      "sha256": "36732c3432aeef35867244b6e385b4859526693016985f69d82e00c898e2edd2",
+      "locations": [
+        "schemas/northbound/mission_MissionPriorityRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionTableEntry.v1",
+      "sha256": "933330b3cb6daff5d654f0b007318ba1b8d85fdefa404fb53032ae173ccf86a1",
+      "locations": [
+        "schemas/northbound/mission_MissionTableEntry.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionTableSnapshot.v1",
+      "sha256": "89260b16acbff7018da03297c86020e667cf47e8dab9894f5a10d020b77938b4",
+      "locations": [
+        "schemas/northbound/mission_MissionTableSnapshot.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.MissionUpdateRequest.v1",
+      "sha256": "0f7a7344e5e260cba71bca6fbefb84b0ca4c47b55b7eeaff19bef66c65e492ce",
+      "locations": [
+        "schemas/northbound/mission_MissionUpdateRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission.PlanProjection.v1",
+      "sha256": "d720cbce662d2474c2be90fd02131bea79ae0302c1401a78dae9c962c8f2f869",
+      "locations": [
+        "schemas/northbound/mission_PlanProjection.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission_command_ack.v1",
+      "sha256": "25259d899af7e0c337ea60bb4c35c2c455fc8b81597db56d8059e66bd9e4c56c",
+      "locations": [
+        "schemas/northbound/mission_command_ack.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission_command_error.v1",
+      "sha256": "c3c77919863e9dd886b81770f69b121664841b160717c450afe797ed54b31564",
+      "locations": [
+        "schemas/northbound/mission_command_error.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.mission_command_request.v1",
+      "sha256": "3c56e39ae93c2690bd439f23a0a96223cd4cdd846772db895a0cbe43156f291a",
+      "locations": [
+        "schemas/northbound/mission_command_request.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.perceptions.PerceptionResource.v1",
+      "sha256": "9648145e78b70c7a687c0b90be448c6a767497cd07ff07cb0851fc4035b5a749",
+      "locations": [
+        "schemas/northbound/perceptions_PerceptionResource.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.perceptions.PerceptionsSnapshot.v1",
+      "sha256": "7013d5115e98f11c1965d2bf978fb474738c17b9ccf96399914c495d46785ccb",
+      "locations": [
+        "schemas/northbound/perceptions_PerceptionsSnapshot.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.plan.ActionProjection.v1",
+      "sha256": "8c374fa9e4c0e37388676d12e5c85d90fba560351b1fa26ada7f9d3a97181261",
+      "locations": [
+        "schemas/northbound/plan_ActionProjection.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.plan.DecisionGraph.v1",
+      "sha256": "45b12d065ccd683f52db31457cfdaa49c75d238ee4575659edde091cc25ba027",
+      "locations": [
+        "schemas/northbound/plan_DecisionGraph.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.plan.PlanStepProjection.v1",
+      "sha256": "fa9068c9e4c9ffea72a9ab6a917603b98b00d0433e96f868e98659052b848d59",
+      "locations": [
+        "schemas/northbound/plan_PlanStepProjection.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.plan.PlannedStepProjection.v1",
+      "sha256": "e7633f8ae7b75e20d8717f1752fa1402dbcc1a4961e08b0e440eb0012cf7d08a",
+      "locations": [
+        "schemas/northbound/plan_PlannedStepProjection.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitive_invoke_ack.v1",
+      "sha256": "605c3f5952f0f1a018753a5116511dd35188a5902d238de76b1fc4208c456337",
+      "locations": [
+        "schemas/northbound/primitive_invoke_ack.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitive_invoke_error.v1",
+      "sha256": "00e9805fa99a2ae4e8f7850caeec48b596478c1ea9512c1c10075f164668e1d0",
+      "locations": [
+        "schemas/northbound/primitive_invoke_error.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitive_invoke_request.v1",
+      "sha256": "5a75b08ced254724c9058b4f07cf394cd2ce09536ad69e43306dd57692945ade",
+      "locations": [
+        "schemas/northbound/primitive_invoke_request.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitives.NumericRange.v1",
+      "sha256": "20b378c66bc70603e7b6b0391c976b21fff9f2a4af8a42980103833f3a753c4f",
+      "locations": [
+        "schemas/northbound/primitives_NumericRange.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitives.PrimitiveDependency.v1",
+      "sha256": "2e039bf97496490150eb00652f5fa2f1819c5af8352e62663c84d52cb4a41f5f",
+      "locations": [
+        "schemas/northbound/primitives_PrimitiveDependency.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitives.PrimitiveDescriptor.v1",
+      "sha256": "bd3d528765e9e74d8ab2a8a261c7545fa1e6f292b89449cc83996b1f2607eb49",
+      "locations": [
+        "schemas/northbound/primitives_PrimitiveDescriptor.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.primitives_snapshot.v1",
+      "sha256": "b1d84661a11d97f99ffd57a92bf6e4ed6ee31711f92ccc6f4002f64ddef341c2",
+      "locations": [
+        "schemas/northbound/primitives_snapshot.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.review.ReviewAck.v1",
+      "sha256": "d58b839abb99d47d7247b4654b939c956662abf2d09da2616e26ef82f5493a29",
+      "locations": [
+        "schemas/northbound/review_ReviewAck.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.review.ReviewError.v1",
+      "sha256": "1154eb45f81d6a489c4408e65504634842d2973760559abbb5338a98126e7f22",
+      "locations": [
+        "schemas/northbound/review_ReviewError.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.review.ReviewRequest.v1",
+      "sha256": "66d77c28848ba8c4b525822eaeb9ea3ddf02f3d9774929c7189c12106ce8c7ce",
+      "locations": [
+        "schemas/northbound/review_ReviewRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skill_command_ack.v1",
+      "sha256": "fc50cf3473cee2ed86b047f0cec127a4a1f341324f94c3083a42059685bf4876",
+      "locations": [
+        "schemas/northbound/skill_command_ack.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skill_command_error.v1",
+      "sha256": "01d04b315e990a8fe2f332ba1f336c61b25e0d44be1d12d49f2b89ab1cb88593",
+      "locations": [
+        "schemas/northbound/skill_command_error.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skill_command_request.v1",
+      "sha256": "0c4d658ce5ad546d3bf321ad22d879d2d7cb44d3670cc58cf14a785593b3a674",
+      "locations": [
+        "schemas/northbound/skill_command_request.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skill_execution_snapshot.v1",
+      "sha256": "c2f2a3463dbe237fa519e06f01feffa2599777062eacea350ec0e5adac904fe5",
+      "locations": [
+        "schemas/northbound/skill_execution_snapshot.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skill_watch_request.v1",
+      "sha256": "e13cad3afe5aba5119b7ff2c9748293b66969c5edb1b549ea5545940a0b43cf8",
+      "locations": [
+        "schemas/northbound/skill_watch_request.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillCancelRequest.v1",
+      "sha256": "3f94f4757f4ab86d36a61121e2645f1b5cbd5143cf16dedcaaeb3974a832f524",
+      "locations": [
+        "schemas/northbound/skills_SkillCancelRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillDescriptor.v1",
+      "sha256": "81150769a3bcbfa536bb06a60afac94d07c50df7289a02a1aca670af1a48f843",
+      "locations": [
+        "schemas/northbound/skills_SkillDescriptor.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillGetExecutionRequest.v1",
+      "sha256": "54272003c044dd08400ea965bc981dab47ef7f8beb542840caaaf7d8d70c996a",
+      "locations": [
+        "schemas/northbound/skills_SkillGetExecutionRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillIdentity.v1",
+      "sha256": "c5b7d62a811b2884c75b27c709d513c7944fa7d6550a81f13d8039cfa9e6a32c",
+      "locations": [
+        "schemas/northbound/skills_SkillIdentity.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillLookupRequest.v1",
+      "sha256": "51af9ed8ed02366e02791471820f143d46e2d1b27553352adc98ff0f4141370c",
+      "locations": [
+        "schemas/northbound/skills_SkillLookupRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillPrimitiveReference.v1",
+      "sha256": "81388ae8b6168f97f41320ba436daa70a74dae63a0dd74d50ca0d41034b13097",
+      "locations": [
+        "schemas/northbound/skills_SkillPrimitiveReference.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillResource.v1",
+      "sha256": "c5fc830bcb2305813fb52138b1ad14f71931260b36f2e85e4a110ddfd9aeedca",
+      "locations": [
+        "schemas/northbound/skills_SkillResource.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills.SkillStartRequest.v1",
+      "sha256": "0e9c4d543e794c5980ec8740518734e221f41d14a3a92325793b408a2789fac6",
+      "locations": [
+        "schemas/northbound/skills_SkillStartRequest.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.skills_snapshot.v2",
+      "sha256": "daf6011c433c6444aada34d7c552f3333d4d57b6b413a2bf75fbfaf1e6255989",
+      "locations": [
+        "schemas/northbound/skills_snapshot.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.status.BackendStatus.v1",
+      "sha256": "21e61c29973e54b414e885b46a3002a04218e46f8cd41128eb7c9ba83dd231f2",
+      "locations": [
+        "schemas/northbound/status_BackendStatus.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.status.BackendStatusFrame.v1",
+      "sha256": "f4b7e40392638993457e5ff9a59bcbeefa704b57a72fdeca02a26ad661c8c0d8",
+      "locations": [
+        "schemas/northbound/status_BackendStatusFrame.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.status.ServerStatus.v1",
+      "sha256": "609cbbfe15696c37ec4b9dfb4bab960e19f8bd643ec8a94091c62676b774bac9",
+      "locations": [
+        "schemas/northbound/status_ServerStatus.v1.json#"
+      ]
+    },
+    {
+      "id": "ei.contracts.northbound.status.SubsystemStatus.v1",
+      "sha256": "acf10dd2397c4f0ae49d4b38bb8ce95ad352306892b98df6bcaed7d627e08f7f",
+      "locations": [
+        "schemas/northbound/status_SubsystemStatus.v1.json#"
+      ]
+    },
+    {
+      "id": "eos.contracts.perception.model.gemma_posture_request.v1",
+      "sha256": "9183fbe625622b8d599132704b915ca7f8fc2e7cd265fedff5057917dfc462ae",
+      "locations": [
+        "schemas/models/gemma_posture_request.v1.json#"
+      ]
+    },
+    {
+      "id": "eos.contracts.perception.model.gemma_posture_response.v1",
+      "sha256": "89e5920f303b232004d1a8b8f7dd33f731c13290224e718ca9e1021c38ad4ca1",
+      "locations": [
+        "schemas/models/gemma_posture_response.v1.json#"
+      ]
+    },
+    {
+      "id": "eos.contracts.perception.model.vlm_request.v1",
+      "sha256": "b5eadc1d89bb834a8cc8bd123a7b100619b99186d050a9ecd48d3455504d4876",
+      "locations": [
+        "schemas/models/vlm_request.v1.json#"
+      ]
+    },
+    {
+      "id": "eos.contracts.perception.model.vlm_response.v1",
+      "sha256": "b9b171060e908d8f8d641a68eac9bdecef316ff6301b4030de951459df35b603",
+      "locations": [
+        "schemas/models/vlm_response.v1.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/http/envelope.v0.1.0.json",
+      "sha256": "d7ccf6c6ee04b8043dd8b4bca66ee7cec5c07249a274390daa56078a9344d4a0",
+      "locations": [
+        "schemas/isos/http-envelope.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
+      "sha256": "0d12b63251e744df4859c71a600b6d5550537be0842f26ccaa736d4525342251",
+      "locations": [
+        "schemas/isos/client-models.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/client-models.v0.1.1.json",
+      "sha256": "703def8b3de3f84d606b52efa183a9344150ca92856685220008a54ab305c0f3",
+      "locations": [
+        "schemas/isos/client-models.v0.1.1.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/monitor-models.v0.1.0.json",
+      "sha256": "1d15cd0bb3b90efebf5e69605ca75a64cd32e6ed62ac903a2ddb4ab88cab0af1",
+      "locations": [
+        "schemas/isos/monitor-models.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/monitor-models.v0.2.0.json",
+      "sha256": "f94617be7e815bef987dca57346189b1a9423ecbbd04988cdc70f3cd3f0d982b",
+      "locations": [
+        "schemas/isos/monitor-models.v0.2.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/isos/packages-models.v0.1.0.json",
+      "sha256": "4c2dec0775e77833a58f909823a1782202ee38602497144d090faec51bbbd524",
+      "locations": [
+        "schemas/isos/packages-models.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/manager/reply.v0.1.0.json",
+      "sha256": "199ed01315fad1176b42d1e5a18939ff5b5b95bf283d1c33ec21be381434b298",
+      "locations": [
+        "schemas/isos/manager-reply.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/manager/request.v0.1.0.json",
+      "sha256": "c1a02a4f031654f7545e3468c5bf6bdbaf656065c52e8c854f1d7fa603bb3c99",
+      "locations": [
+        "schemas/isos/manager-request.v0.1.0.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/node-instance.schema.json",
+      "sha256": "199587d741dd7fb81a548096b78fba6e5e30a8c1e862362968f5ffb6d29eb26c",
+      "locations": [
+        "node/node-instance.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/node-instance.v2.schema.json",
+      "sha256": "9ce86a5272fe9f5d738936cc696be87bb7185ab380488bb6a3bdd6e3077afad8",
+      "locations": [
+        "node/node-instance.v2.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/node-type.schema.json",
+      "sha256": "09955173a4fa5b7dd444c30404815ec1f72c6a816341ac0fcf597ffbe58f74fd",
+      "locations": [
+        "node/node-type.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/pools.schema.json",
+      "sha256": "cce14ed363a407a67ed40415e85099195a1c912f05ef18315d51ee31e6533e9a",
+      "locations": [
+        "node/pools.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/saved-node-instance.schema.json",
+      "sha256": "3d689a30874933f73089e613904cdc9098d9bf8cd70dbf6fcd0f903e828ceec1",
+      "locations": [
+        "node/saved-node-instance.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/node/saved-node-instance.v2.schema.json",
+      "sha256": "4d3566ff912e4a97eae888c2776196cf53f881b6703da369f35daeb28c20526b",
+      "locations": [
+        "node/saved-node-instance.v2.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/setup/reply.v3.json",
+      "sha256": "ea78f29bf186de167c587533a2692afb5a1bda7bdf6937880bc9d3bbe7a543cc",
+      "locations": [
+        "schemas/isos/setup-reply.v3.json#"
+      ]
+    },
+    {
+      "id": "island.eos.model.grasp_plan_request.v1",
+      "sha256": "97993fc737ae50b74b1bd55de785159602a883a70e38dbccb90f44e1426b0a58",
+      "locations": [
+        "schemas/models/grasp_plan_request.v1.json#"
+      ]
+    },
+    {
+      "id": "island.eos.model.grasp_plan_response.v1",
+      "sha256": "90a50f4d64e4e134874b44f159559a21e7262043ec9f539d10b22c5e59120d69",
+      "locations": [
+        "schemas/models/grasp_plan_response.v1.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:close:2",
+      "sha256": "9187e2bb094757b43235286320810c938cddb921cc79df23052d6d288bca3c96",
+      "locations": [
+        "schemas/transport/close.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:data:2",
+      "sha256": "6c2075b91fa29f0e1ced39c0c12f70982afc7c471b6f2a3fdde9d16b47d715ff",
+      "locations": [
+        "schemas/transport/data.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:hello:2",
+      "sha256": "d78016a90b0c8e8a13b959fc120784460c9ba3da33f68dae3f1f5bf4fb83ec9b",
+      "locations": [
+        "schemas/transport/hello.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:hello_ack:2",
+      "sha256": "d0ac04375e0ecf8253436574d8423257bd1431cedf37dbd7f4679da22435267a",
+      "locations": [
+        "schemas/transport/hello_ack.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:owner_input:2",
+      "sha256": "510b3c1b896dca5710271767777284b900128f4cb6b0e4f9432f6a68c433e412",
+      "locations": [
+        "schemas/transport/owner_input.schema.json#"
+      ]
+    },
+    {
+      "id": "urn:isos:transport:reply:2",
+      "sha256": "a080797097ac7aaf8108b552a4c57ad82b5f76afb07ef3e3461fa997d8c79175",
+      "locations": [
+        "schemas/transport/reply.schema.json#"
+      ]
+    }
+  ]
+}

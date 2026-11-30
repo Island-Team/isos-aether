@@ -988,8 +988,8 @@ mod tests {
   #[test]
   fn reviewed_ei_catalog_is_exact_and_typed() {
     let codes = ei_policy()["codes"].as_object().unwrap();
-    assert_eq!(ei_policy()["schema"], "ei-jsonl-role-policy-a03-v2");
-    assert_eq!(codes.len(), 24);
+    assert_eq!(ei_policy()["schema"], "ei-jsonl-role-policy-a03-v3");
+    assert_eq!(codes.len(), 20);
     for code in codes.keys() {
       assert!(allowed("ei", code));
     }

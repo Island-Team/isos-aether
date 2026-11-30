@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+from ei.core.bridge.observation import ObservationRecord
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context.mode import ModeState
+from ei.core.cognition.context.order import ChangeOrder
 from ei.core.cognition.context.perception_history import (
   HISTORY_LIMIT,
   PERCEPTION_KINDS,
   build_perception_section,
 )
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.context import (
+from ei.core.cognition.context_types import (
   ContextGroup,
   ContextLine,
   ContextSection,
@@ -27,10 +28,9 @@ from ei.core.system.models.context import (
   PerceptionContext,
   UserContext,
 )
-from ei.core.system.models.observation import ObservationRecord
-from ei.core.system.models.prompts import PromptDocument, PromptsSnapshot
+from ei.core.cognition.prompts import PromptDocument, PromptsSnapshot
 from ei.lib.config import PromptConfig, PromptSectionConfig
-from ei.lib.logger import get_logger, log_once
+from ei.lib.observability.logging import get_logger, log_once
 
 
 class ContextMemory(Protocol):
@@ -198,12 +198,10 @@ class ContextBuilder:
     self._dynamic_renderers = dict(dynamic_renderers or {})
     self._local_memory = local_memory
     self._system_prompt = system_prompt
-    self._change_frequency_path = change_frequency_path
     self._log = get_logger("ei.core.cognition.context")
     self._latest: ContextSnapshot | None = None
     self._logged_first_snapshot = False
-    self._change_stats = self._load_change_stats()
-    self._runtime_values: dict[str, str] = {}
+    self._order = ChangeOrder(change_frequency_path)
 
   @property
   def latest(self) -> ContextSnapshot | None:
@@ -218,7 +216,7 @@ class ContextBuilder:
     """Switch the model-visible mode and rebuild all context immediately."""
     if self._mode_state is None:
       raise RuntimeError("mode switching is not configured")
-    if mode not in {"sandbox", "live"}:
+    if mode != "live":
       raise ValueError(f"unsupported backend mode: {mode!r}")
     self._mode_state.switch(mode)  # type: ignore[arg-type]
     return self.build()
@@ -226,10 +224,10 @@ class ContextBuilder:
   def observe_dynamic(self, values: Mapping[str, str | None]) -> dict[str, float]:
     """Observe lane-owned dynamic values in the shared lifetime order state."""
     frequencies = {
-      kind: self._observe_change_frequency(kind, (value or "").strip())
+      kind: self._order.observe(kind, (value or "").strip())
       for kind, value in values.items()
     }
-    self._save_change_stats()
+    self._order.save()
     return frequencies
 
   def build(
@@ -343,10 +341,8 @@ class ContextBuilder:
         sections.append(self._render(cfg))
 
     for section in sections:
-      section.change_frequency = self._observe_change_frequency(
-        section.kind, section.rendered
-      )
-    self._save_change_stats()
+      section.change_frequency = self._order.observe(section.kind, section.rendered)
+    self._order.save()
     self._enforce_budget(f"{reserved_text}\n{preamble}", sections)
 
     observation_ids: list[str] = []
@@ -412,72 +408,6 @@ class ContextBuilder:
       )
 
     return snapshot
-
-  def _observe_change_frequency(self, kind: str, rendered: str) -> float:
-    """Return the persisted lifetime change rate for one dynamic section.
-
-    The first sample in each process establishes a fresh baseline, so prompt
-    edits made before startup do not count as runtime changes. Only counts are
-    persisted; rendered prompt or observation text is never written here.
-    """
-    samples, changes = self._change_stats.get(kind, (0, 0))
-    prior_text = self._runtime_values.get(kind)
-    self._runtime_values[kind] = rendered
-    if prior_text is None:
-      return changes / samples if samples else 0.0
-    samples += 1
-    changes += int(prior_text != rendered)
-    self._change_stats[kind] = (samples, changes)
-    return changes / samples
-
-  def _load_change_stats(self) -> dict[str, tuple[int, int]]:
-    """Load lifetime ordering counters; malformed state degrades to defaults."""
-    path = self._change_frequency_path
-    if path is None or not path.exists():
-      return {}
-    try:
-      document = json.loads(path.read_text(encoding="utf-8"))
-      raw_sections = document.get("sections", {})
-      if document.get("version") != 1 or not isinstance(raw_sections, dict):
-        raise ValueError("unsupported context-order state")
-      loaded: dict[str, tuple[int, int]] = {}
-      for kind, raw in raw_sections.items():
-        if not isinstance(kind, str) or not isinstance(raw, dict):
-          continue
-        samples = int(raw.get("samples", 0))
-        changes = int(raw.get("changes", 0))
-        if samples >= 0 and 0 <= changes <= samples:
-          loaded[kind] = (samples, changes)
-      return loaded
-    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-      self._log.warning("context_order_state_ignored", path=str(path), reason=str(exc))
-      return {}
-
-  def _save_change_stats(self) -> None:
-    """Atomically persist lifetime counters below the configured state root."""
-    path = self._change_frequency_path
-    if path is None:
-      return
-    document = {
-      "version": 1,
-      "sections": {
-        kind: {"samples": samples, "changes": changes}
-        for kind, (samples, changes) in sorted(self._change_stats.items())
-      },
-    }
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    try:
-      path.parent.mkdir(parents=True, exist_ok=True)
-      temporary.write_text(
-        json.dumps(document, ensure_ascii=False, sort_keys=True) + "\n",
-        encoding="utf-8",
-      )
-      temporary.replace(path)
-    except OSError as exc:
-      temporary.unlink(missing_ok=True)
-      self._log.warning(
-        "context_order_state_write_failed", path=str(path), reason=str(exc)
-      )
 
   def _render(self, cfg: PromptSectionConfig) -> _Section:
     """Render one section config against the latest observation of its kind."""

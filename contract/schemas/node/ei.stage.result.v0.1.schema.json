@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.ei.stage.result.v0.1",
+  "type": "object",
+  "properties": {
+    "operation_id": {
+      "type": "string"
+    },
+    "terminal_state": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "operation_id",
+    "terminal_state"
+  ],
+  "additionalProperties": true
+}

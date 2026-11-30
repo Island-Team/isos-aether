@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ei.core.io.link.transport import GatewayTransport
+from ei.core.bridge.eos.transport import GatewayTransport
 from ei.lib.config import GatewayConfig
 from pydantic import ValidationError
 

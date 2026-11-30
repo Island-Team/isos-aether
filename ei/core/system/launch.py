@@ -8,10 +8,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import contextlib
 import json
 import os
-import re
 import signal
 import sys
 import threading
@@ -22,49 +20,36 @@ _SRC = Path(__file__).resolve().parents[3]
 if str(_SRC) not in sys.path:
   sys.path.insert(0, str(_SRC))
 
-from ei.contracts.system.source import configure as configure_contracts
-from ei.contracts.system.source import schema_registry
 from ei.core import launch as launch_core
 from ei.core import launch_empty
-from ei.core.io.link import EosClient
-from ei.core.system.backend_handoff import BackendSessionHandoff
+from ei.core.bridge.operator.northbound import NorthboundBindError
+from ei.core.mission.recall import RecallIndex
 from ei.core.system.stages import load_stage_runtime
-from ei.io.northbound import NorthboundBindError
-from ei.lib import shared_events
 from ei.lib.config import (
-  BackendEndpointConfig,
-  GatewayConfig,
   LaunchConfig,
   load_launch_config,
-  load_sandbox_config,
   resolve_etc_root,
 )
+from ei.lib.contracts import configure as configure_contracts
+from ei.lib.contracts import schema_registry
+from ei.lib.durable_state import DurableStateError, runtime_lock
 from ei.lib.layout import Layout
-from ei.lib.logger import (
+from ei.lib.observability import events as shared_events
+from ei.lib.observability.logging import (
   _safe_exception_summary,
   bind_correlation_id,
   configure_logging,
   get_logger,
 )
-from ei.lib.recall import RecallIndex
+from ei.lib.observability.paths import diagnostic_directory, prepare_log_files
 from ei.lib.resources import configured_resources, require_eos_contracts
-from ei.lib.safety_state import (
-  ResetAuthorization,
-  SafetyState,
-  SafetyStateError,
-  runtime_lock,
-)
 
 
-def _ei_log_dir(layout: Layout) -> Path:
+def _ei_log_dir(layout: Layout, args: argparse.Namespace | None = None) -> Path:
   """Select the deployment's diagnostic root without changing other EI data."""
-  override = os.environ.get("EI_LOG_DIR")
-  if override:
-    return Path(override).expanduser()
-  deployment = os.environ.get("EI_DEPLOYMENT", "local")
-  if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", deployment):
-    raise ValueError("EI_DEPLOYMENT must be a simple deployment name")
-  return layout.component_log("ei") / deployment
+  return diagnostic_directory(
+    layout, explicit_log_root=bool(getattr(args, "log_root", None))
+  )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -75,7 +60,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
   parser.add_argument(
     "--etc",
     default=None,
-    help="EI configuration root (default: EI_ETC, then root config/ei in source mode)",
+    help="EI configuration root (default: EI_ETC, then root config/ in source mode)",
   )
   parser.add_argument(
     "--island-config",
@@ -103,12 +88,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     "--log-level",
     default=None,
     choices=["DEBUG", "INFO", "WARNING", "ERROR"],
-    help="minimum log level (default: [logging] level in config/ei/ei.toml)",
+    help="minimum log level (default: [logging] level in config/ei.toml)",
   )
   parser.add_argument(
     "--mode",
     default=None,
-    help="launch mode preset from config/ei/modes.toml (default: modes.toml default)",
+    help="launch mode from combined config/ei.toml (legacy modes.toml overrides supported)",
   )
   parser.add_argument(
     "--no-tui",
@@ -123,7 +108,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
   parser.add_argument(
     "--managed",
     action="store_true",
-    help="run under IsOS ownership; reject an internally launched sandbox",
+    help="run under IsOS ownership",
   )
   parser.add_argument(
     "--use-proxy",
@@ -134,15 +119,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ),
   )
   return parser.parse_args(argv)
-
-
-def validate_managed_config(config: LaunchConfig, *, managed: bool) -> None:
-  """Refuse hidden child backends when IsOS owns the deployment graph."""
-  if managed and config.launch.sandbox:
-    raise ValueError(
-      "managed EI requires [launch] sandbox = false; configure the sandbox "
-      "as a separate IsOS backend node"
-    )
 
 
 _PROXY_VARS = (
@@ -198,214 +174,12 @@ def build_recall_index(config: LaunchConfig, cache_dir: Path) -> RecallIndex | N
   if not config.memory.vector_recall:
     return None
   try:
-    from ei.core.cognition.memory import SqliteVecIndex
+    from ei.core.mission.memory import SqliteVecIndex
 
     return SqliteVecIndex(cache_dir / "memory" / "vec.db")
   except Exception as exc:
     log.info("vector_recall_unavailable", error=str(exc))
     return None
-
-
-async def start_sandbox(
-  config: LaunchConfig,
-  log_dir: Path,
-  *,
-  etc: str | None = None,
-  defaults_root: Path | None = None,
-  media_socket: Path | None = None,
-  tmp_dir: Path | None = None,
-) -> asyncio.subprocess.Process | None:
-  """Start the sandbox playground without making it core-critical."""
-  if not config.launch.sandbox:
-    return None
-  log = get_logger("ei.main")
-  log_path = log_dir / "ei.jsonl"
-  media_socket = media_socket or log_dir / "sandbox-media.sock"
-  runtime = load_sandbox_config(etc, defaults=defaults_root)
-  try:
-    log_dir.mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, "-m", "ei.core.system.sandbox"]
-    if etc is not None:
-      command.extend(["--etc", etc])
-    if defaults_root is not None:
-      command.extend(["--defaults", str(defaults_root)])
-    command.extend(["--log-dir", str(log_dir)])
-    command.extend(["--tmp-dir", str(tmp_dir or log_dir.parent / "tmp")])
-    if media_socket is not None:
-      command.extend(["--media-socket", str(media_socket)])
-    process = await asyncio.create_subprocess_exec(
-      *command,
-      stdin=asyncio.subprocess.DEVNULL,
-      stdout=asyncio.subprocess.DEVNULL,
-      # Keep the structured console stream in the owning process group. In
-      # TUI wrap mode this is the already-captured stderr pipe.
-      stderr=None,
-    )
-  except Exception as exc:
-    log.exception("sandbox_unavailable", error=str(exc), log=str(log_path))
-    return None
-  readiness = EosClient(
-    GatewayConfig(host=runtime.gateway.host, grpc_port=runtime.gateway.grpc_port),
-    backend="sandbox",
-  )
-  ready = False
-  try:
-    for _ in range(50):
-      if process.returncode is not None:
-        break
-      try:
-        await readiness.initialize(force=True)
-      except Exception:
-        await asyncio.sleep(0.1)
-      else:
-        ready = True
-        break
-  finally:
-    await readiness.aclose()
-  if not ready:
-    log.error("sandbox_unavailable", error="readiness timeout", log=str(log_path))
-    await stop_sandbox(process)
-    return None
-  log.info("sandbox_started", pid=process.pid, log=str(log_path))
-  return process
-
-
-async def stop_sandbox(process: asyncio.subprocess.Process | None) -> None:
-  """Terminate and reap the sandbox child."""
-  if process is None:
-    return
-  if process.returncode is not None:
-    logger = get_logger("ei.main")
-    if process.returncode == 0:
-      logger.info("sandbox_stopped", pid=process.pid, returncode=process.returncode)
-    else:
-      logger.error("sandbox_exited", pid=process.pid, returncode=process.returncode)
-    return
-  with contextlib.suppress(ProcessLookupError):
-    process.terminate()
-  try:
-    await asyncio.wait_for(process.wait(), timeout=5.0)
-  except TimeoutError:
-    process.kill()
-    await process.wait()
-  get_logger("ei.main").info(
-    "sandbox_stopped", pid=process.pid, returncode=process.returncode
-  )
-
-
-async def _supervise_sandbox(
-  config: LaunchConfig,
-  log_dir: Path,
-  holder: list[asyncio.subprocess.Process | None],
-  stop: asyncio.Event,
-  *,
-  etc: str | None,
-  defaults_root: Path | None,
-  media_socket: Path,
-  tmp_dir: Path,
-) -> None:
-  """Restart an enabled sandbox child without coupling failure to core."""
-  backoff = (1.0, 2.0, 5.0, 10.0)
-  failures = 0
-  while not stop.is_set():
-    process = holder[0]
-    if process is not None:
-      exited = asyncio.create_task(process.wait())
-      stopping = asyncio.create_task(stop.wait())
-      done, pending = await asyncio.wait(
-        {exited, stopping}, return_when=asyncio.FIRST_COMPLETED
-      )
-      for task in pending:
-        task.cancel()
-      for task in pending:
-        with contextlib.suppress(asyncio.CancelledError):
-          await task
-      if stopping in done:
-        return
-      get_logger("ei.main").error(
-        "sandbox_exited", pid=process.pid, returncode=process.returncode
-      )
-    delay = backoff[min(failures, len(backoff) - 1)]
-    failures += 1
-    try:
-      await asyncio.wait_for(stop.wait(), timeout=delay)
-      return
-    except TimeoutError:
-      pass
-    holder[0] = await start_sandbox(
-      config,
-      log_dir,
-      etc=etc,
-      defaults_root=defaults_root,
-      media_socket=media_socket,
-      tmp_dir=tmp_dir,
-    )
-
-
-async def _probe_real_backends(config: LaunchConfig) -> bool:
-  """Return true only when every configured real EOS endpoint discovers."""
-  clients = [
-    EosClient(endpoint.gateway, backend=endpoint.id) for endpoint in config.endpoints()
-  ]
-  try:
-    results = await asyncio.gather(
-      *(client.initialize(force=True) for client in clients), return_exceptions=True
-    )
-    return all(not isinstance(result, BaseException) for result in results)
-  finally:
-    await asyncio.gather(*(client.aclose() for client in clients))
-
-
-async def _wait_for_real_backends(
-  config: LaunchConfig, *, timeout_s: float | None, retry_s: float
-) -> bool:
-  """Continuously probe the mandatory real fleet, optionally with a deadline."""
-  deadline = (
-    None if timeout_s is None else asyncio.get_running_loop().time() + timeout_s
-  )
-  attempts = 0
-  while True:
-    remaining = (
-      None if deadline is None else deadline - asyncio.get_running_loop().time()
-    )
-    if remaining is not None and remaining <= 0:
-      if attempts == 0:
-        return False
-      # The retry scheduled exactly at the grace boundary must still observe
-      # a fleet that appeared during the window. Bound this final discovery
-      # so an unreachable endpoint cannot materially extend fallback.
-      try:
-        return await asyncio.wait_for(
-          _probe_real_backends(config), timeout=min(retry_s, 1.0)
-        )
-      except TimeoutError:
-        return False
-    try:
-      probe = _probe_real_backends(config)
-      ready = (
-        await probe if remaining is None else await asyncio.wait_for(probe, remaining)
-      )
-    except TimeoutError:
-      return False
-    if ready:
-      return True
-    attempts += 1
-    delay = retry_s if remaining is None else min(retry_s, max(remaining, 0.0))
-    if delay <= 0:
-      return False
-    await asyncio.sleep(delay)
-
-
-def _playground_config(config: LaunchConfig, host: str, port: int) -> LaunchConfig:
-  """Replace the unavailable real fleet with the single sandbox alias."""
-  gateway = GatewayConfig(host=host, grpc_port=port)
-  return config.model_copy(
-    update={
-      "mode": "sandbox",
-      "gateway": gateway,
-      "backends": [BackendEndpointConfig(id="sandbox", gateway=gateway)],
-    }
-  )
 
 
 async def _run_unbound(
@@ -414,7 +188,6 @@ async def _run_unbound(
   *,
   layout: Layout,
   stage_run_id: str | None = None,
-  reset_authorization: ResetAuthorization | None = None,
 ) -> int:
   """Run the decision pipeline with composition-root-resolved mutable paths."""
   log = get_logger("ei.main")
@@ -425,7 +198,7 @@ async def _run_unbound(
   )
   state_dir = layout.component_state("ei")
   cache_dir = layout.component_cache("ei")
-  log_dir = _ei_log_dir(layout)
+  log_dir = _ei_log_dir(layout, args)
   tmp_dir = layout.component_tmp("ei")
   with bind_correlation_id() as cid:
     log.info(
@@ -445,135 +218,19 @@ async def _run_unbound(
       server=f"{config.server.host}:{config.server.port}",
       gateway=config.gateway.endpoint,
       backend_enabled=config.launch.backend,
-      sandbox_enabled=config.launch.sandbox,
       operator_primitives=config.primitives.expose_operator,
     )
-    defaults_root = layout.ei_defaults
-    sandbox_defaults = defaults_root if defaults_root.is_dir() else None
-    sandbox_media_socket = layout.component_run("ei") / "ei-sandbox-media.sock"
-    sandbox = await start_sandbox(
+    if not config.launch.backend:
+      return await launch_empty(config, state_dir=state_dir)
+    return await launch_core(
       config,
-      log_dir,
+      stage_runtime=stage_runtime,
+      managed=bool(getattr(args, "managed", False)),
+      state_dir=state_dir,
       etc=args.etc,
-      defaults_root=sandbox_defaults,
-      media_socket=sandbox_media_socket,
-      tmp_dir=layout.component_tmp("ei"),
+      defaults_root=layout.ei_defaults,
+      recall_index=build_recall_index(config, cache_dir),
     )
-    sandbox_holder = [sandbox]
-    sandbox_supervisor_stop = asyncio.Event()
-    sandbox_supervisor = (
-      asyncio.create_task(
-        _supervise_sandbox(
-          config,
-          log_dir,
-          sandbox_holder,
-          sandbox_supervisor_stop,
-          etc=args.etc,
-          defaults_root=sandbox_defaults,
-          media_socket=sandbox_media_socket,
-          tmp_dir=layout.component_tmp("ei"),
-        )
-      )
-      if config.launch.sandbox and (sandbox is None or hasattr(sandbox, "wait"))
-      else None
-    )
-    try:
-      if not config.launch.backend and not config.launch.sandbox:
-        return await launch_empty(config, state_dir=state_dir)
-
-      async def _launch(
-        selected: LaunchConfig,
-        *,
-        stop: asyncio.Event | None = None,
-        handoff: BackendSessionHandoff | None = None,
-      ) -> int:
-        nonlocal reset_authorization
-        selected_reset = reset_authorization
-        reset_authorization = None
-        return await launch_core(
-          selected,
-          stage_runtime=stage_runtime,
-          managed=bool(getattr(args, "managed", False)),
-          reset_authorization=selected_reset,
-          reset_checked=True,
-          state_dir=state_dir,
-          etc=args.etc,
-          defaults_root=defaults_root,
-          recall_index=build_recall_index(selected, cache_dir),
-          external_stop=stop,
-          session_handoff=handoff,
-          sandbox_media_socket=(
-            str(sandbox_media_socket) if config.launch.sandbox else None
-          ),
-        )
-
-      if not config.launch.backend:
-        if sandbox is None:
-          log.warning("backend_fallback_to_empty", reason="sandbox unavailable")
-          return await launch_empty(
-            config,
-            state_dir=state_dir,
-            sandbox_media_socket=str(sandbox_media_socket),
-          )
-        sandbox_config = load_sandbox_config(args.etc, defaults=sandbox_defaults)
-        return await _launch(
-          _playground_config(
-            config,
-            sandbox_config.gateway.host,
-            sandbox_config.gateway.grpc_port,
-          )
-        )
-      if not config.launch.sandbox:
-        return await _launch(config)
-
-      sandbox_config = load_sandbox_config(args.etc, defaults=sandbox_defaults)
-      if await _wait_for_real_backends(
-        config,
-        timeout_s=sandbox_config.fallback_timeout_s,
-        retry_s=sandbox_config.backend_retry_interval_s,
-      ):
-        return await _launch(config)
-
-      log.warning("backend_fallback_to_playground")
-      playground_stop = asyncio.Event()
-      handoff = BackendSessionHandoff()
-      playground = asyncio.create_task(
-        _launch(
-          _playground_config(
-            config,
-            sandbox_config.gateway.host,
-            sandbox_config.gateway.grpc_port,
-          ),
-          stop=playground_stop,
-          handoff=handoff,
-        )
-      )
-      promotion = asyncio.create_task(
-        _wait_for_real_backends(
-          config,
-          timeout_s=None,
-          retry_s=sandbox_config.backend_retry_interval_s,
-        )
-      )
-      done, _ = await asyncio.wait(
-        {playground, promotion}, return_when=asyncio.FIRST_COMPLETED
-      )
-      if playground in done:
-        promotion.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-          await promotion
-        return playground.result()
-      log.info("backend_promoting_from_playground")
-      playground_stop.set()
-      await playground
-      # Promotion is deliberately one-way for this process lifetime. The real
-      # pipeline's availability gate handles later outages without failback.
-      return await _launch(config, handoff=handoff)
-    finally:
-      sandbox_supervisor_stop.set()
-      if sandbox_supervisor is not None:
-        await sandbox_supervisor
-      await stop_sandbox(sandbox_holder[0])
 
 
 async def run(
@@ -582,7 +239,6 @@ async def run(
   *,
   layout: Layout,
   stage_run_id: str | None = None,
-  reset_authorization: ResetAuthorization | None = None,
 ) -> int:
   """Launch the stage pipeline."""
   return await _run_unbound(
@@ -590,7 +246,6 @@ async def run(
     config,
     layout=layout,
     stage_run_id=stage_run_id,
-    reset_authorization=reset_authorization,
   )
 
 
@@ -624,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
   if args.health_only:
     if not args.managed:
       raise ValueError("health-only mode requires managed ownership")
-    # Owner-side graph data pass has no worker safety state. A deployment's
+    # Owner-side graph data pass has no worker operation state. A deployment's
     # liveness child must not contend with another deployment's runtime lock.
     stopped = threading.Event()
     signal.signal(signal.SIGINT, lambda _signum, _frame: stopped.set())
@@ -632,25 +287,20 @@ def main(argv: list[str] | None = None) -> int:
     stopped.wait()
     return 0
   try:
-    with runtime_lock(layout.component_state("ei") / "safety"):
+    with runtime_lock(layout.component_state("ei")):
       return _run_locked(args, layout)
-  except SafetyStateError:
-    sys.stderr.write("EI safety state unavailable or runtime already active\n")
+  except DurableStateError:
+    sys.stderr.write("EI runtime state unavailable or runtime already active\n")
     return 1
 
 
 def _run_locked(args: argparse.Namespace, layout: Layout) -> int:
   """Hold the durable owner lock from bootstrap through terminal event."""
-  # Consume any authorization before config, discovery or checkpoint parsing.
-  # An early startup failure cannot leave it armed for a later launch.
-  reset_authorization = SafetyState(
-    layout.component_state("ei") / "safety"
-  ).consume_reset()
   try:
     run_id = shared_events.select_run_id(args.managed, os.environ.get("ISOS_RUN_ID"))
   except ValueError:
     # Before the event sink exists there is no authenticated deployment run.
-    diagnostic = _ei_log_dir(layout) / "ei.jsonl"
+    diagnostic = _ei_log_dir(layout, args) / "ei.jsonl"
     diagnostic.parent.mkdir(parents=True, exist_ok=True)
     with diagnostic.open("a", encoding="utf-8") as stream:
       stream.write(
@@ -668,7 +318,7 @@ def _run_locked(args: argparse.Namespace, layout: Layout) -> int:
       )
     sys.stderr.write("EI run binding invalid\n")
     return 2
-  log_dir = _ei_log_dir(layout)
+  log_dir = _ei_log_dir(layout, args)
   try:
     if args.island_config is not None:
       selected_product_config = Path(args.island_config).expanduser()
@@ -691,12 +341,10 @@ def _run_locked(args: argparse.Namespace, layout: Layout) -> int:
       ),
       layout,
     )
-    validate_managed_config(config, managed=args.managed)
     level = args.log_level or config.logging.level
     configure_logging(
       log_dir=log_dir,
       config=config.logging,
-      replay_dir=layout.component_state("ei"),
       level=level,
       run_id=run_id,
       managed=args.managed,
@@ -718,7 +366,6 @@ def _run_locked(args: argparse.Namespace, layout: Layout) -> int:
         config,
         layout=layout,
         stage_run_id=run_id,
-        reset_authorization=reset_authorization,
       )
     )
     shared_events.flush()
@@ -757,7 +404,7 @@ def _run_locked(args: argparse.Namespace, layout: Layout) -> int:
 
 def _write_bootstrap_error(path: Path) -> None:
   """Persist an exception raised before structured logging is available."""
-  path.parent.mkdir(parents=True, exist_ok=True)
+  prepare_log_files(path.parent, path.stem)
   with path.open("a", encoding="utf-8") as stream:
     cause = _safe_exception_summary(sys.exc_info()[1])
     record = {
@@ -767,12 +414,13 @@ def _write_bootstrap_error(path: Path) -> None:
       "level": "error",
       "source": "ei.main.py@aether-v0.2.3",
       "message": "EI startup failed",
-      "cause": cause,
+      "event_code": "ei_start_failed",
+      "fields": {"cause": cause},
     }
     stream.write(json.dumps(record, ensure_ascii=False) + "\n")
   with path.with_suffix(".log").open("a", encoding="utf-8") as stream:
     stream.write(
-      f"IsOS-v0.2.3@{record['source']}: [ERROR][{record['timestamp']}]"
+      f"ei.main.py@IsOS-aether-v0.2.3[ERROR][{record['timestamp']}]: "
       f"EI startup failed: {cause.replace(chr(13), ' ').replace(chr(10), ' ')}\n"
     )
 

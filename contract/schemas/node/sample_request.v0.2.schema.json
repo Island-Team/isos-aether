@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.sample_request.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "clock": {
+      "const": "monotonic"
+    },
+    "frame_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "source_time_ns": {
+      "minimum": 0,
+      "type": "integer",
+      "x-unit": "ns"
+    }
+  },
+  "required": [
+    "source_time_ns",
+    "sequence",
+    "frame_id",
+    "clock"
+  ],
+  "type": "object"
+}

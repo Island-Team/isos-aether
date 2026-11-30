@@ -174,6 +174,24 @@ fn registered_route(
   })
 }
 
+pub(crate) fn generic_ei_publication(source: &Value, target: &Value, output: &Value) -> bool {
+  // The owner advertises executable router support on both node definitions.
+  // This capability does not authorize EOS commands or cross-owner bridges.
+  source["core"] == "ei"
+    && target["core"] == "ei"
+    && transport(output) == Some("in_process")
+    && output["delivery_mode"] == "event"
+    && [source, target].iter().all(|definition| {
+      definition["capabilities"]
+        .as_array()
+        .is_some_and(|capabilities| {
+          capabilities
+            .iter()
+            .any(|capability| capability == "publication_router_v1")
+        })
+    })
+}
+
 fn valid_unit_annotations(schema: &Value) -> bool {
   match schema {
     Value::Object(fields) => {
@@ -230,13 +248,13 @@ fn routed_ei_evidence(
   let target_type = target.value["node_type"].as_str();
   let pair = match (source_type, output, target_type, input) {
     (
-      Some("isos.ei_io.gateway@v0.2"),
+      Some("isos.ei_bridge.gateway@v0.2"),
       "resource",
-      Some("isos.ei_evidence.admission@v0.2"),
+      Some("isos.ei_bridge.admission@v0.2"),
       "resource",
     ) => Some("ei.stage.resource@v0.1"),
     (
-      Some("isos.ei_evidence.admission@v0.2"),
+      Some("isos.ei_bridge.admission@v0.2"),
       "observations",
       Some("isos.ei_cognition.builder@v0.2"),
       "observations",
@@ -454,23 +472,19 @@ fn admit_with_mode(
     ));
   }
   for (id, definition) in &data_definitions {
-    if id.trim().is_empty()
-      || definition["purpose"]
-        .as_str()
-        .is_none_or(|purpose| purpose.trim().is_empty())
-      || !definition["schema"].is_object()
-      || jsonschema::validator_for(&definition["schema"]).is_err()
+    let mut value = (*definition).clone();
+    if let Some(object) = value.as_object_mut() {
+      object.remove("package");
+    }
+    let origin = if definition.get("package").is_some() {
+      node_sdk::DataTypeOrigin::Contributed
+    } else {
+      node_sdk::DataTypeOrigin::Canonical
+    };
+    let valid = serde_json::from_value::<node_sdk::DataTypeDescriptor>(value)
+      .is_ok_and(|descriptor| node_sdk::validate_data_type_descriptor(&descriptor, origin).is_ok());
+    if !valid
       || !valid_unit_annotations(&definition["schema"])
-      || definition["version"]
-        .as_str()
-        .is_none_or(|version| version.trim().is_empty())
-      || definition["codec"]
-        .as_str()
-        .is_none_or(|codec| codec.trim().is_empty())
-      || definition["media_type"]
-        .as_str()
-        .is_none_or(|media_type| media_type.trim().is_empty())
-      || (definition["codec"] == "json_v1" && definition["media_type"] != "application/json")
       || !definition["max_payload_bytes"]
         .as_u64()
         .is_some_and(|bound| (1..=100_000_000).contains(&bound))
@@ -943,8 +957,28 @@ fn admit_with_mode(
           ));
         }
         let cross_core = source.owner != target.owner;
+        let generic_publication =
+          generic_ei_publication(source.definition, target.definition, output);
+        if generic_publication
+          && (source_value
+            .get("priority")
+            .is_some_and(|priority| priority != 0)
+            || desired_max.is_some())
+        {
+          return Err(edge_error(
+            &pointer,
+            "edge_qos_unavailable",
+            "EI publication FIFO does not support priority or rate caps",
+            source_path,
+            &target.path,
+            input_name,
+            Some(output_type),
+            Some(input_type),
+          ));
+        }
         let route_registered = !declaration
-          && registered_route(catalog, source, output_name, target, input_name, output);
+          && (registered_route(catalog, source, output_name, target, input_name, output)
+            || generic_publication);
         let bridged = matches!(input_transport, "http" | "unix_socket")
           && route_registered
           && bridge_port(catalog, source, "outputs", output_name, input_transport)
@@ -995,19 +1029,19 @@ fn admit_with_mode(
               || matches!(
                 output_type,
                 "button_activation@v0.2"
-                  | "arm_joint_delta@v0.2"
+                  | "joint_position_command@v0.2"
                   | "arm_monitor_state@v0.2"
                   | "image_frame@v0.2"
               )))
-            || source.value["node_type"] == "eos.interface.egress.vision_flow@v0.2"
-              && target.value["node_type"] == "isos.ui.vision.monitor@v0.2"
+            || source.value["node_type"] == "eos.interface.egress.camera_flow@v0.2"
+              && target.value["node_type"] == "isos.ui.monitor.camera@v0.2"
               && output_name == "frame"
               && input_name == "frame"
               && output_type == "image_frame@v0.2"
               && bridged
             || source.owner == "eos"
               && target.owner == "eos"
-              && (target.value["node_type"] == "eos.interface.egress.vision_flow@v0.2"
+              && (target.value["node_type"] == "eos.interface.egress.camera_flow@v0.2"
                 && output_name == "frame"
                 && input_name == "frame"
                 && output_type == "image_frame@v0.2")
@@ -1159,4 +1193,71 @@ fn admit_with_mode(
   }
   edges.sort_by(|left, right| left.path.cmp(&right.path));
   Ok(edges)
+}
+
+#[cfg(test)]
+mod ei_evidence_tests {
+  use super::*;
+  use serde_json::json;
+
+  #[test]
+  fn evidence_routes_use_bridge_admission_and_reject_retired_cognition_identity() {
+    for (source_type, output, target_type, input, data_type) in [
+      (
+        "isos.ei_bridge.gateway@v0.2",
+        "resource",
+        "isos.ei_bridge.admission@v0.2",
+        "resource",
+        "ei.stage.resource@v0.1",
+      ),
+      (
+        "isos.ei_bridge.admission@v0.2",
+        "observations",
+        "isos.ei_cognition.builder@v0.2",
+        "observations",
+        "ei.stage.observations@v0.1",
+      ),
+    ] {
+      for retired in [false, true] {
+        let source_type = if retired && output == "observations" {
+          "isos.ei_cognition.admission@v0.2"
+        } else {
+          source_type
+        };
+        let target_type = if retired && output == "resource" {
+          "isos.ei_cognition.admission@v0.2"
+        } else {
+          target_type
+        };
+        let source_value = json!({"node_type":source_type});
+        let target_value = json!({"node_type":target_type});
+        let definition = json!({});
+        let source = Node {
+          path: "source".into(),
+          pointer: "/source".into(),
+          core: "isos".into(),
+          owner: "ei".into(),
+          value: &source_value,
+          definition: &definition,
+        };
+        let target = Node {
+          path: "target".into(),
+          pointer: "/target".into(),
+          core: "isos".into(),
+          owner: "ei".into(),
+          value: &target_value,
+          definition: &definition,
+        };
+        let port = json!({"data_type":data_type,"transport":"in_process","data_class":"evidence"});
+        let catalog = json!({"ei_routed_edges":[{
+          "source_type":source_type,"output":output,"target_type":target_type,"input":input,
+          "controls":["priority","frequency_hz"]
+        }]});
+        assert_eq!(
+          routed_ei_evidence(&catalog, &source, output, &target, input, &port, &port),
+          !retired
+        );
+      }
+    }
+  }
 }

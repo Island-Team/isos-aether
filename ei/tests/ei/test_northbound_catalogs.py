@@ -7,16 +7,19 @@ import json
 
 import pytest
 import websockets
-from ei.contracts.io.link import NumericRange
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.status import HealthState
-from ei.core.system.registry import Primitive, PrimitiveRegistry
-from ei.io import PRIMITIVES_PATH, SKILLS_PATH, NorthboundServer
-from ei.io.catalog import primitives_snapshot
-from ei.io.models.primitives import PrimitiveDescriptor, PrimitivesSnapshot
-from ei.io.models.skills import SkillDescriptor, SkillsSnapshot
-from ei.io.state import ServerState
-from ei.io.store import PrimitivesStore, SkillsStore
+from ei.core.bridge.eos.primitives import Primitive, PrimitiveRegistry
+from ei.core.bridge.eos_types import NumericRange
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import PRIMITIVES_PATH, SKILLS_PATH, NorthboundServer
+from ei.core.bridge.operator.catalog import primitives_snapshot
+from ei.core.bridge.operator.models.primitives import (
+  PrimitiveDescriptor,
+  PrimitivesSnapshot,
+)
+from ei.core.bridge.operator.models.skills import SkillDescriptor, SkillsSnapshot
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.operator.store import PrimitivesStore, SkillsStore
+from ei.core.bridge.status import HealthState
 
 
 async def _server(

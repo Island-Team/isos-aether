@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { getNodeGraph, getProcessStatus, type ProcessStatus } from '@/services/isos/node-graph';
+import { getProcessStatus, type ProcessStatus } from '@/services/isos/node-graph';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
-import { DEFAULT_MONITOR_REFRESH_HZ, monitorRefreshHz } from '@/services/isos/arm-monitor';
+import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/arm-monitor';
 import type { Language } from '@/types';
 import { WorkspacePanel } from './WorkspacePanel';
 import { ArmMonitorView, useArmMonitor } from './ArmMonitor';
@@ -16,14 +16,7 @@ export function EosWorkbench({ lang, onOpenGraph, onOpenLogs, pageVisible = true
   const [status, setStatus] = useState<ProcessStatus | null>(null);
   const statusPending = useRef(false);
   const statusStreamReady = useRef(false);
-  const [monitorRateHz, setMonitorRateHz] = useState(DEFAULT_MONITOR_REFRESH_HZ);
-  const monitorReading = useArmMonitor(Boolean(layout?.monitor.open && !layout.monitor.collapsed), monitorRateHz);
-  useEffect(() => {
-    let active = true;
-    if (!status?.saved_revision) { setMonitorRateHz(DEFAULT_MONITOR_REFRESH_HZ); return; }
-    void getNodeGraph().then((document) => { if (active) setMonitorRateHz(document.revision === status.saved_revision ? monitorRefreshHz(document.graph) : DEFAULT_MONITOR_REFRESH_HZ); }).catch(() => { if (active) setMonitorRateHz(DEFAULT_MONITOR_REFRESH_HZ); });
-    return () => { active = false; };
-  }, [status?.saved_revision]);
+  const monitorReading = useArmMonitor(Boolean(layout?.monitor.open && !layout.monitor.collapsed), DEFAULT_MONITOR_REFRESH_HZ);
   const callbacks = useRef({ onStatus, onConnectionError });
   callbacks.current = { onStatus, onConnectionError };
   const copy = lang === 'cn'

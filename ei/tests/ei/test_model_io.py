@@ -7,8 +7,8 @@ import json
 from datetime import UTC, datetime
 
 import pytest
-from ei.core.cognition.decision.model_io import ModelIOStore
-from ei.core.system.models.model_io import ModelActivity, ModelExchange, ModelMessage
+from ei.core.cognition.model_io import ModelActivity, ModelExchange, ModelMessage
+from ei.core.mission.decision.model_io import ModelIOStore
 
 
 def _exchange(
@@ -115,10 +115,10 @@ async def test_store_wait_next() -> None:
 @pytest.mark.asyncio
 async def test_model_io_ws_stream() -> None:
   import websockets
-  from ei.core.evidence.perception.admission import Admission
-  from ei.core.system.models.status import HealthState
-  from ei.io.northbound import MODEL_IO_PATH, NorthboundServer
-  from ei.io.state import ServerState
+  from ei.core.bridge.observations.admission import Admission
+  from ei.core.bridge.operator.northbound import MODEL_IO_PATH, NorthboundServer
+  from ei.core.bridge.operator.state import ServerState
+  from ei.core.bridge.status import HealthState
 
   state = ServerState("test")
   state.status = HealthState.READY
@@ -150,9 +150,9 @@ async def test_model_io_ws_stream() -> None:
 @pytest.mark.asyncio
 async def test_model_io_ws_gated_before_ready() -> None:
   import websockets
-  from ei.core.evidence.perception.admission import Admission
-  from ei.io.northbound import MODEL_IO_PATH, NorthboundServer
-  from ei.io.state import ServerState
+  from ei.core.bridge.observations.admission import Admission
+  from ei.core.bridge.operator.northbound import MODEL_IO_PATH, NorthboundServer
+  from ei.core.bridge.operator.state import ServerState
 
   state = ServerState("test")
   server = NorthboundServer(
@@ -174,10 +174,12 @@ async def test_model_io_ws_gated_before_ready() -> None:
 
 def test_planner_publishes_exchanges() -> None:
   """The planner forwards each request/response pair to the sink."""
-  from ei.core.cognition.decision.planner import DecisionPlanner as P
-  from ei.lib.vlm import ModelResponse, Usage
+  from ei.core.cognition.model.client import ModelResponse, Usage
+  from ei.core.mission.decision.planner import DecisionPlanner as P
+  from ei.lib.clock import SYSTEM_CLOCK
 
   planner = P.__new__(P)
+  planner._clock = SYSTEM_CLOCK
   planner._exchange_sink = None
   planner._exchange_counter = 0
 
@@ -187,9 +189,9 @@ def test_planner_publishes_exchanges() -> None:
     "m-1",
     1,
     [
-      __import__("ei.lib.vlm", fromlist=["ChatMessage"]).ChatMessage(
-        role="user", content="hi"
-      )
+      __import__(
+        "ei.core.cognition.model.client", fromlist=["ChatMessage"]
+      ).ChatMessage(role="user", content="hi")
     ],
     ModelResponse(
       text="ok",

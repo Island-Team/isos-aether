@@ -3,7 +3,7 @@ import { acceptCurrentLogPage, emptyCurrentLogState } from '../../components/iso
 
 const envelope = (data: unknown, status = 200, error: string | null = null) => ({
   ok: status < 400, status,
-  json: async () => ({ schema_version: '0.1.0', ok: status < 400, data, error: error ? { code: 'request_failed', message: error, details: data, correlation_id: 'req-1' } : null }),
+  json: async () => ({ schema_version: '0.1.0', ok: status < 400, data: error ? null : data, error: error ? { code: 'request_failed', message: error, details: data, correlation_id: 'req-1' } : null }),
 });
 const event = (event_code: string, run_id = 'r7') => ({ timestamp: '2026-11-01T10:00:00.000Z', level: 'info', source: 'eos', core: 'eos', event_code, run_id, message: event_code, node_path: null, correlation_id: null, fields: {}, pid: 42 });
 const page = (run_id: string, code: string, lines: ReturnType<typeof event>[] = []) => ({

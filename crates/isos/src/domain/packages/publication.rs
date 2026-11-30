@@ -324,11 +324,11 @@ pub(super) fn publish_checked(
   for (index, graph) in graphs.iter().enumerate() {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     crate::runtime::process::validate_value(&isolated, &graph_value)?;
-    if release.schema_version == "0.2.1" {
+    if super::uses_managed_qualification(release) {
       crate::domain::graph::graph_apply::apply_new(
         &isolated,
         &replay::qualification_name(&graph_value)?,
-        graph_value.clone(),
+        replay::qualification_graph(&graph_value)?,
         "",
       )
       .map_err(|error| anyhow::anyhow!("downloaded Apply failed: {error}"))?;

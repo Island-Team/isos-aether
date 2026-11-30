@@ -1,12 +1,13 @@
 """Stubbed integration checks for the root product installer."""
+
 from __future__ import annotations
 
+import json
+import os
 import pathlib
 import shutil
 import subprocess
 import tempfile
-import os
-import json
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -23,53 +24,93 @@ class ProductInstallerTest(unittest.TestCase):
     shutil.copy2(ROOT / "install.sh", self.checkout / "install.sh")
     shutil.copy2(ROOT / "isos.sh", self.checkout / "isos.sh")
     (self.checkout / "scripts").mkdir()
-    shutil.copy2(ROOT / "scripts/jsonl_log.py", self.checkout / "scripts/jsonl_log.py")
-    (self.checkout / "scripts/ui_build_cache.py").write_text("import sys\nraise SystemExit(1 if sys.argv[2] == 'check' else 0)\n")
+    for name in ("jsonl_log.py", "install_config.py", "load_env.py", "log_directory.py"):
+      shutil.copy2(ROOT / "scripts" / name, self.checkout / "scripts" / name)
+    (self.checkout / "ei/lib").mkdir(parents=True)
+    shutil.copy2(ROOT / "ei/lib/dotenv.py", self.checkout / "ei/lib/dotenv.py")
+    (self.checkout / "scripts/ui_build_cache.py").write_text(
+      "import sys\nraise SystemExit(1 if sys.argv[2] == 'check' else 0)\n"
+    )
+    for name in ("rust_build_cache.py", "ei_build_cache.py"):
+      (self.checkout / "scripts" / name).write_text(
+        "import sys\nraise SystemExit(1 if sys.argv[-1] == 'check' else 0)\n"
+      )
     for name in ("Cargo.toml", "LICENSE"):
       shutil.copy2(ROOT / name, self.checkout / name)
-    for item in ("ui/package.json", "ui/package-lock.json", "ui/dist/local/index.html", "ui/dist/tui/index.js", "ei/pyproject.toml"):
+    for item in (
+      "ui/package.json",
+      "ui/package-lock.json",
+      "ui/dist/local/index.html",
+      "ui/dist/tui/index.js",
+      "ei/pyproject.toml",
+    ):
       file = self.checkout / item
       file.parent.mkdir(parents=True, exist_ok=True)
       file.write_text("stub")
     (self.checkout / "contract/proto").mkdir(parents=True)
     (self.checkout / "contract/proto/gateway.proto").write_text("stub")
-    shutil.copy2(ROOT / "contract/catalog.json", self.checkout / "contract/catalog.json")
+    shutil.copy2(
+      ROOT / "contract/catalog.json", self.checkout / "contract/catalog.json"
+    )
+    shutil.copy2(
+      ROOT / "contract/version-support.toml", self.checkout / "contract/version-support.toml"
+    )
     (self.checkout / "contract/schemas").mkdir()
     (self.checkout / "contract/schemas/north-http.openapi.json").write_text("{}\n")
-    for directory in ("ei/bin", "ei/package", "ei/dist", "crates/isos"):
+    for directory in (
+      "ei/bin",
+      "ei/package",
+      "ei/dist",
+      "crates/isos",
+      "crates/isos-foundation/dist",
+    ):
       (self.checkout / directory).mkdir(parents=True)
-    (self.checkout / "config/ei").mkdir(parents=True)
-    (self.checkout / "config/ei/island.toml").write_text('share = ["../contract"]\n')
-    factory = self.checkout / "config/defaults/ei/modes.toml"
-    factory.parent.mkdir(parents=True)
-    product_defaults = self.checkout / "config/defaults/island.toml"
-    product_defaults.parent.mkdir(parents=True, exist_ok=True)
-    product_defaults.write_text('name = "IsOS"\nshare = ["../contract"]\n')
-    (self.checkout / "config/ei/modes.toml").write_text("[modes]\n")
-    factory.symlink_to("../../ei/modes.toml")
+    (self.checkout / "config").mkdir()
+    for name in ("ei", "prompt", "eos", "isos", "ui"):
+      shutil.copy2(ROOT / f"config/{name}.toml", self.checkout / f"config/{name}.toml")
+    (self.checkout / "config/isos").mkdir()
     ei = self.checkout / "ei/bin/ei"
     ei.write_text("#!/bin/sh\nexit 0\n")
     ei.chmod(0o755)
-    for item in ("config/isos/isos.toml", "config/isos/isos.example.toml", "config/isos/install.toml", "config/isos/launch.toml", "config/isosui.toml"):
-      file = self.checkout / item
-      file.parent.mkdir(parents=True, exist_ok=True)
-      shutil.copy2(ROOT / item, file)
-    (self.checkout / "ei/dist/ei-0.2.3-py3-none-linux_x86_64.whl").write_bytes(b"stub")
+    (self.checkout / "config/isos/launch.toml").write_text(
+      '[launch]\nmode = "dev"\n'
+    )
+    (self.checkout / "ei/dist/ei-0.2.3-py3-none-linux_x86_64.whl").write_bytes(
+      b"stub"
+    )
+    (
+      self.checkout
+      / "crates/isos-foundation/dist/isos_foundation-0.2.3-py3-none-linux_x86_64.whl"
+    ).write_bytes(b"stub")
     fake_bin = self.root / "fake-bin"
     fake_bin.mkdir()
     uv = fake_bin / "uv"
     uv.write_text("#!/bin/sh\nexit 0\n")
     uv.chmod(0o755)
     self.env = {**os.environ, "PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"}
+    for name in list(self.env):
+      if name.startswith(("ISOS_", "ISOSUI_", "EI_")) or name in {
+        "ISLAND_MODE",
+        "CARGO_TARGET_DIR",
+      }:
+        self.env.pop(name)
+    home = self.root / "home"
+    home.mkdir()
+    self.env["HOME"] = str(home)
     binary = self.checkout / "target/release/isos"
     binary.parent.mkdir(parents=True)
-    binary.write_text("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'isos 0.2.3'; else env | grep ^ISOS; fi\n")
+    binary.write_text(
+      "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'isos 0.2.3'; else env | grep ^ISOS; fi\n"
+    )
     binary.chmod(0o755)
     for name in ("aether-profile", "aether-runtime", "aether-server"):
       program = binary.parent / name
       program.write_text("#!/bin/sh\nexit 0\n")
       program.chmod(0o755)
     (binary.parent / "libaether_runtime.so").write_bytes(b"stub")
+    foundation = self.checkout / "target/debug/libisos_foundation.so"
+    foundation.parent.mkdir(parents=True, exist_ok=True)
+    foundation.write_bytes(b"native-foundation")
 
   def run_install(self, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -78,79 +119,398 @@ class ProductInstallerTest(unittest.TestCase):
     )
 
   def test_source_install_and_bundle_roundtrip(self) -> None:
+    # Shipped settings launch directly; legacy private files never enter the bundle.
+    (self.checkout / "config/isosui.toml").write_text(
+      "# source local UI settings\n"
+    )
     archive = self.root / "release.tar.gz"
     result = self.run_install("--no-build", "--bundle-output", str(archive))
     self.assertEqual(result.returncode, 0, result.stderr)
     self.assertTrue((self.prefix / "current/MANIFEST.sha256").is_file())
     for name in ("aether-profile", "aether-runtime", "aether-server"):
       self.assertTrue((self.prefix / "current/libexec" / name).is_file())
-    self.assertTrue((self.prefix / "current/libexec/libaether_runtime.so").is_file())
-    env_reply = subprocess.run([str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.root, text=True, capture_output=True, check=True)
+    self.assertTrue(
+      (self.prefix / "current/libexec/libaether_runtime.so").is_file()
+    )
+    env_reply = subprocess.run(
+      [str(self.prefix / "bin/isos"), "--dump-env"],
+      cwd=self.root,
+      text=True,
+      capture_output=True,
+      check=True,
+      env=self.env,
+    )
     self.assertIn("ISOS_AETHER_BIN_DIR=", env_reply.stdout)
     self.assertIn("ISOS_MODE=product", env_reply.stdout)
     self.assertIn("ISOSUI_TUI_ENTRY=", env_reply.stdout)
+    installed_config = (self.prefix / "current").resolve() / "share/isos/config/isos.toml"
+    self.assertIn(f"ISOS_CONFIG={installed_config}", env_reply.stdout)
+    installed_ui = installed_config.with_name("ui.toml")
+    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", env_reply.stdout)
     workspace_reply = subprocess.run(
-      [str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.checkout,
-      text=True, capture_output=True, check=True, env=self.env,
+      [str(self.prefix / "bin/isos"), "--dump-env"],
+      cwd=self.checkout,
+      text=True,
+      capture_output=True,
+      check=True,
+      env=self.env,
     )
     self.assertIn(f"ISOS_HOME={self.checkout}", workspace_reply.stdout)
-    self.assertIn(f"ISOS_CONFIG={self.checkout / 'config/isos/isos.toml'}", workspace_reply.stdout)
+    self.assertIn(
+      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
+      workspace_reply.stdout,
+    )
+    self.assertIn(
+      f"ISOSUI_CONFIG={self.checkout / 'config/ui.toml'}",
+      workspace_reply.stdout,
+    )
     self.assertNotIn("ISOS_AETHER_BIN_DIR=", workspace_reply.stdout)
     script_reply = subprocess.run(
-      [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-      text=True, capture_output=True, check=True,
-      env={**self.env, "ISOS_INSTALL_ROOT": str(self.prefix), "ISOS_MODE": "product"},
+      [str(self.checkout / "isos.sh"), "--dump-env"],
+      cwd=self.root,
+      text=True,
+      capture_output=True,
+      check=True,
+      env={
+        **self.env,
+        "ISOS_INSTALL_ROOT": str(self.prefix),
+        "ISOS_MODE": "product",
+      },
     )
     self.assertIn(f"ISOS_HOME={self.checkout}", script_reply.stdout)
-    self.assertIn(f"ISOS_CONFIG={self.checkout / 'config/isos/isos.toml'}", script_reply.stdout)
+    self.assertIn(
+      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
+      script_reply.stdout,
+    )
     script_override = subprocess.run(
-      [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-      text=True, capture_output=True, check=True,
-      env={**self.env, "ISOS_INSTALL_ROOT": str(self.prefix), "ISOS_HOME": str(self.root / "custom-home"), "ISOS_MODE": "product"},
+      [str(self.checkout / "isos.sh"), "--dump-env"],
+      cwd=self.root,
+      text=True,
+      capture_output=True,
+      check=True,
+      env={
+        **self.env,
+        "ISOS_INSTALL_ROOT": str(self.prefix),
+        "ISOS_HOME": str(self.root / "custom-home"),
+        "ISOS_MODE": "product",
+      },
     )
     self.assertIn(f"ISOS_HOME={self.root / 'custom-home'}", script_override.stdout)
+    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", script_override.stdout)
 
-    self.assertIn(f"ISOS_CONFIG={(self.prefix / 'current').resolve() / 'share/isos/config/isos.toml'}", script_override.stdout)
+    self.assertIn(
+      f"ISOS_CONFIG={(self.prefix / 'current').resolve() / 'share/isos/config/isos.toml'}",
+      script_override.stdout,
+    )
     override = self.root / "custom-isos.toml"
     override.write_text("# custom\n")
     configured_reply = subprocess.run(
-      [str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.checkout,
-      text=True, capture_output=True, check=True,
+      [str(self.prefix / "bin/isos"), "--dump-env"],
+      cwd=self.checkout,
+      text=True,
+      capture_output=True,
+      check=True,
       env={**self.env, "ISOS_CONFIG": str(override)},
     )
     self.assertIn(f"ISOS_HOME={self.checkout}", configured_reply.stdout)
     self.assertIn(f"ISOS_CONFIG={override}", configured_reply.stdout)
     explicit_reply = subprocess.run(
-      [str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.checkout,
-      text=True, capture_output=True, check=True,
+      [str(self.prefix / "bin/isos"), "--dump-env"],
+      cwd=self.checkout,
+      text=True,
+      capture_output=True,
+      check=True,
       env={**self.env, "ISOS_HOME": str(self.root / "explicit-home")},
     )
     self.assertIn(f"ISOS_HOME={self.root / 'explicit-home'}", explicit_reply.stdout)
     self.assertIn("ISOS_AETHER_BIN_DIR=", explicit_reply.stdout)
-    self.assertTrue((self.prefix / "current/share/isos/contract/proto/gateway.proto").is_file())
-    self.assertTrue((self.prefix / "current/share/isos/contract/schemas/north-http.openapi.json").is_file())
+    self.assertTrue(
+      (self.prefix / "current/share/isos/contract/proto/gateway.proto").is_file()
+    )
+    self.assertTrue(
+      (
+        self.prefix
+        / "current/share/isos/contract/schemas/north-http.openapi.json"
+      ).is_file()
+    )
     self.assertEqual(
       (self.prefix / "current/share/isos/contract/catalog.json").read_bytes(),
       (ROOT / "contract/catalog.json").read_bytes(),
     )
-    self.assertEqual((self.prefix / "current/share/isos/LICENSE").read_bytes(), (ROOT / "LICENSE").read_bytes())
-    installed_factory = self.prefix / "current/share/isos/ei/share/defaults/ei/modes.toml"
-    self.assertTrue(installed_factory.is_file())
-    self.assertFalse(installed_factory.is_symlink())
-    self.assertTrue((self.prefix / "current/share/isos/ei/share/defaults/island.toml").is_file())
-    self.assertIn('share = ["../contract"]', (self.prefix / "current/share/isos/ei/etc/island.toml").read_text())
+    self.assertEqual(
+      (self.prefix / "current/share/isos/LICENSE").read_bytes(),
+      (ROOT / "LICENSE").read_bytes(),
+    )
+    installed_config_dir = self.prefix / "current/share/isos/config"
+    self.assertEqual(
+      sorted(path.name for path in installed_config_dir.glob("*.toml")),
+      ["ei.toml", "eos.toml", "isos.toml", "prompt.toml", "ui.toml"],
+    )
+    for name in ("ei", "prompt", "eos", "isos", "ui"):
+      installed = installed_config_dir / f"{name}.toml"
+      self.assertFalse(installed.is_symlink())
+      self.assertEqual(installed.read_bytes(), (self.checkout / f"config/{name}.toml").read_bytes())
     self.assertTrue(archive.is_file())
     release = json.loads((self.prefix / "current/RELEASE.json").read_text())
     self.assertEqual(release["product_version"], "0.2.3")
     self.assertEqual(release["schema_version"], "1")
-    checksum = subprocess.run(["sha256sum", "-c", archive.name + ".sha256"], cwd=self.root, text=True, capture_output=True)
+    checksum = subprocess.run(
+      ["sha256sum", "-c", archive.name + ".sha256"],
+      cwd=self.root,
+      text=True,
+      capture_output=True,
+      check=False,
+    )
     self.assertEqual(checksum.returncode, 0, checksum.stderr)
     second = self.root / "second"
     result = self.run_install("--prefix", str(second), "--bundle", str(archive))
     self.assertEqual(result.returncode, 0, result.stderr)
-    self.assertEqual((second / "bin/isos").resolve().read_text().splitlines()[-1], 'exec "$RELEASE_ROOT/libexec/isos" "$@"')
+    self.assertEqual(
+      (second / "bin/isos").resolve().read_text().splitlines()[-1],
+      'exec "$RELEASE_ROOT/libexec/isos" "$@"',
+    )
 
-  def test_checkout_launcher_uses_toml_dev_mode(self) -> None:
+  def test_clean_checkout_launchers_select_flat_component_configuration(self) -> None:
+    self.assertEqual(self.run_install("--no-build").returncode, 0)
+    self.assertTrue((self.checkout / "config/isos.toml").is_file())
+    for relative in ("config/isosui.toml", "config/isos/install.toml"):
+      self.assertFalse((self.checkout / relative).exists())
+    for program, cwd in [
+      (self.prefix / "bin/isos", self.checkout),
+      (self.checkout / "isos.sh", self.root),
+    ]:
+      with self.subTest(program=str(program)):
+        reply = subprocess.run(
+          [str(program), "--dump-env"],
+          cwd=cwd,
+          text=True,
+          capture_output=True,
+          env={
+            **self.env,
+            "ISOS_MODE": "product",
+            "ISOS_INSTALL_ROOT": str(self.prefix),
+          },
+          check=True,
+        )
+        self.assertIn(f"ISOS_HOME={self.checkout}", reply.stdout)
+        values = dict(
+          line.split("=", 1)
+          for line in reply.stdout.splitlines()
+          if "=" in line
+        )
+        shared = self.checkout / "config/isos.toml"
+        self.assertEqual(values["ISOS_CONFIG"], str(shared))
+        self.assertEqual(values["ISOSUI_CONFIG"], str(shared.with_name("ui.toml")))
+
+  def test_launchers_inherit_shared_selector_unless_ui_selector_is_explicit(self) -> None:
+    result = self.run_install("--no-build")
+    self.assertEqual(result.returncode, 0, result.stderr)
+    binary = self.checkout / "target/debug/isos"
+    binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
+    binary.chmod(0o755)
+    shared = self.root / "shared.toml"
+    ui_override = self.root / "ui-only.toml"
+    shared.write_text("# selected combined configuration\n")
+    ui_override.write_text("# explicit client configuration\n")
+    launches = (
+      (self.checkout / "isos.sh", self.root, "dev"),
+      (self.checkout / "isos.sh", self.root, "product"),
+      (self.prefix / "bin/isos", self.checkout, "product"),
+      (self.prefix / "bin/isos", self.root, "product"),
+    )
+    for program, cwd, mode in launches:
+      for ui in (None, ui_override):
+        with self.subTest(program=str(program), cwd=str(cwd), mode=mode, ui=bool(ui)):
+          env = {
+            **self.env, "ISOS_MODE": mode, "ISOS_CONFIG": str(shared),
+            "ISOS_INSTALL_ROOT": str(self.prefix),
+          }
+          if ui is not None:
+            env["ISOSUI_CONFIG"] = str(ui)
+          reply = subprocess.run(
+            [str(program), "--dump-env"], cwd=cwd, env=env,
+            text=True, capture_output=True, check=True,
+          )
+          values = dict(
+            line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
+          )
+          self.assertEqual(values["ISOS_CONFIG"], str(shared))
+          self.assertEqual(values["ISOSUI_CONFIG"], str(ui or shared))
+
+  def test_source_launchers_load_checkout_dotenv_with_process_precedence(self) -> None:
+    result = self.run_install("--no-build")
+    self.assertEqual(result.returncode, 0, result.stderr)
+    binary = self.checkout / "target/debug/isos"
+    binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
+    binary.chmod(0o755)
+    (self.checkout / ".env").write_text(
+      'ISOS_MODE=dev\nISOS_HTTP_PORT=17001\nISOS_ENV_NOTE="a value with spaces"\n'
+    )
+    (self.root / ".env").write_text("ISOS_HTTP_PORT=19001\n")
+    for mode in ("dev", "product"):
+      for exported in (None, "18001", ""):
+        with self.subTest(mode=mode, exported=exported):
+          env = {**self.env, "ISOS_MODE": mode, "ISOS_INSTALL_ROOT": str(self.prefix)}
+          if exported is not None:
+            env["ISOS_HTTP_PORT"] = exported
+          reply = subprocess.run(
+            [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root, env=env,
+            text=True, capture_output=True, check=True,
+          )
+          values = dict(
+            line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
+          )
+          self.assertEqual(
+            values["ISOS_HTTP_PORT"], "17001" if exported is None else exported
+          )
+          self.assertEqual(values["ISOS_ENV_NOTE"], "a value with spaces")
+          self.assertEqual(values["ISOS_MODE"], mode)
+
+    installed = subprocess.run(
+      [str(self.prefix / "bin/isos"), "--dump-env"], cwd=self.root, env=self.env,
+      text=True, capture_output=True, check=True,
+    )
+    self.assertNotIn("ISOS_HTTP_PORT=", installed.stdout)
+    self.assertNotIn("ISOS_ENV_NOTE=", installed.stdout)
+
+  def test_source_installer_loads_checkout_dotenv_prefix_with_process_precedence(self) -> None:
+    configured = self.root / "dotenv-prefix"
+    exported = self.root / "exported-prefix"
+    (self.checkout / ".env").write_text(f'ISOS_INSTALL_ROOT="{configured}"\n')
+    (self.root / ".env").write_text(f'ISOS_INSTALL_ROOT="{self.root / "wrong-prefix"}"\n')
+    for override, expected in ((None, configured), (exported, exported)):
+      with self.subTest(exported=bool(override)):
+        env = dict(self.env)
+        if override is not None:
+          env["ISOS_INSTALL_ROOT"] = str(override)
+        result = subprocess.run(
+          ["bash", str(self.checkout / "install.sh"), "--no-build"],
+          cwd=self.root, env=env, text=True, capture_output=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((expected / "current/MANIFEST.sha256").is_file())
+    self.assertFalse((self.root / "wrong-prefix").exists())
+
+  def test_source_install_defaults_prefix_in_isolated_home(self) -> None:
+    result = subprocess.run(
+      ["bash", str(self.checkout / "install.sh"), "--no-build"],
+      env=self.env,
+      text=True,
+      capture_output=True,
+      check=False,
+    )
+    self.assertEqual(result.returncode, 0, result.stderr)
+    self.assertTrue(
+      (
+        pathlib.Path(self.env["HOME"]) / ".local/isos/current/MANIFEST.sha256"
+      ).is_file()
+    )
+
+  def test_install_prefix_uses_shared_configuration_and_specific_selector(self) -> None:
+    shared = self.root / "shared.toml"
+    specific = self.root / "specific.toml"
+    shared_prefix = self.root / "shared-prefix"
+    specific_prefix = self.root / "specific-prefix"
+    shared.write_text(f'[install]\nprefix="{shared_prefix}"\n')
+    specific.write_text(f'[install]\nprefix="{specific_prefix}"\n')
+    for extra, expected in (
+      ({"ISOS_CONFIG": str(shared)}, shared_prefix),
+      (
+        {"ISOS_CONFIG": str(shared), "ISOS_INSTALL_CONFIG": str(specific)},
+        specific_prefix,
+      ),
+    ):
+      with self.subTest(selectors=sorted(extra)):
+        reply = subprocess.run(
+          ["python3", str(self.checkout / "scripts/install_config.py"), str(self.checkout)],
+          env={**self.env, **extra}, text=True, capture_output=True, check=True,
+        )
+        self.assertEqual(reply.stdout.strip(), str(expected))
+
+    invalid = self.root / "unknown-section.toml"
+    invalid.write_text('[instal]\nprefix="/unused"\n')
+    for selector in ("ISOS_CONFIG", "ISOS_INSTALL_CONFIG"):
+      with self.subTest(invalid_selector=selector):
+        reply = subprocess.run(
+          ["python3", str(self.checkout / "scripts/install_config.py"), str(self.checkout)],
+          env={**self.env, selector: str(invalid)},
+          text=True, capture_output=True, check=False,
+        )
+        self.assertNotEqual(reply.returncode, 0)
+        self.assertIn("unknown IsOS configuration section: instal", reply.stderr)
+
+  def test_explicit_missing_install_configuration_rejects_even_with_prefix(
+    self,
+  ) -> None:
+    for prefix_args in ([], ["--prefix", str(self.prefix)]):
+      with self.subTest(prefix=bool(prefix_args)):
+        result = subprocess.run(
+          [
+            "bash",
+            str(self.checkout / "install.sh"),
+            "--no-build",
+            *prefix_args,
+          ],
+          env={
+            **self.env,
+            "ISOS_INSTALL_CONFIG": str(self.root / "missing.toml"),
+          },
+          text=True,
+          capture_output=True,
+          check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ISOS_INSTALL_CONFIG", result.stderr)
+        self.assertFalse((self.prefix / "current").exists())
+
+  def test_source_bundle_does_not_copy_any_active_private_configuration(self) -> None:
+    marker = "PRIVATE_MACHINE_ONLY_73"
+    (self.checkout / ".env").write_text(f"PRIVATE_TOKEN={marker}\n")
+    private_paths = [
+      "isos/custom/local.toml",
+      "isos/isos.toml",
+      "isosui.toml",
+      "ei/island.toml",
+      "auth.json",
+      "package-sources.json",
+      *[f"ei/{name}.toml" for name in ("ei", "models", "modes", "prompts")],
+      *[f"ei/profiles/{name}.toml" for name in ("live", "fleet", "private")],
+      "ei/custom/private.toml",
+    ]
+    for name in private_paths:
+      target = self.checkout / "config" / name
+      target.parent.mkdir(parents=True, exist_ok=True)
+      target.write_text(f"# {marker}\n")
+    local_install = self.checkout / "config/isos/install.toml"
+    local_install.write_text(
+      f'# {marker}\n[install]\nprefix = "{self.root / "private-prefix"}"\nrelease_repository = "private/internal-releases"\nchannel = "prerelease"\n'
+    )
+    archive = self.root / "private-guard.tar.gz"
+    result = self.run_install("--no-build", "--bundle-output", str(archive))
+    self.assertEqual(result.returncode, 0, result.stderr)
+    release = self.prefix / "current"
+    names = ("ei", "prompt", "eos", "isos", "ui")
+    self.assertEqual(
+      sorted(path.name for path in (release / "share/isos/config").glob("*.toml")),
+      sorted(f"{name}.toml" for name in names),
+    )
+    for name in names:
+      self.assertEqual(
+        (release / f"share/isos/config/{name}.toml").read_bytes(),
+        (self.checkout / f"config/{name}.toml").read_bytes(),
+      )
+    for obsolete in ("etc", "share/defaults"):
+      self.assertEqual(list((release / "share/isos/ei" / obsolete).rglob("*.toml")), [])
+    for path in release.rglob("*"):
+      self.assertFalse(path.is_symlink())
+      if path.is_file():
+        self.assertNotIn(marker.encode(), path.read_bytes())
+    self.assertFalse((release / "share/isos/ei/etc/ei/custom").exists())
+    self.assertFalse((release / "share/isos/config/launch.toml").exists())
+
+  def test_checkout_launcher_uses_flat_toml_launch_mode(self) -> None:
+    settings = self.checkout / "config/isos.toml"
+    settings.write_text(settings.read_text() + '\n[launch]\nmode = "dev"\n')
     binary = self.checkout / "target/debug/isos"
     binary.parent.mkdir(parents=True, exist_ok=True)
     binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
@@ -161,6 +521,45 @@ class ProductInstallerTest(unittest.TestCase):
     )
     self.assertIn("ISOS_MODE=dev", reply.stdout)
     self.assertIn(f"ISOS_AETHER_BIN_DIR={binary.parent}", reply.stdout)
+
+  def test_dev_build_does_not_execute_package_refresh(self) -> None:
+    shutil.copy2(ROOT / "install_dev.sh", self.checkout / "install_dev.sh")
+    other_env = '# Preserve this note\nLOCAL_FEATURE="unchanged value"\n'
+    (self.checkout / ".env").write_text(other_env + "ISOS_MODE=product\n")
+    (self.checkout / "config/isos/launch.toml").unlink()
+    custom = self.checkout / "custom-target/debug/isos"
+    custom.parent.mkdir(parents=True)
+    (custom.parent / "libisos_foundation.so").write_bytes(b"native-foundation")
+    called = self.root / "refresh-called"
+    custom.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" > '{called}'\n")
+    custom.chmod(0o755)
+    for name in ("rust_build_cache.py", "ui_build_cache.py"):
+      (self.checkout / "scripts" / name).write_text("raise SystemExit(0)\n")
+    fake_bin = self.root / "fake-bin"
+    cargo_called = self.root / "dev-cargo-cwd"
+    cargo = fake_bin / "cargo"
+    cargo.write_text(f"#!/bin/sh\npwd > '{cargo_called}'\n")
+    cargo.chmod(0o755)
+    npm = fake_bin / "npm"
+    npm.write_text("#!/bin/sh\nmkdir -p node_modules\n")
+    npm.chmod(0o755)
+    # Force the Cargo build path while keeping the test independent of toolchains.
+    (self.checkout / "scripts/rust_build_cache.py").write_text(
+      "import sys\nraise SystemExit(1 if sys.argv[2] == 'check' else 0)\n"
+    )
+    result = subprocess.run(
+      ["bash", str(self.checkout / "install_dev.sh")], cwd=self.root,
+      text=True, capture_output=True, check=False,
+      env={**self.env, "CARGO_TARGET_DIR": "custom-target"},
+    )
+    self.assertEqual(result.returncode, 0, result.stderr)
+    self.assertFalse(called.exists())
+    self.assertEqual(cargo_called.read_text().strip(), str(self.checkout))
+    local_env = (self.checkout / ".env").read_text()
+    self.assertIn(other_env, local_env)
+    self.assertIn("ISOS_MODE=dev", local_env)
+    self.assertNotIn("ISOS_MODE=product", local_env)
+    self.assertFalse((self.checkout / "config/isos/launch.toml").exists())
 
   def test_build_finds_cargo_in_home_when_path_omits_it(self) -> None:
     home = self.root / "home"
@@ -180,7 +579,7 @@ class ProductInstallerTest(unittest.TestCase):
     self.env.pop("CARGO_HOME", None)
     self.env["PATH"] = f"{self.root}/fake-bin:/usr/bin:/bin"
     self.assertNotIn("cargo", subprocess.run(["/usr/bin/env", "sh", "-c", "command -v cargo"],
-                                             env=self.env, text=True, capture_output=True).stdout)
+                                             env=self.env, text=True, capture_output=True, check=False).stdout)
     result = self.run_install()
     self.assertEqual(result.returncode, 0, result.stderr)
     self.assertIn("build --locked --release --workspace", called.read_text())
@@ -202,17 +601,21 @@ class ProductInstallerTest(unittest.TestCase):
     self.assertIn("EOS demo node library", result.stderr)
     self.assertEqual((self.prefix / "current").resolve(), before)
 
-  def test_factory_default_link_outside_component_fails_before_switch(self) -> None:
+  def test_factory_default_symlink_is_rejected_before_switch(self) -> None:
     self.assertEqual(self.run_install("--no-build").returncode, 0)
     before = (self.prefix / "current").resolve()
-    factory = self.checkout / "config/defaults/ei/modes.toml"
-    factory.unlink()
-    factory.symlink_to(self.root / "outside.toml")
-    (self.root / "outside.toml").write_text("[modes]\n")
-    result = self.run_install("--no-build")
-    self.assertNotEqual(result.returncode, 0)
-    self.assertIn("escapes config/ei", result.stderr)
-    self.assertEqual((self.prefix / "current").resolve(), before)
+    factory = self.checkout / "config/ei.toml"
+    outside = self.root / "outside.toml"
+    outside.write_text("[modes]\n")
+    for target in (outside, factory.parent / "eos.toml"):
+      with self.subTest(target=target.name):
+        factory.unlink()
+        factory.symlink_to(target)
+        result = self.run_install("--no-build")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("canonical configuration must", result.stderr)
+        self.assertIn("regular file", result.stderr)
+        self.assertEqual((self.prefix / "current").resolve(), before)
 
   def test_bad_bundle_does_not_switch_current(self) -> None:
     self.assertEqual(self.run_install("--no-build").returncode, 0)

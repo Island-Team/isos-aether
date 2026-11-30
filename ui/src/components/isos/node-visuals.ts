@@ -16,7 +16,7 @@ export function nodeInteractionRoles(definition?: NodeTypeDefinition): Interacti
 /** Stable layer hue with a bounded group shade for both editor themes. */
 export function nodeVisualStyle(definition?: NodeTypeDefinition): Record<string, string> {
   if (!definition) return { '--node-layer': '#64748b', '--node-group-light': '#475569', '--node-group-dark': '#94a3b8' };
-  const hues: Record<string, number> = { process: 215, hardware: 194, dispatcher: 224, control: 265, common: 145, data: 145 };
+  const hues: Record<string, number> = { process: 215, hardware: 194, dispatcher: 224, control: 265, common: 145, data: 145, pool: 165 };
   const hash = [...definition.layer].reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0);
   const hue = hues[definition.layer] ?? hash % 360;
   const groupHash = [...definition.group].reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0);

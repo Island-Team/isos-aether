@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from ei.contracts.evidence.perception import DetectionSnapshot, WorldStateSnapshot
-from ei.contracts.io.link import ResourceKind
-from ei.contracts.system.validate import load_resource_schema, validate_resource
+from ei.core.bridge.eos_types import ResourceKind
+from ei.core.bridge.perception import DetectionSnapshot, WorldStateSnapshot
+from ei.core.bridge.validation import load_resource_schema, validate_resource
 
 
 def test_world_and_detection_contracts_select_canonical_schema_ids() -> None:

@@ -1,0 +1,23 @@
+[package]
+name = "aether-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+aether-hal = { path = "../hal" }
+aether-system = { path = "../system" }
+aether-node = { path = "../../node" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+libc = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+eos-node-sdk = { path = "../../lib/node" }
+isos-foundation = { path = "../../../crates/isos-foundation" }
+tempfile = "3"

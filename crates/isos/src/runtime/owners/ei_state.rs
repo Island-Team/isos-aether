@@ -134,7 +134,7 @@ pub fn prepare(paths: &Paths, deployment: &str, specs: &mut [process::ProcessSpe
   let owner = ensure_private(parent, "ei")?;
   let state = ensure_private(&owner, "state")?;
   let root = ensure_private(&state, deployment)?;
-  for child in ["ei", "ei/safety", "ei/operations", "ei/missions"] {
+  for child in ["ei", "ei/operations", "ei/missions"] {
     let child = root.join(child);
     match fs::symlink_metadata(&child) {
       Ok(_) => inspect_private(&child)?,

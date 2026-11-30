@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-import asyncio
 import ctypes
 import hashlib
 import json
-import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ei.core.cognition.context.builder import ContextBuilder
-from ei.core.evidence.perception.admission import Admission
 from ei.core.system.node_registry import _NodeApi, _safe_file, close_library
-from ei.lib.config import load_prompt_config
+from ei.lib.clock import SYSTEM_CLOCK
 
 _Emit = ctypes.CFUNCTYPE(
   ctypes.c_int32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t
@@ -158,7 +154,6 @@ class ExternalNode:
     import os
     import subprocess
     import tempfile
-    import time
     from pathlib import Path
 
     self._directory = tempfile.TemporaryDirectory(prefix="ei-node-")
@@ -177,9 +172,9 @@ class ExternalNode:
       stderr=subprocess.DEVNULL,
       start_new_session=True,
     )
-    deadline = time.monotonic() + 5
+    deadline = SYSTEM_CLOCK.monotonic() + 5
     while not Path(self._path).is_socket():
-      if self._process.poll() is not None or time.monotonic() >= deadline:
+      if self._process.poll() is not None or SYSTEM_CLOCK.monotonic() >= deadline:
         self._process.kill()
         self._process.wait()
         self._directory.cleanup()
@@ -245,25 +240,6 @@ class ExternalNode:
     self._directory.cleanup()
 
 
-class OwnerStage:
-  """Run-owned external owner interface for a built-in boundary stage."""
-
-  def __init__(self, emit: Callable[[dict[str, Any]], None]) -> None:
-    self._emit = emit
-    self._ready = True
-
-  def input(self, value: dict[str, Any]) -> None:
-    if not self._ready:
-      raise ValueError("EI owner stage is stopped")
-    self._emit(value)
-
-  def ready(self) -> bool:
-    return self._ready
-
-  def stop(self) -> None:
-    self._ready = False
-
-
 class GatewayStage:
   """Admit attributed, bounded EOS records without opening a graph link."""
 
@@ -292,7 +268,7 @@ class GatewayStage:
         observed = datetime.fromisoformat(source_time)
       except ValueError as exc:
         raise ValueError("Gateway source time is invalid") from exc
-      age = datetime.now(UTC) - observed if observed.tzinfo else None
+      age = SYSTEM_CLOCK.utc_now() - observed if observed.tzinfo else None
       if age is None or not timedelta(seconds=-1) <= age <= timedelta(seconds=300):
         raise ValueError("Gateway source time is stale or in the future")
       if len(json.dumps(data, allow_nan=False).encode()) > 65_536:
@@ -302,7 +278,7 @@ class GatewayStage:
     elif port == "health":
       self._latest_health = data
       self._emit({"port": "health", "payload": data})
-    elif port in ("gateway", "admitted", "emergency_stop"):
+    elif port in ("gateway", "proposal"):
       pass  # fixed inputs, owner-internal
     elif port == "result":
       self._emit({"port": "result", "payload": data})
@@ -355,68 +331,6 @@ class AdmissionStage:
 
   def stop(self):
     self._ready = False
-
-
-class BuilderStage:
-  """Accept observations and emit a context snapshot."""
-
-  def __init__(self, emit):
-    self._emit = emit
-    self._ready = True
-    self._loop = asyncio.new_event_loop()
-    try:
-      from ei.core.evidence.perception.admission import Admission
-
-      self._queue = Admission(capacity=64, history_per_kind=8)
-      from ei.core.cognition.context.builder import ContextBuilder
-      from ei.lib.config import load_prompt_config
-
-      self._builder = ContextBuilder(self._queue, load_prompt_config())
-      self._has_queue = True
-    except (ImportError, AttributeError, TypeError):
-      self._has_queue = False
-
-  def input(self, value):
-    if not self._ready:
-      raise ValueError("Builder stage is stopped")
-    port = value.get("port")
-    data = value.get("payload", value.get("data"))
-    if port == "observations":
-      if self._has_queue:
-        try:
-          if isinstance(data, dict):
-            self._loop.run_until_complete(
-              self._queue.enqueue_latest(
-                kind=data.get("kind", "hardware"),
-                source=data.get("source", "admission"),
-                text=data.get("text", str(data)),
-              )
-            )
-          snapshot = self._builder.build().model_dump(mode="json")
-          self._emit({"port": "snapshot", "payload": snapshot})
-          return
-        except (
-          TimeoutError,
-          ImportError,
-          AttributeError,
-          TypeError,
-          ValueError,
-          OSError,
-        ):
-          pass
-      raise ValueError("Context builder could not render admitted evidence")
-    elif port in ("body", "memory"):
-      pass  # accepted but not used in stub
-    else:
-      raise ValueError(f"Builder stage received unsupported port: {port!r}")
-
-  def ready(self):
-    return self._ready
-
-  def stop(self):
-    self._ready = False
-    if not self._loop.is_closed():
-      self._loop.close()
 
 
 class QueueStage:
@@ -564,9 +478,9 @@ class PlannerStage:
           or hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest
         ):
           raise ValueError("Planner verified model bytes changed or missing")
-      started = time.monotonic()
+      started = SYSTEM_CLOCK.monotonic()
       result = self._provider(self._latest_selected, self._latest_snapshot)
-      if (time.monotonic() - started) * 1000 > self._deadline_ms:
+      if (SYSTEM_CLOCK.monotonic() - started) * 1000 > self._deadline_ms:
         raise ValueError("Planner deadline exceeded")
       if (
         not isinstance(result, dict)
@@ -595,7 +509,7 @@ class PlannerStage:
         expiry = datetime.fromisoformat(proposal["expires_at"])
       except ValueError as exc:
         raise ValueError("Planner proposal expiry is invalid") from exc
-      if expiry.tzinfo is None or expiry <= datetime.now(UTC):
+      if expiry.tzinfo is None or expiry <= SYSTEM_CLOCK.utc_now():
         raise ValueError("Planner proposal has expired")
       if len(json.dumps(result, allow_nan=False).encode()) > 65_536:
         raise ValueError("Planner output exceeds byte bound")
@@ -616,218 +530,3 @@ class PlannerStage:
 
   def stop(self):
     self._ready = False
-
-
-class SafetyGateStage:
-  """Forward activation unchanged and observe planner proposals without emitting."""
-
-  def __init__(self, emit):
-    self._emit = emit
-    self._ready = True
-    self._latest_proposal = None
-
-  def input(self, value):
-    if not self._ready:
-      raise ValueError("Safety gate stage is stopped")
-    port = value.get("port")
-    data = value.get("payload", value.get("data"))
-    if port == "activation":
-      self._emit({"port": "activation", "payload": data})
-    elif port == "proposal":
-      self._latest_proposal = data
-    else:
-      raise ValueError(f"Safety gate stage received unsupported port: {port!r}")
-
-  def ready(self):
-    return self._ready
-
-  def stop(self):
-    self._ready = False
-
-
-class HealthMonitorStage:
-  """Accept health input and emit periodic status."""
-
-  def __init__(self, emit):
-    self._emit = emit
-    self._ready = True
-    self._latest_health = None
-
-  def input(self, value):
-    if not self._ready:
-      raise ValueError("Health monitor stage is stopped")
-    port = value.get("port")
-    data = value.get("payload", value.get("data"))
-    if port == "health":
-      self._latest_health = data
-      self._emit({"port": "status", "payload": {"health": "ok", "detail": data}})
-    elif port in ("progress", "bounds"):
-      pass  # accepted, not emitted in stub
-    else:
-      raise ValueError(f"Health monitor stage received unsupported port: {port!r}")
-
-  def ready(self):
-    return self._ready
-
-  def stop(self):
-    self._ready = False
-
-
-class ForwarderStage:
-  """Cognition intent forwarder that consumes the context snapshot.
-
-  Caches the latest context snapshot while forwarding the activation event
-  unchanged so the safety-gate and EOS contracts remain intact.  The
-  snapshot is held for downstream consumers (planner, logging, or other
-  stages) without altering the activation payload.
-  """
-
-  def __init__(self, emit: Callable[[dict[str, Any]], None]) -> None:
-    self._emit = emit
-    self._ready = True
-    self._lock = threading.Lock()
-    self._latest_snapshot: dict[str, Any] | None = None
-
-  def input(self, value: dict[str, Any]) -> None:
-    if not self._ready:
-      raise ValueError("EI forwarder stage is stopped")
-    port = value.get("port")
-    if port == "snapshot":
-      with self._lock:
-        self._latest_snapshot = value.get("payload", value.get("data"))
-      return
-    if port == "activation":
-      self._emit(value)
-      return
-    raise ValueError(f"EI forwarder stage received unsupported port: {port!r}")
-
-  def ready(self) -> bool:
-    return self._ready
-
-  def stop(self) -> None:
-    self._ready = False
-
-
-class ContextStage:
-  """Organize a bounded model context snapshot from admitted observations.
-
-  Observations are admitted into the canonical EI perception queue and the
-  snapshot is rendered by the shared ``ContextBuilder``, so provenance,
-  section ordering and token budgeting match the product context pipeline.
-  The activation contract stays unchanged: activations are emitted verbatim
-  on the ``activation`` port.
-  """
-
-  def __init__(self, emit: Callable[[dict[str, Any]], None]) -> None:
-    self._emit = emit
-    self._ready = True
-    self._lock = threading.Lock()
-    self._loop = asyncio.new_event_loop()
-    self._queue = Admission(capacity=64, history_per_kind=8)
-    self._builder = ContextBuilder(self._queue, load_prompt_config())
-
-  def input(self, value: dict[str, Any]) -> None:
-    if not self._ready:
-      raise ValueError("EI context stage is stopped")
-    port = value.get("port")
-    data = value.get("payload", value.get("data"))
-    if port == "observation":
-      if not isinstance(data, dict):
-        raise ValueError("EI context stage requires an observation object")
-      source = str(data.get("source_node") or "arm_observer")
-      rendered = _render_arm_text(data)
-      with self._lock:
-        self._loop.run_until_complete(
-          self._queue.enqueue_latest(
-            kind="hardware",
-            source=source,
-            text=rendered,
-          )
-        )
-      return
-    if port != "activation":
-      raise ValueError("EI context stage received an unsupported input port")
-    with self._lock:
-      snapshot = self._builder.build().model_dump(mode="json")
-    # Emit the activation first: it is the path safety and EOS rely on.
-    self._emit({"port": "activation", "payload": data})
-    self._emit({"port": "snapshot", "payload": snapshot})
-
-  def ready(self) -> bool:
-    return self._ready
-
-  def stop(self) -> None:
-    self._ready = False
-    if not self._loop.is_closed():
-      self._loop.close()
-
-
-def _render_arm_text(observation: dict[str, Any]) -> str:
-  """Render one arm observation as the hardware prompt data line."""
-  names = observation.get("joint_names")
-  positions = observation.get("joint_positions_rad")
-  pairs: list[str] = []
-  if isinstance(names, list) and isinstance(positions, list):
-    for name, position in zip(names, positions):
-      if (
-        isinstance(name, str)
-        and isinstance(position, (int, float))
-        and not isinstance(position, bool)
-      ):
-        pairs.append(f"{name}={float(position):.3f}")
-  if pairs:
-    return ", ".join(pairs)
-  state = observation.get("state")
-  return (
-    f"joint positions unavailable (state={state})"
-    if isinstance(state, str)
-    else "joint positions unavailable"
-  )
-
-
-def builtin_library() -> tuple[str, dict[str, str]]:
-  """Resolve the packaged ABI library, compiling only in a source checkout."""
-  import subprocess
-  from pathlib import Path
-
-  package_root = Path(__file__).parents[2]
-  packaged = package_root / "native" / "libei_demo_stage.so"
-  if packaged.is_file():
-    return str(packaged.parent), {
-      "kind": "native_plugin",
-      "abi": "isos_node_v1",
-      "library": packaged.name,
-    }
-  repository = package_root.parent
-  source = repository / "ei/native/demo_stage.c"
-  header = repository / "contract/node/isos_node_v1.h"
-  if not source.is_file() or not header.is_file():
-    raise ValueError("EI demo native library is not installed")
-  cache = repository / "data/cache/tools/ei-native"
-  cache.mkdir(parents=True, exist_ok=True)
-  library = cache / "libei_demo_stage.so"
-  if not library.is_file() or library.stat().st_mtime < max(
-    source.stat().st_mtime, header.stat().st_mtime
-  ):
-    subprocess.run(
-      [
-        "cc",
-        "-std=c11",
-        "-O2",
-        "-fPIC",
-        "-shared",
-        "-I",
-        str(header.parent),
-        str(source),
-        "-o",
-        str(library),
-      ],
-      check=True,
-      capture_output=True,
-      timeout=30,
-    )
-  return str(cache), {
-    "kind": "native_plugin",
-    "abi": "isos_node_v1",
-    "library": library.name,
-  }

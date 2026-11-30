@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ei.lib.vlm import ChatMessage, ModelResponse, VLMClient
+from ei.core.cognition.model.client import ChatMessage, ModelResponse, VLMClient
 
 
 @pytest.mark.asyncio

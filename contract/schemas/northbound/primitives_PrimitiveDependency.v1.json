@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.primitives.PrimitiveDependency.v1",
+  "additionalProperties": false,
+  "description": "One health-bearing dependency advertised for a primitive binding.",
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "health": {
+      "title": "Health",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "health"
+  ],
+  "title": "PrimitiveDependency",
+  "type": "object"
+}

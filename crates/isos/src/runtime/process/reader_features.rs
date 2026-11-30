@@ -589,6 +589,19 @@ fn check_reader(
         pin.as_ref(),
       ));
     }
+    if contributed.is_some_and(|definition| {
+      definition["extensions"]
+        .as_array()
+        .is_some_and(|items| !items.is_empty())
+    }) {
+      feature(
+        claims,
+        graph,
+        &format!("{path}/node_type"),
+        Some(&id),
+        crate::domain::registry::node_extensions::FEATURE,
+      )?;
+    }
   }
   Ok(())
 }
@@ -659,6 +672,9 @@ fn check_inner(
   // independent of the optional EI and EOS owner binaries.
   let mut isos_claims = Claims::empty("isos", "isos", Path::new("/unsupported-isos-package-owner"));
   isos_claims.features.insert("package-process-v1".into());
+  isos_claims
+    .features
+    .insert(crate::domain::registry::node_extensions::FEATURE.into());
   package_capabilities(paths, graph, &isos_claims)?;
   let version = graph["version"].as_str().unwrap_or_default();
   let ei_route_path = if crate::domain::graph::graph_contract::uses_revisioned_generation(graph) {
@@ -884,7 +900,7 @@ mod tests {
   fn unified_owner_nodes_are_selected_by_layer_prefix() {
     let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{
       "eos_hardware":{"groups":{"camera":{"nodes":{"front":{"node_type":"isos.eos_hardware.camera@v0.2"}}}}},
-      "ei_io":{"groups":{"link":{"nodes":{"gateway":{"node_type":"isos.ei_io.gateway@v0.2"}}}}},
+      "ei_bridge":{"groups":{"link":{"nodes":{"gateway":{"node_type":"isos.ei_bridge.gateway@v0.2"}}}}},
       "process":{"groups":{"component":{"nodes":{"eos":{"node_type":"isos.process.component@v0.2"}}}}}
     }}}});
     let eos = nodes(&graph, "eos");
@@ -892,7 +908,7 @@ mod tests {
     assert_eq!(eos.len(), 1);
     assert_eq!(ei.len(), 1);
     assert!(eos[0].0.contains("/eos_hardware/"));
-    assert!(ei[0].0.contains("/ei_io/"));
+    assert!(ei[0].0.contains("/ei_bridge/"));
   }
 
   #[test]
@@ -919,6 +935,26 @@ mod tests {
             "supported_node_type_versions":["0.2"],
             "supported_node_types":["isos.eos_hardware.camera@v0.2"],
             "features":["primitive-binding"]})
+  }
+
+  #[test]
+  fn extensions_require_the_exact_selected_readers_feature() {
+    let mut selected = parse_claims(claims(), &reply(), true, false).unwrap();
+    let pin = json!({"id":"vendor/custom","version":"1.0.0"});
+    let graph = json!({"version":"0.2.1","cores":{"isos":{"layers":{"eos_hardware":{"groups":{"camera":{"nodes":{"front":{
+      "node_type":"isos.eos_hardware.camera@v0.2", "package":pin}}}}}}}}});
+    let catalog = json!({"types":[{"id":"isos.eos_hardware.camera@v0.2","package":pin,
+      "extensions":[{"id":"vendor.display","version":"1","kind":"presentation","required":false,"config":{}}]}]});
+    let error = check_reader(&selected, &graph, "eos", &catalog).unwrap_err();
+    assert_eq!(error.code, "reader_feature_unsupported");
+    assert_eq!(
+      error.context["reader"]["requested"]["feature"],
+      "node-extensions-v1"
+    );
+    selected
+      .features
+      .insert(crate::domain::registry::node_extensions::FEATURE.into());
+    check_reader(&selected, &graph, "eos", &catalog).unwrap();
   }
 
   #[test]

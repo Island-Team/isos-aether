@@ -16,7 +16,7 @@ pub struct Paths {
 }
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 struct RuntimeConfig {
   #[serde(default)]
   server: ServerConfig,
@@ -30,15 +30,15 @@ struct RuntimeConfig {
   package_host_inputs: BTreeMap<String, PathBuf>,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 struct ServerConfig {
   http_port: Option<u16>,
   ui_port: Option<u16>,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 struct RuntimePaths {
   ui_repo: Option<PathBuf>,
   ui_dist: Option<PathBuf>,
@@ -48,12 +48,47 @@ struct RuntimePaths {
   ei_factory_defaults_dir: Option<PathBuf>,
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 struct DeploymentConfig {
   name: Option<String>,
   stop_timeout_ms: Option<u64>,
   eos_stop_grace_ms: Option<u64>,
+}
+
+const DEFAULT_STOP_TIMEOUT_MS: u64 = 30_000;
+const DEFAULT_EOS_STOP_GRACE_MS: u64 = 20_000;
+
+impl Default for ServerConfig {
+  fn default() -> Self {
+    Self {
+      http_port: Some(16000),
+      ui_port: Some(16001),
+    }
+  }
+}
+
+impl Default for RuntimePaths {
+  fn default() -> Self {
+    Self {
+      ui_repo: None,
+      ui_dist: Some("../../ui/dist/local".into()),
+      aether_bin_dir: Some("../../target/debug".into()),
+      ei_bin_dir: Some("../../ei/bin".into()),
+      ei_defaults_dir: Some("../../config".into()),
+      ei_factory_defaults_dir: Some("../../config".into()),
+    }
+  }
+}
+
+impl Default for DeploymentConfig {
+  fn default() -> Self {
+    Self {
+      name: Some("default".into()),
+      stop_timeout_ms: Some(DEFAULT_STOP_TIMEOUT_MS),
+      eos_stop_grace_ms: Some(DEFAULT_EOS_STOP_GRACE_MS),
+    }
+  }
 }
 
 #[cfg(test)]
@@ -79,7 +114,7 @@ impl std::fmt::Display for StopBudgetDiagnostic {
 impl std::error::Error for StopBudgetDiagnostic {}
 
 fn validate_stop_budget(config: &DeploymentConfig) -> Result<(u64, u64)> {
-  let timeout_ms = config.stop_timeout_ms.unwrap_or(30_000);
+  let timeout_ms = config.stop_timeout_ms.unwrap_or(DEFAULT_STOP_TIMEOUT_MS);
   ensure!(
     (5_000..=120_000).contains(&timeout_ms),
     StopBudgetDiagnostic {
@@ -88,7 +123,9 @@ fn validate_stop_budget(config: &DeploymentConfig) -> Result<(u64, u64)> {
       path: "/deployment/stop_timeout_ms"
     }
   );
-  let eos_grace_ms = config.eos_stop_grace_ms.unwrap_or(20_000);
+  let eos_grace_ms = config
+    .eos_stop_grace_ms
+    .unwrap_or(DEFAULT_EOS_STOP_GRACE_MS);
   ensure!(
     (1_000..=timeout_ms - 3_000).contains(&eos_grace_ms),
     StopBudgetDiagnostic {
@@ -144,14 +181,34 @@ fn apply_stop_budget_env(config: &mut DeploymentConfig) -> Result<()> {
   Ok(())
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 struct LoggingConfig {
   default_source: Option<String>,
   max_bytes: Option<u64>,
   backups: Option<u8>,
-  max_sources: Option<u16>,
   level: Option<String>,
+  detail: Option<String>,
+  flow_interval_ms: Option<u64>,
+  replace: Option<bool>,
+  keep_launches: Option<u16>,
+  max_total_bytes: Option<u64>,
+}
+
+impl Default for LoggingConfig {
+  fn default() -> Self {
+    Self {
+      default_source: Some("all".into()),
+      max_bytes: Some(8_388_608),
+      backups: Some(5),
+      level: Some("info".into()),
+      detail: Some("standard".into()),
+      flow_interval_ms: Some(1000),
+      replace: Some(true),
+      keep_launches: Some(20),
+      max_total_bytes: Some(1_073_741_824),
+    }
+  }
 }
 
 #[cfg(test)]
@@ -220,19 +277,50 @@ fn config_values_from(config: RuntimeConfig, repo_root: &Path) -> Result<BTreeMa
     ensure!((1..=10).contains(&backups), "logging.backups must be 1..10");
     values.insert("ISOS_LOG_BACKUPS".into(), backups.to_string());
   }
-  if let Some(max_sources) = config.logging.max_sources {
-    ensure!(
-      (10..=256).contains(&max_sources),
-      "logging.max_sources must be 10..256"
-    );
-    values.insert("ISOS_LOG_MAX_SOURCES".into(), max_sources.to_string());
-  }
   if let Some(level) = config.logging.level {
     ensure!(
       crate::runtime::logs::level_rank(&level).is_some(),
       "logging.level must be trace, debug, info, warn, or error"
     );
     values.insert("ISOS_LOG_LEVEL".into(), level);
+  }
+  if let Some(detail) = config.logging.detail {
+    ensure!(
+      matches!(detail.as_str(), "minimal" | "standard" | "verbose"),
+      "logging.detail must be minimal, standard, or verbose"
+    );
+    values.insert("ISOS_LOG_DETAIL".into(), detail);
+  }
+  if let Some(replace) = config.logging.replace {
+    values.insert("ISOS_LOG_REPLACE".into(), replace.to_string());
+  }
+  for (key, value, minimum, maximum) in [
+    (
+      "ISOS_LOG_FLOW_INTERVAL_MS",
+      config.logging.flow_interval_ms,
+      100,
+      60_000,
+    ),
+    (
+      "ISOS_LOG_KEEP_LAUNCHES",
+      config.logging.keep_launches.map(u64::from),
+      1,
+      1000,
+    ),
+    (
+      "ISOS_LOG_MAX_TOTAL_BYTES",
+      config.logging.max_total_bytes,
+      65_536,
+      1_099_511_627_776,
+    ),
+  ] {
+    if let Some(value) = value {
+      ensure!(
+        (minimum..=maximum).contains(&value),
+        "{key} is out of range"
+      );
+      values.insert(key.into(), value.to_string());
+    }
   }
   for (key, path) in config.package_host_inputs {
     ensure!(
@@ -281,8 +369,10 @@ fn runtime_config_path(
     let path = PathBuf::from(path);
     ensure!(path.is_absolute(), "ISOS_CONFIG must be an absolute path");
     Ok(path)
+  } else if let Some(home) = crate::domain::profiles::selected_home()? {
+    Ok(home.join("config/isos.toml"))
   } else {
-    Ok(repo_root.join("../../config/isos/isos.toml"))
+    Ok(repo_root.join("../../config/isos.toml"))
   }
 }
 
@@ -298,9 +388,13 @@ fn fill_missing_toml(selected: &mut toml::Value, defaults: toml::Value) {
   }
 }
 
-/// Read the selected file first, then fill its missing fields from the example.
-/// TOML comments never become configuration values.
-fn merged_config_source(path: &Path, required: bool) -> Result<String> {
+/// Read a selected local file and fill missing fields from explicit shipped TOML.
+/// TOML comments never become configuration values; no environment is modified.
+pub(crate) fn merged_toml_source(
+  path: &Path,
+  required: bool,
+  default_source: &str,
+) -> Result<String> {
   let selected = match fs::read_to_string(path) {
     Ok(source) => source,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound && !required => String::new(),
@@ -312,14 +406,63 @@ fn merged_config_source(path: &Path, required: bool) -> Result<String> {
     toml::from_str(&selected).with_context(|| format!("parse {}", path.display()))?
   };
   let defaults: toml::Value =
-    toml::from_str(include_str!("../../../../config/isos/isos.example.toml"))
-      .context("parse config/isos/isos.example.toml")?;
+    toml::from_str(default_source).context("parse shipped configuration defaults")?;
   fill_missing_toml(&mut merged, defaults);
   Ok(toml::to_string(&merged)?)
 }
 
+const RUNTIME_CONFIG_SECTIONS: &[&str] = &[
+  "server",
+  "paths",
+  "deployment",
+  "logging",
+  "package_host_inputs",
+];
+
+const SHARED_CONFIG_SECTIONS: &[&str] = &[
+  "server",
+  "paths",
+  "deployment",
+  "logging",
+  "package_host_inputs",
+  "install",
+  "ui",
+  "connection",
+  "launch",
+];
+
+fn owned_toml_source(source: &str, sections: &[&str]) -> Result<String> {
+  let document: toml::Table = toml::from_str(source).context("parse shared IsOS configuration")?;
+  for key in document.keys() {
+    ensure!(
+      SHARED_CONFIG_SECTIONS.contains(&key.as_str()),
+      "unknown IsOS configuration section {key}"
+    );
+  }
+  let selected: toml::Table = document
+    .into_iter()
+    .filter(|(key, _)| sections.contains(&key.as_str()))
+    .collect();
+  Ok(toml::to_string(&selected)?)
+}
+
+/// Read one shared configuration and validate known sections before projecting
+/// those owned by this consumer. Its strict schema validates nested fields.
+pub(crate) fn merged_owned_toml_source(
+  path: &Path,
+  required: bool,
+  sections: &[&str],
+) -> Result<String> {
+  let merged = merged_toml_source(path, required, "")?;
+  owned_toml_source(&merged, sections)
+}
+
+fn merged_config_source(path: &Path, required: bool) -> Result<String> {
+  merged_owned_toml_source(path, required, RUNTIME_CONFIG_SECTIONS)
+}
+
 fn config_guide() -> String {
-  "https://github.com/Island-Team/isos-aether/blob/master/docs/isos/core/config.md".into()
+  "https://github.com/Island-Team/isos-aether/blob/master/docs/start/isos.md".into()
 }
 
 fn apply_process_overrides(config: &mut RuntimeConfig) -> Result<()> {
@@ -374,9 +517,19 @@ fn apply_process_overrides(config: &mut RuntimeConfig) -> Result<()> {
   );
   string!(config.logging.default_source, "ISOS_LOG_DEFAULT_SOURCE");
   string!(config.logging.level, "ISOS_LOG_LEVEL");
+  string!(config.logging.detail, "ISOS_LOG_DETAIL");
+  if let Ok(value) = std::env::var("ISOS_LOG_REPLACE") {
+    config.logging.replace = Some(
+      value
+        .parse()
+        .context("ISOS_LOG_REPLACE must be true or false")?,
+    );
+  }
+  number!(config.logging.flow_interval_ms, "ISOS_LOG_FLOW_INTERVAL_MS");
+  number!(config.logging.keep_launches, "ISOS_LOG_KEEP_LAUNCHES");
+  number!(config.logging.max_total_bytes, "ISOS_LOG_MAX_TOTAL_BYTES");
   number!(config.logging.max_bytes, "ISOS_LOG_MAX_BYTES");
   number!(config.logging.backups, "ISOS_LOG_BACKUPS");
-  number!(config.logging.max_sources, "ISOS_LOG_MAX_SOURCES");
   for (key, selected) in &mut config.package_host_inputs {
     if let Some(value) = std::env::var_os(key) {
       let path = PathBuf::from(value);
@@ -452,7 +605,9 @@ fn validate_effective_values(values: &BTreeMap<String, String>) -> Result<()> {
   for (key, range) in [
     ("ISOS_LOG_MAX_BYTES", 65_536..=100_000_000),
     ("ISOS_LOG_BACKUPS", 1..=10),
-    ("ISOS_LOG_MAX_SOURCES", 10..=256),
+    ("ISOS_LOG_FLOW_INTERVAL_MS", 100..=60_000),
+    ("ISOS_LOG_KEEP_LAUNCHES", 1..=1000),
+    ("ISOS_LOG_MAX_TOTAL_BYTES", 65_536..=1_099_511_627_776),
   ] {
     if let Some(value) = values.get(key) {
       let number: u64 = value
@@ -460,6 +615,24 @@ fn validate_effective_values(values: &BTreeMap<String, String>) -> Result<()> {
         .with_context(|| format!("{key} must be a number"))?;
       ensure!(range.contains(&number), "{key} is out of range");
     }
+  }
+  if let Some(detail) = values.get("ISOS_LOG_DETAIL") {
+    ensure!(
+      matches!(detail.as_str(), "minimal" | "standard" | "verbose"),
+      "invalid ISOS_LOG_DETAIL"
+    );
+  }
+  if let Some(replace) = values.get("ISOS_LOG_REPLACE") {
+    ensure!(
+      matches!(replace.as_str(), "true" | "false"),
+      "ISOS_LOG_REPLACE must be true or false"
+    );
+  }
+  if let Some(directory) = std::env::var_os("ISOS_LOG_DIR") {
+    ensure!(
+      Path::new(&directory).is_absolute(),
+      "ISOS_LOG_DIR must be absolute"
+    );
   }
   if let Some(gate) = std::env::var_os("ISOS_VISION_GATE_PATH") {
     let gate = gate
@@ -506,8 +679,53 @@ fn load_runtime_config_inner() -> Result<()> {
   Ok(())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LaunchLocation {
+  mode: Option<toml::Spanned<String>>,
+}
+
+#[derive(Deserialize)]
+struct ModeLocation {
+  launch: Option<LaunchLocation>,
+}
+
+fn source_with_mode(source: &str, mode: &str) -> Result<String> {
+  ensure!(
+    matches!(mode, "dev" | "product"),
+    "IsOS mode must be dev or product"
+  );
+  let located: ModeLocation = toml::from_str(source).context("parse IsOS launch selection")?;
+  let mut result = source.to_owned();
+  if let Some(launch) = located.launch {
+    if let Some(value) = launch.mode {
+      result.replace_range(value.span(), &format!("\"{mode}\""));
+      return Ok(result);
+    }
+    let mut offset = 0;
+    for line in source.split_inclusive('\n') {
+      let header = line.split('#').next().unwrap_or("").trim();
+      offset += line.len();
+      if header.starts_with('[')
+        && header.ends_with(']')
+        && header[1..header.len() - 1].trim().trim_matches(['\'', '"']) == "launch"
+      {
+        let separator = if line.ends_with('\n') { "" } else { "\n" };
+        result.insert_str(offset, &format!("{separator}mode = \"{mode}\"\n"));
+        return Ok(result);
+      }
+    }
+    anyhow::bail!("cannot locate the existing [launch] table; set its mode explicitly");
+  }
+  if !result.is_empty() && !result.ends_with('\n') {
+    result.push('\n');
+  }
+  result.push_str(&format!("[launch]\nmode = \"{mode}\"\n"));
+  Ok(result)
+}
+
 impl Paths {
-  fn from_home(base: &Path) -> Result<Self> {
+  pub(crate) fn from_home(base: &Path) -> Result<Self> {
     ensure!(base.is_absolute(), "ISOS_HOME must be an absolute path");
     Ok(Self {
       config: base.join("config"),
@@ -528,15 +746,14 @@ impl Paths {
     let selected = if let Ok(mode) = std::env::var("ISOS_MODE") {
       Some(mode)
     } else {
-      let path = self.config.join("isos/launch.toml");
+      let path = self.config.join("isos.toml");
       if path.exists() {
         let source = fs::read_to_string(&path)?;
-        let config: toml::Value = toml::from_str(&source)?;
+        let config: ModeLocation = toml::from_str(&source)?;
         config
-          .get("launch")
-          .and_then(|launch| launch.get("mode"))
-          .and_then(toml::Value::as_str)
-          .map(str::to_owned)
+          .launch
+          .and_then(|launch| launch.mode)
+          .map(toml::Spanned::into_inner)
       } else {
         None
       }
@@ -553,13 +770,20 @@ impl Paths {
       matches!(mode, "dev" | "product"),
       "IsOS mode must be dev or product"
     );
-    atomic_write(
-      &self.config.join("isos/launch.toml"),
-      format!("[launch]\nmode = \"{mode}\"\n").as_bytes(),
-    )
+    let path = self.config.join("isos.toml");
+    let source = match fs::read_to_string(&path) {
+      Ok(source) => source,
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+      Err(error) => return Err(error).with_context(|| format!("read {}", path.display())),
+    };
+    let updated = source_with_mode(&source, mode)?;
+    atomic_write(&path, updated.as_bytes())
   }
 
   pub fn discover() -> Result<Self> {
+    if let Some(home) = crate::domain::profiles::selected_home()? {
+      return Self::from_home(&home);
+    }
     if let Ok(base) = std::env::var("ISOS_HOME") {
       return Self::from_home(Path::new(&base));
     }
@@ -596,6 +820,19 @@ impl Paths {
       data,
       runtime,
     })
+  }
+
+  /// Shared diagnostic root; durable owner state stays under each owner.
+  pub fn log_base(&self) -> PathBuf {
+    if self.data.file_name().is_some_and(|name| name == "isos") {
+      self.data.parent().unwrap().join("log")
+    } else {
+      self.data.join("log")
+    }
+  }
+
+  pub fn log_state(&self, deployment: &str) -> PathBuf {
+    self.data.join("state/logging").join(deployment)
   }
 
   pub fn node_graph_path(&self, name: &str) -> PathBuf {
@@ -845,6 +1082,57 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
 mod tests {
   use super::*;
   #[test]
+  fn logging_detail_and_launch_policy_are_resolved_and_validated_before_runtime() {
+    let root = Path::new("/checkout");
+    let defaults = config_values("", root).unwrap();
+    assert_eq!(defaults["ISOS_LOG_LEVEL"], "info");
+    assert_eq!(defaults["ISOS_LOG_DETAIL"], "standard");
+    assert_eq!(defaults["ISOS_LOG_REPLACE"], "true");
+    assert_eq!(defaults["ISOS_LOG_FLOW_INTERVAL_MS"], "1000");
+    let archive=config_values("[logging]\nreplace=false\ndetail='verbose'\nflow_interval_ms=5000\nkeep_launches=2\nmax_total_bytes=65536\n",root).unwrap();
+    assert_eq!(archive["ISOS_LOG_REPLACE"], "false");
+    assert_eq!(archive["ISOS_LOG_DETAIL"], "verbose");
+    for invalid in [
+      "detail='unknown'",
+      "flow_interval_ms=99",
+      "flow_interval_ms=60001",
+      "keep_launches=0",
+      "max_total_bytes=1",
+      "replace='false'",
+    ] {
+      assert!(
+        config_values(&format!("[logging]\n{invalid}\n"), root).is_err(),
+        "{invalid}"
+      );
+    }
+  }
+
+  #[test]
+  fn unified_launch_selection_preserves_other_settings_and_comments() {
+    let source = "# operator note\n[logging]\nlevel = 'info'\n";
+    let changed = source_with_mode(source, "dev").unwrap();
+    assert!(changed.starts_with(source));
+    let product = source_with_mode(&changed, "product").unwrap();
+    assert!(product.starts_with(source));
+    assert_eq!(
+      toml::from_str::<toml::Value>(&product).unwrap()["launch"]["mode"].as_str(),
+      Some("product")
+    );
+    assert_eq!(product.matches("[launch]").count(), 1);
+    let empty = source_with_mode(
+      "# note\n[launch] # chosen later\n# keep this\n[logging]\nlevel='debug'\n",
+      "dev",
+    )
+    .unwrap();
+    assert!(empty.contains("# keep this"));
+    assert!(empty.contains("[logging]\nlevel='debug'"));
+    assert!(source_with_mode("[broken", "dev").is_err());
+    assert!(source_with_mode("[launch]\nunknown=true\n", "dev").is_err());
+    assert!(source_with_mode("[launch]\nmode=1\n", "dev").is_err());
+    assert!(source_with_mode(source, "other").is_err());
+  }
+
+  #[test]
   fn owner_paths_are_separate_in_portable_and_system_modes() {
     let portable = Paths::from_home(Path::new("/opt/island")).unwrap();
     assert_eq!(portable.data, Path::new("/opt/island/data/isos"));
@@ -909,12 +1197,11 @@ mod tests {
   #[test]
   fn config_toml_maps_settings_and_rejects_invalid_values() {
     let root = Path::new("/tmp/isos-source");
-    let values = config_values("[server]\nhttp_port=16000\n[paths]\nui_repo='../IsosUI'\n[logging]\ndefault_source='all'\nlevel='warn'\nmax_bytes=262144\nbackups=2\nmax_sources=32\n", root).unwrap();
+    let values = config_values("[server]\nhttp_port=16000\n[paths]\nui_repo='../IsosUI'\n[logging]\ndefault_source='all'\nlevel='warn'\nmax_bytes=262144\nbackups=2\n", root).unwrap();
     assert_eq!(values["ISOS_HTTP_PORT"], "16000");
     assert_eq!(values["ISOSUI_REPO_PATH"], "/tmp/isos-source/../IsosUI");
     assert_eq!(values["ISOS_LOG_DEFAULT_SOURCE"], "all");
     assert_eq!(values["ISOS_LOG_BACKUPS"], "2");
-    assert_eq!(values["ISOS_LOG_MAX_SOURCES"], "32");
     assert_eq!(values["ISOS_LOG_LEVEL"], "warn");
     let selected = config_without_env_overrides(values, |key| key == "ISOS_LOG_LEVEL");
     assert!(!selected.contains_key("ISOS_LOG_LEVEL"));
@@ -941,7 +1228,7 @@ mod tests {
     assert_eq!(diagnostic.path, "/deployment/eos_stop_grace_ms");
     assert_eq!(
       runtime_config_path(root, None).unwrap(),
-      root.join("../../config/isos/isos.toml")
+      root.join("../../config/isos.toml")
     );
     let legacy = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(legacy.path().join("config")).unwrap();
@@ -952,17 +1239,14 @@ mod tests {
     .unwrap();
     assert_eq!(
       runtime_config_path(legacy.path(), None).unwrap(),
-      legacy.path().join("../../config/isos/isos.toml")
+      legacy.path().join("../../config/isos.toml")
     );
     assert_eq!(
       runtime_config_path(root, Some(std::ffi::OsStr::new("/tmp/custom.toml"))).unwrap(),
       Path::new("/tmp/custom.toml")
     );
     assert!(runtime_config_path(root, Some(std::ffi::OsStr::new("custom.toml"))).is_err());
-    for source in [
-      include_str!("../../../../config/isos/isos.toml"),
-      include_str!("../../../../config/isos/isos.example.toml"),
-    ] {
+    for source in ["", "# Defaults are implemented by each owning consumer.\n"] {
       let parsed = config_values(source, root).unwrap();
       for key in ["ISOSUI_REPO_PATH", "ISOS_AETHER_BIN_DIR"] {
         if let Some(path) = parsed.get(key) {
@@ -973,7 +1257,21 @@ mod tests {
   }
 
   #[test]
-  fn selected_config_overrides_example_without_copying_comments() {
+  fn commented_note_uses_typed_runtime_defaults() {
+    let note = include_str!("../../../../config/isos.toml");
+    assert!(toml::from_str::<toml::Table>(note).unwrap().is_empty());
+    let root = Path::new("/tmp/isos-source");
+    let from_note = config_values(note, root).unwrap();
+    assert_eq!(from_note, config_values("", root).unwrap());
+    assert_eq!(from_note["ISOS_HTTP_PORT"], "16000");
+    assert_eq!(from_note["ISOSUI_PORT"], "16001");
+    assert_eq!(from_note["ISOS_LOG_LEVEL"], "info");
+    assert_eq!(from_note["ISOS_LOG_MAX_BYTES"], "8388608");
+    assert_eq!(from_note["ISOS_STOP_TIMEOUT_MS"], "30000");
+  }
+
+  #[test]
+  fn selected_config_overrides_defaults_without_copying_comments() {
     let dir = tempfile::tempdir().unwrap();
     let selected = dir.path().join("selected.toml");
     fs::write(&selected, "# local note\n[server]\nhttp_port = 17123\n").unwrap();
@@ -981,11 +1279,61 @@ mod tests {
     let values = config_values(&merged, dir.path()).unwrap();
     assert_eq!(values["ISOS_HTTP_PORT"], "17123");
     assert_eq!(values["ISOSUI_PORT"], "16001");
-    assert_eq!(values["ISOS_LOG_LEVEL"], "debug");
+    assert_eq!(values["ISOS_LOG_LEVEL"], "info");
     assert!(!merged.contains("local note"));
     fs::remove_file(&selected).unwrap();
     assert!(merged_config_source(&selected, true).is_err());
     assert!(merged_config_source(&selected, false).is_ok());
+  }
+
+  #[test]
+  fn shared_toml_merge_uses_only_explicit_defaults_and_rejects_malformed_input() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = dir.path().join("local.toml");
+    let defaults = "[ui]\nlocale='en'\ninterface='web'\n";
+    let absent = merged_toml_source(&local, false, defaults).unwrap();
+    assert_eq!(
+      toml::from_str::<toml::Value>(&absent).unwrap()["ui"]["locale"].as_str(),
+      Some("en")
+    );
+    assert!(merged_toml_source(&local, true, defaults).is_err());
+    fs::write(&local, "# local override\n[ui]\nlocale='cn'\n").unwrap();
+    let selected = merged_toml_source(&local, true, defaults).unwrap();
+    let parsed: toml::Value = toml::from_str(&selected).unwrap();
+    assert_eq!(parsed["ui"]["locale"].as_str(), Some("cn"));
+    assert_eq!(parsed["ui"]["interface"].as_str(), Some("web"));
+    assert!(merged_toml_source(&local, true, "invalid = [").is_err());
+    fs::write(&local, "invalid = [").unwrap();
+    assert!(merged_toml_source(&local, false, defaults).is_err());
+  }
+
+  #[test]
+  fn commented_config_uses_builtins_and_projects_uncommented_overrides() {
+    let dir = tempfile::tempdir().unwrap();
+    let selected = dir.path().join("isos.toml");
+    fs::write(&selected, include_str!("../../../../config/isos.toml")).unwrap();
+    let merged = merged_config_source(&selected, true).unwrap();
+    let values = config_values(&merged, dir.path()).unwrap();
+    assert_eq!(values["ISOS_HTTP_PORT"], "16000");
+    assert_eq!(values["ISOSUI_PORT"], "16001");
+    assert!(!values.contains_key("RESOURCE_ROOT"));
+    let parsed: toml::Table = toml::from_str(&merged).unwrap();
+    assert!(!parsed.contains_key("ui"));
+    assert!(!parsed.contains_key("install"));
+    fs::write(
+      &selected,
+      "[server]\nhttp_port=17123\n[ui]\nlocale='cn'\n[install]\nchannel='prerelease'\n",
+    )
+    .unwrap();
+    let merged = merged_config_source(&selected, true).unwrap();
+    assert_eq!(
+      config_values(&merged, dir.path()).unwrap()["ISOS_HTTP_PORT"],
+      "17123"
+    );
+    fs::write(&selected, "[unknown]\nvalue=true\n").unwrap();
+    assert!(merged_config_source(&selected, true).is_err());
+    fs::write(&selected, "[server]\nunknown=true\n").unwrap();
+    assert!(config_values(&merged_config_source(&selected, true).unwrap(), dir.path()).is_err());
   }
 
   #[test]
@@ -1019,17 +1367,13 @@ mod tests {
   }
 
   #[test]
-  fn example_factory_defaults_resolve_to_checkout_directory() {
+  fn shipped_factory_defaults_resolve_to_checkout_directory() {
     let crate_root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let example = include_str!("../../../../config/isos/isos.example.toml");
-    let values = config_values(example, crate_root).unwrap();
+    let values = config_values("", crate_root).unwrap();
     let selected = Path::new(&values["ISOS_EI_FACTORY_DEFAULTS_DIR"]);
     assert_eq!(
       selected.canonicalize().unwrap(),
-      crate_root
-        .join("../../config/defaults/ei")
-        .canonicalize()
-        .unwrap()
+      crate_root.join("../../config").canonicalize().unwrap()
     );
   }
 

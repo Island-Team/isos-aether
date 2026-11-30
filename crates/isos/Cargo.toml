@@ -31,7 +31,11 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time",
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tempfile = "3"
 shlex = "2"
-jsonschema = { version = "0.33", default-features = false }
+jsonschema = { version = "0.34", default-features = false }
+isos-node = { path = "../isos-node" }
+isos-foundation = { path = "../isos-foundation" }
+node-sdk = { path = "../node-sdk" }
 
 [dev-dependencies]
+aether-lib = { path = "../../eos/lib/foundation" }
 tower = { version = "0.5", features = ["util"] }

@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.plan.PlanStepProjection.v1",
+  "$defs": {
+    "ActionProjection": {
+      "description": "One motion of the operator plan view — a projection, never a copy.",
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "robot_id": {
+          "default": "default",
+          "title": "Robot Id",
+          "type": "string"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Device Id"
+        },
+        "intent": {
+          "default": "",
+          "title": "Intent",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "action_kind": {
+          "default": "primitive",
+          "enum": [
+            "primitive",
+            "skill"
+          ],
+          "title": "Action Kind",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "execution_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Id"
+        },
+        "execution_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Status"
+        },
+        "command": {
+          "default": "",
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "description": "primitive parameters sent with this action",
+          "title": "Arguments",
+          "type": "object"
+        },
+        "outcome": {
+          "$ref": "#/$defs/StepOutcome"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "index",
+        "outcome",
+        "state"
+      ],
+      "title": "ActionProjection",
+      "type": "object"
+    },
+    "StepOutcome": {
+      "description": "Terminal outcome of one step; reused as the plan-level outcome.\n\nThe planner only ever sets ``succeeded``, ``failed``, and ``aborted``.\n``effective`` and ``ineffective`` are reserved for the operator review\npath (a later milestone): judging whether a *succeeded* step actually\nmoved the mission toward its goal is a human decision recorded on the\nplan, never inferred from the ack alone.",
+      "enum": [
+        "succeeded",
+        "failed",
+        "aborted",
+        "effective",
+        "ineffective"
+      ],
+      "title": "StepOutcome",
+      "type": "string"
+    }
+  },
+  "description": "One executed concurrent step in the operator plan view.\n\nCarries what the operator needs to follow execution: the step's position,\nits aggregate outcome, its motions with their outcomes, and the concluding\nanswer when the step ended the mission. Cost accounting (tokens, retries,\nduration) stays on the record itself.",
+  "properties": {
+    "index": {
+      "title": "Index",
+      "type": "integer"
+    },
+    "outcome": {
+      "$ref": "#/$defs/StepOutcome"
+    },
+    "state": {
+      "title": "State",
+      "type": "string"
+    },
+    "result": {
+      "anyOf": [
+        {},
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "final": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionProjection"
+      },
+      "title": "Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "index",
+    "outcome",
+    "state"
+  ],
+  "title": "PlanStepProjection",
+  "type": "object"
+}

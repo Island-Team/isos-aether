@@ -1,11 +1,15 @@
 //! Domain routes exposed by the loopback API.
 pub(super) mod catalog;
+pub(super) mod browser_logs;
 pub(super) mod graph;
 pub(super) mod graph_vision;
 pub(super) mod graph_pool;
 pub(super) mod log_stream;
 pub(super) mod monitor_stream;
+pub(super) mod model_monitor;
 pub(super) mod nodes;
+pub(super) mod node_debug;
+pub(super) mod robot;
 pub(super) mod owner_control;
 pub(super) mod package_handlers;
 pub(super) mod presentations;
@@ -18,6 +22,19 @@ use super::*;
 
 pub(super) fn router(app: Arc<App>) -> Router {
   let api = Router::new()
+    .route(
+      "/api/isos/v1/nodes/debug",
+      post(node_debug::handle).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/monitor/models",
+      get(model_monitor::snapshots).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/nodes/robot",
+      post(robot::input).options(preflight),
+    )
+    .route("/api/isos/v1/runtime/logs/browser", browser_logs::route())
     .route("/api/isos/v1/system/health", get(health).options(preflight))
     .route(
       "/api/isos/v1/system/ui-config",
@@ -64,6 +81,10 @@ pub(super) fn router(app: Arc<App>) -> Router {
     )
     .route("/api/isos/v1/vision/ws", get(graph_vision::websocket))
     .route(
+      "/api/isos/v1/vision/control",
+      post(graph_vision::control).options(preflight),
+    )
+    .route(
       "/api/isos/v1/nodes/events",
       post(node_event).options(preflight),
     )
@@ -104,10 +125,6 @@ pub(super) fn router(app: Arc<App>) -> Router {
     .route(
       "/api/isos/v1/packages/install",
       post(package_install).options(preflight),
-    )
-    .route(
-      "/api/isos/v1/packages/install-source",
-      post(package_handlers::package_install_source).options(preflight),
     )
     .route(
       "/api/isos/v1/packages/preview-download",
@@ -154,6 +171,12 @@ pub(super) fn router(app: Arc<App>) -> Router {
     .route(
       "/api/isos/v1/graph-pool/{name}",
       get(graph_pool::get).put(graph_pool::put).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/graph-pool/{name}/layout",
+      get(graph_pool::get_layout)
+        .put(graph_pool::put_layout)
+        .options(preflight),
     )
     .route(
       "/api/isos/v1/graph/validate",

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime, timedelta
 
 import pytest
-from ei.core.evidence.perception.admission import Admission
-from ei.core.governance.safety import monitor_entry
+from ei.core.bridge.monitor import monitor_entry
+from ei.core.bridge.observations.admission import Admission
+from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.config import MonitorConfig
 
 
@@ -74,7 +74,7 @@ async def test_heartbeat_loss_enqueues_fault_observation() -> None:
 async def test_heartbeat_outage_logs_only_its_first_failed_probe(monkeypatch) -> None:
   queue = Admission(capacity=8)
   logger = RecordingLogger()
-  monkeypatch.setattr("ei.core.governance.safety.loop.get_logger", lambda _name: logger)
+  monkeypatch.setattr("ei.core.bridge.monitor.get_logger", lambda _name: logger)
   await _run_loop(FlakyLink(healthy=False), queue, ticks=0.06)
 
   assert logger.events.count("heartbeat_failed") == 1
@@ -144,7 +144,7 @@ async def _run_stall_loop(
   stall_timeout_s: float = 0.03,
   annotations: list[tuple[str, str, str]] | None = None,
   ticks: float = 0.1,
-  started_at: datetime | None = None,
+  started_at: float | None = None,
 ) -> None:
   ready = asyncio.Event()
   stop = asyncio.Event()
@@ -161,7 +161,7 @@ async def _run_stall_loop(
       stop,
       active_mission=lambda: mission_id,
       annotate=lambda s, e, d: seen.append((s, e, d)),
-      mission_started_at=lambda: started_at,
+      mission_started_monotonic=lambda: started_at,
     )
   )
   await ready.wait()
@@ -208,14 +208,14 @@ async def test_recently_started_mission_does_not_stall() -> None:
   # No primitive results at all — the pre-fix false positive — but the
   # mission started 0.1s ago against a 0.03s... no: started within the
   # window, so no stall despite zero primitive activity.
-  await _run_stall_loop(queue, started_at=datetime.now(UTC), stall_timeout_s=1.0)
+  await _run_stall_loop(queue, started_at=SYSTEM_CLOCK.monotonic(), stall_timeout_s=1.0)
   assert _stall_faults(queue) == []
 
 
 @pytest.mark.asyncio
 async def test_stalled_mission_past_start_window_still_fires() -> None:
   queue = Admission(capacity=16)
-  started = datetime.now(UTC) - timedelta(seconds=10)
+  started = SYSTEM_CLOCK.monotonic() - 10
   await _run_stall_loop(queue, started_at=started, stall_timeout_s=0.03)
   assert len(_stall_faults(queue)) == 1
 

@@ -1,0 +1,125 @@
+{
+  "mirrors": {
+    "eos/primary/interface/ingress/free_camera": false,
+    "isos/ui/control/free_camera": false
+  },
+  "positions": {
+    "ei/bridge/command/dispatch": {
+      "x": 2154.558895476218,
+      "y": 315.32441350841077
+    },
+    "ei/bridge/output/model_monitor": {
+      "x": 2163.3278894368277,
+      "y": 791.969613815283
+    },
+    "ei/cognition/context/robot": {
+      "x": 1370.317302290479,
+      "y": 337.9623604376028
+    },
+    "ei/cognition/model/llama": {
+      "x": 1813.1613021308544,
+      "y": 639.5449969071528
+    },
+    "eos/primary/dispatcher/parts/control": {
+      "x": 2575.805564800046,
+      "y": 626.7971936038408
+    },
+    "eos/primary/hardware/base/mobile-base": {
+      "x": 3013.6949431835437,
+      "y": 961.3897186892068
+    },
+    "eos/primary/hardware/camera/agentview-left": {
+      "x": 85.95694184194247,
+      "y": 382.98576854918383
+    },
+    "eos/primary/hardware/camera/agentview-right": {
+      "x": 40.89217270205131,
+      "y": 853.4245572719968
+    },
+    "eos/primary/hardware/camera/eye-in-hand": {
+      "x": -18.255336794055893,
+      "y": 1374.561211277187
+    },
+    "eos/primary/hardware/camera/free": {
+      "x": 1660.9970809951633,
+      "y": 1046.394237823998
+    },
+    "eos/primary/hardware/gripper/right-gripper": {
+      "x": 3037.7259209533304,
+      "y": 679.815167006095
+    },
+    "eos/primary/hardware/manipulator/right-arm": {
+      "x": 3005.6768363072397,
+      "y": 259.07182297807674
+    },
+    "eos/primary/hardware/torso/torso": {
+      "x": 3028.2751911855967,
+      "y": 1227.5128577794828
+    },
+    "eos/primary/interface/egress/camera_0": {
+      "x": 2037.2514571101983,
+      "y": 1258.7675322770626
+    },
+    "eos/primary/interface/egress/model_image": {
+      "x": 945.8507956001137,
+      "y": 703.0521704959078
+    },
+    "eos/primary/interface/egress/status": {
+      "x": 933.9667022397296,
+      "y": 444.5794016614668
+    },
+    "eos/primary/interface/ingress/command": {
+      "x": 2533.3446711251636,
+      "y": 259.56919739411114
+    },
+    "eos/primary/interface/ingress/free_camera": {
+      "x": 1278.9100687946304,
+      "y": 950.0107008384734
+    },
+    "eos/primary/pool/ingest/agent_image_0": {
+      "x": 505.0000000000002,
+      "y": 45
+    },
+    "eos/primary/pool/ingest/agent_image_1": {
+      "x": 505.0000000000002,
+      "y": 645
+    },
+    "eos/primary/pool/ingest/agent_image_2": {
+      "x": 505.0000000000002,
+      "y": 1245
+    },
+    "eos/primary/pool/ingest/state_0": {
+      "x": 3396.405547279882,
+      "y": -156.10177652826383
+    },
+    "eos/primary/pool/ingest/state_1": {
+      "x": 3747.1042494823896,
+      "y": 119.610325609659
+    },
+    "eos/primary/pool/ingest/state_2": {
+      "x": 3427.479978439967,
+      "y": 734.8650112628372
+    },
+    "eos/primary/pool/ingest/state_3": {
+      "x": 3472.4877960229896,
+      "y": 1282.5663395382176
+    },
+    "isos/ui/control/free_camera": {
+      "x": 918.7578062928776,
+      "y": 1023.18328864824
+    },
+    "isos/ui/model/monitor": {
+      "x": 2569.0145470519624,
+      "y": 1103.1123143203574
+    },
+    "isos/ui/monitor/camera_0": {
+      "x": 2420.219394361406,
+      "y": 1456.6402118678943
+    },
+    "isos/ui/text/command": {
+      "x": 931.671667336261,
+      "y": 16.670968378937687
+    }
+  },
+  "schema_version": "0.1.0"
+}

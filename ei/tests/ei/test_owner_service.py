@@ -6,12 +6,88 @@ import hashlib
 import json
 import socket
 import threading
-import time
 from pathlib import Path
 from typing import Any
 
-from ei.core.system.node_runtime import ContextStage
-from ei.core.system.owner_service import _activation_path, _Handler, _OwnerServer
+import pytest
+from ei.core.system.owner_service import (
+  _Handler,
+  _OwnerServer,
+)
+from ei.node.bridge.input.trigger_owner import (
+  activation_eos_path as _activation_eos_path,
+)
+from ei.node.bridge.input.trigger_owner import activation_path as _activation_path
+
+
+def _activation_graph(source, input_id, output_id):
+  return {
+    "cores": {
+      "ei": {
+        "layers": {
+          "bridge": {
+            "groups": {
+              "input": {
+                "nodes": {
+                  input_id: {
+                    "node_type": "ei.bridge.input.trigger@v0.2",
+                    "inputs": {"activation": {"node": source, "output": "activation"}},
+                  }
+                }
+              },
+              "output": {
+                "nodes": {
+                  output_id: {
+                    "node_type": "ei.bridge.output.forwarder@v0.2",
+                    "inputs": {
+                      "activation": {
+                        "node": f"ei/bridge/input/{input_id}",
+                        "output": "activation",
+                      }
+                    },
+                  }
+                }
+              },
+            }
+          }
+        }
+      }
+    }
+  }
+
+
+def test_fleet_cross_edge_routes_to_selected_eos_owner(
+  tmp_path: Path, monkeypatch
+) -> None:
+  from ei.core.system import owner_service
+
+  server = _OwnerServer(str(tmp_path / "ei.sock"), _Handler)
+  try:
+    server.run_id = "run-1"
+    server.revision = "a" * 64
+    server.eos_owner_paths = {
+      "left": str(tmp_path / "left.sock"),
+      "right": str(tmp_path / "right.sock"),
+    }
+    source = "ei/bridge/output/step"
+    server.node_outputs[source] = []
+    server.cross_outputs[source] = [
+      ("eos/right/dispatcher/parts/drive", "drive", "command")
+    ]
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+
+    def post(path: str, route: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+      calls.append((path, route, body))
+      return 200, {"ok": True, "run_id": server.run_id, "revision": server.revision}
+
+    monkeypatch.setattr(owner_service, "_post_owner", post)
+    server.emit_node(source, {"port": "command", "payload": {"speed": 1}})
+    assert len(calls) == 1
+    assert calls[0][0] == str(tmp_path / "right.sock")
+    assert calls[0][1] == "/v1/input"
+    assert calls[0][2]["node"] == "eos/dispatcher/parts/drive"
+  finally:
+    server.server_close()
 
 
 def test_disconnected_activation_cannot_reach_eos() -> None:
@@ -20,19 +96,104 @@ def test_disconnected_activation_cannot_reach_eos() -> None:
   layers = graph["cores"]["ei"]["layers"]
   previous = source
   for layer, group, name in (
-    ("io", "input", "trigger"),
-    ("cognition", "intent", "context"),
-    ("cognition", "intent", "forwarder"),
-    ("governance", "safety", "gate"),
+    ("bridge", "input", "trigger"),
+    ("bridge", "output", "forwarder"),
   ):
-    layers.setdefault(layer, {"groups": {}})["groups"].setdefault(group, {"nodes": {}})["nodes"][name] = {
+    layers.setdefault(layer, {"groups": {}})["groups"].setdefault(group, {"nodes": {}})[
+      "nodes"
+    ][name] = {
       "node_type": f"ei.{layer}.{group}.{name}@v0.2",
       "inputs": {"activation": {"node": previous, "output": "activation"}},
     }
     previous = f"ei/{layer}/{group}/{name}"
   assert _activation_path(graph, source)
-  graph["cores"]["ei"]["layers"]["cognition"]["groups"]["intent"]["nodes"]["forwarder"]["inputs"] = {}
+  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["output"]["nodes"]["forwarder"][
+    "inputs"
+  ] = {}
   assert not _activation_path(graph, source)
+
+
+@pytest.mark.parametrize("form", ["single", "array", "wrapped", "rated"])
+def test_activation_uses_normalized_single_source_binding(form) -> None:
+  source = "isos/ui/button/trigger"
+  graph = _activation_graph(source, "trigger", "forwarder")
+  for group in graph["cores"]["ei"]["layers"]["bridge"]["groups"].values():
+    for node in group["nodes"].values():
+      binding = {**node["inputs"]["activation"], "priority": 1, "frequency_hz": 5}
+      if form == "array":
+        binding = [binding]
+      elif form == "wrapped":
+        binding = {"sources": binding}
+      elif form == "rated":
+        binding = {"sources": [binding], "desired_rate_hz": {"max": 5}}
+      node["inputs"]["activation"] = binding
+  assert _activation_path(graph, source)
+
+
+@pytest.mark.parametrize(
+  "binding",
+  [
+    [],
+    {"sources": []},
+    {
+      "sources": [
+        {"node": "isos/ui/button/trigger", "output": "activation"},
+        {"node": "isos/ui/button/other", "output": "activation"},
+      ]
+    },
+    {
+      "sources": {"node": "isos/ui/button/trigger", "output": "activation"},
+      "desired_rate_hz": {"max": 0},
+    },
+  ],
+)
+def test_activation_rejects_empty_ambiguous_or_invalid_binding(binding) -> None:
+  source = "isos/ui/button/trigger"
+  graph = _activation_graph(source, "trigger", "forwarder")
+  graph["cores"]["ei"]["layers"]["bridge"]["groups"]["input"]["nodes"]["trigger"][
+    "inputs"
+  ]["activation"] = binding
+  assert not _activation_path(graph, source)
+
+
+@pytest.mark.parametrize("duplicate_group", ["input", "output"])
+def test_activation_resolves_independent_chains_and_rejects_ambiguous_successors(
+  duplicate_group,
+) -> None:
+  first_source, second_source = "isos/ui/button/first", "isos/ui/button/second"
+  graph = _activation_graph(first_source, "first", "first")
+  second = _activation_graph(second_source, "second", "second")
+  groups = graph["cores"]["ei"]["layers"]["bridge"]["groups"]
+  for name, group in second["cores"]["ei"]["layers"]["bridge"]["groups"].items():
+    groups[name]["nodes"].update(group["nodes"])
+  assert _activation_path(graph, first_source)
+  assert _activation_path(graph, second_source)
+  groups[duplicate_group]["nodes"]["duplicate"] = groups[duplicate_group]["nodes"][
+    "first"
+  ]
+  assert not _activation_path(graph, first_source)
+  assert _activation_path(graph, second_source)
+
+
+def test_activation_uses_the_declared_eos_instance_owner() -> None:
+  graph = _activation_graph("isos/ui/button/trigger", "trigger", "forwarder")
+  edge = {
+    "source": "ei/bridge/output/forwarder",
+    "output": "activation",
+    "target": "eos/primary/interface/ingress/trigger",
+    "input": "activation",
+  }
+  endpoints = {"ei_to_eos_edges": [edge]}
+  owners = {"primary": "/run/eos-primary.sock", "other": "/run/eos-other.sock"}
+  assert _activation_eos_path(graph, endpoints, owners) == owners["primary"]
+  endpoints["ei_to_eos_edges"].append(
+    {**edge, "target": "eos/other/interface/ingress/trigger"}
+  )
+  assert _activation_eos_path(graph, endpoints, owners) is None
+  endpoints["ei_to_eos_edges"] = [
+    {**edge, "target": "eos/unknown/interface/ingress/trigger"}
+  ]
+  assert _activation_eos_path(graph, endpoints, owners) is None
 
 
 def _exchange(path: Path, request: bytes) -> tuple[int, dict[str, object]]:
@@ -109,12 +270,15 @@ def test_idle_owner_health_setup_and_closed_lifecycle(tmp_path: Path) -> None:
     worker.join()
 
 
-def test_owner_log_pages_filter_info_and_resume(tmp_path: Path, monkeypatch) -> None:
-  monkeypatch.setenv("EI_LOG_DIR", str(tmp_path / "logs"))
+def test_owner_log_pages_keep_operational_info_and_resume(
+  tmp_path: Path, monkeypatch
+) -> None:
+  monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "logs"))
   from ei.core.system.owner_service import _core_log
 
   _core_log("info", "EI owner service listening")
-  _core_log("info", "unimportant detail")
+  _core_log("info", "inference recovered")
+  _core_log("debug", "internal detail")
   _core_log("warn", "setup warning")
   _core_log("error", "worker failure")
   path = tmp_path / "owner.sock"
@@ -127,7 +291,10 @@ def test_owner_log_pages_filter_info_and_resume(tmp_path: Path, monkeypatch) -> 
     )
     assert status == 200
     assert [entry["message"] for entry in page["entries"]] == [
-      "EI owner service listening", "setup warning", "worker failure"
+      "EI owner service listening",
+      "inference recovered",
+      "setup warning",
+      "worker failure",
     ]
     cursor = page["next_cursor"]
     status, empty = _exchange(
@@ -229,8 +396,9 @@ def test_catalog_reports_node_mismatch_at_exact_graph_path(tmp_path: Path) -> No
     worker.join()
 
 
-def test_activation_follows_three_stages_and_fences_run(
-  tmp_path: Path, monkeypatch
+@pytest.mark.parametrize("unrelated_trigger", [False, True])
+def test_activation_follows_bridge_stages_and_fences_run(
+  tmp_path: Path, monkeypatch, unrelated_trigger: bool
 ) -> None:
   from unittest.mock import Mock
 
@@ -244,69 +412,20 @@ def test_activation_follows_three_stages_and_fences_run(
   server.revision = "a" * 64
   server.eos_owner_path = str(tmp_path / "eos.sock")
   source = "isos/ui/button/trigger"
-  server.activation_graph = {
-    "cores": {
-      "ei": {
-        "layers": {
-          "io": {
-            "groups": {
-              "input": {
-                "nodes": {
-                  "input": {
-                    "node_type": "ei.io.input.trigger@v0.2",
-                    "inputs": {"activation": {"node": source, "output": "activation"}},
-                  }
-                }
-              }
-            }
-          },
-          "cognition": {
-            "groups": {
-              "intent": {
-                "nodes": {
-                  "context": {
-                    "node_type": "ei.cognition.intent.context@v0.2",
-                    "inputs": {
-                      "activation": {
-                        "node": "ei/io/input/input",
-                        "output": "activation",
-                      }
-                    },
-                  },
-                  "forward": {
-                    "node_type": "ei.cognition.intent.forwarder@v0.2",
-                    "inputs": {
-                      "activation": {
-                        "node": "ei/cognition/intent/context",
-                        "output": "activation",
-                      }
-                    },
-                  }
-                }
-              }
-            }
-          },
-          "governance": {
-            "groups": {
-              "safety": {
-                "nodes": {
-                  "gate": {
-                    "node_type": "ei.governance.safety.gate@v0.2",
-                    "inputs": {
-                      "activation": {
-                        "node": "ei/cognition/intent/forward",
-                        "output": "activation",
-                      }
-                    },
-                  }
-                }
-              }
-            }
-          },
-        }
-      }
+  server.activation_graph = _activation_graph(source, "input", "forward")
+  if unrelated_trigger:
+    group = server.activation_graph["cores"]["ei"]["layers"]["bridge"]["groups"][
+      "input"
+    ]
+    group["nodes"] = {
+      "debug": {
+        "node_type": "ei.bridge.input.trigger@v0.2",
+        "inputs": {
+          "activation": {"node": "isos/ui/button/debug", "output": "activation"}
+        },
+      },
+      **group["nodes"],
     }
-  }
   server.start_nodes(server.activation_graph, [], server.run_id, server.revision)
   calls: list[dict] = []
 
@@ -396,187 +515,18 @@ def test_activation_follows_three_stages_and_fences_run(
     worker.join()
 
 
-def test_arm_monitor_passes_fenced_state_and_throttles_eos(
-  tmp_path: Path, monkeypatch
-) -> None:
-  from unittest.mock import Mock
-
-  from ei.core.system import owner_service
-
-  path = tmp_path / "owner.sock"
-  server = _OwnerServer(str(path), _Handler)
-  server.worker = Mock()
-  server.worker.poll.return_value = None
-  server.run_id = "run_1"
-  server.revision = "a" * 64
-  server.eos_owner_path = str(tmp_path / "eos.sock")
-  server.monitor_joint_names = [
-    "base",
-    "shoulder",
-    "elbow",
-    "wrist_roll",
-    "wrist_pitch",
-    "tool",
-  ]
-  server.monitor_forward_interval = 0.1
-  server.activation_graph = {
-    "cores": {
-      "ei": {
-        "layers": {
-          "io": {
-            "groups": {
-              "input": {
-                "nodes": {
-                  "arm_status": {
-                    "node_type": "ei.io.input.arm_status@v0.2",
-                    "inputs": {
-                      "observation": {
-                        "node": "eos/interface/egress/arm_status",
-                        "output": "observation",
-                      }
-                    },
-                  }
-                }
-              }
-            }
-          },
-          "cognition": {
-            "groups": {
-              "state": {
-                "nodes": {
-                  "arm_status": {
-                    "node_type": "ei.cognition.state.arm_status@v0.2",
-                    "inputs": {
-                      "observation": {
-                        "node": "ei/io/input/arm_status",
-                        "output": "observation",
-                      }
-                    },
-                  }
-                }
-              }
-            }
-          },
-          "governance": {
-            "groups": {
-              "monitor": {
-                "nodes": {
-                  "arm_status": {
-                    "node_type": "ei.governance.monitor.arm_status@v0.2",
-                    "settings": {"forward_rate_hz": 10},
-                    "inputs": {
-                      "observation": {
-                        "node": "ei/cognition/state/arm_status",
-                        "output": "observation",
-                      }
-                    },
-                  }
-                }
-              }
-            }
-          },
-        }
-      }
-    }
-  }
-  assert owner_service._monitor_forward_rate(server.activation_graph) == 10
-  calls: list[dict] = []
-  observation = {
-    "run_id": "run_1",
-    "revision": "a" * 64,
-    "source_node": "eos/hardware/mock/arm",
-    "sequence": 1,
-    "sampled_at_monotonic_ns": 100_000_000_000,
-    "joint_names": ["base", "shoulder", "elbow", "wrist_roll", "wrist_pitch", "tool"],
-    "joint_positions_rad": [0.0] * 6,
-    "state": "ready",
-    "reason_code": None,
-  }
-  assert owner_service._valid_monitor_observation(
-    {**observation, "source_node": "eos/hardware/mock/arm_observer"},
-    server.run_id,
-    server.revision,
-    server.monitor_joint_names,
-  )
-  assert not owner_service._valid_monitor_observation(
-    {**observation, "source_node": "eos/hardware/mock/other"},
-    server.run_id,
-    server.revision,
-    server.monitor_joint_names,
-  )
-
-  def eos_reply(_path: str, route: str, request: dict) -> tuple[int, dict]:
-    assert route == "/v1/monitor"
-    calls.append(request)
-    next_observation = (
-      observation
-      if len(calls) == 1
-      else {
-        **observation,
-        "sequence": 2,
-        "state": "stale",
-        "joint_positions_rad": None,
-        "reason_code": "sample_stale",
-      }
-    )
-    if len(calls) == 3:
-      next_observation = {**next_observation, "sequence": 1}
-    return 200, {
-      "schema_version": 1,
-      "core": "eos",
-      "ok": True,
-      "run_id": request["run_id"],
-      "revision": request["revision"],
-      "observation": next_observation,
-    }
-
-  monkeypatch.setattr(owner_service, "_post_owner", eos_reply)
-  server.start_nodes(server.activation_graph, [], server.run_id, server.revision)
-  server.start_monitor()
+def test_retired_monitor_route_is_absent(tmp_path: Path) -> None:
+  server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
   worker = threading.Thread(target=server.serve_forever, daemon=True)
   worker.start()
-  request = {
-    "schema_version": 1,
-    "core": "ei",
-    "op": "monitor",
-    "run_id": "run_1",
-    "revision": "a" * 64,
-  }
   try:
-    deadline = time.monotonic() + 1
-    while server.monitor_latest is None and time.monotonic() < deadline:
-      time.sleep(0.01)
-    status, first = _post(path, "/v1/monitor", request)
-    assert status == 200 and first["observation"] == observation
-    status, cached = _post(path, "/v1/monitor", request)
-    assert status == 200 and cached == first and len(calls) == 1
-    deadline = time.monotonic() + 1
-    while len(calls) < 2 and time.monotonic() < deadline:
-      time.sleep(0.01)
-    status, stale = _post(path, "/v1/monitor", request)
-    assert status == 200 and stale["observation"]["state"] == "stale"
-    assert stale["observation"]["joint_positions_rad"] is None
-    assert len(calls) == 2
-    deadline = time.monotonic() + 1
-    while len(calls) < 3 and time.monotonic() < deadline:
-      time.sleep(0.01)
-    status, regressed = _post(path, "/v1/monitor", request)
-    assert status == 503 and regressed["error"] == "eos_monitor_sequence_regressed"
-    input_node = server.activation_graph["cores"]["ei"]["layers"]["io"]["groups"][
-      "input"
-    ]["nodes"]["arm_status"]
-    input_node["inputs"]["observation"]["node"] = "eos/interface/egress/other"
-    status, broken = _post(path, "/v1/monitor", request)
-    assert status == 422 and broken["error"] == "monitor_path_invalid"
-    input_node["inputs"]["observation"]["node"] = "eos/interface/egress/arm_status"
-    status, mismatch = _post(path, "/v1/monitor", {**request, "revision": "b" * 64})
-    assert status == 409 and mismatch["error"] == "run_identity_mismatch"
-    server.run_id = None
-    status, stopped = _post(path, "/v1/monitor", request)
-    assert status == 409 and stopped["error"] == "run_identity_mismatch"
+    status, reply = _post(
+      tmp_path / "owner.sock",
+      "/v1/monitor",
+      {"schema_version": 1, "core": "ei", "op": "monitor"},
+    )
+    assert status == 404 and reply == {"error": "not_found"}
   finally:
-    server.stop_monitor()
-    server.worker = None
     server.shutdown()
     server.server_close()
     worker.join()
@@ -611,31 +561,6 @@ def test_run_is_fenced_and_stop_reaps_worker(tmp_path: Path, monkeypatch) -> Non
     },
   }
   try:
-    monitor_graph = {
-      "version": "0.2.1",
-      "robot": {},
-      "cores": {
-        "ei": {
-          "layers": {
-            "governance": {
-              "groups": {
-                "monitor": {
-                  "nodes": {
-                    "arm_status": {
-                      "node_type": "ei.governance.monitor.arm_status@v0.2",
-                      "settings": {},
-                      "inputs": {},
-                    }
-                  }
-                }
-              }
-            },
-          }
-        }
-      },
-    }
-    status, missing_names = _post(path, "/v1/run", {**request, "graph": monitor_graph})
-    assert status == 400 and missing_names["error"] == "invalid_arm_monitor_names"
     status, started = _post(path, "/v1/run", request)
     assert status == 200
     assert started["run_id"] == "run_1"
@@ -680,7 +605,7 @@ def test_real_ei_worker_runs_health_only_without_configuration(
   program_dir = Path(__file__).resolve().parents[2] / "bin"
   program = program_dir / "ei"
   monkeypatch.setenv("ISOS_EI_BIN_DIR", str(program_dir))
-  monkeypatch.setenv("EI_LOG_DIR", str(tmp_path / "ei-log"))
+  monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "ei-log"))
   monkeypatch.setenv(
     "EI_PYTHON", str(Path(__file__).resolve().parents[2] / ".venv/bin/python")
   )
@@ -772,7 +697,7 @@ def test_two_owner_health_workers_share_state_root_without_lock_collision(
     "EI_PYTHON", str(Path(__file__).resolve().parents[2] / ".venv/bin/python")
   )
   monkeypatch.setenv("ISLAND_STATE", str(tmp_path / "shared-state"))
-  monkeypatch.setenv("EI_LOG_DIR", str(tmp_path / "logs"))
+  monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path / "logs"))
   servers = [
     _OwnerServer(str(tmp_path / f"owner-{index}.sock"), _Handler) for index in (1, 2)
   ]
@@ -834,48 +759,3 @@ def test_two_owner_health_workers_share_state_root_without_lock_collision(
       server.server_close()
     for thread in threads:
       thread.join()
-
-
-def test_context_stage_forwards_activation_and_renders_observation() -> None:
-  emitted: list[dict[str, object]] = []
-  stage = ContextStage(emitted.append)
-  stage.input(
-    {
-      "port": "observation",
-      "payload": {
-        "run_id": "run-1",
-        "revision": "a" * 64,
-        "source_node": "eos/hardware/mock/arm_observer",
-        "sequence": 7,
-        "sampled_at_monotonic_ns": 123,
-        "joint_names": ["joint_1", "joint_2"],
-        "joint_positions_rad": [0.05, -0.04],
-        "state": "ready",
-        "reason_code": "ok",
-      },
-    }
-  )
-  event = {"event_id": "click-1", "kind": "activate"}
-  stage.input({"port": "activation", "payload": event})
-
-  assert emitted[0] == {"port": "activation", "payload": event}
-  snapshot = emitted[1]["payload"]
-  hardware = [s for s in snapshot["sections"] if s["kind"] == "hardware"]
-  assert hardware and hardware[0]["has_data"] is True
-  assert hardware[0]["rendered"] == "Hardware: joint_1=0.050, joint_2=-0.040"
-  assert "joint_1=0.050" in snapshot["prompt"]
-  assert "joint_2=-0.040" in snapshot["prompt"]
-  assert snapshot["observation_ids"]
-
-
-def test_context_stage_without_observation_reports_empty_context() -> None:
-  emitted: list[dict[str, object]] = []
-  stage = ContextStage(emitted.append)
-  event = {"event_id": "click-2", "kind": "activate"}
-  stage.input({"port": "activation", "payload": event})
-
-  assert emitted[0] == {"port": "activation", "payload": event}
-  snapshot = emitted[1]["payload"]
-  assert snapshot["observation_ids"] == []
-  hardware = [s for s in snapshot["sections"] if s["kind"] == "hardware"]
-  assert hardware and hardware[0]["rendered"] == "Hardware: unavailable"

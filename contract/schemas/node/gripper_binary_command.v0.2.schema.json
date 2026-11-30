@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.gripper_binary_command.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "action": {
+      "enum": [
+        "open",
+        "close"
+      ]
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "type": "object"
+}

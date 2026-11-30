@@ -1,0 +1,1089 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.mission.MissionTableSnapshot.v1",
+  "$defs": {
+    "ActionProjection": {
+      "description": "One motion of the operator plan view — a projection, never a copy.",
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "robot_id": {
+          "default": "default",
+          "title": "Robot Id",
+          "type": "string"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Device Id"
+        },
+        "intent": {
+          "default": "",
+          "title": "Intent",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "action_kind": {
+          "default": "primitive",
+          "enum": [
+            "primitive",
+            "skill"
+          ],
+          "title": "Action Kind",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "execution_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Id"
+        },
+        "execution_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Execution Status"
+        },
+        "command": {
+          "default": "",
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "description": "primitive parameters sent with this action",
+          "title": "Arguments",
+          "type": "object"
+        },
+        "outcome": {
+          "$ref": "#/$defs/StepOutcome"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "index",
+        "outcome",
+        "state"
+      ],
+      "title": "ActionProjection",
+      "type": "object"
+    },
+    "DecisionGraph": {
+      "description": "Validated plan produced before EI enters execution mode.",
+      "properties": {
+        "goal": {
+          "description": "observable mission postcondition",
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/DecisionNode"
+          },
+          "minItems": 1,
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goal",
+        "nodes"
+      ],
+      "title": "DecisionGraph",
+      "type": "object"
+    },
+    "DecisionNode": {
+      "description": "One operator-visible unit in a validated mission decision graph.",
+      "properties": {
+        "id": {
+          "description": "stable node identifier",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "short operator-facing purpose",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/DecisionNodeKind"
+        },
+        "after": {
+          "description": "node IDs that must complete first",
+          "items": {
+            "type": "string"
+          },
+          "title": "After",
+          "type": "array"
+        },
+        "requires": {
+          "description": "observable facts required before this node",
+          "items": {
+            "type": "string"
+          },
+          "title": "Requires",
+          "type": "array"
+        },
+        "verify": {
+          "description": "observable condition proving this node complete",
+          "minLength": 1,
+          "title": "Verify",
+          "type": "string"
+        },
+        "on_success": {
+          "description": "next node IDs after verification succeeds",
+          "items": {
+            "type": "string"
+          },
+          "title": "On Success",
+          "type": "array"
+        },
+        "on_failure": {
+          "description": "recovery or alternative node IDs",
+          "items": {
+            "type": "string"
+          },
+          "title": "On Failure",
+          "type": "array"
+        },
+        "parallel_group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "same label identifies independent parallel-ready work",
+          "title": "Parallel Group"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "verify"
+      ],
+      "title": "DecisionNode",
+      "type": "object"
+    },
+    "DecisionNodeKind": {
+      "description": "Semantic role of one node in the model-authored decision graph.",
+      "enum": [
+        "observe",
+        "action",
+        "verify",
+        "decision",
+        "recovery",
+        "finish"
+      ],
+      "title": "DecisionNodeKind",
+      "type": "string"
+    },
+    "MissionDocumentProjection": {
+      "description": "Authoritative model-owned mission and its complete plan tree.",
+      "properties": {
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "completeness": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completeness",
+          "type": "number"
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MissionPlanProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "revision",
+        "completeness"
+      ],
+      "title": "MissionDocumentProjection",
+      "type": "object"
+    },
+    "MissionHistoryAction": {
+      "description": "One action in a northbound mission-history record.",
+      "properties": {
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "robot_id": {
+          "title": "Robot Id",
+          "type": "string"
+        },
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Device Id"
+        },
+        "intent": {
+          "default": "",
+          "title": "Intent",
+          "type": "string"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "command": {
+          "default": "",
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "index",
+        "robot_id",
+        "action",
+        "state"
+      ],
+      "title": "MissionHistoryAction",
+      "type": "object"
+    },
+    "MissionHistoryEntry": {
+      "description": "One live-session mission summary for operators.\n\nA mission owns exactly one entry.  The queue refreshes its state and\ntimestamp as the mission progresses instead of appending lifecycle events.\n``steps`` is the mission document's current executable work, so completed\nmissions retain their action outcomes in the northbound history view.",
+      "properties": {
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "order": {
+          "title": "Order",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/MissionState"
+        },
+        "priority_band": {
+          "$ref": "#/$defs/MissionPriorityBand",
+          "default": "normal"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "completeness": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completeness",
+          "type": "number"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/MissionHistoryStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MissionDocumentProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "mission_id",
+        "order",
+        "state",
+        "timestamp"
+      ],
+      "title": "MissionHistoryEntry",
+      "type": "object"
+    },
+    "MissionHistoryStep": {
+      "description": "One ordered step in a northbound mission-history record.",
+      "properties": {
+        "index": {
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "sentence": {
+          "default": "",
+          "title": "Sentence",
+          "type": "string"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "after": {
+          "items": {
+            "type": "string"
+          },
+          "title": "After",
+          "type": "array"
+        },
+        "terminal": {
+          "default": false,
+          "title": "Terminal",
+          "type": "boolean"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/MissionHistoryAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "state"
+      ],
+      "title": "MissionHistoryStep",
+      "type": "object"
+    },
+    "MissionPlanProjection": {
+      "description": "One plan node; nested subplans retain their own steps and status.",
+      "properties": {
+        "plan_id": {
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "completeness": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completeness",
+          "type": "number"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/MissionHistoryStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "subplans": {
+          "items": {
+            "$ref": "#/$defs/MissionPlanProjection"
+          },
+          "title": "Subplans",
+          "type": "array"
+        }
+      },
+      "required": [
+        "plan_id",
+        "title",
+        "revision",
+        "state",
+        "completeness"
+      ],
+      "title": "MissionPlanProjection",
+      "type": "object"
+    },
+    "MissionPriorityBand": {
+      "description": "Operator-selected priority band, independent of the dynamic score.",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "title": "MissionPriorityBand",
+      "type": "string"
+    },
+    "MissionState": {
+      "description": "Lifecycle of one admitted order.",
+      "enum": [
+        "pending",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "title": "MissionState",
+      "type": "string"
+    },
+    "MissionTableEntry": {
+      "description": "One mission as seen by mission-table observers (the TUI console).",
+      "properties": {
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "order": {
+          "title": "Order",
+          "type": "string"
+        },
+        "mission_template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mission Template Id"
+        },
+        "mission_template_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mission Template Version"
+        },
+        "origin": {
+          "enum": [
+            "operator",
+            "self"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "priority_band": {
+          "$ref": "#/$defs/MissionPriorityBand",
+          "default": "normal"
+        },
+        "class_rank": {
+          "description": "0 = operator, 1 = self-proposed (§3.9)",
+          "title": "Class Rank",
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/MissionState"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "number"
+        },
+        "urgency": {
+          "title": "Urgency",
+          "type": "number"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "est_cost_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Est Cost S"
+        },
+        "preempted_count": {
+          "default": 0,
+          "title": "Preempted Count",
+          "type": "integer"
+        },
+        "submitted_at": {
+          "format": "date-time",
+          "title": "Submitted At",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MissionDocumentProjection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "mission_id",
+        "order",
+        "origin",
+        "class_rank",
+        "state",
+        "priority",
+        "urgency",
+        "value",
+        "submitted_at"
+      ],
+      "title": "MissionTableEntry",
+      "type": "object"
+    },
+    "PlanProjection": {
+      "description": "The working view of a live mission plan (§3.3).\n\nA projection of the in-flight :class:`PlanRecord` — the steps executed so\nfar, the mission's current semantic steps, and the count of side-loop\nannotations — never a separate list that dies with the run. Emitted on\nnorthbound frames while a mission runs.",
+      "properties": {
+        "plan_id": {
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "priority": {
+          "default": 0.0,
+          "title": "Priority",
+          "type": "number"
+        },
+        "revision": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "completeness": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completeness",
+          "type": "number"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/PlanStepProjection"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "plan": {
+          "items": {
+            "$ref": "#/$defs/PlannedStepProjection"
+          },
+          "title": "Plan",
+          "type": "array"
+        },
+        "decision_mode": {
+          "default": "plan",
+          "enum": [
+            "plan",
+            "execute"
+          ],
+          "title": "Decision Mode",
+          "type": "string"
+        },
+        "decision_graph": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionGraph"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "annotations": {
+          "description": "side-loop verdicts stamped so far",
+          "minimum": 0,
+          "title": "Annotations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "plan_id",
+        "mission_id",
+        "annotations"
+      ],
+      "title": "PlanProjection",
+      "type": "object"
+    },
+    "PlanStepProjection": {
+      "description": "One executed concurrent step in the operator plan view.\n\nCarries what the operator needs to follow execution: the step's position,\nits aggregate outcome, its motions with their outcomes, and the concluding\nanswer when the step ended the mission. Cost accounting (tokens, retries,\nduration) stays on the record itself.",
+      "properties": {
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "outcome": {
+          "$ref": "#/$defs/StepOutcome"
+        },
+        "state": {
+          "title": "State",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "final": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Final"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ActionProjection"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "index",
+        "outcome",
+        "state"
+      ],
+      "title": "PlanStepProjection",
+      "type": "object"
+    },
+    "PlanStepStatus": {
+      "description": "Runtime-owned lifecycle of one semantic plan step.",
+      "enum": [
+        "pending",
+        "running",
+        "verifying",
+        "done",
+        "failed"
+      ],
+      "title": "PlanStepStatus",
+      "type": "string"
+    },
+    "PlannedStepProjection": {
+      "description": "One semantic plan step as the operator sees it.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "sentence": {
+          "title": "Sentence",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/PlanStepStatus"
+        },
+        "commands": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Commands",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "after": {
+          "items": {
+            "type": "string"
+          },
+          "title": "After",
+          "type": "array"
+        },
+        "terminal": {
+          "default": false,
+          "title": "Terminal",
+          "type": "boolean"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        }
+      },
+      "required": [
+        "id",
+        "sentence",
+        "status"
+      ],
+      "title": "PlannedStepProjection",
+      "type": "object"
+    },
+    "StepOutcome": {
+      "description": "Terminal outcome of one step; reused as the plan-level outcome.\n\nThe planner only ever sets ``succeeded``, ``failed``, and ``aborted``.\n``effective`` and ``ineffective`` are reserved for the operator review\npath (a later milestone): judging whether a *succeeded* step actually\nmoved the mission toward its goal is a human decision recorded on the\nplan, never inferred from the ack alone.",
+      "enum": [
+        "succeeded",
+        "failed",
+        "aborted",
+        "effective",
+        "ineffective"
+      ],
+      "title": "StepOutcome",
+      "type": "string"
+    }
+  },
+  "description": "Live view of the mission table — the chain's mission-list stage.\n\nOrdered: the running mission first, then pending by table rank\n``(class_rank, −priority_band, −score, submitted_at)``, then the most recent finished\nmissions. ``history`` is the bounded, chronological live-session transition\nlog. ``plan`` is the running mission's action list — the operator view of\nits in-flight plan (steps with per-action outcomes and semantic work) —\nwhenever one is running, else ``None``.",
+  "properties": {
+    "missions": {
+      "items": {
+        "$ref": "#/$defs/MissionTableEntry"
+      },
+      "title": "Missions",
+      "type": "array"
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/MissionHistoryEntry"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlanProjection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "missions"
+  ],
+  "title": "MissionTableSnapshot",
+  "type": "object"
+}

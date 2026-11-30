@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillIdentity.v1",
+  "additionalProperties": false,
+  "description": "Exact native-skill identity on one configured robot alias.",
+  "properties": {
+    "robot_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "robot_id",
+    "name",
+    "version"
+  ],
+  "title": "SkillIdentity",
+  "type": "object"
+}

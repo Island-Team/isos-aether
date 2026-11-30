@@ -1,29 +1,6 @@
+import type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/client/isos.v0.1.1';
+export type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/client/isos.v0.1.1';
 import { request } from './api-client';
-
-export interface ButtonActivation {
-  schema_version: '0.2.0';
-  source_node: string;
-  output: 'activation';
-  data_type: 'button_activation@v0.2';
-  run_id: string;
-  active_revision: string;
-  payload: { event_id: string; kind: 'activate' };
-}
-
-export interface ButtonActivationResult {
-  event_id: string;
-  command_id: string;
-  status: 'accepted' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'outcome_unknown';
-  joint_positions_rad?: number[];
-}
-
-export interface ButtonResultQuery {
-  schema_version: '0.2.0';
-  source_node: string;
-  run_id: string;
-  active_revision: string;
-  event_id: string;
-}
 
 export function newButtonEventId(): string {
   return `click-${crypto.randomUUID()}`;

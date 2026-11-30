@@ -8,9 +8,9 @@ import time
 from pathlib import Path
 
 import pytest
-from ei.lib import logger as logger_mod
 from ei.lib.config import LoggingConfig
-from ei.lib.logger import configure_logging, get_logger
+from ei.lib.observability import logging as logger_mod
+from ei.lib.observability.logging import configure_logging, get_logger
 
 
 @pytest.fixture()
@@ -27,7 +27,7 @@ def log_dir(tmp_path: Path):
       "console": cfg.console.model_copy(update={"enabled": False}),
     }
   )
-  configure_logging(tmp_path / "log", cfg, replay_dir=tmp_path / "state")
+  configure_logging(tmp_path / "log", cfg)
   yield tmp_path / "log"
   for handler in root.handlers[:]:
     handler.close()

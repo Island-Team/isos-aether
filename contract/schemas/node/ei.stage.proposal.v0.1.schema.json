@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.ei.stage.proposal.v0.1",
+  "type": "object",
+  "properties": {
+    "backend": {
+      "type": "string"
+    },
+    "device": {
+      "type": "string"
+    },
+    "primitive": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "arguments": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "backend",
+    "device",
+    "primitive",
+    "version",
+    "arguments"
+  ],
+  "additionalProperties": true
+}

@@ -87,9 +87,10 @@ pub(crate) fn manager_status_for_http(paths: &config::Paths, name: &str) -> Resu
   let request = WireRequest::new(WireCommand::DeploymentStatus(DeploymentTarget {
     deployment: name.to_owned(),
   }));
-  let mut stream = UnixStream::connect(paths.socket()).map_err(|error| {
-    anyhow::anyhow!("IsOS manager is not running; run `isos serve` first: {error}")
-  })?;
+  let mut stream =
+    isos_foundation::bridge::connect_bounded(&paths.socket(), Duration::from_secs(5)).map_err(
+      |error| anyhow::anyhow!("IsOS manager is not running; run `isos serve` first: {error}"),
+    )?;
   let mut request_bytes = serde_json::to_vec(&request)?;
   request_bytes.push(b'\n');
   let remaining = deadline.saturating_duration_since(Instant::now());
@@ -141,6 +142,7 @@ pub(crate) fn manager_status_for_http(paths: &config::Paths, name: &str) -> Resu
 #[cfg(test)]
 mod status_tests {
   use super::*;
+  use std::io::{BufRead, BufReader};
 
   #[test]
   fn status_waits_for_manager_command_longer_than_two_seconds() {
@@ -297,9 +299,11 @@ pub(crate) fn manager_request(paths: &config::Paths, request: WireCommand) -> Re
   let op = request.op();
   let timed = matches!(request.op(), "deployment_start" | "deployment_restart");
   let started_at = Instant::now();
-  let mut stream = UnixStream::connect(paths.socket()).map_err(|error| {
-    anyhow::anyhow!("IsOS manager is not running; run `isos serve` first: {error}")
-  })?;
+  let deadline = started_at + Duration::from_secs(if timed { 120 } else { 15 });
+  let mut stream =
+    isos_foundation::bridge::connect_bounded(&paths.socket(), Duration::from_secs(5)).map_err(
+      |error| anyhow::anyhow!("IsOS manager is not running; run `isos serve` first: {error}"),
+    )?;
   stream.set_write_timeout(Some(Duration::from_secs(5)))?;
   stream.set_read_timeout(Some(if timed {
     Duration::from_secs(120)
@@ -316,12 +320,21 @@ pub(crate) fn manager_request(paths: &config::Paths, request: WireCommand) -> Re
       started_at.elapsed().as_millis() as u64,
     );
   }
-  let mut line = String::new();
-  BufReader::new(stream)
-    .take(1_048_577)
-    .read_line(&mut line)?;
-  ensure!(line.len() <= 1_048_576, "manager response exceeds 1 MB");
-  ensure!(line.ends_with('\n'), "manager response ended early");
+  let mut line = Vec::new();
+  loop {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    ensure!(!remaining.is_zero(), "manager response deadline expired");
+    stream.set_read_timeout(Some(remaining))?;
+    let mut chunk = [0; 8192];
+    let count = stream.read(&mut chunk)?;
+    ensure!(count > 0, "manager response ended early");
+    let end = chunk[..count].iter().position(|byte| *byte == b'\n');
+    line.extend_from_slice(&chunk[..end.unwrap_or(count)]);
+    ensure!(line.len() <= 1_048_576, "manager response exceeds 1 MB");
+    if end.is_some() {
+      break;
+    }
+  }
   if timed {
     emit_phase_timing(
       op,
@@ -330,7 +343,7 @@ pub(crate) fn manager_request(paths: &config::Paths, request: WireCommand) -> Re
       started_at.elapsed().as_millis() as u64,
     );
   }
-  let response: ApiResponse = serde_json::from_str(&line)?;
+  let response: ApiResponse = serde_json::from_slice(&line)?;
   ensure!(
     response.schema_version == "0.1.0",
     "manager response schema_version must be 0.1.0"

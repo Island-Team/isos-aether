@@ -18,7 +18,7 @@ pub(super) fn fail(
     code,
     message,
     details,
-    crate::runtime::manager::next_correlation_id(),
+    crate::runtime::manager::required_correlation_id(),
   )
 }
 
@@ -59,7 +59,7 @@ pub(super) fn internal_err(
   error: &impl std::fmt::Display,
 ) -> (StatusCode, Json<Value>) {
   let correlation_id = crate::runtime::manager::next_correlation_id();
-  tracing::warn!(event_code = "http_request_failed", %correlation_id, %error, "IsOS HTTP operation failed");
+  tracing::warn!(event_code = "http_request_failed", correlation_id = correlation_id.as_deref(), %error, "IsOS HTTP operation failed");
   let message = match status {
     StatusCode::BAD_REQUEST => "invalid request",
     StatusCode::NOT_FOUND => "requested resource is unavailable",
@@ -73,7 +73,7 @@ pub(super) fn internal_err(
     error_code(status),
     message,
     Value::Null,
-    correlation_id,
+    correlation_id.unwrap_or_else(|| crate::runtime::manager::CORRELATION_UNAVAILABLE.to_owned()),
   )
 }
 
@@ -92,4 +92,10 @@ pub(super) fn error_code(status: StatusCode) -> &'static str {
 
 pub(super) fn ok(data: Value) -> ApiResult {
   Ok(Json(json!(Envelope::success(data))))
+}
+
+pub(super) fn ok_model(name: &str, data: Value) -> ApiResult {
+  crate::interfaces::client::validate(name, &data)
+    .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
+  ok(data)
 }

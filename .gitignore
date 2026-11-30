@@ -9,8 +9,8 @@ Testing/
 compile_commands.json
 
 # Runtime logs and state
-/crates/aether-runtime/data/
-/crates/aether-system/data/
+/eos/core/runtime/data/
+/eos/core/system/data/
 
 # Deployment-specific integrations and bindings
 /etc/eos/eos.toml
@@ -47,7 +47,11 @@ compile_commands.json
 .idea/
 .DS_Store
 
-# Python bytecode
+# Python tool caches and bytecode
+.pytest_cache/
+.import_linter_cache/
+.ruff_cache/
+.mypy_cache/
 __pycache__/
 *.py[cod]
 
@@ -67,6 +71,7 @@ dist/
 /data/
 /config/deployments/
 /config/auth.json
+/config/package-sources.json
 /config/.graph-migration.lock
 /ei/captures/
 /ei/report.md
@@ -82,9 +87,29 @@ secrets.toml
 /ei/etc/ei/profiles/fleet.toml
 /ei/etc/ei/custom/
 
-# Machine-local launch selection
-/config/isos/launch.toml
+# IsOS has one tracked usable config; private selectors and EI overlays stay local.
+/config/isos/*.toml
+/config/isos/custom/
+/config/isosui.toml
+/config/ei/*.toml
+/config/ei/profiles/*.toml
+/config/ei/custom/
 
-# Local graph-pool drafts; keep the shared demo tracked.
+# Local graph-pool drafts; keep the shared demo and its layout tracked.
 /config/graph-pool/*
 !/config/graph-pool/demo.nodes.json
+!/config/graph-pool/web-ui-demo.json
+
+# Shared foundation Python/native build artifacts
+/crates/isos-foundation/build/
+/crates/isos-foundation/python/*.egg-info/
+/crates/isos-foundation/python/isos_foundation/_native/
+
+# Canonical flat runtime files are tracked; private TOML overrides stay local.
+/config/*.toml
+!/config/ei.toml
+!/config/prompt.toml
+!/config/eos.toml
+!/config/isos.toml
+!/config/ui.toml
+/config/custom/

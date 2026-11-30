@@ -44,6 +44,15 @@ def test_environment_wins_over_file(tmp_path, monkeypatch):
   assert os.environ["MOONSHOT_API_KEY"] == "sk-from-env"
 
 
+def test_exported_empty_value_wins_over_file(tmp_path, monkeypatch):
+  monkeypatch.setenv("EI_MODEL_API_KEY", "")
+  env = _write(tmp_path, "EI_MODEL_API_KEY=must-not-replace-empty\n")
+  assert load_env_file(env) == []
+  import os
+
+  assert os.environ["EI_MODEL_API_KEY"] == ""
+
+
 def test_missing_file_loads_nothing(tmp_path):
   assert load_env_file(tmp_path / "absent.env") == []
 

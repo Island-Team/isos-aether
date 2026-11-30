@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/node/pools.schema.json",
+  "title": "EOS run-scoped resource pool declarations",
+  "type": "object",
+  "maxProperties": 256,
+  "propertyNames": {
+    "minLength": 1,
+    "maxLength": 48,
+    "pattern": "^[A-Za-z0-9_-]+$"
+  },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "source_node",
+      "source_port",
+      "type_id",
+      "max_sample_bytes",
+      "capacity_bytes"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "status",
+          "vision",
+          "point_cloud",
+          "custom"
+        ]
+      },
+      "source_node": {
+        "type": "string",
+        "minLength": 1
+      },
+      "source_port": {
+        "type": "string",
+        "minLength": 1
+      },
+      "type_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "max_sample_bytes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 67108864
+      },
+      "capacity_bytes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1073741824
+      },
+      "history": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "max_samples": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1073741824
+          },
+          "max_age_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60000
+          }
+        }
+      },
+      "max_age_ms": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60000
+      },
+      "require_source_age": {
+        "type": "boolean",
+        "default": false
+      }
+    }
+  }
+}

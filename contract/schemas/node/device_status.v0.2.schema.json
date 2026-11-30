@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.device_status.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "frame_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 64,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "source_time_ns": {
+      "minimum": 0,
+      "type": "integer",
+      "x-unit": "ns"
+    },
+    "state": {
+      "enum": [
+        "ready",
+        "degraded",
+        "inhibited"
+      ]
+    }
+  },
+  "required": [
+    "run_id",
+    "source_time_ns",
+    "frame_id",
+    "source_sequence",
+    "state",
+    "reason"
+  ],
+  "type": "object"
+}

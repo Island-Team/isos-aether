@@ -60,5 +60,28 @@ mod tests {
     .unwrap();
     assert_eq!(failure["data"], Value::Null);
     assert_eq!(failure["ok"], false);
+    let fixtures: Value = serde_json::from_str(include_str!(
+      "../../../../contract/fixtures/isos-http-envelope.json"
+    ))
+    .unwrap();
+    assert_eq!(success, fixtures["valid"][0]);
+    assert_eq!(failure, fixtures["valid"][1]);
+    let schema: Value = serde_json::from_str(include_str!(
+      "../../../../contract/schemas/isos/http-envelope.v0.1.0.json"
+    ))
+    .unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    for value in fixtures["valid"].as_array().unwrap() {
+      assert!(
+        validator.is_valid(value),
+        "valid shared envelope rejected: {value}"
+      );
+    }
+    for value in fixtures["invalid"].as_array().unwrap() {
+      assert!(
+        !validator.is_valid(value),
+        "invalid shared envelope accepted: {value}"
+      );
+    }
   }
 }

@@ -10,9 +10,7 @@
     "ei/profiles/isos.toml",
     "ei/models.toml",
     "ei/prompts.toml",
-    "ei/missions.toml",
-    "ei/safety/gate.toml",
-    "ei/sandbox.toml"
+    "ei/missions.toml"
   ],
   "cases": [
     {
@@ -27,14 +25,6 @@
       "id": "missing_missions",
       "operation": "apply",
       "mutation": "remove_installed_missions",
-      "expected_code": "generated_missing_input",
-      "expected_stage": "defaults",
-      "expected_path": ""
-    },
-    {
-      "id": "missing_safety_gate",
-      "operation": "apply",
-      "mutation": "remove_installed_safety_gate",
       "expected_code": "generated_missing_input",
       "expected_stage": "defaults",
       "expected_path": ""
@@ -61,7 +51,7 @@
       "mutation": "stub_rejects_graph",
       "expected_code": "generated_owner_rejected",
       "expected_stage": "render",
-      "expected_path": "/cores/isos/layers/ei_io"
+      "expected_path": "/cores/isos/layers/ei_bridge"
     },
     {
       "id": "manifest_file_tamper",

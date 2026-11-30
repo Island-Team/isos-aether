@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ei.core.cognition.decision.profiles import (
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.mission.decision.profiles import (
   Profile,
   ProfileError,
   ProfileStep,
@@ -15,7 +16,6 @@ from ei.core.cognition.decision.profiles import (
   render_catalog,
   unknown_primitives,
 )
-from ei.core.system.registry import PrimitiveRegistry
 from pydantic import ValidationError
 
 _STEPS = [

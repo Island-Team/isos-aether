@@ -1,15 +1,14 @@
-"""Safety gate — the mission-consistency check pipeline in fixed order."""
+"""Planner mission scope and action resolution before execution."""
 
 from __future__ import annotations
 
 import pytest
-from ei.contracts.governance.safety import ActionInvocation, StepContext
-from ei.contracts.io.link import PrimitiveAck
-from ei.core.cognition.missions import MissionQueue
-from ei.core.evidence.perception.admission import Admission
-from ei.core.governance.safety import EstopLatch, SafetyGate
-from ei.core.io.link import LinkPrimitiveError
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos import LinkPrimitiveError
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import PrimitiveAck
+from ei.core.bridge.execution_types import ActionInvocation, StepContext
+from ei.core.bridge.operations.execution import ActionExecutor
+from ei.core.mission.queue import MissionQueue
 
 
 class FakeLink:
@@ -47,20 +46,14 @@ class FakeRegistry:
 def _gate(
   link: FakeLink,
   *,
-  latch: EstopLatch | None = None,
   missions: MissionQueue | None = None,
   registry: PrimitiveRegistry | None = None,
-  rate_admit=None,
-) -> SafetyGate:
-  latch = latch or EstopLatch(link)  # type: ignore[arg-type]
+) -> ActionExecutor:
   missions = missions if missions is not None else MissionQueue(4)
-  return SafetyGate(
+  return ActionExecutor(
     registry or PrimitiveRegistry.from_contracts(),
     FakeRegistry(link),  # type: ignore[arg-type]
-    latch,
     missions,
-    Admission(8),
-    rate_admit=rate_admit,
   )
 
 
@@ -87,18 +80,6 @@ def _move() -> ActionInvocation:
 
 def _planner(mission_id: str = "m-1", step: int = 1) -> StepContext:
   return StepContext(mission_id=mission_id, step_index=step)
-
-
-@pytest.mark.asyncio
-async def test_estop_latch_rejects_before_any_other_check() -> None:
-  gate_link = FakeLink()
-  latch = EstopLatch(FakeLink())  # type: ignore[arg-type]
-  await latch.engage("test")
-  gate = _gate(gate_link, latch=latch)
-  verdict = await gate.execute(ActionInvocation(action="nope.move"), _planner())
-  assert not verdict.admitted
-  assert verdict.reason == "estop_engaged"
-  assert gate_link.calls == []  # no egress at all through the gate's link
 
 
 @pytest.mark.asyncio
@@ -214,44 +195,6 @@ async def test_context_none_admits_like_operator() -> None:
   verdict = await gate.execute(_move())
   assert verdict.admitted
   assert len(link.calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_rate_admit_hook_consulted_last_and_rejects() -> None:
-  link = FakeLink()
-  budget = {"remaining": 1}
-
-  def rate_admit() -> bool:
-    budget["remaining"] -= 1
-    return budget["remaining"] >= 0
-
-  gate = _gate(link, rate_admit=rate_admit)
-  assert (await gate.execute(_move())).admitted
-  verdict = await gate.execute(_move())
-  assert not verdict.admitted
-  assert verdict.reason == "rate_limited"
-  assert len(link.calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_scope_violation_beats_rate_limit() -> None:
-  link = FakeLink()
-  gate = _gate(link, rate_admit=lambda: False)
-  verdict = await gate.execute(_move(), _planner())  # no running mission
-  assert not verdict.admitted
-  assert verdict.reason is not None
-  assert verdict.reason.startswith("scope_violation:")
-  assert gate.rejected_count == 1
-
-
-@pytest.mark.asyncio
-async def test_estop_beats_unknown_primitive() -> None:
-  link = FakeLink()
-  latch = EstopLatch(FakeLink())
-  await latch.engage("test")
-  gate = _gate(link, latch=latch)
-  verdict = await gate.execute(ActionInvocation(action="hyperdrive.engage"))
-  assert verdict.reason == "estop_engaged"
 
 
 @pytest.mark.asyncio

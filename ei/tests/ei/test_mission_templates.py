@@ -7,8 +7,10 @@ import pytest
 from ei.lib.config import ConfigError, load_launch_config, load_mission_templates
 
 
-def test_home_living_template_is_strict_and_dependency_complete(etc_root: Path) -> None:
-  catalog = load_mission_templates(etc_root)
+def test_home_living_template_is_strict_and_dependency_complete(
+  mission_test_root: Path,
+) -> None:
+  catalog = load_mission_templates(mission_test_root)
   template = catalog.resolve("home_living_2026")
 
   assert template is not None
@@ -100,24 +102,26 @@ def test_invalid_template_catalog_fails_closed(
     load_mission_templates(tmp_path)
 
 
+def test_shipped_config_has_no_deployment_mission_catalog(etc_root: Path) -> None:
+  assert not (etc_root / "missions.toml").exists()
+  assert load_mission_templates(etc_root).templates == []
+
+
 def test_missing_template_catalog_means_no_optional_templates(tmp_path: Path) -> None:
   assert load_mission_templates(tmp_path).templates == []
 
 
 def test_launch_loads_template_catalog_only_when_enabled(
-  tmp_path: Path, etc_root: Path
+  tmp_path: Path, mission_test_root: Path
 ) -> None:
   root = tmp_path / "etc"
-  shutil.copytree(etc_root, root)
+  shutil.copytree(mission_test_root, root)
   disabled = load_launch_config(etc=str(root))
   assert disabled.missions.templates == []
 
   config_file = root / "ei.toml"
   config_file.write_text(
-    config_file.read_text(encoding="utf-8").replace(
-      "load_mission_templates = false", "load_mission_templates = true"
-    ),
-    encoding="utf-8",
+    "[decision]\nload_mission_templates = true\n", encoding="utf-8"
   )
   enabled = load_launch_config(etc=str(root))
   assert enabled.missions.resolve("home_living_2026") is not None

@@ -42,4 +42,9 @@ describe('edge input diagnostics', () => {
     expect(edgeInputDiagnostics({ source: 'camera_a', target, targetHandle: 'in:frame', inputIndex: 0, inputCount: 2 }, diagnostics)).toEqual([diagnostics[0]]);
     expect(edgeInputDiagnostics({ source: 'camera_b', target, targetHandle: 'in:frame', inputIndex: 1, inputCount: 2 }, diagnostics)).toEqual([diagnostics[1]]);
   });
+  it('matches a 0.3.1 flat node input diagnostic', () => {
+    const target = 'eos/primary/dispatcher/parts/control';
+    const diagnostic = { path: '/nodes/eos~1primary~1dispatcher~1parts~1control/inputs/left_arm', message: 'Part input rejected' };
+    expect(edgeInputDiagnostics({ source: 'skill', target, targetHandle: 'in:left_arm' }, [diagnostic])).toEqual([diagnostic]);
+  });
 });

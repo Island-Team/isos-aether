@@ -10,19 +10,19 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import websockets
-from ei.contracts.evidence.perception import (
+from ei.core.bridge.eos_types import ResourceKind
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operator import PART_PATHS, NorthboundServer, PartStore
+from ei.core.bridge.operator.northbound import NorthboundBindError
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.perception import (
   AsrSnapshot,
   Detection,
   DetectionSnapshot,
   WorldEntity,
   WorldStateSnapshot,
 )
-from ei.contracts.io.link import ResourceKind
-from ei.core.evidence.perception.admission import Admission
-from ei.core.system.models.status import HealthState
-from ei.io import PART_PATHS, NorthboundServer, PartStore
-from ei.io.northbound import NorthboundBindError
-from ei.io.state import ServerState
+from ei.core.bridge.status import HealthState
 
 
 def _snapshot(kind: ResourceKind, sequence: int):
@@ -79,7 +79,7 @@ async def test_listener_collision_has_an_actionable_error() -> None:
   server = NorthboundServer(ServerState(version="test"), Admission(4), port=16060)
   busy = OSError(errno.EADDRINUSE, "address already in use")
   with (
-    patch("ei.io.northbound.serve", AsyncMock(side_effect=busy)),
+    patch("ei.core.bridge.operator.northbound.serve", AsyncMock(side_effect=busy)),
     pytest.raises(NorthboundBindError, match="127.0.0.1:16060 is already in use"),
   ):
     await server.start()

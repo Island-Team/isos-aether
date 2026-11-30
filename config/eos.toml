@@ -1,0 +1,16 @@
+# EOS contract resource roots consumed by EI/SDK clients, relative to the EI prefix.
+# Hardware, provider and Dispatcher settings remain declared on graph nodes.
+# This resource map does not create routes or actuator authority.
+# This is authored resource data, not an operational-default reference.
+# Consumers reject missing roots and duplicate logical resource paths.
+share = ["../contract"]
+
+# Optional private resource-map example:
+# share = ["../contract", "../private-contracts"]
+# Keep private roots in an external /absolute/private/eos.toml and select that
+# existing absolute file explicitly; missing share values inherit this map.
+# Paths are prefix-relative, never absolute host paths. The extra directory
+# must exist and pass normal resource/collision checks.
+# Example shell command (replace the absolute checkout path):
+# ei/bin/ei --island-config /absolute/private/eos.toml
+# Reset by removing the explicit selector to use this shared map again.

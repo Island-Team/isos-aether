@@ -1,5 +1,5 @@
 {
-  "schema": "ei-jsonl-role-policy-a03-v2",
+  "schema": "ei-jsonl-role-policy-a03-v3",
   "source": "ei",
   "core": "ei",
   "codes": {
@@ -66,8 +66,7 @@
       },
       "level_by_outcome": {
         "fault": "warn",
-        "recovered": "info",
-        "stop_required": "error"
+        "recovered": "info"
       },
       "message": "Monitor episode changed",
       "node_path": "null_or_admitted_ei"
@@ -145,43 +144,15 @@
       "message": "Operator reconciliation required",
       "node_path": "null_or_admitted_ei"
     },
-    "ei_safety_latched": {
-      "fields": {
-        "reason_code": "latch_reason"
-      },
-      "level": "error",
-      "message": "Safety latch engaged",
-      "node_path": "null_or_admitted_ei"
-    },
-    "ei_safety_rejected": {
+    "ei_execution_rejected": {
       "fields": {
         "mission_id?": "opaque_id",
         "operation_id?": "opaque_id",
-        "reason_code": "safety_reason"
+        "reason_code": "execution_reason"
       },
       "level": "warn",
-      "message": "Safety gate rejected request",
+      "message": "Execution rejected request",
       "node_path": "null_or_admitted_ei"
-    },
-    "ei_safety_reset_requested": {
-      "fields": {},
-      "level": "warn",
-      "message": "Local safety reset check requested",
-      "node_path": "null"
-    },
-    "ei_safety_reset_completed": {
-      "fields": {},
-      "level": "info",
-      "message": "Safety latch reset completed",
-      "node_path": "null"
-    },
-    "ei_safety_reset_refused": {
-      "fields": {
-        "reason_code": "reset_reason"
-      },
-      "level": "error",
-      "message": "Safety latch reset refused",
-      "node_path": "null"
     },
     "ei_stage_transition": {
       "fields": {
@@ -233,11 +204,6 @@
       "stale_generation",
       "watch_lost"
     ],
-    "latch_reason": [
-      "audit_fault",
-      "operator_estop",
-      "eos_unknown"
-    ],
     "mission_outcome": [
       "succeeded",
       "failed",
@@ -247,8 +213,7 @@
     ],
     "monitor_outcome": [
       "fault",
-      "recovered",
-      "stop_required"
+      "recovered"
     ],
     "opaque_id": {
       "json": "string",
@@ -269,13 +234,6 @@
       "unknown_outcome",
       "checkpoint_incomplete",
       "rediscovery_required"
-    ],
-    "reset_reason": [
-      "alias_coverage",
-      "eos_unsafe",
-      "revision_mismatch",
-      "lookup_unresolved",
-      "state_invalid"
     ],
     "restore_outcome": [
       "pending",
@@ -300,14 +258,11 @@
       "proposal",
       "plan_state",
       "registry",
-      "latch",
       "rejection",
       "progress",
-      "bounds",
       "status"
     ],
-    "safety_reason": [
-      "estop_latched",
+    "execution_reason": [
       "policy_denied",
       "capability_missing",
       "stale_generation",

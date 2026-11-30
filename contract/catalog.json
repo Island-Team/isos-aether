@@ -360,6 +360,217 @@
       ],
       "purpose": "Describe external North HTTP routes as generated OpenAPI.",
       "origin": "generated"
+    },
+    {
+      "id": "node-payload-catalog",
+      "kind": "payload-catalog",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/node/payloads.json"
+      ],
+      "purpose": "Node payload catalog.",
+      "origin": "authored"
+    },
+    {
+      "id": "node-payload-schemas",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/node/*.schema.json"
+      ],
+      "purpose": "Node payload schemas.",
+      "origin": "authored"
+    },
+    {
+      "id": "cpu-transport",
+      "kind": "transport-contract",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "transport/aib1.json"
+      ],
+      "purpose": "Cpu transport.",
+      "origin": "authored"
+    },
+    {
+      "id": "cpu-transport-schemas",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/transport/*.json"
+      ],
+      "purpose": "Cpu transport schemas.",
+      "origin": "authored"
+    },
+    {
+      "id": "shared-wire-fixtures",
+      "kind": "wire-fixture",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "transport/fixtures/*.json",
+        "fixtures/*.json",
+        "node/*.fixture.json"
+      ],
+      "purpose": "Shared wire fixtures.",
+      "origin": "authored"
+    },
+    {
+      "id": "isos-client-models",
+      "kind": "typescript-model",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "client/*.ts"
+      ],
+      "purpose": "Isos client models.",
+      "origin": "authored"
+    },
+    {
+      "id": "isos-client-schema",
+      "kind": "generated-json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/isos/client-models.v0.1.0.json",
+        "schemas/isos/client-models.v0.1.1.json",
+        "schemas/isos/packages-models.v0.1.0.json",
+        "schemas/isos/monitor-models.v0.1.0.json",
+        "schemas/isos/monitor-models.v0.2.0.json"
+      ],
+      "purpose": "Isos client schema.",
+      "origin": "generated"
+    },
+    {
+      "id": "isos-control-schemas",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/isos/http-envelope.v0.1.0.json",
+        "schemas/isos/manager-request.v0.1.0.json",
+        "schemas/isos/manager-reply.v0.1.0.json",
+        "schemas/isos/setup-reply.v3.json"
+      ],
+      "purpose": "Isos control schemas.",
+      "origin": "authored"
+    },
+    {
+      "id": "contract-integrity",
+      "kind": "contract-manifest",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "manifest.lock.json"
+      ],
+      "purpose": "Contract integrity.",
+      "origin": "generated"
+    },
+    {
+      "id": "foundation-abi",
+      "kind": "native-abi",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "time",
+        "logging",
+        "clock-alignment"
+      ],
+      "paths": [
+        "foundation/*.h"
+      ],
+      "purpose": "Define shared native clock, logging and simulator-alignment interfaces.",
+      "origin": "authored"
+    },
+    {
+      "id": "foundation-fixtures",
+      "kind": "wire-fixture",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "time",
+        "logging",
+        "clock-alignment"
+      ],
+      "paths": [
+        "fixtures/foundation/*.json"
+      ],
+      "purpose": "Exercise shared Rust and Python foundation conformance.",
+      "origin": "authored"
     }
   ]
 }

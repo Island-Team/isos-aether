@@ -261,7 +261,8 @@ impl Supervisor {
     validate_deployment_name(deployment)?;
     let mut admitted_nodes = BTreeSet::new();
     if let Ok(bytes) = fs::read(paths.node_graph_path(deployment))
-      && let Ok(graph) = serde_json::from_slice::<Value>(&bytes)
+      && let Ok(graph) =
+        crate::domain::graph::graph_contract::parse(&bytes).map(|saved| saved.value)
       && let Some(layers) = graph
         .pointer("/cores/isos/layers")
         .and_then(Value::as_object)
@@ -333,7 +334,8 @@ impl Supervisor {
     self.eos_backend.clear();
     self.eos_parts.clear();
     if let Ok(bytes) = fs::read(self.paths.node_graph_path(&self.deployment))
-      && let Ok(graph) = serde_json::from_slice::<Value>(&bytes)
+      && let Ok(graph) =
+        crate::domain::graph::graph_contract::parse(&bytes).map(|saved| saved.value)
     {
       for (core, layer) in [("isos", "eos_process"), ("eos", "process")] {
         let process = format!("/cores/{core}/layers/{layer}/groups");
@@ -536,16 +538,7 @@ impl Supervisor {
         );
       }
       if spec.id == "eos" {
-        let owner_dir = self
-          .logs
-          .root()
-          .ancestors()
-          .nth(4)
-          .unwrap_or(self.logs.root())
-          .join("eos/log")
-          .join(self.logs.root().file_name().unwrap_or_default());
-        fs::create_dir_all(&owner_dir)?;
-        fs::set_permissions(&owner_dir, fs::Permissions::from_mode(0o700))?;
+        let owner_dir = self.logs.root().to_path_buf();
         command.arg("--log-dir").arg(owner_dir);
       }
     }
@@ -558,20 +551,13 @@ impl Supervisor {
       command.env_remove("ISLAND_STATE");
     }
     command.envs(&spec.settings.env);
-    if let Some(data) = self.logs.root().ancestors().nth(4) {
-      let deployment = self
-        .logs
-        .root()
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("default");
-      if matches!(spec.id.as_str(), "eos" | "bridge" | "config") {
-        command.env("EOS_LOG_DIR", data.join("eos/log").join(deployment));
-      }
-      if spec.id == "ei" {
-        command.env("EI_LOG_DIR", data.join("ei/log").join(deployment));
-        command.env("EI_DEPLOYMENT", deployment);
-      }
+    crate::runtime::logs::configure_child(&mut command, self.logs.root());
+    if matches!(spec.id.as_str(), "eos" | "bridge" | "config") {
+      command.env("EOS_LOG_STEM", "eos");
+    }
+    if spec.id == "ei" {
+      command.env("EI_LOG_STEM", "ei");
+      command.env("EI_DEPLOYMENT", self.logs.deployment());
     }
     for reserved in control_grants::RESERVED_ENVS {
       command.env_remove(reserved);

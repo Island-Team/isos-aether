@@ -1,0 +1,6 @@
+[package]
+name = "isos-infra"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "IsOS machine-learning infrastructure boundary"

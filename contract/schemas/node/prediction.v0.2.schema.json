@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.prediction.v0.2",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "source_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frame_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "target_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "predicted_value": {
+      "type": "number"
+    },
+    "unit": {
+      "const": "rad"
+    },
+    "uncertainty_rad": {
+      "type": "number",
+      "minimum": 0
+    },
+    "shadow_mode": {
+      "const": true
+    }
+  },
+  "required": [
+    "source_id",
+    "source_time",
+    "sequence",
+    "frame_id",
+    "target_id",
+    "predicted_value",
+    "unit",
+    "uncertainty_rad",
+    "shadow_mode"
+  ],
+  "additionalProperties": false
+}

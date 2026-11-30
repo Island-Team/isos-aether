@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.chat.ChatRequest.v1",
+  "description": "One translated utterance sent as a hearing perception.",
+  "properties": {
+    "sentence": {
+      "description": "utterance text to enqueue",
+      "minLength": 1,
+      "title": "Sentence",
+      "type": "string"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "optional client ID for log cross-reference",
+      "title": "Correlation Id"
+    }
+  },
+  "required": [
+    "sentence"
+  ],
+  "title": "ChatRequest",
+  "type": "object"
+}

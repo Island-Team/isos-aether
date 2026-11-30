@@ -223,7 +223,10 @@ def run_forever(targets: list[Target]) -> None:
             ssh_command(target), env=askpass_environment(target)
           )
           processes[target] = (process, retry_at)
-          print(f"ssh-tunnel: worker started for {target.destination}", flush=True)
+          print(
+            f"ssh-tunnel: worker started for {target.destination}",
+            flush=True,
+          )
         elif process is not None and (status := process.poll()) is not None:
           print(
             f"ssh-tunnel: ssh to {target.destination} exited with status {status}; "
@@ -243,10 +246,12 @@ def run_forever(targets: list[Target]) -> None:
 
 def start_backend() -> None:
   """Start a detached tunnel worker and write its output under EI logs."""
-  log_dir = REPOSITORY_ROOT / "data/ei/log"
-  log_dir.mkdir(parents=True, exist_ok=True)
+  sys.path.insert(0, str(REPOSITORY_ROOT / "scripts"))
+  from log_directory import selected_log_directory
+
+  log_dir = selected_log_directory(REPOSITORY_ROOT)
   log_path = log_dir / "ssh-tunnel.log"
-  with log_path.open("ab") as log:
+  with open(os.devnull, "wb") as log:
     process = subprocess.Popen(
       [sys.executable, str(Path(__file__).resolve()), "--worker"],
       stdin=subprocess.DEVNULL,
@@ -276,7 +281,47 @@ def main(argv: list[str] | None = None) -> int:
     print(f"ssh-tunnel: {exc}", file=sys.stderr)
     return 2
 
-  if args.backend:
+  if args.worker:
+    # Capture the worker and its SSH children in the same bounded log envelope.
+    sys.path.insert(0, str(REPOSITORY_ROOT / "scripts"))
+    from jsonl_log import configure_foundation_import, logging_options
+    from log_directory import selected_log_directory
+
+    log_dir = selected_log_directory(REPOSITORY_ROOT)
+    configure_foundation_import(REPOSITORY_ROOT)
+    from isos_foundation.logging import append_event
+
+    options = logging_options(REPOSITORY_ROOT)
+    child = subprocess.Popen(
+      [sys.executable, str(Path(__file__).resolve())],
+      stdout=subprocess.PIPE,
+      stderr=subprocess.STDOUT,
+      text=True,
+    )
+    previous_sigterm = signal.signal(signal.SIGTERM, lambda *_: child.terminate())
+    try:
+      for line in child.stdout:
+        operational = line.startswith("ssh-tunnel:")
+        level = "warn" if operational and " exited with status " in line else "info"
+        append_event(
+          log_dir,
+          "ssh-tunnel",
+          {
+            "level": level,
+            "source": "ei.ssh_tunnel@aether-v0.2.3",
+            "message": line.rstrip("\r\n"),
+            "event_code": "process_output",
+            "fields": {"log_kind": "status" if operational else "detail"},
+          },
+          **options,
+        )
+      return child.wait()
+    finally:
+      signal.signal(signal.SIGTERM, previous_sigterm)
+      if child.poll() is None:
+        child.terminate()
+        child.wait()
+  elif args.backend:
     start_backend()
   else:
     run_forever(targets)

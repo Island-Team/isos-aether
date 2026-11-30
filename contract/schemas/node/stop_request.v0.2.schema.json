@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.stop_request.v0.2",
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_time_ns": {
+      "minimum": 0,
+      "type": "integer",
+      "x-unit": "ns"
+    }
+  },
+  "required": [
+    "run_id",
+    "reason",
+    "source_time_ns"
+  ],
+  "type": "object"
+}

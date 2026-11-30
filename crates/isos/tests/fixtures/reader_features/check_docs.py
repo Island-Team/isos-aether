@@ -7,11 +7,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 PAIRS = [
-    ("docs/isos/interfaces/package/README.md", "docs_cn/isos/interfaces/package/README_cn.md"),
-    ("docs/node/interfaces/graph.md", "docs_cn/node/interfaces/graph_cn.md"),
-    ("docs/isos/interfaces/api/http.md", "docs_cn/isos/interfaces/api/http_cn.md"),
-    ("docs/isos/core/server.md", "docs_cn/isos/core/server_cn.md"),
-    ("docs/isos/start/quick-start.md", "docs_cn/isos/start/quick-start_cn.md"),
+    ("docs/api/sdk/package.md", "docs_cn/api/sdk/package_cn.md"),
+    ("docs/api/sdk/node.md", "docs_cn/api/sdk/node_cn.md"),
+    ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
+    ("docs/core/isos/runtime.md", "docs_cn/core/isos/runtime_cn.md"),
+    ("docs/start/isos.md", "docs_cn/start/isos_cn.md"),
     ("crates/isos/tests/fixtures/reader_features/README.md", "crates/isos/tests/fixtures/reader_features/README_cn.md"),
 ]
 SHARED = [

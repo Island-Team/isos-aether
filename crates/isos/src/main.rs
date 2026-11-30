@@ -6,16 +6,35 @@ mod runtime;
 use clap::Parser;
 
 fn main() {
+  let cli = app::cli::Cli::parse();
+  if let Some(name) = &cli.profile
+    && let Err(error) = domain::profiles::select(name)
+  {
+    eprintln!("isos: {error:#}");
+    std::process::exit(1);
+  }
   // Clap exits while rendering help/version/completions. Keep those read-only
   // commands from creating a portable home just to record an invocation.
-  let informational = std::env::args_os().skip(1).any(|arg| {
-    let arg = arg.to_string_lossy();
-    matches!(
-      arg.as_ref(),
-      "--help" | "-h" | "--version" | "-V" | "--generate-completion"
-    ) || arg.starts_with("--generate-completion=")
-  });
-  let command_logs = (!informational)
+  let informational = matches!(cli.command, Some(app::cli::CommandLine::Profile { .. }))
+    || std::env::args_os().skip(1).any(|arg| {
+      let arg = arg.to_string_lossy();
+      matches!(
+        arg.as_ref(),
+        "--help" | "-h" | "--version" | "-V" | "-v" | "--generate-completion"
+      ) || arg.starts_with("--generate-completion=")
+    });
+  let early = matches!(
+    cli.command,
+    Some(
+      app::cli::CommandLine::Stop { .. }
+        | app::cli::CommandLine::Install { .. }
+        | app::cli::CommandLine::Update
+        | app::cli::CommandLine::Upgrade { .. }
+        | app::cli::CommandLine::Profile { .. }
+    )
+  );
+  let configured = informational || early || app::config::load_runtime_config().is_ok();
+  let mut command_logs = (!informational && configured && !early)
     .then(|| app::config::Paths::discover().ok())
     .flatten()
     .and_then(|paths| {
@@ -32,11 +51,19 @@ fn main() {
     });
   if let Some(logs) = &command_logs
     && let Err(error) =
-      logs.append_event("isos", "info", "command_starting", "IsOS command starting")
+      logs.append_event("isos", "debug", "command_starting", "IsOS command starting")
   {
     eprintln!("isos event sink failed: {error:#}");
   }
-  if let Err(error) = app::entry::run() {
+  let result = app::entry::run(cli);
+  // A foreground manager may have selected a new archived directory.
+  if command_logs.is_some() {
+    command_logs = app::config::Paths::discover().ok().and_then(|paths| {
+      let deployment = std::env::var("ISOS_DEPLOYMENT").unwrap_or_else(|_| "default".into());
+      runtime::logs::LogStore::new(&paths, &deployment).ok()
+    });
+  }
+  if let Err(error) = result {
     if let Some(logs) = &command_logs {
       if let Err(log_error) =
         logs.append_diagnostic("error", "command_failed", &format!("{error:#}"))
@@ -73,7 +100,7 @@ fn main() {
   if let Some(logs) = &command_logs
     && let Err(error) = logs.append_event(
       "isos",
-      "info",
+      "debug",
       "command_completed",
       "IsOS command completed",
     )

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.mission.MissionCreateRequest.v1",
+  "$defs": {
+    "MissionPriorityBand": {
+      "description": "Operator-selected priority band, independent of the dynamic score.",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "title": "MissionPriorityBand",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Admit one deterministic operator mission.",
+  "properties": {
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "optional client ID for log cross-reference",
+      "title": "Correlation Id"
+    },
+    "operation": {
+      "const": "create",
+      "title": "Operation",
+      "type": "string"
+    },
+    "order": {
+      "minLength": 1,
+      "title": "Order",
+      "type": "string"
+    },
+    "priority_band": {
+      "$ref": "#/$defs/MissionPriorityBand",
+      "default": "normal"
+    }
+  },
+  "required": [
+    "operation",
+    "order"
+  ],
+  "title": "MissionCreateRequest",
+  "type": "object"
+}

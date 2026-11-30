@@ -1,0 +1,54 @@
+{
+  "valid": [
+    {
+      "schema_version": 3,
+      "ok": true,
+      "diagnostics": [],
+      "files": [],
+      "identity": {
+        "core": "ei"
+      }
+    },
+    {
+      "schema_version": 3,
+      "ok": false,
+      "diagnostics": [
+        {
+          "path": "/graph",
+          "code": "invalid_graph",
+          "message": "graph invalid"
+        }
+      ],
+      "files": []
+    }
+  ],
+  "invalid": [
+    {},
+    {
+      "schema_version": 2,
+      "ok": true,
+      "diagnostics": [],
+      "files": []
+    },
+    {
+      "schema_version": 3,
+      "ok": true,
+      "diagnostics": [],
+      "files": [],
+      "extra": 1
+    },
+    {
+      "schema_version": 3,
+      "ok": true,
+      "diagnostics": [
+        {
+          "path": "/g",
+          "code": "invalid",
+          "message": "x",
+          "extra": 1
+        }
+      ],
+      "files": []
+    }
+  ]
+}

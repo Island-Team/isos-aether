@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import tomllib
+from pathlib import Path
+
 import pytest
 from ei.lib.config import (
   ConfigError,
   DecisionConfig,
   GatewayConfig,
   PerceptionConfig,
-  SandboxRuntimeConfig,
   ServerConfig,
   load_launch_config,
   load_mode_config,
@@ -18,8 +22,6 @@ from ei.lib.config import (
 def test_default_listener_ports_use_product_registry() -> None:
   assert ServerConfig().port == 16060
   assert GatewayConfig(host="127.0.0.1").grpc_port == 16200
-  assert SandboxRuntimeConfig().gateway.grpc_port == 16022
-  assert SandboxRuntimeConfig().websocket.port is None
 
 
 _TWO_ENDPOINTS = """
@@ -111,9 +113,7 @@ def test_endpoints_empty_list_synthesizes_default(launch_config) -> None:
 
 
 def test_launch_config_carries_endpoint_list(tmp_path, etc_root) -> None:
-  import shutil
-
-  for name in ("models.toml", "prompts.toml", "safety", "ei.toml"):
+  for name in ("ei.toml",):
     source = etc_root / name
     target = tmp_path / name
     if source.is_dir():
@@ -133,8 +133,6 @@ def test_launch_config_carries_endpoint_list(tmp_path, etc_root) -> None:
 def test_launch_rejects_removed_top_level_configuration(
   tmp_path, etc_root, removed: str
 ) -> None:
-  import shutil
-
   root = tmp_path / "etc"
   shutil.copytree(etc_root, root)
   config_file = root / "ei.toml"
@@ -151,13 +149,12 @@ def test_launch_rejects_removed_top_level_configuration(
 def test_launch_rejects_removed_speech_configuration(
   tmp_path, etc_root, filename: str
 ) -> None:
-  import shutil
-
   root = tmp_path / "etc"
   shutil.copytree(etc_root, root)
   config_file = root / filename
   config_file.write_text(
-    config_file.read_text(encoding="utf-8") + "\n[speech]\n",
+    (config_file.read_text(encoding="utf-8") if config_file.is_file() else "")
+    + "\n[speech]\n",
     encoding="utf-8",
   )
   with pytest.raises(ConfigError, match="configure ASR and TTS in EOS"):
@@ -183,3 +180,61 @@ def test_mission_preload_defaults_off_and_can_be_enabled() -> None:
   )
   assert configured.mission_preload is True
   assert configured.load_mission_templates is True
+
+
+def test_removed_sandbox_mode_is_rejected(etc_root) -> None:
+  with pytest.raises(ConfigError, match="sandbox mode was removed"):
+    load_mode_config(etc_root, mode="sandbox")
+
+
+@pytest.mark.parametrize(
+  "retired_section", ["[sandbox]\n", "[launch]\nsandbox = false\n"]
+)
+def test_removed_sandbox_configuration_is_rejected(
+  tmp_path, etc_root, retired_section
+) -> None:
+  (tmp_path / "ei.toml").write_text(retired_section)
+  with pytest.raises(ConfigError, match="sandbox configuration was removed"):
+    load_launch_config(etc=str(tmp_path), mode="live", defaults=etc_root)
+
+
+@pytest.mark.parametrize("mode", ["live", "fleet"])
+def test_shipped_ei_note_is_inert_and_defaults_load_without_local_files(
+  tmp_path, etc_root, mode
+) -> None:
+  repository = Path(__file__).parents[3]
+  (tmp_path / "profiles").mkdir()
+  note = repository / "config/ei.toml"
+  assert tomllib.loads(note.read_text()) == {}
+  baseline = load_launch_config(str(tmp_path), mode, defaults=etc_root)
+  shutil.copy2(note, tmp_path / "ei.toml")
+  config = load_launch_config(str(tmp_path), mode, defaults=etc_root)
+  assert config == baseline
+  assert config.mode == mode
+  assert all(endpoint.gateway.grpc_port != 18011 for endpoint in config.endpoints())
+
+
+def test_installer_staged_profiles_load_with_bundled_defaults(
+  tmp_path, etc_root
+) -> None:
+  root = Path(__file__).parents[3]
+  script = (root / "install.sh").read_text()
+  staging = script.split("# Stage shipped configuration only;", 1)[1].split(
+    "# End shipped configuration staging.", 1
+  )[0]
+  staging = "# Stage shipped configuration only;" + staging
+  source = tmp_path / "source"
+  stage = tmp_path / "stage"
+  (source / "config").mkdir(parents=True)
+  for name in ("ei", "prompt", "eos", "isos", "ui"):
+    shutil.copy2(root / f"config/{name}.toml", source / f"config/{name}.toml")
+  (stage / "share/isos/config").mkdir(parents=True)
+  subprocess.run(
+    ["bash", "-eu", "-c", staging],
+    env={"ROOT": str(source), "STAGE": str(stage)},
+    check=True,
+  )
+  factory = stage / "share/isos/config"
+  for mode in ("live", "fleet"):
+    config = load_launch_config(str(factory), mode, defaults=factory)
+    assert config.mode == mode

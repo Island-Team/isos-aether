@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
+  "isos-foundation==0.2.3",
   "structlog>=24.1",
   "pydantic>=2.6",
   "websockets>=14.0",
@@ -19,7 +20,8 @@ dependencies = [
   "grpcio-health-checking>=1.74",
   "googleapis-common-protos>=1.70",
   "protobuf>=6.31",
-  "jsonschema>=4.25",
+  "jsonschema[format-nongpl]>=4.25",
+  "referencing>=0.37",
 ]
 
 [project.optional-dependencies]
@@ -51,7 +53,7 @@ cache_dir = "../data/cache/tools/pytest-ei"
 asyncio_mode = "auto"
 testpaths = ["tests", "."]
 # Private programs are a separate import root in a source checkout.
-pythonpath = ["..", ".", "package"]
+pythonpath = ["..", ".", "package", "../crates/isos-foundation/python"]
 
 [tool.ruff]
 cache-dir = "../data/cache/tools/ruff-ei"
@@ -76,14 +78,14 @@ typeCheckingMode = "standard"
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
-include = ["__init__.py", "*.py", "contracts", "core", "generated", "io", "lib", "package"]
+include = ["__init__.py", "*.py", "core", "generated", "lib", "package", "node"]
 exclude = [
   "setup.py",
   "generated/eos/**",
 ]
 executionEnvironments = [
-  { root = ".", extraPaths = ["..", "."] },
-  { root = "package", extraPaths = ["package", "."] },
+  { root = ".", extraPaths = ["..", ".", "../crates/isos-foundation/python"] },
+  { root = "package", extraPaths = ["package", ".", "../crates/isos-foundation/python"] },
 ]
 
 [tool.importlinter]
@@ -96,10 +98,9 @@ name = "lib imports no ei module"
 type = "forbidden"
 source_modules = ["ei.lib"]
 forbidden_modules = [
-  "ei.io",
-  "ei.contracts",
   "ei.bin",
   "ei.core",
+  "ei.node",
   "ei_ext",
 ]
 
@@ -110,7 +111,6 @@ name = "ei ext imports no ei implementation"
 type = "forbidden"
 source_modules = ["ei_ext"]
 forbidden_modules = [
-  "ei.io",
   "ei.bin",
   "ei.core",
 ]
@@ -121,29 +121,93 @@ type = "forbidden"
 source_modules = ["ei"]
 forbidden_modules = ["ei_ext"]
 
-# Inside core the pipeline is acyclic. Listed consumer-first: data flows the
-# other way (link -> perception -> queue -> context -> decision), and `ei.io`
-# projects the result northbound from above core, so it may read everything
-# below it (io.md: "ei.io may import core; core never imports io"). On the
-# egress half, decision sits above safety and the primitive registry
-# and the sole egress gate), and safety forwards to link.
+# Operator APIs project cognition and EOS state at the outer adapter boundary.
+# Listed consumer-first: lower components cannot import higher components.
 [[tool.importlinter.contracts]]
 name = "core pipeline layers"
 type = "layers"
 layers = [
-  "ei.io",
-  "ei.core.system.sandbox",
-  "ei.core.cognition.decision",
-  "ei.core.governance.safety",
-  "ei.core.system.registry",
-  "ei.core.cognition.memory",
+  "ei.core.bridge.operator",
+  "ei.core.mission.decision",
+  "ei.core.bridge.operations",
+  "ei.core.mission.memory",
   "ei.core.cognition.context",
-  "ei.core.evidence.perception",
-  "ei.core.cognition.missions",
-  "ei.core.io.link",
+  "ei.core.bridge.observations",
+  "ei.core.mission.queue",
+  "ei.core.cognition.model",
+  "ei.core.bridge.eos",
 ]
+
+
+[[tool.importlinter.contracts]]
+name = "cognition and lower bridges import no operator API"
+type = "forbidden"
+source_modules = [
+  "ei.core.cognition",
+  "ei.core.mission",
+  "ei.core.bridge.eos",
+  "ei.core.bridge.operations",
+  "ei.core.bridge.monitor",
+]
+forbidden_modules = ["ei.core.bridge.operator"]
 
 [dependency-groups]
 dev = [
     "grpcio-tools>=1.74",
 ]
+
+[[tool.importlinter.contracts]]
+name = "domain types import no runtime implementation"
+type = "forbidden"
+source_modules = [
+  "ei.core.cognition.context_types",
+  "ei.core.cognition.model_types",
+  "ei.core.cognition.model_io",
+  "ei.core.cognition.prompts",
+  "ei.core.mission.records",
+  "ei.core.mission.plans",
+  "ei.core.mission.recall",
+  "ei.core.bridge.eos_types",
+  "ei.core.bridge.execution_types",
+  "ei.core.bridge.observation",
+  "ei.core.bridge.perception",
+  "ei.core.bridge.skill_types",
+  "ei.core.bridge.status",
+  "ei.core.bridge.schema",
+  "ei.core.bridge.validation",
+]
+forbidden_modules = [
+  "ei.core.system",
+  "ei.core.cognition.context",
+  "ei.core.cognition.model",
+  "ei.core.mission.decision",
+  "ei.core.mission.memory",
+  "ei.core.mission.queue",
+  "ei.core.bridge.eos",
+  "ei.core.bridge.observations",
+  "ei.core.bridge.operations",
+  "ei.core.bridge.operator",
+  "ei.core.bridge.monitor",
+  "ei.node",
+]
+
+[[tool.importlinter.contracts]]
+name = "cognition owns model computation without Mission orchestration"
+type = "forbidden"
+source_modules = ["ei.core.cognition"]
+forbidden_modules = ["ei.core.mission"]
+
+[[tool.importlinter.contracts]]
+name = "foundation services import no node framework"
+type = "forbidden"
+source_modules = ["ei.lib.clock", "ei.lib.http", "ei.lib.resources", "ei.lib.contract_integrity", "ei.lib.observability", "ei.lib.contracts"]
+forbidden_modules = ["ei.lib.node"]
+
+[[tool.importlinter.contracts]]
+name = "reusable core domains import no built-in node implementation"
+type = "forbidden"
+source_modules = ["ei.core.cognition", "ei.core.mission", "ei.core.bridge"]
+forbidden_modules = ["ei.node"]
+
+[tool.uv.sources]
+isos-foundation = { path = "../crates/isos-foundation", editable = true }

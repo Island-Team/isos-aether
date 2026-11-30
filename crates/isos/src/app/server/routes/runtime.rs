@@ -10,7 +10,7 @@ pub(crate) async fn setup_status(State(app): State<Arc<App>>, headers: HeaderMap
     let packages = packages::list(&paths)?;
     let mut issues: Vec<String> = Vec::new();
     let revision = match fs::read(&graph_path_for_validation) {
-      Ok(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+      Ok(bytes) => match graph_contract::parse(&bytes).map(|saved| saved.value) {
         Ok(graph) => {
           if let Err(error) = process::validate_value(&paths, &graph) {
             tracing::warn!(%error, "graph setup validation failed");
@@ -55,7 +55,8 @@ pub(crate) async fn setup_status(State(app): State<Arc<App>>, headers: HeaderMap
     }
     Err(error) => return Err(internal_err(StatusCode::SERVICE_UNAVAILABLE, &error)),
   };
-  ok(
+  ok_model(
+    "SetupStatus",
     json!({"ready":issues.is_empty(),"issues":issues,"graph_revision":revision,"packages":packages,"process":process,"graph_path":graph_path}),
   )
 }
@@ -67,6 +68,10 @@ pub(crate) struct ProcessControl {
   operation: String,
   #[serde(default)]
   revision: Option<String>,
+  #[serde(default)]
+  eos_instance: Option<String>,
+  #[serde(default)]
+  dispatcher: Option<String>,
 }
 
 pub(crate) async fn process_control(
@@ -83,6 +88,36 @@ pub(crate) async fn process_control(
       Value::Null,
     ));
   }
+  if control.operation == "stop_dispatcher" {
+    let revision = control
+      .revision
+      .ok_or_else(|| err(StatusCode::BAD_REQUEST, "revision is required"))?;
+    let eos_instance = control
+      .eos_instance
+      .ok_or_else(|| err(StatusCode::BAD_REQUEST, "eos_instance is required"))?;
+    let dispatcher = control
+      .dispatcher
+      .ok_or_else(|| err(StatusCode::BAD_REQUEST, "dispatcher is required"))?;
+    let result = crate::runtime::manager::manager_request(
+      &app.paths,
+      crate::interfaces::manager::WireCommand::DeploymentStopDispatcher(
+        crate::interfaces::manager::DispatcherStop {
+          deployment: app.deployment.clone(),
+          revision,
+          eos_instance,
+          dispatcher,
+        },
+      ),
+    )
+    .map_err(control_error)?;
+    return ok(result);
+  }
+  if control.eos_instance.is_some() || control.dispatcher.is_some() {
+    return Err(err(
+      StatusCode::BAD_REQUEST,
+      "dispatcher fields require stop_dispatcher",
+    ));
+  }
   let op = match control.operation.as_str() {
     "run" | "start" => "deployment_start",
     "stop" => "deployment_stop",
@@ -90,7 +125,7 @@ pub(crate) async fn process_control(
     _ => {
       return Err(err(
         StatusCode::BAD_REQUEST,
-        "operation must be run, start, stop, or restart",
+        "operation must be run, start, stop, stop_dispatcher, or restart",
       ));
     }
   };
@@ -123,7 +158,7 @@ fn control_error(error: anyhow::Error) -> (StatusCode, Json<Value>) {
       let correlation_id = crate::runtime::manager::next_correlation_id();
       tracing::warn!(
         event_code = "http_run_conflict",
-        %correlation_id,
+        correlation_id = correlation_id.as_deref(),
         "Run rejected because an owner still holds a prior run"
       );
       return fail_with_correlation(
@@ -131,7 +166,8 @@ fn control_error(error: anyhow::Error) -> (StatusCode, Json<Value>) {
         code,
         "owner still holds a run",
         remote.data.clone(),
-        correlation_id,
+        correlation_id
+          .unwrap_or_else(|| crate::runtime::manager::CORRELATION_UNAVAILABLE.to_owned()),
       );
     }
     fail(
@@ -174,6 +210,17 @@ mod control_error_tests {
         .unwrap()
         .contains("internal")
     );
+  }
+}
+
+// Diagnostic startup scope is separate from runtime readiness. The pending
+// receipt can identify logs while status deliberately keeps run_id null.
+fn current_log_scope(store: &LogStore, status: Option<&Value>) -> Option<String> {
+  let status = status?;
+  if status["state"] == "starting" {
+    Some(store.startup_scope_id())
+  } else {
+    status["run_id"].as_str().map(str::to_owned)
   }
 }
 
@@ -220,13 +267,11 @@ pub(crate) async fn logs(
         None
       }
     };
+    let scope_id = current_log_scope(&store, status.as_ref().ok());
     let data = store
       .read_local_current(
         &app.paths,
-        status
-          .as_ref()
-          .ok()
-          .and_then(|value| value["run_id"].as_str()),
+        scope_id.as_deref(),
         crate::runtime::logs::CurrentQuery {
           source: query.get("source").map_or("all", String::as_str),
           level: query.get("level").map_or("info", String::as_str),
@@ -244,7 +289,7 @@ pub(crate) async fn logs(
           error.diagnostic(),
         )
       })?;
-    return ok(data);
+    return ok_model("CurrentLogPage", data);
   }
   let default_source = std::env::var("ISOS_LOG_DEFAULT_SOURCE").unwrap_or_else(|_| "all".into());
   let source = query.get("source").unwrap_or(&default_source);
@@ -263,13 +308,11 @@ pub(crate) async fn logs(
   })
   .await
   .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+  let scope_id = current_log_scope(&store, status.as_ref().ok());
   let page = store
     .read_local_current(
       &app.paths,
-      status
-        .as_ref()
-        .ok()
-        .and_then(|value| value["run_id"].as_str()),
+      scope_id.as_deref(),
       crate::runtime::logs::CurrentQuery {
         source,
         level: query.get("level").map_or("trace", String::as_str),
@@ -287,7 +330,10 @@ pub(crate) async fn logs(
         error.diagnostic(),
       )
     })?;
-  ok(json!({"lines":page["lines"],"next_cursor":page["next_cursor"],"rotated":page["rotated"]}))
+  ok_model(
+    "LogPage",
+    json!({"lines":page["lines"],"next_cursor":page["next_cursor"],"rotated":page["rotated"]}),
+  )
 }
 #[derive(Deserialize)]
 pub(crate) struct CoreSetupEdit {
@@ -322,7 +368,13 @@ pub(crate) async fn core_setup_route(
         Value::Null,
       ));
     }
-    let graph = edit.graph;
+    let graph = graph_contract::to_internal(&edit.graph).map_err(|diagnostic| {
+      diagnostic_failure(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "invalid graph",
+        json!(diagnostic),
+      )
+    })?;
     let revision = edit.revision.unwrap_or_else(|| {
       serde_json::to_vec(&graph)
         .map(|bytes| revision(&bytes))
@@ -332,11 +384,53 @@ pub(crate) async fn core_setup_route(
   } else {
     let bytes = fs::read(app.paths.node_graph_path(&app.deployment))
       .map_err(|error| internal_err(StatusCode::NOT_FOUND, &error))?;
-    let graph = serde_json::from_slice(&bytes)
+    let graph = graph_contract::parse(&bytes)
+      .map(|saved| saved.value)
       .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
     (graph, revision(&bytes))
   };
   let reply = core_setup::call(&app.paths, &app.deployment, &role, &op, &graph, &revision)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   ok(reply)
+}
+
+#[cfg(test)]
+mod log_scope_tests {
+  use super::*;
+
+  #[test]
+  fn starting_log_scope_does_not_publish_active_run_identity() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data/isos"),
+      runtime: temp.path().join("run"),
+    };
+    fs::create_dir_all(&paths.runtime).unwrap();
+    let store = LogStore::new(&paths, "demo").unwrap();
+    let starting = json!({"state":"starting","run_id":null,"active_revision":null});
+    assert_eq!(
+      current_log_scope(&store, Some(&starting)),
+      Some(store.startup_scope_id())
+    );
+    fs::write(
+      paths.runtime.join("demo.owner-run.json"),
+      br#"{"run_id":"rnew","pending":true}"#,
+    )
+    .unwrap();
+    assert_eq!(
+      current_log_scope(&store, Some(&starting)).as_deref(),
+      Some("rnew")
+    );
+    assert!(starting["run_id"].is_null());
+    assert!(starting["active_revision"].is_null());
+    assert_eq!(
+      current_log_scope(&store, Some(&json!({"state":"stopped","run_id":null}))),
+      None
+    );
+    assert_eq!(
+      current_log_scope(&store, Some(&json!({"state":"running","run_id":"ractive"}))).as_deref(),
+      Some("ractive")
+    );
+  }
 }

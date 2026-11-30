@@ -4,3 +4,4 @@ pub(crate) mod packages;
 pub(crate) mod registry;
 pub(crate) mod services;
 pub(crate) mod version;
+pub(crate) mod profiles;

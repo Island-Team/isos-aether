@@ -8,8 +8,8 @@ import shutil
 from pathlib import Path
 
 import pytest
+from ei.core.bridge.observations.admission import Admission
 from ei.core.cognition.context import ContextBuilder, render_dynamic_message
-from ei.core.evidence.perception.admission import Admission
 from ei.lib.config import (
   AgentPromptConfig,
   DecisionConfig,
@@ -35,21 +35,22 @@ def test_model_context_window_defaults_to_262144_tokens() -> None:
     )
 
 
-def test_authoritative_prompt_file_loads_without_factory_mirror(
+def test_private_prompt_file_loads_over_selected_factory_defaults(
   etc_root: Path, tmp_path: Path
 ) -> None:
-  shutil.copy(etc_root / "prompts.toml", tmp_path / "prompts.toml")
+  shutil.copy(etc_root / "ei.toml", tmp_path / "ei.toml")
+  shutil.copy(etc_root / "prompt.toml", tmp_path / "prompt.toml")
 
   prompts = load_prompt_config(tmp_path)
 
   assert prompts.version == "4"
   assert prompts.token_budget == 32768
   assert prompts.planner.instruction.startswith("Role:")
-  shared_prompts = etc_root.parents[1] / "share/prompts"
+  shared_prompts = Path(__file__).parents[3] / "share/prompts"
   assert not shared_prompts.exists() or not any(
     path.is_file() for path in shared_prompts.rglob("*")
   )
-  assert not (etc_root.parents[2] / "config/defaults/ei/prompts.toml").exists()
+  assert (etc_root / "ei.toml").is_file()
 
 
 def test_controller_and_reasoner_bindings_must_be_distinct() -> None:
@@ -71,7 +72,6 @@ def test_all_sections_are_unique_classified_and_priority_sorted(etc_root: Path) 
     "reasoner",
     "summarizer",
     "proposer",
-    "sentinel",
     "profile_writer",
   ):
     lane = getattr(prompts, lane_name)
@@ -91,7 +91,6 @@ def test_all_sections_are_unique_classified_and_priority_sorted(etc_root: Path) 
       "reasoner",
       "summarizer",
       "proposer",
-      "sentinel",
       "profile_writer",
     )
     for section in getattr(prompts, lane_name).sections
@@ -104,9 +103,10 @@ def test_all_sections_are_unique_classified_and_priority_sorted(etc_root: Path) 
 
 def test_home_living_template_keeps_scoring_evidence_out_of_global_prompt(
   etc_root: Path,
+  mission_test_root: Path,
 ) -> None:
   instruction = " ".join(load_prompt_config(etc_root).planner.instruction.split())
-  template = load_mission_templates(etc_root).resolve("home_living_2026")
+  template = load_mission_templates(mission_test_root).resolve("home_living_2026")
 
   assert template is not None
   by_id = {step.id: step for step in template.steps}
@@ -225,9 +225,6 @@ async def test_complete_dynamic_message_budget_drops_low_priority_context() -> N
     proposer=AgentPromptConfig(
       sections=[static.model_copy(update={"name": "proposer"})]
     ),
-    sentinel=AgentPromptConfig(
-      sections=[static.model_copy(update={"name": "sentinel"})]
-    ),
     profile_writer=AgentPromptConfig(
       sections=[static.model_copy(update={"name": "profile_writer"})]
     ),
@@ -293,7 +290,6 @@ async def test_hearing_survives_budget_pressure_by_retention_priority() -> None:
     reasoner=AgentPromptConfig(sections=[static.model_copy(update={"name": "r"})]),
     summarizer=AgentPromptConfig(sections=[static.model_copy(update={"name": "z"})]),
     proposer=AgentPromptConfig(sections=[static.model_copy(update={"name": "p"})]),
-    sentinel=AgentPromptConfig(sections=[static.model_copy(update={"name": "s"})]),
     profile_writer=AgentPromptConfig(
       sections=[static.model_copy(update={"name": "w"})]
     ),
@@ -328,7 +324,6 @@ async def test_change_frequency_persists_and_ignores_startup_prompt_edits(
     reasoner=AgentPromptConfig(sections=[static.model_copy(update={"name": "r"})]),
     summarizer=AgentPromptConfig(sections=[static.model_copy(update={"name": "z"})]),
     proposer=AgentPromptConfig(sections=[static.model_copy(update={"name": "p"})]),
-    sentinel=AgentPromptConfig(sections=[static.model_copy(update={"name": "s"})]),
     profile_writer=AgentPromptConfig(
       sections=[static.model_copy(update={"name": "w"})]
     ),
@@ -378,7 +373,6 @@ def test_every_lane_has_static_system_and_dynamic_user_without_removed_concepts(
     "reasoner",
     "summarizer",
     "proposer",
-    "sentinel",
     "profile_writer",
   ):
     lane = getattr(prompts, lane_name)

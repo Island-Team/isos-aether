@@ -1,15 +1,27 @@
-# Contract files: where to start
+# Contract source
 
-Use the [contract catalog interface](../docs/isos/interfaces/contract-catalog.md) for ownership and classification rules. [`catalog.json`](catalog.json) gives every contract group a plain-language purpose, origin, consumers, and domain labels. Run `python3 scripts/check_contract_catalog.py` from the repository root for a short summary, or `python3 scripts/check_contract_catalog.py --explain <path>` to understand one file.
+[中文][doc:contracts.resources:zh]
 
-| Need | Open | Meaning |
-| --- | --- | --- |
-| Graph node declarations | [`node/`](node/README.md) | The two JSON Schemas validate registered types and instances; the headers define native worker ABIs. |
-| Cross-owner calls and payloads | [`proto/`](proto/README.md) | Protobuf is the authored source for services and typed messages. Folder names here are wire import paths, not graph node placement. |
-| Google API HTTP annotations | [`proto/google/api/`](proto/google/api/annotations.proto) | Minimal compatible declarations for the standard `google/api/...` imports; these are not a full Google API distribution. |
-| EOS runtime validation | [`schemas/actions/`](schemas/actions/ack.v1.json), [`body/`](schemas/body/base.v1.json), [`world/`](schemas/world/world.v1.json) | Forty JSON Schemas are generated from matching `<domain>/<name>.proto` files. The manifest lists IDs and checksums. Edit the Protobuf source. |
-| EI northbound validation | [`schemas/northbound/`](schemas/northbound/primitive_invoke_request.v1.json) | Thirteen schemas are checked against EI wire models. |
-| EOS model providers | [`schemas/models/`](schemas/models/asr_request.v1.json) | Private provider-neutral request and response validation. |
-| North HTTP API description | [`schemas/north-http.openapi.json`](schemas/north-http.openapi.json) | One generated OpenAPI file from HTTP annotations. Edit the Protobuf annotations. |
+[Contract source map][doc:contracts] owns classification, generation and lock rules. Read [node declarations][doc:contract.node] for authored graph/ABI files and [Protobuf sources][doc:contract.proto] for services and messages. Public meanings belong to the linked SDK, server and type references.
 
-The generated EOS JSON files are runtime inputs, not independent contract source. Catalog IDs are for discovery; graph node IDs keep their separate `<core>/<layer>/<group>/<node>` structure. Project Protobuf imports now use paths relative to `proto/`; the `google/api/...` imports keep their standard names.
+Use the contracts scope of the [unified checks][doc:contributing.verify-the-changed-boundary] after changing authored inputs or generated consumers.
+
+<!-- doc-reading:start -->
+**Read before this:** [Project README][doc:project] → [Shared contracts and source resources][doc:contracts]
+
+**Read next:**
+
+- [IsOS node contract source][doc:contract.node]
+- [Protobuf contract source][doc:contract.proto]
+- [Southbound hardware boundary][doc:contract.proto.southbound]
+<!-- doc-reading:end -->
+
+<!-- doc-links:start -->
+[doc:contract.node]: <node/README.md>
+[doc:contract.proto]: <proto/README.md>
+[doc:contract.proto.southbound]: <proto/southbound/README.md>
+[doc:contracts]: <../docs/contract.md>
+[doc:contracts.resources:zh]: <README_cn.md>
+[doc:contributing.verify-the-changed-boundary]: <../docs/contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:project]: <../README.md>
+<!-- doc-links:end -->

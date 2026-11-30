@@ -1,4 +1,4 @@
-"""Operator primitive invocation through the northbound safety gate."""
+"""Operator primitive invocation through the northbound execution interface."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ import json
 
 import pytest
 import websockets
-from ei.contracts.io.link import PrimitiveAck, TerminalStatus
-from ei.core.cognition.missions import MissionQueue
-from ei.core.evidence.perception.admission import Admission
-from ei.core.governance.safety import EstopLatch, SafetyGate
-from ei.core.system.models.status import HealthState
-from ei.core.system.registry import PrimitiveRegistry
-from ei.io import PRIMITIVE_INVOKE_PATH, NorthboundServer
-from ei.io.state import ServerState
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import PrimitiveAck, TerminalStatus
+from ei.core.bridge.observations.admission import Admission
+from ei.core.bridge.operations.execution import ActionExecutor
+from ei.core.bridge.operator import PRIMITIVE_INVOKE_PATH, NorthboundServer
+from ei.core.bridge.operator.state import ServerState
+from ei.core.bridge.status import HealthState
+from ei.core.mission.queue import MissionQueue
 
 
 class FakeLink:
@@ -53,14 +53,12 @@ class FakeLinks:
     return self.link
 
 
-def _gate(link: FakeLink) -> SafetyGate:
+def _gate(link: FakeLink) -> ActionExecutor:
   registry = PrimitiveRegistry.from_contracts(["robot-a"])
-  return SafetyGate(
+  return ActionExecutor(
     registry,
     FakeLinks(link),  # type: ignore[arg-type]
-    EstopLatch(link),  # type: ignore[arg-type]
     MissionQueue(4),
-    Admission(8),
   )
 
 
@@ -79,7 +77,7 @@ async def _start_server(
     host="127.0.0.1",
     port=0,
     status_frequency_hz=10,
-    gate=_gate(link),
+    executor=_gate(link),
   )
   await server.start()
   return server, link
@@ -91,7 +89,7 @@ async def _invoke(ws, payload: dict) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_invoke_executes_explicit_target_through_gate() -> None:
+async def test_invoke_executes_explicit_target_through_executor() -> None:
   server, link = await _start_server()
   _, port = server.address
   try:
@@ -146,7 +144,7 @@ async def test_invoke_rejects_unknown_primitive_without_egress() -> None:
         },
       )
       assert error["ok"] is False
-      assert error["error"] == "rejected_by_gate"
+      assert error["error"] == "execution_rejected"
       assert error["reason"] == "unknown_primitive"
       assert link.calls == []
   finally:

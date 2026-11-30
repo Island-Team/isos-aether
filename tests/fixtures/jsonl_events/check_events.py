@@ -127,16 +127,16 @@ def main() -> None:
     ]
     assert [event["timestamp"] for event in examples] == sorted(event["timestamp"] for event in examples)
     assert examples[2]["fields"]["reason_code"] == "child_exited"
-    english = ROOT / "docs/isos/interfaces/server/eos.md"
-    chinese = ROOT / "docs_cn/isos/interfaces/server/eos_cn.md"
+    english = ROOT / "docs/api/server/eos.md"
+    chinese = ROOT / "docs_cn/api/server/eos_cn.md"
     for path in (
         english, chinese,
-        ROOT / "docs/eos/core/README.md",
-        ROOT / "docs_cn/eos/core/README_cn.md",
-        ROOT / "docs/isos/start/quick-start.md",
-        ROOT / "docs_cn/isos/start/quick-start_cn.md",
-        ROOT / "docs/eos/interfaces.md",
-        ROOT / "docs_cn/eos/interfaces_cn.md",
+        ROOT / "docs/core/eos/README.md",
+        ROOT / "docs_cn/core/eos/README_cn.md",
+        ROOT / "docs/start/isos.md",
+        ROOT / "docs_cn/start/isos_cn.md",
+        ROOT / "docs/api/server/eos.md",
+        ROOT / "docs_cn/api/server/eos_cn.md",
         FIXTURE / "README.md", FIXTURE / "README_cn.md",
     ):
         check_links(path)

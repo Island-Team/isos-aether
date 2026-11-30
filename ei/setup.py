@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from wheel.bdist_wheel import bdist_wheel
 
 class BuildPythonWithNode(build_py):
   def run(self) -> None:
+    # Removed or moved modules must not survive an incremental wheel build.
+    package = Path(self.build_lib) / "ei"
+    if package.resolve() == Path(__file__).parent.resolve():
+      raise ValueError("wheel build output must not be the source package")
+    if package.exists():
+      shutil.rmtree(package)
     super().run()
     root = Path(__file__).parent
     target = Path(self.build_lib) / "ei/native/libei_demo_stage.so"
@@ -32,7 +39,7 @@ class BinaryWheel(bdist_wheel):
     return "py3", "none", super().get_tag()[2]
 
 
-EI_SUBPACKAGES = {"contracts", "core", "io", "lib"}
+EI_SUBPACKAGES = {"core", "lib", "node"}
 packages = ["ei", "ei.generated"]
 packages.extend(
   f"ei.{name}" for name in find_packages(where=".")

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.ei.stage.hearing.v0.1",
+  "type": "object",
+  "properties": {
+    "speaker": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "x-unit": "UTC"
+    }
+  },
+  "required": [
+    "speaker",
+    "text",
+    "observed_at"
+  ],
+  "additionalProperties": true
+}

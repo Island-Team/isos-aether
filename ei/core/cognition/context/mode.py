@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Literal
 
-BackendMode = Literal["sandbox", "live"]
+BackendMode = Literal["live"]
 
 
 class ModeState:
   """Small mutable seam used by context rendering and mode controls."""
 
-  def __init__(self, mode: BackendMode = "sandbox") -> None:
+  def __init__(self, mode: BackendMode = "live") -> None:
+    if mode != "live":
+      raise ValueError(f"unsupported backend mode: {mode!r}")
     self._mode: BackendMode = mode
 
   @property
@@ -18,6 +20,8 @@ class ModeState:
     return self._mode
 
   def switch(self, mode: BackendMode) -> None:
+    if mode != "live":
+      raise ValueError(f"unsupported backend mode: {mode!r}")
     self._mode = mode
 
   def render(self) -> str:

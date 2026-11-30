@@ -1,0 +1,62 @@
+# IsOS configuration reference. All settings below are commented built-in defaults.
+# Leave them commented to use the implementations' defaults; no copy is needed.
+# Uncomment a table and only the values you want to override. Each table/key may
+# appear once. To restore a default, comment out or remove the override.
+#
+# Most users need no overrides. Source development normally uses only
+# ISOS_MODE=dev in ignored .env. Exported process values win over .env and TOML.
+# ISOS_CONFIG selects a private manager/install file; UI uses config/ui.toml.
+# ISOS_INSTALL_CONFIG can select another installation file. Keep credentials,
+# private endpoints and machine paths out of this tracked reference.
+#
+# Examples: for a second development manager use http_port = 17000 and
+# ui_port = 17001 under [server]. Operational logging defaults to info.
+# For a candidate installation set channel = "prerelease" under [install].
+# Runtime paths use the repository layout described in docs/start/isos.md.
+
+# [server]
+# http_port = 16000
+# ui_port = 16001
+
+# [paths]
+# aether_bin_dir = "../../target/debug"
+# ei_bin_dir = "../../ei/bin"
+# ei_defaults_dir = "../../config"
+# ei_factory_defaults_dir = "../../config"
+# ui_dist = "../../ui/dist/local"
+# Only for explicit `isos serve --ui-live` frontend development.
+# ui_repo = "../../ui"
+
+# [deployment]
+# name = "default"
+# stop_timeout_ms = 30000 # milliseconds; 5000..120000
+# eos_stop_grace_ms = 20000 # milliseconds; 1000..stop_timeout_ms-3000
+
+# Optional host paths required by a verified package contribution.
+# Names must be uppercase environment identifiers; values must be absolute.
+# [package_host_inputs]
+# RESOURCE_ROOT = "/absolute/path/to/resource"
+
+# [logging]
+# default_source = "all" # unified stream; a specific source may be selected when needed
+# level = "info" # trace, debug, info, warn, error
+# detail = "standard" # minimal: status only; standard: sampled flow; verbose: per-event detail
+# flow_interval_ms = 1000 # per-stream summary interval; 100..60000 ms
+# replace = true # fresh logs in data/log/; false: data/log/<launch-time>/ + latest symlink
+# keep_launches = 20 # archived launches retained; 1..1000
+# max_total_bytes = 1073741824 # archive retention budget; active launch is never pruned
+# max_bytes = 8388608 # bytes per source file
+# backups = 5 # rotated files per source
+
+# Product installation settings. Paths are absolute when set.
+# Environment overrides: ISOS_INSTALL_ROOT, ISOS_RELEASE_REPOSITORY,
+# ISOS_RELEASE_CHANNEL. ISOS_INSTALL_CONFIG selects another TOML file for updates.
+# [install]
+# prefix = "~/.local/isos"
+# release_repository = "Island-Team/isos-aether"
+# channel = "stable"
+
+
+# Persistent launch selection; source development normally uses .env instead.
+# [launch]
+# mode = "product" # dev or product; ISOS_MODE overrides

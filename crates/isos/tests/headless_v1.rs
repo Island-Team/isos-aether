@@ -58,9 +58,7 @@ fn incompatible_ui_keeps_v1_api_and_manager_available() {
     }
     std::thread::sleep(Duration::from_millis(50));
   }
-  let log = home
-    .path()
-    .join("data/isos/log/deployments/default/isos.jsonl");
+  let log = home.path().join("data/log/isos.jsonl");
   let mut ready = false;
   while Instant::now() < deadline {
     if fs::read_to_string(&log)

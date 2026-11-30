@@ -93,18 +93,18 @@ class CleanHome:
     def seed_ei_distribution(self):
         prefix = self.root / "ei-install"
         binary_dir = prefix / "bin"
-        component = prefix / "etc/ei"
-        factory = prefix / "share/defaults/ei"
+        component = prefix / "../config"
+        factory = prefix / "../config"
         binary_dir.mkdir(parents=True)
         component.mkdir(parents=True)
-        factory.mkdir(parents=True)
+        factory.mkdir(parents=True, exist_ok=True)
         (prefix / "pyproject.toml").write_text("[project]\nname='ei-fixture'\nversion='0.2.1'\n")
         module = prefix / "ei"
         module.mkdir(parents=True)
         (module / "__init__.py").write_text("# verified fixture module\n")
         for relative in (
             "ei.toml", "modes.toml", "profiles/isos.toml", "models.toml",
-            "prompts.toml", "missions.toml", "safety/gate.toml", "sandbox.toml",
+            "prompts.toml", "missions.toml",
             "extra/nested.toml",
         ):
             path = component / relative
@@ -121,10 +121,10 @@ identity = {
         "product_version": "0.2.1", "setup_schema_version": 2,
         "supported_graph_versions": ["0.2.0"],
         "supported_node_type_versions": ["0.2"],
-        "supported_node_types": ["isos.ei_cognition.builder@v0.2", "isos.ei_cognition.planner@v0.2",
-                                 "isos.ei_cognition.queue@v0.2", "isos.ei_evidence.admission@v0.2",
-                                 "isos.ei_governance.gate@v0.2", "isos.ei_governance.health@v0.2",
-                                 "isos.ei_io.gateway@v0.2"],
+        "supported_node_types": ["isos.ei_cognition.builder@v0.2", "isos.ei_mission.planner@v0.2",
+                                 "isos.ei_mission.queue@v0.2", "isos.ei_bridge.admission@v0.2",
+                                 "isos.ei_bridge.health@v0.2",
+                                 "isos.ei_bridge.gateway@v0.2"],
         "features": ["setup-v2", "catalog", "graph-0.2-ei-projection", "ei-evidence-routing-v1"],
     }
 if sys.argv[1:] == ["--capabilities"]:
@@ -142,7 +142,7 @@ elif request["op"] == "render":
     ]
     if os.getenv("P04_REJECT_RENDER") == "1":
         reply["ok"] = False
-        reply["diagnostics"] = [{"path": "/cores/isos/layers/ei_io", "code": "stub_rejected",
+        reply["diagnostics"] = [{"path": "/cores/isos/layers/ei_bridge", "code": "stub_rejected",
                                  "message": "rejected"}]
 print(json.dumps(reply))
 """)
@@ -420,7 +420,7 @@ class GeneratedConfigReplay(unittest.TestCase):
         self.assertEqual(status, 422, reply)
         first = reply["error"]["details"]["diagnostics"][0]
         self.assertEqual((first["code"], first["path"], first["stage"]),
-                         ("generated_owner_rejected", "/cores/isos/layers/ei_io", "render"))
+                         ("generated_owner_rejected", "/cores/isos/layers/ei_bridge", "render"))
         self.assertEqual(set(first), {"code", "path", "message", "stage"})
         self.assertEqual(self.case.graph_path.read_bytes(), graph_before)
 
@@ -476,8 +476,7 @@ class GeneratedConfigReplay(unittest.TestCase):
         graph_before = self.case.graph_path.read_bytes()
         candidate = self.case.root / "candidate.nodes.json"
         for relative, fixture in (("prompts.toml", "missing_prompts"),
-                                  ("missions.toml", "missing_missions"),
-                                  ("safety/gate.toml", "missing_safety_gate")):
+                                  ("missions.toml", "missing_missions")):
             path = component / relative
             original = path.read_bytes()
             path.unlink()
@@ -497,7 +496,7 @@ class GeneratedConfigReplay(unittest.TestCase):
         adapter.write_text(original_adapter.replace(
             'print(json.dumps(reply))',
             'if request["op"] == "render":\n    reply["ok"] = False\n'
-            '    reply["diagnostics"] = [{"path": "/cores/isos/layers/ei_io", '
+            '    reply["diagnostics"] = [{"path": "/cores/isos/layers/ei_bridge", '
             '"code": "stub_rejected", "message": "rejected"}]\n'
             'print(json.dumps(reply))'))
         self.assert_apply_failure(candidate, revision, "owner_rejection")
@@ -522,6 +521,62 @@ class GeneratedConfigReplay(unittest.TestCase):
         )
         self.assertEqual(self.case.graph_path.read_bytes(), graph_before)
 
+
+
+class FlatConfigPreflight(unittest.TestCase):
+    """Current 0.2.1 Apply qualification using the real source owner adapters."""
+
+    def test_current_flat_defaults_apply_without_capturing_other_owners(self):
+        with tempfile.TemporaryDirectory(prefix="isos-flat-preflight-") as temporary:
+            root = Path(temporary)
+            home = root / "home"
+            component = root / "component"
+            component.mkdir()
+            (component / "ei.toml").write_text("# private optional overrides\n")
+            (component / "ui.toml").write_text("not valid TOML {{")
+            (component / "isos.toml").write_text("not valid TOML {{")
+            (component / "auth.json").write_text("PRIVATE_NOT_EI_INPUT")
+            (component / "graph-pool").mkdir()
+            (component / "graph-pool/demo.nodes.json").write_text("unrelated")
+            environment = dict(os.environ)
+            for name in ("ISOS_CONFIG", "ISOSUI_CONFIG", "ISOS_MODE", "ISOS_PROFILE"):
+                environment.pop(name, None)
+            environment.update({
+                "ISOS_HOME": str(home),
+                "ISOS_AETHER_BIN_DIR": str(EOS_BIN_DIR),
+                "ISOS_EI_BIN_DIR": str(WORKSPACE / "ei/bin"),
+                "ISOS_EI_DEFAULTS_DIR": str(component),
+                "ISOS_EI_FACTORY_DEFAULTS_DIR": str(WORKSPACE / "config"),
+                "ISLAND_PREFIX": str(WORKSPACE / "ei"),
+                "EI_PYTHON": str(WORKSPACE / "ei/.venv/bin/python"),
+            })
+            def run(*args):
+                result = subprocess.run([str(ISOS), *map(str, args)], env=environment,
+                                        capture_output=True, text=True, timeout=120, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                return result
+            run("config", "init", "--template", "mock")
+            graph = home / "config/graph-pool/demo.nodes.json"
+            self.assertEqual(json.loads(graph.read_text())["version"], "0.2.1")
+            revision = digest(graph.read_bytes())
+            run("config", "validate", graph)
+            run("config", "apply", graph, "--revision", revision)
+            generated = home / "data/isos/state/generated/default"
+            selection = json.loads((generated / "selection.json").read_text())
+            generation = selection["entries"][revision]["generation"]
+            leaf = generated / "v2" / revision / generation
+            manifest = json.loads((leaf / "manifest.json").read_text())
+            captured = {item["path"] for item in manifest["defaults"]}
+            self.assertTrue({"ei.toml", "prompt.toml", "eos.toml"} <= captured)
+            self.assertFalse({"ui.toml", "isos.toml", "auth.json"} & captured)
+            self.assertFalse((leaf / "ei/auth.json").exists())
+            self.assertFalse((leaf / "ei/graph-pool").exists())
+            self.assertTrue((leaf / "ei/prompt.toml").is_file())
+            self.assertTrue((leaf / "ei/profiles/isos.toml").is_file())
+            (component / "ui.toml").write_text("different unrelated malformed TOML {{{")
+            run("config", "apply", graph, "--revision", revision)
+            repeated = json.loads((generated / "selection.json").read_text())
+            self.assertEqual(repeated["entries"][revision]["generation"], generation)
 
 
 if __name__ == "__main__":

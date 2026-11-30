@@ -19,7 +19,8 @@ pub(crate) async fn health(State(app): State<Arc<App>>, headers: HeaderMap) -> A
   })
   .await
   .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
-  ok(
+  ok_model(
+    "SystemHealth",
     json!({"service":"isos","api_schema_version":"0.1.0","state":"ready","owners":owners["owners"]}),
   )
 }
@@ -30,7 +31,8 @@ pub(crate) async fn ui_config(State(app): State<Arc<App>>, headers: HeaderMap) -
     .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
   let origin = super::super::local_origin()
     .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?;
-  ok(
+  ok_model(
+    "UiConfig",
     json!({"default_interface":settings.default_interface,"locale":settings.locale,"api_origin":origin,"poll_interval_ms":settings.connection.poll_interval_ms}),
   )
 }

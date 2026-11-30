@@ -11,9 +11,10 @@ from pathlib import Path
 
 import grpc
 import pytest
-from ei.core.io.link import EosClient, LinkPrimitiveError
-from ei.lib import shared_event_policy, shared_events
+from ei.core.bridge.eos import EosClient, LinkPrimitiveError
 from ei.lib.config import GatewayConfig
+from ei.lib.observability import events as shared_events
+from ei.lib.observability import policy as shared_event_policy
 
 from tests.ei.stub.gateway import start_stub_gateway, stop_stub_gateway
 
@@ -77,12 +78,12 @@ def test_managed_logger_keeps_local_core_jsonl_and_projects_only_closed_events(
   script = """
 from pathlib import Path
 from ei.lib.config import LoggingConfig
-from ei.lib.logger import configure_logging, get_logger
-from ei.lib import shared_events
+from ei.lib.observability.logging import configure_logging, get_logger
+from ei.lib.observability import events as shared_events
 import sys
 import os
 root = Path(sys.argv[1])
-configure_logging(log_dir=root/'log', replay_dir=root/'state', config=LoggingConfig(),
+configure_logging(log_dir=root/'log', config=LoggingConfig(),
                   run_id='r7-cde', managed=True)
 get_logger('ei.main').error('provider_failure', prompt='SECRET_PROMPT',
                               media='SECRET_MEDIA', token='SECRET_TOKEN')
@@ -148,7 +149,7 @@ def test_closed_policy_stop_severity_and_nonleak() -> None:
     fields={"operation_id": "op1", "reason_code": "url=https://secret"},
   )
   assert not sink.emit(
-    "ei_safety_rejected",
+    "ei_execution_rejected",
     fields={"reason_code": "policy_denied"},
     node_path="/cores/isos/layers/eos_x/groups/y/nodes/z",
   )
@@ -174,7 +175,7 @@ def test_admitted_ei_node_uses_single_core_path() -> None:
   sink = shared_events.EventSink("r7-cde", stream)
   node_path = "/cores/isos/layers/ei_cognition/groups/planner/nodes/main"
   assert sink.emit(
-    "ei_safety_rejected",
+    "ei_execution_rejected",
     fields={"reason_code": "policy_denied"},
     node_path=node_path,
     admitted_nodes=frozenset({node_path}),
@@ -187,7 +188,7 @@ def test_first_refusal_preserved_and_repetitions_counted() -> None:
   sink = shared_events.EventSink("r7-cde", stream)
   for second in range(1000):
     assert sink.emit(
-      "ei_safety_rejected",
+      "ei_execution_rejected",
       fields={"reason_code": "policy_denied"},
       now=second / 1000,
     )
@@ -195,18 +196,18 @@ def test_first_refusal_preserved_and_repetitions_counted() -> None:
   sink.flush()
   lines = _lines(stream)
   assert [item["event_code"] for item in lines] == [
-    "ei_safety_rejected",
+    "ei_execution_rejected",
     "ei_events_suppressed",
   ]
   assert lines[1]["fields"]["suppressed_count"] == 999
 
 
-def test_distinct_correlations_keep_each_first_safety_refusal() -> None:
+def test_distinct_correlations_keep_each_first_execution_refusal() -> None:
   stream = io.StringIO()
   sink = shared_events.EventSink("r7-cde", stream)
   for operation_id in ("op-a", "op-b", "op-a"):
     assert sink.emit(
-      "ei_safety_rejected",
+      "ei_execution_rejected",
       fields={"reason_code": "policy_denied", "operation_id": operation_id},
       correlation_id=operation_id,
       now=1.0,
@@ -241,9 +242,9 @@ def test_failed_first_refusal_is_retried_instead_of_suppressed() -> None:
   stream = Flaky()
   sink = shared_events.EventSink("r7-cde", stream)
   fields = {"reason_code": "policy_denied"}
-  assert not sink.emit("ei_safety_rejected", fields=fields, now=1.0)
-  assert sink.emit("ei_safety_rejected", fields=fields, now=1.1)
-  assert [item["event_code"] for item in _lines(stream)] == ["ei_safety_rejected"]
+  assert not sink.emit("ei_execution_rejected", fields=fields, now=1.0)
+  assert sink.emit("ei_execution_rejected", fields=fields, now=1.1)
+  assert [item["event_code"] for item in _lines(stream)] == ["ei_execution_rejected"]
 
 
 @pytest.mark.asyncio
@@ -349,6 +350,91 @@ async def test_invalid_caller_operation_id_never_reaches_eos(bad_id: str) -> Non
     assert error.value.reason == "invalid operation ID"
     assert stub.gateway.calls == []
     assert client.generation == 0
+  finally:
+    await client.aclose()
+    await stop_stub_gateway(stub)
+
+
+@pytest.mark.parametrize(
+  "code",
+  [
+    "ei_safety_latched",
+    "ei_safety_reset_requested",
+    "ei_safety_reset_completed",
+    "ei_safety_reset_refused",
+  ],
+)
+def test_removed_safety_events_are_not_emitted(code: str) -> None:
+  stream = io.StringIO()
+  sink = shared_events.EventSink("r7-cde", stream)
+  assert not sink.emit(code)
+  assert not stream.getvalue()
+
+
+def test_execution_refusal_rejects_retired_latch_reason() -> None:
+  stream = io.StringIO()
+  sink = shared_events.EventSink("r7-cde", stream)
+  assert not sink.emit("ei_execution_rejected", fields={"reason_code": "estop_latched"})
+  assert not stream.getvalue()
+
+
+def test_shared_identity_context_preserves_legacy_and_restores_after_failure(
+  monkeypatch,
+):
+  from ei.lib.observability import context
+  from isos_foundation import FoundationError
+  from isos_foundation.identity import parse_id
+
+  with context.bind_correlation_id() as allocated:
+    assert allocated is not None
+    assert parse_id(allocated)
+    with context.bind_correlation_id("legacy-request-7") as legacy:
+      assert legacy == "legacy-request-7"
+      assert context.current_context()["correlation_id"] == legacy
+    assert context.current_context()["correlation_id"] == allocated
+
+  def unavailable():
+    raise FoundationError("fixture entropy unavailable")
+
+  monkeypatch.setattr(context, "new_id", unavailable)
+  with context.bind_log_context(correlation_id="outer-log-correlation"):
+    with context.bind_correlation_id("legacy-parent"):
+      with context.bind_correlation_id() as missing:
+        assert missing is None
+        assert "correlation_id" not in context.current_context()
+      assert context.current_context()["correlation_id"] == "legacy-parent"
+    assert context.current_context()["correlation_id"] == "outer-log-correlation"
+
+
+@pytest.mark.asyncio
+async def test_command_identity_failure_rejects_before_primitive_release(monkeypatch):
+  from ei.core.bridge.eos import client as client_module
+  from isos_foundation import FoundationError
+
+  def unavailable():
+    raise FoundationError("fixture entropy unavailable")
+
+  stub = await start_stub_gateway()
+  client = EosClient(
+    GatewayConfig(host=stub.host, grpc_port=stub.port), backend="robot-a"
+  )
+  try:
+    await client.initialize()
+    monkeypatch.setattr(client_module, "new_id", unavailable)
+    with pytest.raises(LinkPrimitiveError, match="operation identity unavailable"):
+      await client.call_primitive(
+        "speaker.play", "speaker-0", {"uri": "asset://alerts/ready.wav"}
+      )
+    assert not stub.gateway.calls
+    assert not stub.gateway.operation_requests
+    # Explicit legacy identity bypasses root generation and preserves its receipt.
+    receipt = await client.call_primitive(
+      "speaker.play",
+      "speaker-0",
+      {"uri": "asset://alerts/ready.wav"},
+      command_id="legacy-explicit",
+    )
+    assert receipt.command_id == "legacy-explicit"
   finally:
     await client.aclose()
     await stop_stub_gateway(stub)

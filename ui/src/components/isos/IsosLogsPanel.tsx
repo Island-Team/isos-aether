@@ -11,13 +11,23 @@ import {
   validCorrelationFilter, validNodeFilter,
 } from './log-cursor-state';
 import './isos-logs-panel.scss';
+import { logLevelColor, readableLogParts } from '../../services/isos/log-format';
 
 const SOURCES = ['all', 'isos', 'packages', 'graph', 'browser', 'ui', 'services', 'eos', 'ei', 'bridge', 'config'];
 export const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error'] as const;
 const POLL_MS = 1200;
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 30_000] as const;
 
-/** Browser logs are separate local diagnostics. */
+/** The default readable view hides debug details. */
+export function ReadableLog({ line }: { line: LogLine }): React.ReactElement {
+  const { source, level, tail } = readableLogParts(line);
+  return <>{source}<span className={`node-graph-log-level node-graph-log-level--${logLevelColor(line.level) || 'default'}`}>{level}</span>{tail}</>;
+}
+
+function readableLines(lines: LogLine[]): React.ReactNode {
+  return lines.map((line, index) => <React.Fragment key={index}><ReadableLog line={line} />{index < lines.length - 1 ? '\n' : ''}</React.Fragment>);
+}
+
 export function visibleLogLines(lines: LogLine[], threshold: LogLevel): LogLine[] {
   const minimum = LOG_LEVELS.indexOf(threshold);
   return lines.filter((line) => {
@@ -27,11 +37,6 @@ export function visibleLogLines(lines: LogLine[], threshold: LogLevel): LogLine[
   });
 }
 
-function displayLine(line: LogLine): string {
-  const identity = [line.source, line.core, line.event_code, line.run_id].filter(Boolean).join('/');
-  const related = [line.node_path, line.correlation_id ? `correlation:${line.correlation_id}` : null, line.pid ? `pid:${line.pid}` : null].filter(Boolean).join(' ');
-  return `${line.timestamp} ${line.level.toUpperCase()} [${identity || line.source}] ${line.message}${related ? ` (${related})` : ''}${line.fields && Object.keys(line.fields).length ? ` ${JSON.stringify(line.fields)}` : ''}`;
-}
 
 export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = [], visible = true }: { lang: Language; onClose: () => void; initialSource?: string; sources?: string[]; visible?: boolean }): React.ReactElement {
   const [source, setSource] = useState(initialSource);
@@ -255,10 +260,10 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
     {current.boundary && <p aria-live="polite">{copy.boundary}: {current.boundary.previous} → {current.boundary.current}</p>}
     {diagText && <p role="alert">{copy.gap}: {diagText} <button type="button" onClick={() => setCurrent(acknowledgeCurrentLogDiagnostics)}>{copy.acknowledge}</button></p>}
     {anchorAnnouncement && <p role="status" aria-live="polite">{copy.anchorAvailable}</p>}
-    {source !== 'browser' && current.anchor?.state === 'found' && current.anchor.event && <div className="node-graph-logs__anchor"><strong>{copy.anchor}</strong>{current.anchor.event.correlation_id && <button type="button" onClick={() => copySafeId(current.anchor!.event!.correlation_id!)}>{copy.copyCorrelation}</button>}<pre ref={anchorRef}>{displayLine(current.anchor.event)}</pre></div>}
+    {source !== 'browser' && current.anchor?.state === 'found' && current.anchor.event && <div className="node-graph-logs__anchor"><strong>{copy.anchor}</strong>{current.anchor.event.correlation_id && <button type="button" onClick={() => copySafeId(current.anchor!.event!.correlation_id!)}>{copy.copyCorrelation}</button>}<pre ref={anchorRef}><ReadableLog line={current.anchor.event} /></pre></div>}
     {source !== 'browser' && current.anchor?.state === 'pending' && serverLines.length === 0 && <p role="status">{pendingText}</p>}
     {source !== 'browser' && current.anchor?.state === 'unavailable' && <p role="alert">{copy.unavailable}</p>}
-    {source !== 'browser' && <div className="node-graph-logs__stream"><strong>{copy.details}</strong><pre role="log" aria-live="off">{serverLines.length ? serverLines.map(displayLine).join('\n') : current.anchor?.state === 'pending' ? pendingText : copy.empty}</pre></div>}
-    {(source === 'all' || source === 'browser') && <div className="node-graph-logs__stream node-graph-logs__browser"><strong>{copy.browser}</strong><pre role="log" aria-live="off">{browserVisible.length ? browserVisible.map(displayLine).join('\n') : copy.empty}</pre></div>}
+    {source !== 'browser' && <div className="node-graph-logs__stream"><strong>{copy.details}</strong><pre role="log" aria-live="off">{serverLines.length ? readableLines(serverLines) : current.anchor?.state === 'pending' ? pendingText : copy.empty}</pre></div>}
+    {(source === 'all' || source === 'browser') && <div className="node-graph-logs__stream node-graph-logs__browser"><strong>{copy.browser}</strong><pre role="log" aria-live="off">{browserVisible.length ? readableLines(browserVisible) : copy.empty}</pre></div>}
   </section>;
 }

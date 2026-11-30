@@ -7,8 +7,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from ei.core.system.isolated import DATA_TYPES, IsolatedNode, validate_value
 from ei.core.system.node_runtime import AdmissionStage, PlannerStage
+from ei.node.node import DATA_TYPES, IsolatedNode, validate_value
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -272,14 +272,14 @@ def test_predictor_remains_shadow_and_memory_enforces_policy() -> None:
   shared: dict = {}
   record = {**_base(), "record_id": "m1", "policy_id": "public", "digest": "a" * 64}
   remember = IsolatedNode(
-    "ei.cognition.memory.remember@v0.2",
+    "ei.mission.memory.remember@v0.2",
     {"max_records": 1},
     "run-1",
     memory_store=shared,
     now=lambda: NOW,
   )
   recall = IsolatedNode(
-    "ei.cognition.memory.recall@v0.2", {}, "run-1", memory_store=shared, now=lambda: NOW
+    "ei.mission.memory.recall@v0.2", {}, "run-1", memory_store=shared, now=lambda: NOW
   )
   remember.input("record", "memory_reference@v0.2", record)
   with pytest.raises(ValueError, match="duplicate"):
@@ -323,3 +323,33 @@ def test_existing_planner_abstains_and_admission_requires_provenance() -> None:
         },
       }
     )
+
+
+def test_injected_zero_origin_clock_enforces_rate_and_deadline(tmp_path: Path) -> None:
+  from tests.support.clock import FakeClock
+
+  clock = FakeClock(wall=NOW, elapsed=0.0)
+  provider_duration = 0.0
+
+  def provider(_resource, _value):
+    clock.elapsed += provider_duration
+    # A wall-clock correction must not count as inference time.
+    clock.wall += timedelta(hours=1)
+    return _motion()
+
+  node = IsolatedNode(
+    "ei.cognition.policy.system1_python@v0.2",
+    {"model_resource_id": "fixture-model", "deadline_ms": 100},
+    "run-clock",
+    provider=provider,
+    verified_model=_verified(tmp_path),
+    clock=clock,
+    now=lambda: NOW,
+  )
+  assert node.input("input", "grounded_goal@v0.2", _goal())
+  with pytest.raises(ValueError, match="rate limit"):
+    node.input("input", "grounded_goal@v0.2", _goal())
+  clock.elapsed += 1
+  provider_duration = 0.2
+  with pytest.raises(ValueError, match="deadline exceeded"):
+    node.input("input", "grounded_goal@v0.2", _goal())

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillPrimitiveReference.v1",
+  "additionalProperties": false,
+  "description": "One exact primitive identity declared by a native EOS skill.",
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version"
+  ],
+  "title": "SkillPrimitiveReference",
+  "type": "object"
+}

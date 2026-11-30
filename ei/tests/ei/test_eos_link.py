@@ -6,9 +6,9 @@ import asyncio
 
 import grpc
 import pytest
-from ei.contracts.io.link import ResourceKind, TerminalStatus
-from ei.core.io.link import EosClient, LinkPrimitiveError
-from ei.core.system.registry import PrimitiveRegistry
+from ei.core.bridge.eos import EosClient, LinkPrimitiveError
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.eos_types import ResourceKind, TerminalStatus
 from ei.lib.config import GatewayConfig
 from grpc_health.v1 import health_pb2
 
@@ -21,6 +21,26 @@ def _client(stub, alias: str = "robot-a") -> EosClient:
 
 def _speaker_arguments() -> dict[str, object]:
   return {"uri": "asset://alerts/ready.wav"}
+
+
+@pytest.mark.asyncio
+async def test_closed_client_reopens_with_fresh_discovery() -> None:
+  stub = await start_stub_gateway()
+  client = _client(stub)
+  try:
+    first = await client.initialize()
+    await client.aclose()
+    assert client.resources == () and client.primitives == ()
+    with pytest.raises(RuntimeError, match="not been initialized"):
+      _ = client.discovery
+    stub.gateway.restart(first.robot_id)
+    second = await client.initialize()
+    assert second.started_at != first.started_at
+    assert client.generation == 2
+    assert len(await client.capture_frames("camera-0")) == 1
+  finally:
+    await client.aclose()
+    await stop_stub_gateway(stub)
 
 
 @pytest.mark.asyncio

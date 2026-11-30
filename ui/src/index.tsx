@@ -4,11 +4,11 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 
 import { createRoot } from 'react-dom/client';
 import { GraphErrorBoundary } from '@/components/isos/GraphErrorBoundary';
 import { UiMessages } from '@/components/isos/UiMessages';
-import { WorkspacePanel } from '@/components/isos/WorkspacePanel';
-import { clampPanel, defaultWorkspaceLayout, layoutKey, readWorkspaceLayout, SURFACES, type PanelLayout, type Surface, type WorkspaceLayout } from '@/components/isos/workspace-layout';
-import { getNodeGraph, getProcessStatus, type NodeGraph, type ProcessStatus } from '@/services/isos/node-graph';
-import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
-import { GraphVision, graphVisionMonitors } from '@/components/isos/GraphVision';
+import { SettingsPage } from '@/components/isos/SettingsPage';
+import { applyAppearance, readPreferences, resolveLanguage, resolveStartPage, updatePreferences, writePreferences, type AppPreferences } from '@/components/isos/preferences';
+import { getProcessStatus, type NodeGraph, type ProcessStatus } from '@/services/isos/node-graph';
+import { subscribeSavedGraph } from '@/services/isos/saved-graph';
+import { GraphVision } from '@/components/isos/GraphVision';
 import { stopDeploymentConverged } from '@/components/isos/deployment-control';
 import { stopFailureFeedback, stopReplyFeedback } from '@/components/isos/stop-feedback';
 import { beginRunStopFence, observeRunStopFence, settleRunStopFence, type RunStopFence } from '@/components/isos/run-stop-fence';
@@ -22,25 +22,25 @@ import '@/styles/global.scss';
 const NodeGraphManager = lazy(async () => ({ default: (await import('@/components/isos/NodeGraphManager')).NodeGraphManager }));
 const IsosHome = lazy(async () => ({ default: (await import('@/components/isos/IsosHome')).IsosHome }));
 const EosWorkbench = lazy(async () => ({ default: (await import('@/components/isos/EosWorkbench')).EosWorkbench }));
-const EiWorkbench = lazy(async () => ({ default: (await import('@/components/isos/EiWorkbench')).EiWorkbench }));
-const IsosLogsPanel = lazy(async () => ({ default: (await import('@/components/isos/IsosLogsPanel')).IsosLogsPanel }));
+
+type Page = 'home' | 'graph' | 'monitor' | 'settings';
 
 installBrowserErrorLogging();
 
-const theme = localStorage.getItem('island-theme');
+/** The one preference record, read once before the first paint so the theme never flashes. */
+const initialPreferences = readPreferences();
+applyAppearance(initialPreferences);
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const rootElement = document.documentElement;
-rootElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme : systemTheme.matches ? 'dark' : 'light';
-const accent = localStorage.getItem('island-accent');
-rootElement.dataset.accent = ['teal', 'pink', 'green', 'blue', 'violet', 'amber'].includes(accent || '') ? accent! : 'teal';
-if (theme !== 'light' && theme !== 'dark') {
-  systemTheme.addEventListener('change', (event) => { rootElement.dataset.theme = event.matches ? 'dark' : 'light'; });
-}
 
-function detectLanguage(): Language {
-  if (window.location.pathname.startsWith('/cn/')) return 'cn';
-  if (window.location.pathname.startsWith('/en/')) return 'en';
-  return navigator.language.toLowerCase().startsWith('zh') ? 'cn' : 'en';
+/** A page named by the URL, or `null` when the launch should follow the preferences. */
+function pageFromQuery(): Page | null {
+  const query = new URLSearchParams(window.location.search);
+  const segment = query.get('page');
+  if (segment === 'home' || segment === 'graph' || segment === 'settings') return segment;
+  if (segment !== null && ['monitor', 'vision', 'ei', 'eos'].includes(segment)) return 'monitor';
+  if (query.get('logs') === '1') return 'monitor';
+  return null;
 }
 
 function applyDocumentLanguage(lang: Language): void {
@@ -48,44 +48,25 @@ function applyDocumentLanguage(lang: Language): void {
   document.title = lang === 'cn' ? 'IsOS 配置' : 'IsOS Configuration';
 }
 
-const initialLanguage = detectLanguage();
+const initialLanguage = resolveLanguage(initialPreferences, window.location.pathname, navigator.language);
 applyDocumentLanguage(initialLanguage);
 
 function App(): React.ReactElement {
   const [lang, setLang] = useState<Language>(initialLanguage);
+  const [preferences, setPreferences] = useState<AppPreferences>(initialPreferences);
+  const updatePreferenceState = useCallback((patch: Partial<Omit<AppPreferences, 'version'>>): void => { setPreferences((current) => writePreferences(updatePreferences(current, patch))); }, []);
+  useEffect(() => {
+    applyAppearance(preferences);
+    if (preferences.theme !== 'system') return;
+    const onChange = (): void => applyAppearance(preferences);
+    systemTheme.addEventListener('change', onChange);
+    return () => systemTheme.removeEventListener('change', onChange);
+  }, [preferences]);
   const [graphDirty, setGraphDirty] = useState(false);
   const [graphNotices, setGraphNotices] = useState<{ text: string; alert: boolean }[]>([]);
-  const [robotId, setRobotId] = useState('unknown');
-  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
-  const [layout, setLayout] = useState<WorkspaceLayout>(() => { const initial = defaultWorkspaceLayout(); if (new URLSearchParams(window.location.search).get('logs') === '1') initial.logs.open = true; return initial; });
-  const [layoutRobot, setLayoutRobot] = useState('unknown');
   const [status, setStatus] = useState<ProcessStatus | null>(null);
   const [visionGraph, setVisionGraph] = useState<{ revision: string; graph: NodeGraph } | null>(null);
-  useEffect(() => {
-    let disposed = false;
-    let request = 0;
-    let savedRevision = '';
-    let requestedRevision = '';
-    let expectedRevision = '';
-    let streamConnected = false;
-    const refresh = async (): Promise<void> => {
-      const current = ++request;
-      try { const document = await getNodeGraph(); if (!disposed && current === request) { savedRevision = document.revision; requestedRevision = document.revision; setVisionGraph({ revision: document.revision, graph: document.graph }); } }
-      catch { if (!disposed && current === request) { requestedRevision = ''; setVisionGraph(null); } }
-    };
-    void refresh();
-    const unsubscribe = subscribeRuntimeStatus((snapshot) => {
-      streamConnected = snapshot !== null;
-      const revision = snapshot?.process_status.saved_revision;
-      if (revision) expectedRevision = revision;
-      if (revision && revision !== savedRevision && revision !== requestedRevision) { requestedRevision = revision; void refresh(); }
-    });
-    const needsRefresh = (): boolean => !streamConnected || !!expectedRevision && expectedRevision !== savedRevision;
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible' && needsRefresh()) void refresh(); }, 30_000);
-    const onVisible = (): void => { if (document.visibilityState === 'visible' && needsRefresh()) void refresh(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { disposed = true; unsubscribe(); window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, []);
+  useEffect(() => subscribeSavedGraph(setVisionGraph), []);
   const [connectionError, setConnectionError] = useState('');
   useEffect(() => { if (connectionError) publishUiMessage(connectionError, 'error'); }, [connectionError]);
   const [stopFeedback, setStopFeedback] = useState('');
@@ -95,15 +76,9 @@ function App(): React.ReactElement {
   const [stopFenceEpoch, setStopFenceEpoch] = useState(0);
   const onStatus = useCallback((next: ProcessStatus | null): void => { statusRef.current = next; setStatus(next); setConnectionError(next ? '' : lang === 'cn' ? 'IsOS 连接失败' : 'IsOS connection unavailable'); }, [lang]);
   const onConnectionError = useCallback((message: string): void => setConnectionError(message), []);
-  const onRobot = useCallback((id: string): void => { setRobotId(id || 'unknown'); }, []);
   const onStopIntent = useCallback((runId: string | null): void => { stopFence.current = beginRunStopFence(runId, statusRef.current, stopFence.current); setStopFenceEpoch((value) => value + 1); setStopFeedback(lang === 'cn' ? '停止请求已发送；等待 IsOS 确认。' : 'Stop requested; waiting for IsOS confirmation.'); setStopAlert(false); }, [lang]);
   const onStopOutcome = useCallback((feedback: { text: string; alert: boolean }, terminalRun: string | null = null): void => { if (stopFence.current) { stopFence.current = settleRunStopFence(stopFence.current, terminalRun, !feedback.alert); setStopFenceEpoch((value) => value + 1); } if (stopFence.current?.phase === 'pending') { setStopFeedback(lang === 'cn' ? '仍有停止请求待确认。' : 'A Stop request is still pending.'); setStopAlert(false); } else { setStopFeedback(feedback.alert ? feedback.text : ''); setStopAlert(feedback.alert); } }, [lang]);
   const isRunStopFenced = useCallback((_runId: string | null): boolean => stopFence.current !== null, []);
-  const updatePanel = useCallback((name: Surface, patch: Partial<PanelLayout>): void => { setLayout((current) => ({ ...current, [name]: clampPanel({ ...current[name], ...patch, z: patch.z === undefined ? current[name].z : Math.min(90, Math.max(...SURFACES.map((item) => current[item].z)) + 1) }, { width: window.innerWidth, height: window.innerHeight }) })); }, []);
-  const openPanel = useCallback((name: Surface): void => updatePanel(name, { open: true, collapsed: false }), [updatePanel]);
-  useEffect(() => { const next = readWorkspaceLayout(robotId, { width: window.innerWidth, height: window.innerHeight }); if (new URLSearchParams(window.location.search).get('logs') === '1') next.logs.open = true; setLayout(next); setLayoutRobot(robotId); }, [robotId]);
-  useEffect(() => { if (robotId !== 'unknown' && robotId === layoutRobot) localStorage.setItem(layoutKey(robotId), JSON.stringify({ version: 1, panels: layout })); }, [layout, robotId, layoutRobot]);
-  useEffect(() => { const resize = (): void => { const next = { width: window.innerWidth, height: window.innerHeight }; setViewport(next); setLayout((current) => Object.fromEntries(SURFACES.map((name) => [name, clampPanel(current[name], next)])) as WorkspaceLayout); }; window.addEventListener('resize', resize); return () => window.removeEventListener('resize', resize); }, []);
   useEffect(() => {
     const fence = stopFence.current;
     if (!fence || fence.phase !== 'settled') return;
@@ -130,37 +105,38 @@ function App(): React.ReactElement {
     return () => { disposed = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [stopFenceEpoch, onStatus]);
   const stopDeployment = async (): Promise<void> => { const before = status; onStopIntent(before?.run_id || null); try { const reply = await stopDeploymentConverged(); const after = await getProcessStatus().catch(() => null); const feedback = stopReplyFeedback(reply, before, lang, after); publishUiMessage(feedback.text, feedback.alert ? 'error' : 'info'); onStopOutcome(feedback, reply.terminal?.run_id || null); onStatus(after); } catch (error) { const feedback = stopFailureFeedback(error, lang); publishUiMessage(feedback.text, 'error'); onStopOutcome(feedback); } };
-  type Page = 'home' | 'graph' | 'eos' | 'ei' | 'vision';
-  const [page, setPage] = useState<Page>(() => {
-    const segment = new URLSearchParams(window.location.search).get('page');
-    return segment === 'home' || segment === 'eos' || segment === 'ei' || segment === 'vision' ? segment : 'graph';
-  });
+  const [monitorSettings, setMonitorSettings] = useState(false);
+  const [logsRequest, setLogsRequest] = useState(0);
+  const [page, setPage] = useState<Page>(() => pageFromQuery() ?? resolveStartPage(initialPreferences));
   const openPage = (next: Page): void => {
     window.history.pushState({ page: next }, '', `/${lang}/isos${next === 'graph' ? '' : `?page=${next}`}`);
     setPage(next);
+    if (next === 'graph' || next === 'monitor' || next === 'home') updatePreferenceState({ lastPage: next });
   };
   const changeLanguage = (value: Language): void => {
     window.history.replaceState(window.history.state, '', `/${value}/isos${page === 'graph' ? '' : `?page=${page}`}`);
     applyDocumentLanguage(value);
     setLang(value);
+    updatePreferenceState({ language: value });
   };
   React.useEffect(() => {
-    const onPop = (): void => { const segment = new URLSearchParams(window.location.search).get('page'); setPage(segment === 'home' || segment === 'eos' || segment === 'ei' || segment === 'vision' ? segment : 'graph'); };
+    const onPop = (): void => setPage(pageFromQuery() ?? resolveStartPage(readPreferences()));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const labels = lang === 'cn' ? { home: '首页', graph: '节点图', eos: 'EOS', ei: 'EI', language: '语言', stop: '停止部署', logs: '日志', monitor: '监控', vision: '视觉', control: '控制', connection: '连接', revision: '运行中修订', stale: '保存修订与运行中修订不同', unknownRun: '运行身份未知', draft: '有未应用的节点图修改' } : { home: 'Home', graph: 'Graph', eos: 'EOS', ei: 'EI', language: 'Language', stop: 'Stop deployment', logs: 'Logs', monitor: 'Monitor', vision: 'Vision', control: 'Control', connection: 'Connection', revision: 'Active revision', stale: 'Saved and active revisions differ', unknownRun: 'Run identity unknown', draft: 'Unapplied graph edits' };
-  const hasVision = graphVisionMonitors(visionGraph?.graph || null).length > 0;
-  const panelMenu = <div className="isos-workbench__panel-menu" role="toolbar" aria-label={lang === 'cn' ? '工作面板' : 'Workspace panels'}>{SURFACES.filter((name) => name !== 'control').map((name) => <button type="button" key={name} aria-pressed={layout[name].open} onClick={() => updatePanel(name, { open: !layout[name].open })}>{labels[name]}</button>)}</div>;
+  const labels = lang === 'cn' ? { home: '首页', graph: '节点图', eos: 'EOS', ei: 'EI', settings: '设置', language: '语言', stop: '停止部署', logs: '日志', monitor: '监控', vision: '视觉', control: '控制', connection: '连接', revision: '运行中修订', stale: '保存修订与运行中修订不同', unknownRun: '运行身份未知', draft: '有未应用的节点图修改' } : { home: 'Home', graph: 'Graph', eos: 'EOS', ei: 'EI', settings: 'Settings', language: 'Language', stop: 'Stop deployment', logs: 'Logs', monitor: 'Monitor', vision: 'Vision', control: 'Control', connection: 'Connection', revision: 'Active revision', stale: 'Saved and active revisions differ', unknownRun: 'Run identity unknown', draft: 'Unapplied graph edits' };
+  const showLogs = (): void => { openPage('monitor'); setLogsRequest((value) => value + 1); };
+  const panelMenu = <button type="button" onClick={showLogs}>{labels.logs}</button>;
   const visibleGraphNotices = page === 'graph' ? graphNotices.filter((notice) => !connectionError || !notice.text.includes(connectionError)) : [];
-  return <div className="isos-workbench"><UiMessages lang={lang} /><nav className="isos-workbench__nav" aria-label="IsOS"><a className="isos-workbench__brand" href="https://www.os-island.com" aria-label="Island website">ISOS<span> / Aether</span></a><div role="group" aria-label="Pages">{(['graph', 'eos', 'ei', ...(hasVision ? ['vision'] : [])] as Page[]).map((name) => <button type="button" key={name} className={page === name ? 'active' : ''} aria-current={page === name ? 'page' : undefined} onClick={() => openPage(name)}>{labels[name]}</button>)}</div><button type="button" className="isos-workbench__stop" onClick={() => void stopDeployment()}>{labels.stop}</button><button type="button" onClick={() => changeLanguage(lang === 'en' ? 'cn' : 'en')} aria-label={labels.language}>{lang === 'en' ? '中文' : 'EN'}</button></nav>
+  return <div className="isos-workbench"><UiMessages lang={lang} /><nav className="isos-workbench__nav" aria-label="IsOS"><a className="isos-workbench__brand" href="https://www.os-island.com" aria-label="Island website">ISOS<span> / Aether</span></a><div role="group" aria-label="Pages">{(['graph', 'monitor'] as Page[]).map((name) => <button type="button" key={name} className={page === name ? 'active' : ''} aria-current={page === name ? 'page' : undefined} onClick={() => openPage(name)}>{labels[name]}</button>)}</div><button type="button" aria-expanded={monitorSettings} onClick={() => { openPage('monitor'); setMonitorSettings((value) => !value); }}>{lang === 'cn' ? '监控设置' : 'Monitor settings'}</button><button type="button" className={page === 'settings' ? 'active' : ''} aria-current={page === 'settings' ? 'page' : undefined} onClick={() => openPage('settings')}>{labels.settings}</button><button type="button" className="isos-workbench__stop" onClick={() => void stopDeployment()}>{labels.stop}</button><button type="button" onClick={() => changeLanguage(lang === 'en' ? 'cn' : 'en')} aria-label={labels.language}>{lang === 'en' ? '中文' : 'EN'}</button></nav>
     {(connectionError || status?.saved_revision && status.active_revision && status.saved_revision !== status.active_revision || status?.run_id_state === 'unavailable' || graphDirty || stopFeedback || visibleGraphNotices.length > 0) && <div className="isos-workbench__safety" role="region" aria-label={lang === 'cn' ? '工作台提示' : 'Workbench notices'}>{connectionError && <span role="alert">{connectionError}</span>}{status?.saved_revision && status.active_revision && status.saved_revision !== status.active_revision && <span role="alert">{labels.stale}</span>}{status?.run_id_state === 'unavailable' && <span role="alert">{labels.unknownRun}</span>}{graphDirty && <span role="status">{labels.draft}</span>}{stopFeedback && <span role={stopAlert ? 'alert' : 'status'}>{stopFeedback}</span>}{visibleGraphNotices.map((notice, index) => <span key={`${notice.text}:${index}`} role={notice.alert ? 'alert' : 'status'}>{notice.text}</span>)}</div>}
-    {page !== 'graph' && panelMenu}
-    {page === 'home' && <Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载首页…' : 'Loading Home…'}</p>}><IsosHome lang={lang} onOpenGraph={() => openPage('graph')} onOpenLogs={() => openPanel('logs')} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} graphDirty={graphDirty} /></Suspense>}
-    <div className="isos-workbench__graph-view" hidden={page !== 'graph'}><GraphErrorBoundary lang={lang} onOpenLogs={() => openPanel('logs')}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载节点图…' : 'Loading node graph…'}</p>}><NodeGraphManager lang={lang} visible={page === 'graph'} panelMenu={panelMenu} onDirtyChange={setGraphDirty} onNoticesChange={setGraphNotices} onOpenPanel={openPanel} onOpenPage={openPage} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} /></Suspense></GraphErrorBoundary></div>
-    <div className={`isos-workbench__panels${page === 'eos' ? ' isos-workbench__panels--eos-page' : ''}`}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载 EOS…' : 'Loading EOS…'}</p>}><EosWorkbench lang={lang} onOpenGraph={() => openPage('graph')} onOpenLogs={() => openPanel('logs')} pageVisible={page === 'eos'} graphDirty={graphDirty} layout={layout} viewport={viewport} onPanelChange={updatePanel} onRobot={onRobot} onStatus={onStatus} onConnectionError={onConnectionError} isRunStopFenced={isRunStopFenced} onRunStopIntent={onStopIntent} onStopOutcome={onStopOutcome} /></Suspense>{layout.logs.open && <WorkspacePanel title={labels.logs} lang={lang} layout={layout.logs} viewport={viewport} onChange={(patch) => updatePanel('logs', patch)}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载日志…' : 'Loading logs…'}</p>}><IsosLogsPanel lang={lang} visible={!layout.logs.collapsed} onClose={() => updatePanel('logs', { open: false })} /></Suspense></WorkspacePanel>}</div>
-    {page === 'ei' && <Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载 EI…' : 'Loading EI…'}</p>}><EiWorkbench lang={lang} onOpenGraph={() => openPage('graph')} /></Suspense>}
-    {page === 'vision' && <GraphVision lang={lang} graph={visionGraph?.graph || null} revision={visionGraph?.revision || ''} status={status} visible={page === 'vision' && !isRunStopFenced(status?.run_id || null) && !graphDirty} />}
+
+    {page === 'home' && <Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载首页…' : 'Loading Home…'}</p>}><IsosHome lang={lang} onOpenGraph={() => openPage('graph')} onOpenLogs={showLogs} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} graphDirty={graphDirty} /></Suspense>}
+    <div className="isos-workbench__graph-view" hidden={page !== 'graph'}><GraphErrorBoundary lang={lang} onOpenLogs={showLogs}><Suspense fallback={<p role="status">{lang === 'cn' ? '正在加载节点图…' : 'Loading node graph…'}</p>}><NodeGraphManager lang={lang} visible={page === 'graph'} panelMenu={panelMenu} onDirtyChange={setGraphDirty} onNoticesChange={setGraphNotices} onOpenPanel={showLogs} onOpenPage={() => openPage('monitor')} onStopIntent={onStopIntent} onStopOutcome={onStopOutcome} /></Suspense></GraphErrorBoundary></div>
+    <Suspense fallback={null}><EosWorkbench lang={lang} onOpenGraph={() => openPage('graph')} pageVisible={false} graphDirty={graphDirty} onStatus={onStatus} onConnectionError={onConnectionError} /></Suspense>
+    {page === 'monitor' && <GraphVision lang={lang} graph={visionGraph?.graph || null} revision={visionGraph?.revision || ''} status={status} visible={!isRunStopFenced(status?.run_id || null) && !graphDirty} settingsOpen={monitorSettings} onSettingsClose={() => setMonitorSettings(false)} logsRequest={logsRequest} onStop={stopDeployment} />}
+    {page === 'settings' && <SettingsPage lang={lang} preferences={preferences} onChange={updatePreferenceState} onLanguage={changeLanguage} />}
+
   </div>;
 }
 

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ei.contracts.northbound.skills.SkillLookupRequest.v1",
+  "additionalProperties": false,
+  "description": "Resolve one exact skill descriptor from EOS.",
+  "properties": {
+    "robot_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    },
+    "operation": {
+      "const": "get_skill",
+      "title": "Operation",
+      "type": "string"
+    }
+  },
+  "required": [
+    "robot_id",
+    "name",
+    "version",
+    "operation"
+  ],
+  "title": "SkillLookupRequest",
+  "type": "object"
+}

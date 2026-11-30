@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import grpc
 import pytest
-from ei.core.io.link import EosClient, LinkPrimitiveError
-from ei.core.system.registry import PrimitiveRegistry
-from ei.io.catalog import render_skills, skills_snapshot
+from ei.core.bridge.eos import EosClient, LinkPrimitiveError
+from ei.core.bridge.eos.primitives import PrimitiveRegistry
+from ei.core.bridge.operator.catalog import render_skills, skills_snapshot
 from ei.lib.config import GatewayConfig
 
 from tests.ei.stub.gateway import start_stub_gateway, stop_stub_gateway

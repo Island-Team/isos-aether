@@ -3,10 +3,38 @@ use super::*;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use futures_util::StreamExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use crate::domain::graph::{edge_admission, vision_bindings};
+use crate::domain::graph::{edge_admission, multi_eos, vision_bindings};
 
-const MAX_FRAME_BYTES: usize = 20 * 1024 * 1024;
 const MAX_HEADER_BYTES: usize = 4096;
+
+fn admitted_jpeg_limit(ticket: &Value) -> Option<usize> {
+  let encoded = usize::try_from(ticket["max_payload_bytes"].as_u64()?).ok()?;
+  if encoded == 0 || encoded > isize::MAX as usize {
+    return None;
+  }
+  // Match the producer's base64-to-JPEG bound without inventing a media ceiling.
+  let jpeg = (encoded / 4).checked_mul(3)?.min(u32::MAX as usize);
+  (jpeg >= 4).then_some(jpeg)
+}
+
+fn graph_bindings(graph: &Value, catalog: &Value) -> Result<Vec<vision_bindings::Binding>, String> {
+  let edges = if graph["version"] == multi_eos::MULTI_VERSION {
+    multi_eos::admit_multi_edges(graph, catalog).map_err(|error| error.message)
+  } else {
+    edge_admission::admit(graph, catalog).map_err(|error| error.message)
+  }?;
+  vision_bindings::bindings(graph, catalog, &edges)
+}
+
+pub(super) fn active_identity(status: &Value) -> bool {
+  (status["state"] == "running"
+    || (status["state"] == "degraded" && status["data_admission_open"] == true))
+    && status["run_id_state"] == "known"
+    && status["run_id"].as_str().is_some_and(|id| !id.is_empty())
+    && status["active_revision"]
+      .as_str()
+      .is_some_and(|revision| !revision.is_empty())
+}
 
 async fn active(
   app: &App,
@@ -19,7 +47,7 @@ async fn active(
   .await
   .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?
   .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if status["state"] != "running" || status["run_id_state"] != "known" {
+  if !active_identity(&status) {
     return Err(fail(
       StatusCode::SERVICE_UNAVAILABLE,
       "vision_run_unavailable",
@@ -53,16 +81,10 @@ async fn active(
   }
   let catalog = crate::runtime::process::catalog_for_graph(&app.paths, &graph.value)
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  let edges = edge_admission::admit(&graph.value, &catalog).map_err(|_| {
+  let bindings = graph_bindings(&graph.value, &catalog).map_err(|_| {
     err(
       StatusCode::SERVICE_UNAVAILABLE,
       "Vision graph route is unavailable",
-    )
-  })?;
-  let bindings = vision_bindings::bindings(&graph.value, &catalog, &edges).map_err(|_| {
-    err(
-      StatusCode::SERVICE_UNAVAILABLE,
-      "Vision graph binding is unavailable",
     )
   })?;
   Ok((run_id, revision, bindings))
@@ -71,7 +93,173 @@ async fn active(
 pub(crate) async fn bindings(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult {
   authorized(&app, &headers)?;
   let (run_id, revision, bindings) = active(&app).await?;
-  ok(json!({"run_id":run_id,"revision":revision,"bindings":bindings}))
+  let mut projected = Vec::new();
+  for binding in bindings {
+    let mut value = serde_json::to_value(&binding).unwrap_or(Value::Null);
+    if let Some(route) = vision_bindings::control_owner_route(&binding) {
+      let paths = app.paths.clone();
+      let request = json!({"schema_version":1,"core":"eos","op":"camera_control","run_id":run_id,"revision":revision,
+        "transfer_path":route.transfer_path,"source_path":route.source_path,"control_source_path":route.control_source_path,"ingress_path":route.ingress_path,"operation":"describe"});
+      if let Ok(Ok(reply)) = tokio::task::spawn_blocking(move || {
+        crate::runtime::owners::owner_services::setup(&paths, &route.service, &request)
+      })
+      .await
+        && reply["ok"] == true
+        && reply["control"].is_object()
+      {
+        let mut control = reply["control"].clone();
+        control["control_node"] = json!(binding.control_node);
+        control["ingress_path"] = json!(binding.ingress_path);
+        value["control"] = control;
+      }
+    }
+    projected.push(value);
+  }
+  ok(json!({"run_id":run_id,"revision":revision,"bindings":projected}))
+}
+
+type CameraLeaseKey = (std::path::PathBuf, String);
+type CameraLeases =
+  std::collections::BTreeMap<CameraLeaseKey, (std::time::Instant, vision_bindings::Binding)>;
+fn camera_leases() -> &'static std::sync::Mutex<CameraLeases> {
+  static LEASES: std::sync::OnceLock<std::sync::Mutex<CameraLeases>> = std::sync::OnceLock::new();
+  LEASES.get_or_init(Default::default)
+}
+
+/// Resolve browser camera intent through the exact admitted monitor binding.
+pub(crate) async fn control(
+  State(app): State<Arc<App>>,
+  headers: HeaderMap,
+  Json(body): Json<Value>,
+) -> ApiResult {
+  authorized(&app, &headers)?;
+  if body.to_string().len() > 4096 {
+    return Err(err(StatusCode::BAD_REQUEST, "Camera request exceeds limit"));
+  }
+  let id = body["session_id"].as_str().unwrap_or("");
+  if id.is_empty()
+    || id.len() > 128
+    || !id
+      .bytes()
+      .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    || body["sequence"].as_u64().is_none()
+  {
+    return Err(err(StatusCode::BAD_REQUEST, "Camera session invalid"));
+  }
+  let key = (
+    app.paths.node_graph_path(&app.deployment),
+    serde_json::to_string(&json!([
+      body["run_id"],
+      body["revision"],
+      body["ui_path"],
+      body["control_node"],
+      body["source_path"],
+      id
+    ]))
+    .unwrap_or_default(),
+  );
+  let run_id = body["run_id"].as_str().unwrap_or("").to_owned();
+  let revision = body["revision"].as_str().unwrap_or("").to_owned();
+  let binding = if body["operation"] == "acquire" {
+    let (active_run, active_revision, bindings) = active(&app).await?;
+    if run_id != active_run || revision != active_revision {
+      return Err(err(StatusCode::CONFLICT, "Camera run is stale"));
+    }
+    bindings
+      .into_iter()
+      .find(|b| {
+        body["ui_path"] == b.monitor_path
+          && body["source_path"] == b.source_path
+          && b
+            .control_node
+            .as_deref()
+            .is_some_and(|node| body["control_node"] == node)
+      })
+      .ok_or_else(|| err(StatusCode::BAD_REQUEST, "Camera binding unavailable"))?
+  } else {
+    if !crate::runtime::manager::owner_deployment::data_admitted(
+      &app.paths,
+      &app.deployment,
+      &run_id,
+      &revision,
+    )
+    .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?
+    {
+      return Err(err(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Camera admission closed",
+      ));
+    }
+    let graph = crate::domain::graph::graph_contract::read(&key.0)
+      .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?;
+    if graph.revision != revision {
+      return Err(err(StatusCode::CONFLICT, "Camera graph changed"));
+    }
+    let mut leases = camera_leases()
+      .lock()
+      .map_err(|_| err(StatusCode::SERVICE_UNAVAILABLE, "Camera leases unavailable"))?;
+    leases.retain(|_, (expires, _)| *expires > std::time::Instant::now());
+    leases
+      .get(&key)
+      .map(|(_, binding)| binding.clone())
+      .ok_or_else(|| err(StatusCode::CONFLICT, "Camera session expired"))?
+  };
+  let route = vision_bindings::control_owner_route(&binding).ok_or_else(|| {
+    err(
+      StatusCode::BAD_REQUEST,
+      "Camera control graph route unavailable",
+    )
+  })?;
+  let mut request = json!({"schema_version":1,"core":"eos","op":"camera_control","run_id":run_id,"revision":revision,
+    "transfer_path":route.transfer_path,"source_path":route.source_path,"control_source_path":route.control_source_path,"ingress_path":route.ingress_path});
+  for key in [
+    "operation",
+    "session_id",
+    "sequence",
+    "position",
+    "yaw_deg",
+    "pitch_deg",
+  ] {
+    if let Some(v) = body.get(key) {
+      request[key] = v.clone();
+    }
+  }
+  let paths = app.paths.clone();
+  let reply = tokio::task::spawn_blocking(move || {
+    crate::runtime::owners::owner_services::setup(&paths, &route.service, &request)
+  })
+  .await
+  .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?
+  .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?;
+  if reply["ok"] != true {
+    return Err(fail(
+      StatusCode::CONFLICT,
+      "camera_control_rejected",
+      "Camera control rejected",
+      reply,
+    ));
+  }
+  {
+    let mut leases = camera_leases()
+      .lock()
+      .map_err(|_| err(StatusCode::SERVICE_UNAVAILABLE, "Camera leases unavailable"))?;
+    leases.retain(|_, (expires, _)| *expires > std::time::Instant::now());
+    if body["operation"] == "release" {
+      leases.remove(&key);
+    } else {
+      if leases.len() >= 128 && !leases.contains_key(&key) {
+        return Err(err(StatusCode::SERVICE_UNAVAILABLE, "Camera lease limit"));
+      }
+      leases.insert(
+        key,
+        (
+          std::time::Instant::now() + std::time::Duration::from_secs(3),
+          binding,
+        ),
+      );
+    }
+  }
+  ok(reply)
 }
 
 pub(crate) async fn websocket(
@@ -83,16 +271,18 @@ pub(crate) async fn websocket(
   let (run_id, revision, bindings) = active(&app).await?;
   let graph_path = app.paths.node_graph_path(&app.deployment);
   let paths = app.paths.clone();
-  Ok(
-    upgrade
-      .max_message_size(4096)
-      .on_upgrade(move |socket| relay(socket, paths, run_id, revision, bindings, graph_path)),
-  )
+  let deployment = app.deployment.clone();
+  Ok(upgrade.max_message_size(4096).on_upgrade(move |socket| {
+    relay(
+      socket, paths, deployment, run_id, revision, bindings, graph_path,
+    )
+  }))
 }
 
 async fn relay(
   mut socket: WebSocket,
   paths: crate::app::config::Paths,
+  deployment: String,
   run_id: String,
   revision: String,
   bindings: Vec<vision_bindings::Binding>,
@@ -109,11 +299,15 @@ async fn relay(
   let Some(binding) = subscribed_binding(&request, &run_id, &revision, &bindings) else {
     return;
   };
+  let Some(owner_route) = vision_bindings::owner_route(binding) else {
+    return;
+  };
   let request = json!({"schema_version":1,"core":"eos","op":"vision_subscribe","run_id":run_id,
-    "revision":revision,"transfer_path":binding.transfer_path,"source_path":binding.source_path});
+    "revision":revision,"transfer_path":owner_route.transfer_path,"source_path":owner_route.source_path});
   let request_paths = paths.clone();
+  let service = owner_route.service.clone();
   let Ok(Ok(ticket)) = tokio::task::spawn_blocking(move || {
-    crate::runtime::owners::owner_services::setup(&request_paths, "eos", &request)
+    crate::runtime::owners::owner_services::setup(&request_paths, &service, &request)
   })
   .await
   else {
@@ -122,11 +316,14 @@ async fn relay(
   if ticket["ok"] != true
     || ticket["run_id"] != run_id
     || ticket["revision"] != revision
-    || ticket["transfer_path"] != binding.transfer_path
-    || ticket["source_path"] != binding.source_path
+    || ticket["transfer_path"] != owner_route.transfer_path
+    || ticket["source_path"] != owner_route.source_path
   {
     return;
   }
+  let Some(max_jpeg_bytes) = admitted_jpeg_limit(&ticket) else {
+    return;
+  };
   let (Some(worker_socket), Some(token)) = (
     ticket["worker_socket"].as_str(),
     ticket["vision_token"].as_str(),
@@ -139,8 +336,12 @@ async fn relay(
   let Ok(mut worker) = tokio::net::UnixStream::connect(worker_socket).await else {
     return;
   };
+  let source_port = ticket["source_port"].as_str().unwrap_or("frame");
+  if !matches!(source_port, "frame" | "data") {
+    return;
+  }
   let subscribe = json!({"op":"vision_subscribe","run_id":run_id,"revision":revision,
-    "node":binding.source_path,"vision_token":token});
+    "node":owner_route.source_path,"source_port":source_port,"vision_token":token});
   if worker
     .write_all(subscribe.to_string().as_bytes())
     .await
@@ -157,7 +358,7 @@ async fn relay(
     }
     let frame = tokio::select! {
       incoming = socket.next() => { let _ = incoming; break; },
-      frame = read_vision_packet(&mut worker) => frame,
+      frame = read_vision_packet(&mut worker, max_jpeg_bytes) => frame,
     };
     let Ok((header, jpeg)) = frame else {
       break;
@@ -175,26 +376,17 @@ async fn relay(
     if current_revision.as_deref() != Some(&revision) {
       break;
     }
-    if header["run_id"] != run_id
-      || header["revision"] != revision
-      || header["source_path"] != binding.source_path
-      || header["encoding"] != "jpeg"
-      || header["width_px"].as_u64().is_none_or(|value| value == 0)
-      || header["height_px"].as_u64().is_none_or(|value| value == 0)
-    {
-      break;
-    }
-    let Some(sequence) = header["output_sequence"].as_u64() else {
+    let Some(outbound_header) = frame_header(&header, &run_id, &revision, binding, &owner_route)
+    else {
       break;
     };
+    let sequence = outbound_header["output_sequence"]
+      .as_u64()
+      .expect("validated sequence");
     if last_sequence.is_some_and(|previous| sequence <= previous) {
       break;
     }
     last_sequence = Some(sequence);
-    let outbound_header = json!({"op":"frame","run_id":run_id,"revision":revision,
-      "monitor_path":binding.monitor_path,"transfer_path":binding.transfer_path,
-      "source_path":binding.source_path,"output_sequence":sequence,
-      "sample":header["sample"],"width_px":header["width_px"],"height_px":header["height_px"],"encoding":"jpeg"});
     let Ok(header_bytes) = serde_json::to_vec(&outbound_header) else {
       break;
     };
@@ -206,9 +398,27 @@ async fn relay(
     outbound.extend_from_slice(&header_bytes);
     outbound.extend_from_slice(&jpeg);
     if let (Some(interval), Some(last)) = (binding.interval_ms, last_delivery) {
-      tokio::select! {
-        _ = socket.next() => break,
-        _ = tokio::time::sleep_until(last + std::time::Duration::from_millis(interval)) => {}
+      let deadline = last + std::time::Duration::from_millis(interval);
+      let delivered = tokio::select! {
+        _ = socket.next() => false,
+        ready = async {
+          if interval < 100 {
+            tokio::time::sleep_until(deadline).await;
+            return true;
+          }
+          wait_for_delivery(deadline, || async {
+            let paths = paths.clone();
+            let deployment = deployment.clone();
+            let status = tokio::task::spawn_blocking(move || {
+              crate::runtime::manager::manager_status_for_http(&paths, &deployment)
+            }).await;
+            matches!(status, Ok(Ok(status)) if active_identity(&status) && status["run_id"] == run_id
+              && status["active_revision"] == revision)
+          }).await
+        } => ready,
+      };
+      if !delivered {
+        break;
       }
     }
     if socket.send(Message::Binary(outbound.into())).await.is_err() {
@@ -217,6 +427,46 @@ async fn relay(
     last_delivery = Some(tokio::time::Instant::now());
   }
   let _ = socket.send(Message::Close(None)).await;
+}
+
+// Long delivery caps must not retain a frame across Stop or a replaced run.
+async fn wait_for_delivery<F, Fut>(deadline: tokio::time::Instant, mut active: F) -> bool
+where
+  F: FnMut() -> Fut,
+  Fut: std::future::Future<Output = bool>,
+{
+  loop {
+    if !active().await {
+      return false;
+    }
+    tokio::select! {
+      _ = tokio::time::sleep_until(deadline) => return active().await,
+      _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => {}
+    }
+  }
+}
+
+fn frame_header(
+  header: &Value,
+  run_id: &str,
+  revision: &str,
+  binding: &vision_bindings::Binding,
+  route: &vision_bindings::OwnerRoute,
+) -> Option<Value> {
+  if header["run_id"] != run_id
+    || header["revision"] != revision
+    || header["source_path"] != route.source_path
+    || header["encoding"] != "jpeg"
+    || header["width_px"].as_u64().is_none_or(|value| value == 0)
+    || header["height_px"].as_u64().is_none_or(|value| value == 0)
+  {
+    return None;
+  }
+  let sequence = header["output_sequence"].as_u64()?;
+  Some(json!({"op":"frame","run_id":run_id,"revision":revision,
+    "monitor_path":binding.monitor_path,"transfer_path":binding.transfer_path,
+    "source_path":binding.source_path,"output_sequence":sequence,
+    "sample":header["sample"],"width_px":header["width_px"],"height_px":header["height_px"],"encoding":"jpeg"}))
 }
 
 fn subscribed_binding<'a>(
@@ -235,6 +485,7 @@ fn subscribed_binding<'a>(
 
 async fn read_vision_packet(
   worker: &mut tokio::net::UnixStream,
+  max_jpeg_bytes: usize,
 ) -> std::io::Result<(Value, Vec<u8>)> {
   let header_len = worker.read_u32().await? as usize;
   if header_len == 0 || header_len > MAX_HEADER_BYTES {
@@ -248,7 +499,7 @@ async fn read_vision_packet(
   let header = serde_json::from_slice(&header)
     .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
   let jpeg_len = worker.read_u32().await? as usize;
-  if !(4..=MAX_FRAME_BYTES).contains(&jpeg_len) {
+  if !(4..=max_jpeg_bytes).contains(&jpeg_len) {
     return Err(std::io::Error::new(
       std::io::ErrorKind::InvalidData,
       "vision frame too large",
@@ -299,24 +550,75 @@ mod tests {
   };
   use tower::ServiceExt;
 
+  #[test]
+  fn independent_vision_remains_admissible_during_consumer_degradation() {
+    let mut status = json!({"state":"degraded","data_admission_open":true,"run_id_state":"known","run_id":"run","active_revision":"revision"});
+    assert!(active_identity(&status));
+    for state in ["stopping", "stopped", "starting"] {
+      status["state"] = json!(state);
+      assert!(!active_identity(&status));
+    }
+    status["state"] = json!("degraded");
+    status["data_admission_open"] = json!(false);
+    assert!(!active_identity(&status));
+    status["data_admission_open"] = json!(true);
+    status["run_id_state"] = json!("unknown");
+    assert!(!active_identity(&status));
+  }
+
   fn binding() -> vision_bindings::Binding {
     vision_bindings::Binding {
-      monitor_path: "isos/ui/vision/front".into(),
+      monitor_path: "isos/ui/monitor/front".into(),
       transfer_path: "eos/interface/egress/front".into(),
       source_path: "eos/hardware/camera/front".into(),
       label: "Front".into(),
       interval_ms: Some(200),
       single_frame: false,
+      control_node: None,
+      ingress_path: None,
     }
+  }
+
+  #[test]
+  fn multi_eos_admission_and_frames_keep_authored_paths_outward() {
+    let (saved, catalog) = vision_bindings::tests::multi_fixture();
+    let graph = multi_eos::to_multi_internal(&saved).unwrap();
+    let bindings = graph_bindings(&graph, &catalog).unwrap();
+    assert_eq!(bindings.len(), 2);
+    let binding = &bindings[1];
+    let route = vision_bindings::owner_route(binding).unwrap();
+    assert_eq!(route.service, "eos-secondary");
+    let mut packet = json!({"run_id":"run-1", "revision":"rev-1", "source_path":route.source_path,
+      "encoding":"jpeg", "width_px":1280, "height_px":720, "output_sequence":1,
+      "sample":{"frame_id":"camera"}});
+    let projected = frame_header(&packet, "run-1", "rev-1", binding, &route).unwrap();
+    assert_eq!(projected["monitor_path"], "isos/ui/monitor/secondary");
+    assert_eq!(
+      projected["source_path"],
+      "eos/secondary/hardware/camera/front"
+    );
+    assert_eq!(
+      projected["transfer_path"],
+      "eos/secondary/interface/egress/out"
+    );
+    assert!(frame_header(&packet, "run-2", "rev-1", binding, &route).is_none());
+    assert!(frame_header(&packet, "run-1", "rev-2", binding, &route).is_none());
+    packet["source_path"] = json!(binding.source_path);
+    assert!(frame_header(&packet, "run-1", "rev-1", binding, &route).is_none());
+    packet["source_path"] = json!("eos/hardware/camera/other");
+    assert!(frame_header(&packet, "run-1", "rev-1", binding, &route).is_none());
+    let mut missing_route = catalog;
+    missing_route["port_routes"] = json!([]);
+    assert!(graph_bindings(&graph, &missing_route).is_err());
   }
 
   #[test]
   fn subscription_requires_selected_monitor_and_active_fence() {
     let bindings = [binding()];
-    let valid = json!({"monitor_path":"isos/ui/vision/front","run_id":"run-1","revision":"rev-1"});
+    let valid = json!({"monitor_path":"isos/ui/monitor/front","run_id":"run-1","revision":"rev-1"});
     assert!(subscribed_binding(&valid, "run-1", "rev-1", &bindings).is_some());
     let mut wrong = valid.clone();
-    wrong["monitor_path"] = json!("isos/ui/vision/other");
+    wrong["monitor_path"] = json!("isos/ui/monitor/other");
     assert!(subscribed_binding(&wrong, "run-1", "rev-1", &bindings).is_none());
     assert!(subscribed_binding(&valid, "run-2", "rev-1", &bindings).is_none());
     assert!(subscribed_binding(&valid, "run-1", "rev-2", &bindings).is_none());
@@ -329,7 +631,7 @@ mod tests {
       "transfer_path":bound.transfer_path,"source_path":bound.source_path,"sample":{"node":bound.transfer_path,
       "sequence":1,"output":{"port":"frame","payload":{"data":"abc"}}}});
     let accepted = accepted_frame(&owner, "run-1", "rev-1", &bound).unwrap();
-    assert_eq!(accepted["monitor_path"], "isos/ui/vision/front");
+    assert_eq!(accepted["monitor_path"], "isos/ui/monitor/front");
     assert_eq!(accepted["output_sequence"], 1);
     owner["sample"]["node"] = json!("eos/interface/egress/other");
     assert!(accepted_frame(&owner, "run-1", "rev-1", &bound).is_none());
@@ -346,11 +648,28 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn delayed_frame_is_cancelled_when_its_run_stops() {
+    let started = tokio::time::Instant::now();
+    let mut checks = 0;
+    let delivered = wait_for_delivery(started + std::time::Duration::from_secs(60), || {
+      checks += 1;
+      std::future::ready(checks == 1)
+    })
+    .await;
+    assert!(!delivered);
+    assert_eq!(checks, 2);
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+  }
+
+  #[tokio::test]
   async fn binary_packet_reader_rejects_malformed_length_and_jpeg() {
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
     sender.write_all(&4097u32.to_be_bytes()).await.unwrap();
     assert_eq!(
-      read_vision_packet(&mut receiver).await.unwrap_err().kind(),
+      read_vision_packet(&mut receiver, 1024)
+        .await
+        .unwrap_err()
+        .kind(),
       std::io::ErrorKind::InvalidData
     );
     let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
@@ -359,7 +678,70 @@ mod tests {
     sender.write_all(&4u32.to_be_bytes()).await.unwrap();
     sender.write_all(b"nope").await.unwrap();
     assert_eq!(
-      read_vision_packet(&mut receiver).await.unwrap_err().kind(),
+      read_vision_packet(&mut receiver, 1024)
+        .await
+        .unwrap_err()
+        .kind(),
+      std::io::ErrorKind::InvalidData
+    );
+  }
+
+  #[test]
+  fn subscription_ticket_requires_a_finite_admitted_image_bound() {
+    assert_eq!(
+      admitted_jpeg_limit(&json!({"max_payload_bytes":32*1024*1024})),
+      Some(24 * 1024 * 1024)
+    );
+    for invalid in [
+      Value::Null,
+      json!(0),
+      json!(7),
+      json!(-1),
+      json!(1.5),
+      json!(u64::MAX),
+    ] {
+      assert!(admitted_jpeg_limit(&json!({"max_payload_bytes":invalid})).is_none());
+    }
+  }
+
+  #[tokio::test]
+  async fn binary_packet_reader_uses_the_admitted_bound_instead_of_a_fixed_media_cap() {
+    let bound = admitted_jpeg_limit(&json!({"max_payload_bytes":32*1024*1024})).unwrap();
+    let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
+    let writer = tokio::spawn(async move {
+      let mut jpeg = vec![0; 21 * 1024 * 1024];
+      jpeg[..2].copy_from_slice(&[0xff, 0xd8]);
+      let end = jpeg.len();
+      jpeg[end - 2..].copy_from_slice(&[0xff, 0xd9]);
+      sender.write_all(&2u32.to_be_bytes()).await.unwrap();
+      sender.write_all(b"{}").await.unwrap();
+      sender
+        .write_all(&(jpeg.len() as u32).to_be_bytes())
+        .await
+        .unwrap();
+      sender.write_all(&jpeg).await.unwrap();
+    });
+    assert_eq!(
+      read_vision_packet(&mut receiver, bound)
+        .await
+        .unwrap()
+        .1
+        .len(),
+      21 * 1024 * 1024
+    );
+    writer.await.unwrap();
+    let (mut sender, mut receiver) = tokio::net::UnixStream::pair().unwrap();
+    sender.write_all(&2u32.to_be_bytes()).await.unwrap();
+    sender.write_all(b"{}").await.unwrap();
+    sender
+      .write_all(&((bound + 1) as u32).to_be_bytes())
+      .await
+      .unwrap();
+    assert_eq!(
+      read_vision_packet(&mut receiver, bound)
+        .await
+        .unwrap_err()
+        .kind(),
       std::io::ErrorKind::InvalidData
     );
   }
