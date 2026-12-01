@@ -1,0 +1,727 @@
+{
+  "eos_instances": {
+    "primary": {
+      "pools": {
+        "agent_image_0": {
+          "capacity_bytes": 8388608,
+          "kind": "vision",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4194304,
+          "source_node": "eos/primary/pool/ingest/agent_image_0",
+          "source_port": "data",
+          "type_id": "image_frame@v0.2"
+        },
+        "state_0": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_0",
+          "source_port": "data",
+          "type_id": "pose_state@v0.2"
+        },
+        "state_1": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_1",
+          "source_port": "data",
+          "type_id": "island.teamhardware.inspire_state@v0.1"
+        },
+        "state_2": {
+          "capacity_bytes": 16384,
+          "kind": "status",
+          "max_age_ms": 5000,
+          "max_sample_bytes": 4096,
+          "source_node": "eos/primary/pool/ingest/state_2",
+          "source_port": "data",
+          "type_id": "pose_state@v0.2"
+        }
+      },
+      "robot_id": "default"
+    }
+  },
+  "nodes": {
+    "ei/bridge/command/dispatch": {
+      "inputs": {
+        "context": {
+          "node": "ei/cognition/context/robot",
+          "output": "text"
+        },
+        "intent": {
+          "node": "ei/cognition/context/robot",
+          "output": "intent"
+        },
+        "motion": {
+          "node": "ei/cognition/context/robot",
+          "output": "motion"
+        },
+        "snapshot": {
+          "node": "ei/cognition/context/robot",
+          "output": "snapshot"
+        },
+        "stop": {
+          "node": "ei/cognition/context/robot",
+          "output": "cancel"
+        },
+        "text": {
+          "node": "ei/cognition/model/llama",
+          "output": "text"
+        }
+      },
+      "label": "Text to typed robot command",
+      "node_type": "ei.bridge.command.dispatch@v0.2",
+      "settings": {
+        "retained_commands": 4096,
+        "target_control": false
+      }
+    },
+    "ei/bridge/output/model_monitor": {
+      "inputs": {
+        "info": {
+          "node": "ei/cognition/model/llama",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
+        }
+      },
+      "label": "Inference monitor transfer",
+      "node_type": "ei.bridge.output.model_monitor@v0.2"
+    },
+    "ei/cognition/context/robot": {
+      "inputs": {
+        "feedback": {
+          "node": "ei/bridge/command/dispatch",
+          "output": "feedback"
+        },
+        "goal": {
+          "node": "isos/ui/text/command",
+          "output": "text"
+        },
+        "image": {
+          "node": "eos/primary/interface/egress/model_image",
+          "output": "frame"
+        },
+        "receipt": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "receipt"
+        },
+        "snapshot": {
+          "node": "eos/primary/interface/egress/status",
+          "output": "snapshot"
+        }
+      },
+      "label": "Robot context and session",
+      "node_type": "ei.cognition.context.robot@v0.2",
+      "settings": {
+        "target_control": false
+      }
+    },
+    "ei/cognition/model/llama": {
+      "inputs": {
+        "cancel": {
+          "node": "ei/cognition/context/robot",
+          "output": "cancel"
+        },
+        "image": {
+          "node": "ei/cognition/context/robot",
+          "output": "image"
+        },
+        "text": {
+          "node": "ei/cognition/context/robot",
+          "output": "text"
+        }
+      },
+      "label": "Llama inference",
+      "node_type": "ei.cognition.model.llama@v0.2",
+      "settings": {
+        "enable_thinking": false,
+        "port": 18011
+      }
+    },
+    "eos/primary/dispatcher/parts/control": {
+      "description": "",
+      "inputs": {
+        "request": {
+          "node": "eos/primary/interface/ingress/command",
+          "output": "command"
+        }
+      },
+      "label": "RM65 / Inspire / X30 Dispatcher",
+      "node_type": "eos.dispatcher.parts.control@v0.2",
+      "settings": {
+        "parts": [
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/manipulator/rm65",
+            "port": "right_arm"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/gripper/inspire",
+            "port": "right_gripper"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/base/x30",
+            "port": "mobile_base"
+          }
+        ]
+      }
+    },
+    "eos/primary/hardware/base/x30": {
+      "adapter": {
+        "package": {
+          "id": "island/teamhardware",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "x30",
+          "frequency_hz": 10,
+          "service_instance": "hardware"
+        },
+        "type": "teamhardware-v2"
+      },
+      "capabilities": [
+        "normalized_axes"
+      ],
+      "description": "TeamHardware x30",
+      "frame_id": "world",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "mobile_base"
+        }
+      },
+      "label": "x30",
+      "movement": {
+        "limits": {
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "normalized_axes"
+        ]
+      },
+      "node_type": "eos.hardware.base.normalized_axes@v0.2",
+      "observation": {
+        "max_payload_bytes": 4096,
+        "max_rate_hz": 10
+      },
+      "package": {
+        "id": "island/teamhardware",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "request_timeout_ms": 1500
+      }
+    },
+    "eos/primary/hardware/camera/realsense": {
+      "adapter": {
+        "package": {
+          "id": "island/teamhardware",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "realsense",
+          "service_instance": "hardware"
+        },
+        "type": "teamhardware-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "TeamHardware realsense",
+      "frame_id": "camera_link",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {},
+      "label": "realsense",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 15
+      },
+      "package": {
+        "id": "island/teamhardware",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "request_timeout_ms": 1500
+      }
+    },
+    "eos/primary/hardware/gripper/inspire": {
+      "adapter": {
+        "package": {
+          "id": "island/teamhardware",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "inspire",
+          "frequency_hz": 10,
+          "service_instance": "hardware"
+        },
+        "type": "teamhardware-v2"
+      },
+      "capabilities": [
+        "binary"
+      ],
+      "description": "TeamHardware inspire",
+      "frame_id": "inspire_raw",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "right_gripper"
+        }
+      },
+      "label": "inspire",
+      "movement": {
+        "limits": {},
+        "modes": [
+          "binary"
+        ]
+      },
+      "node_type": "eos.hardware.gripper.binary@v0.2",
+      "observation": {
+        "max_payload_bytes": 4096,
+        "max_rate_hz": 10
+      },
+      "package": {
+        "id": "island/teamhardware",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "request_timeout_ms": 1500
+      }
+    },
+    "eos/primary/hardware/manipulator/rm65": {
+      "adapter": {
+        "package": {
+          "id": "island/teamhardware",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "rm65",
+          "frequency_hz": 10,
+          "service_instance": "hardware"
+        },
+        "type": "teamhardware-v2"
+      },
+      "capabilities": [
+        "normalized_cartesian"
+      ],
+      "description": "TeamHardware rm65",
+      "frame_id": "robot_base",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "right_arm"
+        }
+      },
+      "label": "rm65",
+      "movement": {
+        "limits": {
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "normalized_cartesian"
+        ]
+      },
+      "node_type": "eos.hardware.manipulator.normalized_cartesian@v0.2",
+      "observation": {
+        "max_payload_bytes": 4096,
+        "max_rate_hz": 10
+      },
+      "package": {
+        "id": "island/teamhardware",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "request_timeout_ms": 1500
+      }
+    },
+    "eos/primary/interface/egress/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/hardware/camera/realsense",
+          "output": "frame"
+        }
+      },
+      "label": "Camera transfer",
+      "node_type": "eos.interface.egress.camera_flow@v0.2"
+    },
+    "eos/primary/interface/egress/model_image": {
+      "description": "",
+      "inputs": {},
+      "label": "model_image",
+      "node_type": "eos.interface.egress.image_snapshot@v0.2",
+      "resources": {
+        "data": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4194304,
+          "max_copy_bytes": 16777216,
+          "pool": "agent_image_0"
+        }
+      }
+    },
+    "eos/primary/interface/egress/status": {
+      "description": "",
+      "inputs": {},
+      "label": "Available robot snapshot",
+      "node_type": "eos.interface.egress.status_snapshot@v0.2",
+      "resources": {
+        "teamhardware/inspire": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_1"
+        },
+        "teamhardware/rm65": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_0"
+        },
+        "teamhardware/x30": {
+          "access": "copy",
+          "max_age_ms": 5000,
+          "max_borrowed_bytes": 4096,
+          "max_copy_bytes": 131072,
+          "pool": "state_2"
+        }
+      },
+      "settings": {
+        "capabilities": {
+          "controls": [
+            {
+              "description": "One bounded relative Cartesian MoveL. axes translation scale 0.01 m, fixed-work-axis rotation-vector scale 0.05 rad. Lease is admission validity, not motion duration. Requires configured work/tool frames and workspace.",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "robot_base",
+              "id": "teamhardware/rm65",
+              "node": "eos/hardware/manipulator/rm65",
+              "part": "teamhardware/rm65",
+              "part_port": "right_arm",
+              "port": "command",
+              "positive_directions": {
+                "dpitch": "right-hand rotation about Y",
+                "droll": "right-hand rotation about X",
+                "dx": "+X",
+                "dy": "+Y",
+                "dyaw": "right-hand rotation about Z",
+                "dz": "+Z"
+              },
+              "prerequisites": [
+                "teamhardware/rm65"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "dpitch": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "droll": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dx": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dy": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dyaw": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "dz": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "dx",
+                      "dy",
+                      "dz",
+                      "droll",
+                      "dpitch",
+                      "dyaw"
+                    ],
+                    "type": "object"
+                  },
+                  "lease_ms": {
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "axes",
+                  "lease_ms"
+                ],
+                "type": "object"
+              },
+              "stop_payload": {
+                "axes": {
+                  "dpitch": 0,
+                  "droll": 0,
+                  "dx": 0,
+                  "dy": 0,
+                  "dyaw": 0,
+                  "dz": 0
+                },
+                "lease_ms": 50
+              },
+              "units": "normalized"
+            },
+            {
+              "description": "Inspire open/close at explicit configured raw speed and force. Raw opening observations have no SI calibration and do not prove a grasp.",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "joint_local",
+              "id": "teamhardware/inspire",
+              "node": "eos/hardware/gripper/inspire",
+              "part": "teamhardware/inspire",
+              "part_port": "right_gripper",
+              "port": "command",
+              "positive_directions": {
+                "close": "1 closes; 0 opens"
+              },
+              "prerequisites": [
+                "teamhardware/inspire"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "open",
+                      "close"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "units": "normalized"
+            },
+            {
+              "description": "Leased native manual axes; normalized magnitude maps to configured vendor joystick units, not m/s. Requires prepared standing/manual mode.",
+              "dispatcher": "eos/dispatcher/parts/control",
+              "frame": "base_link",
+              "id": "teamhardware/x30",
+              "node": "eos/hardware/base/x30",
+              "part": "teamhardware/x30",
+              "part_port": "mobile_base",
+              "port": "command",
+              "positive_directions": {
+                "x": "+X in base frame",
+                "y": "+Y in base frame",
+                "yaw": "right-hand rotation about base Z"
+              },
+              "prerequisites": [
+                "teamhardware/x30"
+              ],
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "axes": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "y": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      },
+                      "yaw": {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "yaw"
+                    ],
+                    "type": "object"
+                  },
+                  "lease_ms": {
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "axes",
+                  "lease_ms"
+                ],
+                "type": "object"
+              },
+              "stop_payload": {
+                "axes": {
+                  "x": 0,
+                  "y": 0,
+                  "yaw": 0
+                },
+                "lease_ms": 50
+              },
+              "units": "normalized"
+            }
+          ]
+        },
+        "min_members": 1,
+        "warmup": {
+          "required_members": [
+            "teamhardware/rm65",
+            "teamhardware/inspire",
+            "teamhardware/x30"
+          ],
+          "timeout_ms": 3000
+        }
+      }
+    },
+    "eos/primary/interface/ingress/command": {
+      "inputs": {
+        "command": {
+          "node": "ei/bridge/command/dispatch",
+          "output": "command"
+        }
+      },
+      "label": "Dispatcher command ingress",
+      "node_type": "eos.interface.ingress.command@v0.2",
+      "settings": {
+        "dispatcher": "eos/dispatcher/parts/control"
+      }
+    },
+    "eos/primary/pool/ingest/agent_image_0": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/camera/realsense",
+          "output": "frame"
+        }
+      },
+      "label": "Ingest agent_image_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_0": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/manipulator/rm65",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_0",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_1": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/gripper/inspire",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_1",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "eos/primary/pool/ingest/state_2": {
+      "description": "Preserve the producer payload and source timestamp",
+      "inputs": {
+        "data": {
+          "node": "eos/primary/hardware/base/x30",
+          "output": "observation"
+        }
+      },
+      "label": "Ingest state_2",
+      "node_type": "eos.pool.ingest.writer@v0.2"
+    },
+    "isos/ui/model/monitor": {
+      "inputs": {
+        "info": {
+          "node": "ei/bridge/output/model_monitor",
+          "output": "info"
+        },
+        "result": {
+          "node": "ei/bridge/output/model_monitor",
+          "output": "result"
+        }
+      },
+      "label": "Model status",
+      "node_type": "isos.ui.model.monitor@v0.2"
+    },
+    "isos/ui/monitor/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/interface/egress/camera_0",
+          "output": "frame"
+        }
+      },
+      "label": "RealSense camera",
+      "node_type": "isos.ui.monitor.camera@v0.2"
+    },
+    "isos/ui/text/command": {
+      "description": "",
+      "inputs": {},
+      "label": "Robot goal",
+      "node_type": "isos.ui.text.input@v0.2"
+    }
+  },
+  "requirements": {
+    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.3",
+    "packages": {
+      "island/teamhardware": "source"
+    }
+  },
+  "robots": {
+    "default": {
+      "name": "Awake"
+    }
+  },
+  "version": "0.2.1"
+}

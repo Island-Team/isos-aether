@@ -98,10 +98,11 @@ secrets.toml
 /config/ei/profiles/*.toml
 /config/ei/custom/
 
-# Local graph-pool drafts; keep shared demos and layouts tracked.
+# Local graph-pool drafts; keep shared graphs and layouts tracked.
 /config/graph-pool/*
 !/config/graph-pool/demo.nodes.json
 !/config/graph-pool/demo-mujoco.nodes.json
+!/config/graph-pool/Awake.nodes.json
 !/config/graph-pool/README.md
 !/config/graph-pool/README_cn.md
 
