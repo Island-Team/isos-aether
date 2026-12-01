@@ -95,9 +95,10 @@ secrets.toml
 /config/ei/profiles/*.toml
 /config/ei/custom/
 
-# Local graph-pool drafts; keep the shared demo and its layout tracked.
+# Local graph-pool drafts; keep shared graphs and the demo layout tracked.
 /config/graph-pool/*
 !/config/graph-pool/demo.nodes.json
+!/config/graph-pool/Awake.nodes.json
 !/config/graph-pool/web-ui-demo.json
 
 # Shared foundation Python/native build artifacts
