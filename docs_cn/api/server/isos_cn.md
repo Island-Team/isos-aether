@@ -31,7 +31,7 @@
 
 需要正文的请求使用 `schema_version:"0.1.0"`。格式错误的模式返回 400；未知精确锁定、类型、资源或所有者返回有界准入诊断。过期草稿修订返回 409。字段身份与验证细节见[图][doc:sdk.node.saved-node-instance]、[选项][doc:sdk.node.settings-and-selectors]和[资源][doc:sdk.package.generic-package-resources]。
 
-对于软件包相机，node-options 还从该准确版本且经过验证的软件包相机节点集配置提供 `adapter.settings.service_instance` 和 `adapter.settings.device_id` 选项。服务列表不固定为 RoboCasa。只有所选部署的服务配置和本机前提条件通过验证时，服务选项才可用；这不代表进程实时健康。不可用选项区分 `package_service_config_invalid`、`package_service_requirement_missing`、`package_service_requirement_invalid` 和 `package_service_undeclared`。原因指出声明的配置字段，不暴露私有路径或值。选择服务会清除原设备选择；选择设备会应用其声明的坐标系与适配器配置，并保留所选软件包锁定（包括 `source`）。新添加的相机没有隐式设备。已选值若不在经过验证的软件包中，仍显示为不可用；Apply 和 Run 会拒绝未声明的相机来源。
+对于软件包相机，node-options 还从该准确版本且经过验证的软件包相机节点集配置提供 `adapter.settings.service_instance` 和 `adapter.settings.device_id` 选项。只有所选部署的服务配置和本机前提条件通过验证时，服务选项才可用；这不代表进程实时健康。不可用选项区分 `package_service_config_invalid`、`package_service_requirement_missing`、`package_service_requirement_invalid` 和 `package_service_undeclared`。原因指出声明的配置字段，不暴露私有路径或值。选择服务会清除原设备选择；选择设备会应用其声明的坐标系与适配器配置，并保留所选软件包锁定（包括 `source`）。新添加的相机没有隐式设备。已选值若不在经过验证的软件包中，仍显示为不可用；Apply 和 Run 会拒绝未声明的相机来源。
 
 归属方选择项分组保留 `node_path`、`setting`、草稿的 `selected` 值，以及带可用性和原因字段的有界 `options`。目录 sidecar 选择在每次请求中对每个精确软件包版本锁定只验证一次；当 EOS 或 EI 在草稿中不提供选择器时，跳过该归属方的选项预览。必要的归属方预览仍验证当前草稿。IsOS 在返回前检查归属范围和分组身份。工作台把响应绑定到当前草稿；归属方请求失败时，选择器保持不可用。草稿类型目录与选项使用同一批本地选定的 EOS/EI setup 适配器，即使持久化归属方仍运行较旧的已准入世代。预览可能过期，因此 Apply 会向实时归属方重新验证；被拒绝的 Apply 无法启动该草稿。
 
@@ -297,7 +297,7 @@ Web 编辑器从图库打开一个命名文件，并合并经修订检查的归�
 
 IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/*` 路由都执行回环 Host 与 Origin 准入。JSON 修改使用 `schema_version: "0.1.0"`。成功响应为 `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`；失败响应设置 `ok: false`，返回稳定错误代码、安全消息及关联 ID。过期修订返回 409，图准入失败返回 422。
 
-`GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 前先以图库名称保存。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。在编辑器中显式选择 `demo-mujoco` 可打开机器人仿真图。
+`GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 前先以图库名称保存。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
 
 `POST /api/isos/v1/graph/validate` 接受 `{schema_version, graph}`，返回 `{valid, diagnostics}`。`PUT /api/isos/v1/graph` 接受 `{schema_version, pool_name, revision}`，并返回已应用的 `{revision, graph, pool_name, warnings}`。修订必须等于命名图库文件的精确字节摘要。IsOS 验证节点路径、注册的所有者类型、静态连接、软件包锁定及所有者投影，发布生成配置，并把部署绑定到该图库文件。文件缺失返回 404；修订过期返回 409。旧调用方仍可提交 `{schema_version, revision, graph}`；此方式会更新当前绑定的图库文件，编辑器不应使用。
 
@@ -313,7 +313,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `POST /api/isos/v1/graph/connection` 预览一条草稿连接。草稿包含该输入引用后，请求携带 `{schema_version, graph, source, output, target, input}`。`source` 与 `target` 是规范节点路径（IsOS、EI 为四段，EOS 为五段）；`output` 与 `input` 是端口名。响应为包含准确 `source`、`output`、`target`、`input`、路由类别、通道及 QoS 字段的 `{allowed:true, edge}`，或 `{allowed:false, diagnostic}`。预览期间其他必需输入和固定绑定目标可以尚未连接。选定目录不可用时返回 503，API 版本错误返回 400。该读取不保存草稿，Apply 会重新执行完整准入。
 
-当前保存图格式为 `0.2.1`。节点位置及精确的软件包引用见[保存的节点实例][doc:sdk.node.saved-instances]。纯软件演示不导入软件包、不选择 EOS 实例。独立的 MuJoCo 演示需要精确验证的模拟器软件包及其配置。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
+当前保存图格式为 `0.2.1`。节点位置及精确的软件包引用见[保存的节点实例][doc:sdk.node.saved-instances]。纯软件演示不导入软件包、不选择 EOS 实例。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
 
 <a id="ei-eos-projection"></a><a id="doc-interfaces-server-isos-ei-to-eos-projection-compatibility"></a>
 

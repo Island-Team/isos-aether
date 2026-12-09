@@ -105,15 +105,16 @@ isos pkg search camera
 isos pkg list --json
 
 # 准备已保存图需要的精确版本
-GRAPH="/absolute/path/to/demo.nodes.json"
+GRAPH="/absolute/path/to/package-backed.nodes.json"
 isos pkg install --graph "$GRAPH"
 ```
 
-检查依赖计划及所需批准。若包声明了设置，请按已安装的精确版本编辑本部署的 TOML。安装模拟器源码版本后，可使用以下命令。
+检查依赖计划及所需批准。若包声明了设置，请按已安装的精确版本编辑本部署的 TOML。
 
 ```bash
-isos pkg configure island/mujoco-sim@source
-isos pkg config show island/mujoco-sim@source
+PIN=vendor/custom@1.2.3
+isos pkg configure "$PIN"
+isos pkg config show "$PIN"
 ```
 
 TOML 字段由已安装包的描述符提供。保存后重新验证并应用图。导入已编辑文件见[软件包配置][doc:packages.configure-and-compose]。

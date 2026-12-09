@@ -188,14 +188,16 @@ For mixed hardware and software publication, use the two-service variant of the 
 
 For the EOS Mock arm status route, use prepared EOS and EI owners and a C++17 toolchain. In a loopback-only Linux namespace, run `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored routed_mock_arm_status_pool_qualifies_offline`. Verify two exact observations from the shipped Mock arm at the native callback, with advancing origin and pool cursors, stale and stopped request rejection, and confirmed Stop. The fixture uses the built-in Mock graph and also checks rejection of a wrong producer, a `latest` binding and changed replay evidence.
 
-For the service-backed joint status route, use the same two-service MuJoCo fixture and run `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`. Compare the typed joint observation at the callback with the owner-retained sample, including its embedded clock and source time. Confirm fresh Check and checked-release Run identities and their confirmed Stop evidence. Keep the producer on the exact selected service preset and verify rejection of a substituted source or nonadvancing selection.
+For the service-backed joint status route, use the same two-service simulator fixture and run `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`. Compare the typed joint observation at the callback with the owner-retained sample, including its embedded clock and source time. Confirm fresh Check and checked-release Run identities and their confirmed Stop evidence. Keep the producer on the exact selected service preset and verify rejection of a substituted source or nonadvancing selection.
 
 To exercise the downloaded archive before draft promotion, use the matching route fixture and product owners in a loopback-only namespace with `lo` up. The helper uses Python 3, OpenSSL and `ip`. Build the test manager with native TLS roots so its release command can use the temporary fixture CA. The TLS endpoint serves exact catalog lookup, publication preflight and submission. Verify that preflight sends the exact manifest and retries once after refreshing expired synthetic credentials. The GitHub fixture reuses a draft with exact assets, then changes only the final downloaded archive in the rejection case. The valid release must record a distinct downloaded Run and confirmed Stop before the fixture promotes the draft. The CLI then submits the same manifest and reports catalog approval for the developer submission.
 
 ```sh
+# Set FIXTURE_RELEASE_PATH to the catalog lookup path for the exact release in the offline fixture manifest.
+# Path form: /api/packages/v2/packages/<id>/releases/<version>
 bash crates/isos/tests/support/with_checked_release_catalog.sh \
   data/test/downloaded-release \
-  /api/packages/v2/packages/island/mujoco-sim/releases/0.2.8 \
+  "$FIXTURE_RELEASE_PATH" \
   cargo test --offline --locked -p isos --features reqwest/rustls-tls-native-roots \
   --test package_index_cli -- --ignored downloaded_routed_native_camera_pool_release_replays_offline
 ```

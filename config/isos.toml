@@ -14,8 +14,6 @@
 #
 # Source paths in [paths] are relative to crates/isos unless absolute. Installed
 # launchers supply the paths to their bundled owners and clients.
-# Demo source checkout from the repository root: ../isos-mujoco-sim.
-# Register it explicitly with pkg install --source; the CLI records its absolute path.
 
 # The manager API and bundled workbench share 127.0.0.1:17000 by default.
 # Ports must be in 1024..65535. To run a second manager, use a separate home

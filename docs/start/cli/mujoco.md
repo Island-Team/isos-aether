@@ -1,6 +1,6 @@
 # MuJoCo vision model demo
 
-Prepare and inspect the visual model graph that controls the demo robot.
+Start with a working IsOS installation. Prepare the simulator, robot assets, and model service separately for `demo-mujoco`. These are requirements of this graph and are supplied outside the IsOS bundle.
 
 <a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a>
 
@@ -84,6 +84,17 @@ isos graph check my-mujoco-release
 ```
 
 Apply the checked copy and open `my-mujoco-release`. If Check rejects the hardware manifest or service declaration, compose a graph from the installed simulator’s discovery output.
+
+**Run the prepared demo.** Use the saved graph name you prepared. For the bundled graph with the source selector:
+
+```sh
+isos graph check demo-mujoco && isos graph apply demo-mujoco
+isos deployment start
+isos status
+isos deployment stop
+```
+
+In the workbench, submit a goal once the selected services are ready. Inspect the model monitor and Dispatcher receipts for the current run, then confirm Stop.
 
 **Check the installed simulator type.** The graph cards use the declarations in the installed package. When the card reports a missing command endpoint, refresh the `source` installation from a checkout with the actuator service declarations, then reload the graph catalog. The demo uses bounded services for actuator setpoints. To see action cards, open the [SDK example graph][doc:sdk.isos.run-the-single-file-example].
 

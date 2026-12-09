@@ -80,11 +80,12 @@ A graph revision identifies the exact saved bytes, and a source commit identifie
 
 ## Get started
 
+IsOS ships the manager, EI, EOS, and the Web and terminal clients. Installation, startup, and the default demo require no external IsOS packages or Package Center account. A graph declares any external packages it uses.
+
 Start with `demo` to run IsOS without a hardware or simulator setup.
 
 1. Install IsOS [from a release](#setup-from-release) or [from source](#setup-from-source).
 2. [Run the demo](#run-the-demo).
-3. For a simulated robot, [install MuJoCo and its IsOS package](#setup-simulator), then open `demo-mujoco`.
 
 <a id="setup-from-release"></a>
 
@@ -136,9 +137,9 @@ Run `isos` to open the Web workbench, `isos tui` for the terminal client, or `is
 
 <a id="setup-simulator"></a>
 
-### Install the MuJoCo package
+### Optional demo
 
-Install **MuJoCo 3.3.1** and a compatible `island/mujoco-sim` IsOS package. Follow [simulator setup][doc:isos.first-use.vision-model-robot-graph] for the release and source installation paths. Open `demo-mujoco` when its package is available, then save, Check and Apply the graph.
+The [simulated hardware demo][doc:isos.first-use.vision-model-robot-graph] has its own setup.
 
 ## Connect your own hardware
 

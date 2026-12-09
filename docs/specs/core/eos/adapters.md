@@ -4,7 +4,7 @@
 
 ## General EOS hardware declarations
 
-The following hardware node types are recognized by EOS in verified package contributions. The current simulator demo selects `island/mujoco-sim@source`. The installed package release and its node declarations determine which types are available. Verified packages can also declare their own hardware types in the `eos` core. Linux v2 package services execute through a run-bound endpoint, with command admission through EOS Dispatcher. The mock arm is available as a separate built-in adapter.
+The following hardware node types are recognized by EOS in verified package contributions. The installed package release and its node declarations determine which types are available. Verified packages can also declare their own hardware types in the `eos` core. Linux v2 package services execute through a run-bound endpoint, with command admission through EOS Dispatcher. The mock arm is available as a separate built-in adapter.
 
 | Package node type | Placement | Data ports |
 | --- | --- | --- |
@@ -25,23 +25,23 @@ An instance names its device identity and `node.adapter.type`. A package-backed 
 
 IsOS preserves authored IDs. Creating a demo draft allocates missing IDs, and saving a graph with a hardware registry allocates references for newly selected package-service devices. Nodes selecting the same service device can reuse its reference. Check, Apply, and Run read the saved graph without assigning IDs. Existing graphs without a robot hardware map continue to accept node-local adapter selectors. A node-local selector supplied alongside a registry reference must match. The workbench displays the reference on bound nodes. To change the shared binding, edit the registry in the saved graph JSON.
 
-For example, the mobile base in the [MuJoCo demo](../../../../config/graph-pool/demo-mujoco.nodes.json) uses this entry under `robots.default.hardware`.
+This illustrative base binding shows the fields under `robots.default.hardware`.
 
 ```json
 {
   "base-0": {
     "eos_instance": "primary",
     "package": {
-      "id": "island/mujoco-sim",
-      "version": "source"
+      "id": "vendor/base-adapter",
+      "version": "1.2.3"
     },
-    "service_instance": "robocasa",
-    "device_id": "robocasa/base/mobile-base"
+    "service_instance": "simulation",
+    "device_id": "base/mobile-base"
   }
 }
 ```
 
-The demo uses robot-local hardware IDs such as `base-0` for its snapshot members and control capabilities. A control capability still names the exact Dispatcher part port. Existing saved graphs keep their authored member and capability names. Older IsOS readers require the node-local selector.
+Graphs can use robot-local hardware IDs such as `base-0` for its snapshot members and control capabilities. A control capability still names the exact Dispatcher part port. Existing saved graphs keep their authored member and capability names. Older IsOS readers require the node-local selector.
 
 Apply verifies the selected package service and records the references and their node paths in the immutable hardware inventory. For a development `source` pin, the inventory keeps the selected slot and the applied manifest fingerprints its verified receipt. Nodes can share a reference when they name the same service device in the same EOS instance, supply matching service-selected settings, and pass owner admission. Only one node may have a Dispatcher command binding for the device. Packages with a declared camera catalog validate the selected camera at Apply. Other selectors follow their adapter’s validation and readiness contract. A reference that resolves to different selectors, or two references for the same selected service device, fails validation. `isos node info` previews the saved reference and its bindings for the reported saved revision, which can differ from the running revision. Runtime health, routing, and actuator admission remain with EOS. When alias nodes share a service settings entry, each alias supplying those settings must explicitly bind the same reference. Apply rejects a mix of referenced and unreferenced aliases for that entry.
 

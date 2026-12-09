@@ -105,15 +105,16 @@ isos pkg search camera
 isos pkg list --json
 
 # Prepare the exact versions required by a saved graph
-GRAPH="/absolute/path/to/demo.nodes.json"
+GRAPH="/absolute/path/to/package-backed.nodes.json"
 isos pkg install --graph "$GRAPH"
 ```
 
-Review the dependency plan and requested approvals. For a package that declares settings, edit its deployment-local TOML using the exact installed pin. For the simulator source slot, use the following commands after installing it.
+Review the dependency plan and requested approvals. For a package that declares settings, edit its deployment-local TOML using the exact installed pin.
 
 ```bash
-isos pkg configure island/mujoco-sim@source
-isos pkg config show island/mujoco-sim@source
+PIN=vendor/custom@1.2.3
+isos pkg configure "$PIN"
+isos pkg config show "$PIN"
 ```
 
 The installed package descriptor supplies the TOML fields. After saving, validate and Apply the graph again. See [package configuration][doc:packages.configure-and-compose] for importing an edited file.

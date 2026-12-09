@@ -27,8 +27,6 @@
 
 归属方负责校验专用实例字段。例如，EOS 硬件可以声明适配器，访问池时可能需要资源绑定。实例可以显式开放[调试输入或端点][doc:sdk.node.debug-input-admission]。共享字段见[实例模式][doc:contract.node]。
 
-**MuJoCo 演示示例。** 图键 `eos/primary/hardware/base/mobile-base` 选择类型 `eos.hardware.base.normalized_axes@v0.2`。节点使用 `hardware_id: "base-0"` 选择机器人的[硬件注册表条目][doc:sdk.eos.hardware]。适配器设置保留 `service_instance: "robocasa"` 与 `frequency_hz: 10`。节点的 `command` 输入引用 `eos/primary/dispatcher/parts/control` 的 `mobile_base` 输出。Apply 解析软件包，并依据声明的路由核对命名端点。参见[完整演示图](../../../config/graph-pool/demo-mujoco.nodes.json)。
-
 **稳定引用。** 常规编辑应保留实例键，增删节点时应保留其他实例的键。端口引用由节点路径、方向和声明的端口名组成。保存的图边由输出端口引用和输入端口引用按顺序组成。节点设置归属于该图修订中的节点实例，共享软件包服务设置遵循[软件包配置契约][doc:packages.configure-and-compose]。
 
 <a id="requirements"></a><a id="doc-sdk-node-requirements"></a>
@@ -43,7 +41,7 @@
     "isos_min_inclusive": "0.2.3",
     "isos_max_exclusive": "0.2.4",
     "packages": {
-      "island/mujoco-sim": "source"
+      "vendor/custom": "1.2.3"
     }
   }
 }

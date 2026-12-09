@@ -4,7 +4,7 @@
 
 先准备并运行首次部署，再选择所用客户端的指南：[GUI][doc:start.gui]、[CLI][doc:isos.commands]或 [TUI][doc:start.tui]。三个客户端使用相同的部署管理器。
 
-随附的 `demo` 图只需要已安装的 IsOS 程序。安装 MuJoCo 运行时及其 IsOS 软件包后，可打开使用仿真硬件的 `demo-mujoco` 示例。
+默认 `demo` 图使用随附的 IsOS 程序，无需外部软件包、仿真器或模型服务。
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a>
 
@@ -21,9 +21,9 @@ isos deployment stop
 
 用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。旧绑定可以使用唯一已知的 Apply 修订。若无唯一匹配项，请在工作台选择一张图。
 
-## 运行 MuJoCo 演示
+## 可选仿真硬件演示
 
-按[仿真器设置][doc:isos.first-use.vision-model-robot-graph]准备软件包和模型端点。使用发布版或源码安装软件包后，打开 `demo-mujoco`。保存配置后执行 Check、Apply 和 Run。在工作台中提交目标，通过模型监视器和 Dispatcher 回执检查结果，最后停止部署。等待与完成行为见[机器人上下文与会话][doc:nodes.ei.cognition.context]。
+仿真部署的前提条件、软件包安装与运行步骤见[演示指南][doc:isos.first-use.vision-model-robot-graph]。
 
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
@@ -124,7 +124,6 @@ IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[E
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.first-use:en]: <../docs/start.md>
-[doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:project]: <../README_cn.md>
 [doc:sdk.package]: <api/package_cn.md>

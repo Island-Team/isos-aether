@@ -8,6 +8,8 @@ Continue from the [repository introduction][doc:project]. For setup use [first u
 
 **Names:** CLI commands and owner contracts use IsOS for the manager; the project introduction defines the platform name.
 
+The IsOS bundle includes the manager, EI, EOS, and the clients. Graphs can run without package dependencies. A graph that uses an external contribution selects its independently installed release, and IsOS binds that release to its declared owner during deployment.
+
 ## System responsibilities
 
 | Owner | Responsibility | Detailed implementation |

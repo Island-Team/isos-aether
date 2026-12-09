@@ -188,14 +188,16 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 验证 EOS Mock 机械臂状态路由时，准备 EOS 和 EI 归属方及 C++17 工具链。在仅有环回接口的 Linux 命名空间中运行 `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored routed_mock_arm_status_pool_qualifies_offline`。确认原生回调收到来自产品自带 Mock 机械臂的两条精确观测，原始发布及池游标均递增，过期和停止后的请求均被拒绝，并已确认 Stop。夹具使用内置 Mock 图，并检查错误的生产节点、`latest` 绑定和被修改的重放证据均会被拒绝。
 
-验证由服务支持的关节状态路由时，使用相同的双服务 MuJoCo 夹具，运行 `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`。将回调收到的类型化关节观测与归属方保留的样本对照，包括内嵌时钟和来源时间。核对 Check 与检查发布的独立 Run 身份及其已确认的 Stop 凭据。让生产者继续使用精确选中的服务预设，并验证替换来源或使用不推进游标的选择会被拒绝。
+验证由服务支持的关节状态路由时，使用相同的双服务仿真器夹具，运行 `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`。将回调收到的类型化关节观测与归属方保留的样本对照，包括内嵌时钟和来源时间。核对 Check 与检查发布的独立 Run 身份及其已确认的 Stop 凭据。让生产者继续使用精确选中的服务预设，并验证替换来源或使用不推进游标的选择会被拒绝。
 
 若要在提升发布草稿之前验证下载的归档，请在启用 `lo` 的仅环回网络命名空间中使用相应的路由夹具及产品归属方。辅助程序使用 Python 3、OpenSSL 和 `ip`。为测试管理器启用原生 TLS 根证书，以便发布命令使用临时夹具 CA。本地 TLS 端点处理精确目录查询、发布预检和提交。验证预检发送精确清单，并在刷新过期的合成凭据后重试一次。GitHub 夹具复用具备精确资产的草稿，拒绝用例只修改最后下载的归档。有效发行必须记录独立的下载重放 Run 和确认的 Stop，之后才能提升夹具草稿。随后 CLI 提交同一清单并报告开发者提交已获目录批准。
 
 ```sh
+# 将 FIXTURE_RELEASE_PATH 设为离线夹具清单中精确软件包版本的目录查询路径。
+# 路径格式：/api/packages/v2/packages/<id>/releases/<version>
 bash crates/isos/tests/support/with_checked_release_catalog.sh \
   data/test/downloaded-release \
-  /api/packages/v2/packages/island/mujoco-sim/releases/0.2.8 \
+  "$FIXTURE_RELEASE_PATH" \
   cargo test --offline --locked -p isos --features reqwest/rustls-tls-native-roots \
   --test package_index_cli -- --ignored downloaded_routed_native_camera_pool_release_replays_offline
 ```

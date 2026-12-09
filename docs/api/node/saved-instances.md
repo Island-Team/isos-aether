@@ -27,8 +27,6 @@ The manager looks up a contributed type by its full `node_type` and the selected
 
 Owner-specific instance fields are validated by the selected owner. For example, EOS hardware can declare an adapter and pool access can require a resource binding. A node may opt into [debug inputs or endpoints][doc:sdk.node.debug-input-admission]. The [instance schemas][doc:contract.node] define the shared fields.
 
-**Example from the MuJoCo demo.** The graph key `eos/primary/hardware/base/mobile-base` selects `eos.hardware.base.normalized_axes@v0.2`. Its `hardware_id: "base-0"` selects the robot's [hardware registry entry][doc:sdk.eos.hardware]. The adapter settings retain `service_instance: "robocasa"` and `frequency_hz: 10`. The node's `command` input references the `mobile_base` output of `eos/primary/dispatcher/parts/control`. Apply resolves the package and checks the named endpoints against the declared route. See the [complete demo graph](../../../config/graph-pool/demo-mujoco.nodes.json).
-
 **Stable references.** Keep existing instance keys across ordinary edits and avoid reassigning surviving keys when adding or deleting nodes. A port reference is the node path, direction, and declared port name. A saved edge is the ordered pair of its output and input references. Node-local settings belong to that saved node in the graph revision. Shared package service settings follow the [package configuration contract][doc:packages.configure-and-compose].
 
 <a id="requirements"></a><a id="doc-sdk-node-requirements"></a>
@@ -43,7 +41,7 @@ Saved graph `0.2.1` requires a top-level `requirements` object. It declares the 
     "isos_min_inclusive": "0.2.3",
     "isos_max_exclusive": "0.2.4",
     "packages": {
-      "island/mujoco-sim": "source"
+      "vendor/custom": "1.2.3"
     }
   }
 }

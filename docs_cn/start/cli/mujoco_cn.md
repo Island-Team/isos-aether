@@ -1,6 +1,6 @@
 # MuJoCo 视觉模型演示
 
-准备并检查演示通过视觉模型控制机器人的图。
+本指南从已能运行默认软件演示的 IsOS 开始。模拟器、机器人资源及模型服务均由操作员为 `demo-mujoco` 单独准备；它们不属于 IsOS 安装包。
 
 <a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a>
 
@@ -84,6 +84,17 @@ isos graph check my-mujoco-release
 ```
 
 Apply 已通过 Check 的副本，并打开 `my-mujoco-release`。如果 Check 拒绝硬件清单或服务声明，根据已安装模拟器的发现结果重新组合图。
+
+**运行已准备的演示。** 使用已配置并保存的图名。对于使用源码选择器的随附图：
+
+```sh
+isos graph check demo-mujoco && isos graph apply demo-mujoco
+isos deployment start
+isos status
+isos deployment stop
+```
+
+所选服务就绪后，可在工作台提交目标。查看当前运行的模型监视器和 Dispatcher 回执，最后确认 Stop。
 
 **检查已安装的模拟器类型。** 节点卡使用已安装软件包中的声明。如果卡片报告缺少命令端点，请从包含执行器服务声明的源码重新安装 `source`，然后重新加载图目录。演示使用有界服务提交执行器设定值。若要查看动作卡，请打开 [SDK 示例图][doc:sdk.isos.run-the-single-file-example]。
 

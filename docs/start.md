@@ -4,7 +4,7 @@
 
 Prepare and run your first deployment here, then follow the guide for your client: [GUI][doc:start.gui], [CLI][doc:isos.commands] or [TUI][doc:start.tui]. All three use the same deployment manager.
 
-The bundled `demo` graph needs only the installed IsOS programs. Install the MuJoCo runtime and its IsOS package to open `demo-mujoco`, the simulated-hardware example.
+The default `demo` graph uses the bundled IsOS programs and requires no external package, simulator, or model service.
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a>
 
@@ -21,9 +21,9 @@ isos deployment stop
 
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
 
-## Run the MuJoCo demo
+## Optional simulated hardware demo
 
-Follow [simulator setup][doc:isos.first-use.vision-model-robot-graph] to prepare the package and model endpoint. Open `demo-mujoco` after installing the package from a release or source. Save any configuration changes, then Check, Apply and Run. Submit a goal in the workbench, use the model monitor and Dispatcher receipts to inspect the result, and Stop the deployment. The [robot context and session guide][doc:nodes.ei.cognition.context] covers waiting and completion.
+The [demo guide][doc:isos.first-use.vision-model-robot-graph] covers prerequisites, package installation, and running the simulated deployment.
 
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
@@ -124,7 +124,6 @@ Browse documents and subfolders here.
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
-[doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
 [doc:packages]: <start/cli/packages.md>
 [doc:project]: <../README.md>
 [doc:sdk.package]: <api/package.md>

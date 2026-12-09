@@ -6,6 +6,8 @@ Package names use a publisher/package namespace, for example `vendor/custom`; an
 
 IsOS installs and verifies exact package releases, exposes their node and resource declarations, and admits selected contributions into a graph. Installation does not select nodes, Apply a graph, start a worker, or authorize movement. A saved graph pins one exact `{id,version}` release; the owning EI or EOS runtime separately verifies its implementation and routes. This guide explains manager behavior and the CLI. Package authors start with the SDK; exact manifest fields are defined once in the authoring contract.
 
+External packages have their own releases and are selected for a home or deployment separately from the IsOS product bundle. IsOS installation and the default `demo` require none of the steps below. Use this guide when a saved graph declares an external contribution.
+
 **Use a package in a graph**
 
 1. [Install or link the exact release](#install-link-verify).

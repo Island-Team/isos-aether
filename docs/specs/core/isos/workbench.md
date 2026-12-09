@@ -12,7 +12,7 @@ The browser owns unsaved graph drafts and local panel geometry. IsOS owns saved 
 
 **Hardware node IDs.** The editor suggests the next available ID when adding EOS hardware. Manipulators use `arm-0`, `arm-1` and so on across packages. The suggested ID identifies the graph node. The adapter still uses its declared device selector.
 
-**Graph layout:** Save file and successful Apply persist displayed node coordinates and port mirroring in a graph-specific layout file through the [layout API][doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]. Opening or reloading a named graph restores that file, even in another browser; graph names remain independent when they share a robot. Before its first layout save, the editor can import existing browser geometry. The shared demo reads its graph and coordinates from the selected configuration directory on each load; **Load current node demo** opens the `demo` pool entry, and saving writes back to its Git-tracked graph and layout in a source checkout. Missing layouts return empty maps. Removed nodes are omitted on save and newly added nodes retain their displayed placement. Layout-only edits show unsaved changes and participate in discard/unload prompts; panel widths remain local preferences.
+**Load current node demo** opens the software-only `demo` graph and its layout from the graph pool. This graph connects a built-in button to EI activation and requires no external package or EOS instance. Load, save, Apply, and Run remain separate actions.
 
 The Package library can display installed releases while the owner services are offline. If Graph reports `selected_catalog_unavailable`, the editor can show the saved graph read-only. Check the owner health badges and the manager logs if IsOS cannot load the [selected type definitions][doc:interfaces.server.isos.catalog-http-api].
 
@@ -190,7 +190,6 @@ Browse documents and subfolders here.
 [doc:design.isos.ui.webui:zh]: <../../../../docs_cn/specs/core/isos/workbench_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
-[doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-packages-http-api>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>

@@ -4,7 +4,7 @@
 
 ## EOS 通用硬件声明
 
-下表列出 EOS 能在已验证的软件包贡献中识别的硬件节点类型。当前模拟器演示选择 `island/mujoco-sim@source`；具体可用类型取决于安装的软件包版本及其节点声明。已验证的软件包也可以在 `eos` 核心内声明自己的硬件类型。Linux v2 软件包服务通过运行绑定的服务端点执行，命令经过 EOS Dispatcher 准入。模拟机械臂作为单独的内建适配器提供。
+下表列出 EOS 能在已验证的软件包贡献中识别的硬件节点类型。具体可用类型取决于安装的软件包版本及其节点声明。已验证的软件包也可以在 `eos` 核心内声明自己的硬件类型。Linux v2 软件包服务通过运行绑定的服务端点执行，命令经过 EOS Dispatcher 准入。模拟机械臂作为单独的内建适配器提供。
 
 | 软件包节点类型 | 放置路径 | 数据端口 |
 | --- | --- | --- |
@@ -27,18 +27,18 @@
 
 IsOS 保留已声明的标识。新建演示草稿时补齐缺少的标识；保存带硬件注册表的图时为新选中的软件包服务设备分配引用。选择同一服务设备的节点可以复用该引用。Check、Apply 和 Run 只读取保存图，不分配标识。没有机器人硬件映射的现有图仍接受节点内的适配器选择器。若同时提供节点级选择器与注册表引用，两者必须一致。工作台显示已绑定节点的引用。如需更改共享绑定，请编辑保存图 JSON 中的注册表。
 
-例如，[MuJoCo 演示图](../../../../config/graph-pool/demo-mujoco.nodes.json)在 `robots.default.hardware` 下使用这个移动底座条目。
+例如，`robots.default.hardware` 中的基座绑定可使用下列字段。
 
 ```json
 {
   "base-0": {
     "eos_instance": "primary",
     "package": {
-      "id": "island/mujoco-sim",
-      "version": "source"
+      "id": "vendor/base-adapter",
+      "version": "1.2.3"
     },
-    "service_instance": "robocasa",
-    "device_id": "robocasa/base/mobile-base"
+    "service_instance": "simulation",
+    "device_id": "base/mobile-base"
   }
 }
 ```

@@ -82,11 +82,12 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ## 开始使用
 
+IsOS 随附管理器、EI、EOS 及 Web 和终端客户端。安装、启动和运行默认演示均无需外部 IsOS 软件包或软件包中心账号。外部软件包由选择它的图单独声明。
+
 先运行 `demo` 体验 IsOS，无需准备硬件或仿真环境。
 
 1. 安装 IsOS，选择[发布版安装](#setup-from-release)或[源码安装](#setup-from-source)。
 2. [运行演示](#run-the-demo)。
-3. 如需使用仿真机器人，请先[安装 MuJoCo 及其 IsOS 软件包](#setup-simulator)，然后打开 `demo-mujoco`。
 
 <a id="setup-from-release"></a>
 
@@ -138,9 +139,9 @@ isos deployment stop
 
 <a id="setup-simulator"></a>
 
-### 安装 MuJoCo 软件包
+### 可选演示
 
-安装 **MuJoCo 3.3.1** 和兼容的 `island/mujoco-sim` IsOS 软件包。发布版与源码安装方式见[仿真器设置][doc:isos.first-use.vision-model-robot-graph]。软件包可用后打开 `demo-mujoco`，保存图，再执行 Check 和 Apply。
+[仿真硬件演示][doc:isos.first-use.vision-model-robot-graph]有独立的准备步骤。
 
 ## 接入自己的硬件
 

@@ -50,7 +50,7 @@ The installer builds Rust, EI's platform recipe and Web/TUI, stages the manager,
 | Standalone EI operator WebSocket | `127.0.0.1:17001` | `[server].host` and `[server].port` in `ei.toml` |
 | External EOS gRPC endpoint for standalone EI in live mode | `127.0.0.1:17002` | `[modes.live.gateway]` in `ei.toml` must match the external server |
 
-The TUI connects to IsOS. Managed EI and EOS use local Unix sockets. The software demo needs only the IsOS TCP listener. Fleet mode needs an endpoint per external EOS instance. Model-driven workflows may connect to a separate model service, such as the MuJoCo demo’s llama endpoint on `18011`. For live UI development, reserve a separate port for hot reload, for example `ISOSUI_PORT=17003 isos serve --ui-live`.
+The TUI connects to IsOS. Managed EI and EOS use local Unix sockets. The software demo needs only the IsOS TCP listener. Fleet mode needs an endpoint per external EOS instance. Model-driven workflows may connect to a separate model service, using its configured endpoint. For live UI development, reserve a separate port for hot reload, for example `ISOSUI_PORT=17003 isos serve --ui-live`.
 
 To run a second manager, use a separate IsOS home and put the following in an ignored file such as `config/custom/isos.toml`. From the source checkout, select it with `ISOS_CONFIG="$PWD/config/custom/isos.toml"`. The bundled workbench follows the API port. For an explicit split listener, set `[server].ui_port` or `ISOSUI_PORT` to a distinct port. IsOS listener ports must be in `1024..65535`.
 
@@ -202,7 +202,7 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 
 ## Inference examples
 
-Make a local copy of [`demo-mujoco`](../../../config/graph-pool/demo-mujoco.nodes.json) and configure its simulator. For object inference, add the declared [inference node][doc:nodes.eos.inference] and bind it to a compatible camera output or [pool resource][doc:sdk.eos.pools]. Create a local file using the [provider configuration guide][doc:design.eos.providers], and set `EOS_PROVIDERS_CONFIG` before launching the manager. Keep provider endpoints and credentials in local settings. Check and Apply the saved graph, then Run and inspect camera and provider health. Reapply after changing provider configuration.
+For a graph with a camera, add the declared [inference node][doc:nodes.eos.inference] and bind it to a compatible camera output or [pool resource][doc:sdk.eos.pools]. Create a local file using the [provider configuration guide][doc:design.eos.providers], and set `EOS_PROVIDERS_CONFIG` before launching the manager. Keep provider endpoints and credentials in local settings. Check and Apply the saved graph, then Run and inspect camera and provider health. Reapply after changing provider configuration.
 
 ## Mutable data layout
 

@@ -50,7 +50,7 @@ kill -TERM "$MANAGER_PID"
 | 独立 EI 操作员 WebSocket | `127.0.0.1:17001` | `ei.toml` 的 `[server].host` 和 `[server].port` |
 | 独立 EI Live 模式使用的外部 EOS gRPC 端点 | `127.0.0.1:17002` | `ei.toml` 的 `[modes.live.gateway]` 须与外部服务一致 |
 
-TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。Fleet 模式为每个外部 EOS 实例配置端点。模型工作流可连接独立模型服务，例如 MuJoCo 演示使用的 `18011` llama 端点。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
+TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。Fleet 模式为每个外部 EOS 实例配置端点。模型工作流可连接独立模型服务，端点值由该工作流配置。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
 
 如需启动第二个管理器，使用独立的 IsOS 主目录，将下列配置写入被忽略的文件（例如 `config/custom/isos.toml`）。在源码目录通过 `ISOS_CONFIG="$PWD/config/custom/isos.toml"` 选择该文件。随附工作台使用同一个 API 端口。若需分开监听，可用 `[server].ui_port` 或 `ISOSUI_PORT` 指定另一个端口。IsOS 监听端口须在 `1024..65535` 范围内。
 
@@ -202,7 +202,7 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 
 ## 推理示例
 
-在本地复制 [`demo-mujoco`](../../../config/graph-pool/demo-mujoco.nodes.json) 并配置模拟器。若需目标推理，添加已声明的[推理节点][doc:nodes.eos.inference]，绑定到兼容的相机输出或[池资源][doc:sdk.eos.pools]。参照[提供方配置][doc:design.eos.providers]创建本地文件，并在启动管理器前设置 `EOS_PROVIDERS_CONFIG`。将端点与凭据保存在本地设置中。检查并 Apply 保存图，再 Run 并检查相机和提供方的健康状态。更改提供方配置后重新 Apply。
+对于已配置相机的图，添加已声明的[推理节点][doc:nodes.eos.inference]，绑定到兼容的相机输出或[池资源][doc:sdk.eos.pools]。参照[提供方配置][doc:design.eos.providers]创建本地文件，并在启动管理器前设置 `EOS_PROVIDERS_CONFIG`。将端点与凭据保存在本地设置中。检查并 Apply 保存图，再 Run 并检查相机和提供方的健康状态。更改提供方配置后重新 Apply。
 
 ## 可变数据目录
 
