@@ -1,10 +1,20 @@
-# 数据类型描述符与注册
+# 数据类型契约
 
-<a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a>
+IsOS、EI 和 EOS 的图载荷共用同一套数据类型描述符契约。内置描述符来自产品契约源码，已验证的软件包通过同一注册表提供带命名空间的描述符。各归属方对值进行校验，并执行各自的交付与准入规则。
 
-内置载荷身份、schema、codec 与字节限制来自根目录 `contract/schemas/node/payloads.json`，消费者解析其离线 schema 引用。同一身份的不同内容会被拒绝。语义变更应发布新版本身份并保留旧定义。已验证外部包提供自身不可变、带命名空间的 schema。不同包发布中的相同定义合并为一个注册项；节点与包选择仍保留精确发布身份。见[共享契约治理][doc:contracts.unified-contract-validation]。
+**描述符。** 描述符确定载荷的版本化标识、编码、模式和字节上限。端口引用其精确 ID。
 
-本契约供生产者、消费者和 IsosUI 渲染器使用。发布贡献或核心目录只声明一次数据类型；注册[端口][doc:sdk.node.node-ports]引用其准确 `id`。IsOS 在 Apply 前拒绝重复 ID、缺失的负载元数据和不匹配的端口身份。不兼容的结构或含义必须使用不同的版本化 ID。生产者拥有负载字节与授权。
+**内置类型。** [描述符目录][doc:design.catalog-types]列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
+
+**契约源码。** 从[编写的源码][doc:contracts]修改模式。产品在构建时生成资源，并按共享锁文件核对。
+
+[English][doc:types.descriptors:en]
+
+<a id="数据类型描述符与注册"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a>
+
+## 描述符字段
+
+发行版贡献或核心目录只声明一次数据类型。注册[端口][doc:sdk.node.node-ports]引用其精确 `id`。IsOS 在 Apply 前拒绝重复 ID、缺失的载荷元数据和不匹配的端口身份。不兼容的结构或含义需要新版本 ID。生产者负责载荷字节与授权。
 
 | 字段 | 类型／单位 | 含义与验证 | 缺失／默认值 |
 | --- | --- | --- | --- |
@@ -34,9 +44,128 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 
 `node info` 展示各使用数据类型的完整描述符、标准或包来源以及所属端口绑定。声明元数据与运行时有效上限必须保持可区分。配置、服务依赖与不支持的能力必须显式表达；注册表或归属方不可用时不能猜测载荷元数据。共享一致性夹具 `contract/node/datatype-registry-v1.fixture.json` 在两个 SDK 中检查身份、冲突、标准身份保护和编码载荷拒绝。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [数据类型接口][doc:types]
-<!-- doc-reading:end -->
+<a id="doc-built-in-descriptors"></a><a id="内置描述符目录"></a>
+
+## 内置描述符
+
+内置目录列出归属方配置和场景的已注册描述符及其版本化载荷契约。
+
+<a id="data_types--隔离节点库与场景描述符身份"></a>
+
+### 隔离节点库与场景描述符身份
+
+隔离节点库使用归属核心配置表示 `0.2.1` 和节点类型后缀 `@v0.2`；保存图仍为 `0.2.1`，起始图既有数据含义保持不变。新增的 JSON v1 描述符使用准确 ID；归属接口定义字段及可执行的验证。新增隔离处理器的输入端口是可选声明；归属方直接调用不会创建图边或路由。下列场景描述符没有处理器或端口。
+
+| 归属方 | 既有注册 ID | 新增 ID |
+| --- | --- | --- |
+| EI | `resource_bundle@v0.2`、`observation_set@v0.2`、`context_snapshot@v0.2`、`selected_mission@v0.2`、`primitive_proposal@v0.2`、`health_update@v0.2` | `language_instruction@v0.2`、`vla_input@v0.2`、`grounded_goal@v0.2`、`motion_proposal@v0.2`、`prediction@v0.2`、`memory_reference@v0.2` |
+| EOS | `image_frame@v0.2`、`joint_state@v0.2` 以及下文既有的硬件和机械臂类型 | `sample_request@v0.2`、`physical_event@v0.2`、`device_status@v0.2`、`stop_request@v0.2`、`stop_latch@v0.2`、`evidence_record@v0.2`、`episode_reference@v0.2`、`gap_record@v0.2`、`manifest_request@v0.2`、`dataset_manifest_reference@v0.2` |
+| 仅 EOS 场景数据 | — | `depth_frame_ref@v0.2`、`segmentation_mask_ref@v0.2`、`point_cloud_ref@v0.2`、`physical_detection@v0.2`、`imu_sample@v0.2`、`force_torque_sample@v0.2`、`tactile_sample@v0.2`、`contact_event@v0.2`、`audio_chunk_ref@v0.2` |
+
+这些名称表示不同含义，不是别名。EI 拥有认知和提案语义；EI 运动提案绝不是 EOS 命令。EOS 拥有测量、物理状态、证据来源和 Dispatcher 准入。直接处理器的验证、不可用状态和 Stop 行为见 [EI 隔离库][doc:sdk.ei.library.isolated-ei-cognition-nodes]及 [EOS 隔离库][doc:sdk.eos.library.isolated-eos-node-library]。仅描述符类型及其限制见 [EOS 场景数据契约][doc:types.scene.eos-physical-scene-data]。
+
+mock 图使用 JSON v1 [激活][doc:types.button-activation]和[关节位置命令][doc:types.hardware.jointpositioncommandv02]描述符。命令准入见 [EOS 机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]。
+
+通用 EOS 硬件声明新增 `image_frame@v0.2`、`base_state@v0.2`、`joint_state@v0.2`、`base_twist_command@v0.2` 和 `joint_position_command@v0.2`。它们使用 JSON v1 描述符和准确的边类型身份。其语义及命令准入边界见 [EOS 通用硬件契约][doc:sdk.eos.hardware.general-eos-hardware-declarations]。
+
+<a id="doc-types-button-activation"></a>
+
+### 激活事件
+
+`button_activation@v0.2` 在图中传递一次激活。接收方通过事件 ID 将投递与结果关联。JSON 对象只接受以下两个字段，均为必填。
+
+| 字段 | 取值 |
+| --- | --- |
+| `event_id` | 长度为 1–64 个字符的字符串，可用 ASCII 字母、数字、下划线、英文句点或连字符。每次独立激活使用新的 ID。 |
+| `kind` | 固定字符串 `"activate"`。 |
+
+```json
+{
+  "event_id": "click-1",
+  "kind": "activate"
+}
+```
+
+注册的 JSON v1 编码上限为 1,024 字节。详见[载荷模式定义](../../../contract/schemas/node/button_activation.v0.2.schema.json)和[按钮投递及重复事件处理][doc:nodes.isos.ui.input.button-group-interface]。
+
+<a id="doc-contract-sources"></a><a id="共享契约与源码资源"></a>
+
+## 契约源码
+
+<a id="doc-contract-source-tree"></a><a id="契约源码"></a>
+
+IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI 和 EOS 读取这些资源。[节点声明][doc:sdk.node]和[服务器消息][doc:interfaces.servers]的公开含义由所属接口定义。下表标明定义或生成契约的文件位置。
+
+| 范围 | 权威输入与派生产物 |
+| --- | --- |
+| 数据类型描述符 | [`schemas/node/payloads.json`](../../../contract/schemas/node/payloads.json)及其离线模式引用定义规范图载荷。 |
+| 节点声明和原生 ABI | [`node/`](../../../contract/node)包含手写图模式、原生头文件和 SDK 一致性夹具。 |
+| EOS 服务和载荷 | [`proto/`](../../../contract/proto)定义线协议。Build 生成 action、body 和 world 的 40 份 JSON Schema 及 `schemas/eos.manifest.json`。EOS HTTP 注解生成 `schemas/north-http.openapi.json`。 |
+| EI 北向模型 | [`schemas/northbound/`](../../../contract/schemas/northbound)包含与 EI 线模型核对的共享模式。 |
+| IsOS 客户端与归属方消息 | [`client/`](../../../contract/client)包含用于 UI 和软件包操作的版本化 TypeScript 契约。[`schemas/isos/`](../../../contract/schemas/isos)包含生成的 JSON 投影及控制与设置消息。 |
+| 共享传输 | [`transport/aib1.json`](../../../contract/transport/aib1.json)、`schemas/transport/` 与共享夹具定义 [CPU bridge][doc:sdk.infra]。 |
+| 私有模型校验 | [`schemas/models/`](../../../contract/schemas/models)包含与提供方无关的请求和响应模式。私有实现记录留在所属组件。 |
+
+EOS 生成资源在源码检出中被忽略，并随产品交付到 `share/isos/contract/` 中的固定路径。全新检出须先 Build，再检查目录、指纹与生成产物。`--no-build` 安装校验现有文件。Check、Apply 和 Run 使用已有文件。
+
+<a id="doc-contract-node-source"></a><a id="isos-节点契约源码"></a>
+
+**节点模式版本。** `saved-node-instance.schema.json` 描述图格式 `0.2.1` 以及早期开发格式 `0.3.0`、`0.3.1` 的扁平节点值，由映射键提供保存实例 ID。`node-instance.schema.json` 描述包含显式 `id` 的规范化 `0.2.1` 归属方投影。`node-instance.v2.schema.json` 和 `saved-node-instance.v2.schema.json` 增加可选的[调试输入准入][doc:sdk.node.debug-input-admission]。`node-type.v2.schema.json` 声明端点。`node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json` 增加端点准入。模式版本与保存图格式独立演进。[原生 ABI 参考][doc:sdk.native]链接至定义布局的头文件。
+
+<a id="doc-contract-proto-source"></a><a id="protobuf-契约源码"></a>
+
+**Protobuf 源码。** 导入路径相对于 `contract/proto/`。保持 `island.eos.*` 包名稳定，源码导入路径变更时重新生成受影响的绑定。`google/api/` 在标准导入路径提供最小兼容 HTTP 注解定义。
+
+<a id="doc-contract-southbound-source"></a><a id="南向硬件边界"></a>
+
+**南向硬件。** EOS Rust 运行时拥有[南向接口][doc:sdk.eos.contract-source-map]，Dispatcher 负责选定适配器的命令准入。
+
+<a id="contract-catalog"></a>
+
+### 契约目录
+
+IsOS 维护 [`contract/catalog.json`](../../../contract/catalog.json)。这是共享契约资源的发现与归属目录，独立于图的 `<core>/<layer>/<group>/<node>` 类型和实例身份。每条目录记录包含稳定的 `id`、`purpose`、`origin`、`kind`、`owner`、`consumers`、`domains` 和 `paths`。`owner` 指源码维护方，`consumers` 指只读使用方；`origin` 说明文件是手写、与其他模型核对、生成或引入的依赖。这些标签不授予运行时权限，也不替代拥有方的线协议接口。
+
+每个资源恰好属于一个目录。`paths` 是相对于 `contract/` 的 glob 模式。该目录中的每个 `.proto`、`.h` 、`.json` 和 `.ts` 资源都必须分类；Markdown 指南和目录文件除外。每个模式至少匹配一个文件。支持的类别为 `graph-schema`、`native-abi`、`protobuf-service`、`protobuf-message`、`protobuf-dependency`、`json-schema`、`generated-json-schema` 和 `generated-openapi`。目录 ID 与领域标签使用小写连字符名称。维护方和使用方使用 `isos`、`ei` 或 `eos`。
+
+新增契约时，按用途和使用方归类，更新路径模式并运行校验器，同时更新所属接口页及受影响的生成产物。
+
+**检查目录。** 在仓库根目录运行以下命令。
+
+```sh
+# 先构建被忽略的 EOS payload 资源，再检查目录。
+ei/.venv/bin/python scripts/generate_eos_contracts.py
+ei/.venv/bin/python scripts/generate_eos_contracts.py --check
+# 检查元数据、覆盖率与重复归类，输出用途和数量摘要。
+python3 scripts/check_contract_catalog.py
+# 解释文件用途及生成它的 Protobuf 源码。
+python3 scripts/check_contract_catalog.py --explain schemas/actions/arm_movej.v1.json
+# 按标签筛选归类；也可使用 --catalog。
+python3 scripts/check_contract_catalog.py --list --domain perception --consumer ei
+# 覆盖通过、未分类、重复分类和单文件解释。
+python3 -m unittest tests/test_contract_catalog.py
+```
+
+目录随产品交付到 `share/isos/contract/`，其中路径仍相对于该契约根目录。
+
+<a id="doc-contracts-unified-contract-validation"></a>
+
+### 统一契约校验
+
+`manifest.lock.json` 固定目录覆盖、资源摘要与 schema 身份。相同身份的不同定义、未分类资源、未解析或远程引用，以及已固定身份的内容变更都会被拒绝。修改模式应使用新身份，并在所属接口复核语义兼容性。
+
+**更新生成输出。** 运行以下命令前，先审核新增资源并为变更模式分配新身份。
+
+```sh
+# 审核后更新锁文件，再生成传输常量；不要直接修改生成的 Rust/Python 常量。
+python3 scripts/check_contract_catalog.py --write-lock
+python3 scripts/generate_transport_contracts.py
+# 检查客户端与北向模型漂移。
+node scripts/generate_client_contracts.mjs --check
+python3 scripts/ei/check_northbound_schemas.py
+```
+
+EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核对。[CPU bridge 会话契约][doc:sdk.infra]定义归属方何时比较完整摘要及拒绝不兼容的对端。修改编写输入或生成消费者后，运行[仓库检查][doc:contributing.verify-the-changed-boundary]的 contracts 范围。
 
 <!-- doc-navigation:start -->
 <details>
@@ -46,7 +175,6 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 
 - [上级目录](../)
 - 同级文档：
-  - [内置描述符目录](catalog_cn.md)
   - [EI 共享认知数据类型](cognition_cn.md)
   - [共享硬件载荷](hardware_cn.md)
   - [场景数据类型](scene_cn.md)
@@ -57,9 +185,24 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts.unified-contract-validation]: <../../contract_cn.md#doc-contracts-unified-contract-validation>
-[doc:project]: <../../../README_cn.md>
+[doc:contracts]: <descriptors_cn.md#doc-contract-sources>
+[doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.catalog-types]: <descriptors_cn.md#doc-built-in-descriptors>
+[doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
+[doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
+[doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
+[doc:sdk.ei.library.isolated-ei-cognition-nodes]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-isolated-ei-cognition-nodes>
+[doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
+[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
+[doc:sdk.eos.library.isolated-eos-node-library]: <../../specs/core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
+[doc:sdk.native]: <../node/native_cn.md>
+[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
+[doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:types]: <../type_cn.md>
+[doc:types.button-activation]: <descriptors_cn.md#doc-types-button-activation>
+[doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>
+[doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
+[doc:types.scene.eos-physical-scene-data]: <scene_cn.md#doc-types-scene-eos-physical-scene-data>
 <!-- doc-links:end -->

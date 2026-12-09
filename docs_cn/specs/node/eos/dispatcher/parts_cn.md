@@ -1,5 +1,7 @@
 # Dispatcher 部件节点
 
+Dispatcher 部件节点将命令准入绑定到一个或多个硬件部件。
+
 <a id="dispatcher_parts_cn"></a><a id="dispatcherparts-组"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a>
 
 ## `eos.dispatcher.parts.part@v0.2`
@@ -70,10 +72,6 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 <a id="配置及时序"></a>
 **配置及时序：** 所选硬件绑定决定命名端口集合；不存在通用默认部件列表。每对端口继承所选硬件载体和交付契约。命令到达时准入，没有周期输出频率或生成的默认命令。图边频率上限、适配器命令限制和命令期限分别检查；频率上限不授予运动权威。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [对机器人硬件命令执行准入检查][doc:nodes.eos.dispatcher]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/dispatcher</summary>
@@ -89,8 +87,6 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 [doc:design.eos.dispatcher]: <../../../core/eos/dispatcher_cn.md>
 [doc:interfaces.server.eos]: <../../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:nodes.eos.dispatcher]: <../dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../hardware_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.hardware.jointdeltacommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointdeltacommandv02>
 <!-- doc-links:end -->

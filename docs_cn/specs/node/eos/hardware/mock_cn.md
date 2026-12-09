@@ -1,5 +1,7 @@
 # Mock 硬件节点
 
+模拟机械臂接收关节目标，其观测节点读取独立的机械臂采样器。
+
 <a id="hardware_mock_cn"></a><a id="hardware_mock_cn--hardwaremock-分组"></a><a id="hardwaremock-分组"></a><a id="doc-nodes-eos-hardware-hardwaremock-group"></a><a id="hardware_mock_cn--arm"></a><a id="arm"></a><a id="hardware_mock_cn--eos-模拟机械臂硬件边界"></a><a id="模拟机械臂硬件边界"></a><a id="doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary"></a>
 
 ## 模拟机械臂硬件边界
@@ -53,10 +55,6 @@
 <a id="载体与默认配置"></a>
 **载体与默认配置：** 机械臂命令和观测端口采用 `in_process` 和注册的 JSON 载荷。`command` 为命令类，`observation` 为观测类。观察器不声明设置或独立采样频率：它读取机械臂采样器。未知设置拒绝。配置位置限制最大 3.14 rad；瞬时位置 mock 不承诺速度或轨迹。观测 schema 与非 ready 状态省略规则见[机械臂监控状态][doc:types.hardware.armmonitorstatev02]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [控制与观测模拟机械臂][doc:nodes.eos.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/hardware</summary>
@@ -73,9 +71,7 @@
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
-[doc:nodes.eos.hardware]: <../hardware_cn.md>
 [doc:nodes.eos.hardware.hardware-status-pool]: <status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-armmonitorstatev02>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

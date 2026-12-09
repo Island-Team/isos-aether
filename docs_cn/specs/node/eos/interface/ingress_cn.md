@@ -1,5 +1,7 @@
 # EOS 入口节点
 
+EOS 入口节点通过声明的路由接收已准入的激活事件、有类型的命令和虚拟相机事件。
+
 <a id="interface_ingress_cn"></a><a id="interface_ingress_cn--interfaceingress-分组"></a><a id="interfaceingress-分组"></a><a id="interface_ingress_cn--trigger"></a><a id="trigger"></a><a id="interface_ingress_cn--eosinterfaceingresstriggerv02"></a><a id="eosinterfaceingresstriggerv02"></a>
 
 ## eos.interface.ingress.trigger@v0.2
@@ -47,10 +49,6 @@ EOS owner 承载此虚拟相机载体。必填 `control` 输入通过 `unix_sock
 
 本节点没有设置或周期频率。owner 在执行载体和相机输入适配器前，验证完整声明的控制链及所选包服务功能。单独的只读相机监视节点不授予控制权限。会话、序号、30 Hz 更新上限及空闲过期遵循[相机服务契约][doc:interfaces.server.isos.post-apiisosv1visioncontrol]。无效载荷、外部路径或过期会话在发布或服务副作用前拒绝。Stop 关闭准入并清除租约，保留最后确认的旁观相机姿态。此路径不提交执行器命令，也不修改机器人传感器姿态。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [接收命令并导出 EOS 观测][doc:nodes.eos.interface]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/interface</summary>
@@ -67,7 +65,5 @@ EOS owner 承载此虚拟相机载体。必填 `control` 输入通过 `unix_sock
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
-[doc:nodes.eos.interface]: <../interface_cn.md>
-[doc:project]: <../../../../../README_cn.md>
-[doc:types.button-activation]: <../../../../api/type/catalog_cn.md#doc-types-button-activation>
+[doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 <!-- doc-links:end -->

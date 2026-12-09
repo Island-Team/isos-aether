@@ -1,8 +1,8 @@
 # Context and prompt assembly
 
-[中文][doc:design.ei.cognition.context:zh]
+Cognition assembles admitted observations, Mission state and retained evidence into bounded, lane-specific model context. Its runtime publishes context, its builder renders messages, and its ordering service tracks which sections changed.
 
-中文 · Core overview · Decision
+[中文][doc:design.ei.cognition.context:zh] · [EI core][doc:design.ei] · [Decision][doc:design.ei.mission.decision]
 
 ## Message shape and budgets
 
@@ -31,17 +31,17 @@ Hearing is separate from high-rate body, vision, and object state. It is labelle
 
 Link ingestion validates and retains the complete typed EOS contract; context does not copy that contract verbatim into the prompt. The body renderer projects each latest snapshot into compact semantic state:
 
-**Base:** `base.state`: retain `posture`; omit numeric `pose` (`x_m`, `y_m`, `yaw_rad`), velocity, and footprint measurements.
+**Base.** `base.state`: retain `posture`; omit numeric `pose` (`x_m`, `y_m`, `yaw_rad`), velocity, and footprint measurements.
 
-**Gimbal:** `gimbal.state`: omit yaw, yaw rate, field-of-view, and range measurements; detections are represented separately by the bounded vision digest.
+**Gimbal.** `gimbal.state`: omit yaw, yaw rate, field-of-view, and range measurements; detections are represented separately by the bounded vision digest.
 
-**Manipulator:** `manipulator.state`: omit joint-angle arrays, link lengths, mount coordinates, and numeric end-effector pose.
+**Manipulator.** `manipulator.state`: omit joint-angle arrays, link lengths, mount coordinates, and numeric end-effector pose.
 
-**Gripper:** `gripper.state`: retain semantic gripper state and `object_held_id`; omit force and position percentages.
+**Gripper.** `gripper.state`: retain semantic gripper state and `object_held_id`; omit force and position percentages.
 
-**Camera and speaker:** camera and speaker state: retain enabled, present, capturing/playing, and last-played semantics; omit image bodies and camera geometry.
+**Camera and speaker.** Retain enabled, present, capturing/playing, and last-played semantics; omit image bodies and camera geometry.
 
-**Robot status:** robot status: retain mode, estop, motor/autonomy enablement, and faults; omit continuously changing numeric power telemetry.
+**Robot status.** Retain mode, estop, motor/autonomy enablement, and faults; omit continuously changing numeric power telemetry.
 
 This is a model-facing projection, not lossy ingestion. Full-precision source snapshots remain available to northbound part streams and other typed consumers. Numeric fields are omitted from language context when the model lacks the reference frame, tolerance, or policy needed to interpret them reliably; removing them reduces tokens and high-frequency KV-cache churn. A future semantic renderer may expose a derived fact such as `near_dock=true` or `arm_retracted=false` when its frame and threshold are defined, instead of exposing unexplained coordinates.
 
@@ -141,10 +141,6 @@ Its request keeps instructions and admitted capability definitions first, retain
 
 Large object/detection summaries report an exact omitted count rather than creating retrieval handles.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/ei</summary>
@@ -170,7 +166,7 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
+[doc:design.ei.mission.decision]: <decision.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

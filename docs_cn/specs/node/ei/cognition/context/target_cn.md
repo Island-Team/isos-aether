@@ -21,10 +21,6 @@
 
 目标替换会丢弃尚未发送的目标步进；已准入的一步先结算，再处理新目标。会话原有迭代预算继续生效。执行目标期间模型不选择下一动作。Stop 仍必须通过新 Run 才能恢复。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [机器人上下文节点][doc:node.ei-cognition.context.robot]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/cognition/context</summary>
@@ -39,7 +35,5 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:node.ei-cognition.context.robot]: <robot_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command_cn.md>
-[doc:project]: <../../../../../../README_cn.md>
 <!-- doc-links:end -->

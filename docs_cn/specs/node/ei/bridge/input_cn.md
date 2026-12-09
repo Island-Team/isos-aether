@@ -1,5 +1,7 @@
 # EI Bridge 输入
 
+Bridge 输入节点通过声明的路由将机械臂观测和操作员激活事件送入 EI。
+
 <a id="bridge_input_cn"></a><a id="bridge_input_cn--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input_cn--arm-status"></a><a id="arm-status"></a><a id="bridge_input_cn--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a>
 
 ## ei.bridge.input.arm_status@v0.2
@@ -31,10 +33,6 @@
 
 传入事件标识一次点击，载荷遵循[激活事件契约][doc:types.button-activation]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [接收与转发 EI 观测和事件][doc:nodes.ei.bridge]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/bridge</summary>
@@ -52,8 +50,6 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.bridge]: <../bridge_cn.md>
-[doc:project]: <../../../../../README_cn.md>
-[doc:types.button-activation]: <../../../../api/type/catalog_cn.md#doc-types-button-activation>
+[doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

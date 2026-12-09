@@ -76,10 +76,6 @@ Inherit `SoftwareNode` to use the synchronous default start, health and Stop cal
 
 Verify the scaffold and offline install with `cargo test --locked -p isos --test package_cpp_authoring_cli`. To exercise typed delivery through the installed archive, set `ISOS_TEST_EOS_BIN_DIR` to the directory containing compatible `aether-profile` and `aether-runtime` binaries. Run `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`. The real EOS host test exercises two synchronous native nodes, required and optional nullable fields, stale revision rejection and confirmed Stop.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Author nodes and package extensions][doc:sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -101,7 +97,6 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../README.md>
 [doc:sdk]: <authoring.md>
 [doc:sdk.choose-an-implementation]: <authoring.md#doc-sdk-choose-an-implementation>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>

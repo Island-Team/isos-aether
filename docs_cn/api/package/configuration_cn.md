@@ -67,10 +67,6 @@ id = "vendor/camera"
 width = 1280
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/package</summary>
@@ -79,7 +75,6 @@ width = 1280
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包载荷绑定](bindings_cn.md)
   - [软件包贡献](contributions_cn.md)
   - [软件包发行清单](manifest_cn.md)
@@ -92,7 +87,6 @@ width = 1280
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:project]: <../../../README_cn.md>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration:en]: <../../../docs/api/package/configuration.md>
 <!-- doc-links:end -->

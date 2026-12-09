@@ -1,5 +1,7 @@
 # EI gateway link
 
+The EI gateway link carries explicitly supplied EOS records across the local Bridge interface.
+
 <a id="bridge_link"></a><a id="bridge_link--bridge--link"></a><a id="bridge--link"></a><a id="bridge_link--gateway"></a><a id="gateway"></a><a id="bridge_link--eibridgelinkgatewayv02"></a><a id="eibridgelinkgatewayv02"></a>
 
 ## ei.bridge.link.gateway@v0.2
@@ -21,10 +23,6 @@ Brief schema: `health_update@v0.2`, `resource_bundle@v0.2` currently require a J
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Receive and forward EI observations and events][doc:nodes.ei.bridge]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/bridge</summary>
@@ -42,7 +40,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.bridge]: <../bridge.md>
-[doc:project]: <../../../../../README.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

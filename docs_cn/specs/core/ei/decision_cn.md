@@ -1,10 +1,8 @@
 # 决策：从 Mission 语义到原语执行
 
-[English][doc:design.ei.mission.decision:en]
-
-English companion: English
-
 决策子系统负责把已准入的 `MissionRecord` 转换为可编辑的语义 Plan、经过验证的原语屏障，以及持久化的 `PlanRecord`。其原始设计把**语义**与**动作**分离：模型可以理解目标并提出变更，但只有确定性代码能够解析、验证、调度、记录和发送动作。任何模型都不能直接与 EOS 通信。所有物理动作都遵循 `decision → execution bookkeeping → link → EOS`，确认结果再以 `result` 观测通过感知链路返回。
+
+[English][doc:design.ei.mission.decision:en]
 
 ## 设计与边界
 
@@ -145,19 +143,19 @@ stateDiagram-v2
 
 ## 条件与结局
 
-**空或缺失数据：** 无召回、无 Profile 目录、无就绪步骤，都是合法的无操作/等待状态。空模型回复、空 Profile、空屏障或空终结答案无效。
+**空或缺失数据。** 无召回、无 Profile 目录、无就绪步骤，都是合法的无操作/等待状态。空模型回复、空 Profile、空屏障或空终结答案无效。
 
-**格式错误或超大数据：** 严格的 Pydantic/TOML/命令解析拒绝错误形状。动态提示段按优先级排序并受令牌预算约束；必需段始终保持权威。服务商截断通常表现为无效回复，并遵循纠错上限。
+**格式错误或超大数据。** 严格的 Pydantic/TOML/命令解析拒绝错误形状。动态提示段按优先级排序并受令牌预算约束；必需段始终保持权威。服务商截断通常表现为无效回复，并遵循纠错上限。
 
-**重复数据：** 重复命令键、Profile 步骤 ID、Plan 无效编辑、相同成功 primitive/target/arguments 的重放及重复 Mission 提议，在各自所属边界被拒绝或抑制。重复流式帧更新同一个 exchange，不增加请求总数。
+**重复数据。** 重复命令键、Profile 步骤 ID、Plan 无效编辑、相同成功 primitive/target/arguments 的重放及重复 Mission 提议，在各自所属边界被拒绝或抑制。重复流式帧更新同一个 exchange，不增加请求总数。
 
-**陈旧或部分数据：** Plan/上下文变化隔离模型输出；失败屏障丢弃依赖的缓冲工作；部分命令解析不会执行任何内容。连续 body 遥测有意不触发失效，但发出时仍执行执行和注册表检查。
+**陈旧或部分数据。** Plan/上下文变化隔离模型输出；失败屏障丢弃依赖的缓冲工作；部分命令解析不会执行任何内容。连续 body 遥测有意不触发失效，但发出时仍执行执行和注册表检查。
 
-**依赖不可用或降级：** 缺少可选记忆只移除召回/持久化；缺少向量索引退化到关键词召回；模型丢失暂停/重试认知；bidder 丢失停止新分配。
+**依赖不可用或降级。** 缺少可选记忆只移除召回/持久化；缺少向量索引退化到关键词召回；模型丢失暂停/重试认知；bidder 丢失停止新分配。
 
-**取消：** 关停、可用性丢失、中断和胜出的推理器提交会取消或隔离子工作并排空任务。发出前取消不产生动作记录；发出前检查点之后取消则恢复为未知/verifying。
+**取消。** 关停、可用性丢失、中断和胜出的推理器提交会取消或隔离子工作并排空任务。发出前取消不产生动作记录；发出前检查点之后取消则恢复为未知/verifying。
 
-**终结行为：** 串行模式成功需要合法最终答案，协调模式成功需要所有 Profile 步骤完成。验证耗尽、令牌/步骤上限、显式全 Plan 失败、最终语音失败、Profile/board 失败或协调步骤被拒绝都会失败。关停与调度器抢占是中止/挂起，不会虚假成功。
+**终结行为。** 串行模式成功需要合法最终答案，协调模式成功需要所有 Profile 步骤完成。验证耗尽、令牌/步骤上限、显式全 Plan 失败、最终语音失败、Profile/board 失败或协调步骤被拒绝都会失败。关停与调度器抢占是中止/挂起，不会虚假成功。
 
 ## 配置与可观测性
 
@@ -169,15 +167,15 @@ stateDiagram-v2
 
 **所有权与数据：**
 
-**竞标设备：** `bidders.py` 为每个至少公布一个 primitive 的设备生成 `BidderProfile`，身份为 `backend:device_id`，可变状态为健康、承诺时长、当前 zone、上一 primitive。
+**竞标设备。** `bidders.py` 为每个至少公布一个 primitive 的设备生成 `BidderProfile`，身份为 `backend:device_id`，可变状态为健康、承诺时长、当前 zone、上一 primitive。
 
-**拍卖：** `auction.py` 输入 ready step 与 bidder 快照，输出 award、价格、bid 和未分配 step。
+**拍卖。** `auction.py` 输入 ready step 与 bidder 快照，输出 award、价格、bid 和未分配 step。
 
-**任务板：** `board.py` 拥有有界 job 与 `WAITING -> READY -> RUNNING -> DONE | FAILED` 状态，依赖仅限同一个 job。
+**任务板。** `board.py` 拥有有界 job 与 `WAITING -> READY -> RUNNING -> DONE | FAILED` 状态，依赖仅限同一个 job。
 
-**租约：** `leases.py` 只管理内存中的互斥 zone claim，不是物理锁。
+**租约。** `leases.py` 只管理内存中的互斥 zone claim，不是物理锁。
 
-**协调器：** `coordinator.py` 管理 intake、tick、执行队列、再发现、结果观测和 mission 结算。
+**协调器。** `coordinator.py` 管理 intake、tick、执行队列、再发现、结果观测和 mission 结算。
 
 <a id="完整流程"></a>
 
@@ -202,15 +200,11 @@ Intake 取出 pending mission、标记 running，并发构建 profile。writer �
 
 <a id="刷新关闭与边界条件"></a>
 
-**刷新、关闭与边界条件：** 强制发现构建初始 bidder；后端失败时不提供 bidder。刷新间隔为零时禁用周期刷新。新设备获得队列与 executor，返回设备在刷新能力时保留负载及区域历史，消失设备标为不健康并排除新 award。已排队工作不终止也不重新分配。刷新失败保留既有市场状态。
+**刷新、关闭与边界条件。** 强制发现构建初始 bidder；后端失败时不提供 bidder。刷新间隔为零时禁用周期刷新。新设备获得队列与 executor，返回设备在刷新能力时保留负载及区域历史，消失设备标为不健康并排除新 award。已排队工作不终止也不重新分配。刷新失败保留既有市场状态。
 
 无 mission、无 ready 工作、无可用 bidder、无可行 bid、zone 被占用时都等待而不虚构 分配。未知或重复状态转换抛错。空 profile 无法满足 `BoardJob.finished()`，必须由上游 profile 校验拒绝。意外 executor 退出只记录日志，不单独重启。关闭会取消并 drain intake、tick、discovery、executor 与 mission task，绝不把取消标成成功。
 
 任务接纳见 [Missions][doc:design.ei.mission.missions]，profile 校验见 [Decision](decision_cn.md)，最终权限见 [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -235,9 +229,7 @@ Intake 取出 pending mission、标记 running，并发构建 profile。writer �
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.decision:en]: <../../../../docs/specs/core/ei/decision.md>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
 [doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge_cn.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

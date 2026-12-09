@@ -1,12 +1,12 @@
 # MuJoCo 视觉模型演示
 
-本指南从已能运行默认软件演示的 IsOS 开始。模拟器、机器人资源及模型服务均由操作员为 `demo-mujoco` 单独准备；它们不属于 IsOS 安装包。
+`demo-mujoco` 将仿真机器人观测接入 EI 视觉模型，并把类型化请求交给 EOS 准入。先确认 IsOS 能运行默认纯软件演示，再单独准备模拟器、机器人资源及模型服务。
 
-<a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a>
+<a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="视觉模型机器人图"></a>
 
-## 视觉模型机器人图
+## 图与数据流
 
-标准[演示图](../../../config/graph-pool/demo-mujoco.nodes.json)遵循[机器人设计][doc:design.isos.robot]：
+标准[演示图](../../../config/graph-pool/demo-mujoco.nodes.json)遵循[机器人设计][doc:design.isos.robot]。下图说明输入如何经过 EI，以及类型化请求从哪里进入 EOS。
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,9 @@ flowchart LR
 
 安装软件包后，在图库中打开 `demo-mujoco`。如果所选图库尚无此文件，运行 `isos graph new demo-mujoco --template demo-mujoco`。默认纯软件演示为 `demo`。
 
-**安装与配置模拟器。** 使用演示所选的同一 IsOS 主目录或 profile。先准备[模拟器的构建依赖与 RoboCasa 资源](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md)，并将 `MUJOCO_ROOT` 设为 MuJoCo 3.3.1 安装目录的绝对路径。检出目录和 IsOS 验证后的软件包存储各有自己的位置，安装命令会自动选择当前 IsOS 存储。
+## 安装模拟器
+
+**源码构建。** 使用演示所选的同一 IsOS 主目录或 profile。先准备[模拟器的构建依赖与 RoboCasa 资源](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md)，并将 `MUJOCO_ROOT` 设为 MuJoCo 3.3.1 安装目录的绝对路径。检出目录和 IsOS 验证后的软件包存储各有自己的位置，安装命令会自动选择当前 IsOS 存储。
 
 1. **发布版 IsOS。** 以下命令在默认用户安装目录中获取缺失的检出，然后调用软件包 CLI。已有检出会复用，使用自定义产品安装目录时可先设置 `ISOS_INSTALL_ROOT`。
 
@@ -85,7 +87,9 @@ isos graph check my-mujoco-release
 
 Apply 已通过 Check 的副本，并打开 `my-mujoco-release`。如果 Check 拒绝硬件清单或服务声明，根据已安装模拟器的发现结果重新组合图。
 
-**运行已准备的演示。** 使用已配置并保存的图名。对于使用源码选择器的随附图：
+## 运行演示
+
+使用已配置并保存的图名。对于使用源码选择器的随附图：
 
 ```sh
 isos graph check demo-mujoco && isos graph apply demo-mujoco
@@ -96,7 +100,9 @@ isos deployment stop
 
 所选服务就绪后，可在工作台提交目标。查看当前运行的模型监视器和 Dispatcher 回执，最后确认 Stop。
 
-**检查已安装的模拟器类型。** 节点卡使用已安装软件包中的声明。如果卡片报告缺少命令端点，请从包含执行器服务声明的源码重新安装 `source`，然后重新加载图目录。演示使用有界服务提交执行器设定值。若要查看动作卡，请打开 [SDK 示例图][doc:sdk.isos.run-the-single-file-example]。
+## 检查模拟器接口
+
+**节点类型。** 节点卡使用已安装软件包中的声明。如果卡片报告缺少命令端点，请从包含执行器服务声明的源码重新安装 `source`，然后重新加载图目录。演示使用有界服务提交执行器设定值。若要查看动作卡，请打开 [SDK 示例图][doc:sdk.isos.run-the-single-file-example]。
 
 **验证模拟器服务。** Apply 并启动演示后，检查移动底座服务，发送持续 50 毫秒的零轴指令，并读取独立观测。成功的收据确认适配器已接受设定值。演示只开放四个执行器的 `command` 端点。重新生成其他机器人的图时，按需在选定实例上设置 `debug_endpoints`，然后重新 Apply。
 
@@ -108,7 +114,9 @@ printf '%s\n' '{"axes":{"x":0,"y":0,"yaw":0},"lease_ms":50}' |
 isos node echo "$base" observation --once --timeout 15
 ```
 
-**为其他机器人组合图：** 使用软件包 `tools/robot_graph.py` 发现硬件，然后：
+## 为其他机器人组合图
+
+使用软件包 `tools/robot_graph.py` 发现硬件，然后：
 
 ```sh
 ei/.venv/bin/python scripts/robot_graph.py FRAGMENT.json --model-port 18011 --output GRAPH.nodes.json
@@ -119,29 +127,29 @@ isos pkg requirements --graph GRAPH.nodes.json
 
 审查并保存到选定 home 图池，验证并 Apply 精确修订。
 
-**llama 推理：** 外部视觉 llama.cpp 地址／端口及可选模型别名。默认直接模式 `enable_thinking=false`；仅在提供方支持时改为 `true`。推理输出从不作为执行器命令。
+## 模型与相机设置
 
-**相机：** 默认 1280×720，可调整分辨率、采集频率和 JPEG 质量。智能体视图分池保留；单个选定视图经有身份栅栏的二进制 JPEG 通道送入模型。
+**llama 推理。** 外部视觉 llama.cpp 地址／端口及可选模型别名。默认直接模式 `enable_thinking=false`；仅在提供方支持时改为 `true`。推理输出从不作为执行器命令。
 
-**模型相机选择：** 重绑图像接口资源，或组合时用 `--model-camera DEVICE_ID`。仅独立自由相机连接 UI Monitor。
+**相机。** 默认 1280×720，可调整分辨率、采集频率和 JPEG 质量。智能体视图分池保留；单个选定视图经有身份栅栏的二进制 JPEG 通道送入模型。
 
-**边界／调优：** 源 payload、池／资源、模型图像／请求限制超限拒绝，不静默缩小。组合器保留设置；在配置面板调优、Apply 并重新 Run。
+**模型相机选择。** 重绑图像接口资源，或组合时用 `--model-camera DEVICE_ID`。仅独立自由相机连接 UI Monitor。
+
+**边界／调优。** 源 payload、池／资源、模型图像／请求限制超限拒绝，不静默缩小。组合器保留设置；在配置面板调优、Apply 并重新 Run。
+
+## 控制会话
 
 Run 已验证／Apply 的图并等待实际归属方／硬件就绪。在 Monitor 或文本节点中，**发送目标**保留意图，**开始**启动有限会话。检查会话状态与命令；这些不验证任务成功。
 
-**停止控制：** 取消会话并关闭已触及 Dispatcher 的准入；需新 Run 后才能重启该控制器。
+**停止控制。** 取消会话并关闭已触及 Dispatcher 的准入；需新 Run 后才能重启该控制器。
 
-**停止部署：** Monitor 工具栏在全屏仍可用；返回完整物理 Stop 结果。
+**停止部署。** Monitor 工具栏在全屏仍可用；返回完整物理 Stop 结果。
 
-**`iteration_limit`：** 配置动作预算耗尽，需再次显式 Start。
+**`iteration_limit`。** 配置动作预算耗尽，需再次显式 Start。
 
-**完成 EOS 回执：** 适配器命令已完成，不代表目标成功。
+**完成 EOS 回执。** 适配器命令已完成，不代表目标成功。
 
 **编辑本地副本。** 使用 `isos graph new my-mujoco --template demo-mujoco` 新建图库条目，再打开该条目并保存节点或布局修改。每个 home 或 profile 拥有自己的图库。保存图格式无效或存在冲突时，编辑器会拒绝打开。修改后对精确保存修订重新 Check 和 Apply。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -163,9 +171,7 @@ Run 已验证／Apply 的图并等待实际归属方／硬件就绪。在 Monito
 
 <!-- doc-links:start -->
 [doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
-[doc:isos.commands]: <../cli_cn.md>
 [doc:packages]: <packages_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-run-the-single-file-example>
 <!-- doc-links:end -->

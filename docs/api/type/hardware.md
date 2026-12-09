@@ -1,15 +1,20 @@
 # Shared hardware payloads
 
-## Hardware overview
-
 This page defines shared observation and command payloads. The main-chain review catalogs group requests by device and task intent and mark current payloads and drafts. See the [EOS hardware SDK][doc:sdk.eos.hardware] for device capabilities and graph routes and the [Dispatcher design][doc:design.eos.dispatcher] for command admission.
 
-- [Mobile base][doc:types.hardware.base]
-- [Manipulator][doc:types.hardware.manipulator]
-- [Camera][doc:types.hardware.camera]
-- [Hand and gripper][doc:types.hardware.hand]
-- [Chore requests][doc:types.hardware.chore]
-- [Torso, lift and gimbal][doc:types.hardware.auxiliary]
+<a id="hardware-overview"></a>
+
+## Device and task groups
+
+**[Mobile base][doc:types.hardware.base].** Describe movement requests.
+
+**[Manipulator][doc:types.hardware.manipulator].** Describe arm control requests and posture.
+
+**[Camera][doc:types.hardware.camera].** Describe capture and camera controls.
+
+**[Hand and gripper][doc:types.hardware.hand].** Describe grasp and finger controls.
+
+**[Torso, lift and gimbal][doc:types.hardware.auxiliary].** Describe auxiliary axis controls and state.
 
 **Input preference.** For new hardware interfaces that take relative axis input, prefer the shared [normalized-axis command](#normalized-axes-command) when the adapter supports it. Use a physical-unit payload when the caller needs to specify a target such as a joint angle or a base velocity.
 
@@ -181,18 +186,9 @@ A command rejected before release
 
 The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Datatype interfaces][doc:types]
+<a id="doc-types-hardware-chore"></a><a id="chore-requests"></a>
 
-**Read next:**
-
-- [Mobile base][doc:types.hardware.base]
-- [Manipulator][doc:types.hardware.manipulator]
-- [Camera][doc:types.hardware.camera]
-- [Hand and gripper][doc:types.hardware.hand]
-- [Chore requests][doc:types.hardware.chore]
-- [Torso, lift and gimbal][doc:types.hardware.auxiliary]
-<!-- doc-reading:end -->
+**Planned.** Higher-level chore requests are a proposed task-layer interface. They have no registered datatype, executable route, or hardware command binding. The task layer would select execution steps, with each resulting actuator command still subject to EOS Dispatcher admission.
 
 <!-- doc-navigation:start -->
 <details>
@@ -202,9 +198,8 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Built-in descriptor catalog](catalog.md)
   - [Shared EI cognition data types](cognition.md)
-  - [Datatype descriptors and registration](descriptors.md)
+  - [Datatype contracts](descriptors.md)
   - [Scene data types](scene.md)
 - Subfolders:
   - [hardware/](hardware/)
@@ -217,15 +212,12 @@ Browse documents and subfolders here.
 [doc:interfaces.server.eos]: <../server/eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.foundation]: <../node/foundation.md>
-[doc:types]: <../type.md>
 [doc:types.hardware.auxiliary]: <hardware/auxiliary.md>
 [doc:types.hardware.base]: <hardware/base.md>
 [doc:types.hardware.camera]: <hardware/camera.md>
-[doc:types.hardware.chore]: <hardware/chore.md>
 [doc:types.hardware.hand]: <hardware/hand.md>
 [doc:types.hardware.manipulator]: <hardware/manipulator.md>
 <!-- doc-links:end -->

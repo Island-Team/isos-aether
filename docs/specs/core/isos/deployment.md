@@ -2,17 +2,41 @@
 
 # Graph admission and deployment lifecycle
 
+The IsOS manager admits saved graph revisions and supervises the processes they select. Apply publishes owner inputs, Run rechecks and activates the selected revision, and Stop coordinates shutdown.
+
 [Graph deployment and process supervision][doc:design.isos] · [Target architecture][doc:system.overview.isos] · [Server contract][doc:interfaces.server.isos]
+
+<a id="doc-design-isos-init"></a><a id="isos-build-and-deployment-preparation"></a>
+
+## Prepare a deployment
+
+Build produces shared artifacts and catalogs. Apply publishes the exact inputs selected by the deployment, which Run checks before activation.
+
+### Build and catalog preparation
+
+Source builds produce executables and generated artifacts. The IsOS and EOS build scripts generate Rust module wiring and compiled built-in inventories from trusted declarations. EI currently compiles its built-in catalog from the trusted node package when the selected Python host initializes. External packages export their declarations during their own builds. The manager includes them in the selected catalog after installation and verification. See [IsOS discovery][doc:design.isos.sdk], [EOS discovery][doc:design.eos.sdk], and [EI discovery][doc:design.ei.runtime.sdk].
+
+Build produces reusable artifacts and registration inputs. Prebuilt releases already ship the product artifacts. Apply binds the deployment’s exact package pins, graph settings, and host inputs to a generated revision.
+
+### Check and Apply
+
+The graph pool is the only editable graph store. A deployment binding selects a named pool entry. Under a graph lock, Apply checks the exact saved-byte revision, verifies packages and registered types, validates both owners' routes, emits owner configuration, then changes the binding. Changing saved bytes leaves generated state pending Apply. A missing or malformed binding fails rather than selecting another graph. The graph is read-only to EI and EOS.
+
+**Graph check preparation.** Each Check, Apply or Run request resolves and verifies its selected package dependency closure once. Catalog, owner validation and rendering reuse those verified stores within the request; the EOS projection receives its selected catalog closure. Profile selections and conflicts with active or applied deployments are still checked, including their separately resolved package closures. Preparation retains owner capability checks and render-time rejection. The verified results are discarded when the request completes, so a later request checks changed package bytes again.
+
+### Current setup services
+
+The manager uses separate private EI and EOS setup interfaces to obtain catalogs and capabilities from the exact selected readers and request owner validation. The [deployment handoff target][doc:system.overview.isos] describes the proposed unified setup entry point.
 
 ## Admission and state ownership
 
-**EOS deployment topology.** IsOS currently admits one EOS instance per deployment. Future placement and wiring between EOS instances belong to a separate deployment topology above the node graph layers. Each EOS keeps its own node and port graph. Multi-EOS planning is reserved and returns `multi_eos_not_implemented`.
+**EOS placement.** IsOS currently admits at most one EOS instance per deployment. A deployment with multiple EOS instances returns `multi_eos_not_implemented`.
+
+**Planned.** Placement and wiring across EOS instances belong to the deployment topology above each owner’s node graph. Each EOS owner would continue to admit its own nodes and ports.
 
 The application layer parses local requests, the domain layer decides graph and package admission, and the runtime layer serializes mutations and owns live processes. Transport handlers map typed errors once. Shared interface values are exchanged records, never another authoritative state store.
 
 The manager's independent socket reader bounds incomplete connections and queues complete requests for serialized dispatch. Reception continues while an earlier domain operation runs; queue waiting does not consume an intake deadline. Shutdown drops the reader and queued connections before returning. The [manager transport contract][doc:interfaces.server.isos.manager-ipc-v1] owns capacity and deadline values.
-
-Runtime uses the applied graph revision and the generated configuration for the selected owners. See [build and deployment preparation][doc:design.isos.init] for their inputs and how Apply publishes them.
 
 Run rechecks the saved graph, available owner identities, source-installed packages, generated inputs and selected owner capabilities. A final owner check occurs before a run receipt or package-service launch. The supervisor creates the run identity and binds it to the applied revision. Rechecking catches changes after Apply, at the cost of filesystem and catalog work; Run uses verified installed package files without rebuilding source packages. IsOS does not yet compile every admission decision into the single portable plan described in the [target architecture][doc:system.overview.isos].
 
@@ -24,7 +48,7 @@ New manager-issued deployment IDs use `rYYYYMMDDTHHMMSSmmmZ-id1_<32 lowercase he
 
 **Upgrade.** Stop the running deployment before switching to a build that requires session-aware data exchanges. An owner from the previous lifecycle-only implementation cannot confirm the data fence. Lifecycle Stop still works with its recorded session. Restart with matching IsOS, EI, EOS, and contract resources to use owner data routes.
 
-**Preflight:** Run performs full graph preparation once, then verifies the saved revision and rendered snapshot. EOS and EI setup run in independent lanes, and rendering uses the same division. Results are combined in stable owner order before graph admission. The verified V2 generation already checks current launch paths and file digests, so Run does not repeat that generation selection through a separate launch-input check; legacy snapshots retain their separate validation. The rendered comparison captures package, default and EI-chain inventory once per request and reuses it while retaining saved binary-digest and snapshot-file checks. Package configuration and external host requirements selected by the EOS instance participate in the Apply fingerprint; missing requirements reject Apply and changed inputs require another Apply. Owner startup, the durable run receipt and Stop ordering remain serialized by the lifecycle boundary. Before the startup receipt is written, Run rechecks both the bound pool path and the exact saved revision while holding the package store lock. A pending named-profile cutover fences Start and Restart before setup and again under the store lock. Stop and status remain available during [cutover recovery][doc:packages.configure-and-compose].
+**Preflight.** Run performs full graph preparation once, then verifies the saved revision and rendered snapshot. EOS and EI setup run in independent lanes, and rendering uses the same division. Results are combined in stable owner order before graph admission. The verified V2 generation already checks current launch paths and file digests, so Run does not repeat that generation selection through a separate launch-input check; legacy snapshots retain their separate validation. The rendered comparison captures package, default and EI-chain inventory once per request and reuses it while retaining saved binary-digest and snapshot-file checks. Package configuration and external host requirements selected by the EOS instance participate in the Apply fingerprint; missing requirements reject Apply and changed inputs require another Apply. Owner startup, the durable run receipt and Stop ordering remain serialized by the lifecycle boundary. Before the startup receipt is written, Run rechecks both the bound pool path and the exact saved revision while holding the package store lock. A pending named-profile cutover fences Start and Restart before setup and again under the store lock. Stop and status remain available during [cutover recovery][doc:packages.configure-and-compose].
 
 **Initial setup recovery.** The manager serializes owner launch requests and reuses a service that is already ready. If startup fails, the operator can retry after correcting the reported cause. A failed service stays down until another launch or deployment start requests it.
 
@@ -44,7 +68,7 @@ CLI reuse checks service identity and API origin against the private manager. De
 
 EI and EOS owner services can survive IsOS exit. The manager persists the run receipt, probes surviving owners and reattaches only on matching run identity. A conflicting or forgotten owner run leaves the deployment degraded and blocks admission. Deployment status checks owners and selected children concurrently, then presents their results in stable order. Cached executable identity avoids repeated whole-binary hashing during status reads.
 
-**Clock ownership:** Shared time and simulator clock alignment are library mechanisms defined by the [foundation contract][doc:sdk.foundation]. Runtime deadlines, watchdogs and Stop use host monotonic time; pausing a simulation cannot suspend them. Observation source timestamps retain their original clock domain and identity. An alignment estimate does not alter the host clock, qualify a graph route or create a new runtime clock source.
+**Clock ownership.** Shared time and simulator clock alignment are library mechanisms defined by the [foundation contract][doc:sdk.foundation]. Runtime deadlines, watchdogs and Stop use host monotonic time; pausing a simulation cannot suspend them. Observation source timestamps retain their original clock domain and identity. An alignment estimate does not alter the host clock, qualify a graph route or create a new runtime clock source.
 
 ## Stop and failure limits
 
@@ -78,17 +102,13 @@ Package service Unix sockets use a short Linux runtime path under `/tmp/isos-pac
 
 <a id="managed-component-node"></a>
 
-**Managed component node:** The registered process type places an IsOS-managed component under `isos/process/component`. Its type declaration determines allowed capabilities, settings, ports, and lifecycle; an instance supplies stable identity, dependencies, exact package pin, and declared setting values. IsOS resolves only a verified entrypoint and supervises only its own direct child. A package-contributed process for another core is handed to that owner. No arbitrary graph command or package-ID-specific launcher is accepted.
+**Managed component node.** The registered process type places an IsOS-managed component under `isos/process/component`. Its type declaration determines allowed capabilities, settings, ports, and lifecycle; an instance supplies stable identity, dependencies, exact package pin, and declared setting values. IsOS resolves only a verified entrypoint and supervises only its own direct child. A package-contributed process for another core is handed to that owner. No arbitrary graph command or package-ID-specific launcher is accepted.
 
 Readiness is owner-verified. Failed readiness or unknown stop cannot become a successful run.
 
-**Node debugging:** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the [public debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] and [operating commands][doc:isos.first-use.debug-graph-nodes].
+**Node debugging.** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the [public debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] and [operating commands][doc:isos.first-use.debug-graph-nodes].
 
 Owner health probes run concurrently in stable owner order with bounded per-probe timeouts, so unavailable instances share one timeout window rather than delaying each other. EOS setup identity uses each graph-selected instance socket instead of the legacy single-owner socket.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -98,7 +118,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [IsOS build and deployment preparation](init.md)
   - [Log aggregation design](logs.md)
   - [Built-in discovery and external worker hosting](node-host.md)
   - [IsOS node SDK and external workers](node-sdk.md)
@@ -110,15 +129,16 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:design.ei.runtime.sdk]: <../ei/node-host.md>
+[doc:design.eos.sdk]: <../eos/node-host.md>
 [doc:design.isos]: <../isos.md>
-[doc:design.isos.init]: <init.md>
+[doc:design.isos.sdk]: <node-host.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:nodes.isos]: <../../node/isos.md>
+[doc:nodes.isos]: <../../../specs.md#doc-specs-nodes-isos>
 [doc:packages.configure-and-compose]: <../../../start/cli/packages.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../../README.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.isos]: <node-sdk.md>
 [doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>

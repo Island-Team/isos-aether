@@ -89,10 +89,6 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared hardware payloads][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/type/hardware</summary>
@@ -103,7 +99,6 @@ Browse documents and subfolders here.
 - Documents in this folder:
   - [Torso, lift and gimbal](auxiliary.md)
   - [Mobile base](base.md)
-  - [Chore requests](chore.md)
   - [Hand and gripper](hand.md)
   - [Manipulator](manipulator.md)
 
@@ -111,9 +106,7 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../node/native.md#doc-sdk-native-binary-media-abi-v3>
-[doc:types.hardware]: <../hardware.md>
 [doc:types.hardware.sample]: <../hardware.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

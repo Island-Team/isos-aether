@@ -192,25 +192,25 @@ EI 安全配置、锁存／重置状态与重置授权已移除。旧安全文�
 
 准入与生命周期：
 
-**准入任务：** `await submit(order, *, source, correlation_id=None, origin="operator", priority_band=MissionPriorityBand.NORMAL, urgency=0.5, value=0.5, est_cost_s=None, template=None)` → `MissionRecord | None`。待处理表已满时返回 `None`，记录 WARNING `mission_rejected`，不保留任务记录。`origin="self"` 只改变优先类别。普通准入创建空的可编辑文档；选中 `MissionTemplateConfig` 时使用规范 Mission，记录模板 ID/版本并建立受保护初始 Plan。
+**准入任务。** `await submit(order, *, source, correlation_id=None, origin="operator", priority_band=MissionPriorityBand.NORMAL, urgency=0.5, value=0.5, est_cost_s=None, template=None)` → `MissionRecord | None`。待处理表已满时返回 `None`，记录 WARNING `mission_rejected`，不保留任务记录。`origin="self"` 只改变优先类别。普通准入创建空的可编辑文档；选中 `MissionTemplateConfig` 时使用规范 Mission，记录模板 ID/版本并建立受保护初始 Plan。
 
-**选择待处理工作：** `await wait_pending(stop)` → `MissionRecord | None`。等待任务后弹出表头，立即从 `_pending` 移除；`stop` 获胜时返回 `None`。调用 `mark_running` 前记录仍为 `pending`。
+**选择待处理工作。** `await wait_pending(stop)` → `MissionRecord | None`。等待任务后弹出表头，立即从 `_pending` 移除；`stop` 获胜时返回 `None`。调用 `mark_running` 前记录仍为 `pending`。
 
-**开始与结束：** `mark_running(record)` 设置 `RUNNING` 和 `started_at`；`finish(record, *, state, result=|error=)` 只接受 `SUCCEEDED` 或 `FAILED`，其他状态抛出 `ValueError`。
+**开始与结束。** `mark_running(record)` 设置 `RUNNING` 和 `started_at`；`finish(record, *, state, result=|error=)` 只接受 `SUCCEEDED` 或 `FAILED`，其他状态抛出 `ValueError`。
 
-**抢占后恢复：** `resubmit(record)` → `ResubmitOutcome`。被抢占任务重新入表并增加 `preempted_count`。超过 `max_preemptions` 返回 `PREEMPTION_CAP`（错误 `"preempted too often"`），表满返回 `TABLE_FULL`（错误 `"preempted: mission table full"`）；两者均由调用方 `decision_entry` 结束为 `FAILED`。拒绝本身不修改仍为 running 的记录。
+**抢占后恢复。** `resubmit(record)` → `ResubmitOutcome`。被抢占任务重新入表并增加 `preempted_count`。超过 `max_preemptions` 返回 `PREEMPTION_CAP`（错误 `"preempted too often"`），表满返回 `TABLE_FULL`（错误 `"preempted: mission table full"`）；两者均由调用方 `decision_entry` 结束为 `FAILED`。拒绝本身不修改仍为 running 的记录。
 
-**检查抢占：** `check_preemption(running)` → `MissionRecord | None`，返回应让出的待处理任务；`best_pending()` 返回刷新后的表头而不移除。
+**检查抢占。** `check_preemption(running)` → `MissionRecord | None`，返回应让出的待处理任务；`best_pending()` 返回刷新后的表头而不移除。
 
-**恢复工作：** `restore_checkpoints(checkpoints)` → `dict[str, PlanRecord]`。非终结持久任务恢复为待处理，保留身份和文档修订，返回最新 Plan 供规划器续接；恢复积压超过容量时失败。
+**恢复工作。** `restore_checkpoints(checkpoints)` → `dict[str, PlanRecord]`。非终结持久任务恢复为待处理，保留身份和文档修订，返回最新 Plan 供规划器续接；恢复积压超过容量时失败。
 
-**检查任务：** `get(mission_id)` → `MissionRecord | None`，返回按身份查询的完整深拷贝。
+**检查任务。** `get(mission_id)` → `MissionRecord | None`，返回按身份查询的完整深拷贝。
 
-**编辑指令：** `update_order(mission_id, order, *, expected_revision)` → `MissionRecord`。对实际仍在待处理表、普通且从未开始的任务执行比较交换编辑，增加修订并原子同步 `MissionRecord.order`、`MissionDocument.order` 和安全草稿计划标题。模板任务或已开始工作拒绝修改。
+**编辑指令。** `update_order(mission_id, order, *, expected_revision)` → `MissionRecord`。对实际仍在待处理表、普通且从未开始的任务执行比较交换编辑，增加修订并原子同步 `MissionRecord.order`、`MissionDocument.order` 和安全草稿计划标题。模板任务或已开始工作拒绝修改。
 
-**调整优先级：** `reprioritize(mission_id, priority_band, *, expected_revision)` → `MissionRecord`。对任何实际待处理任务（含抢占后重新入表者）修改优先带，增加修订并同步记录与文档。
+**调整优先级。** `reprioritize(mission_id, priority_band, *, expected_revision)` → `MissionRecord`。对任何实际待处理任务（含抢占后重新入表者）修改优先带，增加修订并同步记录与文档。
 
-**取消待处理工作：** `cancel(mission_id, *, expected_revision, reason="cancelled")` → `MissionRecord`。对实际待处理任务执行比较交换取消；`CANCELLED` 检查点持久化后才移出调度、记录历史、调用正常结束/归档回调并通知监听者。取消检查点不恢复执行。
+**取消待处理工作。** `cancel(mission_id, *, expected_revision, reason="cancelled")` → `MissionRecord`。对实际待处理任务执行比较交换取消；`CANCELLED` 检查点持久化后才移出调度、记录历史、调用正常结束/归档回调并通知监听者。取消检查点不恢复执行。
 
 变更错误有稳定类型与 `code`：`MissionNotFoundError`（`mission_not_found`）、`MissionConflictError`（`mission_revision_conflict`）、`MissionNotPendingError`（`mission_not_pending`）、`MissionProtectedError`（`mission_protected`）、`MissionStartedError`（`mission_started`）。其他变更验证使用 `MissionMutationError`（`mission_mutation_failed`）。持久化先于实时状态、审计历史、回调和通知；存储失败不改变这些状态。
 
@@ -220,19 +220,19 @@ INFO 日志报告提交、选择、开始、紧凑计划进度变化、结束、
 
 文档接口均返回独立深拷贝，不暴露实时状态：
 
-**读取文档：** `document(mission_id)` → `MissionDocument | None`，返回当前修订。
+**读取文档。** `document(mission_id)` → `MissionDocument | None`，返回当前修订。
 
-**读取规划步骤：** `plan_steps(mission_id)` → `list[PlanStep]`，把根 Plan 投影为规划 API 记录，也是模板 Mission 的初始计划接缝。
+**读取规划步骤。** `plan_steps(mission_id)` → `list[PlanStep]`，把根 Plan 投影为规划 API 记录，也是模板 Mission 的初始计划接缝。
 
-**持久化计划：** `sync_plan(plan)` 用规划器最新状态、结果、证据、依赖和保护元数据替换根 Plan，持久化并通知。
+**持久化计划。** `sync_plan(plan)` 用规划器最新状态、结果、证据、依赖和保护元数据替换根 Plan，持久化并通知。
 
-**读取修订：** `revisions(mission_id)` → `list[MissionRevision]`，按最早优先返回已接受修订。
+**读取修订。** `revisions(mission_id)` → `list[MissionRevision]`，按最早优先返回已接受修订。
 
-**修订未开始工作：** `revise(document)` → `MissionDocument`。先 `validate_edit`（未知任务抛 `KeyError`），再替换当前文档、增加 `MissionRevision` 并通知；只接受尚未开始工作的编辑。
+**修订未开始工作。** `revise(document)` → `MissionDocument`。先 `validate_edit`（未知任务抛 `KeyError`），再替换当前文档、增加 `MissionRevision` 并通知；只接受尚未开始工作的编辑。
 
-**记录动作结果：** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` → `MissionDocument`。有 reason 时动作 `FAILED`，否则 `DONE`；步骤最后动作完成时聚合结果，任一动作失败则步骤失败；所有步骤终结后文档聚合为 `SUCCEEDED` 或 `FAILED`。
+**记录动作结果。** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` → `MissionDocument`。有 reason 时动作 `FAILED`，否则 `DONE`；步骤最后动作完成时聚合结果，任一动作失败则步骤失败；所有步骤终结后文档聚合为 `SUCCEEDED` 或 `FAILED`。
 
-**执行下一屏障：** `await execute_next(mission_id, executor)` → `MissionDocument | None`。运行下个合格屏障：先 `begin_step`，用 `asyncio.gather` 并发执行各动作的 `await executor(action_snapshot)`，再逐一 `complete_action`。没有待处理步骤时返回 `None`。`executor` 是执行边界，接收独立的 `MissionAction` 快照，返回值成为结果，异常成为失败原因；每次都重新调用，因此接受修订不能绕过执行验证。
+**执行下一屏障。** `await execute_next(mission_id, executor)` → `MissionDocument | None`。运行下个合格屏障：先 `begin_step`，用 `asyncio.gather` 并发执行各动作的 `await executor(action_snapshot)`，再逐一 `complete_action`。没有待处理步骤时返回 `None`。`executor` 是执行边界，接收独立的 `MissionAction` 快照，返回值成为结果，异常成为失败原因；每次都重新调用，因此接受修订不能绕过执行验证。
 
 `MissionStore(root)` 每个任务保存一份 `<mission-id>.mission.json`。`clear` 为全新启动删除检查点历史；`save_mission` 保存生命周期/文档变化并保留最新计划；`save_plan` 保存计划进度及执行阶段；`load` 读单份检查点；`load_active` 严格验证全部文件并按提交顺序返回待处理/运行记录。未知模式、身份不符、无效修订链、无效 UTF-8 或文件名不符均抛出 `MissionStoreError`，不会静默丢弃。写入和清理执行目录 `fsync`；写入还使用同目录临时文件、文件 `fsync` 和 `os.replace`。
 
@@ -304,11 +304,11 @@ Relevant docs:
 
 `SqliteVecIndex(path, *, dim=256)` 打开或创建数据库并加载 sqlite-vec 扩展。接口五个方法为：
 
-**建立内容索引：** `index_plan(plan_id, text)` / `index_document(doc_id, text)`：按字符串 ID 添加或替换文本嵌入。
+**建立内容索引。** `index_plan(plan_id, text)` / `index_document(doc_id, text)`：按字符串 ID 添加或替换文本嵌入。
 
-**检索相关内容：** `search_plans(query, limit)` / `search_documents(query, limit)`：按距离返回前 `limit` 个 ID；`limit <= 0` 返回 `[]`。
+**检索相关内容。** `search_plans(query, limit)` / `search_documents(query, limit)`：按距离返回前 `limit` 个 ID；`limit <= 0` 返回 `[]`。
 
-**释放存储：** `close()`：释放连接，是 `RecallIndex` 协议的一部分。
+**释放存储。** `close()`：释放连接，是 `RecallIndex` 协议的一部分。
 
 数据库通过 `plans_ids`、`documents_ids` 将字符串 ID 映射为整数 rowid，`plans_vec`、`documents_vec` 使用 `vec0(embedding float[dim])` 虚拟表。`embed_text(text, dim=256)` 是导出供测试和复用的确定性嵌入函数，`EMBEDDING_DIM = 256` 为默认维度。缺少 sqlite-vec 时该模块导入抛 `ImportError`，错误说明 `vec` extra 和降级方式。
 
@@ -327,13 +327,13 @@ index.close()
 
 ### 接口分组
 
-**[Body](#body)：** 覆盖机器人/设备身份、状态、健康、绑定作用域、重新发现和状态查询。
+**[Body](#body)。** 覆盖机器人/设备身份、状态、健康、绑定作用域、重新发现和状态查询。
 
-**[World](#world)：** 覆盖类型化世界状态、检测、语音、资源监听与相机采集。
+**[World](#world)。** 覆盖类型化世界状态、检测、语音、资源监听与相机采集。
 
-**[Primitives](#primitives)：** 覆盖动作版本、持久操作身份、终态、显式取消和不确定结果。
+**[Primitives](#primitives)。** 覆盖动作版本、持久操作身份、终态、显式取消和不确定结果。
 
-**[Skills](#skills)：** 覆盖专用技能服务的描述符和异步执行。
+**[Skills](#skills)。** 覆盖专用技能服务的描述符和异步执行。
 
 <a id="body"></a><a id="body-1"></a>
 
@@ -596,10 +596,6 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 <a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 调用与时序约束见[共同规则](#invocation-carrier-and-timing)。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/ei</summary>
@@ -623,7 +619,6 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.memory.design]: <memory_cn.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
 [doc:design.ei.runtime.bridge]: <bridge_cn.md>
@@ -632,8 +627,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision_cn.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
-[doc:nodes.ei]: <../../node/ei_cn.md>
-[doc:project]: <../../../../README_cn.md>
+[doc:nodes.ei]: <../../../specs_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
@@ -641,7 +635,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>
 [doc:sdk.native]: <../../../api/node/native_cn.md>
-[doc:sdk.node]: <../../../api/node_cn.md>
-[doc:types]: <../../../api/type_cn.md>
+[doc:sdk.node]: <../../../api_cn.md#doc-api-nodes>
+[doc:types]: <../../../api_cn.md#doc-api-datatypes>
 [doc:types.cognition]: <../../../api/type/cognition_cn.md>
 <!-- doc-links:end -->

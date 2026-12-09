@@ -1,8 +1,8 @@
 # 模型控制仿真机器人
 
-[English][doc:design.isos.robot:en] · [系统架构][doc:system.overview] · [EOS 池][doc:design.eos.pools] · [硬件][doc:design.eos.hardware] · [视觉画布][doc:design.isos.ui.webui]
-
 首个交付目标是：操作员提供自然语言目标，视觉模型获取机器人可用状态与相机图像，再由 EOS 准入有界命令并控制 MuJoCo/RoboCasa 硬件。机器人差异应归属于硬件适配器及经过验证的控制描述；EI 不应硬编码 Panda 手臂，也不应假定每台机器人都有移动底盘、躯干或夹爪。源码、图、协议和软件包版本独立。截至 2026-11-22 未发现 0.2.8 发布或标签，因此 MuJoCo 候选沿用 **0.2.8**。
+
+[English][doc:design.isos.robot:en] · [系统架构][doc:system.overview] · [EOS 池][doc:design.eos.pools] · [硬件][doc:design.eos.hardware] · [视觉画布][doc:design.isos.ui.webui]
 
 MuJoCo 演示图为 `config/graph-pool/demo-mujoco.nodes.json`。准备好精确版本的模拟器软件包后，显式选择该图。它使用具体发现结果 PandaOmron/CloseFridge。更换机器人或控制器时，重新生成并组合硬件片段。CLI 初始化及缺文件草稿默认使用纯软件图 `demo`。
 
@@ -90,10 +90,6 @@ MuJoCo 图将各个可用智能体相机放入独立视觉池。`eos/interface/e
 
 池并非天然快于普通节点。读取最新缓存可避免重新采集和重复计算/序列化，但锁、复制、校验及 owner 传输仍有成本。分别测量硬件发布 → 快照读取 → 上下文构建 → 模型响应 → 控制准入。先完成闭环，再优化复制、大载荷和推理时延，不为内部辅助函数额外创建进程边界。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [图部署与进程监督][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/isos</summary>
@@ -103,7 +99,6 @@ MuJoCo 图将各个可用智能体相机放入独立视觉池。`eos/interface/e
 - [上级目录](../)
 - 同级文档：
   - [图准入与部署生命周期](deployment_cn.md)
-  - [IsOS 构建与部署准备](init_cn.md)
   - [日志聚合设计](logs_cn.md)
   - [内置节点发现与外部工作进程托管](node-host_cn.md)
   - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
@@ -116,10 +111,8 @@ MuJoCo 图将各个可用智能体相机放入独立视觉池。`eos/interface/e
 <!-- doc-links:start -->
 [doc:design.eos.hardware]: <../eos/hardware_cn.md>
 [doc:design.eos.pools]: <../eos/pools_cn.md>
-[doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:project]: <../../../../README_cn.md>
 [doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

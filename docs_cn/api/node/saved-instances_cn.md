@@ -1,8 +1,8 @@
 # 保存的节点实例
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.saved-instances:en]
-
 在保存图中配置节点、检查部署需求或迁移图及软件包锁定引用时，请查阅本页。
+
+[节点概览][doc:sdk.node] · [English][doc:sdk.node.saved-instances:en]
 
 <a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
@@ -104,10 +104,6 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 软件包迁移独立进行：实现字节或契约变化时发布新的精确版本，选择新固定版本，审查设置与端口并重新准入。并列安装不会升级图固定版本。开发载荷变化后必须显式重新链接。不同的数据含义需要独立载荷 ID；ABI 变化要求实现新 ABI 且核心支持。v2 原生接口不能替代 v1 通用软件输入。见[原生 ABI 选择][doc:sdk.native.choose-the-abi]和[软件包兼容性][doc:sdk.package.verified-package-admission]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [节点编写概览][doc:sdk.node]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -129,20 +125,19 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contract.node]: <../../../contract/node/README_cn.md>
+[doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:packages.configure-and-compose]: <../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
 [doc:packages.profiles]: <../../start/cli/packages_cn.md#doc-packages-profiles>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.choose-the-abi]: <native_cn.md#doc-sdk-native-choose-the-abi>
-[doc:sdk.node]: <../node_cn.md>
+[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.requirements]: <saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.robot-bound-graph-031:en]: <../../../docs/api/node/saved-instances.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:en]: <../../../docs/api/node/saved-instances.md>

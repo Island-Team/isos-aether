@@ -1,15 +1,20 @@
 # 共享硬件载荷
 
-## 硬件概览
-
 本页定义共享观测和命令载荷。主链评审目录按设备和任务意图组织请求，并标记现有载荷与草案。设备能力和图路由见 [EOS 硬件 SDK][doc:sdk.eos.hardware]，命令准入见 [Dispatcher 设计][doc:design.eos.dispatcher]。
 
-- [移动底盘][doc:types.hardware.base]
-- [机械臂][doc:types.hardware.manipulator]
-- [相机][doc:types.hardware.camera]
-- [灵巧手与夹爪][doc:types.hardware.hand]
-- [事务请求][doc:types.hardware.chore]
-- [躯干、升降机构与云台][doc:types.hardware.auxiliary]
+<a id="硬件概览"></a>
+
+## 设备与任务分组
+
+**[移动底盘][doc:types.hardware.base]。** 说明底盘运动请求。
+
+**[机械臂][doc:types.hardware.manipulator]。** 说明机械臂控制请求与姿态。
+
+**[相机][doc:types.hardware.camera]。** 说明采集与相机控制。
+
+**[灵巧手与夹爪][doc:types.hardware.hand]。** 说明抓取与手指控制。
+
+**[躯干、升降机构与云台][doc:types.hardware.auxiliary]。** 说明辅助轴控制与状态。
 
 **输入选型。** 新硬件接口接收相对轴输入时，若适配器支持，优先使用共享的[归一化轴命令](#normalized-axes-command)。调用者需要指定关节角度或底盘速度等物理目标时，使用以物理单位表达的载荷。
 
@@ -181,18 +186,9 @@ MuJoCo 图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_com
 
 [规范模式](../../../contract/schemas/node/command_receipt.v0.1.schema.json)定义载荷结构。`completed` 回执表示适配器边界报告命令处理成功。实际状态或目标是否达成应通过设备观测流确认。[原生适配器的私有应答][doc:sdk.eos.native-callbacks-and-worker-interface]与[归属方 API 响应封装][doc:interfaces.server.eos]各有独立的接口。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [数据类型接口][doc:types]
+<a id="doc-types-hardware-chore"></a><a id="事务请求"></a>
 
-**深入阅读：**
-
-- [移动底盘][doc:types.hardware.base]
-- [机械臂][doc:types.hardware.manipulator]
-- [相机][doc:types.hardware.camera]
-- [灵巧手与夹爪][doc:types.hardware.hand]
-- [事务请求][doc:types.hardware.chore]
-- [躯干、升降机构与云台][doc:types.hardware.auxiliary]
-<!-- doc-reading:end -->
+**计划。** 高层事务请求是提议中的任务层接口。目前没有已注册的数据类型、可执行路由或硬件命令绑定。目标由任务层选择执行步骤，每个生成的执行器命令仍须通过 EOS Dispatcher 准入。
 
 <!-- doc-navigation:start -->
 <details>
@@ -202,9 +198,8 @@ MuJoCo 图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_com
 
 - [上级目录](../)
 - 同级文档：
-  - [内置描述符目录](catalog_cn.md)
   - [EI 共享认知数据类型](cognition_cn.md)
-  - [数据类型描述符与注册](descriptors_cn.md)
+  - [数据类型契约](descriptors_cn.md)
   - [场景数据类型](scene_cn.md)
 - 下级目录：
   - [hardware/](hardware/)
@@ -217,15 +212,12 @@ MuJoCo 图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_com
 [doc:interfaces.server.eos]: <../server/eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.foundation]: <../node/foundation_cn.md>
-[doc:types]: <../type_cn.md>
 [doc:types.hardware.auxiliary]: <hardware/auxiliary_cn.md>
 [doc:types.hardware.base]: <hardware/base_cn.md>
 [doc:types.hardware.camera]: <hardware/camera_cn.md>
-[doc:types.hardware.chore]: <hardware/chore_cn.md>
 [doc:types.hardware.hand]: <hardware/hand_cn.md>
 [doc:types.hardware.manipulator]: <hardware/manipulator_cn.md>
 <!-- doc-links:end -->

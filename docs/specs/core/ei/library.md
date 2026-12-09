@@ -190,25 +190,25 @@ The owner uses the neutral `runtime/runtime.lock` below the EI state root to exc
 
 Admission and lifecycle:
 
-**Admit a mission:** `await submit(order, *, source, correlation_id=None, origin="operator", priority_band=MissionPriorityBand.NORMAL, urgency=0.5, value=0.5, est_cost_s=None, template=None)` -> `MissionRecord | None`. `None` means the pending table is full — the order is rejected, logged WARNING `mission_rejected`, and leaves no record. `origin="self"` changes the priority class only, never the execution path. A plain admission seeds an empty editable document; a selected `MissionTemplateConfig` instead uses its canonical Mission, records its ID/version, and seeds its protected initial Plan.
+**Admit a mission.** `await submit(order, *, source, correlation_id=None, origin="operator", priority_band=MissionPriorityBand.NORMAL, urgency=0.5, value=0.5, est_cost_s=None, template=None)` -> `MissionRecord | None`. `None` means the pending table is full — the order is rejected, logged WARNING `mission_rejected`, and leaves no record. `origin="self"` changes the priority class only, never the execution path. A plain admission seeds an empty editable document; a selected `MissionTemplateConfig` instead uses its canonical Mission, records its ID/version, and seeds its protected initial Plan.
 
-**Select pending work:** `await wait_pending(stop)` -> `MissionRecord | None` — blocks until something is pending, then **pops the table head** (it leaves `_pending` immediately); `None` once `stop` wins. The record's state stays `pending` until the caller runs `mark_running`.
+**Select pending work.** `await wait_pending(stop)` -> `MissionRecord | None` — blocks until something is pending, then **pops the table head** (it leaves `_pending` immediately); `None` once `stop` wins. The record's state stays `pending` until the caller runs `mark_running`.
 
-**Start and finish:** `mark_running(record)` — sets `RUNNING` and stamps `started_at`; `finish(record, *, state, result=|error=)` closes with `SUCCEEDED` or `FAILED` (`ValueError` for any other state).
+**Start and finish.** `mark_running(record)` — sets `RUNNING` and stamps `started_at`; `finish(record, *, state, result=|error=)` closes with `SUCCEEDED` or `FAILED` (`ValueError` for any other state).
 
-**Resume after preemption:** `resubmit(record)` -> `ResubmitOutcome` — returns a preempted mission to the table, incrementing `preempted_count`. Two rejection outcomes, both of which the caller (`decision_entry`) finishes as `FAILED` with the cause-specific error: `PREEMPTION_CAP` (past `max_preemptions`, error `"preempted too often"`) and `TABLE_FULL` (no room in the pending table, error `"preempted: mission table full"`). Neither rejection mutates the record — it keeps its `running` state until the caller finishes it.
+**Resume after preemption.** `resubmit(record)` -> `ResubmitOutcome` — returns a preempted mission to the table, incrementing `preempted_count`. Two rejection outcomes, both of which the caller (`decision_entry`) finishes as `FAILED` with the cause-specific error: `PREEMPTION_CAP` (past `max_preemptions`, error `"preempted too often"`) and `TABLE_FULL` (no room in the pending table, error `"preempted: mission table full"`). Neither rejection mutates the record — it keeps its `running` state until the caller finishes it.
 
-**Check preemption:** `check_preemption(running)` -> `MissionRecord | None` — the pending mission the running one should yield to; `best_pending()` -> the refreshed head without removing it.
+**Check preemption.** `check_preemption(running)` -> `MissionRecord | None` — the pending mission the running one should yield to; `best_pending()` -> the refreshed head without removing it.
 
-**Restore work:** `restore_checkpoints(checkpoints)` -> `dict[str, PlanRecord]` — converts durable non-terminal missions to pending work, preserves mission identity/document revisions, and returns their latest plans for the planner resume seam. It fails when the durable backlog exceeds configured capacity.
+**Restore work.** `restore_checkpoints(checkpoints)` -> `dict[str, PlanRecord]` — converts durable non-terminal missions to pending work, preserves mission identity/document revisions, and returns their latest plans for the planner resume seam. It fails when the durable backlog exceeds configured capacity.
 
-**Inspect a mission:** `get(mission_id)` -> `MissionRecord | None` — exact deep record snapshot by identity.
+**Inspect a mission.** `get(mission_id)` -> `MissionRecord | None` — exact deep record snapshot by identity.
 
-**Edit an order:** `update_order(mission_id, order, *, expected_revision)` -> `MissionRecord` — compare-and-swap edit for an ordinary, physically pending mission whose work has never started. It increments the document revision and atomically synchronizes `MissionRecord.order`, `MissionDocument.order`, and a safe draft pending plan title. Named templates and started work are rejected.
+**Edit an order.** `update_order(mission_id, order, *, expected_revision)` -> `MissionRecord` — compare-and-swap edit for an ordinary, physically pending mission whose work has never started. It increments the document revision and atomically synchronizes `MissionRecord.order`, `MissionDocument.order`, and a safe draft pending plan title. Named templates and started work are rejected.
 
-**Change priority:** `reprioritize(mission_id, priority_band, *, expected_revision)` -> `MissionRecord` — compare-and-swap band change for any mission physically in the pending table, including preempted work. It increments the document revision and synchronizes the record and document band.
+**Change priority.** `reprioritize(mission_id, priority_band, *, expected_revision)` -> `MissionRecord` — compare-and-swap band change for any mission physically in the pending table, including preempted work. It increments the document revision and synchronizes the record and document band.
 
-**Cancel pending work:** `cancel(mission_id, *, expected_revision, reason="cancelled")` -> `MissionRecord` — compare-and-swap terminal cancellation for any physically pending mission. It removes the mission from scheduling only after its `CANCELLED` checkpoint is durable, records history, invokes the normal finished/archive callback, and notifies listeners. A cancelled checkpoint is never restored.
+**Cancel pending work.** `cancel(mission_id, *, expected_revision, reason="cancelled")` -> `MissionRecord` — compare-and-swap terminal cancellation for any physically pending mission. It removes the mission from scheduling only after its `CANCELLED` checkpoint is durable, records history, invokes the normal finished/archive callback, and notifies listeners. A cancelled checkpoint is never restored.
 
 Mutation failures have stable domain types and `code` values: `MissionNotFoundError` (`mission_not_found`), `MissionConflictError` (`mission_revision_conflict`), `MissionNotPendingError` (`mission_not_pending`), `MissionProtectedError` (`mission_protected`), and `MissionStartedError` (`mission_started`). Validation not covered by a narrower type uses `MissionMutationError` (`mission_mutation_failed`). Persistence happens before live state, audit history, callbacks, or listener notification; a store failure leaves all of those unchanged.
 
@@ -218,19 +218,19 @@ Human INFO logging reports submission, selection, start, compact changed plan pr
 
 Document surface (all methods return isolated deep copies; callers never see live state):
 
-**Read a document:** `document(mission_id)` -> `MissionDocument | None` — the mission's current revision.
+**Read a document.** `document(mission_id)` -> `MissionDocument | None` — the mission's current revision.
 
-**Read planner steps:** `plan_steps(mission_id)` -> `list[PlanStep]` — the current root Plan projected back into planner API records; this is the initial-plan seam for template Missions.
+**Read planner steps.** `plan_steps(mission_id)` -> `list[PlanStep]` — the current root Plan projected back into planner API records; this is the initial-plan seam for template Missions.
 
-**Checkpoint a plan:** `sync_plan(plan)` — replaces the Mission document's root Plan with the planner's latest statuses, results, evidence, dependencies, and protection metadata, then checkpoints and notifies listeners.
+**Checkpoint a plan.** `sync_plan(plan)` — replaces the Mission document's root Plan with the planner's latest statuses, results, evidence, dependencies, and protection metadata, then checkpoints and notifies listeners.
 
-**Read revisions:** `revisions(mission_id)` -> `list[MissionRevision]` — every accepted revision, oldest first.
+**Read revisions.** `revisions(mission_id)` -> `list[MissionRevision]` — every accepted revision, oldest first.
 
-**Revise unstarted work:** `revise(document)` -> `MissionDocument` — accepts an edit of not-yet-started work: `validate_edit` runs first (`KeyError` for an unknown mission), the accepted document replaces the current one, a `MissionRevision` is appended, and listeners fire. Returns the accepted snapshot.
+**Revise unstarted work.** `revise(document)` -> `MissionDocument` — accepts an edit of not-yet-started work: `validate_edit` runs first (`KeyError` for an unknown mission), the accepted document replaces the current one, a `MissionRevision` is appended, and listeners fire. Returns the accepted snapshot.
 
-**Record an action outcome:** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` -> `MissionDocument` — records one terminal action outcome (`FAILED` when a reason is present, else `DONE`); when the step's last action closes, the step aggregates (any failed action fails the step, its reason the step's) and, when every step is terminal, the document itself resolves to `SUCCEEDED` or `FAILED` with an aggregate result.
+**Record an action outcome.** `complete_action(mission_id, step_index, action_index, *, result=None, reason=None)` -> `MissionDocument` — records one terminal action outcome (`FAILED` when a reason is present, else `DONE`); when the step's last action closes, the step aggregates (any failed action fails the step, its reason the step's) and, when every step is terminal, the document itself resolves to `SUCCEEDED` or `FAILED` with an aggregate result.
 
-**Execute the next barrier:** `await execute_next(mission_id, executor)` -> `MissionDocument | None` — runs the next eligible barrier: `begin_step`, then all of the step's actions launched concurrently through `asyncio.gather`, each as `await executor(action_snapshot)`, then `complete_action` per outcome. `None` when no step is pending. The `executor` is the execution boundary — it receives an isolated `MissionAction` snapshot, a returned value becomes the action result, and an exception is recorded as the action's failure reason; every invocation is made anew, so accepting a revision never bypasses execution validation.
+**Execute the next barrier.** `await execute_next(mission_id, executor)` -> `MissionDocument | None` — runs the next eligible barrier: `begin_step`, then all of the step's actions launched concurrently through `asyncio.gather`, each as `await executor(action_snapshot)`, then `complete_action` per outcome. `None` when no step is pending. The `executor` is the execution boundary — it receives an isolated `MissionAction` snapshot, a returned value becomes the action result, and an exception is recorded as the action's failure reason; every invocation is made anew, so accepting a revision never bypasses execution validation.
 
 `MissionStore(root)` persists one `<mission-id>.mission.json` file per mission. `clear` removes all checkpoint history for a fresh launch; `save_mission` preserves the latest plan while writing lifecycle/document changes; `save_plan` stores planner progress and an execution phase; `load` reads one checkpoint; `load_active` strictly validates every file and returns pending/running records in submission order. Unknown schema versions, identity mismatches, malformed revision chains, invalid UTF-8, and filename mismatches raise `MissionStoreError` rather than silently discarding work. Writes and clearing use directory `fsync`; writes additionally use a same-directory temporary file, file `fsync`, and `os.replace`.
 
@@ -308,11 +308,11 @@ Relevant docs:
 
 `SqliteVecIndex(path, *, dim=256)` opens (creating if needed) the database and loads the sqlite-vec extension. The five Protocol methods:
 
-**Index content:** `index_plan(plan_id, text)` / `index_document(doc_id, text)` — add or replace the entry's embedding of `text` under the string id.
+**Index content.** `index_plan(plan_id, text)` / `index_document(doc_id, text)` — add or replace the entry's embedding of `text` under the string id.
 
-**Find related content:** `search_plans(query, limit)` / `search_documents(query, limit)` — the `limit` ids nearest to `query`, best first; `[]` for `limit <= 0`.
+**Find related content.** `search_plans(query, limit)` / `search_documents(query, limit)` — the `limit` ids nearest to `query`, best first; `[]` for `limit <= 0`.
 
-**Release storage:** `close()` — release the connection (part of the `RecallIndex` Protocol).
+**Release storage.** `close()` — release the connection (part of the `RecallIndex` Protocol).
 
 `embed_text(text, dim=256)` is the deterministic embedder (exported for tests and reuse); `EMBEDDING_DIM = 256` the default dimensionality. The index database maps string IDs to integer rowids through `plans_ids` and `documents_ids`; `plans_vec` and `documents_vec` use `vec0(embedding float[dim])` virtual tables. The module raises `ImportError` on import when sqlite-vec is absent — the message names the `vec` extra and the degradation.
 
@@ -333,13 +333,13 @@ index.close()
 
 ### Interface groups
 
-**[Body](#body):** covers robot/device identity, state, health, binding scope, rediscovery, and status.
+**[Body](#body).** Covers robot/device identity, state, health, binding scope, rediscovery, and status.
 
-**[World](#world):** covers typed world state, detection, speech, resource watches, and camera capture.
+**[World](#world).** Covers typed world state, detection, speech, resource watches, and camera capture.
 
-**[Primitives](#primitives):** covers action versions, durable operation identity, terminal outcomes, explicit cancellation, and uncertain results.
+**[Primitives](#primitives).** Covers action versions, durable operation identity, terminal outcomes, explicit cancellation, and uncertain results.
 
-**[Skills](#skills):** covers descriptors and asynchronous execution through the dedicated skill service.
+**[Skills](#skills).** Covers descriptors and asynchronous execution through the dedicated skill service.
 
 <a id="body"></a><a id="body-1"></a>
 
@@ -363,7 +363,7 @@ World, detection, and speech resource paths and versioned payloads are defined i
 
 The capability is joined to Gateway discovery by robot ID, primitive, exact version, and device ID. Schemas describe valid arguments; they do not independently admit actions. Device-scoped calls require the exact discovered device, while runtime-scoped actions have an empty device ID.
 
-**Related:** [EOS operation handling][doc:design.ei.runtime.bridge], [execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation], and [mission recovery][doc:design.ei.mission.missions].
+**Related.** [EOS operation handling][doc:design.ei.runtime.bridge], [execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation], and [mission recovery][doc:design.ei.mission.missions].
 
 <a id="skills"></a><a id="skills-1"></a>
 
@@ -606,10 +606,6 @@ At the [fixture](../../../../ei/tests/ei/test_isolated.py) time `2026-01-01T00:0
 <a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 Invocation and timing follow the [common direct-call rules](#invocation-carrier-and-timing).
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/ei</summary>
@@ -633,7 +629,6 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.memory.design]: <memory.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge]: <bridge.md>
@@ -642,8 +637,7 @@ Browse documents and subfolders here.
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
-[doc:nodes.ei]: <../../node/ei.md>
-[doc:project]: <../../../../README.md>
+[doc:nodes.ei]: <../../../specs.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
@@ -651,7 +645,7 @@ Browse documents and subfolders here.
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 [doc:sdk.native]: <../../../api/node/native.md>
-[doc:sdk.node]: <../../../api/node.md>
-[doc:types]: <../../../api/type.md>
+[doc:sdk.node]: <../../../api.md#doc-api-nodes>
+[doc:types]: <../../../api.md#doc-api-datatypes>
 [doc:types.cognition]: <../../../api/type/cognition.md>
 <!-- doc-links:end -->

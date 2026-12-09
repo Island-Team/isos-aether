@@ -71,10 +71,6 @@ The package ID is a stable `namespace/name`; the version is an exact pin. A new 
 
 This envelope illustrates the field structure. Replace placeholder provenance, asset metadata and digests with real values; add the selected type and its implementation contributions before graph admission. The [CLI publication procedure][doc:design.isos.pkg] is separate from package admission.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Package authoring and registry contracts][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>
@@ -83,7 +79,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Develop an external package](authoring.md)
   - [Package payload bindings](bindings.md)
   - [Package configuration and checkers](configuration.md)
   - [Package contributions](contributions.md)
@@ -97,10 +92,9 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:packages]: <../../start/cli/packages.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration.md#doc-sdk-node-versioned-node-extensions>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:zh]: <../../../docs_cn/api/package/manifest_cn.md>
 <!-- doc-links:end -->

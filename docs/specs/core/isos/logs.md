@@ -1,5 +1,7 @@
 # Log aggregation design
 
+IsOS collects bounded log records by deployment for operators and clients. Each runtime owner writes its own records, while the manager retains per-core history for clients that attach later.
+
 [Graph deployment and process supervision][doc:design.isos] · [Log protocol][doc:interfaces.server.isos] · [Finding logs][doc:isos.first-use]
 
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in managed `run_id` fields to select the deployment and use record timestamps to locate events within it. For EOS pool deliveries, follow the [publication origin][doc:interfaces.server.eos.pool-origin] to identify the retained data.
@@ -32,25 +34,13 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 
 [中文][doc:design.isos.logger:zh]
 
-**Cursor recovery:** IsOS merges accepted manager and owner records by timestamp. Signed opaque continuations bind the filter, run, file identity and byte offsets; rotation or run changes resume from a safe boundary with a gap diagnostic. Owner pools and their source cursors survive manager-session diagnostic reset. Readers reject symlinks, malformed or oversized records and mismatched source cores. Idle scope retains prior owner history but restricts manager records to its current session; deployment scope selects one exact run across all cores.
+**Cursor recovery.** IsOS merges accepted manager and owner records by timestamp. Signed opaque continuations bind the filter, run, file identity and byte offsets; rotation or run changes resume from a safe boundary with a gap diagnostic. Owner pools and their source cursors survive manager-session diagnostic reset. Readers reject symlinks, malformed or oversized records and mismatched source cores. Idle scope retains prior owner history but restricts manager records to its current session; deployment scope selects one exact run across all cores.
 
-**Verification:** Reproduce layout, retention, reattachment and Stop checks with `cargo test -p isos runtime::logs -- --test-threads=1`, `cargo test -p isos --test log_layout_cli -- --test-threads=1`, and `ei/.venv/bin/python -m pytest crates/isos/tests/test_launcher_stop.py -q`. The real-process layout test starts idle owners without applying a graph or commanding hardware. Local evidence is retained in ignored `data/test/runtime-logging/` and `data/test/logging-cleanup/`; rotation and sampling are tested with bounded fixtures rather than an eight-hour hardware run.
+**Verification.** Reproduce layout, retention, reattachment and Stop checks with `cargo test -p isos runtime::logs -- --test-threads=1`, `cargo test -p isos --test log_layout_cli -- --test-threads=1`, and `ei/.venv/bin/python -m pytest crates/isos/tests/test_launcher_stop.py -q`. The real-process layout test starts idle owners without applying a graph or commanding hardware. Local evidence is retained in ignored `data/test/runtime-logging/` and `data/test/logging-cleanup/`; rotation and sampling are tested with bounded fixtures rather than an eight-hour hardware run.
 
-**Catalog failure checks:** `cargo test -p isos --bin isos node_options` passes 15 prerequisite and pin-selection tests; `cargo test -p isos --bin isos manager_log` passes the nested-error/redaction regression; `cargo test -p isos-foundation --lib` passes 61 shared primitive tests. The manager unit suite passes 550 tests with three explicit environment-dependent skips. Commands and output for this repair are retained in ignored `data/test/demo-runtime-repair/`.
+**Catalog failure checks.** `cargo test -p isos --bin isos node_options` passes 15 prerequisite and pin-selection tests; `cargo test -p isos --bin isos manager_log` passes the nested-error/redaction regression; `cargo test -p isos-foundation --lib` passes 61 shared primitive tests. The manager unit suite passes 550 tests with three explicit environment-dependent skips. Commands and output for this repair are retained in ignored `data/test/demo-runtime-repair/`.
 
 **Node diagnostics checks.** Run `cargo test -p isos --bin isos runtime::logs`, `cargo test -p isos --bin isos runtime::manager::isos_external`, and `cargo test -p isos --test log_layout_cli -- --test-threads=1`. These passed for node attribution in both file formats, invalid-record isolation, owner auto-launch, log rotation, and continued delivery to a healthy external worker during peer failure and recovery. Evidence is retained in ignored `data/test/node-logging/`.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-
-**Read next:**
-
-- [P06 shared JSONL event fixtures][doc:crates.isos.tests.fixtures.jsonl-events]
-- [P07 current-run log cursor fixtures][doc:crates.isos.tests.fixtures.log-cursors]
-- [EI P06 event fixtures][doc:ei.tests.fixtures.jsonl-events]
-- [P06 EOS event design fixtures][doc:tests.fixtures.jsonl-events]
-- [P07 IsosUI log cursor fixtures][doc:ui.tests.fixtures.log-cursors]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -61,7 +51,6 @@ Browse documents and subfolders here.
 - [Parent folder](../)
 - Documents in this folder:
   - [Graph admission and deployment lifecycle](deployment.md)
-  - [IsOS build and deployment preparation](init.md)
   - [Built-in discovery and external worker hosting](node-host.md)
   - [IsOS node SDK and external workers](node-sdk.md)
   - [Package manager design](packages.md)
@@ -72,18 +61,12 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../crates/isos/tests/fixtures/jsonl_events/README.md>
-[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../crates/isos/tests/fixtures/log_cursors/README.md>
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.logger:zh]: <../../../../docs_cn/specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <deployment.md#doc-design-isos-runtime-deployment-id>
-[doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:isos.first-use]: <../../../start.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
-[doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README.md>
-[doc:ui.tests.fixtures.log-cursors]: <../../../../ui/tests/fixtures/log_cursors/README.md>
 [doc:versions]: <../../../changelog.md>
 <!-- doc-links:end -->

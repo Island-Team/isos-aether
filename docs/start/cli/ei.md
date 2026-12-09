@@ -2,9 +2,11 @@
 
 Prepare EI and diagnose its external EOS connection. Use [IsOS][doc:isos.first-use] for managed deployment, [Contributing][doc:contributing] for development checks and [SDK][doc:sdk] for authoring. EI reads the Apply projection without modifying it; standalone diagnostics grant no run or actuator authority.
 
-## EI preparation and diagnostics
+<a id="ei-preparation-and-diagnostics"></a>
 
-**Build from source:** Run from the repository root:
+## Prepare EI
+
+**Build from source.** Run from the repository root:
 
 ```sh
 ./install.sh # Build and install EI together with IsOS and EOS.
@@ -12,15 +14,15 @@ Prepare EI and diagnose its external EOS connection. Use [IsOS][doc:isos.first-u
 # ./scripts/ei/platform/dispatch.sh build
 ```
 
-**Resource configuration:** `config/eos.toml` declares shared resource roots only. [Resource-map notes](../../../config/eos.toml) show a copyable ignored custom-file example and explicit `--island-config` selection. IsOS manages component launch and readiness; configure EI logging in `ei.toml`.
+**Resource configuration.** `config/eos.toml` declares shared resource roots only. [Resource-map notes](../../../config/eos.toml) show a copyable ignored custom-file example and explicit `--island-config` selection. IsOS manages component launch and readiness; configure EI logging in `ei.toml`.
 
-**Configuration:** Operational defaults are built in. [ei.toml](../../../config/ei.toml) is the commented settings reference, [prompt.toml](../../../config/prompt.toml) contains active authored prompt data, and [eos.toml](../../../config/eos.toml) declares shared contract roots. No example copy is needed. Source settings and factory data share the repository `config/` root; installed releases use `share/isos/config/`. `EI_ETC`/`--etc` can select a private directory. Canonical `prompt.toml` overrides legacy combined/`prompts.toml` data within each source; local data overrides factory data. Arrays replace completely.
+**Configuration.** Operational defaults are built in. [ei.toml](../../../config/ei.toml) is the commented settings reference, [prompt.toml](../../../config/prompt.toml) contains active authored prompt data, and [eos.toml](../../../config/eos.toml) declares shared contract roots. No example copy is needed. Source settings and factory data share the repository `config/` root; installed releases use `share/isos/config/`. `EI_ETC`/`--etc` can select a private directory. Canonical `prompt.toml` overrides legacy combined/`prompts.toml` data within each source; local data overrides factory data. Arrays replace completely.
 
-**Existing local files:** Legacy `models.toml` and `modes.toml` in the selected root remain supported and override corresponding combined settings; `profiles/<mode>.toml` overrides that mode last. Prefer `ei.toml` for new settings. Move old values into its matching tables and remove the old override when consolidating an existing deployment.
+**Existing local files.** Legacy `models.toml` and `modes.toml` in the selected root remain supported and override corresponding combined settings; `profiles/<mode>.toml` overrides that mode last. Prefer `ei.toml` for new settings. Move old values into its matching tables and remove the old override when consolidating an existing deployment.
 
 > **Note:** Keep API keys in ignored repository-root `.env` or exported variables; [`.env.example`](../../../.env.example) lists optional bindings. Existing process values win. Credentials do not belong in TOML or logs.
 
-**Override only a difference:** No example copy is required. For a different EI listener, put only this table in the selected local `ei.toml`:
+**Override only a difference.** No example copy is required. For a different EI listener, put only this table in the selected local `ei.toml`:
 
 ```toml
 [server]
@@ -64,11 +66,13 @@ tail -n 30 data/log/ei.log
 
 Optional model, recall, or skill degradation does not change execution bookkeeping. Back up `data/ei/state/` and user files; clear cache or temporary files only after EI stops.
 
-**Web task channel:** The existing robot text panel can queue ordinary goals and answer parameter questions when the selected Context has single-request task mode enabled. Configure the node and graph bindings in the [robot Context interface][doc:nodes.ei.cognition.context], validate, Apply and start a fresh Run. Send a goal, then Start; use Answer current question for a clarification and Send goal for independent queued work. Status distinguishes planning, execution, effect verification and unsupported tasks. A completed plan's checked effects are not independent proof of overall goal success. Without model/device readiness, the channel can report failures but cannot demonstrate physical execution.
+**Web task channel.** The existing robot text panel can queue ordinary goals and answer parameter questions when the selected Context has single-request task mode enabled. Configure the node and graph bindings in the [robot Context interface][doc:nodes.ei.cognition.context], validate, Apply and start a fresh Run. Send a goal, then Start; use Answer current question for a clarification and Send goal for independent queued work. Status distinguishes planning, execution, effect verification and unsupported tasks. A completed plan's checked effects are not independent proof of overall goal success. Without model/device readiness, the channel can report failures but cannot demonstrate physical execution.
 
 While the task session is active, Send goal queues independent work; do not press Start again for each queued goal. If the queue has drained and the session is idle, send a goal and Start processing again. A blocked task or Stop closes admission until a new deployment Run. Stop control is terminal, not pause. The current task format has no timed-wait step, and a typed command still needs qualified completion evidence before automatic execution. See the [Context lifecycle and limits][doc:nodes.ei.cognition.context] and [Web interaction][doc:design.isos.ui.webui]. The shipped simulator graph keeps its existing mode until explicitly reconfigured.
 
-## EI command reference
+<a id="ei-command-reference"></a>
+
+## EI commands
 
 `ei/bin/ei` (installed as `ei`) has no subcommands. It accepts `--etc <directory>`, `--island-config <file>`, `--mode <preset>`, `--state-root <directory>`, `--cache-root <directory>`, `--log-root <directory>`, `--run-root <directory>` and `--tmp-root <directory>`. These select configuration and durable, cache, diagnostic, process-lifetime and scratch roots. `--log-level DEBUG|INFO|WARNING|ERROR` overrides configured logging; `--use-proxy` preserves environment proxy settings. `--no-tui` is accepted for pass-through. IsOS supplies `--managed` and, when appropriate, `--health-only` (managed runtime without pipeline/dataflow). `--help` lists all options.
 
@@ -137,10 +141,6 @@ For single-file node authoring, generated schemas and runnable examples, see the
 
 The current [robot demo](../../../config/graph-pool/demo-mujoco.nodes.json) connects separate context, inference, command translation and EOS Dispatcher nodes. Use [IsOS robot setup][doc:isos.first-use.vision-model-robot-graph] for configuration and operation.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS CLI guide][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: start/cli</summary>
@@ -168,13 +168,11 @@ Browse documents and subfolders here.
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
-[doc:isos.commands]: <../cli.md>
 [doc:isos.first-use]: <../../start.md>
 [doc:isos.first-use.vision-model-robot-graph]: <mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
-[doc:project]: <../../../README.md>
 [doc:sdk]: <../../api/node/authoring.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>

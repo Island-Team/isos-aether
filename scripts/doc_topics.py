@@ -19,9 +19,7 @@ from check_doc_links import (
 )
 
 IDENTITY = re.compile(r"[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\Z")
-MARKER = re.compile(
-    r"<!-- (doc-navigation|doc-reading|doc-links|ei-[^ ]+):(start|end) -->"
-)
+MARKER = re.compile(r"<!-- (doc-navigation|doc-links|ei-[^ ]+):(start|end) -->")
 
 
 def generated_blocks(source: str, name: str | None = None) -> list[tuple[int, int]]:
@@ -92,6 +90,8 @@ class Registry:
     def _validate(self) -> None:
         roots = []
         for identity, page in self.pages.items():
+            if not isinstance(page.get("folder_navigation", True), bool):
+                self.errors.append(f"Invalid folder navigation setting for {identity}")
             if not IDENTITY.fullmatch(identity):
                 self.errors.append(f"Invalid page ID: {identity}")
             if not page.get("parent"):
@@ -193,44 +193,11 @@ class Registry:
             return topic["page"], selected, topic["anchor"]
         raise ValueError(f"Unknown documentation topic: {identity}")
 
-    def title(self, identity: str, language: str) -> str:
-        source = (self.root / self.pages[identity][language]).read_text()
-        for _, line in visible_lines(source):
-            if line.startswith("# "):
-                return line[2:].strip()
-        return identity
-
-    def reading(self, path: Path, source: str) -> str:
+    def includes_folder_navigation(self, path: Path) -> bool:
         entry = self.paths.get(path.resolve())
-        if not entry:
-            return source
-        identity, language = entry
-        if identity == "project":
-            return source
-        parent = self.pages[identity]["parent"]
-        root_label, parent_label, next_label = (
-            ("项目 README", "上一级", "深入阅读")
-            if language == "zh"
-            else ("Project README", "Read before this", "Read next")
-        )
-        punctuation = "：" if language == "zh" else ":"
-        lines = [f"**{parent_label}{punctuation}** [{root_label}][doc:project]"]
-        if parent != "project":
-            lines[0] += f" → [{self.title(parent, language)}][doc:{parent}]"
-        children = [
-            child
-            for child, value in self.pages.items()
-            if value.get("parent") == identity
-        ]
-        if children:
-            lines.extend(["", f"**{next_label}{punctuation}**", ""])
-            lines.extend(
-                f"- [{self.title(child, language)}][doc:{child}]" for child in children
-            )
-        return block(source, "doc-reading", "\n".join(lines))
+        return entry is None or self.pages[entry[0]].get("folder_navigation", True)
 
     def render(self, path: Path, source: str) -> str:
-        source = self.reading(path, source)
         entry = self.paths.get(path.resolve())
         language = entry[1] if entry else "en"
         uses = reference_uses(source)
@@ -272,8 +239,7 @@ class Registry:
                     errors.append(
                         f"{path.relative_to(self.root)}:{number}: use a canonical doc: reference for {destination}"
                     )
-        # The root has no generated child list: its authored introductions must
-        # actually expose each first-level journey, not merely register parents.
+        # The root introduces each first-level guide in authored prose.
         for language in ("en", "zh"):
             root = self.root / self.pages["project"][language]
             uses = reference_uses(without_generated(root.read_text()))

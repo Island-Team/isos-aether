@@ -1,8 +1,8 @@
 # Unified IsOS release
 
-[中文][doc:release:zh] · [IsOS design][doc:design.isos] · [Install and upgrade][doc:isos.first-use]
-
 The repository produces one versioned IsOS product release. A qualified bundle release includes the IsOS manager, EOS programs and invoked adapters, EI programs and their dependencies, and the Web and terminal clients. EI and EOS are components of this release, not separately qualified products. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities remain independently versioned. The [IsOS package release contract][doc:sdk.package.package-release-contract] defines verified external package pins; it is not this product release procedure.
+
+[中文][doc:release:zh] · [IsOS design][doc:design.isos] · [Install and upgrade][doc:isos.first-use]
 
 ## Prepare the candidate
 
@@ -146,10 +146,6 @@ Follow [release installation][doc:isos.production] for the operator checksum, in
 
 Release notes state version and date, operator-visible changes, supported interfaces, installation or upgrade steps, known limits, and reproducible verification. Published tags and artifacts remain immutable.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Documentation map][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: docs</summary>
@@ -159,15 +155,13 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
-  - [API reading map](api.md)
+  - [API](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
-  - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
   - [Runtime specifications](specs.md)
   - [IsOS first use](start.md)
-  - [Test and benchmark results](testing.md)
 - Subfolders:
   - [api/](api/)
   - [specs/](specs/)
@@ -178,12 +172,10 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos]: <specs/core/isos.md>
-[doc:docs]: <README.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <start/cli/packages.md#doc-packages-qualification-and-publication>
-[doc:project]: <../README.md>
 [doc:release.install-and-verify-a-published-bundle]: <release.md#doc-release-install-and-verify-a-published-bundle>
 [doc:release:zh]: <../docs_cn/release_cn.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>

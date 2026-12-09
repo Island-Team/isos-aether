@@ -58,10 +58,6 @@ When a selected package declares `compatibility.required_owner_capabilities`, Is
 
 [P01 frozen verification cases][doc:crates.isos.tests.fixtures.package-verification] · [Reader feature cases][doc:crates.isos.tests.fixtures.reader-features]
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Server interfaces][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/server</summary>
@@ -82,9 +78,7 @@ Browse documents and subfolders here.
 [doc:crates.isos.tests.fixtures.reader-features]: <../../../crates/isos/tests/fixtures/reader_features/README.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.servers]: <../server.md>
 [doc:packages]: <../../start/cli/packages.md>
-[doc:project]: <../../../README.md>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.verification:zh]: <../../../docs_cn/api/server/package-admission_cn.md>
 <!-- doc-links:end -->

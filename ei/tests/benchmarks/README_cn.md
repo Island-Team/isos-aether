@@ -75,7 +75,7 @@ PYTHONPATH=ei ei/.venv/bin/python -m pytest ei/tests/benchmarks -q
 
 ### 本地探索结果：2026-11-21
 
-记录的 Linux x86-64/Python 3.12 主机上，按 1,000 Hz 各运行三轮、每轮 1,000 个样本。以下是每轮 offer 到完成 p99 的中位数；IPC 包含确认，不是单向或物理延迟。小 packed 载荷 56 字节，带 padding 为 4,152 字节。表格保存历史摘要；[证据保留][doc:testing]说明旧原始数据和探索日志的退役。
+记录的 Linux x86-64/Python 3.12 主机上，按 1,000 Hz 各运行三轮、每轮 1,000 个样本。以下是每轮 offer 到完成 p99 的中位数；IPC 包含确认，不是单向或物理延迟。小 packed 载荷 56 字节，带 padding 为 4,152 字节。旧原始数据与探索日志退役后，表格保留历史摘要。
 
 | case | 小载荷 p99，µs | 4 KiB padding p99，µs |
 | --- | --- | --- |
@@ -190,14 +190,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.benchmarks.demo_context -
 
 该有界检查最多允许 16 个请求，保留 demo 编译器的默认请求预算。报告调用方观察到的部件输入及编译 HTTP 往返耗时，以及跨状态/目标/编译请求的状态到上下文验证完成耗时。计时包含请求构造、socket 交换、校验、路由及响应处理；编译区间还包含语义输出验证。保留第一次冷调用，不进行预热，也不宣称吞吐能力。报告记录 demo 文件 SHA-256、原始节点声明、绑定证据、原始输出、环境/源码哈希、成功 Stop、Stop 后拒绝，并确认 demo 文件未改变。该检查直接执行现有 demo 的内置本地上下文路由；EOS 到这些内置节点的交付仍受已记录的载体及 owner 路由缺口阻塞，不属于本检查已验证的能力。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs_cn/contributing_cn.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/specs/core/ei/bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:en]: <README.md>
-[doc:project]: <../../../README_cn.md>
-[doc:testing]: <../../../docs_cn/testing_cn.md>
 <!-- doc-links:end -->

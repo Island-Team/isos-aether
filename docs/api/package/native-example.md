@@ -60,10 +60,6 @@ After verification, add this entry to the existing graph's `nodes` map, alongsid
 
 This is a `nodes` fragment, not a complete graph. The map key is the instance identity: do not repeat it in an `id` field. The package pin selects exactly the declared release. IsOS checks the selected EI reader, library bytes, implementation support, placement, and settings before admitting it. Full graph structure and migration rules are in [node profiles][doc:sdk.node.node-profile-in-the-saved-graph].
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Package authoring and registry contracts][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>
@@ -72,7 +68,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Develop an external package](authoring.md)
   - [Package payload bindings](bindings.md)
   - [Package configuration and checkers](configuration.md)
   - [Package contributions](contributions.md)
@@ -85,8 +80,7 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages.md>
-[doc:project]: <../../../README.md>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.native-example:zh]: <../../../docs_cn/api/package/native-example_cn.md>
 <!-- doc-links:end -->

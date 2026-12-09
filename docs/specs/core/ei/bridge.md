@@ -2,9 +2,9 @@
 
 # External discovery and observation admission
 
-[Context, inference and mission execution][doc:design.ei] · [Server contract][doc:interfaces.server.ei] · [EOS client SDK][doc:sdk.ei.library.eos-client-calls]
-
 Bridge owns external observation admission, EOS discovery and operation exchange, operator projections and backend health. Cognition and Mission consume validated domain values; System composes their services. Wire shapes belong to shared contracts and the server/SDK references.
+
+[Context, inference and mission execution][doc:design.ei] · [Server contract][doc:interfaces.server.ei] · [EOS client SDK][doc:sdk.ei.library.eos-client-calls]
 
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
@@ -16,7 +16,7 @@ The registry joins discovered bindings with canonical action schemas. Only ready
 
 Operator visibility and planner visibility are separate filters. Operator-only primitives do not become model guidance. Native EOS skills have their own metadata catalog: unavailable discovery replaces stale claims with a degraded snapshot, malformed metadata rejects, and planner-hidden dependencies keep a skill out of planner guidance. Coordination selects ready candidates from the same current registry.
 
-**Limits:** The first configured endpoint supplies the aggregate scene projection. Discovery does not establish zone or station reachability.
+**Limits.** The first configured endpoint supplies the aggregate scene projection. Discovery does not establish zone or station reachability.
 
 <a id="contracts"></a><a id="perception"></a><a id="doc-design-ei-runtime-bridge-observation-admission"></a>
 
@@ -68,11 +68,7 @@ EI caches one outbound channel per owner path and run/revision. Concurrent first
 
 Received mappings release before domain dispatch/acknowledgement. Connection and frame waits are bounded. Stop closes admission and all sessions; new runs use fresh identities. Uncertain exchange is never replayed through the legacy socket. Immutable snapshots avoid mutable reuse races but still incur allocation, copying, sealing and mapping. Current adapters parse JSON and expose no general raw tensor/image node port or GPU carrier.
 
-**Qualification:** Real owner/process and local EOS-stub checks establish operation identity, reconciliation, fencing and Stop behavior; they do not establish physical motion or whole-deployment latency. Reproduction belongs to [development checks][doc:contributing.verify-the-changed-boundary]. General binary graph delivery and sustained installed-backend qualification remain roadmap work.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
+**Qualification.** Real owner/process and local EOS-stub checks establish operation identity, reconciliation, fencing and Stop behavior; they do not establish physical motion or whole-deployment latency. Reproduction belongs to [development checks][doc:contributing.verify-the-changed-boundary]. General binary graph delivery and sustained installed-backend qualification remain roadmap work.
 
 <!-- doc-navigation:start -->
 <details>
@@ -102,7 +98,6 @@ Browse documents and subfolders here.
 [doc:design.ei.cognition.context]: <context.md>
 [doc:design.isos.ui.webui]: <../isos/workbench.md>
 [doc:interfaces.server.ei]: <../../../api/server/ei.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.library.eos-client-calls]: <library.md#doc-sdk-ei-library-eos-client-calls>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 <!-- doc-links:end -->

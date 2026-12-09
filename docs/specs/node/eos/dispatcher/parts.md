@@ -1,5 +1,7 @@
 # Dispatcher part nodes
 
+Dispatcher part nodes bind command admission to one or more hardware parts.
+
 <a id="dispatcher_parts"></a><a id="dispatcherparts-group"></a><a id="doc-nodes-eos-dispatcher-dispatcherparts-group"></a><a id="eosdispatcherpartspartv02"></a>
 
 ## `eos.dispatcher.parts.part@v0.2`
@@ -70,10 +72,6 @@ Each Dispatcher owns its admission child and durable journal. Stop closes admiss
 <a id="configuration-and-timing"></a>
 **Configuration and timing:** The selected hardware bindings determine the named port set; no universal default part list exists. Each pair inherits the selected hardware carrier and delivery contract. Commands are admitted on arrival, with no periodic output frequency or fabricated default command. Graph edge rate caps, adapter command limits and command deadlines remain independent checks; a cap never authorizes movement.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Admit commands for robot hardware][doc:nodes.eos.dispatcher]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/eos/dispatcher</summary>
@@ -89,8 +87,6 @@ Browse documents and subfolders here.
 [doc:design.eos.dispatcher]: <../../../core/eos/dispatcher.md>
 [doc:interfaces.server.eos]: <../../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:nodes.eos.dispatcher]: <../dispatcher.md>
 [doc:nodes.eos.hardware]: <../hardware.md>
-[doc:project]: <../../../../../README.md>
 [doc:types.hardware.jointdeltacommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointdeltacommandv02>
 <!-- doc-links:end -->

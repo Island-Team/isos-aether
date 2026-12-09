@@ -1,5 +1,7 @@
 # EI worker 与宿主接口
 
+EI 归属方托管内置激活与观测节点，并通过声明的接口准入软件包 worker。本地运行时负责内置回调，外部 worker 使用各自的生命周期和路由边界。
+
 [SDK 架构与阅读顺序][doc:sdk.ei.authoring] · [English][doc:sdk.ei.worker:en]
 
 <a id="hosting"></a><a id="node_cn"></a><a id="node_cn--ei-激活节点"></a><a id="hosting-ei-激活节点"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
@@ -40,7 +42,9 @@ ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos --test package
 
 v1 原生 host 的 `log` 回调每次接收不超过 2,048 字节的 UTF-8 消息，级别 0 至 4 依次对应 trace、debug、info、warn、error。外部工作进程可在回复的 `logs` 数组中加入最多 16 条记录，每条记录包含 `level`、`event_code`、`message` 和 `fields`。Python 工作进程适配器通过该数组传送 `self.logger` 记录，并为其预留最多 8 KiB 的回复预算。EI 所属服务标注节点和运行标识，通过有界队列写入诊断文件。无效诊断记录或队列已满不影响节点请求。健康探测恢复后可接收新请求，遭拒或超时的输入记录保留原结果或不确定状态。工作进程退出后仍需显式恢复运行。Python 适配器的清理回调失败时仍关闭输入准入，并接受随后显式请求的 Stop。
 
-[通用本地发布路由器][doc:sdk.node.graph-edges]用于在 EI owner 内执行的 SDK 运行时，不扩展上述原生／外部软件包接口。特别是 `ei.owner.stage.v1` 仍为同步请求／回复，输出位于输入回复中，没有异步发布通道。软件包节点保留精确路由准入；宿主实现该能力前，软件包对 `publication_router_v1` 的声明会被拒绝，不能仅凭元数据启用通用交付。**目标设计——尚未实现：** worker 对齐需要版本化异步协议、有界流控及取消，然后才能支持定时／后台发布或合并排队输入。
+[通用本地发布路由器][doc:sdk.node.graph-edges]用于在 EI owner 内执行的 SDK 运行时，不扩展上述原生／外部软件包接口。特别是 `ei.owner.stage.v1` 仍为同步请求／回复，输出位于输入回复中，没有异步发布通道。软件包节点保留精确路由准入；宿主实现该能力前，软件包对 `publication_router_v1` 的声明会被拒绝，不能仅凭元数据启用通用交付。
+
+**计划。** worker 对齐需要版本化异步协议、有界流控及取消，然后才能支持定时／后台发布或合并排队输入。
 
 缺少必需输入属于 IsOS 图警告。EI 接受所选投影，但断开的激活路径无法通过所有者激活路径检查，也不会向 EOS 转发。未连接的机械臂状态消费节点不会收到观测。
 
@@ -128,15 +132,11 @@ A01 本地运行时拒绝其他 run 的事件、未来或无效时间戳，以�
 
 ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其值为 port 与 payload（也可用 data）。下列调用不建立图路由，不替代持久 Mission 服务，也不授予执行器权限。
 
-**GatewayStage：** 接收所有者注入的资源、健康和操作结果记录。直接调用 `GatewayStage` 时，输入必须是对象，包含 `owner:"eos"`、距当前时间不超过五分钟且未来不超过一秒的带时区 `source_time`。以选定的 `run_id` 构造 `GatewayStage` 时，输入必须与之匹配；未提供时不检查运行身份。整个 JSON 记录上限为 65,536 字节。有效记录在对应类型端口原样输出；所有者、运行、时间、大小错误或停止状态均被拒绝。读取不会触发 EOS 操作。
+**GatewayStage。** 接收所有者注入的资源、健康和操作结果记录。直接调用 `GatewayStage` 时，输入必须是对象，包含 `owner:"eos"`、距当前时间不超过五分钟且未来不超过一秒的带时区 `source_time`。以选定的 `run_id` 构造 `GatewayStage` 时，输入必须与之匹配；未提供时不检查运行身份。整个 JSON 记录上限为 65,536 字节。有效记录在对应类型端口原样输出；所有者、运行、时间、大小错误或停止状态均被拒绝。读取不会触发 EOS 操作。
 
-**QueueStage：** QueueStage 从待处理意图中选择最高优先级任务。意图要求 mission_id（1–128 字符）、text（1–4096 字符），priority 为可选整数，默认 0，范围 −100 至 100。直接调用者可设置 capacity（默认 8，范围 1–256）；重复 ID 或容量耗尽被拒绝。result 必须指向队列中的任务，state 为 completed、failed 或 cancelled；处理器发出 lifecycle 记录并选择下一任务。相同优先级保持插入顺序。Stop 清空本地队列并关闭输入。
+**QueueStage。** QueueStage 从待处理意图中选择最高优先级任务。意图要求 mission_id（1–128 字符）、text（1–4096 字符），priority 为可选整数，默认 0，范围 −100 至 100。直接调用者可设置 capacity（默认 8，范围 1–256）；重复 ID 或容量耗尽被拒绝。result 必须指向队列中的任务，state 为 completed、failed 或 cancelled；处理器发出 lifecycle 记录并选择下一任务。相同优先级保持插入顺序。Stop 清空本地队列并关闭输入。
 
-**PlannerStage：** 直接 `PlannerStage` 处理器接受带非空 `mission_id` 的选中任务，以及 `text` 不超过 65,536 字节的上下文快照。缺少已验证模型提供者时，它输出 `state:"abstained"`、`reason:"missing_model"` 的 `plan_state`，绝不伪造运动。注入提供者必须附带精确模型文件和 SHA-256 摘要；构造及每次调用前均检查。提供者必须返回非空 `plan_id`、1 到 `max_steps` 条短步骤字符串，以及含非空 `backend`、`device`、`primitive`、`version`、`target_id`、对象 `arguments` 和未来带时区 `expires_at` 的提议。`max_steps` 默认 8（范围 1–64），`deadline_ms` 默认 1000（范围 1–30000）。无效或超时输出在发出前被拒绝。`ei-config` 将此目录类型标为需要已验证模型，并以 `missing_model_package` 拒绝图选择；此独立阶段不声称包到图的规划器接线。Stop 关闭输入。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
+**PlannerStage。** 直接 `PlannerStage` 处理器接受带非空 `mission_id` 的选中任务，以及 `text` 不超过 65,536 字节的上下文快照。缺少已验证模型提供者时，它输出 `state:"abstained"`、`reason:"missing_model"` 的 `plan_state`，绝不伪造运动。注入提供者必须附带精确模型文件和 SHA-256 摘要；构造及每次调用前均检查。提供者必须返回非空 `plan_id`、1 到 `max_steps` 条短步骤字符串，以及含非空 `backend`、`device`、`primitive`、`version`、`target_id`、对象 `arguments` 和未来带时区 `expires_at` 的提议。`max_steps` 默认 8（范围 1–64），`deadline_ms` 默认 1000（范围 1–30000）。无效或超时输出在发出前被拒绝。`ei-config` 将此目录类型标为需要已验证模型，并以 `missing_model_package` 拒绝图选择；此独立阶段不声称包到图的规划器接线。Stop 关闭输入。
 
 <!-- doc-navigation:start -->
 <details>
@@ -161,11 +161,9 @@ ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei_cn.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
 [doc:sdk.ei.worker:en]: <../../../../docs/specs/core/ei/worker.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>

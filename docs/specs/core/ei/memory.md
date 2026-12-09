@@ -1,14 +1,16 @@
 # Memory and recall
 
+Mission memory retains working, episodic and reference records for recall. Consolidation persists admitted evidence, and the operator review route records judgments about past results.
+
 [中文][doc:design.ei.mission.memory:zh]
 
-## Contents
+<a id="contents"></a>
 
 [Architecture](memory.md#architecture) · [SDK][doc:sdk.ei.library.memory-stores-recall] · [Design](memory.md#design) · [Testing][doc:contributing.verify-the-changed-boundary]
 
-## Overview
+<a id="overview"></a>
 
-Boundaries: memory never judges plan outcomes (the planner writes `succeeded`/`failed`/`aborted`; only the operator review path writes `effective`/`ineffective`), never calls the model, and never touches `core/bridge/eos`. Consumers are `decision` (planner writes and recalls, proposer estimates cost) and `bridge/operator` (the operator review route promotes); see [runtime supervision][doc:design.ei.runtime.runtime] for the layering and [mission decision design][doc:design.ei.mission.decision] for the planner's side of the loop.
+**Boundaries.** Memory never judges plan outcomes (the planner writes `succeeded`/`failed`/`aborted`; only the operator review path writes `effective`/`ineffective`), never calls the model, and never touches `core/bridge/eos`. Consumers are `decision` (planner writes and recalls, proposer estimates cost) and `bridge/operator` (the operator review route promotes); see [runtime supervision][doc:design.ei.runtime.runtime] for the layering and [mission decision design][doc:design.ei.mission.decision] for the planner's side of the loop.
 
 ## Architecture
 
@@ -29,13 +31,13 @@ flowchart LR
 
 Schemas (created with `CREATE TABLE IF NOT EXISTS` in each store module):
 
-**Episodic observations:** `store.py` episodic `records`: `id` (PK), `ts`, `kind`, `source`, `text`, `metadata` (JSON string) — one row per admitted observation.
+**Episodic observations.** `store.py` episodic `records`: `id` (PK), `ts`, `kind`, `source`, `text`, `metadata` (JSON string) — one row per admitted observation.
 
-**Episodic plans:** `store.py` episodic `plans`: `id` (PK), `mission_id`, `order_text`, `outcome`, `started_at`, `finished_at`, `record_json` — the full `PlanRecord` as JSON; the typed columns exist for structured queries.
+**Episodic plans.** `store.py` episodic `plans`: `id` (PK), `mission_id`, `order_text`, `outcome`, `started_at`, `finished_at`, `record_json` — the full `PlanRecord` as JSON; the typed columns exist for structured queries.
 
-**Working plans:** `working.py` `plans`: `mission_id` (PK), `plan_json`, `updated_at` — one row per running mission.
+**Working plans.** `working.py` `plans`: `mission_id` (PK), `plan_json`, `updated_at` — one row per running mission.
 
-**Reviewed plans:** `reference.py` `plans`: `plan_id` (PK), `order_text`, `outcome`, `reviewed_at`, `review_note` (nullable), `record_json`.
+**Reviewed plans.** `reference.py` `plans`: `plan_id` (PK), `order_text`, `outcome`, `reviewed_at`, `review_note` (nullable), `record_json`.
 
 ## Built-in call boundary
 
@@ -45,7 +47,7 @@ See [EI SDK][doc:sdk.ei.library.memory-stores-recall] for signatures, parameters
 
 <a id="three-tiers-three-files"></a>
 
-**Three tiers, three files:** Working memory is a recall/diagnostic copy of the running mission's in-flight plan: one row, replaced per step, dropped at mission end. The versioned Mission JSON is authoritative for restart recovery. Startup removes working rows already claimed by restored mission checkpoints, preventing consolidation from misclassifying pending restored work as an aborted plan. Episodic memory is the append-only log of concluded work and observations. Reference memory is the distilled, human-reviewed subset.
+**Three tiers, three files.** Working memory is a recall/diagnostic copy of the running mission's in-flight plan: one row, replaced per step, dropped at mission end. The versioned Mission JSON is authoritative for restart recovery. Startup removes working rows already claimed by restored mission checkpoints, preventing consolidation from misclassifying pending restored work as an aborted plan. Episodic memory is the append-only log of concluded work and observations. Reference memory is the distilled, human-reviewed subset.
 
 <a id="plans-as-memory-lifecycle"></a>
 
@@ -74,7 +76,7 @@ Per recalled plan, the order text renders in full when $\lvert\texttt{order}\rve
 
 <a id="index_plan-rendering"></a>
 
-**index_plan rendering:** `RecallService.index_plan` builds the indexed text as the order plus one line per step:
+**index_plan rendering.** `RecallService.index_plan` builds the indexed text as the order plus one line per step:
 
 ```python
 names = [action.action for action in step.actions]
@@ -84,7 +86,7 @@ lines.append(f"{label} -> {step.outcome.value}")
 
 <a id="consolidation-triggers-and-crash-recovery"></a>
 
-**Consolidation triggers and crash recovery:** There is no timer: the loop wakes on every admission (`wait_changed(stop)`) and does two things per wake. First it drains `records()` (the current FIFO snapshot) into episodic with id-keyed `append` — an unchanged admission drains as a no-op, and the admission's capacity policy is reject-not-evict, so re-draining loses nothing (coalesced high-rate kinds degrade by design). Second it re-checks the working store — the MVP form of §3.3 plan re-checking. Rows reported by `list_stale` (every mission except the one `active_mission()` reports — the planner's `running_mission_id` provider in `core.launch`) belong to missions that died mid-write: if the plan id is not already in episodic, it is saved with outcome `aborted`, `finished_at` = now, and a `crash_recovery` annotation (`source="memory"`, `event="crash_recovery"`, log `plan_crash_recovered`); the stale row is dropped either way.
+**Consolidation triggers and crash recovery.** There is no timer: the loop wakes on every admission (`wait_changed(stop)`) and does two things per wake. First it drains `records()` (the current FIFO snapshot) into episodic with id-keyed `append` — an unchanged admission drains as a no-op, and the admission's capacity policy is reject-not-evict, so re-draining loses nothing (coalesced high-rate kinds degrade by design). Second it re-checks the working store — the MVP form of §3.3 plan re-checking. Rows reported by `list_stale` (every mission except the one `active_mission()` reports — the planner's `running_mission_id` provider in `core.launch`) belong to missions that died mid-write: if the plan id is not already in episodic, it is saved with outcome `aborted`, `finished_at` = now, and a `crash_recovery` annotation (`source="memory"`, `event="crash_recovery"`, log `plan_crash_recovered`); the stale row is dropped either way.
 
 ## Optional vector index
 
@@ -103,13 +105,13 @@ flowchart LR
   svc --> planner["decision/planner.py<br/>digest: prior plans + docs excerpts"]
 ```
 
-**ID mapping:** `plans_ids` / `documents_ids`: `id TEXT PRIMARY KEY` — the id-mapping tables bridging caller-chosen string ids to integer rowids.
+**ID mapping.** `plans_ids` / `documents_ids`: `id TEXT PRIMARY KEY` — the id-mapping tables bridging caller-chosen string ids to integer rowids.
 
-**Vector tables:** `plans_vec` / `documents_vec`: `CREATE VIRTUAL TABLE ... USING vec0(embedding float[<dim>])` — the two `vec0` virtual tables.
+**Vector tables.** `plans_vec` / `documents_vec`: `CREATE VIRTUAL TABLE ... USING vec0(embedding float[<dim>])` — the two `vec0` virtual tables.
 
 <a id="built-in-call-boundary"></a>
 
-**Built-in call boundary:** See [EI SDK][doc:sdk.ei.library.sqlitevecindex-embedtext] for signatures, parameters, returns, and errors. This page focuses on structures, algorithms, and recovery limits.
+**Built-in call boundary.** See [EI SDK][doc:sdk.ei.library.sqlitevecindex-embedtext] for signatures, parameters, returns, and errors. This page focuses on structures, algorithms, and recovery limits.
 
 <a id="doc-design-ei-mission-memory-design"></a><a id="design"></a>
 
@@ -117,11 +119,11 @@ flowchart LR
 
 <a id="embedding-input-construction"></a>
 
-**Embedding input construction:** The index is text-agnostic: callers provide a string. Documents are indexed whole. Plan text is assembled from the order plus one `primitive action(s) -> outcome` line per step; a final-only step renders `final -> outcome`. Document retrieval is independent of the persisted plan shape.
+**Embedding input construction.** The index is text-agnostic: callers provide a string. Documents are indexed whole. Plan text is assembled from the order plus one `primitive action(s) -> outcome` line per step; a final-only step renders `final -> outcome`. Document retrieval is independent of the persisted plan shape.
 
 <a id="the-hashing-embedder"></a>
 
-**The hashing embedder:** `embed_text` is a deterministic local signed-hashing embedder — the offline MVP. Tokens are lowercase alphanumeric runs (`[a-z0-9]+`); each token contributes $\pm 1$ at one hashed slot, then the vector is L2-normalized:
+**The hashing embedder.** `embed_text` is a deterministic local signed-hashing embedder — the offline MVP. Tokens are lowercase alphanumeric runs (`[a-z0-9]+`); each token contributes $\pm 1$ at one hashed slot, then the vector is L2-normalized:
 
 $$ \text{slot}(t) = \operatorname{int}(\text{sha256}(t)[:4]) \bmod d,\qquad v_{\text{slot}(t)} \mathrel{+}= \begin{cases}+1 & \text{sha256}(t)[4]\ \text{even}\\ -1 & \text{odd}\end{cases},\qquad \hat{v} = \frac{v}{\lVert v\rVert_2} $$
 
@@ -129,7 +131,7 @@ Tokenless text returns the zero vector. This method matches shared vocabulary ra
 
 <a id="query-path"></a>
 
-**Query path:** `_search` embeds the query with the same embedder and runs one KNN query per table:
+**Query path.** `_search` embeds the query with the same embedder and runs one KNN query per table:
 
 ```sql
 SELECT v.rowid, i.id FROM {table}_vec v
@@ -142,19 +144,15 @@ with the query vector serialized via `sqlite_vec.serialize_float32`. Because non
 
 <a id="replace-semantics"></a>
 
-**Replace semantics:** `_index` keeps the id-mapping rowid and the `vec0` rowid paired: an existing id's vec row and mapping row are deleted, a fresh mapping row is inserted, and the embedding is written under its `cursor.lastrowid`. Re-indexing an id therefore replaces its entry — the Protocol contract — without accumulating stale vectors.
+**Replace semantics.** `_index` keeps the id-mapping rowid and the `vec0` rowid paired: an existing id's vec row and mapping row are deleted, a fresh mapping row is inserted, and the embedding is written under its `cursor.lastrowid`. Re-indexing an id therefore replaces its entry — the Protocol contract — without accumulating stale vectors.
 
 <a id="degradation-without-the-extra"></a>
 
-**Degradation without the extra:** If sqlite-vec is unavailable, composition builds no index. `RecallService` continues with keyword plan search, disables docs retrieval, and treats `index_plan` as a no-op; startup does not fail.
+**Degradation without the extra.** If sqlite-vec is unavailable, composition builds no index. `RecallService` continues with keyword plan search, disables docs retrieval, and treats `index_plan` as a no-op; startup does not fail.
 
 <a id="verification-entry"></a>
 
-**Verification entry:** Commands and historical results are recorded in [EI development verification][doc:contributing.verify-the-changed-boundary].
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
+**Verification entry.** Commands and historical results are recorded in [EI development verification][doc:contributing.verify-the-changed-boundary].
 
 <!-- doc-navigation:start -->
 <details>
@@ -180,11 +178,9 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.mission.memory:zh]: <../../../../docs_cn/specs/core/ei/memory_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.library.memory-stores-recall]: <library.md#doc-sdk-ei-library-memory-stores-recall>
 [doc:sdk.ei.library.sqlitevecindex-embedtext]: <library.md#doc-sdk-ei-library-sqlitevecindex-embedtext>
 <!-- doc-links:end -->

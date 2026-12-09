@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
-from check_doc_links import check_file, visible_lines
+from check_doc_links import anchors, check_file, visible_lines
 
 
 def pages(tree: str) -> dict[str, Path]:
@@ -32,10 +32,6 @@ def layout_errors(tree: str) -> list[str]:
         "contributing",
         "changelog",
         "api",
-        "api/node",
-        "api/package",
-        "api/type",
-        "api/server",
         "api/node/authoring",
         "api/node/native",
         "api/type/descriptors",
@@ -47,9 +43,6 @@ def layout_errors(tree: str) -> list[str]:
         "api/server/ei",
         "api/server/eos",
         "start",
-        "start/cli",
-        "start/tui",
-        "start/gui",
         "start/cli/packages",
         "specs",
         "specs/core/ei",
@@ -60,6 +53,24 @@ def layout_errors(tree: str) -> list[str]:
         if not (base / f"{stem}{suffix}.md").is_file():
             errors.append(f"missing entry point: {tree}/{stem}{suffix}.md")
 
+    overview_sections = {
+        "api": {
+            "doc-api-nodes",
+            "doc-api-packages",
+            "doc-api-datatypes",
+            "doc-api-servers",
+        },
+        "specs": {"doc-specs-core", "doc-specs-nodes"},
+        "start": {"doc-start-gui", "doc-start-cli", "doc-start-tui"},
+    }
+    for stem, section_ids in overview_sections.items():
+        document = base / f"{stem}{suffix}.md"
+        if document.is_file():
+            for section_id in sorted(section_ids - anchors(document)):
+                errors.append(
+                    f"missing overview section: {tree}/{document.name}#{section_id}"
+                )
+
     for section, children in (
         ("api", {"node", "package", "type", "server"}),
         ("start", {"cli", "gui", "tui"}),
@@ -69,9 +80,8 @@ def layout_errors(tree: str) -> list[str]:
         if not directory.is_dir():
             errors.append(f"missing documentation section: {tree}/{section}")
             continue
-        allowed = children | {f"{child}{suffix}.md" for child in children}
         for entry in directory.iterdir():
-            if entry.name not in allowed:
+            if entry.name not in children:
                 errors.append(
                     f"unexpected documentation entry: {entry.relative_to(ROOT)}"
                 )

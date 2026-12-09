@@ -6,17 +6,7 @@
 
 ## 本节节点
 
-- [EOS 入口节点][doc:node.eos-interface.ingress]
-- [EOS 出口节点][doc:node.eos-interface.egress]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [EOS 入口节点][doc:node.eos-interface.ingress]
-- [EOS 出口节点][doc:node.eos-interface.egress]
-<!-- doc-reading:end -->
+**[EOS 入口节点][doc:node.eos-interface.ingress]。** 接收激活事件、命令和虚拟相机控制。 **[EOS 出口节点][doc:node.eos-interface.egress]。** 导出相机帧和保留的观测。
 
 <!-- doc-navigation:start -->
 <details>
@@ -45,6 +35,4 @@
 <!-- doc-links:start -->
 [doc:node.eos-interface.egress]: <interface/egress_cn.md>
 [doc:node.eos-interface.ingress]: <interface/ingress_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

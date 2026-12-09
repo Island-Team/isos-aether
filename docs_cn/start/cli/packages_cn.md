@@ -1,10 +1,8 @@
 # IsOS 软件包管理器
 
-软件包名称使用发布者／软件包命名空间，例如 `vendor/custom`；`{id, version}` 选择准确发行。这独立于执行归属方和节点位置：包可以在 `ei` 或 `eos` 下声明受支持类型，无需更改包 ID。`lib/custom.so` 等载荷相对路径是包内文件，不是节点路径。参见[标识符作用域][doc:sdk.node.namespaces]与[发行契约][doc:sdk.package.package-release-contract]。
+IsOS 安装并验证精确软件包版本，公开其节点与资源声明，再将选中的贡献准入图。安装不会选择节点、Apply 图、启动工作进程或授权运动。已保存图固定一个精确 `{id,version}`；选中的 EI 或 EOS 运行时还会分别验证实现和路线。本页解释管理器行为与 CLI。软件包作者从 SDK 开始；精确清单字段只在编写契约中定义。
 
 [编写软件包][doc:sdk] · [清单与贡献契约][doc:sdk.package] · [首次使用][doc:isos.first-use] · [English][doc:packages:en]
-
-IsOS 安装并验证精确软件包版本，公开其节点与资源声明，再将选中的贡献准入图。安装不会选择节点、Apply 图、启动工作进程或授权运动。已保存图固定一个精确 `{id,version}`；选中的 EI 或 EOS 运行时还会分别验证实现和路线。本页解释管理器行为与 CLI。软件包作者从 SDK 开始；精确清单字段只在编写契约中定义。
 
 外部软件包独立于 IsOS 产品归档，按主目录或部署配置选用。安装 IsOS 和运行默认 `demo` 无需执行本页步骤。保存图需要外部贡献时，才按该图的精确锁定安装并配置软件包。
 
@@ -16,6 +14,8 @@ IsOS 安装并验证精确软件包版本，公开其节点与资源声明，再
 4. 按[首次部署][doc:isos.first-deployment]执行 Check、Apply、Run 和 Stop。
 
 ## 验证与选择
+
+软件包名称使用发布者／软件包命名空间，例如 `vendor/custom`；`{id, version}` 选择准确发行。这独立于执行归属方和节点位置：包可以在 `ei` 或 `eos` 下声明受支持类型，无需更改包 ID。`lib/custom.so` 等载荷相对路径是包内文件，不是节点路径。参见[标识符作用域][doc:sdk.node.namespaces]与[发行契约][doc:sdk.package.package-release-contract]。
 
 管理器选择版本及主机兼容资产，检查元数据、声明长度和 SHA-256 摘要，拒绝不安全归档路径和链接，验证贡献与资源，并在发布存储项和回执前暂存结果。失败会拒绝发布，不会安装部分字节。即使版本已验证，缺少归属方、ABI、能力、资源或路线仍可能使其无法用于选中图。
 
@@ -201,9 +201,9 @@ isos pkg add-path ./package-checkout --allow-source-build
 
 `pkg add-path` 解析检出路径，执行显式批准的源码构建，并将通过验证的软件包登记到开发用 `source` 槽位。可传入 `--id namespace/name` 拒绝身份不匹配的构建产物。源码变更后重复执行该命令。需要精确数字槽位时，使用 `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`。
 
-**源码选择：** `pkg list` 在实际版本旁显示软件包来源标签（`release`、`source` 或 `link`）。开发时先通过上面的显式源码安装命令登记目录，然后在软件包引用及图 requirements 摘要中使用 `"version":"source"`。安装时使用 `--version source` 写入 `source` 版本目录。构建清单保留数字版本；图引用与 `pkg configure` 使用 `@source` 选择已安装的版本目录。绑定缺失会拒绝准备，不回退到目录发行版。
+**源码选择。** `pkg list` 在实际版本旁显示软件包来源标签（`release`、`source` 或 `link`）。开发时先通过上面的显式源码安装命令登记目录，然后在软件包引用及图 requirements 摘要中使用 `"version":"source"`。安装时使用 `--version source` 写入 `source` 版本目录。构建清单保留数字版本；图引用与 `pkg configure` 使用 `@source` 选择已安装的版本目录。绑定缺失会拒绝准备，不回退到目录发行版。
 
-**软件包图注册表：** 检查已安装且验证的软件包，然后将其中一个图导入为新草稿：
+**软件包图注册表。** 检查已安装且验证的软件包，然后将其中一个图导入为新草稿：
 
 ```sh
 # 替换示例软件包 ID、版本和包内图名称。
@@ -213,7 +213,7 @@ isos pkg install-graph vendor/camera 1.0.0 demo --name camera-demo
 
 管理器先展示合并安装预览并获得批准，准备图的软件包依赖，再创建新的图池文件。已有名称被拒绝，保留本地编辑。随后配置、验证草稿，按首次使用流程 Apply 保存修订并 Run；导入本身不 Apply 或 Run。
 
-**安装批准：** 下载或构建前递归解析精确发行依赖。预览显示软件包操作、总下载字节、安装/峰值额外磁盘上界及可用空间。未知归档上界和源码构建空间显示为未知。检查并批准完整计划；非交互调用通过 `--approve-plan` 提供摘要，计划变化后需重新批准。
+**安装批准。** 下载或构建前递归解析精确发行依赖。预览显示软件包操作、总下载字节、安装/峰值额外磁盘上界及可用空间。未知归档上界和源码构建空间显示为未知。检查并批准完整计划；非交互调用通过 `--approve-plan` 提供摘要，计划变化后需重新批准。
 
 <a id="sync-exact-graph-pins"></a><a id="doc-packages-sync-exact-graph-pins"></a>
 
@@ -290,7 +290,7 @@ isos pkg config import vendor/camera@1.0.0 /absolute/local.toml \
 
 激活中断后，profile 进入恢复状态。在原操作完成前，Run、Restart 以及图和软件包的修改均被拒绝。Stop 和状态查询仍可使用。选择待处理计划中的一个目标，使用原有 `--approve-plan` 重试 `graph cutover`。恢复日志已记录完整目标集合，因此可以省略 `--also`。IsOS 验证已准备好的生成产物，并在完成前检查每个激活文件是否仍与原始字节或目标字节匹配。文件在 IsOS 外被修改时，先恢复记录的输入，再重试。
 
-**组合预览：** 在目标图上预览软件包节点集：
+**组合预览。** 在目标图上预览软件包节点集：
 
 ```sh
 # 替换软件包、节点集、目标图及值文件；无需覆盖值时省略 --values。
@@ -391,10 +391,6 @@ flowchart TD
 
 资格重放在 Run 成功后立即保证尝试受治理 Stop，包括写入重放证据期间发生的失败。命令携带精确声明的 Dispatcher 与部件身份。各重放作用域仅回收自己启动的归属方服务（包括尚待完成的启动）；已连接的现有归属方仍由原管理器监督。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：start/cli</summary>
@@ -416,18 +412,16 @@ flowchart TD
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
-[doc:isos.commands]: <../cli_cn.md>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
 [doc:packages.sync-exact-graph-pins]: <packages_cn.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:en]: <../../../docs/start/cli/packages.md>
-[doc:project]: <../../../README_cn.md>
 [doc:release]: <../../release_cn.md>
 [doc:sdk]: <../../api/node/authoring_cn.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
-[doc:sdk.package]: <../../api/package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration_cn.md>
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <../../api/package/qualification_cn.md>

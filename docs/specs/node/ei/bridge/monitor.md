@@ -1,5 +1,7 @@
 # EI bridge monitors
 
+Bridge monitors make arm observations and health status available for read-only use.
+
 <a id="bridge_monitor"></a><a id="bridge_monitor--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor--arm-status"></a><a id="bridge_monitor--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a>
 
 ## ei.bridge.monitor.arm_status@v0.2
@@ -28,10 +30,6 @@ Turns health updates into read-only status.
 
 Brief schema: `health_update@v0.2` currently require a JSON object only, `json_v1` / `application/json`, at most 65,536 bytes.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Receive and forward EI observations and events][doc:nodes.ei.bridge]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/bridge</summary>
@@ -49,6 +47,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.bridge]: <../bridge.md>
-[doc:project]: <../../../../../README.md>
+
 <!-- doc-links:end -->

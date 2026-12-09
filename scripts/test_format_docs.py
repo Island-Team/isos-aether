@@ -86,6 +86,35 @@ class DocumentationFormatTests(unittest.TestCase):
                 )
                 self.assertEqual(path.read_text(), formatted)
 
+    def test_standalone_page_drops_generated_folder_navigation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "docs").mkdir()
+            (root / "docs_cn").mkdir()
+            (root / "docs/topics.toml").write_text(
+                'version = 1\n[pages.project]\nen = "README.md"\nzh = "README_cn.md"\n'
+                '[pages.guide]\nen = "docs/guide.md"\nzh = "docs_cn/guide.md"\n'
+                'parent = "project"\nfolder_navigation = false\n'
+            )
+            guide = "# Shared guide\n\nPortable text.\n"
+            legacy_navigation = (
+                "\n<!-- doc-navigation:start -->\n[Repository](../README.md)\n"
+                "<!-- doc-navigation:end -->\n"
+            )
+            for name in ("README.md", "README_cn.md"):
+                (root / name).write_text("# Root\n\n[Guide][doc:guide]\n")
+            pages = [root / "docs/guide.md", root / "docs_cn/guide.md"]
+            for page in pages:
+                page.write_text(guide + legacy_navigation)
+            with patch.object(check_doc_links, "ROOT", root):
+                self.assertEqual(
+                    format_docs.format_tree(root, check=False, nodes={}, files=pages), 0
+                )
+                self.assertTrue(all(page.read_text() == guide for page in pages))
+                self.assertEqual(
+                    format_docs.format_tree(root, check=True, nodes={}, files=pages), 0
+                )
+
     def test_topic_check_mode_reports_stale_definitions_without_writing(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

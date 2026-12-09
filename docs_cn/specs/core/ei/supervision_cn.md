@@ -2,6 +2,8 @@
 
 # 任务运行时的监督与恢复
 
+EI System 负责运行时组合与监督。Cognition 准备上下文并执行推理，Mission 管理规划与执行状态，Bridge 负责观测准入及与 EOS 的交互。
+
 [English][doc:design.ei.runtime.runtime:en]
 
 ## EGI Agent 术语
@@ -78,13 +80,13 @@ Core 包初始化文件显式导出服务。单模块边界使用普通文件：
 
 ## 架构不变量
 
-**路由身份：** backend alias 是路由身份；EOS UUID 只标识进程代际。
+**路由身份。** backend alias 是路由身份；EOS UUID 只标识进程代际。
 
-**状态归属：** Bridge 只投影状态并提交 typed request，不拥有核心状态。
+**状态归属。** Bridge 只投影状态并提交 typed request，不拥有核心状态。
 
-**存储：** 可变数据只写入已解析的 `data/` 角色。
+**存储。** 可变数据只写入已解析的 `data/` 角色。
 
-**依赖：** `pyproject.toml` 中的依赖契约使 Core 通过注入协议隔离提供方 SDK 与北向处理器。
+**依赖。** `pyproject.toml` 中的依赖契约使 Core 通过注入协议隔离提供方 SDK 与北向处理器。
 
 ## 内部协议与交接
 
@@ -102,19 +104,19 @@ flowchart LR
 
 <a id="所属模块"></a>
 
-**所属模块：** `core/system/backend_handoff.py` 定义 `BackendSessionHandoff`，在 backend rebind 期间进程内交接已准入 Mission、active Plan 与有界 Observation state。`core/bridge/execution_types.py` 定义 `ActionInvocation`、`StepContext` 与 `ExecutionResult`，它们把一个请求 action 经执行验证与操作记账传到可选 backend acknowledgement。
+**所属模块。** `core/system/backend_handoff.py` 定义 `BackendSessionHandoff`，在 backend rebind 期间进程内交接已准入 Mission、active Plan 与有界 Observation state。`core/bridge/execution_types.py` 定义 `ActionInvocation`、`StepContext` 与 `ExecutionResult`，它们把一个请求 action 经执行验证与操作记账传到可选 backend acknowledgement。
 
 `core/cognition/model_types.py` 定义 planning 使用的 `DecisionModel` protocol，使 core 不耦合单一 provider。`core/mission/recall.py` 定义 memory 使用的 `RecallIndex` protocol，可由可选 vector index 或其他实现提供。`lib/notify.py` 定义 `WaitSet`，供 replaceable store 使用的轻量 broadcast notification primitive。`core/bridge/skill_types.py` 保存叶层技能协议值。这些位置移除了原来的 `internal` 包，同时保持叶层基础依赖。
 
 <a id="数据流"></a>
 
-**数据流：** Producer 从已经校验的 domain data 构造 internal value，并跨注入 protocol 传递。Action invocation 保留 primitive name、稳定 robot/device target、argument 与 intent；step context 添加 Mission origin 与 execution context；执行器返回区分本地验证、拒绝、后端确认及出口失败的结果。
+**数据流。** Producer 从已经校验的 domain data 构造 internal value，并跨注入 protocol 传递。Action invocation 保留 primitive name、稳定 robot/device target、argument 与 intent；step context 添加 Mission origin 与 execution context；执行器返回区分本地验证、拒绝、后端确认及出口失败的结果。
 
 在替换 backend-owned client、watcher 与 registry 前，composition 将已准入 Mission、active Plan 与有界 Observation state 深拷贝进 handoff。下一 session 消费隔离副本并清空 pending value；单调递增 revision 标识一次新 capture。Model 与 recall call 将 protocol result 返回给 decision 或 memory owner，由后者决定 persistence 与 operator projection。`WaitSet.notify_all` 在 store version 改变后唤醒当前 waiter；consumer 唤醒后必须重新读取 owner state。
 
 <a id="运行条件"></a>
 
-**运行条件：** 正常调用保留类型化 value，不添加 policy。空的可选 target 与 acknowledgement 必须保持显式：验证通过的结果可携带 backend rejection acknowledgement；验证通过的结果没有 acknowledgement 则表示 egress failure，不能视为成功。
+**运行条件。** 正常调用保留类型化 value，不添加 policy。空的可选 target 与 acknowledgement 必须保持显式：验证通过的结果可携带 backend rejection acknowledgement；验证通过的结果没有 acknowledgement 则表示 egress failure，不能视为成功。
 
 Malformed data 应在所属 boundary 被拒绝；protocol implementation 仍可抛出其文档规定的 provider、storage 或 transport failure。缺少 implementation 时由 composition 禁用依赖 feature，不进行隐藏 fallback。`WaitSet.wait` timeout 时返回 `False`，notification 时返回 `True`；caller 必须允许唤醒后 state 未变或已被替换。
 
@@ -122,7 +124,7 @@ Restart 创建新 protocol implementation 与新 backend handoff；本 package �
 
 <a id="相关文档"></a>
 
-**相关文档：** 依赖方向见 [模块目录](supervision_cn.md)，backend session 见 [连接设计][doc:design.ei.runtime.bridge.discovery-and-registry]，model 与 action consumer 见 [决策设计][doc:design.ei.mission.decision]，execution result 见 [执行设计][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]，recall implementation 见 [记忆设计][doc:design.ei.mission.memory]。
+**相关文档。** 依赖方向见 [模块目录](supervision_cn.md)，backend session 见 [连接设计][doc:design.ei.runtime.bridge.discovery-and-registry]，model 与 action consumer 见 [决策设计][doc:design.ei.mission.decision]，execution result 见 [执行设计][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]，recall implementation 见 [记忆设计][doc:design.ei.mission.memory]。
 
 ## 源码基础与当前模型适配器
 
@@ -170,11 +172,11 @@ dotenv 读取器把缺失文件当成空覆盖层，忽略注释、空行和格�
 
 <a id="映射和顺序"></a>
 
-**映射和顺序：** 归属方本地最多 256 键的单调表只对重复的非关键诊断在 60 秒内抑制，发出有界计数。启动、就绪、状态变化、首次警告／故障、未知结果、终结和 Stop 失败绕过抑制。当前 `_RepeatSuppressor` 对本地文件使用 4,096 项策略；封闭的生命周期发射器保留独立的类型字段与抑制规则。表淘汰和关闭时刷新安全计数，不阻塞停止。共享写失败增加有界归属计数；该失败不改变 EOS 致动状态。
+**映射和顺序。** 归属方本地最多 256 键的单调表只对重复的非关键诊断在 60 秒内抑制，发出有界计数。启动、就绪、状态变化、首次警告／故障、未知结果、终结和 Stop 失败绕过抑制。当前 `_RepeatSuppressor` 对本地文件使用 4,096 项策略；封闭的生命周期发射器保留独立的类型字段与抑制规则。表淘汰和关闭时刷新安全计数，不阻塞停止。共享写失败增加有界归属计数；该失败不改变 EOS 致动状态。
 
 <a id="持久操作恢复"></a>
 
-**持久操作恢复：** `OperationLedger` 在 EOS Submit 前原子预留 ID，传输不确定时保留待决条目。恢复使用原 ID 查询 `GetOperation`，只根据匹配的终态凭据结算检查点。`operations-history.json` 与各 ID 索引先于操作负载写入，缺失检查点可被检测。预留保留 EOS 机器人身份和图修订，终态不可重写。受管启动在恢复前不清除未完成任务。EI 不再拥有锁存文件或重置授权。
+**持久操作恢复。** `OperationLedger` 在 EOS Submit 前原子预留 ID，传输不确定时保留待决条目。恢复使用原 ID 查询 `GetOperation`，只根据匹配的终态凭据结算检查点。`operations-history.json` 与各 ID 索引先于操作负载写入，缺失检查点可被检测。预留保留 EOS 机器人身份和图修订，终态不可重写。受管启动在恢复前不清除未完成任务。EI 不再拥有锁存文件或重置授权。
 
 ## 监督与外部端点
 
@@ -190,27 +192,23 @@ EI 只连接明确配置的外部 EOS 端点，不启动内嵌设备 playground�
 
 <a id="注册与状态"></a>
 
-**注册与状态：** `SubsystemSpec` 包含唯一名称和接收 `(ready, stop)` 的 async entry。entry 初始化后设置 `ready`，通常运行到 `stop`。`_Runtime` 保存 task、新 ready event、状态、首次 ready 时间、累计 restart/failure 与 last error。输入中的重复名称会在内部映射中折叠，因此 组合层必须保证唯一。
+**注册与状态。** `SubsystemSpec` 包含唯一名称和接收 `(ready, stop)` 的 async entry。entry 初始化后设置 `ready`，通常运行到 `stop`。`_Runtime` 保存 task、新 ready event、状态、首次 ready 时间、累计 restart/failure 与 last error。输入中的重复名称会在内部映射中折叠，因此 组合层必须保证唯一。
 
 <a id="启动与就绪"></a>
 
-**启动与就绪：** task 可能 set ready 后在 watchdog 下次采样前退出；readiness 可短暂成功，但 `is_healthy()` 还要求所有 task 存活。健康快照保持注册顺序，首次 ready 前 uptime 为零， 负值截为零，并包含 restart 次数和最后异常表示。
+**启动与就绪。** task 可能 set ready 后在 watchdog 下次采样前退出；readiness 可短暂成功，但 `is_healthy()` 还要求所有 task 存活。健康快照保持注册顺序，首次 ready 前 uptime 为零， 负值截为零，并包含 restart 次数和最后异常表示。
 
 <a id="失败与重启"></a>
 
-**失败与重启：** Watchdog 串行处理 restart，一个 task 的 backoff 会延迟发现其他已结束 task。没有最大 restart、依赖级联、jitter、状态 checkpoint 或可选失败分类；领域 entry 必须自行保证 初始化原子性并恢复持久状态。
+**失败与重启。** Watchdog 串行处理 restart，一个 task 的 backoff 会延迟发现其他已结束 task。没有最大 restart、依赖级联、jitter、状态 checkpoint 或可选失败分类；领域 entry 必须自行保证 初始化原子性并恢复持久状态。
 
 <a id="停止与边界条件"></a>
 
-**停止与边界条件：** 持久化 EI 所有者监督仅报告健康状态的工作进程及所选 EI 节点，不启动机械臂监测轮询线程。[所有者交换契约][doc:interfaces.server.ei.ei-setup-exchange]定义当前生命周期与节点输入路由。边界验证命令：`uv run --project ei --extra dev pytest ei/tests/ei/test_owner_service.py -q`。
+**停止与边界条件。** 持久化 EI 所有者监督仅报告健康状态的工作进程及所选 EI 节点，不启动机械臂监测轮询线程。[所有者交换契约][doc:interfaces.server.ei.ei-setup-exchange]定义当前生命周期与节点输入路由。边界验证命令：`uv run --project ei --extra dev pytest ei/tests/ei/test_owner_service.py -q`。
 
 `stop()` 将全部 runtime 标为 `STOPPING`，设置共享 event，取消 watchdog，并以 `return_exceptions=true` gather 子系统。内部没有 graceful timeout，也不会主动取消 entry， 所以不响应 stop 的 entry 会阻塞关闭；gather 异常被消费。backoff 中的 watchdog 会在 respawn 前观察 stop。
 
 重复 `start()`/`stop()` 没有显式生命周期保护，组合层各调用一次。supervisor 本身不 强制 provider-before-consumer 启动或 dependent-before-provider 关闭；这些性质来自组合 方式、entry 的 readiness 协议、共享 stop 和 `core.launch` 的显式资源关闭。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -249,6 +247,5 @@ EI 只连接明确配置的外部 EOS 端点，不启动内嵌设备 playground�
 [doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README_cn.md>
 [doc:interfaces.server.ei.ei-local-diagnostics]: <../../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 <!-- doc-links:end -->

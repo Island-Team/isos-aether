@@ -6,23 +6,28 @@ Embodied OS (EOS, the `eos` node namespace) connects the running graph to device
 
 The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. [Nodes][doc:nodes.eos] own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
 
-- **[Hardware worker readiness and shutdown][doc:design.eos.runtime]** Worker supervision, readiness, confinement and shutdown.
-- **[Command admission and dispatch][doc:design.eos.dispatcher]** Durable admission, release barriers and route scheduling.
-- **[Hardware adapter selection and sampling][doc:design.eos.hardware]** Adapter selection, sampling, write authority and failures.
-- **[Observation storage, leases and freshness][doc:design.eos.pools]** Immutable storage, quotas, leases, freshness and recovery.
-- **[Gateway transport and request isolation][doc:design.eos.gateway]** Transport composition, results and request isolation.
-- **[Hardware node discovery and construction][doc:design.eos.sdk]** Compiled discovery, construction and execution.
-- **[Inference requests and cancellation][doc:design.eos.providers]** Bounded model calls and transport cancellation.
-- **[EOS node and skill software development kit (SDK)][doc:sdk.eos]** Software declarations, native callbacks, and brokered skills.
-- **[EOS hardware adapters][doc:sdk.eos.hardware]** Adapter declarations, bindings, and device capabilities.
-- **[EOS direct-call node library][doc:sdk.eos.library]** Isolated node calls and their validation.
-- **[EOS pool SDK][doc:sdk.eos.pools]** Node access to pool resources and typed exports.
+**Runtime.** The owner supervises workers and controls admission, observations and external exchange.
+
+- **[Hardware worker readiness and shutdown][doc:design.eos.runtime].** Worker supervision, readiness, confinement and shutdown.
+- **[Command admission and dispatch][doc:design.eos.dispatcher].** Durable admission, release barriers and route scheduling.
+- **[Hardware adapter selection and sampling][doc:design.eos.hardware].** Adapter selection, sampling, write authority and failures.
+- **[Observation storage, leases and freshness][doc:design.eos.pools].** Immutable storage, quotas, leases, freshness and recovery.
+- **[Gateway transport and request isolation][doc:design.eos.gateway].** Transport composition, results and request isolation.
+- **[Hardware node discovery and construction][doc:design.eos.sdk].** Compiled discovery, construction and execution.
+- **[Inference requests and cancellation][doc:design.eos.providers].** Bounded model calls and transport cancellation.
+
+**Authoring and direct calls.** The SDK exposes the interfaces used by adapters, native workers and in-process callers.
+
+- **[EOS node and skill software development kit (SDK)][doc:sdk.eos].** Software declarations, native callbacks, and brokered skills.
+- **[EOS hardware adapters][doc:sdk.eos.hardware].** Adapter declarations, bindings, and device capabilities.
+- **[EOS direct-call node library][doc:sdk.eos.library].** Isolated node calls and their validation.
+- **[EOS pool SDK][doc:sdk.eos.pools].** Node access to pool resources and typed exports.
 
 Development commands belong to [contributing][doc:contributing]. Compatibility, source layout and graph availability are separate: relocating a declaration cannot qualify an unsupported route.
 
 ## Target demo fragment
 
-**Planned first benchmark milestone (M1):** A verified adapter describes its actual capabilities; the snapshot combines that profile with current typed evidence and owner readiness. Embodied Intelligence (EI) consumes those observations and sends requests through the existing Dispatcher path. The diagram uses C1 for the hardware capability and availability contract and C4 for the command, receipt and Stop contract.
+**Planned.** For the first benchmark milestone (M1), a verified adapter describes its actual capabilities; the snapshot combines that profile with current typed evidence and owner readiness. Embodied Intelligence (EI) consumes those observations and sends requests through the existing Dispatcher path. The diagram uses C1 for the hardware capability and availability contract and C4 for the command, receipt and Stop contract.
 
 ```mermaid
 flowchart TB
@@ -41,24 +46,6 @@ flowchart TB
 ```
 
 Profile validation is a reusable SDK/owner mechanism, not a new graph node or an actuator authority. Availability reflects required feedback and qualified Stop capability. A second robot changes explicit adapter/profile bindings, while the shared EI harness keeps the same interfaces.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Core modules][doc:design.core]
-
-**Read next:**
-
-- [EOS node and skill SDK][doc:sdk.eos]
-- [EOS hardware adapters][doc:sdk.eos.hardware]
-- [EOS direct-call node library][doc:sdk.eos.library]
-- [EOS pool resources and export nodes][doc:sdk.eos.pools]
-- [Command admission and dispatch][doc:design.eos.dispatcher]
-- [Gateway transport and request isolation][doc:design.eos.gateway]
-- [Hardware adapter selection and sampling][doc:design.eos.hardware]
-- [Observation storage, leases and freshness][doc:design.eos.pools]
-- [Inference requests and cancellation][doc:design.eos.providers]
-- [Hardware worker readiness and shutdown][doc:design.eos.runtime]
-- [Hardware node discovery and construction][doc:design.eos.sdk]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -80,7 +67,6 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
-[doc:design.core]: <../core.md>
 [doc:design.eos.dispatcher]: <eos/dispatcher.md>
 [doc:design.eos.gateway]: <eos/gateway.md>
 [doc:design.eos.hardware]: <eos/hardware.md>
@@ -90,8 +76,7 @@ Browse documents and subfolders here.
 [doc:design.eos.sdk]: <eos/node-host.md>
 [doc:eos.first-use]: <../../start/cli/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
-[doc:nodes.eos]: <../node/eos.md>
-[doc:project]: <../../../README.md>
+[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk.md>
 [doc:sdk.eos.hardware]: <eos/adapters.md>
 [doc:sdk.eos.library]: <eos/library.md>

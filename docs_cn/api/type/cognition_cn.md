@@ -149,10 +149,6 @@
 
 `gateway_endpoint@v0.2`、`discovery_result@v0.2`、`operation_result@v0.2`、`health_status@v0.2`、`mission_intent@v0.2`、`mission_lifecycle@v0.2` 和 `plan_state@v0.2` 保留现有目录身份，其规范描述符现位于[载荷目录](../../../contract/schemas/node/payloads.json)。各载荷均为 JSON 对象，使用 `json_v1`、`application/json`、版本 `0.2`，编码上限为 65,536 字节（`health_status` 为 65,561 字节，用于容纳最大健康更新及固定包装）；信封边界允许未知对象属性。信封不提供默认值、单位、执行权限或新增路由。接收方按所属 [gateway][doc:nodes.ei.bridge]、[健康监视器][doc:nodes.ei.bridge]、[Mission queue][doc:nodes.ei.mission] 或[受门控 planner][doc:nodes.ei.mission] 契约验证领域字段。gateway 配置与 Mission intent 仍由所有者注入，planner 图执行仍不可用。这些信封独立于 `ei.stage.*@v0.1` 托管运行值。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [数据类型接口][doc:types]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type</summary>
@@ -161,8 +157,7 @@
 
 - [上级目录](../)
 - 同级文档：
-  - [内置描述符目录](catalog_cn.md)
-  - [数据类型描述符与注册](descriptors_cn.md)
+  - [数据类型契约](descriptors_cn.md)
   - [共享硬件载荷](hardware_cn.md)
   - [场景数据类型](scene_cn.md)
 - 下级目录：
@@ -172,14 +167,12 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../../specs/node/ei_cn.md>
+[doc:nodes.ei]: <../../specs_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.ei.library.direct-call-memory]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-memory>
 [doc:sdk.ei.library.direct-call-policies]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-policies>
 [doc:sdk.ei.library.direct-call-prediction]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-prediction>
-[doc:types]: <../type_cn.md>
 [doc:types.cognition:en]: <../../../docs/api/type/cognition.md>
 <!-- doc-links:end -->

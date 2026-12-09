@@ -2,9 +2,9 @@
 
 # Model clients and inference lifecycle
 
-[中文][doc:design.ei.cognition.model:zh] · [Node contract][doc:nodes.ei.cognition.model]
-
 The implemented HTTP inference node is a small foundation under Cognition/model. System registers, validates and constructs it for one admitted run; the external llama.cpp service selects and owns model weights. The existing planner provider binding remains separate. The shared model manager factory remains explicitly unavailable.
+
+[中文][doc:design.ei.cognition.model:zh] · [Node contract][doc:nodes.ei.cognition.model]
 
 `node/cognition/model/infer.py` declares the graph node; `infer_types.py` owns its settings and `model.py` owns the group-shared request/control/result values. `node/cognition/model/infer_runtime.py` owns admission, retention and supervised worker lifetime. `node/cognition/model/infer_client.py` owns the synchronous llama.cpp request and response protocol. `core/cognition/model/client.py` retains the reusable asynchronous `VLMClient`, and `lib/http.py` owns bounded HTTP I/O. System's setup adapter publishes executable schemas and settings, and the owner factory binds emitted snapshots to the existing fenced node-input exchange. Both this node and the planner's asynchronous `VLMClient` now share the bounded HTTP foundation; cancellation interrupts and joins their local workers. See the [library SDK][doc:sdk.ei.library.foundation] for the transport interface and the [built-in SDK][doc:sdk.ei.authoring.compiled-definitions] for descriptor discovery and lazy construction.
 
@@ -17,10 +17,6 @@ Node settings expose request, image, HTTP response and result byte budgets, conn
 Model replies must report the configured alias and one supported finish reason. Only the provider's final content is returned as answer text. Token-limit termination is incomplete even when some text exists. Thinking is requested through the model template; it does not establish a planner, evaluator or measured general reasoning capability. Shared compute scheduling, role arbitration and model loading remain planned.
 
 Development checks and evidence commands belong to [contributing][doc:contributing.verify-the-changed-boundary]. The replay uses a real private owner socket and its real health worker, connects only to an explicitly selected external HTTP service, and exercises text, image, duplicate lookup, run fencing, cancellation and Stop. Unit/stub checks additionally cover malformed input, service failure, overflow, deadline and local quiescence.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -46,10 +42,8 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.model:zh]: <../../../../docs_cn/specs/core/ei/inference_cn.md>
 [doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

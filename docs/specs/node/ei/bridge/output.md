@@ -1,5 +1,7 @@
 # EI bridge outputs
 
+Bridge output nodes forward admitted activations to EOS and retain model data for the IsOS monitor.
+
 <a id="bridge_output"></a><a id="bridge_output--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output--forwarder"></a><a id="forwarder"></a><a id="bridge_output--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a>
 
 ## ei.bridge.output.forwarder@v0.2
@@ -21,10 +23,6 @@ Its output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directl
 
 This explicit read-only carrier accepts required `result` and `info` inputs from the matching ports of one EI infer node. Both use `model_result@v0.2` in-process events and publish matching Unix socket event outputs with contracts `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. The destination is `isos.ui.model.monitor@v0.2`. It retains one latest payload per port under the canonical payload byte bound; it neither submits nor polls inference. IsOS reads the retained outputs through the run-fenced owner operation. Stop closes that operation and SDK publications. See the [monitor contract][doc:nodes.isos.ui.monitor].
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Receive and forward EI observations and events][doc:nodes.ei.bridge]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/bridge</summary>
@@ -42,7 +40,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

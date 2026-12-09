@@ -2,6 +2,8 @@
 
 # Mission runtime supervision and recovery
 
+EI System composes and supervises the runtime. Cognition prepares context and runs inference, Mission owns planning and execution state, and Bridge handles observation admission and exchanges with EOS.
+
 [中文][doc:design.ei.runtime.runtime:zh]
 
 ## EGI Agent terminology
@@ -79,13 +81,13 @@ Empty observations render as absent sections; an empty mission table waits; unkn
 
 ## Architectural invariants
 
-**Routing identity:** Stable backend aliases are routing identities; EOS UUIDs detect process generations and are not operator targets.
+**Routing identity.** Stable backend aliases are routing identities; EOS UUIDs detect process generations and are not operator targets.
 
-**State ownership:** Bridge projects state and submits typed requests; it does not own core state.
+**State ownership.** Bridge projects state and submits typed requests; it does not own core state.
 
-**Storage:** Mutable data is written below resolved `data/` roles, never source, config or shared-resource roots.
+**Storage.** Mutable data is written below resolved `data/` roles, never source, config or shared-resource roots.
 
-**Dependencies:** The dependency contracts in `pyproject.toml` keep core logic behind injected protocols rather than provider SDKs or northbound handlers.
+**Dependencies.** The dependency contracts in `pyproject.toml` keep core logic behind injected protocols rather than provider SDKs or northbound handlers.
 
 ## Internal protocols and handoff
 
@@ -103,19 +105,19 @@ flowchart LR
 
 <a id="owned-modules"></a>
 
-**Owned modules:** `core/system/backend_handoff.py` defines `BackendSessionHandoff`, the process-local handoff of admitted missions, an active plan, and bounded observation state across a backend rebind. `core/bridge/execution_types.py` defines `ActionInvocation`, `StepContext`, and `ExecutionResult`, which carry one requested action through execution validation and bookkeeping to an optional backend acknowledgement.
+**Owned modules.** `core/system/backend_handoff.py` defines `BackendSessionHandoff`, the process-local handoff of admitted missions, an active plan, and bounded observation state across a backend rebind. `core/bridge/execution_types.py` defines `ActionInvocation`, `StepContext`, and `ExecutionResult`, which carry one requested action through execution validation and bookkeeping to an optional backend acknowledgement.
 
 `core/cognition/model_types.py` defines the `DecisionModel` protocol consumed by planning without coupling core code to one provider. `core/mission/recall.py` defines the `RecallIndex` protocol used by memory with either the optional vector index or another implementation. `lib/notify.py` defines `WaitSet`, a small broadcast notification primitive used by replaceable stores. `core/bridge/skill_types.py` holds the leaf skill protocol values. These placements remove the former `internal` package while preserving leaf foundation dependencies.
 
 <a id="data-flow"></a>
 
-**Data flow:** A producer constructs an internal value from already validated domain data and passes it across an injected protocol. An action invocation preserves the primitive name, stable robot and device target, arguments, and intent; step context adds mission origin and execution context; the executor returns a result that distinguishes admission, refusal, backend acknowledgement, and egress failure.
+**Data flow.** A producer constructs an internal value from already validated domain data and passes it across an injected protocol. An action invocation preserves the primitive name, stable robot and device target, arguments, and intent; step context adds mission origin and execution context; the executor returns a result that distinguishes admission, refusal, backend acknowledgement, and egress failure.
 
 Before backend-owned clients, watchers, and registries are replaced, composition deep-copies admitted missions, the active plan, and bounded observation state into the handoff. The next session consumes isolated copies and clears the pending values; its monotonically increasing revision identifies a new capture. Model and recall calls return their protocol results to decision or memory owners, which decide persistence and operator projection. `WaitSet.notify_all` wakes current waiters after a store version changes; consumers always reread owner state after waking.
 
 <a id="conditions"></a>
 
-**Conditions:** Normal calls preserve typed values without adding policy. Empty optional targets and acknowledgements remain explicit: a validated result may carry a backend rejection acknowledgement, while a validated result without an acknowledgement represents egress failure and must not be treated as success.
+**Conditions.** Normal calls preserve typed values without adding policy. Empty optional targets and acknowledgements remain explicit: a validated result may carry a backend rejection acknowledgement, while a validated result without an acknowledgement represents egress failure and must not be treated as success.
 
 Malformed data should have been rejected at the owning boundary; protocol implementations may still raise their documented provider, storage, or transport failures. Missing implementations disable the dependent feature through composition rather than a hidden fallback. `WaitSet.wait` returns `False` on timeout and `True` on notification; callers must tolerate a wake followed by unchanged or replaced state.
 
@@ -123,7 +125,7 @@ Restart creates new protocol implementations and a new backend handoff; no objec
 
 <a id="related-documentation"></a>
 
-**Related documentation:** See [module map](supervision.md) for dependency direction, [link design][doc:design.ei.runtime.bridge.discovery-and-registry] for backend sessions, [decision design][doc:design.ei.mission.decision] for model and action consumers, [execution design][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation] for execution results, and [memory design][doc:design.ei.mission.memory] for recall implementations.
+**Related documentation.** See [module map](supervision.md) for dependency direction, [link design][doc:design.ei.runtime.bridge.discovery-and-registry] for backend sessions, [decision design][doc:design.ei.mission.decision] for model and action consumers, [execution design][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation] for execution results, and [memory design][doc:design.ei.mission.memory] for recall implementations.
 
 ## Source foundations and current model adapter
 
@@ -171,11 +173,11 @@ The [owner event interface][doc:interfaces.server.ei.ei-local-diagnostics] defin
 
 <a id="mapping-and-ordering"></a>
 
-**Mapping and ordering:** An owner-local 256-key monotonic table suppresses only repeated noncritical diagnostics for up to 60 seconds and reports a bounded count. Startup, ready, state changes, first warning/failure, unknown outcome, terminal and Stop failures bypass suppression. The current `_RepeatSuppressor` has a 4,096-entry local-file policy; the closed lifecycle emitter keeps its separate typed-field and suppression rules. On table eviction and shutdown, flush safe counts without blocking stop. A shared write failure increments a bounded owner counter; that failure does not change EOS actuation state.
+**Mapping and ordering.** An owner-local 256-key monotonic table suppresses only repeated noncritical diagnostics for up to 60 seconds and reports a bounded count. Startup, ready, state changes, first warning/failure, unknown outcome, terminal and Stop failures bypass suppression. The current `_RepeatSuppressor` has a 4,096-entry local-file policy; the closed lifecycle emitter keeps its separate typed-field and suppression rules. On table eviction and shutdown, flush safe counts without blocking stop. A shared write failure increments a bounded owner counter; that failure does not change EOS actuation state.
 
 <a id="durable-operation-recovery"></a>
 
-**Durable operation recovery:** `OperationLedger` atomically reserves an ID before EOS Submit and retains pending entries after uncertain transport outcomes. Recovery queries `GetOperation` with the same ID and settles only a matching terminal receipt. `operations-history.json` and each per-ID index precede the operation payload, so missing checkpoints are detected. Reservations preserve EOS robot identity and graph revision; terminal state cannot be rewritten. Managed startup preserves incomplete Mission state before restoration. EI has no latch files or reset authorization.
+**Durable operation recovery.** `OperationLedger` atomically reserves an ID before EOS Submit and retains pending entries after uncertain transport outcomes. Recovery queries `GetOperation` with the same ID and settles only a matching terminal receipt. `operations-history.json` and each per-ID index precede the operation payload, so missing checkpoints are detected. Reservations preserve EOS robot identity and graph revision; terminal state cannot be rewritten. Managed startup preserves incomplete Mission state before restoration. EI has no latch files or reset authorization.
 
 ## Supervision and external endpoints
 
@@ -191,27 +193,23 @@ A missing endpoint or failed required discovery keeps the backend unavailable an
 
 <a id="registration-and-state"></a>
 
-**Registration and state:** A `SubsystemSpec` contains a unique name and an async entry callable receiving `(ready, stop)`. The entry initializes, sets `ready`, then normally runs until `stop`. `_Runtime` stores the task, fresh readiness event, state, first-ready time, cumulative restarts/failures and last error. Duplicate names in the input list collapse in the internal mapping; composition must therefore guarantee name uniqueness.
+**Registration and state.** A `SubsystemSpec` contains a unique name and an async entry callable receiving `(ready, stop)`. The entry initializes, sets `ready`, then normally runs until `stop`. `_Runtime` stores the task, fresh readiness event, state, first-ready time, cumulative restarts/failures and last error. Duplicate names in the input list collapse in the internal mapping; composition must therefore guarantee name uniqueness.
 
 <a id="start-and-readiness"></a>
 
-**Start and readiness:** There is an intentional race boundary: a task can set readiness and exit before the next watchdog pass; readiness may briefly succeed, but `is_healthy()` also requires every task to be alive. Health snapshots preserve registration order, report zero uptime until first ready, clamp negative uptime to zero, and include restart count and the last exception representation.
+**Start and readiness.** There is an intentional race boundary: a task can set readiness and exit before the next watchdog pass; readiness may briefly succeed, but `is_healthy()` also requires every task to be alive. Health snapshots preserve registration order, report zero uptime until first ready, clamp negative uptime to zero, and include restart count and the last exception representation.
 
 <a id="failure-and-restart-process"></a>
 
-**Failure and restart process:** Restarts are processed sequentially inside the watchdog. A backoff for one task delays detection/restart of other completed tasks. There is no maximum restart count, dependency cascade, jitter, state checkpointing, or separate optional failure class. Domain loops must make their own initialization atomic and recover their own durable state.
+**Failure and restart process.** Restarts are processed sequentially inside the watchdog. A backoff for one task delays detection/restart of other completed tasks. There is no maximum restart count, dependency cascade, jitter, state checkpointing, or separate optional failure class. Domain loops must make their own initialization atomic and recover their own durable state.
 
 <a id="stop-and-edge-conditions"></a>
 
-**Stop and edge conditions:** The persistent EI owner supervises the health-only worker and selected EI nodes. It does not start an arm-monitor polling thread. The [owner exchange contract][doc:interfaces.server.ei.ei-setup-exchange] defines the current lifecycle and node-input routes. Focused boundary verification: `uv run --project ei --extra dev pytest ei/tests/ei/test_owner_service.py -q`.
+**Stop and edge conditions.** The persistent EI owner supervises the health-only worker and selected EI nodes. It does not start an arm-monitor polling thread. The [owner exchange contract][doc:interfaces.server.ei.ei-setup-exchange] defines the current lifecycle and node-input routes. Focused boundary verification: `uv run --project ei --extra dev pytest ei/tests/ei/test_owner_service.py -q`.
 
 `stop()` marks every runtime `STOPPING`, sets the shared event, cancels the watchdog, and gathers all subsystem tasks with `return_exceptions=true`. It has no internal graceful timeout and does not cancel entries itself, so every entry must observe `stop`; a non-cooperative entry can block shutdown. Exceptions during this gather are consumed, after which shutdown is logged. A concurrent watchdog backoff observes the stop event before respawning.
 
 Calling `start()` or `stop()` repeatedly is not guarded by an explicit lifecycle state; composition calls each once. The supervisor itself does not enforce the desired provider-before-consumer startup or dependent-before-provider shutdown order. Those safety properties arise from composition, readiness-aware entries, the shared stop protocol, and explicit resource closure in `core.launch`.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -250,6 +248,5 @@ Browse documents and subfolders here.
 [doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README.md>
 [doc:interfaces.server.ei.ei-local-diagnostics]: <../../../api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../../api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
-[doc:project]: <../../../../README.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 <!-- doc-links:end -->

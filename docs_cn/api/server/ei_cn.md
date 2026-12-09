@@ -2,6 +2,16 @@
 
 EI 有两个独立的服务边界：私有 Unix 套接字上的所有者 HTTP 控制服务，以及运行时 TCP 监听器上的北向 WebSocket。北向默认 `127.0.0.1:17001`；所有者使用本地文件权限（套接字 `0600`）控制访问。当前北向监听器没有令牌认证，应由部署限制可达性。版本按每种协议独立解释，目录中的类型匹配不会自动建立路由。
 
+<a id="接口模块"></a>
+
+私有归属方接口负责准备与监督 EI。运行期间，北向客户端交换操作输入与状态投影，本地归属方调用负责节点交付、推理与诊断。
+
+**配置与生命周期。** IsOS 通过[配置交换][doc:interfaces.server.ei.ei-setup-exchange]准备 EI，并通过[私有控制套接字][doc:interfaces.server.ei.persistent-owner-control-socket]进行监督。
+
+**运行时客户端。** [北向 WebSocket API][doc:interfaces.server.ei.northbound-websocket-api]提供操作员输入、Mission 状态与感知数据流。
+
+**归属方操作。** 运行时调用方使用[本地推理交换][doc:interfaces.server.ei.model-inference-owner-exchange]。[本地诊断][doc:interfaces.server.ei.ei-local-diagnostics]报告归属方状态。
+
 <a id="runtime_cn"></a><a id="runtime_cn--北向-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
 
 EI 受管交换通过 `run_id` 携带[部署标识][doc:design.isos.runtime.deployment-id]及其绑定的图修订。EI 会话、请求和执行引用保留各自的作用域。
@@ -263,11 +273,7 @@ EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `e
 
 `ei-config owner --socket <绝对路径>` 在 Unix 套接字上运行持久的 EI 所有者服务。套接字文件权限为 `0600`，父目录必须预先存在。`GET /v1/health` 不需要运行请求体，返回 `schema_version:1`、`core:"ei"`、`setup_schema_version:3`、工作进程状态 `idle`、`running`、`degraded` 或 `exited`，以及可为 null 的 `run_id` 和 `revision`。空闲时两个身份字段均为 null；选定运行后，即使工作进程退出，仍保留精确的有界 ASCII 运行 ID 和已应用图的小写 64 位十六进制修订。IsOS 先读取这一简短状态快照，再请求目录或其他内部配置。只有所选身份与保留的运行回执匹配，IsOS 才重新附着；不匹配属于冲突，且 Health 本身并非 Stop 证明。`POST /v1/identity`、`/v1/catalog`、`/v1/options`、`/v1/validate` 和 `/v1/render` 使用 JSON 信封：`schema_version:1`、`core:"ei"`，且 `op` 与路径一致。其他字段沿用上述设置交换，响应仍使用设置 schema 版本 3。请求、头部和响应的上限分别为 1 MiB、8 KiB 和 4 MiB。最多并发处理八个 HTTP 连接；未完成请求不占用生命周期锁，运行状态变更仍串行执行。读取请求、等待该锁及写入响应共用十秒传输期限。期限到达后关闭连接；已经准入的操作不会因此取消或重放。关闭服务时先唤醒未完成读取，再等待处理线程退出。私有 HTTP 客户端要求一个有效的 `Content-Length`，拒绝重复头部和 `Transfer-Encoding`，读取精确的有界响应体后立即完成，无需等待 EOF。配置的超时覆盖连接、写入及响应读取的全过程。
 
-**核心会话隔离。** 支持核心会话的归属方在 `GET /v1/health` 中提供可空的 `session_id`。新的受管运行在 `POST /v1/run` 中携带规范的基础库 ID 作为 `session_id`。生命周期 Status 和 Stop 必须同时提交相同的会话 ID、运行和修订，成功响应原样返回该会话 ID。格式无效时返回 HTTP 400 `invalid_core_session`。已绑定会话的 Status 或 Stop 缺少会话 ID 或会话 ID 不匹配时，返回 HTTP 409 `core_session_mismatch`。已保留的无会话运行仍使用原有生命周期交互。私有运行绑定 HTTP 数据请求在现有运行和修订字段之外，以 `core_session_id` 携带接收核心的会话标识。成功响应原样返回该标识，调用方核对返回值。在绑定会话的归属方，缺失会话或会话过期时返回 HTTP 409 `core_session_mismatch`。CPU 桥接使用[带核心会话的握手][doc:sdk.infra]传递图输入。
-
-私有 HTTP 接口 `GET /v1/setup-identity` 返回配置服务的 `core` 和产品 `version`，无需等待运行时生命周期操作。
-
-私有 HTTP 接口 `GET /v1/processes` 在所选运行时启动期间仍可返回归属方的启动目标清单。IsOS 通过[系统健康与状态流][doc:interfaces.server.isos]提供该清单。
+[共用归属方契约][doc:interfaces.server.isos.owner-session]定义会话隔离、设置身份与启动清单。
 
 `GET /v1/logs?after=<十进制字节偏移>` 使用同一个私有套接字。响应为 `{schema_version:1,core:"ei",next_cursor,entries}`；`entries` 包含原始本地 `ei.jsonl` 记录，`next_cursor` 是非负源字节偏移。每次最多读取 64 KiB，游标仅越过完整且以换行结尾的记录。文件不存在时返回游标为 `0` 的空页；偏移超过文件长度时从 `0` 重新开始。无效偏移返回 HTTP 400 `invalid_log_cursor`；文件读取失败返回 HTTP 503 `owner_logs_unavailable`。页面包含全部警告、错误，以及选定的所有者和健康工作进程概况信息，不包含常规低层信息。IsOS 保存有界且持久的副本，供后来连接的工作台读取，并在重新附着后从此所有者游标继续读取。日志是诊断数据，不能作为工作进程健康或 Stop 证明。
 
@@ -369,10 +375,6 @@ EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装
 
 EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `ei`，节点路径使用 EI 归属方本地形式。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [服务器接口][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/server</summary>
@@ -393,18 +395,21 @@ EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debuggi
 [doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
+[doc:interfaces.server.ei.ei-local-diagnostics]: <ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-local-diagnostics:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-reader-identity>
+[doc:interfaces.server.ei.ei-setup-exchange]: <ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.ei-setup-exchange:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
-[doc:interfaces.server.isos]: <isos_cn.md>
-[doc:interfaces.servers]: <../server_cn.md>
-[doc:interfaces.servers.owner-node-debugging]: <../server_cn.md#doc-interfaces-servers-owner-node-debugging>
+[doc:interfaces.server.ei.model-inference-owner-exchange]: <ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
+[doc:interfaces.server.ei.northbound-websocket-api]: <ei_cn.md#doc-interfaces-server-ei-northbound-websocket-api>
+[doc:interfaces.server.ei.persistent-owner-control-socket]: <ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
+[doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
+[doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:types.cognition.model-inference-values]: <../type/cognition_cn.md#doc-types-cognition-model-inference-values>

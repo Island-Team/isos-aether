@@ -14,17 +14,7 @@ ingest writer 将已准入的图数据发布到池；vision、status 与 point-c
 
 ## 本节节点
 
-- [池写入节点][doc:node.eos-pool.ingest]
-- [只读池导出节点][doc:node.eos-pool.export]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [池写入节点][doc:node.eos-pool.ingest]
-- [只读池导出节点][doc:node.eos-pool.export]
-<!-- doc-reading:end -->
+**[池写入节点][doc:node.eos-pool.ingest]。** 向池发布已准入的图数据。 **[只读池导出节点][doc:node.eos-pool.export]。** 通过有类型的输出读取视觉、状态和点云样本。
 
 <!-- doc-navigation:start -->
 <details>
@@ -54,7 +44,5 @@ ingest writer 将已准入的图数据发布到池；vision、status 与 point-c
 [doc:design.eos.pools]: <../../core/eos/pools_cn.md>
 [doc:node.eos-pool.export]: <pool/export_cn.md>
 [doc:node.eos-pool.ingest]: <pool/ingest_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.pools]: <../../core/eos/pool-sdk_cn.md>
 <!-- doc-links:end -->

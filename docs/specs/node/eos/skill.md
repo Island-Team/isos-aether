@@ -6,15 +6,7 @@ One activation prepares one target for the mock arm. The demo skill reads the cu
 
 ## Detailed references
 
-- [Demo skill nodes][doc:node.eos-skill.demo]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [Demo skill nodes][doc:node.eos-skill.demo]
-<!-- doc-reading:end -->
+**[Demo skill nodes][doc:node.eos-skill.demo].** Turn one admitted activation and current joint state into one target.
 
 <!-- doc-navigation:start -->
 <details>
@@ -42,6 +34,4 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:node.eos-skill.demo]: <skill/demo.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

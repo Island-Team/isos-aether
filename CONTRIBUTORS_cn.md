@@ -13,13 +13,7 @@
 7. [George-Lin-encx](https://github.com/George-Lin-encx)
 8. [chaerjohn](https://github.com/chaerjohn)
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [文档地图][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:contributors:en]: <CONTRIBUTORS.md>
-[doc:docs]: <docs_cn/README_cn.md>
-[doc:project]: <README_cn.md>
 <!-- doc-links:end -->

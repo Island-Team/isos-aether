@@ -2,6 +2,18 @@
 
 The persistent owner uses HTTP over a private Unix socket; the optional loopback bridge provides bounded browser HTTP. Current EOS exposes no WebSocket server: graph carriers named `websocket` do not advertise an EOS WebSocket endpoint. IsOS owns the browser WebSocket and Vision relay. Retained gRPC and older control surfaces below are explicitly scoped and do not replace the current graph owner. Node port schemas belong to [EOS nodes][doc:nodes.eos]; Rust/native interfaces belong to [EOS SDK][doc:sdk.eos].
 
+<a id="interface-modules"></a>
+
+The selected graph and package inventory determine which workers EOS can start. The running owner exposes observations to readers and accepts command requests through Dispatcher admission.
+
+**Setup and lifecycle.** EOS reads the [selected graph projection][doc:interfaces.server.eos.eos-configuration-projection] and reports readiness and Stop through its [owner interface][doc:interfaces.server.eos.eos-owner-lifecycle].
+
+**Control.** [Dispatcher admission][doc:interfaces.server.eos.eos-control-admission] checks requests before device writes. The [loopback bridge][doc:interfaces.server.eos.eos-loopback-http-bridge] provides the browser HTTP path.
+
+**Observations.** [Pool origin][doc:interfaces.server.eos.pool-origin] identifies the owner and source of retained samples. [Camera subscriptions][doc:interfaces.server.eos.camera-frame-subscription] expose admitted frames.
+
+**Package workers.** [Package contributions][doc:interfaces.server.eos.eos-package-node-contributions] define the implementations and resource bindings that EOS can admit for a run.
+
 <a id="configuration"></a><a id="configuration--eos-configuration-reference"></a><a id="doc-interfaces-server-eos-eos-configuration-projection"></a>
 
 ## EOS configuration projection
@@ -124,11 +136,11 @@ Retained bridge/config binaries write bounded diagnostics into this same file th
 
 [中文][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh] · [EOS interfaces][doc:nodes.eos]
 
-The current owner exchanges use a private Unix socket. See [owner lifecycle](eos.md#owner_health) for setup, Run, Status, and Stop; [arm control](eos.md#arm_control) and [arm monitor](eos.md#arm_monitor) define the current data routes. The earlier public gRPC surface is a target design in the EOS architecture.
+The current owner exchanges use a private Unix socket. See [owner lifecycle](eos.md#owner_health) for setup, Run, Status, and Stop; [arm control](eos.md#arm_control) and [arm monitor](eos.md#arm_monitor) define the current data routes.
 
 <a id="doc-interfaces-server-eos-grpc-r02-frozen-rust-subset"></a><a id="grpc--r02-frozen-rust-subset"></a><a id="doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract"></a><a id="grpc--r03-governed-actuator-admission-target-contract"></a>
 
-**Availability:** The earlier public gRPC design is outside the current demo graph.
+The public gRPC gateway is unavailable in the current EOS runtime.
 
 <a id="node_contributions"></a><a id="node_contributions--eos-package-node-contributions"></a><a id="doc-interfaces-server-eos-eos-package-node-contributions"></a>
 
@@ -140,7 +152,7 @@ The current owner exchanges use a private Unix socket. See [owner lifecycle](eos
 
 Native callbacks, worker tables and the reserved command acknowledgement are defined in the [SDK native-worker contract][doc:sdk.eos.native-callbacks-and-worker-interface].
 
-For package schemas `0.2.0`, `0.2.1`, and `0.2.2`, `node_contributions.libraries` binds a safe package-relative `.so` path to its SHA-256 digest. EOS resolves the path under the verified package payload (including a verified local link), checks containment and bytes, and rejects duplicate type or library IDs. An EOS type declares `implementation.kind` as `native_plugin` with ABI `isos_node_v1` or `isos_node_v2` and a declared library, or `external` with interface, version `1`, and lifecycle adapter. The owner setup uses schema `3` and publishes its accepted `port_routes` and `bridge_adapters` with the catalog.
+For package schemas `0.2.0`, `0.2.1`, and `0.2.2`, `node_contributions.libraries` binds a safe package-relative `.so` path to its SHA-256 digest. EOS resolves the path under the verified package payload (including a verified local link), checks containment and bytes, and rejects duplicate type or library IDs. An EOS type declares `implementation.kind` as `native_plugin` with a declared library and an [ABI supported by EOS][doc:sdk.native], or `external` with interface, version `1`, and lifecycle adapter. The owner setup uses schema `3` and publishes its accepted `port_routes` and `bridge_adapters` with the catalog.
 
 At Run, IsOS supplies `endpoints.package_services` keyed by the exact graph node path. Each entry carries an exact package `{id,version}`, `service_instance`, absolute private `socket_path`, nonempty `service_generation`, and SHA-256 `config_digest`. EOS checks the package pin and instance against the saved node before injecting the endpoint into the worker instance. A graph-authored endpoint or generation is rejected. The owner-only `POST /v1/command` accepts `{schema_version:1,core:"eos",op:"command",run_id,revision,node,port,dispatcher,part_port,command_id,payload}` for a declared actuator port, including the built-in mock. `dispatcher` is its canonical `eos/dispatcher/parts/<id>` path and `part_port` must match that port’s declared owner. `command_id` is a 1–128 character run-scoped identifier using letters, digits, `.`, `_`, and `-`; repeated IDs are deduplicated and conflicting payloads reject. Fenced exchanges reuse the exact catalog admitted at Run; command callers do not resend package paths. It validates the typed payload, checks base frame and arm joint dimensions against the applied node, and routes it through the run's Dispatcher.
 
@@ -166,11 +178,7 @@ On Linux, a Run opens the sibling `<owner-socket>.bridge` for admitted owner inp
 
 The persistent `aether-profile owner --socket <absolute-path>` process owns EOS setup and its direct `aether-runtime` worker child. IsOS connects over a private Unix socket. The owner can survive an IsOS process exit. Both owner and worker produce local JSONL records under the supplied absolute `ISOS_LOG_DIR`; a worker loss emits one error record when observed. IsOS first reads the owner's small `GET /v1/health` reply and checks its run identity before asking for setup catalogs or other inner configuration.
 
-**Core session fence.** `GET /v1/health` includes nullable `session_id` when the owner supports core sessions. For a new managed run, `POST /v1/run` includes a canonical foundation ID as `session_id`. Lifecycle Status and Stop must present the same ID alongside the run and revision, and successful replies echo it. A malformed ID returns HTTP 400 `invalid_core_session`. A missing or different ID on a session-bound Status or Stop returns HTTP 409 `core_session_mismatch`. Retained sessionless runs still use their original lifecycle exchanges. For private run-bound HTTP data requests, the caller sends the receiving core's session as `core_session_id` alongside the existing run and revision. Successful replies echo it, and callers check the echo. Session-bound owners reject missing or stale identities with HTTP 409 `core_session_mismatch`. The CPU bridge uses the [session-aware handshake][doc:sdk.infra] for graph input.
-
-The private `GET /v1/setup-identity` returns the setup service’s `core` and product `version` independently of runtime lifecycle operations.
-
-The private `GET /v1/processes` returns the owner’s launch inventory even while a selected runtime is starting. IsOS exposes this inventory through its [system health and status stream][doc:interfaces.server.isos].
+The [shared owner contract][doc:interfaces.server.isos.owner-session] defines session fencing, setup identity, and launch inventory.
 
 <a id="owner_health--setup-and-graph-projection"></a>
 
@@ -560,10 +568,6 @@ The EOS owner admits `vision_subscribe` only for the active run, revision, and e
 
 EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"eos"`. IsOS converts EOS five-segment node paths to their four-segment owner-local form.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Server interfaces][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/server</summary>
@@ -584,32 +588,37 @@ Browse documents and subfolders here.
 [doc:design.eos.hardware]: <../../specs/core/eos/hardware.md>
 [doc:design.eos.pools]: <../../specs/core/eos/pools.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
+[doc:interfaces.server.eos.camera-frame-subscription]: <eos.md#doc-interfaces-server-eos-camera-frame-subscription>
+[doc:interfaces.server.eos.eos-configuration-projection]: <eos.md#doc-interfaces-server-eos-eos-configuration-projection>
 [doc:interfaces.server.eos.eos-configuration-projection:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-configuration-projection>
+[doc:interfaces.server.eos.eos-control-admission]: <eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.eos-control-admission:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.eos-demo-arm-activation:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
+[doc:interfaces.server.eos.eos-loopback-http-bridge]: <eos.md#doc-interfaces-server-eos-eos-loopback-http-bridge>
 [doc:interfaces.server.eos.eos-loopback-http-bridge:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-loopback-http-bridge>
 [doc:interfaces.server.eos.eos-mock-arm-observation:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
+[doc:interfaces.server.eos.eos-owner-lifecycle]: <eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.eos-owner-lifecycle:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.eos.eos-package-node-contributions:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.eos.eos-reader-identity:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-reader-identity>
 [doc:interfaces.server.eos.eos-setup-exchange:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-setup-exchange>
 [doc:interfaces.server.eos.owner-package-process-handoff:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:interfaces.server.isos]: <isos.md>
+[doc:interfaces.server.eos.pool-origin]: <eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
+[doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
-[doc:interfaces.servers]: <../server.md>
-[doc:interfaces.servers.owner-node-debugging]: <../server.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes.eos]: <../../specs/node/eos.md>
+[doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
+[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../specs/node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../specs/core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
@@ -617,6 +626,7 @@ Browse documents and subfolders here.
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.eos.rust-skill-executable-contract]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.infra]: <../node/infra.md>
+[doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-declaration-rules]: <../node/declaration.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.package.generic-process-contribution]: <../package/contributions.md#doc-sdk-package-generic-process-contribution>

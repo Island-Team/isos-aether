@@ -10,16 +10,6 @@
 
 **Stop：** 取消等待、封锁发布并拒绝迟到结果。跨核心交付仍需兼容的准入路由；导出不创建通用 HTTP 端点。EI 路由要求 max_sample_bytes 不超过 32768，且仅支持 latest/newer；中间值可能丢弃。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [在 EOS 池中写入与读取有类型的样本][doc:nodes.eos.pool]
-
-**深入阅读：**
-
-- [视觉池导出][doc:node.eos-pool.vision]
-- [状态池导出][doc:node.eos-pool.status]
-- [点云池导出][doc:node.eos-pool.point-cloud]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/pool</summary>
@@ -40,7 +30,5 @@
 [doc:node.eos-pool.point-cloud]: <point_cloud_cn.md>
 [doc:node.eos-pool.status]: <status_cn.md>
 [doc:node.eos-pool.vision]: <vision_cn.md>
-[doc:nodes.eos.pool]: <../pool_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.hardware]: <../../../../api/type/hardware_cn.md>
 <!-- doc-links:end -->

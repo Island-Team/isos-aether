@@ -2,9 +2,11 @@
 
 准备 EI 并诊断其外部 EOS 连接。受管理部署见 [IsOS][doc:isos.first-use]，开发检查见[贡献指南][doc:contributing]，编写方式见 [SDK][doc:sdk]。EI 只读 Apply 投影，不修改它；独立诊断不授予运行或执行器权限。
 
-## EI 准备与诊断
+<a id="ei-准备与诊断"></a>
 
-**源码构建：** 从仓库根目录运行：
+## 准备 EI
+
+**源码构建。** 从仓库根目录运行：
 
 ```sh
 ./install.sh # 连同 IsOS 和 EOS 构建并安装 EI。
@@ -12,15 +14,15 @@
 # ./scripts/ei/platform/dispatch.sh build
 ```
 
-**资源配置：** `config/eos.toml` 仅声明共享资源根目录。[资源映射说明](../../../config/eos.toml)包含可复制的被忽略 custom 文件示例及显式 `--island-config` 选择。组件启动和就绪由 IsOS 管理；EI 日志在 `ei.toml` 中配置。
+**资源配置。** `config/eos.toml` 仅声明共享资源根目录。[资源映射说明](../../../config/eos.toml)包含可复制的被忽略 custom 文件示例及显式 `--island-config` 选择。组件启动和就绪由 IsOS 管理；EI 日志在 `ei.toml` 中配置。
 
-**配置：** 操作默认值由代码提供。[ei.toml](../../../config/ei.toml) 是注释式设置参考，[prompt.toml](../../../config/prompt.toml) 包含生效提示数据，[eos.toml](../../../config/eos.toml) 声明共享契约根，无需复制示例。源码设置和工厂数据共用仓库 `config/`，安装版使用 `share/isos/config/`。`EI_ETC`／`--etc` 可选择私有目录。同一来源内，标准 `prompt.toml` 优先于旧合并提示／`prompts.toml`；本地数据优先于工厂数据，数组整体替换。
+**配置。** 操作默认值由代码提供。[ei.toml](../../../config/ei.toml) 是注释式设置参考，[prompt.toml](../../../config/prompt.toml) 包含生效提示数据，[eos.toml](../../../config/eos.toml) 声明共享契约根，无需复制示例。源码设置和工厂数据共用仓库 `config/`，安装版使用 `share/isos/config/`。`EI_ETC`／`--etc` 可选择私有目录。同一来源内，标准 `prompt.toml` 优先于旧合并提示／`prompts.toml`；本地数据优先于工厂数据，数组整体替换。
 
-**已有本地文件：** 选定根目录中的旧 `models.toml`、`modes.toml` 仍受支持，优先于合并设置；`profiles/<mode>.toml` 最后覆盖对应模式。新设置优先放入 `ei.toml`。整理已有部署时，将旧值移至对应表后移除旧覆盖文件。
+**已有本地文件。** 选定根目录中的旧 `models.toml`、`modes.toml` 仍受支持，优先于合并设置；`profiles/<mode>.toml` 最后覆盖对应模式。新设置优先放入 `ei.toml`。整理已有部署时，将旧值移至对应表后移除旧覆盖文件。
 
 > **说明：** API 密钥放入被忽略的仓库根目录 `.env` 或导出的环境变量；[`.env.example`](../../../.env.example)列出可选绑定。已有进程值优先。凭据不应进入 TOML 或日志。
 
-**仅覆盖差异：** 无需复制示例。若要不同的 EI 监听端口，在选定本地 `ei.toml` 中仅写入：
+**仅覆盖差异。** 无需复制示例。若要不同的 EI 监听端口，在选定本地 `ei.toml` 中仅写入：
 
 ```toml
 [server]
@@ -64,11 +66,13 @@ tail -n 30 data/log/ei.log
 
 可选模型、召回或技能的降级不改变执行记账。备份 `data/ei/state/` 和用户文件；仅在 EI 停止后清理缓存或临时文件。
 
-**网页任务通道：** 选定 Context 开启单请求任务模式后，已有机器人文字面板可排队普通目标并回答参数追问。按[机器人 Context 接口][doc:nodes.ei.cognition.context]配置节点及图连线，校验、Apply 并开始新 Run。先发送目标，再 Start；追问用“回答当前问题”，独立排队任务用“发送目标”。状态区分规划、执行、效果验证与能力不支持。计划检查的效果成立，不独立证明整体目标成功。模型／设备未就绪时，通道可展示失败，但不能演示物理执行。
+**网页任务通道。** 选定 Context 开启单请求任务模式后，已有机器人文字面板可排队普通目标并回答参数追问。按[机器人 Context 接口][doc:nodes.ei.cognition.context]配置节点及图连线，校验、Apply 并开始新 Run。先发送目标，再 Start；追问用“回答当前问题”，独立排队任务用“发送目标”。状态区分规划、执行、效果验证与能力不支持。计划检查的效果成立，不独立证明整体目标成功。模型／设备未就绪时，通道可展示失败，但不能演示物理执行。
 
 任务会话活动时，发送目标会将独立工作排队，不要为每个排队目标再次 Start。队列已排空且会话空闲时，发送目标后须再次 Start 处理。任务被封锁或 Stop 后，准入关闭，直到新的部署 Run。停止控制是终止，不是暂停。当前任务格式没有定时等待步骤，类型化命令也须具备合格完成证据才能自动执行。参见 [Context 生命周期与限制][doc:nodes.ei.cognition.context]及[网页交互][doc:design.isos.ui.webui]。随附仿真图在显式重新配置前保持已有模式。
 
-## EI 命令参考
+<a id="ei-命令参考"></a>
+
+## EI 命令
 
 `ei/bin/ei`（安装后为 `ei`）没有子命令。支持 `--etc <directory>`、`--island-config <file>`、`--mode <preset>`、`--state-root <directory>`、`--cache-root <directory>`、`--log-root <directory>`、`--run-root <directory>` 和 `--tmp-root <directory>`，用于选择配置以及持久状态、缓存、诊断、进程生命周期和临时目录。`--log-level DEBUG|INFO|WARNING|ERROR` 覆盖配置中的日志级别；`--use-proxy` 保留环境代理设置。`--no-tui` 为透传选项。IsOS 提供 `--managed`，并在适用时提供 `--health-only`（无流水线或数据流的托管运行时）。`--help` 列出全部选项。
 
@@ -137,10 +141,6 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 当前[机器人演示图](../../../config/graph-pool/demo-mujoco.nodes.json)连接独立的上下文、推理、命令转换和 EOS Dispatcher 节点。配置与运行见 [IsOS 机器人设置][doc:isos.first-use.vision-model-robot-graph]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：start/cli</summary>
@@ -168,13 +168,11 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
-[doc:isos.commands]: <../cli_cn.md>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:isos.first-use.vision-model-robot-graph]: <mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk]: <../../api/node/authoring_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>

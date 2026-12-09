@@ -2,9 +2,9 @@
 
 # Hardware node discovery and construction
 
-[Hardware resources and command admission][doc:design.eos] · [Node authoring][doc:sdk.eos] · [Pools][doc:design.eos.pools] · [中文][doc:design.eos.sdk:zh]
-
 EOS separates authored node behavior, generic node hosting and owner services. `eos/node/<layer>/<group>/<node>.rs` owns each built-in declaration and concrete algorithms. Layer and group helpers use namesake files; complex node helpers use a node prefix. `crates/node-sdk/` compiles typed settings and payloads, creates generic runtime factories, validates values and provides an explicit local router. `eos/lib/node/` remains the EOS facade and owns its native adapter; IsOS uses the same foundations through `isos-node-sdk`. `eos/core/` retains profile admission, owner/worker composition, broker resources, provider transport, Dispatcher and shutdown authority. Installed Cargo package, binary and shared-library names remain compatible.
+
+[Hardware resources and command admission][doc:design.eos] · [Node authoring][doc:sdk.eos] · [Pools][doc:design.eos.pools] · [中文][doc:design.eos.sdk:zh]
 
 ## Discovery and construction
 
@@ -27,10 +27,6 @@ Existing specialized source, inference, adapter and Dispatcher hosts retain thei
 The pool broker owns immutable generations, reservations, history, lease/copy grants and cancellation. Node files own writer/export declarations and transformations. Shared profile/runtime code consumes those declarations for admission and accounting. Generic node queues neither retain hardware observation history nor replace pool storage.
 
 A local SDK node may declare a named pool requirement and receive an owner-injected typed capability. The owner must enforce resource identity, scope, byte quotas, supported selection and revocation through the capability itself; an already-cloned handle must still obey broker generation and lease checks. Generic SDK/native graph hosts reject unsupported requirements. Existing pool resource consumers, writer aliases, exports and ABI3 media keep their current broker path, budgets, freshness rules and Stop proof. See the [pool design][doc:design.eos.pools] for storage algorithms and [pool contract][doc:sdk.eos.pools] for exact fields.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware resources and command admission][doc:design.eos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -58,7 +54,6 @@ Browse documents and subfolders here.
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:design.eos.sdk:zh]: <../../../../docs_cn/specs/core/eos/node-host_cn.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos]: <node-sdk.md>
 [doc:sdk.eos.pools]: <pool-sdk.md>
 <!-- doc-links:end -->

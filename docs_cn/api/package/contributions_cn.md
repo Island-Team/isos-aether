@@ -104,10 +104,6 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 
 `runtime_services[].requirements[]` 项包含 `{path,kind}`。`kind` 为 `file` 或 `directory`；`path` 以 `${config.host.<field>}` 或 `${config.service.<field>}` 开头，可以带相对后缀。IsOS 对每条已选路径做规范化。对于文件，Apply 代次记录内容 SHA-256，并在 Run 和 Restart 比较，因此替换本地库后必须重新 Apply。这是通用包元数据；具体包选择需要固定的本地文件。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/package</summary>
@@ -116,7 +112,6 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包载荷绑定](bindings_cn.md)
   - [软件包配置与检查器](configuration_cn.md)
   - [软件包发行清单](manifest_cn.md)
@@ -131,14 +126,13 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.graph-edges]: <../node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.type]: <../node/declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions:en]: <../../../docs/api/package/contributions.md>
 [doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.runtime-service-fields]: <contributions_cn.md#doc-sdk-package-runtime-service-fields>

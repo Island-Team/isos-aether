@@ -1,5 +1,7 @@
 # Contributing
 
+Use this guide to locate the owner of a change, update its implementation and documentation, and verify the changed boundary before review.
+
 [Documentation][doc:docs] · [Shared conventions][doc:conventions] · [中文][doc:contributing:zh]
 
 ## Change workflow
@@ -20,18 +22,24 @@ Update a public contract, its implementation, callers, examples and both documen
 
 | Owner | Content |
 | --- | --- |
-| architecture.md | Whole-system responsibilities and cross-core dataflow |
-| start/ | Installation, configuration, GUI/CLI/TUI interactions and recovery |
-| api/node/ and api/type/ | Platform-wide node declarations, registration, ports and shared datatype contracts |
-| api/package/ | Interfaces to declare, build and qualify external packages |
-| api/server/ | Core server transports, requests, responses and errors |
-| specs/node/ | Built-in behavior organized by core, layer, and group |
-| specs/core/ | Core modules grouped by execution owner and named by responsibility |
-| root roadmap.md and roadmap_cn.md | One bilingual delivery plan, dependencies and acceptance for IsOS, EI and EOS |
-| contributing.md | Repository workflow and verification entry points |
-| release.md and changelog.md | Product publication and historical changes respectively |
+| `architecture.md` | System boundaries, cross-core flow, implementation status, and global target |
+| `start.md` and `start/` | Operator procedures for installation, configuration, deployment, and recovery |
+| `api.md` | Overview of how interface domains fit together |
+| `api/node/` | Shared declarations, graph instances, registration, and port connections |
+| `api/type/` | Datatype identity, payload meanings and bounds, and contract sources |
+| `api/package/` | Release declarations, authoring, build, and package qualification |
+| `api/server/` | Wire contracts for clients and owners. IsOS owns shared manager–owner exchanges. Each owner page covers its own routes and limits. |
+| `specs/node/` | Built-in node ports, settings, availability, concrete behavior, and Stop |
+| `specs/core/` | Owner algorithms, runtime mechanisms, owner-specific SDKs, and direct-call libraries |
+| Root roadmaps | Planned changes, sequencing, dependencies, and acceptance criteria |
+| `contributing.md` | Repository workflow, verification entry points, and evidence retention |
+| Owning benchmark guides | Reproducible workloads, measured results, and limits for one boundary |
+| `release.md` | Product artifact qualification and publication |
+| `changelog.md` | Dated product changes and version identities |
 
 **One home:** Each feature explanation, definition, procedure and example has one owner. Higher-level pages may summarize its purpose to orient readers, then link to the detailed owner. A server contract does not explain UI rendering; a node reference links shared payload fields; a first-use guide links algorithms and authoring contracts. The root unified roadmap contains remaining work and acceptance, not a second architecture. The standalone plans may link to the owning guides. Keep them outside the topic registry and documentation formatter, and omit links to them from other guides.
+
+**Planned behavior.** Record the next agreed module change beside its current behavior and name the roadmap milestone. The PR that delivers the behavior updates that bilingual pair. Update architecture if the global implementation status changes and the roadmap if the milestone acceptance criteria are met.
 
 **Change locality:** A feature addition or change should normally update only its owning page and Chinese mirror. Other pages change only when their own contract, operating steps or navigation changes. Keep field lists, defaults, availability and procedures at their owner; use stable links elsewhere so a local feature change does not require edits across unrelated guides. Update generated references through their source. During review, identify the changed fact and its owner, then check inbound references for copied details. If changing one default, port or supported implementation requires editing unrelated overviews, replace those copies with links; retain separate changes only where another contract or procedure actually changes.
 
@@ -43,7 +51,7 @@ Update a public contract, its implementation, callers, examples and both documen
 
 **Grouping:** Group related built-ins on the owning feature page. Lead each reference with what the node does. Follow with its ports and delivery, settings and defaults, required services or resources, availability, and what Stop does to pending work. Link to [type declarations and saved instances][doc:sdk.node] for common fields. Label links by the behavior or task at the destination. Use the owner name wherever it identifies an exact type, path or hosting rule. Small settings, timing, availability and Stop notes use bold lead-ins or a table. Create a heading for a navigable subject, not for every short paragraph. Make overviews explain their subject before presenting reading paths; do not create redirect-only pages or pages that only repeat an index.
 
-**Writing:** Follow the [shared writing conventions][doc:conventions.documentation-structure-and-writing] (v2.0.2), choosing the form that fits the reader’s task. Preserve contracts, limits, availability and Stop behavior; mark unavailable work explicitly. Remove implementation diaries, copied signatures and redundant warnings.
+**Writing:** Follow the [shared writing conventions][doc:conventions.documentation-structure-and-writing] (v2.0.3), choosing the form that fits the reader’s task. Preserve contracts, limits, availability and Stop behavior; mark unavailable work explicitly. Remove implementation diaries, copied signatures and redundant warnings.
 
 **Translations and moves:** Keep English and Chinese paths, examples and meaning aligned. Before moving a page, find Markdown links, source/configuration literals, fixture expectations and generated markers. Rebase links in moved text, update inbound references and remove the old file after migration. Preserve asset paths. Reader-facing Markdown outside the main trees also has a sibling Chinese mirror, including examples and fixture guides. AGENTS.md is operational agent input. The docs scope checks mirror presence and heading structure across these guides. The formatter owns navigation and marked EI tables; change their sources rather than editing generated blocks.
 
@@ -158,9 +166,11 @@ Run generators without `--check` only when updating their authored inputs. The E
 
 Runtime work needs success, malformed/rejected input, dependency failure, duplicate/stale identity, cancellation and Stop at the actual owner boundary as applicable. Mock tests cannot establish real controller latency or physical Stop proof. EOS work should exercise durable reservation, uncertain results, reserved Stop capacity and worker reap; EI work should exercise complete discovery, evidence bounds and operation reconciliation; clients should reconcile run changes and retain command uncertainty. A local counter or log message cannot replace owner health or terminal evidence.
 
-**Recorded results and cleanup:** [Test and benchmark results][doc:testing] preserves selected dated outcomes, measurement limits and the evidence-retirement procedure. Raw local logs are temporary review material.
+<a id="doc-contributing-evidence-retention"></a>
 
-**Configuration acceptance:** Run `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_standard_config.py ei/tests/ei/test_backends_config.py tests/test_product_release.py crates/isos/tests/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`, then `cargo test -p isos app::config::tests`, `cargo test -p isos app::isosui::tests` and `cargo test -p isos app::cli::product::tests`. Verify combined defaults preserve effective values, partial overrides inherit defaults, malformed sources reject, legacy local overlays retain precedence, and poisoned private files never enter bundles. The dated result is preserved in [test results][doc:testing]; the legacy raw runs were retired after summarization.
+**Evidence retention.** Save complete verification output under ignored `data/test/<run-id>/` during investigation and review. Before retiring raw results, record the source identity, reproducible commands, workload, outcome, and limits in the owning guide. Keep evidence needed for unresolved failures or active reviews. Cleanup may remove obsolete runs and rebuildable caches. Preserve saved graphs, private configuration, package state, owner memory, deliberate backups, and files in use by a running owner.
+
+**Configuration acceptance:** Run `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_standard_config.py ei/tests/ei/test_backends_config.py tests/test_product_release.py crates/isos/tests/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`, then `cargo test -p isos app::config::tests`, `cargo test -p isos app::isosui::tests` and `cargo test -p isos app::cli::product::tests`. Verify combined defaults preserve effective values, partial overrides inherit defaults, malformed sources reject, legacy local overlays retain precedence, and poisoned private files never enter bundles.
 
 **Datatype registry acceptance:** Run `cargo test --locked -p node-sdk -p eos-node-sdk -p aether-node-profile -p isos-node -p aether-node`, `cargo test --locked -p isos --test edge_admission`, and `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_datatype_registry.py ei/tests/ei/test_sdk_definition.py ei/tests/ei/test_sdk_export.py ei/tests/ei/test_node_registry.py ei/tests/ei/test_node_payload_contracts.py`. Both SDKs consume the same conformance fixture; the suites cover canonical compatibility, contribution conflicts, descriptor completeness, payload rejection and owner semantics. The node-debug acceptance below also checks the selected datatype descriptor and provenance at the real server boundary. Save logs under ignored `data/test/<run-id>/`.
 
@@ -250,28 +260,6 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project]
-
-**Read next:**
-
-- [R03 IsOS control-grant handoff cases][doc:crates.isos.tests.fixtures.control-grants]
-- [R06 IsOS dependent stop cases][doc:crates.isos.tests.fixtures.dependent-stop]
-- [EI stage graph fixture][doc:crates.isos.tests.fixtures.ei-stage-reader]
-- [P04 generated configuration fixtures][doc:crates.isos.tests.fixtures.generated-config-preflight]
-- [R04 selected EOS skill events — design fixtures][doc:crates.isos.tests.fixtures.r04-skill-events]
-- [IsOS skill selection cases][doc:crates.isos.tests.fixtures.skill-selection]
-- [Coding and Documentation Conventions][doc:conventions]
-- [EI Q03 fixed owner benchmarks][doc:ei.tests.benchmarks]
-- [Edge contract fixtures][doc:tests.fixtures.edge-contract]
-- [EI HTTP inference replay][doc:tests.fixtures.ei-model-inference]
-- [EOS Vision provenance Q01 cases][doc:tests.fixtures.q01-vision-provenance]
-- [R02 gRPC gateway cases][doc:tests.fixtures.r02-grpc-gateway]
-- [R03 admission fixture][doc:tests.fixtures.r03-admission-revision]
-- [R07 UI browser result design cases][doc:ui.tests.fixtures.browser-results]
-- [Test and benchmark results][doc:testing]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: docs</summary>
@@ -281,15 +269,13 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
-  - [API reading map](api.md)
+  - [API](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
-  - [Shared contracts and source resources](contract.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
   - [Unified IsOS release](release.md)
   - [Runtime specifications](specs.md)
   - [IsOS first use](start.md)
-  - [Test and benchmark results](testing.md)
 - Subfolders:
   - [api/](api/)
   - [specs/](specs/)
@@ -299,37 +285,22 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <contract.md>
+[doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing:zh]: <../docs_cn/contributing_cn.md>
-[doc:conventions]: <conventions.v2.0.2.md>
-[doc:conventions.change-and-release-workflow]: <conventions.v2.0.2.md#doc-conventions-change-and-release-workflow>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2.md#doc-conventions-documentation-structure-and-writing>
-[doc:crates.isos.tests.fixtures.control-grants]: <../crates/isos/tests/fixtures/control_grants/README.md>
-[doc:crates.isos.tests.fixtures.dependent-stop]: <../crates/isos/tests/fixtures/dependent_stop/README.md>
-[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../crates/isos/tests/fixtures/ei_stage_reader/README.md>
-[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../crates/isos/tests/fixtures/generated_config_preflight/README.md>
-[doc:crates.isos.tests.fixtures.r04-skill-events]: <../crates/isos/tests/fixtures/r04_skill_events/README.md>
-[doc:crates.isos.tests.fixtures.skill-selection]: <../crates/isos/tests/fixtures/skill_selection/README.md>
+[doc:conventions]: <conventions.v2.0.3.md>
+[doc:conventions.change-and-release-workflow]: <conventions.v2.0.3.md#doc-conventions-change-and-release-workflow>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
 [doc:docs]: <README.md>
 [doc:ei.first-use]: <start/cli/ei.md>
-[doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README.md>
 [doc:isos.first-use]: <start.md>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
-[doc:project]: <../README.md>
 [doc:release]: <release.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
-[doc:sdk.node]: <api/node.md>
+[doc:sdk.node]: <api.md#doc-api-nodes>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package]: <api/package.md>
+[doc:sdk.package]: <api.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
-[doc:testing]: <testing.md>
-[doc:tests.fixtures.edge-contract]: <../tests/fixtures/edge_contract/README.md>
-[doc:tests.fixtures.ei-model-inference]: <../tests/fixtures/ei_model_inference/README.md>
-[doc:tests.fixtures.q01-vision-provenance]: <../tests/fixtures/q01_vision_provenance/README.md>
-[doc:tests.fixtures.r02-grpc-gateway]: <../tests/fixtures/r02_grpc_gateway/README.md>
-[doc:tests.fixtures.r03-admission-revision]: <../tests/fixtures/r03_admission_revision/README.md>
-[doc:ui.tests.fixtures.browser-results]: <../ui/tests/fixtures/browser_results/README.md>
 [doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

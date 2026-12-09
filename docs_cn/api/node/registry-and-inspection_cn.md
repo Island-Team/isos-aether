@@ -1,8 +1,8 @@
 # 节点注册表与检查
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.registry-and-inspection:en]
-
 本页说明已验证的软件包和归属方声明如何形成选定目录，以及如何检查或调试实例。
+
+[节点概览][doc:sdk.node] · [English][doc:sdk.node.registry-and-inspection:en]
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -24,7 +24,7 @@ IsOS 根据自身的 UI 声明及所选 EI、EOS 所有者目录，组合针对�
 
 ### 实现形式
 
-`implementation.kind: "native_plugin"` 选择 Linux `isos_node_v1` 或 `isos_node_v2`，并在 `node_contributions.libraries` 中以 SHA-256 声明一次的软件包内安全相对 `.so` 路径。所属进程加载该库，并负责其内存、线程、生命周期和 Stop 证明。[v1 C 头文件](../../../contract/node/isos_node_v1.h)和 [v2 C 头文件](../../../contract/node/isos_node.h)定义 ABI。所有调用返回有界状态；主机在回调返回前复制输出字节。非零 Stop 结果不能证明执行器已静止。
+`implementation.kind: "native_plugin"` 声明 Linux `.so` 和选定归属方支持的 ABI。版本、回调、字节归属和 Stop 语义见[原生 ABI 参考][doc:sdk.native]。在 `node_contributions.libraries` 中只声明一次安全的软件包相对库路径及 SHA-256。
 
 `implementation.kind: "external"` 指定版本 `1` 的所有者接口和生命周期适配器。所有者验证接口，启动或连接所声明的工作进程，将其绑定到所选运行和修订，并在报告完成前证明 Stop。接口仅供所有者使用；节点声明不能提供任意可执行命令或执行器路由。
 
@@ -73,10 +73,6 @@ isos node info ei/bridge/input/trigger --json
 }
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [节点编写概览][doc:sdk.node]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -98,10 +94,10 @@ isos node info ei/bridge/input/trigger --json
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:interfaces.servers.owner-node-debugging]: <../server_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs/node_cn.md>
-[doc:project]: <../../../README_cn.md>
-[doc:sdk.node]: <../node_cn.md>
+[doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
+[doc:nodes]: <../../specs_cn.md#doc-specs-nodes>
+[doc:sdk.native]: <native_cn.md>
+[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023:en]: <../../../docs/api/node/registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>

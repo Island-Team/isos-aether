@@ -2,9 +2,9 @@
 
 # 对文本和图像执行模型推理
 
-[EI 节点][doc:nodes.ei] · [English][doc:nodes.ei.cognition.model:en] · [运行时设计][doc:design.ei.cognition.model]
-
 EI 提供两种模型接口。通用推理节点接收结构化请求，并提供保留的结果快照；llama.cpp 与 OpenAI 兼容节点接收图中的文本和可选图像。Anthropic 节点仅保留声明，尚不能执行在线推理。
+
+[EI 节点][doc:nodes.ei] · [English][doc:nodes.ei.cognition.model:en] · [运行时设计][doc:design.ei.cognition.model]
 
 ## ei.cognition.model.infer@v0.2
 
@@ -96,10 +96,6 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 
 `input_protocol` 默认为 `model_input/1`，配置校验拒绝其他模式，包括 `legacy`。此预留 C2 节点提供通用的 text、image、cancel、result 和 info 端口，便于准备图。Anthropic 服务传输尚未实现。请求会立即返回 `failed/backend_unavailable`；节点不会读取凭据，也不会发起网络请求。请勿用于真实推理。目前可用的推理节点仍是 llama 和 OpenAI 兼容节点。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [EI 认知节点][doc:node.ei-cognition]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/cognition</summary>
@@ -117,12 +113,10 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.model]: <../../../core/ei/inference_cn.md>
-[doc:node.ei-cognition]: <../cognition_cn.md>
-[doc:nodes.ei]: <../../ei_cn.md>
+[doc:nodes.ei]: <../../../../specs_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge.command]: <../bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <context_cn.md>
 [doc:nodes.ei.cognition.model:en]: <../../../../../docs/specs/node/ei/cognition/model.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition_cn.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

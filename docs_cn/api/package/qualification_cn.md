@@ -1,8 +1,8 @@
 # 源码构建与检查发布
 
-[English][doc:sdk.package.qualification:en] · [软件包概览][doc:sdk.package]
-
 从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
+
+[English][doc:sdk.package.qualification:en] · [软件包概览][doc:sdk.package]
 
 [脚手架入门][doc:sdk.package.scaffolds] · [操作流程][doc:packages.qualification-and-publication] · [重放机制][doc:design.isos.pkg]
 
@@ -13,15 +13,21 @@
 3. 运行 `pkg check` 并保留资格证据与隔离存储。
 4. 使用 `pkg release --checked` 发布同一候选。
 
+## 源码构建
+
 `pkg install --source` 与 `pkg check` 要求包检出根目录提供普通可执行 `build.sh`。IsOS 以检出为工作目录执行，传入 `--output <absolute-directory>`，选择版本时再传入 `--version <exact-version>`；check 总是传入两者。没有按包名指定的特殊构建命令。输出目录须包含普通 `release.json`，以及清单中主机选中资产 URL 文件名对应的归档。归档内库/资源路径必须匹配声明；资产长度、归档 SHA-256 和文件摘要必须取自实际字节。
 
 脚手架构建脚本使用 `ISOS_CLI`。IsOS 默认传入发起构建的可执行文件。显式设置环境变量可选择其他兼容的可执行文件。
 
 开发源码安装接受无 Git 的普通源码目录，构建磁盘当前内容。选择 `source` 时不传 `--version` 构建参数；输出清单仍提供数值构建版本和格式有效的 `source_commit`，开发安装不将其与 HEAD 比较。源码安装经过普通归档验证后才发布本地回执。检查发布仍更严格：`pkg check` 要求干净 Git 检出，构建前后保持相同且干净的 HEAD，且 `source_commit` 匹配。资格检查构建输出放在源码外或正确忽略的目录。开发构建失败保留旧候选。
 
+## 检查与重放
+
 当前检查发布只接受规范 `0.2.x`，要求从 `0.2.0` 开始连续的 `v0.2.x` 下一标签，且精确目录版本未被使用。源码/发布 URL 标明包 GitHub 仓库及精确不可变版本标签。`pkg check` 要求空绝对输出目录，记录 `build.log`，验证并安装到隔离存储，执行必需 ABI/准入/运行重放；全部门槛通过后才生成资格证据。schema `0.2.1` 候选要求 `--package-config`，重放图覆盖所有声明的运行服务；旧 schema 检查拒绝该选项。模式 `0.2.2` 至 `0.2.4` 在清单声明 `package_config` 或运行服务时要求 `--package-config`，否则拒绝该选项。检查发布按声明的归属方贡献选择对应的托管重放。
 
 服务资格重放使用保存格式 `0.2.1`，每个重放图恰有一个 EOS 实例。重放验证所选服务预设的完整设备集合，Apply 规范保存字节，并将就绪、观测、命令及日志请求路由到该实例。就绪、观测及命令回执均须确认管理器运行记录中选定的 EOS 核心会话。每个重放图可选择该 EOS 实例上的多项服务。纳入每项已选服务的全部预设设备，并让依赖方与提供方处于同一图中。重复 `--graph` 以覆盖所有声明服务。旧 schema `0.2.0` 进程重放保留 `0.2.1` 归属方投影，不构成服务资格。
+
+## 软件探测
 
 编写直接软件探测时，使用端口声明的精确数据类型 ID。每种软件包自有描述符须由图选中的已验证软件包提供，包括候选软件包，且不得复用规范 ID。对输入、输出及已声明的端点反馈使用 `json_v1`。输入和预期值须符合对应描述符及字节上限，`invalid_input` 须违反输入描述符。实际归属方必须返回预期值并拒绝无效输入。软件包自有载荷与规范载荷使用同一探测格式。
 
@@ -48,6 +54,21 @@ IsOS 验证 Apply 与 Run，通过所选 EI 归属方会话验证输入和输出
 
 同时包含受支持的软件贡献、原生 ABI v2 EOS 硬件及运行服务的发行版，可使用一个共享图或多个独立图。在共享图中，服务和软件 worker 必须在同一次运行中就绪。IsOS 执行各归属方的探测，记录共享运行和已验证回执，并对整个部署确认一次 Stop。常规软件探测节点必须与图连边隔离。独立的软件图使用随产品提供的 Mock 硬件。
 
+## EOS 路由数据
+
+路由用例在同一个 EOS 实例中跟踪样本。重放将池游标和原始发布身份关联到同一次运行中的类型化输出。
+
+```mermaid
+flowchart LR
+    subgraph EOS["同一个 EOS 实例与运行"]
+        Producer["观测生产方"] -->|有类型的样本| Pool["状态池或视觉池"]
+        Pool -->|更新的样本| Export["类型化池导出"]
+        Export -->|进程内事件| Software["原生软件节点"]
+    end
+    Pool -->|游标和发布身份| Replay["资格验证重放"]
+    Software -->|类型化输出| Replay
+```
+
 验证路由数据投递时，只给 ABI v1 EOS 原生软件节点连接一个输入，并将资源绑定、调试输入和调试端点授权留空。资格验证图须只有一个 EOS 实例，由该实例承载生产节点、池、导出节点和软件节点。绑定导出节点的 `data` 资源时，使用 `selection: newer` 和 `access: copy`。
 
 **共享图中的相机路由。** ABI v1 EOS 软件节点可以从同一个 EOS 实例的 `eos.pool.vision.export@v0.2` 节点的 `data` 输出接收 `image_frame@v0.2` 事件。使用读取 ABI v2 相机 `frame` 输出的视觉池，该相机由同一精确软件包发行版声明的服务提供支持。将 `max_sample_bytes` 设为不超过 512 KiB。
@@ -72,19 +93,19 @@ IsOS 验证 Apply 与 Run，通过所选 EI 归属方会话验证输入和输出
 
 IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的样本与软件的类型化输出匹配。它同时检查所选池的游标与生产节点的原始发布身份，验证拒绝过期和停止后的请求，并封存探测文件供检查发布重放。全部通过路由用例验证的 EOS 软件贡献只需提供路由探测。
 
+## 硬件与服务
+
 每种贡献的硬件类型必须属于已声明的服务。设备节点及其适配器均须选择精确包引用，图中须包含所选预设的每种类型与设备 ID，并在同一个 EOS 实例中同时选择依赖方与提供方。每个设备必须通过所选归属方返回已准入的观测或完成受支持的 Dispatcher 命令。类型声明安全适配器的设备必须完成受支持的命令。按需重复传入 `--graph` 以覆盖每项贡献的服务和软件类型。传入一份 `--package-config` 文件。IsOS 为每次重放使用相同的保存字节，并根据各图所选的服务校验必需设置。资格凭据记录各图的角色、修订及所选归属方、服务和设备。检查发布根据已验证归档重新计算计划，并重新执行归属方重放。
 
 模式 `0.2.2` 的原生资格探测读取显式实现 ABI；同一库若同时声明 v1 与 v2，则不能以单次探测冒充完整资格证明。
+
+## 依赖证据
 
 带依赖的模式 `0.2.4` 在验证资格前要求每项精确依赖都已通过归档安装并验证。检查会将传递依赖闭包复制到隔离存储，然后验证副本。IsOS 校验带 UUID 的边，并将已验证的闭包写入 `isos.package-qualification@v2` 的 `dependencies` 数组。各项按软件包 ID 排序，并包含 `id`、`version`、可选的已验证 `uuid`、`manifest_sha256`、`asset_sha256` 与 `payload_sha256`。依赖暂存最多 65,536 项，空间上限为 16 GB 与当前可用空间中的较小值。请将检查生成的 `isolated-store` 与其他证据一起保留。检查发布会在本地重放及下载归档后的重放中使用这些记录的副本。对于没有模式 `0.2.4` 依赖的检查，继续使用原有资格凭据 `@v1`。
 
 使用 `pkg check --center SOURCE` 前，应从所选签名源将精确的依赖闭包安装到 UUID 存储。Check 根据已安装归档验证当前签名的名称与发行版绑定，并在隔离存储中保留原始清单、回执及 Center 授权记录。`isos.package-qualification@v3` 依赖凭据绑定源、索引修订和暂存归档及授权记录的精确摘要。检查发布的两次重放均使用这些已封存的副本，因此移除原始存储或索引缓存后仍可解析依赖。候选保留作者声明的依赖 ID。
 
 `pkg release --checked` 消费并复查记录的候选，不重建不同字节。直接 `upload` 与 `publish` 仅支持旧版模式。官方检查发布要求清单模式为 `0.2.4`。本地 Check 继续支持其资格检查路径仍受支持的较早清单。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -94,7 +115,6 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包载荷绑定](bindings_cn.md)
   - [软件包配置与检查器](configuration_cn.md)
   - [软件包贡献](contributions_cn.md)
@@ -108,9 +128,8 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../start/cli/packages_cn.md#doc-packages-qualification-and-publication>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.qualification:en]: <../../../docs/api/package/qualification.md>
 [doc:sdk.package.scaffolds]: <scaffolds_cn.md>
 <!-- doc-links:end -->

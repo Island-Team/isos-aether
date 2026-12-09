@@ -1,5 +1,7 @@
 # Scene data types
 
+Scene datatypes describe EOS physical-source metadata and references through shared payload contracts.
+
 <a id="scene_data"></a><a id="scene_data--eos-physical-scene-data"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
 ## EOS physical scene data
@@ -69,10 +71,6 @@ The [fixture test](../../../eos/core/profile/tests/scene_data.rs) provides a val
 
 For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_scene_payload` also requires `byte_length` to equal width × height × 2, width × height, and point count × 12 respectively. Audio byte length is bounded but is not inferred from rounded millisecond duration. The reference contract does not establish an artifact reader or a physical capture path.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Datatype interfaces][doc:types]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/type</summary>
@@ -81,9 +79,8 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Built-in descriptor catalog](catalog.md)
   - [Shared EI cognition data types](cognition.md)
-  - [Datatype descriptors and registration](descriptors.md)
+  - [Datatype contracts](descriptors.md)
   - [Shared hardware payloads](hardware.md)
 - Subfolders:
   - [hardware/](hardware/)
@@ -92,9 +89,7 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs/node/eos.md>
-[doc:project]: <../../../README.md>
+[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
 [doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types]: <../type.md>
 [doc:types.scene.eos-physical-scene-data:zh]: <../../../docs_cn/api/type/scene_cn.md#doc-types-scene-eos-physical-scene-data>
 <!-- doc-links:end -->

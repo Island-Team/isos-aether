@@ -2,7 +2,7 @@
 
 # IsOS
 
-**An open-source operating platform for embodied systems:**
+**IsOS (Island OS)** is an open-source platform for building embodied AI harnesses. It helps teams quickly turn ideas into deployments that can be adapted across robots, models, and operating environments. **Island Team** has developed IsOS since **July 6, 2026**.
 
 [![Source version](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
 
@@ -10,11 +10,15 @@
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
 
-## What IsOS is
+<a id="what-isos-is"></a><a id="platform-components"></a>
 
-**IsOS (Island OS)** is an open-source platform for building embodied AI harnesses. It helps teams quickly turn ideas into deployments that can be adapted across robots, models, and operating environments. **Island Team** has developed IsOS since **July 6, 2026**. The **IsOS manager** prepares and supervises deployments. **EI** (Embodied Intelligence) is primarily Python and handles slower, compute-heavy model inference and task planning (System 2). **EOS** (Embodied OS) is primarily Rust and handles low-latency observations, lightweight device skills, and actuator control (System 1), including command admission.
+**IsOS manager.** Prepares and supervises deployments.
 
-### Graphs, nodes, and names
+**EI.** Embodied Intelligence is primarily Python and handles slower, compute-heavy model inference and task planning (System 2).
+
+**EOS.** Embodied OS is primarily Rust and handles low-latency observations, lightweight device skills, and actuator control (System 1), including command admission.
+
+## Graphs, nodes, and names
 
 A **graph** is a saved deployment definition. It selects node instances, their settings, and the connections between their ports. A **node type** declares reusable behavior and its interface. A **node** is one instance of that type in a graph, with its own identity and settings. A **port** is a named input or output on a node, with a declared datatype. A graph connection names the source node and output and the destination node and input. [Node authoring overview][doc:sdk.node]
 
@@ -29,7 +33,7 @@ A node type ID has the form `<core>.<layer>.<group>.<type>@<version>`. For examp
 
 In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/mock/arm`. [Namespace rules and examples][doc:sdk.node.namespaces]
 
-### Setup and initialization
+## Setup and initialization
 
 Source developers first build the product to generate executables and built-in registration artifacts. An installed release already ships those artifacts. The deployment steps start with graph configuration.
 
@@ -49,7 +53,7 @@ flowchart LR
 
 The CLI commands are `isos graph check <name>`, `isos graph apply <name>`, and `isos deployment start`. For packages with a configuration checker, `isos pkg config check <pin>` checks those settings separately. Follow [first deployment][doc:isos.first-deployment] for the walkthrough.
 
-### Runtime
+## Runtime
 
 EI consumes observations on configured routes and can send command requests back to EOS. EOS checks those requests through its Dispatcher before they reach a robot or simulator. The IsOS manager tracks the run and coordinates Stop. [System architecture][doc:system.overview]
 
@@ -165,7 +169,7 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
-[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.2.md#doc-conventions-documentation-structure-and-writing>
+[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
 [doc:design]: <docs/specs.md>
 [doc:docs]: <docs/README.md>
 [doc:eos.first-use]: <docs/start/cli/eos.md>
@@ -187,7 +191,7 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:sdk.eos.hardware]: <docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.rust-skill-executable-contract]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.eos.start-with-one-file]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-start-with-one-file>
-[doc:sdk.node]: <docs/api/node.md>
+[doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs/api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs/architecture.md>
 [doc:versions.current-version-identities]: <docs/changelog.md#doc-versions-current-version-identities>

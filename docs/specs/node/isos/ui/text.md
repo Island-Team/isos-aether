@@ -10,10 +10,6 @@ IsOS assigns source identity, UTC source time and sequence at first accepted sub
 
 There is no periodic publication. An inactive or stale run rejects submission. Stop fences delivery through the active run; stopping the text source does not itself establish physical robot Stop. Use the deployment Stop outcome for that proof.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS UI nodes][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/isos/ui</summary>
@@ -31,6 +27,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:node.isos-ui]: <../ui.md>
-[doc:project]: <../../../../../README.md>
+
 <!-- doc-links:end -->

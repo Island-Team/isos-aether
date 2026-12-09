@@ -2,6 +2,8 @@
 
 # 在 EOS 中执行视觉、音频与语言推理
 
+EOS 推理节点通过配置的服务提供方处理输入图像、音频或语言。各组定义其支持的请求和结果。
+
 <a id="eos-推理节点-1"></a>
 
 ## 共同节点契约
@@ -80,19 +82,7 @@ TTS 请求载荷示例：
 
 ## 本节节点
 
-- [视觉推理节点][doc:node.eos-inference.vision]
-- [音频推理节点][doc:node.eos-inference.audio]
-- [语言推理节点][doc:node.eos-inference.language]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [视觉推理节点][doc:node.eos-inference.vision]
-- [音频推理节点][doc:node.eos-inference.audio]
-- [语言推理节点][doc:node.eos-inference.language]
-<!-- doc-reading:end -->
+**[视觉推理节点][doc:node.eos-inference.vision]。** 解读输入图像。 **[音频推理节点][doc:node.eos-inference.audio]。** 通过配置的服务提供方处理输入音频。 **[语言推理节点][doc:node.eos-inference.language]。** 向所选服务提供方发送视觉语言请求。
 
 <!-- doc-navigation:start -->
 <details>
@@ -123,6 +113,4 @@ TTS 请求载荷示例：
 [doc:node.eos-inference.audio]: <inference/audio_cn.md>
 [doc:node.eos-inference.language]: <inference/language_cn.md>
 [doc:node.eos-inference.vision]: <inference/vision_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

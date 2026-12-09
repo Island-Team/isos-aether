@@ -185,10 +185,6 @@ cargo test --locked -p isos-foundation
 
 [共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。基础迁移与之后的 EOS 源目录重构相互独立；此接口不要求移动 EOS crate 目录。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [编写节点与软件包扩展][doc:sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -217,7 +213,6 @@ cargo test --locked -p isos-foundation
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.eos.pool-origin]: <../server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../server/isos_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk]: <authoring_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.foundation:en]: <../../../docs/api/node/foundation.md>

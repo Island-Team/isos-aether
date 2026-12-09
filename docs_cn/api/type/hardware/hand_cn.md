@@ -51,10 +51,6 @@
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [共享硬件载荷][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type/hardware</summary>
@@ -66,13 +62,11 @@
   - [躯干、升降机构与云台](auxiliary_cn.md)
   - [移动底盘](base_cn.md)
   - [相机](camera_cn.md)
-  - [事务请求](chore_cn.md)
   - [机械臂](manipulator_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README_cn.md>
-[doc:types.hardware]: <../hardware_cn.md>
+
 <!-- doc-links:end -->

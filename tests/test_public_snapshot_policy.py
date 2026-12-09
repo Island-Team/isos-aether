@@ -109,8 +109,8 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
             "contract/version-support.toml",
         ):
             self.assertFalse(policy_excludes(portable), portable)
-        self.assertFalse(policy_excludes("docs/api/type.md"))
-        self.assertFalse(policy_excludes("docs_cn/api/type_cn.md"))
+        self.assertFalse(policy_excludes("docs/api.md"))
+        self.assertFalse(policy_excludes("docs_cn/api_cn.md"))
         self.assertFalse(policy_excludes("scripts/verify_product_release.py"))
         self.assertFalse(policy_excludes("AGENTS.md"))
         self.assertFalse(policy_excludes("docs/roadmapping.md"))

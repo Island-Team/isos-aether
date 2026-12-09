@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from doc_topics import generated_blocks
+from doc_topics import Registry, generated_blocks
 
 ROOT = Path(__file__).resolve().parents[1]
 START = "<!-- doc-navigation:start -->"
@@ -88,13 +88,17 @@ def render(path: Path, tree: Path) -> str:
     return "\n".join([*lines, "", "</details>", END])
 
 
-def format_source(path: Path, tree: Path, source: str) -> str:
-    block = render(path, tree)
+def format_source(
+    path: Path, tree: Path, source: str, *, include_navigation: bool = True
+) -> str:
     ranges = generated_blocks(source, "doc-navigation")
     if len(ranges) > 1:
         raise ValueError(f"Unbalanced navigation markers: {path}")
     for first, last in reversed(ranges):
         source = source[:first] + source[last:]
+    if not include_navigation:
+        return source.rstrip() + "\n"
+    block = render(path, tree)
     # The authored introduction and reading guidance take precedence over the
     # mechanical folder inventory. Link definitions remain last in the file.
     definitions = generated_blocks(source, "doc-links")
@@ -104,9 +108,11 @@ def format_source(path: Path, tree: Path, source: str) -> str:
     return source.rstrip() + "\n\n" + block + "\n"
 
 
-def update(path: Path, tree: Path, *, check: bool) -> bool:
+def update(
+    path: Path, tree: Path, *, check: bool, include_navigation: bool = True
+) -> bool:
     source = path.read_text(encoding="utf-8")
-    result = format_source(path, tree, source)
+    result = format_source(path, tree, source, include_navigation=include_navigation)
     if result == source:
         return False
     if not check:
@@ -120,10 +126,16 @@ def main() -> int:
         "--check", action="store_true", help="report stale navigation without writing"
     )
     args = parser.parse_args()
+    registry = Registry.load(ROOT)
     changed = []
     for tree in TREES:
         for path in sorted(tree.rglob("*.md")):
-            if update(path, tree, check=args.check):
+            if update(
+                path,
+                tree,
+                check=args.check,
+                include_navigation=registry.includes_folder_navigation(path),
+            ):
                 changed.append(path.relative_to(ROOT))
     print(
         f"{'Stale' if args.check else 'Updated'} navigation: {len(changed)} of {sum(1 for tree in TREES for _ in tree.rglob('*.md'))} pages"

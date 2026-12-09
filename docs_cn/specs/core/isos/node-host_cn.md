@@ -2,9 +2,9 @@
 
 # 内置节点发现与外部工作进程托管
 
-[图部署与进程监督][doc:design.isos] · [节点编写][doc:sdk.isos] · [外部工作进程][doc:sdk.isos] · [English][doc:design.isos.sdk:en]
-
 IsOS 将编译后的节点声明、通用生命周期基础设施和所有者服务分离。`crates/isos-node/<layer>/<group>/<node>.rs` 下的内置叶模块拥有设置、端口和节点专属行为。`crates/isos-node-sdk/` 将共享 Rust 节点基础设施适配到 IsOS 声明及外部 UI 工作进程协议。`crates/isos/` 继续负责保存图、已验证软件包、Apply、运行身份、HTTP/WebSocket 传输及直接子进程监督。
+
+[图部署与进程监督][doc:design.isos] · [节点编写][doc:sdk.isos] · [外部工作进程][doc:sdk.isos] · [English][doc:design.isos.sdk:en]
 
 ## 发现与所有权
 
@@ -24,10 +24,6 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 
 所属核心独立复查每个活动工作进程的健康状态并记录变化。每次健康检查的总时限为 500 ms。超时后，下一次成功检查可恢复可用状态。失败或结果不确定的操作直接返回调用者，不重放。退出的工作进程在本次 Run 内保持不可用。即使某个进程的 Stop 未确认，Stop 也继续停止其他工作进程。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [图部署与进程监督][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/isos</summary>
@@ -37,7 +33,6 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 - [上级目录](../)
 - 同级文档：
   - [图准入与部署生命周期](deployment_cn.md)
-  - [IsOS 构建与部署准备](init_cn.md)
   - [日志聚合设计](logs_cn.md)
   - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
   - [软件包管理器设计](packages_cn.md)
@@ -50,6 +45,5 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.sdk:en]: <../../../../docs/specs/core/isos/node-host.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.isos]: <node-sdk_cn.md>
 <!-- doc-links:end -->

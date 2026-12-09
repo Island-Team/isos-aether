@@ -2,7 +2,7 @@
 
 # IsOS
 
-**面向具身系统的开源操作平台：**
+**IsOS（Island OS）** 由 **Island Team** 自 **2026 年 7 月 6 日**起开发，是一个开源平台，面向具身系统执行框架（harness），帮助开发者快速实现并部署可跨机器人、模型和运行环境复用的构想。
 
 [![源码版本](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
 
@@ -10,13 +10,15 @@
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
 
-<a id="isos-是什么"></a>
+<a id="isos-是什么"></a><a id="什么是-isos"></a><a id="平台组件"></a>
 
-## 什么是 IsOS
+**IsOS 管理器。** 准备并监督部署。
 
-**IsOS（Island OS）** 是 由 **Island Team** 自 **2026 年 7 月 6 日**起开发的开源平台，面向具身系统执行框架（harness），帮助开发者快速实现并部署可跨机器人、模型和运行环境复用的构想。**IsOS 管理器**准备并监督部署。**EI（具身智能）**主要使用 Python，负责较慢、计算量较大的模型推理与任务规划（System 2）。**EOS（具身操作系统）**主要使用 Rust，负责低延迟观测、轻量设备技能和执行器控制（System 1），并负责执行器命令准入。
+**EI。** 具身智能主要使用 Python，负责较慢、计算量较大的模型推理与任务规划（System 2）。
 
-### 图、节点与命名
+**EOS。** 具身操作系统主要使用 Rust，负责低延迟观测、轻量设备技能和执行器控制（System 1），并负责执行器命令准入。
+
+## 图、节点与命名
 
 **图（graph）**是保存的部署定义，选择节点实例、实例设置以及端口之间的连接。**节点类型（node type）**声明可复用的行为及其接口。**节点（node）**是图中该类型的一个实例，拥有自己的标识和设置。**端口（port）**是节点上有名称的输入或输出，并声明数据类型。图中的连接分别指明源节点及输出端口、目标节点及输入端口。[节点编写概览][doc:sdk.node]
 
@@ -31,7 +33,7 @@
 
 示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/mock/arm`。[命名空间规则与示例][doc:sdk.node.namespaces]
 
-### 部署准备与初始化
+## 部署准备与初始化
 
 源码开发者先构建产品，生成所需可执行文件与内置注册产物。已安装发行版自带这些产物。下面从图配置开始。
 
@@ -51,7 +53,7 @@ flowchart LR
 
 CLI 对应命令为 `isos graph check <name>`、`isos graph apply <name>` 和 `isos deployment start`。声明配置检查器的软件包还可通过 `isos pkg config check <pin>` 单独检查。 操作步骤见[首次部署][doc:isos.first-deployment]。
 
-### 运行时
+## 运行时
 
 EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
 
@@ -167,7 +169,7 @@ isos deployment stop
 
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
-[doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.2_cn.md#doc-conventions-documentation-structure-and-writing>
+[doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
 [doc:design]: <docs_cn/specs_cn.md>
 [doc:docs]: <docs_cn/README_cn.md>
 [doc:eos.first-use]: <docs_cn/start/cli/eos_cn.md>
@@ -189,7 +191,7 @@ isos deployment stop
 [doc:sdk.eos.hardware]: <docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.rust-skill-executable-contract]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.eos.start-with-one-file]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-start-with-one-file>
-[doc:sdk.node]: <docs_cn/api/node_cn.md>
+[doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs_cn/api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 [doc:versions.current-version-identities]: <docs_cn/changelog_cn.md#doc-versions-current-version-identities>

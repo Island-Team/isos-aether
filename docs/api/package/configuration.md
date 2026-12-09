@@ -67,10 +67,6 @@ id = "vendor/camera"
 width = 1280
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Package authoring and registry contracts][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>
@@ -79,7 +75,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Develop an external package](authoring.md)
   - [Package payload bindings](bindings.md)
   - [Package contributions](contributions.md)
   - [Package release manifest](manifest.md)
@@ -92,7 +87,6 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:project]: <../../../README.md>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration:zh]: <../../../docs_cn/api/package/configuration_cn.md>
 <!-- doc-links:end -->

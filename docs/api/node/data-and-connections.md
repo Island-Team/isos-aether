@@ -1,8 +1,8 @@
 # Node port connections
 
-[Node overview][doc:sdk.node] · [Datatype descriptors][doc:types.descriptors]
-
 Check an edge against the exact datatypes and delivery contracts of its declared ports.
+
+[Node overview][doc:sdk.node] · [Datatype descriptors][doc:types.descriptors]
 
 <a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a>
 
@@ -38,14 +38,6 @@ Publication uses the delivery semantics above. Endpoint declarations bind servic
 
 Use [Protobuf package datatypes][doc:sdk.node.protobuf] to generate package descriptors from types and structured constraints at Build time.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Node authoring overview][doc:sdk.node]
-
-**Read next:**
-
-- [Protobuf package datatypes][doc:sdk.node.protobuf]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -67,10 +59,9 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../README.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
-[doc:sdk.node]: <../node.md>
+[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.graph-edges:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>

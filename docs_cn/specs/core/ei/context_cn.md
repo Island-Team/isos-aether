@@ -1,8 +1,8 @@
 # 上下文与提示词组装
 
-[English][doc:design.ei.cognition.context:en]
+Cognition 将已准入的观测、Mission 状态和保留证据组装为有界且按模型通道区分的上下文。运行时负责发布，组装器负责渲染消息，排序服务记录区段变化。
 
-English · 核心概览 · 决策
+[English][doc:design.ei.cognition.context:en] · [EI 核心][doc:design.ei] · [决策][doc:design.ei.mission.decision]
 
 ## 消息形状与预算
 
@@ -31,17 +31,17 @@ flowchart LR
 
 Link ingestion 会校验并保留完整的类型化 EOS 契约；context 不会把该契约逐字段复制到提示词。Body renderer 将每个最新快照投影为紧凑的语义状态：
 
-**底盘：** `base.state`：保留 `posture`；省略数值 `pose`（`x_m`、`y_m`、`yaw_rad`）、速度和 footprint 测量。
+**底盘。** `base.state`：保留 `posture`；省略数值 `pose`（`x_m`、`y_m`、`yaw_rad`）、速度和 footprint 测量。
 
-**云台：** `gimbal.state`：省略 yaw、yaw rate、视场角和范围测量；检测结果由独立的有界视觉摘要表示。
+**云台。** `gimbal.state`：省略 yaw、yaw rate、视场角和范围测量；检测结果由独立的有界视觉摘要表示。
 
-**机械臂：** `manipulator.state`：省略关节角数组、连杆长度、安装坐标和数值末端执行器位姿。
+**机械臂。** `manipulator.state`：省略关节角数组、连杆长度、安装坐标和数值末端执行器位姿。
 
-**夹爪：** `gripper.state`：保留语义夹爪状态和 `object_held_id`；省略力与位置百分比。
+**夹爪。** `gripper.state`：保留语义夹爪状态和 `object_held_id`；省略力与位置百分比。
 
-**相机与扬声器：** camera 与 speaker 状态：保留 enabled、present、capturing/playing 和 last-played 等语义；省略图像内容与相机几何参数。
+**相机与扬声器。** camera 与 speaker 状态：保留 enabled、present、capturing/playing 和 last-played 等语义；省略图像内容与相机几何参数。
 
-**机器人状态：** robot status：保留 mode、estop、电机/自主使能状态和 faults；省略持续变化的数值电量遥测。
+**机器人状态。** robot status：保留 mode、estop、电机/自主使能状态和 faults；省略持续变化的数值电量遥测。
 
 这只是面向模型的投影，不是有损 ingestion。全精度源快照仍提供给northbound part stream 和其他类型化消费者。当模型缺少可靠解释数值所需的参考坐标系、容差或策略时，这些字段不会进入语言上下文；这样可以减少 token 和高频 KV-cache 抖动。未来若定义了坐标系和阈值，语义 renderer 可以输出 `near_dock=true` 或 `arm_retracted=false` 等派生事实，而不是暴露缺乏解释的坐标。
 
@@ -141,10 +141,6 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 
 大型物体或检测摘要报告精确省略数量，不生成检索句柄。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/ei</summary>
@@ -170,7 +166,7 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
+[doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

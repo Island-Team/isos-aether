@@ -70,10 +70,6 @@ The [registry schemas](../../../../eos/core/profile/src/registry.rs) require all
 
 An exclusive union of the existing `normalized_axes_command@v0.2` shape or `{"posture":"stand"}`. Mixing posture with axes or a lease rejects. The selected base adapter must explicitly advertise both supported movement modes; this payload does not grant a new command route. A delivery receipt confirms adapter admission, not standing. Verify the physical effect with fresh device-specific observations. Only `stand` is supported by this version; it provides no arbitrary posture or height control. The selected adapter owns transition bounds and Stop evidence.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared hardware payloads][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/type/hardware</summary>
@@ -84,7 +80,6 @@ Browse documents and subfolders here.
 - Documents in this folder:
   - [Torso, lift and gimbal](auxiliary.md)
   - [Camera](camera.md)
-  - [Chore requests](chore.md)
   - [Hand and gripper](hand.md)
   - [Manipulator](manipulator.md)
 
@@ -92,7 +87,6 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README.md>
 [doc:types.hardware]: <../hardware.md>
 [doc:types.hardware.motion-lease]: <../hardware.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

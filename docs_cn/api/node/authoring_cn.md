@@ -2,9 +2,25 @@
 
 <a id="软件包与扩展-sdk"></a>
 
-[English][doc:sdk:en] · [文档导航][doc:docs] · [服务端集成][doc:interfaces.servers] · [软件包操作][doc:packages]
-
 IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发受支持的扩展。管理器验证保存图中选定的精确发行版本，由对应的执行核心托管实现。
+
+<a id="接口详情"></a><a id="sdk-的五个部分"></a>
+
+两个共享接口为三个执行核心提供支持。这五个部分描述源码中的接口。一个软件包可通过统一发行清单向多个受支持的核心提供实现，每个实现都按其宿主契约检查。
+
+**节点 SDK。** [共享声明][doc:sdk.node]定义载荷描述符、设置、端口与本地生命周期。Rust 归属方门面重新导出 `node-sdk`，EI 用 Python 实现这些声明。
+
+**共享基础。** [共享基础库][doc:sdk.foundation]为 Rust 和 Python 提供时钟、身份、诊断及原生绑定。[有界 CPU 桥接][doc:sdk.infra]支持传输。`isos-infra` 为 ML 基础设施预留。
+
+**IsOS。** [IsOS SDK][doc:sdk.isos]通过 Rust `isos-node-sdk` 编写和托管外部 UI 工作进程。
+
+**EI。** [EI SDK][doc:sdk.ei.authoring]通过 `ei.lib.node` 编写 Python 节点，并提供 Cognition、Mission 库及工作进程托管。
+
+**EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-sdk` 编写软件节点、技能与原生适配器。
+
+导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。[共享载荷定义][doc:types]位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
+
+[English][doc:sdk:en]
 
 <a id="doc-sdk-choose-an-implementation"></a>
 
@@ -28,32 +44,6 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 
 **版本兼容性。** 软件包、图、载荷和线协议的[版本身份][doc:versions.current-version-identities]独立演进。更新固定版本时，请查阅[读取器预检][doc:sdk.package.reader-and-feature-preflight]及[保存图或软件包的迁移规则][doc:sdk.node.migrate-a-saved-profile-or-package-implementation]。资格验证保留选定的固定版本。
 
-<a id="接口详情"></a>
-
-## SDK 的五个部分
-
-两个共享接口为三个执行核心提供支持。这五个部分描述源码中的接口。一个软件包可通过统一发行清单向多个受支持的核心提供实现，每个实现都按其宿主契约检查。
-
-| 部分 | 编写接口 |
-| --- | --- |
-| Node | [声明、载荷描述符、设置、端口与本地生命周期][doc:sdk.node]。Rust 核心门面重新导出位于 `crates/node-sdk/` 的 `node-sdk`；EI 用 Python 实现共享声明。 |
-| IsOS foundation | Rust `isos-foundation` 和 Python `isos_foundation` 提供[时钟、身份、诊断与原生绑定][doc:sdk.foundation]，并提供[有界 CPU 桥接][doc:sdk.infra]。`isos-infra` 为 ML 基础设施预留。 |
-| IsOS | 通过 `crates/isos-node-sdk/` 中的 Rust `isos-node-sdk` [编写和托管外部 UI worker][doc:sdk.isos]。 |
-| EI | 通过 `ei.lib.node` [编写 Python 节点][doc:sdk.ei.authoring]，并使用 Cognition 和 Mission 库以及 worker 托管接口。 |
-| EOS | 通过 `eos/lib/node/` 中的 Rust `eos-node-sdk` [编写软件节点、技能与原生适配器][doc:sdk.eos]。 |
-
-导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。[共享载荷定义][doc:types]位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [节点编写概览][doc:sdk.node]
-
-**深入阅读：**
-
-- [IsOS 共享基础][doc:sdk.foundation]
-- [共享 CPU 桥接基础设施][doc:sdk.infra]
-- [原生插件 C ABI][doc:sdk.native]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -75,10 +65,6 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:docs]: <../../README_cn.md>
-[doc:interfaces.servers]: <../server_cn.md>
-[doc:packages]: <../../start/cli/packages_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <../../specs/core/ei/library_cn.md>
 [doc:sdk.ei.worker]: <../../specs/core/ei/worker_cn.md>
@@ -92,14 +78,14 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.native]: <native_cn.md>
-[doc:sdk.node]: <../node_cn.md>
+[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <saved-instances_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.namespaces]: <declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-declaration-rules]: <declaration_cn.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package.authoring]: <../package/authoring_cn.md>
+[doc:sdk.package.authoring]: <../../api_cn.md#doc-sdk-package-authoring>
 [doc:sdk.package.reader-and-feature-preflight]: <../server/package-admission_cn.md#doc-sdk-package-reader-and-feature-preflight>
 [doc:sdk:en]: <../../../docs/api/node/authoring.md>
-[doc:types]: <../type_cn.md>
+[doc:types]: <../../api_cn.md#doc-api-datatypes>
 [doc:versions.current-version-identities]: <../../changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

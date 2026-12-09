@@ -1,10 +1,12 @@
 # Node declarations
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.declaration:zh]
-
 Use this reference when defining what a node type accepts, emits, and requires from its execution owner.
 
-## What to declare
+[Node overview][doc:sdk.node] · [中文][doc:sdk.node.declaration:zh]
+
+<a id="what-to-declare"></a>
+
+## Declaration fields
 
 | Declaration | What the author supplies |
 | --- | --- |
@@ -187,15 +189,11 @@ Choose a current execution path before writing the graph:
 | --- | --- | --- |
 | IsOS | `isos.ui.external.v1`, version `1`, `unix-socket-v1` direct child; [request/reply contract][doc:nodes.isos] | Its declared UI ports support independent input and read; graph edges to the node are rejected. |
 | EI | Linux `isos_node_v1` `.so` or `ei.owner.stage.v1` external worker; [EI node contract][doc:sdk.ei.worker.ei-activation-nodes] | EI run/path checks and EOS admission remain mandatory for actuator delivery. |
-| EOS | Linux `isos_node_v1` `.so` for software nodes and `isos_node_v2` for service-bound adapters; [EOS contribution contract][doc:interfaces.server.eos.eos-package-node-contributions] | A complete mock-arm demo can run with contributed observation and software nodes on registered routes. Cross-package actuator commands are rejected; service-bound v2 actuators require the declared Dispatcher route. The v2 ABI has no typed software input callback. |
+| EOS | Linux `isos_node_v1` for software, `isos_node_v2` for service-bound adapters, and `isos_node_v3` for pool-backed media. The [native ABI][doc:sdk.native] and [EOS contribution contract][doc:interfaces.server.eos.eos-package-node-contributions] define each execution path. | v2 service-bound actuators require a declared Dispatcher route, and v2 has no typed software input callback. The v3 media path has no actuator authority. |
 
 Declare the payloads and ports through the owner SDK, then list the implementation and supported routes in the [package release][doc:sdk.package.package-release-contract]. After selecting the type in a graph, verify delivery, invalid inputs, dependency failure and Stop at the owner boundary.
 
 The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admission; [registry][doc:sdk.node.custom-node-registry-v023] defines package and owner claims. For creation, validation, and runtime commands, follow the [node first-use guide][doc:isos.first-use].
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Node authoring overview][doc:sdk.node]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -218,24 +216,24 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contract.node]: <../../../contract/node/README.md>
+[doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:nodes]: <../../specs/node.md>
+[doc:nodes]: <../../specs.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../specs/node/isos.md>
-[doc:project]: <../../../README.md>
+[doc:nodes.isos]: <../../specs.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
-[doc:sdk.node]: <../node.md>
+[doc:sdk.native]: <native.md>
+[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.declaration:zh]: <../../../docs_cn/api/node/declaration_cn.md>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-declaration-rules:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.node.node-ports:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.saved-node-instance]: <saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <declaration.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.node.settings-and-selectors:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>

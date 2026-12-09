@@ -6,15 +6,7 @@
 
 ## 本节节点
 
-- [演示技能节点][doc:node.eos-skill.demo]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [演示技能节点][doc:node.eos-skill.demo]
-<!-- doc-reading:end -->
+**[演示技能节点][doc:node.eos-skill.demo]。** 将一次已准入的激活和当前关节状态转换为一个目标。
 
 <!-- doc-navigation:start -->
 <details>
@@ -42,6 +34,4 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-skill.demo]: <skill/demo_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

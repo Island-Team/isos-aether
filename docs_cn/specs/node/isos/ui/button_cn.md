@@ -37,10 +37,6 @@ IsOS 仅对活动运行和精确的保存修订接受激活。同一事件 ID �
 
 - [文本输入节点][doc:node.isos-ui.text]
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS UI 节点][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/isos/ui</summary>
@@ -59,8 +55,6 @@ IsOS 仅对活动运行和精确的保存修订接受激活。同一事件 ID �
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
-[doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.text]: <text_cn.md>
-[doc:project]: <../../../../../README_cn.md>
-[doc:types.button-activation]: <../../../../api/type/catalog_cn.md#doc-types-button-activation>
+[doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 <!-- doc-links:end -->

@@ -1,8 +1,8 @@
 # Model control of simulated robots
 
-[中文][doc:design.isos.robot:zh] · [Architecture][doc:system.overview] · [EOS pools][doc:design.eos.pools] · [Hardware][doc:design.eos.hardware] · [Vision canvas][doc:design.isos.ui.webui]
-
 The first delivery is a graph in which an operator supplies a goal, a vision-capable model receives the available robot state and camera image, and EOS admits its bounded commands to the selected MuJoCo/RoboCasa hardware. Robot-specific behavior belongs in the hardware adapter and its verified control description. EI must not contain a Panda arm table or assume that every robot has a mobile base, torso or gripper. Source, graph, wire and package versions remain independent; the MuJoCo candidate is **0.2.8**, because 0.2.8 has no published release or tag as checked on 2026-11-22.
+
+[中文][doc:design.isos.robot:zh] · [Architecture][doc:system.overview] · [EOS pools][doc:design.eos.pools] · [Hardware][doc:design.eos.hardware] · [Vision canvas][doc:design.isos.ui.webui]
 
 The MuJoCo demo is `config/graph-pool/demo-mujoco.nodes.json`. Select it explicitly after preparing the exact simulator package. It selects PandaOmron/CloseFridge as a concrete discovery result. To use another robot or controller, regenerate the hardware fragment and compose it. CLI initialization and the missing-file draft use the software-only `demo` graph by default.
 
@@ -90,10 +90,6 @@ The [node-debug CLI][doc:isos.first-use.debug-graph-nodes] provides list/info, p
 
 A pool is not inherently faster than a common node. A cached latest read can avoid recapturing hardware and recomputing/serializing the same value, while locks, copies, validation and owner transport still cost time. Measure hardware publication → snapshot read → context build → model response → admitted control separately. Optimize repeated copies, large payloads and inference latency after the graph works; avoid adding process boundaries merely to expose internal helpers.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/isos</summary>
@@ -103,7 +99,6 @@ Browse documents and subfolders here.
 - [Parent folder](../)
 - Documents in this folder:
   - [Graph admission and deployment lifecycle](deployment.md)
-  - [IsOS build and deployment preparation](init.md)
   - [Log aggregation design](logs.md)
   - [Built-in discovery and external worker hosting](node-host.md)
   - [IsOS node SDK and external workers](node-sdk.md)
@@ -116,10 +111,8 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:design.eos.hardware]: <../eos/hardware.md>
 [doc:design.eos.pools]: <../eos/pools.md>
-[doc:design.isos]: <../isos.md>
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:project]: <../../../../README.md>
 [doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

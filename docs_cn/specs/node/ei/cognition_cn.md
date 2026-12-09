@@ -2,17 +2,7 @@
 
 认知节点结合目标与观测构建上下文并执行模型推理。
 
-- [上下文][doc:nodes.ei.cognition.context]
-- [模型][doc:nodes.ei.cognition.model]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [认知与任务执行][doc:nodes.ei]
-
-**深入阅读：**
-
-- [根据机器人状态与目标构建推理请求][doc:nodes.ei.cognition.context]
-- [对文本和图像执行模型推理][doc:nodes.ei.cognition.model]
-<!-- doc-reading:end -->
+**[上下文][doc:nodes.ei.cognition.context]。** 根据机器人状态和目标组装推理请求。 **[模型][doc:nodes.ei.cognition.model]。** 执行推理并保留结果供读取。
 
 <!-- doc-navigation:start -->
 <details>
@@ -33,8 +23,6 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../ei_cn.md>
 [doc:nodes.ei.cognition.context]: <cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <cognition/model_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

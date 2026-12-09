@@ -2,9 +2,9 @@
 
 # 外部服务发现与观测准入
 
-[上下文、推理与任务执行][doc:design.ei] · [服务端契约][doc:interfaces.server.ei] · [EOS 客户端 SDK][doc:sdk.ei.library.eos-client-calls]
-
 Bridge 负责外部观测准入、EOS 发现与操作交换、操作端投影和后端健康。Cognition、Mission 消费经过验证的领域值；System 组合这些服务。线格式由共享契约及服务端、SDK 参考定义。
+
+[上下文、推理与任务执行][doc:design.ei] · [服务端契约][doc:interfaces.server.ei] · [EOS 客户端 SDK][doc:sdk.ei.library.eos-client-calls]
 
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
@@ -16,7 +16,7 @@ Link 为每个配置的稳定机器人别名持有一个 EOS 客户端。初始�
 
 操作端和规划器可见性分别过滤。仅供操作端的 primitive 不进入模型提示。原生 EOS skill 使用独立元数据目录：发现不可用时以降级快照替换旧声明，无效元数据拒绝，依赖规划器隐藏 primitive 的 skill 不进入规划提示。协调使用同一当前注册表选择 ready 候选。
 
-**限制：** 第一个配置端点提供聚合场景投影。发现尚不能推导区域或站点可达性。
+**限制。** 第一个配置端点提供聚合场景投影。发现尚不能推导区域或站点可达性。
 
 <a id="contracts"></a><a id="perception"></a><a id="doc-design-ei-runtime-bridge-observation-admission"></a>
 
@@ -68,11 +68,7 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
 
 接收映射在领域分发与确认前释放。连接及帧等待均有界。Stop 关闭准入及全部会话，新运行使用新身份。不确定交换不经旧 socket 重放。不可变快照避免可变复用竞争，但仍付出分配、复制、密封及映射成本。当前适配器解析 JSON，尚无通用原始张量、图像节点端口或 GPU carrier。
 
-**资格范围：** 真实 owner、进程及本地 EOS stub 检查覆盖操作身份、协调恢复、栅栏和 Stop，不证明物理运动或整部署延迟。复现见[开发检查][doc:contributing.verify-the-changed-boundary]。通用二进制图投递及已安装后端持续运行资格仍属后续工作。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
+**资格范围。** 真实 owner、进程及本地 EOS stub 检查覆盖操作身份、协调恢复、栅栏和 Stop，不证明物理运动或整部署延迟。复现见[开发检查][doc:contributing.verify-the-changed-boundary]。通用二进制图投递及已安装后端持续运行资格仍属后续工作。
 
 <!-- doc-navigation:start -->
 <details>
@@ -102,7 +98,6 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
 [doc:design.ei.cognition.context]: <context_cn.md>
 [doc:design.isos.ui.webui]: <../isos/workbench_cn.md>
 [doc:interfaces.server.ei]: <../../../api/server/ei_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.ei.library.eos-client-calls]: <library_cn.md#doc-sdk-ei-library-eos-client-calls>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>
 <!-- doc-links:end -->

@@ -2,9 +2,9 @@
 
 # 根据机器人状态与目标构建推理请求
 
-[节点目录][doc:nodes.ei] · [English][doc:nodes.ei.cognition.context:en]
-
 part 与 compiler 节点将各部件的状态和目标组装为一个推理请求，只有收到编译输入时才生成请求。robot 上下文节点则根据汇总快照和操作员目标驱动独立会话。共享载荷的完整定义见[认知类型][doc:types.cognition]。part 与 compiler 的端口使用 `in_process` / `event`、`json_v1` / `application/json`；共享文本与部件载荷的上限均为 65,536 字节。
+
+[节点目录][doc:nodes.ei] · [English][doc:nodes.ei.cognition.context:en]
 
 ## ei.cognition.context.part@v0.2
 
@@ -76,14 +76,6 @@ part 与 compiler 节点将各部件的状态和目标组装为一个推理请�
 
 - [机器人上下文节点][doc:node.ei-cognition.context.robot]
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [EI 认知节点][doc:node.ei-cognition]
-
-**深入阅读：**
-
-- [机器人上下文节点][doc:node.ei-cognition.context.robot]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/cognition</summary>
@@ -100,10 +92,8 @@ part 与 compiler 节点将各部件的状态和目标组装为一个推理请�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:node.ei-cognition]: <../cognition_cn.md>
 [doc:node.ei-cognition.context.robot]: <context/robot_cn.md>
-[doc:nodes.ei]: <../../ei_cn.md>
+[doc:nodes.ei]: <../../../../specs_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.cognition.context:en]: <../../../../../docs/specs/node/ei/cognition/context.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 <!-- doc-links:end -->

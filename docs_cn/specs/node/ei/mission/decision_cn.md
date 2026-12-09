@@ -1,5 +1,7 @@
 # Mission 决策节点
 
+Mission 决策节点定义如何将选中的任务交给规划器。内置规划器需要已验证的软件包模型连线才能供图选用。
+
 <a id="mission_decision_cn"></a><a id="mission_decision_cn--cognition--decision"></a><a id="mission--decision"></a><a id="mission_decision_cn--planner"></a><a id="planner"></a><a id="mission_decision_cn--eimissiondecisionplannerv02"></a><a id="eimissiondecisionplannerv02"></a><a id="doc-nodes-ei-mission-eimissiondecisionplannerv02"></a>
 
 ## ei.mission.decision.planner@v0.2
@@ -19,10 +21,6 @@
 
 Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [按优先级选择待处理任务][doc:nodes.ei.mission]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/mission</summary>
@@ -37,7 +35,5 @@ Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-c
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.mission]: <../mission_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

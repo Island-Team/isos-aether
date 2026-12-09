@@ -1,8 +1,8 @@
 # Package manager design
 
-[Graph deployment and process supervision][doc:design.isos] · [Package SDK][doc:sdk.package] · [Operator guide][doc:packages] · [中文][doc:design.isos.pkg:zh]
-
 The IsOS package manager turns a catalog entry, an archive, or an explicitly registered checkout into a verified package selection. It maintains three kinds of state: source trust and verified snapshots, installed payloads and receipts, and per-profile graph selections. Discovery reads the first two. Install changes the store. Graph admission consumes the exact selection and hands verified inputs to the execution owners.
+
+[Graph deployment and process supervision][doc:design.isos] · [Package SDK][doc:sdk.package] · [Operator guide][doc:packages] · [中文][doc:design.isos.pkg:zh]
 
 ## Catalog to installed receipt
 
@@ -57,10 +57,6 @@ Reviewed uninstall identifies the target by exact store slot and receipt digest.
 
 Start with the [packages module](../../../../crates/isos/src/domain/packages/mod.rs), [install planner](../../../../crates/isos/src/domain/packages/plan.rs), and [qualification replay](../../../../crates/isos/src/domain/packages/replay.rs). See the [contribution guide][doc:contributing.verify-the-changed-boundary] for boundary checks.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/isos</summary>
@@ -70,7 +66,6 @@ Browse documents and subfolders here.
 - [Parent folder](../)
 - Documents in this folder:
   - [Graph admission and deployment lifecycle](deployment.md)
-  - [IsOS build and deployment preparation](init.md)
   - [Log aggregation design](logs.md)
   - [Built-in discovery and external worker hosting](node-host.md)
   - [IsOS node SDK and external workers](node-sdk.md)
@@ -87,8 +82,7 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/cli/packages.md>
 [doc:packages.qualification-and-publication]: <../../../start/cli/packages.md#doc-packages-qualification-and-publication>
-[doc:project]: <../../../../README.md>
-[doc:sdk.package]: <../../../api/package.md>
+[doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission.md>

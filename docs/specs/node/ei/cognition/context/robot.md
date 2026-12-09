@@ -110,14 +110,6 @@ The current default simulator graph retains its existing direct/target session. 
 
 See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Build inference requests from robot state and goals][doc:nodes.ei.cognition.context]
-
-**Read next:**
-
-- [Bounded target execution][doc:node.ei-cognition.context.target]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/cognition/context</summary>
@@ -133,11 +125,8 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench.md>
-[doc:node.ei-cognition.context.target]: <target.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>
-[doc:nodes.ei.cognition.context]: <../context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
-[doc:project]: <../../../../../../README.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.foundation]: <../../../../../api/node/foundation.md>
 <!-- doc-links:end -->

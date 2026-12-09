@@ -1,8 +1,8 @@
 # 软件包管理器设计
 
-[图部署与进程监督][doc:design.isos] · [软件包 SDK][doc:sdk.package] · [操作指南][doc:packages] · [English][doc:design.isos.pkg:en]
-
 IsOS 软件包管理器将目录记录、归档或显式登记的源码检出转化为已验证的软件包选择。它维护三类状态：来源信任与已验证快照、已安装载荷与回执，以及各 profile 的图选择。发现流程读取前两类状态，安装修改存储，图准入使用精确选择并向执行归属方交接已验证输入。
+
+[图部署与进程监督][doc:design.isos] · [软件包 SDK][doc:sdk.package] · [操作指南][doc:packages] · [English][doc:design.isos.pkg:en]
 
 ## 从目录到安装回执
 
@@ -57,10 +57,6 @@ flowchart TD
 
 实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [图部署与进程监督][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/isos</summary>
@@ -70,7 +66,6 @@ flowchart TD
 - [上级目录](../)
 - 同级文档：
   - [图准入与部署生命周期](deployment_cn.md)
-  - [IsOS 构建与部署准备](init_cn.md)
   - [日志聚合设计](logs_cn.md)
   - [内置节点发现与外部工作进程托管](node-host_cn.md)
   - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
@@ -87,8 +82,7 @@ flowchart TD
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/cli/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../start/cli/packages_cn.md#doc-packages-qualification-and-publication>
-[doc:project]: <../../../../README_cn.md>
-[doc:sdk.package]: <../../../api/package_cn.md>
+[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission_cn.md>

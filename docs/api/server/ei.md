@@ -2,6 +2,16 @@
 
 EI exposes two independent service boundaries: private owner HTTP over a Unix socket and runtime northbound WebSockets over TCP. Northbound defaults to `127.0.0.1:17001`; owner access is controlled by local filesystem permissions (socket `0600`). The current northbound listener has no token authentication; deployment controls its reachability. Interpret each protocol version independently; matching catalog types does not establish a route.
 
+<a id="interface-modules"></a>
+
+The private owner interface prepares and supervises EI. During a run, northbound clients exchange operator input and projections, while local owner calls handle node delivery, inference, and diagnostics.
+
+**Setup and lifecycle.** IsOS prepares EI through the [setup exchange][doc:interfaces.server.ei.ei-setup-exchange] and supervises it through the [private control socket][doc:interfaces.server.ei.persistent-owner-control-socket].
+
+**Runtime clients.** The [northbound WebSocket API][doc:interfaces.server.ei.northbound-websocket-api] exposes operator input, Mission state, and perception streams.
+
+**Owner operations.** Runtime callers use the [local inference exchange][doc:interfaces.server.ei.model-inference-owner-exchange]. [Local diagnostics][doc:interfaces.server.ei.ei-local-diagnostics] report owner state.
+
 <a id="runtime"></a><a id="runtime--northbound-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
 
 Managed EI exchanges use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` with the bound graph revision. EI session, request and execution references retain their existing scopes.
@@ -263,11 +273,7 @@ Implementation ownership is `core/system/owner_service.py` for lifecycle/state, 
 
 `ei-config owner --socket <absolute-path>` runs a persistent EI owner service on a Unix socket. Its socket file is mode `0600`; the parent directory must already exist. `GET /v1/health` needs no run request body and returns `schema_version:1`, `core:"ei"`, `setup_schema_version:3`, state `idle`, `running`, `degraded`, or `exited`, and nullable `run_id` and `revision`. Both identity fields are null while idle; a selected run retains its exact bounded ASCII run ID and lowercase 64-hex applied revision even if the worker exits. IsOS reads this small status snapshot before requesting the catalog or other inner configuration. It reattaches only when the selected identity matches its retained run receipt; mismatches are conflicts, and health alone is not Stop proof. `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` accept a JSON envelope with `schema_version:1`, `core:"ei"`, and `op` matching the route. The remaining fields match the setup exchange above. Replies retain setup schema version 3. Requests, headers, and responses are bounded to 1 MiB, 8 KiB, and 4 MiB respectively. At most eight HTTP connections are handled concurrently; incomplete requests do not hold the lifecycle lock, and runtime state changes remain serialized. Reading a request, waiting for that lock and writing its reply share one ten-second transport deadline. Expiry closes the connection; an already admitted operation is not cancelled or replayed. Shutdown closes partial readers before joining their handlers. Private HTTP clients require one valid `Content-Length`, reject duplicate headers and `Transfer-Encoding`, and finish after that exact bounded body without waiting for EOF. Their configured timeout covers connect, write and response reads together.
 
-**Core session fence.** `GET /v1/health` includes nullable `session_id` when the owner supports core sessions. For a new managed run, `POST /v1/run` includes a canonical foundation ID as `session_id`. Lifecycle Status and Stop must present the same ID alongside the run and revision, and successful replies echo it. A malformed ID returns HTTP 400 `invalid_core_session`. A missing or different ID on a session-bound Status or Stop returns HTTP 409 `core_session_mismatch`. Retained sessionless runs still use their original lifecycle exchanges. For private run-bound HTTP data requests, the caller sends the receiving core's session as `core_session_id` alongside the existing run and revision. Successful replies echo it, and callers check the echo. Session-bound owners reject missing or stale identities with HTTP 409 `core_session_mismatch`. The CPU bridge uses the [session-aware handshake][doc:sdk.infra] for graph input.
-
-The private `GET /v1/setup-identity` returns the setup service’s `core` and product `version` independently of runtime lifecycle operations.
-
-The private `GET /v1/processes` returns the owner’s launch inventory even while a selected runtime is starting. IsOS exposes this inventory through its [system health and status stream][doc:interfaces.server.isos].
+The [shared owner contract][doc:interfaces.server.isos.owner-session] defines session fencing, setup identity, and launch inventory.
 
 `GET /v1/logs?after=<decimal byte offset>` uses the same private socket. It returns `{schema_version:1,core:"ei",next_cursor,entries}`, where `entries` contains original local `ei.jsonl` records and `next_cursor` is a nonnegative source-byte offset. A call reads at most 64 KiB and advances only across complete newline-terminated records. An absent file returns an empty page at `0`; an offset past file length restarts at `0`. A malformed offset returns HTTP 400 `invalid_log_cursor`; a file-read failure returns HTTP 503 `owner_logs_unavailable`. The page includes all warnings and errors plus selected owner and health-worker overview information, omitting routine lower-level information. IsOS retains a bounded durable copy for later workbench readers and resumes from this owner cursor after reattachment. Logs are diagnostics, not worker health or Stop proof.
 
@@ -367,10 +373,6 @@ EI accepts the shared single source, source array, and `sources`/`desired_rate_h
 
 EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"ei"` and EI owner-local node paths.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Server interfaces][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/server</summary>
@@ -391,18 +393,21 @@ Browse documents and subfolders here.
 [doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:interfaces.server.ei.ei-local-diagnostics]: <ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-local-diagnostics:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-reader-identity>
+[doc:interfaces.server.ei.ei-setup-exchange]: <ei.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.ei-setup-exchange:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
-[doc:interfaces.server.isos]: <isos.md>
-[doc:interfaces.servers]: <../server.md>
-[doc:interfaces.servers.owner-node-debugging]: <../server.md#doc-interfaces-servers-owner-node-debugging>
+[doc:interfaces.server.ei.model-inference-owner-exchange]: <ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
+[doc:interfaces.server.ei.northbound-websocket-api]: <ei.md#doc-interfaces-server-ei-northbound-websocket-api>
+[doc:interfaces.server.ei.persistent-owner-control-socket]: <ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
+[doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
+[doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:types.cognition.model-inference-values]: <../type/cognition.md#doc-types-cognition-model-inference-values>
