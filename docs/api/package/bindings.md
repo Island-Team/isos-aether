@@ -91,10 +91,6 @@ Use `sample.declaration()` and `measured.declaration()` in the node declaration,
 
 Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compiler and the prepared EI Python interpreter. The test compiles the Rust and C++ bindings, loads the Python binding, and checks descriptor and digest parity for scalar and structured records. It compares omitted keys, explicit null, concrete nullable values, supported and rejected string choices, and typed and arbitrary JSON map values across all three bindings. Run the [native package test][doc:sdk.native] with EOS binaries to exercise nested nullable payload delivery, rejection and Stop using an installed archive.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Package authoring and registry contracts][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>
@@ -103,7 +99,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Develop an external package](authoring.md)
   - [Package configuration and checkers](configuration.md)
   - [Package contributions](contributions.md)
   - [Package release manifest](manifest.md)
@@ -115,9 +110,8 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../README.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.bindings:zh]: <../../../docs_cn/api/package/bindings_cn.md>
 <!-- doc-links:end -->

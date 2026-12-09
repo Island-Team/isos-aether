@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 PACKAGE_CONTRACT_PAIRS = [
-    ("docs/api/package.md", "docs_cn/api/package_cn.md"),
+    ("docs/api.md", "docs_cn/api_cn.md"),
     ("docs/api/server/package-admission.md", "docs_cn/api/server/package-admission_cn.md"),
     *[
         (f"docs/api/package/{module}.md", f"docs_cn/api/package/{module}_cn.md")
@@ -19,7 +19,6 @@ PACKAGE_CONTRACT_PAIRS = [
 ]
 PAIRS = [
     *PACKAGE_CONTRACT_PAIRS,
-    ("docs/api/node.md", "docs_cn/api/node_cn.md"),
     ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
     ("docs/specs/core/isos/deployment.md", "docs_cn/specs/core/isos/deployment_cn.md"),
     ("docs/start.md", "docs_cn/start_cn.md"),

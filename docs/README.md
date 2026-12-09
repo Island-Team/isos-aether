@@ -4,29 +4,28 @@
 
 Start at the [repository README][doc:project] for the project introduction and first run. This supporting map helps you choose an owning guide by task, then locate its source.
 
-[Repository][doc:project] · [中文][doc:docs:zh]
+[中文][doc:docs:zh]
 
-## Read by task
+<a id="read-by-task"></a><a id="documentation-tree"></a>
 
-Choose the guide for your task. Each feature has one owning explanation; other pages link to it.
+The major branches below follow the reader’s path from the repository introduction to operating instructions, contracts, and implementation details.
 
-**Understand responsibilities and cross-core data flow.** Start with the [system architecture][doc:system.overview].
+- **[Project README][doc:project].** Start with the platform overview and the shipped demo.
+  - **[Architecture][doc:system.overview].** Follow owner boundaries, data flow, and implementation status.
+  - **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
+    - [GUI][doc:start.gui], [CLI][doc:isos.commands], and [TUI][doc:start.tui] cover the three operator clients. [Package operations][doc:packages] covers installation and updates.
+  - **[API][doc:interfaces].** Read the public contracts.
+    - [Nodes][doc:sdk.node] covers declarations, instances, connections, and inspection.
+    - [Packages][doc:sdk.package] covers manifests, contributions, verification, and qualification.
+    - [Datatypes][doc:types] covers descriptors, payload meanings, registration, and the shared contract sources.
+    - [Servers][doc:interfaces.servers] covers the IsOS, EI, and EOS service interfaces.
+  - **[Runtime specifications][doc:design].** Look up implementation details by owner.
+    - [Core modules][doc:design.core] covers IsOS deployment, EI cognition and execution, and EOS hardware and admission.
+    - [Built-in nodes][doc:nodes] covers shipped behavior by core, layer, and group.
+  - **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
+  - **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the [changelog][doc:versions.current-version-identities] records versions and completed changes.
 
-**Install, configure and run.** Start with [first deployment][doc:isos.first-use] and use the [GUI][doc:start.gui], [CLI][doc:isos.commands] or [TUI][doc:start.tui]. For installing and updating packages, see [package operations][doc:packages].
-
-**Write an extension or integrate a client.** Use the [API map][doc:interfaces] to find node, package, data type, and server contracts.
-
-**Understand algorithms, concurrency and storage.** See the [EI, EOS and IsOS implementation specs][doc:design].
-
-**Change source or documentation:** [Contributing][doc:contributing]
-
-**Publish the product:** [Release][doc:release]
-
-**Find versions and migrations:** [Changelog][doc:versions.current-version-identities]
-
-**Locate authored schemas and generated consumers:** [Contract source map][doc:contracts]
-
-**Ownership:** Architecture explains the system. The API guides define public interfaces and built-in nodes, the specs explain implementation, and the start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
+**Ownership:** Architecture explains system design and implementation status. API guides define public interfaces. Node specs document built-ins, Core specs explain runtime mechanisms, and start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
 
 **Names:** Graph paths, node types, package identities, ports and source modules have different scopes. See the [naming contract][doc:sdk.node.namespaces].
 
@@ -46,7 +45,7 @@ The directories below separate deployment management, cognition, hardware execut
 
 **`ei/`:** The Python cognition and execution-bookkeeping component. `ei/node/` contains concrete nodes, `ei/lib/node/` supplies their SDK, and `ei/core/` contains reusable Cognition, Mission, Bridge and lifecycle services. Node-specific behavior stays with its node; shared algorithms and owner services belong in [Context, inference and mission execution][doc:design.ei].
 
-**`eos/`:** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see [Hardware resources and command admission][doc:design.eos].
+**[`eos/`][doc:eos].** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see [Hardware resources and command admission][doc:design.eos].
 
 **`ui/`:** The React browser workbench and Ink terminal interface, together with their shared client services. These clients inspect and operate deployments through server APIs; deployment and actuator admission remain with their owners. See [Workbench design][doc:design.isos.ui.webui].
 
@@ -58,25 +57,11 @@ The directories below separate deployment management, cognition, hardware execut
 
 **`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the [development checks][doc:contributing.verify-the-changed-boundary] to choose validation for the boundary you change.
 
-**`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts and built-ins, specs explain implementation, and start guides cover operation; the [documentation ownership rules][doc:contributing.documentation-ownership] explain where to make a change.
+**`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts, node specs document built-ins, Core specs explain implementation, and start guides cover operation; the [documentation ownership rules][doc:contributing.documentation-ownership] explain where to make a change.
 
 **`docs/assets/`:** Images and other assets shared by documentation pages. Both languages reference these resources; preserve their paths when reorganizing prose.
 
 **`data/`:** Ignored local working data such as runtime state, user content, caches and verification logs. It holds machine/run-specific output rather than checked-in source; development evidence is saved under `data/test/<run-id>/`.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project]
-
-**Read next:**
-
-- [Contributors][doc:contributors]
-- [API reading map][doc:interfaces]
-- [Repository changelog][doc:versions]
-- [Shared contracts and source resources][doc:contracts]
-- [Runtime specifications][doc:design]
-- [Unified IsOS release][doc:release]
-- [Examples][doc:examples]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -86,16 +71,14 @@ Browse documents and subfolders here.
 
 - [Repository](../README.md)
 - Documents in this folder:
-  - [API reading map](api.md)
+  - [API](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
-  - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
   - [Unified IsOS release](release.md)
   - [Runtime specifications](specs.md)
   - [IsOS first use](start.md)
-  - [Test and benchmark results](testing.md)
 - Subfolders:
   - [api/](api/)
   - [specs/](specs/)
@@ -105,30 +88,34 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <contract.md>
+[doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing]: <contributing.md>
 [doc:contributing.documentation-ownership]: <contributing.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:contributors]: <../CONTRIBUTORS.md>
 [doc:design]: <specs.md>
+[doc:design.core]: <specs.md#doc-specs-core>
 [doc:design.ei]: <specs/core/ei.md>
 [doc:design.eos]: <specs/core/eos.md>
 [doc:design.isos]: <specs/core/isos.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:docs:zh]: <../docs_cn/README_cn.md>
+[doc:eos]: <../eos/README.md>
 [doc:examples]: <../examples/README.md>
 [doc:interfaces]: <api.md>
-[doc:isos.commands]: <start/cli.md>
+[doc:interfaces.servers]: <api.md#doc-api-servers>
+[doc:isos.commands]: <start.md#doc-start-cli>
 [doc:isos.first-use]: <start.md>
+[doc:nodes]: <specs.md#doc-specs-nodes>
 [doc:packages]: <start/cli/packages.md>
 [doc:project]: <../README.md>
 [doc:release]: <release.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk.md>
-[doc:sdk.node]: <api/node.md>
+[doc:sdk.node]: <api.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
-[doc:start.gui]: <start/gui.md>
-[doc:start.tui]: <start/tui.md>
+[doc:sdk.package]: <api.md#doc-api-packages>
+[doc:start.gui]: <start.md#doc-start-gui>
+[doc:start.tui]: <start.md#doc-start-tui>
 [doc:system.overview]: <architecture.md>
-[doc:versions]: <changelog.md>
+[doc:types]: <api.md#doc-api-datatypes>
 [doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

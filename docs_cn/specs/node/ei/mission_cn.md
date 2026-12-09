@@ -12,17 +12,7 @@ Working Todo、Attention 和会话 Working Memory 同样只在 Core 内实现。
 
 ## 本节节点
 
-- [Mission 队列节点][doc:node.ei-mission.queue]
-- [Mission 决策节点][doc:node.ei-mission.decision]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [认知与任务执行][doc:nodes.ei]
-
-**深入阅读：**
-
-- [Mission 队列节点][doc:node.ei-mission.queue]
-- [Mission 决策节点][doc:node.ei-mission.decision]
-<!-- doc-reading:end -->
+**[Mission 队列节点][doc:node.ei-mission.queue]。** 按优先级选择待处理任务。 **[Mission 决策节点][doc:node.ei-mission.decision]。** 定义规划器输入并说明当前可用性。
 
 <!-- doc-navigation:start -->
 <details>
@@ -48,7 +38,5 @@ Working Todo、Attention 和会话 Working Memory 同样只在 Core 内实现。
 [doc:design.ei.mission.missions]: <../../core/ei/mission-queue_cn.md>
 [doc:node.ei-mission.decision]: <mission/decision_cn.md>
 [doc:node.ei-mission.queue]: <mission/queue_cn.md>
-[doc:nodes.ei]: <../ei_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.ei.library.direct-call-memory]: <../../core/ei/library_cn.md#doc-sdk-ei-library-direct-call-memory>
 <!-- doc-links:end -->

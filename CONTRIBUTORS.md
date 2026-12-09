@@ -13,14 +13,8 @@ Thank you to everyone who contributes to IslandOS and its cores. Add your name t
 7. [George-Lin-encx](https://github.com/George-Lin-encx)
 8. [chaerjohn](https://github.com/chaerjohn)
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Documentation map][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:contributing:zh]: <docs_cn/contributing_cn.md>
 [doc:contributors:zh]: <CONTRIBUTORS_cn.md>
-[doc:docs]: <docs/README.md>
-[doc:project]: <README.md>
 <!-- doc-links:end -->

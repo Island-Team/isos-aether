@@ -2,13 +2,9 @@
 
 Build EOS, select adapters, inspect observations and confirm Stop. Follow [IsOS][doc:isos.first-use] for managed deployment and [Contributing][doc:contributing] for hardware checks; [server][doc:interfaces.servers] and [SDK][doc:sdk] define the interfaces. EOS consumes a read-only Apply projection. Standalone diagnostics do not grant run or actuator authority.
 
-<a id="arm64-build"></a>
+<a id="arm64-build"></a><a id="eos-build-and-arm64-setup"></a>
 
-For pooled observations, use the [publication origin][doc:interfaces.server.eos.pool-origin] to follow the same data across deliveries and the returned cursor to continue reading a destination pool.
-
-**Standing-capable bases:** Select a package declaration that explicitly exposes standing, and include its real posture observation in the robot snapshot. A command-delivery receipt does not prove standing; wait for newer device evidence. The [hardware adapter SDK][doc:sdk.eos.hardware] defines the combined base-motion interface. Follow the selected package's transition and Stop instructions before a supervised physical test.
-
-## EOS build and ARM64 setup
+## Build EOS
 
 Build and check from the repository root:
 
@@ -40,13 +36,15 @@ These are owner and worker entrypoints, normally launched by IsOS with verified 
 
 `aether-profile` accepts repeatable `--node-types <sidecar>` contributions. `owner` additionally accepts repeatable `--adapter-library <family=path@sha256>` and one `--package-process <file>`; the latter two are rejected for other operations. `aether-server` also accepts repeatable `--node-types <sidecar>`; `--profile` and `--catalog-listen` must be supplied together. Bridge and catalog listeners must use loopback addresses; omitting `--run-id` generates a local run identity. The [EOS server contract][doc:interfaces.server.eos] owns request schemas, admission and lifecycle; keep private sockets and admission tokens within the owning deployment.
 
-<a id="configure-eos"></a>
+<a id="configure-eos"></a><a id="eos-adapters-and-skills"></a>
 
-## EOS adapters and skills
+## Select adapters and skills
 
 For a new Rust software node, follow [single-file node authoring][doc:sdk.eos]. For a C++ software node, use the [package scaffold][doc:sdk.package.scaffolds] and [native v1 facade][doc:sdk.native]. Then follow the verified package and Apply workflow. Pool and actuator requirements retain their existing owner admission.
 
 For an EOS package adapter, select its exact pin, declared resource IDs, and owner-provided options in the IsOS graph. EOS validates the selected family, device identity, command ports, and Stop capability through the same [hardware interface][doc:nodes.eos.hardware.hardwaremock-group] used by built-in adapters. IsOS renders the EOS-only projection at Apply; EOS reads the applied graph without modifying it. For a packaged Rust skill, select its verified `.skill` executable through the EOS process node's `settings.skill_executables`; [SDK][doc:sdk] owns authoring. IsOS checks exact bytes; EOS runs a confined worker and brokers primitive calls through Dispatcher. See [Rust skill authoring][doc:sdk.eos.rust-skill-executable-contract].
+
+**Standing-capable bases.** Select a package declaration that explicitly exposes standing, and include its real posture observation in the robot snapshot. A command-delivery receipt does not prove standing; wait for newer device evidence. The [hardware adapter SDK][doc:sdk.eos.hardware] defines the combined base-motion interface. Follow the selected package's transition and Stop instructions before a supervised physical test.
 
 <a id="debug-eos"></a>
 
@@ -84,6 +82,8 @@ Use `isos deployment stop` for the ordinary managed Stop, then inspect `isos sta
 
 ## Inspect observation delivery
 
+For pooled observations, use the [publication origin][doc:interfaces.server.eos.pool-origin] to follow the same data across deliveries and the returned cursor to continue reading a destination pool.
+
 1. Install the camera package and connect its frame output to the Vision input.
 2. Validate and Apply the graph, then start the deployment to check camera health and frame delivery.
 3. Inspect `route_status` for this run before stopping, then check Stop status through IsOS.
@@ -106,7 +106,7 @@ For larger images, open **Sample and memory limits** on the writer card. Configu
 
 For a verified binary camera/processing package, select its declared `isos_node_v3` implementation and connect the source to the same writer. Bind processing nodes through copied image-pool resources using latest/newer selection. Configure sample limits for raw image bytes plus packet metadata; JSON snapshot/export clients still need base64 conversion workspace. v3 camera/software nodes have no movement authority. See the [media ABI][doc:sdk.native.binary-media-abi-v3] and [resource budgets][doc:sdk.eos.pools.binary-image-resources].
 
-**Adding or updating a package action:** Follow the [Proto payload lifecycle][doc:sdk.node.protobuf] and [command registration][doc:sdk.eos.hardware.protobuf-commands].
+**Adding or updating a package action.** Follow the [Proto payload lifecycle][doc:sdk.node.protobuf] and [command registration][doc:sdk.eos.hardware.protobuf-commands].
 
 1. Build and verify the adapter package with its generated descriptors. Use the package's qualification and release workflow before treating it as a published release.
 2. Install and select the exact release, configure its Dispatcher and snapshot bindings, save the graph, then Check it. Follow [package configuration][doc:packages.configure-and-compose] for any separate package configuration check.
@@ -114,14 +114,6 @@ For a verified binary camera/processing package, select its declared `isos_node_
 4. Inspect command results and the required effect evidence on the same run, then confirm Stop through the ordinary deployment lifecycle.
 
 Changing a declaration requires the corresponding new artifact and deployment selection. A restart loads the applied descriptors; it does not regenerate them from local Proto edits.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS CLI guide][doc:isos.commands]
-
-**Read next:**
-
-- [EOS source][doc:eos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -144,14 +136,12 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
-[doc:eos]: <../../../eos/README.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.pool-origin]: <../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
-[doc:interfaces.servers]: <../../api/server.md>
-[doc:isos.commands]: <../cli.md>
+[doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -159,7 +149,6 @@ Browse documents and subfolders here.
 [doc:nodes.eos.interface]: <../../specs/node/eos/interface.md>
 [doc:nodes.eos.pool]: <../../specs/node/eos/pool.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../README.md>
 [doc:sdk]: <../../api/node/authoring.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>

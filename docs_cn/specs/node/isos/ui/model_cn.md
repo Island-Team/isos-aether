@@ -12,10 +12,6 @@ result 包含推理快照和生成文本。info 包含相同的请求与运行�
 
 活动运行的投影与读取准入见[IsOS 服务端契约][doc:interfaces.server.isos]。Stop 封锁后续读取与发布。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS UI 节点][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/isos/ui</summary>
@@ -34,7 +30,5 @@ result 包含推理快照和生成文本。info 包含相同的请求与运行�
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
-[doc:node.isos-ui]: <../ui_cn.md>
 [doc:nodes.isos.ui.monitor:en]: <../../../../../docs/specs/node/isos/ui/monitor.md>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

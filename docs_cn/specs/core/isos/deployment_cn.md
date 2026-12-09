@@ -2,17 +2,41 @@
 
 # 图准入与部署生命周期
 
+IsOS 管理器准入已保存的图修订并监督其选定的进程。Apply 发布归属方输入，Run 重新检查并激活所选修订，Stop 协调关闭。
+
 [图部署与进程监督][doc:design.isos] · [目标架构][doc:system.overview.isos] · [服务契约][doc:interfaces.server.isos]
+
+<a id="doc-design-isos-init"></a><a id="isos-构建与部署准备"></a>
+
+## 准备部署
+
+Build 生成可复用的产物与目录。Apply 发布部署选中的精确输入，Run 在激活前复查这些输入。
+
+### Build 与目录准备
+
+源码构建生成可执行文件与构建产物。IsOS 与 EOS 的构建脚本从可信声明生成 Rust 模块连接及编译后的内置节点清单。EI 当前在选中的 Python 宿主初始化时，从可信节点包编译其内置目录。外部软件包在自身构建流程中导出声明，管理器安装并验证后才将其纳入所选目录。参见[IsOS 发现][doc:design.isos.sdk]、[EOS 发现][doc:design.eos.sdk]与[EI 发现][doc:design.ei.runtime.sdk]。
+
+Build 生成可复用的产物与注册输入。预构建发行版已自带产品构建产物。部署所选的配置，包括精确软件包版本、图设置与主机路径，在 Apply 时才绑定到生成代次。
+
+### Check 与 Apply
+
+图库是可编辑图的唯一存储。部署绑定选择一个命名条目。Apply 在图锁下检查精确保存字节修订、验证包和注册类型、验证双方归属方路由、生成归属方配置，最后更改绑定。修改保存字节会使生成状态等待 Apply。绑定缺失或格式错误会失败，不会替换为其他图。EI 与 EOS 只读应用图。
+
+**图检查准备。** 每次 Check、Apply 或 Run 请求仅解析并验证一次所选软件包的完整依赖闭包。目录、所属进程验证和渲染在请求内复用这些已验证存储；EOS 投影的目录包含其所选闭包。仍检查配置档选择以及与运行中或已应用部署的冲突，包括单独解析这些部署的软件包闭包。准备过程保留所属进程能力检查和渲染阶段的拒绝。请求完成后丢弃验证结果，因此后续请求会重新检查软件包字节的变化。
+
+### 当前设置服务
+
+管理器使用各自的私有 EI 和 EOS 设置接口获取精确选中读取器的目录与能力，并请求归属方验证。[部署交接目标][doc:system.overview.isos]说明规划中的统一设置入口。
 
 ## 准入与状态归属
 
-**EOS 部署拓扑。** IsOS 当前每个部署只允许一个 EOS 实例。未来 EOS 实例之间的布局和布线属于节点图分层之上的独立部署拓扑。每个 EOS 保留自己的节点与端口图。多 EOS 规划预留，调用时返回 `multi_eos_not_implemented`。
+**EOS 布局。** IsOS 当前每个部署最多准入一个 EOS 实例。包含多个 EOS 实例的部署返回 `multi_eos_not_implemented`。
+
+**计划。** EOS 实例之间的布局与连线归部署拓扑管理，位于各归属方节点图之上。每个 EOS 归属方继续负责自身节点和端口的准入。
 
 应用层解析本地请求，领域层决定图和软件包准入，运行时层串行化变更并拥有活动进程。传输处理器只映射一次有类型错误。共享接口值是交换记录，不是另一份权威状态。
 
 manager 的独立套接字读取线程限制未完成连接，并将完整请求排队交给串行分派。前一个领域操作执行时仍继续接收；排队等待不消耗接收截止时间。关闭时会在返回前释放读取线程与排队连接。[manager 传输契约][doc:interfaces.server.isos.manager-ipc-v1] 定义容量与截止时间数值。
-
-运行时使用已应用的图修订和为选中归属方生成的配置。输入与 Apply 发布流程见[构建与部署准备][doc:design.isos.init]。
 
 Run 重新检查保存图、可用归属方身份、源码安装包、生成输入和所选归属方能力。在写入运行回执或启动软件包服务前再次检查归属方。监管器创建运行身份并绑定应用修订。复查可发现 Apply 后的变化，但会产生文件系统及目录检查开销；Run 使用已验证的安装包文件，不重新构建源码包。IsOS 尚未将全部准入决定编译为[目标架构][doc:system.overview.isos]中的单一可移植计划。
 
@@ -24,7 +48,7 @@ Run 重新检查保存图、可用归属方身份、源码安装包、生成输�
 
 **升级。** 切换到要求数据交换核对核心会话的构建之前，先 Stop 当前部署。仅支持生命周期会话的旧归属方无法确认数据隔离。仍可使用已记录的会话完成生命周期 Stop。使用配套的 IsOS、EI、EOS 和契约资源重新启动后，即可使用归属方数据路由。
 
-**预检：** Run 仅执行一次完整图准备，再校验已保存修订与渲染快照。EOS 与 EI 设置并行执行，渲染采用相同划分。图准入前按稳定所属进程顺序合并结果。已验证的 V2 生成记录已检查当前启动路径与文件摘要，因此 Run 不再通过单独的启动输入检查重复选择该生成记录；旧快照保留独立验证。所选 EOS 实例的包配置及本机外部依赖都进入 Apply 指纹；缺少依赖时 Apply 拒绝，变更后须重新 Apply。所属进程启动、持久运行回执及 Stop 顺序仍受生命周期边界的串行约束。 渲染比较在每次请求内只采集一次软件包、默认值和 EI 启动链清单并复用，同时保留已保存二进制摘要和快照文件检查。 写入启动回执前，Run 在持有软件包存储锁时重新检查所绑定的图库路径及确切的保存修订。具名 profile 切换待恢复时，在设置前和持有存储锁后均禁止 Start 和 Restart。[切换恢复][doc:packages.configure-and-compose]期间仍可使用 Stop 和状态查询。
+**预检。** Run 仅执行一次完整图准备，再校验已保存修订与渲染快照。EOS 与 EI 设置并行执行，渲染采用相同划分。图准入前按稳定所属进程顺序合并结果。已验证的 V2 生成记录已检查当前启动路径与文件摘要，因此 Run 不再通过单独的启动输入检查重复选择该生成记录；旧快照保留独立验证。所选 EOS 实例的包配置及本机外部依赖都进入 Apply 指纹；缺少依赖时 Apply 拒绝，变更后须重新 Apply。所属进程启动、持久运行回执及 Stop 顺序仍受生命周期边界的串行约束。 渲染比较在每次请求内只采集一次软件包、默认值和 EI 启动链清单并复用，同时保留已保存二进制摘要和快照文件检查。 写入启动回执前，Run 在持有软件包存储锁时重新检查所绑定的图库路径及确切的保存修订。具名 profile 切换待恢复时，在设置前和持有存储锁后均禁止 Start 和 Restart。[切换恢复][doc:packages.configure-and-compose]期间仍可使用 Stop 和状态查询。
 
 **初始设置恢复。** 管理器串行处理所属服务启动请求，复用已就绪的服务。启动失败时，操作员可根据报错修复后重试。发生故障的服务保持停止，直到再次请求启动服务或部署。
 
@@ -44,7 +68,7 @@ CLI 复用通过私有 manager 比较服务身份与 API 来源；开发模式�
 
 EI 与 EOS 所有者服务可在 IsOS 退出后继续运行。manager 持久保存回执，探测存活归属方，并仅在运行身份匹配时重新附着。身份冲突或归属方遗忘运行会使部署降级并阻止准入。部署状态并发检查归属方及所选子进程，再按稳定顺序展示。缓存程序身份避免状态读取反复计算整个程序摘要。
 
-**时钟归属：** [基础契约][doc:sdk.foundation] 定义共享时间与仿真时钟对齐的库机制。运行时截止时间、watchdog 和 Stop 使用主机单调时间；暂停仿真不能暂停它们。观测来源时间戳保留原有时钟域及身份。对齐估计不会修改主机时钟、使图路由合格或创建新的运行时时钟源。
+**时钟归属。** [基础契约][doc:sdk.foundation] 定义共享时间与仿真时钟对齐的库机制。运行时截止时间、watchdog 和 Stop 使用主机单调时间；暂停仿真不能暂停它们。观测来源时间戳保留原有时钟域及身份。对齐估计不会修改主机时钟、使图路由合格或创建新的运行时时钟源。
 
 ## 停止与故障限制
 
@@ -78,17 +102,13 @@ Stop 先请求所有者关闭，再终止包服务。缺少所有者证明或包
 
 <a id="受管理组件节点"></a>
 
-**受管理组件节点：** 注册进程类型把 IsOS 管理的组件放在 `isos/process/component` 下。类型声明决定允许的能力、设置、端口及生命周期；实例提供稳定身份、依赖、精确软件包锁定和声明设置值。IsOS 仅解析经过验证的入口，并只监护自己的直接子进程。其他核心的软件包贡献进程交给该所有者。不接受任意图命令或按包 ID 特制的启动器。
+**受管理组件节点。** 注册进程类型把 IsOS 管理的组件放在 `isos/process/component` 下。类型声明决定允许的能力、设置、端口及生命周期；实例提供稳定身份、依赖、精确软件包锁定和声明设置值。IsOS 仅解析经过验证的入口，并只监护自己的直接子进程。其他核心的软件包贡献进程交给该所有者。不接受任意图命令或按包 ID 特制的启动器。
 
 就绪由所有者验证。就绪失败或停止不确定不能变成成功运行。
 
-**节点调试：** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见[公共调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]及[操作命令][doc:isos.first-use.debug-graph-nodes]。
+**节点调试。** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见[公共调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]及[操作命令][doc:isos.first-use.debug-graph-nodes]。
 
 Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探测均有超时限制；不可用实例共享一个超时窗口，不相互串行阻塞。EOS setup 身份检查使用图中每个选定实例的 socket，而非旧的单 owner socket。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [图部署与进程监督][doc:design.isos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -98,7 +118,6 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 
 - [上级目录](../)
 - 同级文档：
-  - [IsOS 构建与部署准备](init_cn.md)
   - [日志聚合设计](logs_cn.md)
   - [内置节点发现与外部工作进程托管](node-host_cn.md)
   - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
@@ -110,15 +129,16 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:design.ei.runtime.sdk]: <../ei/node-host_cn.md>
+[doc:design.eos.sdk]: <../eos/node-host_cn.md>
 [doc:design.isos]: <../isos_cn.md>
-[doc:design.isos.init]: <init_cn.md>
+[doc:design.isos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:nodes.isos]: <../../node/isos_cn.md>
+[doc:nodes.isos]: <../../../specs_cn.md#doc-specs-nodes-isos>
 [doc:packages.configure-and-compose]: <../../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.isos]: <node-sdk_cn.md>
 [doc:system.overview.isos]: <../../../architecture_cn.md#doc-system-overview-isos>

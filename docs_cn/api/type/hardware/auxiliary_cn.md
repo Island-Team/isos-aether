@@ -71,10 +71,6 @@
 }
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [共享硬件载荷][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type/hardware</summary>
@@ -85,7 +81,6 @@
 - 同级文档：
   - [移动底盘](base_cn.md)
   - [相机](camera_cn.md)
-  - [事务请求](chore_cn.md)
   - [灵巧手与夹爪](hand_cn.md)
   - [机械臂](manipulator_cn.md)
 
@@ -93,7 +88,6 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters_cn.md>
 [doc:types.hardware]: <../hardware_cn.md>
 [doc:types.hardware.motion-lease]: <../hardware_cn.md#doc-types-hardware-motion-lease>

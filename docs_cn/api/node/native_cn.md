@@ -76,10 +76,6 @@ std::int32_t input(std::string_view envelope) {
 
 运行 `cargo test --locked -p isos --test package_cpp_authoring_cli` 验证脚手架与离线安装。若要验证已安装归档的类型化投递，将 `ISOS_TEST_EOS_BIN_DIR` 设为兼容的 `aether-profile` 和 `aether-runtime` 二进制文件所在目录。运行 `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`。真实 EOS 宿主测试验证两个同步原生节点、必填及可选的可空字段、旧修订拒绝和确认 Stop。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [编写节点与软件包扩展][doc:sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -101,7 +97,6 @@ std::int32_t input(std::string_view envelope) {
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../README_cn.md>
 [doc:sdk]: <authoring_cn.md>
 [doc:sdk.choose-an-implementation]: <authoring_cn.md#doc-sdk-choose-an-implementation>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>

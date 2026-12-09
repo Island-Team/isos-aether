@@ -70,10 +70,6 @@
 
 互斥联合载荷：使用现有 `normalized_axes_command@v0.2` 结构，或 `{"posture":"stand"}`。姿态与轴或租期混用时拒绝。选中的底盘适配器必须显式 声明支持的两种运动模式；此载荷不授予新的命令通道。投递回执只确认适配器受理， 不证明已站立；物理效果须通过新的设备专用观测验证。此版本仅支持 `stand`， 不提供任意姿态或高度控制。适配器负责转换时限与 Stop 证据。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [共享硬件载荷][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type/hardware</summary>
@@ -84,7 +80,6 @@
 - 同级文档：
   - [躯干、升降机构与云台](auxiliary_cn.md)
   - [相机](camera_cn.md)
-  - [事务请求](chore_cn.md)
   - [灵巧手与夹爪](hand_cn.md)
   - [机械臂](manipulator_cn.md)
 
@@ -92,7 +87,6 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README_cn.md>
 [doc:types.hardware]: <../hardware_cn.md>
 [doc:types.hardware.motion-lease]: <../hardware_cn.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

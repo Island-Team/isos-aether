@@ -9,10 +9,6 @@
 | `eos.pool.status.export@v0.2` | `arm_monitor_state@v0.2` |
 | `eos.pool.status.joint_export@v0.2` | `joint_state@v0.2` |
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [只读池导出节点][doc:node.eos-pool.export]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/pool</summary>
@@ -31,5 +27,4 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-pool.export]: <export_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

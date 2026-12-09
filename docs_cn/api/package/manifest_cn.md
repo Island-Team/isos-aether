@@ -71,10 +71,6 @@
 
 空列表示例只说明结构；准入还要求选中的注册类型和声明的所有者能力。[CLI 发布流程][doc:design.isos.pkg]与软件包准入分开。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/package</summary>
@@ -83,7 +79,6 @@
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包载荷绑定](bindings_cn.md)
   - [软件包配置与检查器](configuration_cn.md)
   - [软件包贡献](contributions_cn.md)
@@ -97,10 +92,9 @@
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.node.requirements]: <../node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:en]: <../../../docs/api/package/manifest.md>
 <!-- doc-links:end -->

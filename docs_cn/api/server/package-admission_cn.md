@@ -58,10 +58,6 @@
 
 [P01 验证用例][doc:crates.isos.tests.fixtures.package-verification] · [读取器功能用例][doc:crates.isos.tests.fixtures.reader-features]
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [服务器接口][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/server</summary>
@@ -82,9 +78,7 @@
 [doc:crates.isos.tests.fixtures.reader-features]: <../../../crates/isos/tests/fixtures/reader_features/README_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.servers]: <../server_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:project]: <../../../README_cn.md>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.verification:en]: <../../../docs/api/server/package-admission.md>
 <!-- doc-links:end -->

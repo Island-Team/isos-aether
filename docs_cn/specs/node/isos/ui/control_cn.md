@@ -8,10 +8,6 @@
 
 控制事件最多 25 Hz。Stop、运行替换及失焦释放会话；重新连接后需要再次获取控制。操作见[客户端设计][doc:design.isos.ui.webui]。此源不提供执行器权限。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS UI 节点][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/isos/ui</summary>
@@ -30,6 +26,4 @@
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>
-[doc:node.isos-ui]: <../ui_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

@@ -134,10 +134,6 @@ isos pkg add-path ./counter --allow-source-build
 
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `[[nodes]]` entry. Target names must remain unique across the package.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Package authoring and registry contracts][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>
@@ -146,7 +142,6 @@ Browse documents and subfolders here.
 
 - [Parent folder](../)
 - Documents in this folder:
-  - [Develop an external package](authoring.md)
   - [Package payload bindings](bindings.md)
   - [Package configuration and checkers](configuration.md)
   - [Package contributions](contributions.md)
@@ -159,12 +154,11 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>
 <!-- doc-links:end -->

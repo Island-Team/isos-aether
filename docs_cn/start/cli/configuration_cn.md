@@ -1,8 +1,10 @@
 # CLI 配置与本地文件
 
-选择正确的配置文件、运行模式和本地数据目录。
+IsOS 根据启动模式和主目录选择配置文件及本地数据目录。本页说明如何查看或覆盖这些选择。
 
-## 安装与配置详情
+<a id="安装与配置详情"></a>
+
+## 启动模式
 
 ```sh
 # install_dev.sh 选择当前工作区的程序：
@@ -31,7 +33,7 @@ kill -TERM "$MANAGER_PID"
 
 持久事件：`data/log/isos.jsonl`。
 
-**从源码安装产品：** 使用相同前提条件，从 `PATH` 或 `${CARGO_HOME:-$HOME/.cargo}/bin/cargo` 查找 Cargo：
+**从源码安装产品。** 使用相同前提条件，从 `PATH` 或 `${CARGO_HOME:-$HOME/.cargo}/bin/cargo` 查找 Cargo：
 
 ```sh
 ./install.sh --prefix "$HOME/.local/isos"
@@ -61,7 +63,7 @@ http_port = 17100
 
 ### 启动选择与通用设置
 
-**选择运行环境：** `install_dev.sh` 成功后在被忽略的 `data/isos/` 下记录源码构建就绪状态。未设置模式时，源码启动器用它选择开发构建。若没有就绪的构建或显式模式，源码启动器使用产品模式。源码启动与安装脚本读取可选的仓库根目录 `.env`，不执行 shell 展开。显式进程变量（包括空值）优先。
+**选择运行环境。** `install_dev.sh` 成功后在被忽略的 `data/isos/` 下记录源码构建就绪状态。未设置模式时，源码启动器用它选择开发构建。若没有就绪的构建或显式模式，源码启动器使用产品模式。源码启动与安装脚本读取可选的仓库根目录 `.env`，不执行 shell 展开。显式进程变量（包括空值）优先。
 
 ```sh
 # 准备源码开发构建后，可选的本地 .env 设置：
@@ -72,7 +74,7 @@ ISOS_MODE=product ./isos web
 
 安装启动器继承进程环境，不发现工作目录中的 `.env`。显式 `ISOS_MODE` 优先于所选 IsOS TOML 中的 `[launch] mode`。从源码运行时，可用 `ISOS_CONFIG` 选择此文件。`isos init --mode` 仅更新该字段，保留其他设置与注释，不使用独立启动文件。
 
-**选择安装位置：** 直接编辑[可用 IsOS 配置](../../../config/isos.toml)中的 `[install]`。所有默认条目均为注释参考。保留注释即使用内置默认值，仅取消有意覆盖项的注释，无需复制示例。安装脚本暂存产品，不改变源码工作区的启动模式。
+**选择安装位置。** 直接编辑[可用 IsOS 配置](../../../config/isos.toml)中的 `[install]`。所有默认条目均为注释参考。保留注释即使用内置默认值，仅取消有意覆盖项的注释，无需复制示例。安装脚本暂存产品，不改变源码工作区的启动模式。
 
 ```toml
 # config/isos.toml
@@ -83,7 +85,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL 可覆盖
 # ISOS_INSTALL_CONFIG 选择其他 update/upgrade TOML 文件。
 ```
 
-**选择客户端：** 在 [ui.toml](../../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端读取 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
+**选择客户端。** 在 [ui.toml](../../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端读取 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
 
 ```toml
 # config/ui.toml
@@ -102,7 +104,7 @@ IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/i
 
 ## 配置 IsOS
 
-**五份运行时文件：** `config/` 仅包含以下 TOML；安装版在 `share/isos/config/` 保留相同名称。操作默认值为代码提供的注释参考，仅取消有意覆盖的注释；提示与资源声明仍是生效数据。
+**五份运行时文件。** `config/` 仅包含以下 TOML；安装版在 `share/isos/config/` 保留相同名称。操作默认值为代码提供的注释参考，仅取消有意覆盖的注释；提示与资源声明仍是生效数据。
 
 | 文件 | 所有者与用途 |
 | --- | --- |
@@ -114,13 +116,13 @@ IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/i
 
 构建清单保留在所属包，版本元数据位于 `contract/version-support.toml`。
 
-**开发覆盖：** 除非机器需要不同值，否则保留默认设置。持久设置放入本地 TOML；源码开发的变量覆盖可使用被忽略的 `.env`。[`.env.example`](../../../.env.example)展示模式、端口和语言示例。不要在 `.env` 中重复全部 TOML 值。优先级是显式进程环境 → 源码 `.env` → 已取消注释的 TOML 覆盖 → 内置默认值。
+**开发覆盖。** 除非机器需要不同值，否则保留默认设置。持久设置放入本地 TOML；源码开发的变量覆盖可使用被忽略的 `.env`。[`.env.example`](../../../.env.example)展示模式、端口和语言示例。不要在 `.env` 中重复全部 TOML 值。优先级是显式进程环境 → 源码 `.env` → 已取消注释的 TOML 覆盖 → 内置默认值。
 
-**私有覆盖：** 私有设置放入被忽略的 `config/custom/` 或检出目录外，并以 `ISOS_CONFIG` 选择绝对路径文件。缺失字段使用内置默认值。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 优先于各自消费者的共享选择器；字段环境变量优先，安装器 `--prefix` 拥有最高前缀优先级。选择器要求存在的绝对路径文件；畸形来源和未知节被拒绝。每个消费者验证共享文件中自己拥有的节。
+**私有覆盖。** 私有设置放入被忽略的 `config/custom/` 或检出目录外，并以 `ISOS_CONFIG` 选择绝对路径文件。缺失字段使用内置默认值。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 优先于各自消费者的共享选择器；字段环境变量优先，安装器 `--prefix` 拥有最高前缀优先级。选择器要求存在的绝对路径文件；畸形来源和未知节被拒绝。每个消费者验证共享文件中自己拥有的节。
 
 退役的本地启动／安装／UI 文件已先归档再移除。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 仍可显式选择标准五份文件外的私有文件。不要把凭据、私有端点或机器路径写入受版本管理的可移植文件。源码包包含注释参考和作者定义的提示／资源数据，排除被忽略的私有覆盖。私有图草稿继续忽略，两份共享演示图保持可移植。EOS 设置仍归节点／软件包配置。[EI 首次使用][doc:ei.first-use]拥有 EI 覆盖与凭据说明。
 
-**保存持久设置：** 大多数设置无需条目。在参考文件中取消对应表与键的注释，或选择仅包含差异的私有文件。例如：
+**保存持久设置。** 大多数设置无需条目。在参考文件中取消对应表与键的注释，或选择仅包含差异的私有文件。例如：
 
 ```toml
 # 仅此有意覆盖生效，其余设置全部使用内置值。
@@ -133,7 +135,7 @@ flow_interval_ms = 1000
 
 完整设置列表、单位、边界及示例归参考文件。重新注释或移除覆盖即可恢复默认值；不要把全部记录的默认值复制到 `.env` 或私有 TOML。
 
-**日志目录与保留：** 默认 `logging.replace = true` 将生产者文件对直接写入 `data/log/`。禁用替换时创建 `data/log/<UTC-launch-time>/`，并将 `data/log/latest` 指向该文件夹。新管理器启动统一协调一次；owner 重新附着、活动或未知运行以及普通 CLI 读取保持已选目录。独立 owner 工具安全追加。按实例运行的 EOS owner 使用 `eos-<instance>.log`，独立 EOS 使用 `eos.log`，EI 使用 `ei.log`。持久命令日志和回执不属于诊断日志，不受替换策略影响。
+**日志目录与保留。** 默认 `logging.replace = true` 将生产者文件对直接写入 `data/log/`。禁用替换时创建 `data/log/<UTC-launch-time>/`，并将 `data/log/latest` 指向该文件夹。新管理器启动统一协调一次；owner 重新附着、活动或未知运行以及普通 CLI 读取保持已选目录。独立 owner 工具安全追加。按实例运行的 EOS owner 使用 `eos-<instance>.log`，独立 EOS 使用 `eos.log`，EI 使用 `ei.log`。持久命令日志和回执不属于诊断日志，不受替换策略影响。
 
 | `[logging]` 设置 | 默认值 | 边界与含义 |
 | --- | --- | --- |
@@ -146,9 +148,9 @@ flow_interval_ms = 1000
 
 对应环境覆盖为 `ISOS_LOG_LEVEL`、`ISOS_LOG_DETAIL`、`ISOS_LOG_FLOW_INTERVAL_MS`、`ISOS_LOG_REPLACE`、`ISOS_LOG_MAX_BYTES`、`ISOS_LOG_BACKUPS`、`ISOS_LOG_KEEP_LAUNCHES`、`ISOS_LOG_MAX_TOTAL_BYTES` 和 `ISOS_LOG_DEFAULT_SOURCE`。IsOS 向子进程传递具体 `ISOS_LOG_DIR` 和生产者文件名。显式注入的绝对 `ISOS_LOG_DIR` 选择调用者管理的现有会话，不触发替换或另建归档。存储文本不含颜色控制码；`isos logs` 在终端为严重性着色并遵循 `NO_COLOR`。
 
-**分开归属方配置：** EI 设置位于 `config/ei.toml`；`config/deployments/` 中生成的部署图是被忽略的本地状态。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
+**分开归属方配置。** EI 设置位于 `config/ei.toml`；`config/deployments/` 中生成的部署图是被忽略的本地状态。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
-**选择本地覆盖：** 使用绝对路径；安装版默认使用包内配置。相对 TOML 路径遵循仓库配置布局；旧 `~/.config/isos/active.env` 不再读取。
+**选择本地覆盖。** 使用绝对路径；安装版默认使用包内配置。相对 TOML 路径遵循仓库配置布局；旧 `~/.config/isos/active.env` 不再读取。
 
 ```sh
 # 运行前替换这些路径；同一管理器全程使用相同环境。
@@ -158,7 +160,7 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**选择存储：** 配置、状态与诊断使用同一主目录。清理和迁移由[数据布局](#可变数据目录)维护。
+**选择存储。** 配置、状态与诊断使用同一主目录。清理和迁移由[数据布局](#可变数据目录)维护。
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
@@ -178,7 +180,7 @@ Apply 报 `generated_invalid_default` 时，将 EI 出厂设置路径改为源�
 
 配置错误会指出文件、行号或字段。启动前修正 TOML 或覆盖它的环境变量。如果 `ISOS_CONFIG` 指向不存在的文件，创建该文件或取消该变量。
 
-**排查设置失败：** 在另一终端启动 `isos serve`，然后运行：
+**排查设置失败。** 在另一终端启动 `isos serve`，然后运行：
 
 ```sh
 isos doctor
@@ -191,7 +193,7 @@ isos logs all --level debug --lines 200
 # 缺少 IsOS core 时也记录安全校验原因。
 ```
 
-**隔离软件包版本：** profile 在共享存储上为每包选择一个版本；目录和卸载见 [profile 操作][doc:packages.profiles]。
+**隔离软件包版本。** profile 在共享存储上为每包选择一个版本；目录和卸载见 [profile 操作][doc:packages.profiles]。
 
 ```sh
 isos --version # 也可使用 -v 或 -V；显示产品版本。
@@ -218,23 +220,19 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 | `tmp/` | 短期工作文件 | 归属方停止后可清理。 |
 | `run/` | 实时套接字、锁和进程文件 | 归属方启动时清理过期条目。 |
 
-仅在需要时创建目录。名为 `cache` 的目录必须可重新生成；保存的图、归属方记忆和用户文件不能放在其中。仓库测试证据保存在被忽略的 `data/test/<run-id>/`；开发工具缓存保存在 `data/cache/tools/`。按[证据清理流程][doc:testing]退役过时日志与测试运行，保留已保存状态和私有配置。
+仅在需要时创建目录。名为 `cache` 的目录必须可重新生成；保存的图、归属方记忆和用户文件不能放在其中。源码开发中的测试运行按[证据保留流程][doc:contributing.evidence-retention]处理。
 
-**旧数据目录迁移：** 先停止所有归属方并备份，在安装根目录选择一条命令：
+**旧数据目录迁移。** 先停止所有归属方并备份，在安装根目录选择一条命令：
 
-**`var/lib/<owner>/` 或旧 `ISOS_HOME/data/`：** `python3 scripts/migrate_var_data.py .` → 角色目录
+**`var/lib/<owner>/` 或旧 `ISOS_HOME/data/`。** `python3 scripts/migrate_var_data.py .` → 角色目录
 
-**旧 XDG 默认布局：** `python3 scripts/migrate_var_data.py --xdg "$XDG_DATA_HOME"`，使用实际根目录（通常 `~/.local/share`）；`<根>/isos/` → `<根>/island/isos/`，托管 EI 状态 → `<根>/island/ei/`
+**旧 XDG 默认布局。** `python3 scripts/migrate_var_data.py --xdg "$XDG_DATA_HOME"`，使用实际根目录（通常 `~/.local/share`）；`<根>/isos/` → `<根>/island/isos/`，托管 EI 状态 → `<根>/island/ei/`
 
-**标准系统根目录：** 确认 `/var/lib/island/<owner>/` 和 `/var/log/island/<owner>/` 后，以写入权限执行 `python3 scripts/migrate_var_data.py --system /`。归属方文件 → 角色目录；日志 → `log/`。
+**标准系统根目录。** 确认 `/var/lib/island/<owner>/` 和 `/var/log/island/<owner>/` 后，以写入权限执行 `python3 scripts/migrate_var_data.py --system /`。归属方文件 → 角色目录；日志 → `log/`。
 
 工具检查符号链接／特殊文件，经临时目标复制持久文件，验证 SHA-256 后公布。重试接受相同内容；目标不同则停止。旧文件保留。不复制缓存、socket 或临时文件；旧便携 `var/log/` 留在原处。系统迁移不改 `/var/cache/island` 和 `/run/island`。自定义根目录需按相同映射人工审核复制。
 
 迁移中断后，检查并移除 `.migration-pending` 再重试。启动所有者并核实迁移后的记录与路径，再清理旧文件。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -255,14 +253,12 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:contributing.evidence-retention]: <../../contributing_cn.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../../specs/core/eos/providers_cn.md>
 [doc:ei.first-use]: <ei_cn.md>
-[doc:isos.commands]: <../cli_cn.md>
 [doc:nodes.eos.inference]: <../../specs/node/eos/inference_cn.md>
 [doc:packages.profiles]: <packages_cn.md#doc-packages-profiles>
-[doc:project]: <../../../README_cn.md>
 [doc:release]: <../../release_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../../api/node/foundation_cn.md>
-[doc:testing]: <../../testing_cn.md>
 <!-- doc-links:end -->

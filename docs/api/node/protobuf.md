@@ -1,8 +1,8 @@
 # Protobuf package datatypes
 
-[Datatypes and connections][doc:sdk.node.data-and-connections] · [中文][doc:sdk.node.protobuf:zh]
-
 Package authors can define finite JSON payloads in Protobuf and generate the existing seven-field SDK descriptors at Build time. The `.proto` types and structured options are the authored authority. The generator does not extract an embedded JSON Schema string. A schema is the machine-readable rule for payload fields, types and constraints; a payload is the actual data supplied for one call. EOS and EI consume the resulting registered descriptor; protobuf compilation is not part of Runtime. [Hardware command admission][doc:sdk.eos.hardware.protobuf-commands] adds the execution requirements.
+
+[Datatypes and connections][doc:sdk.node.data-and-connections] · [中文][doc:sdk.node.protobuf:zh]
 
 ## Build a descriptor
 
@@ -70,14 +70,6 @@ The deployment sequence is **Build → configure and Check → Apply → Run →
 
 Shared EOS action, body and world schemas use the separate [shared EOS source projection][doc:sdk.eos.contract-source-map] and its structured `options/schema.proto` rules. Their embedded `json_schema` string option has been removed while their published JSON schema identities and validation meanings are preserved. The shared projection's types and compatibility rules do not enlarge this package command subset. The existing `CapabilityService` Proto is not made into a new online execution service by this tool.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Node port connections][doc:sdk.node.data-and-connections]
-
-**Read next:**
-
-- [Build a typed hardware capability][doc:examples.eos-capability]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -101,7 +93,6 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
-[doc:project]: <../../../README.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.node.data-and-connections]: <data-and-connections.md>

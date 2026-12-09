@@ -91,10 +91,6 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [共享硬件载荷][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type/hardware</summary>
@@ -105,7 +101,6 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 - 同级文档：
   - [躯干、升降机构与云台](auxiliary_cn.md)
   - [移动底盘](base_cn.md)
-  - [事务请求](chore_cn.md)
   - [灵巧手与夹爪](hand_cn.md)
   - [机械臂](manipulator_cn.md)
 
@@ -113,9 +108,7 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../node/native_cn.md#doc-sdk-native-binary-media-abi-v3>
-[doc:types.hardware]: <../hardware_cn.md>
 [doc:types.hardware.sample]: <../hardware_cn.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

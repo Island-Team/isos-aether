@@ -8,10 +8,6 @@ Connect `control` to `eos.interface.ingress.camera_control@v0.2.control`, then c
 
 Control events are bounded to 25 Hz. Stop, run replacement and lost focus release the session; reconnect requires another acquisition. See [client behavior][doc:design.isos.ui.webui] for interaction. This source provides no actuator authority.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS UI nodes][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/isos/ui</summary>
@@ -30,6 +26,4 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>
-[doc:node.isos-ui]: <../ui.md>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

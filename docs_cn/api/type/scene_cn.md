@@ -1,5 +1,7 @@
 # 场景数据类型
 
+场景数据类型通过共享载荷契约描述 EOS 物理数据源的元数据与引用。
+
 <a id="scene_data_cn"></a><a id="scene_data_cn--eos-物理场景数据"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
 ## EOS 物理场景数据
@@ -69,10 +71,6 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 
 对 `u16le` 深度图、`u8` 掩码和 `xyz_f32_le` 点云引用，`validate_scene_payload` 还要求 `byte_length` 分别等于宽 × 高 × 2、宽 × 高以及点数 × 12。音频字节长度受限，但不能从舍入到毫秒的时长推导。引用契约不提供工件读取器或物理采集路径。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [数据类型接口][doc:types]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/type</summary>
@@ -81,9 +79,8 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 
 - [上级目录](../)
 - 同级文档：
-  - [内置描述符目录](catalog_cn.md)
   - [EI 共享认知数据类型](cognition_cn.md)
-  - [数据类型描述符与注册](descriptors_cn.md)
+  - [数据类型契约](descriptors_cn.md)
   - [共享硬件载荷](hardware_cn.md)
 - 下级目录：
   - [hardware/](hardware/)
@@ -92,9 +89,7 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs/node/eos_cn.md>
-[doc:project]: <../../../README_cn.md>
+[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types]: <../type_cn.md>
 [doc:types.scene.eos-physical-scene-data:en]: <../../../docs/api/type/scene.md#doc-types-scene-eos-physical-scene-data>
 <!-- doc-links:end -->

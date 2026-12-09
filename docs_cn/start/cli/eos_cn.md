@@ -2,13 +2,9 @@
 
 构建 EOS、选择适配器、检查观测并确认 Stop。受管理部署见 [IsOS][doc:isos.first-use]，硬件检查见[贡献指南][doc:contributing]；[服务器][doc:interfaces.servers]和 [SDK][doc:sdk] 定义接口。EOS 使用只读 Apply 投影。独立诊断不授予运行或执行器权限。
 
-<a id="arm64-build"></a>
+<a id="arm64-build"></a><a id="eos-构建与-arm64-设置"></a>
 
-对于池中的观测，使用[发布来源][doc:interfaces.server.eos.pool-origin]追踪多次交付中的同一份数据，并用返回的游标继续读取目标池。
-
-**支持站立的底盘：** 选择显式提供站立能力的软件包声明，并将真实姿态观测纳入机器人快照。命令投递回执不证明已站立，须等待更新的设备证据。[硬件适配器 SDK][doc:sdk.eos.hardware] 定义联合底盘运动接口。现场看护测试前，遵守所选软件包的姿态转换与 Stop 说明。
-
-## EOS 构建与 ARM64 设置
+## 构建 EOS
 
 从仓库根目录构建并检查：
 
@@ -40,13 +36,15 @@ IsOS 使用 `aether-profile` 所有者 socket 进行设置，并以同目录的 
 
 `aether-profile` 接受可重复的 `--node-types <sidecar>` 贡献。`owner` 还接受可重复的 `--adapter-library <family=path@sha256>` 和一个 `--package-process <file>`；其他操作拒绝后两项。`aether-server` 也接受可重复的 `--node-types <sidecar>`；`--profile` 与 `--catalog-listen` 必须同时提供。桥接与目录监听器必须使用回环地址；省略 `--run-id` 时生成本地运行标识。[EOS 服务契约][doc:interfaces.server.eos]定义请求结构、准入和生命周期；私有套接字与准入令牌应留在所属部署内。
 
-<a id="configure-eos"></a>
+<a id="configure-eos"></a><a id="eos-适配器与技能"></a>
 
-## EOS 适配器与技能
+## 选择适配器与技能
 
 Rust 软件节点见[单文件节点编写][doc:sdk.eos]。C++ 软件节点使用[软件包脚手架][doc:sdk.package.scaffolds]及[原生 v1 封装][doc:sdk.native]。再执行经过验证的软件包及 Apply 流程。池和执行器仍须遵守现有所有者准入要求。
 
 对于 EOS 软件包适配器，在 IsOS 图中选择其精确固定版本、声明的资源 ID 和所属核心提供的选项。EOS 通过与内置适配器相同的[硬件接口][doc:nodes.eos.hardware.hardwaremock-group]验证系列、设备身份、命令端口和 Stop 能力。IsOS 在 Apply 时渲染仅含 EOS 的投影；EOS 只读已应用图。对于已打包的 Rust 技能，通过 EOS 进程节点的 `settings.skill_executables` 选择已验证的 `.skill` 可执行文件；编写方式见 [SDK][doc:sdk]。IsOS 检查精确字节；EOS 在受限工作进程中执行，并通过 Dispatcher 代理原语调用。参见 [Rust 技能编写指南][doc:sdk.eos.rust-skill-executable-contract]。
+
+**支持站立的底盘。** 选择显式提供站立能力的软件包声明，并将真实姿态观测纳入机器人快照。命令投递回执不证明已站立，须等待更新的设备证据。[硬件适配器 SDK][doc:sdk.eos.hardware] 定义联合底盘运动接口。现场看护测试前，遵守所选软件包的姿态转换与 Stop 说明。
 
 <a id="debug-eos"></a>
 
@@ -84,6 +82,8 @@ isos status --json
 
 ## 检查观测交付
 
+对于池中的观测，使用[发布来源][doc:interfaces.server.eos.pool-origin]追踪多次交付中的同一份数据，并用返回的游标继续读取目标池。
+
 1. 安装相机软件包，在图中连接帧输出和 Vision 输入。
 2. 验证并 Apply 图，然后启动部署以检查相机健康与帧交付。
 3. 在停止前检查当前运行的 `route_status`，随后通过 IsOS 查看 Stop 状态。
@@ -108,7 +108,7 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 
 新软件节点参见[单文件节点编写][doc:sdk.eos]，再遵循普通包验证与 Apply 流程。池和执行器需求仍须通过现有所有者准入。
 
-**新增或更新包动作：** 遵循 [Proto payload 生命周期][doc:sdk.node.protobuf]和[命令注册][doc:sdk.eos.hardware.protobuf-commands]。
+**新增或更新包动作。** 遵循 [Proto payload 生命周期][doc:sdk.node.protobuf]和[命令注册][doc:sdk.eos.hardware.protobuf-commands]。
 
 1. 构建并验证包含生成描述符的适配器包。按软件包资格与发布流程完成后，才能视为正式发行版。
 2. 安装并选择精确发行版，配置 Dispatcher 和快照绑定，保存图后 Check。独立的软件包配置检查见[软件包配置][doc:packages.configure-and-compose]。
@@ -116,14 +116,6 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 4. 检查同一次 Run 的命令结果和所需效果证据，然后通过普通部署生命周期确认 Stop。
 
 修改声明需要对应的新产物与部署选择。重启加载已应用描述符，不会根据本地 Proto 编辑重新生成。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-
-**深入阅读：**
-
-- [EOS 源码][doc:eos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -146,14 +138,12 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>
-[doc:eos]: <../../../eos/README_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.pool-origin]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
-[doc:interfaces.servers]: <../../api/server_cn.md>
-[doc:isos.commands]: <../cli_cn.md>
+[doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -161,7 +151,6 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 [doc:nodes.eos.interface]: <../../specs/node/eos/interface_cn.md>
 [doc:nodes.eos.pool]: <../../specs/node/eos/pool_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk]: <../../api/node/authoring_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>

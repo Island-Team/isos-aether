@@ -1,8 +1,8 @@
 # Protobuf 包数据类型
 
-[数据类型与连接][doc:sdk.node.data-and-connections] · [English][doc:sdk.node.protobuf:en]
-
 包作者可以用 Protobuf 定义有界 JSON 载荷，在 Build 时生成既有的七字段 SDK 描述符。`.proto` 类型及结构化选项是手写权威来源；生成器不再提取内嵌的完整 JSON Schema 字符串。Schema 是字段、类型与约束的机器可读规则；payload 是一次调用实际提交的数据。EOS 和 EI 消费注册后的描述符，Runtime 不编译 Proto。[硬件命令准入][doc:sdk.eos.hardware.protobuf-commands]另行规定执行条件。
+
+[数据类型与连接][doc:sdk.node.data-and-connections] · [English][doc:sdk.node.protobuf:en]
 
 ## 构建描述符
 
@@ -70,14 +70,6 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 
 共享 EOS action、body 和 world Schema 使用独立的[共享 EOS 源码投影][doc:sdk.eos.contract-source-map]及其 `options/schema.proto` 结构化规则。其内嵌 `json_schema` 字符串选项已删除，已发布 JSON Schema 的身份与校验语义保持不变。共享投影支持的类型及兼容规则不会扩大这里的软件包命令子集。工具也不会把现有 `CapabilityService` Proto 自动变成新的在线执行服务。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [节点端口连接][doc:sdk.node.data-and-connections]
-
-**深入阅读：**
-
-- [构建类型化硬件能力][doc:examples.eos-capability]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -101,7 +93,6 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.node.data-and-connections]: <data-and-connections_cn.md>

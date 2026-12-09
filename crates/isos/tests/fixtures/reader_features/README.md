@@ -10,6 +10,6 @@ The [package verification contract][doc:sdk.package.verified-package-admission] 
 
 <!-- doc-links:start -->
 [doc:project]: <../../../../../README.md>
-[doc:sdk.package]: <../../../../../docs/api/package.md>
+[doc:sdk.package]: <../../../../../docs/api.md#doc-api-packages>
 [doc:sdk.package.verified-package-admission]: <../../../../../docs/api/server/package-admission.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

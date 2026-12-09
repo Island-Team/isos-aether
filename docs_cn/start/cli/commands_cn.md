@@ -2,13 +2,13 @@
 
 按任务查找命令与参数。运行完整部署的步骤见 [CLI 使用指南][doc:isos.commands]。
 
-<a id="doc-isos-cli"></a><a id="cli-current"></a>
+<a id="doc-isos-cli"></a><a id="cli-current"></a><a id="命令参考"></a>
 
-## 命令参考
+## 部署生命周期
 
 可执行顺序见[首次部署][doc:isos.first-deployment]，准确选项见 `isos --help`／`<子命令> --help`。命令操作选定 home 与管理器。
 
-Apply 要求图池文件当前字节的精确修订。生命周期：
+Apply 要求图池文件当前字节的精确修订。下图区分保留管理器和关闭管理器的命令。
 
 ```mermaid
 stateDiagram-v2
@@ -21,11 +21,13 @@ stateDiagram-v2
 
 `serve` 不启动部署工作进程；`isos stop` 是独立的紧急关闭路径。
 
-### 完整命令索引
+<a id="完整命令索引"></a>
+
+## 命令分组
 
 `<...>` 表示必填值，`[...]` 表示可选项，`...` 表示可重复。全局 `--profile <name>` 选择配置档；`--deployment <name>` 选择部署（默认 `default`，可由 `ISOS_DEPLOYMENT` 指定）。`pkg` 的别名为 `packages`。
 
-**帮助与补全：** `isos --help`（也可用 `-h`）、`isos help [command]` 和 `isos <command> --help` 提供帮助。`isos --version`、`isos -v`、`isos -V` 输出版本。隐藏选项 `isos --generate-completion <shell>` 输出补全脚本，支持 bash、elvish、fish、powershell、zsh；帮助、版本和补全不会初始化主目录。
+**帮助与补全。** `isos --help`（也可用 `-h`）、`isos help [command]` 和 `isos <command> --help` 提供帮助。`isos --version`、`isos -v`、`isos -V` 输出版本。隐藏选项 `isos --generate-completion <shell>` 输出补全脚本，支持 bash、elvish、fish、powershell、zsh；帮助、版本和补全不会初始化主目录。
 
 <a id="cli-runtime"></a>
 
@@ -206,10 +208,6 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos services install [<id>] [install-options]` | 以此类别选择条件请求安装包。 |
 | `isos services remove <id> <version>` | 检查已安装包的类别，再卸载精确版本。 |
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：start/cli</summary>
@@ -229,10 +227,9 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:isos.commands]: <../cli_cn.md>
+[doc:isos.commands]: <../../start_cn.md#doc-start-cli>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:packages]: <packages_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.node.inspection]: <../../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
 <!-- doc-links:end -->

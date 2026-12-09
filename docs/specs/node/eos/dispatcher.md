@@ -6,15 +6,7 @@ A Dispatcher checks a command before it reaches the bound hardware. Use a `part`
 
 ## Detailed references
 
-- [Dispatcher part nodes][doc:node.eos-dispatcher.parts]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [Dispatcher part nodes][doc:node.eos-dispatcher.parts]
-<!-- doc-reading:end -->
+**[Dispatcher part nodes][doc:node.eos-dispatcher.parts].** Bind command admission to selected hardware parts.
 
 <!-- doc-navigation:start -->
 <details>
@@ -42,6 +34,4 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:node.eos-dispatcher.parts]: <dispatcher/parts.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

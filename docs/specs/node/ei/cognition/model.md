@@ -2,9 +2,9 @@
 
 # Run model inference on text and images
 
-[EI nodes][doc:nodes.ei] · [中文][doc:nodes.ei.cognition.model:zh] · [Runtime design][doc:design.ei.cognition.model]
-
 EI offers two model interfaces. The generic inference node accepts a structured request and exposes retained result snapshots. The llama.cpp and OpenAI-compatible nodes accept graph text and optional images. The Anthropic declaration is reserved and cannot perform live inference.
+
+[EI nodes][doc:nodes.ei] · [中文][doc:nodes.ei.cognition.model:zh] · [Runtime design][doc:design.ei.cognition.model]
 
 ## ei.cognition.model.infer@v0.2
 
@@ -96,10 +96,6 @@ The llama-specific `ei.cognition.model.llama@v0.2` also publishes `result` and `
 
 Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [EI cognition nodes][doc:node.ei-cognition]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/cognition</summary>
@@ -117,12 +113,10 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.model]: <../../../core/ei/inference.md>
-[doc:node.ei-cognition]: <../cognition.md>
-[doc:nodes.ei]: <../../ei.md>
+[doc:nodes.ei]: <../../../../specs.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge.command]: <../bridge/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
-[doc:project]: <../../../../../README.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

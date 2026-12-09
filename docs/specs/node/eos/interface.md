@@ -6,17 +6,7 @@ Ingress nodes bring an activation, a command or a virtual-camera control event i
 
 ## Detailed references
 
-- [EOS ingress nodes][doc:node.eos-interface.ingress]
-- [EOS egress nodes][doc:node.eos-interface.egress]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [EOS ingress nodes][doc:node.eos-interface.ingress]
-- [EOS egress nodes][doc:node.eos-interface.egress]
-<!-- doc-reading:end -->
+**[EOS ingress nodes][doc:node.eos-interface.ingress].** Receive activations, commands and virtual-camera controls. **[EOS egress nodes][doc:node.eos-interface.egress].** Export camera frames and retained observations.
 
 <!-- doc-navigation:start -->
 <details>
@@ -45,6 +35,4 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:node.eos-interface.egress]: <interface/egress.md>
 [doc:node.eos-interface.ingress]: <interface/ingress.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

@@ -176,10 +176,6 @@ JSON records and text use `json` and `text`; JSON time series marked `time_serie
 
 The current IsOS route checks input and run/revision fences, then returns 503 because the selected owner has not published a verified public descriptor. See [presentations][doc:interfaces.server.isos.presentation-http-route] for the exact request and current error. Stop, Restart, and Apply invalidate an earlier selection.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/isos</summary>
@@ -189,7 +185,6 @@ Browse documents and subfolders here.
 - [Parent folder](../)
 - Documents in this folder:
   - [Graph admission and deployment lifecycle](deployment.md)
-  - [IsOS build and deployment preparation](init.md)
   - [Log aggregation design](logs.md)
   - [Built-in discovery and external worker hosting](node-host.md)
   - [Package manager design](packages.md)
@@ -201,11 +196,9 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.isos]: <../isos.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:project]: <../../../../README.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../../api/package.md>
+[doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

@@ -1,5 +1,7 @@
 # Repository changelog
 
+Version identities describe the current source. The dated entries record repository changes, with deployment and compatibility details linked to their owning guides.
+
 <a id="version-identities"></a><a id="doc-versions-current-version-identities"></a>
 
 ## Current version identities
@@ -19,6 +21,10 @@
 | Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
+
+## 2026-12-10
+
+**Documentation conventions v2.0.3.** Put the overview and key takeaway directly under the title. Consolidate the API, runtime, and first-use overviews, and link to module details from the prose. See the [writing conventions][doc:conventions.documentation-structure-and-writing].
 
 ## 2026-12-09
 
@@ -226,10 +232,6 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0.2`, and `ei.cognition.memory.{recall,remember}@v0.2` identities move to `ei.mission.queue.priority@v0.2`, `ei.mission.decision.planner@v0.2`, and `ei.mission.memory.{recall,remember}@v0.2`. Activation forwarding moves from `ei.cognition.intent.forwarder@v0.2` to `ei.bridge.output.forwarder@v0.2`. Migrate node paths and input references with the selected types; old IDs are rejected without aliases.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Documentation map][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: docs</summary>
@@ -239,15 +241,13 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
-  - [API reading map](api.md)
+  - [API](api.md)
   - [System architecture](architecture.md)
-  - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
   - [Unified IsOS release](release.md)
   - [Runtime specifications](specs.md)
   - [IsOS first use](start.md)
-  - [Test and benchmark results](testing.md)
 - Subfolders:
   - [api/](api/)
   - [specs/](specs/)
@@ -257,31 +257,29 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts.unified-contract-validation]: <contract.md#doc-contracts-unified-contract-validation>
+[doc:contracts.unified-contract-validation]: <api/type/descriptors.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing.md#doc-contributing-version-and-contract-changes>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2.md#doc-conventions-documentation-structure-and-writing>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
 [doc:design.eos.sdk]: <specs/core/eos/node-host.md>
 [doc:design.isos.logger]: <specs/core/isos/logs.md>
 [doc:design.isos.robot]: <specs/core/isos/robot.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
-[doc:docs]: <README.md>
 [doc:eos.first-use]: <start/cli/eos.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.servers.versions-and-compatibility]: <api/server.md#doc-interfaces-servers-versions-and-compatibility>
+[doc:interfaces.servers.versions-and-compatibility]: <api.md#doc-interfaces-servers-versions-and-compatibility>
 [doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:nodes.eos]: <specs/node/eos.md>
+[doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
 [doc:packages]: <start/cli/packages.md>
 [doc:packages.profiles]: <start/cli/packages.md#doc-packages-profiles>
-[doc:project]: <../README.md>
 [doc:release]: <release.md>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.compatibility]: <api/node/authoring.md#doc-sdk-compatibility>
@@ -291,12 +289,12 @@ Browse documents and subfolders here.
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <api/node/native.md>
-[doc:sdk.node]: <api/node.md>
+[doc:sdk.node]: <api.md#doc-api-nodes>
 [doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.protobuf]: <api/node/protobuf.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
-[doc:sdk.package]: <api/package.md>
+[doc:sdk.package]: <api.md#doc-api-packages>
 <!-- doc-links:end -->

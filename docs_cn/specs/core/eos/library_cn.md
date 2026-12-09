@@ -1,5 +1,7 @@
 # EOS 直接调用节点库
 
+EOS 直接调用库为应用调用方提供隔离的节点处理器。调用方提供运行上下文，各处理器按直接调用契约验证输入。
+
 <a id="isolated_library_cn"></a><a id="isolated_library_cn--eos-隔离节点库"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
 ## EOS 隔离节点库
@@ -25,6 +27,8 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ### 数据负载
 
+下文的直接调用物理特征、安全、记录及导出描述符使用 `version:0.2`、`media_type:application/json`、`codec:json_v1` 和 16,384 字节的负载上限；未知字段被拒绝。
+
 各字段与验证收集在下文，模拟相机契约位于硬件 SDK：[模拟相机][doc:sdk.eos.hardware.direct-only-mock-camera]、[物理特征](library_cn.md#direct-only-physical-features)、[设备安全](library_cn.md#direct-only-device-safety)、[证据记录](library_cn.md#direct-only-episode-recorder)及[清单导出](library_cn.md#direct-only-manifest-export)。
 
 <a id="isolated_library_cn--验证"></a>
@@ -36,8 +40,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 <a id="direct-only-physical-features"></a>
 
 ## 隔离物理特征
-
-每个新描述符使用 `version:0.2`、`media_type:application/json`、`codec:json_v1` 和 16,384 字节的负载上限；未知字段被拒绝。
 
 `eos.perception.physical.features@v0.2` 要求 `frame_id` 设置及 `joint_state@v0.2` 输入。输入含必填 `sample`；`sample.clock` 必须为 `monotonic`，关节名称、位置和速度向量长度必须相同。输出 `physical_event@v0.2` 必须含 `run_id`、`source_time_ns`、`frame_id`、`source_sequence`、`event:joint_limit_proximity`、`state`（`detected`、`clear` 或 `unknown`）、`provenance:input_joint_state` 和 `rule_version:1`。任一关节绝对位置达到 3.0 rad 即报告 `detected`，否则为 `clear`。处理器不证明输入来自实测硬件。
 
@@ -75,8 +77,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 <a id="direct-only-device-safety"></a>
 
 ## 隔离设备安全
-
-每个新描述符使用 `version:0.2`、`media_type:application/json`、`codec:json_v1` 和 16,384 字节的负载上限；未知字段被拒绝。
 
 `eos.safety.device.guard@v0.2` 要求 `frame_id` 设置和 `joint_state@v0.2` 输入；关节绝对位置超过 3.14 rad 时输出 `inhibited`，否则为 `ready`。`device_status@v0.2` 必须含 `run_id`、`source_time_ns`、`frame_id`、`source_sequence`、`state`（`ready`、`degraded` 或 `inhibited`）及可空 `reason`。`eos.safety.device.estop@v0.2` 的 `stop_request@v0.2` 必须含 `run_id`、`reason` 和 `source_time_ns`；`stop_latch@v0.2` 返回 `run_id`、`latched:true` 和 Stop 服务的有界 `proof_ref`。生产归属方须注入运行绑定 Stop 服务。服务错误不产生证明；本地 Stop 不清除锁存。
 
@@ -150,8 +150,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 <a id="direct-only-episode-recorder"></a>
 
 ## 隔离 Episode 记录器
-
-每个新描述符使用 `version:0.2`、`media_type:application/json`、`codec:json_v1` 和 16,384 字节的负载上限；未知字段被拒绝。
 
 `eos.evidence.episode.recorder@v0.2` 的 `evidence_record@v0.2` 必须含 `run_id`、`record_id`、`source_time_ns`、`kind`（`sample`、`command`、`event`、`intervention`）及 `source_ref`；只携带元数据。重复 ID 或其他运行被拒绝。确认刷盘后，`episode_reference@v0.2` 返回运行、episode ID、记录数量和只追加 JSONL 字节的 SHA-256。`gap_record@v0.2` 报告运行、episode、正数丢失计数及 `byte_budget` 或 `write_failure`。写入失败降低健康状态并返回可见缺口。存储根目录和字节预算由归属方注入，不是图设置。
 
@@ -227,8 +225,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ## 隔离清单导出器
 
-每个新描述符使用 `version:0.2`、`media_type:application/json`、`codec:json_v1` 和 16,384 字节的负载上限；未知字段被拒绝。
-
 `eos.dataset.export.manifest@v0.2` 的 `manifest_request@v0.2` 必须含 `run_id`、一个或多个包含 `episode_id`、`record_count`、`sha256` 的引用，以及 `split_policy_id` 和 `label_policy_id`。导出器检查归属方授权集合、记录运行与模式、字节摘要和数量，生成确定性的 `train` 或 `test` 分组。`dataset_manifest_reference@v0.2` 返回运行、清单 ID、episode 数量和 SHA-256。相同输入得到相同的字节和引用。策略 ID 只记录标签来源；不会生成标签或上传数据。
 
 ### 负载 Schema 与有效示例
@@ -280,10 +276,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 }
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件资源与命令准入][doc:design.eos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/eos</summary>
@@ -308,8 +300,6 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters_cn.md#doc-sdk-eos-hardware-direct-only-mock-camera>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

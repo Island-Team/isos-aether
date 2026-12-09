@@ -176,10 +176,6 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 
 当前 IsOS 路由执行输入和 运行／修订检查后返回 503，因为选定 owner 尚未发布已验证公开描述符。精确请求和当前错误见[呈现][doc:interfaces.server.isos.presentation-http-route]。Stop、Restart 与 Apply 会使先前选择失效。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [图部署与进程监督][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/isos</summary>
@@ -189,7 +185,6 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 - [上级目录](../)
 - 同级文档：
   - [图准入与部署生命周期](deployment_cn.md)
-  - [IsOS 构建与部署准备](init_cn.md)
   - [日志聚合设计](logs_cn.md)
   - [内置节点发现与外部工作进程托管](node-host_cn.md)
   - [软件包管理器设计](packages_cn.md)
@@ -201,11 +196,9 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.isos]: <../isos_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../../api/package_cn.md>
+[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

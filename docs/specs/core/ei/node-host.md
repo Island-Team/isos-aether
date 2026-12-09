@@ -2,15 +2,15 @@
 
 # Python node discovery and local routing
 
-[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring] · [中文][doc:design.ei.runtime.sdk:zh]
-
 The public `ei.lib.node` package compiles an authored Python node into the existing node catalog and runs it through EI ownership. The [single-file example][doc:ei.examples.singlefilepy] contains its payload types, settings, setup declarations and behavior in one source file. All 11 executable built-ins use this path in `ei.node`; the seven gated or direct-only entries use the same compiler and retain their execution rejection codes. Public identities, settings, exact routes and owner-input restrictions are preserved. Graph declarations, settings, direct adapters and node-specific inference/translation behavior live under `ei/node/<layer>/<group>/`. Reusable context builders, model clients, EOS clients, Mission services and owner composition stay in Core; the generic SDK owns graph lifecycle.
+
+[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring] · [中文][doc:design.ei.runtime.sdk:zh]
 
 ## Setup, build and publication
 
 `@node` runs a resource-free setup probe. Setup declares inputs, outputs, timers and optional exact local routes. The compiler validates settings representability, handler signatures, duplicate identities and conflicting payload descriptors. Typed `Payload` models generate JSON Schema; `Settings` models generate settings schema and catalog fields. Compiled validators and canonical descriptors are cached before message dispatch. Runtime reconstruction repeats setup and rejects a different declaration.
 
-**Datatype registry:** `ei/lib/node/datatype.py` owns descriptor composition and offline schema-reference admission for declarations, package export and the System catalog. It uses the declared `jsonschema[format-nongpl]` dependency for schema dialects and format checks; typed adapters and owner semantic validation remain separate. The [shared datatype contract][doc:sdk.node.unified-datatype-registration] owns public descriptor and collision rules.
+**Datatype registry.** `ei/lib/node/datatype.py` owns descriptor composition and offline schema-reference admission for declarations, package export and the System catalog. It uses the declared `jsonschema[format-nongpl]` dependency for schema dialects and format checks; typed adapters and owner semantic validation remain separate. The [shared datatype contract][doc:sdk.node.unified-datatype-registration] owns public descriptor and collision rules.
 
 Installed modules under `ei.node` are trusted built-in discovery inputs. Discovery imports their decorated classes without opening runtime resources. It does not scan arbitrary working directories. Importing Python executes its module code, so setup purity and module trust remain author responsibilities. Package verification and Apply continue to control deployment.
 
@@ -22,7 +22,9 @@ Binding chooses a single-target path or fan-out and creates one logical FIFO bac
 
 The owner compiles graph inputs with `Runtime.bind_input()` before startup. Graph bindings call `Runtime.admit()` rather than recursively invoking handlers; subsequent explicit `Runtime.input()` calls on those bound ports use the same FIFO admission. Capacity and byte bounds come from the destination instance's validated execution settings; a source publication uses its configured deadline across admission waits. Full queues wait with cancellation and generation fencing. Fan-out apportions the remaining publication budget to each remaining target, and a rejected target does not skip later targets. Successful admission does not wait for callback completion. Already admitted targets are not repeated when a subsequent target blocks or fails. Slow consumers can delay their producer, and a partial fan-out is neither rolled back nor automatically retried. Stop wakes waiting admission and cancels pending work. The existing owner activation receipt path separately waits for its established output evidence; queue admission alone is not an EOS acceptance receipt.
 
-EI adds no hardware-status pool: EOS owns observation retention, and these queues are transient node delivery. **Target design — not implemented:** asynchronous external-worker publications, complete service/action protocols and explicit feedback boundaries remain later work for EI. The shared contract/fixture allows a Rust EOS implementation to adopt the same compatibility and multiplicity rules after implementing its own admission, queues and Stop proof.
+EI adds no hardware-status pool: EOS owns observation retention, and these queues are transient node delivery.
+
+**Planned.** Asynchronous external-worker publications, complete service/action protocols and explicit feedback boundaries remain later work for EI. The shared contract/fixture allows a Rust EOS implementation to adopt the same compatibility and multiplicity rules after implementing its own admission, queues and Stop proof.
 
 ## Ownership and concurrency
 
@@ -52,41 +54,37 @@ Each Run validates the immutable graph projection, constructs selected instances
 
 ## Local delivery and activation
 
-**Scope:** The stage composition below is a reusable process-local StageRuntime, not the current authored Mission-to-EOS graph. Its value and direct-call contracts belong to the [worker SDK][doc:sdk.ei.worker].
+**Scope.** The stage composition below is a reusable process-local StageRuntime, not the current authored Mission-to-EOS graph. Its value and direct-call contracts belong to the [worker SDK][doc:sdk.ei.worker].
 
 <a id="stage-composition-and-runtime-values"></a>
 
-**Stage composition and runtime values:** Discovery → evidence admission → context → mission selection → proposal → execution bookkeeping → Link → EOS forms the control loop. EOS results return to evidence and mission state; monitoring reports backend health and degradation. [Worker and stage reference][doc:sdk.ei.worker] owns shared values, catalog, and ports; each node page owns its runtime defaults.
+**Stage composition and runtime values.** Discovery → evidence admission → context → mission selection → proposal → execution bookkeeping → Link → EOS forms the control loop. EOS results return to evidence and mission state; monitoring reports backend health and degradation. [Worker and stage reference][doc:sdk.ei.worker] owns shared values, catalog, and ports; each node page owns its runtime defaults.
 
 <a id="admission-error-and-compatibility-behavior"></a>
 
 **Admission, error, and compatibility behavior:**
 
-**Normal:** A complete discovery generation makes link ready; evidence moves through perception and context; a selected mission produces a proposal; the execution interface resolves and validates an exact primitive before Link submits it; EOS terminal result returns as evidence. **Empty:** no mission or optional observation leaves stages idle without inventing data. **Malformed, duplicate, stale:** reject at the owning stage with stable event code, node ID, and correlation ID. **Unavailable and partial:** required discovery blocks readiness, optional model/memory sources degrade. **Timeout and cancellation:** preserve pending or failed state until terminal EOS evidence; never infer physical completion. **Restart:** load checkpoints, create a new run ID, rediscover EOS, and reconcile unresolved operations without replay.
+**Normal.** A complete discovery generation makes link ready; evidence moves through perception and context; a selected mission produces a proposal; the execution interface resolves and validates an exact primitive before Link submits it; EOS terminal result returns as evidence. **Empty:** no mission or optional observation leaves stages idle without inventing data. **Malformed, duplicate, stale:** reject at the owning stage with stable event code, node ID, and correlation ID. **Unavailable and partial:** required discovery blocks readiness, optional model/memory sources degrade. **Timeout and cancellation:** preserve pending or failed state until terminal EOS evidence; never infer physical completion. **Restart:** load checkpoints, create a new run ID, rediscover EOS, and reconcile unresolved operations without replay.
 
 The source-edge scheduler may prioritize and cap evidence delivery. Overflow of a bounded observation or context queue is counted and logged; terminal result events are never silently discarded. Execution uses the current registry and retains durable operation identity. EI no longer has a safety stage or emergency bypass.
 
 <a id="activation-data-pass-mvp"></a>
 
-**Activation data pass MVP:** The IsOS-triggered demo path enters EI at the private owner `/v1/activate` route. The owner evaluates the declared input → intent nodes in order against the selected graph and run. These stages carry the activation envelope unchanged; no EI stage chooses joint values. The existing managed worker continues to provide process readiness and lifecycle. The owner forwards only while that worker is live and the EOS owner socket for this Run is available. EOS then owns command admission and mock arm motion. The owner socket serializes Activate and Stop, so Stop closes new event admission before reaping the worker. An uncertain EOS transport outcome is surfaced to IsOS and is never retried by EI.
+**Activation data pass MVP.** The IsOS-triggered demo path enters EI at the private owner `/v1/activate` route. The owner evaluates the declared input → intent nodes in order against the selected graph and run. These stages carry the activation envelope unchanged; no EI stage chooses joint values. The existing managed worker continues to provide process readiness and lifecycle. The owner forwards only while that worker is live and the EOS owner socket for this Run is available. EOS then owns command admission and mock arm motion. The owner socket serializes Activate and Stop, so Stop closes new event admission before reaping the worker. An uncertain EOS transport outcome is surfaced to IsOS and is never retried by EI.
 
 The saved graph remains intent → EOS. The [IsOS projection adapter][doc:interfaces.server.isos.ei-to-eos-projection-compatibility] preserves compatibility with the unchanged EOS reader through a guarded source label; it does not execute an EI safety stage.
 
 <a id="arm-status-observations"></a>
 
-**Arm-status observations:** EI arm-status node types can process explicitly delivered typed observations through local graph edges. The owner no longer polls EOS or serves `/v1/monitor`; the current demo reads the EOS status pool through IsOS. Missing stage inputs do not form edges and receive no values. The owner still checks the complete activation path before forwarding to EOS.
+**Arm-status observations.** EI arm-status node types can process explicitly delivered typed observations through local graph edges. The owner no longer polls EOS or serves `/v1/monitor`; the current demo reads the EOS status pool through IsOS. Missing stage inputs do not form edges and receive no values. The owner still checks the complete activation path before forwarding to EOS.
 
 The target main chain is a logical cognition loop, not an implemented cyclic authored graph. Current local stage composition is a DAG; feedback requires explicit state/event ownership and bounded Mission iterations. Global neural model management, tools, learned EI skills, belief and independent evaluation remain source placeholders, not graph nodes.
 
 <a id="registered-context-chain"></a>
 
-**Registered context chain:** The registered graph path is part status → part context → context compiler → model inference → semantic-action translator → primitive proposal. Compile and inference poll are explicit owner inputs; telemetry updates alone do not trigger model calls. The compiler request also arms the translator, binding result acceptance to the selected request/context identity. Mission execution and EOS submission are not connected by this path. The process-local composition described above retains its separate internal observation store and stage schemas. Removed public admission, intent-context and arm-state nodes are not required by the new graph chain.
+**Registered context chain.** The registered graph path is part status → part context → context compiler → model inference → semantic-action translator → primitive proposal. Compile and inference poll are explicit owner inputs; telemetry updates alone do not trigger model calls. The compiler request also arms the translator, binding result acceptance to the selected request/context identity. Mission execution and EOS submission are not connected by this path. The process-local composition described above retains its separate internal observation store and stage schemas. Removed public admission, intent-context and arm-state nodes are not required by the new graph chain.
 
-**Debug snapshots:** The System owner's `node_debug.py` registers the selected runtime ports before start, captures one bounded immutable snapshot per output from the normal publication callback and assigns a per-port sequence under its own short lock. Reads never call a node callback. Media/large payloads retain summaries. Debug publication requires the instance allowlist and uses ordinary typed runtime input admission. Lifecycle fencing and worker liveness are checked before access; IsOS rechecks the run after delivery. [The server contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns exact fields and errors.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
+**Debug snapshots.** The System owner's `node_debug.py` registers the selected runtime ports before start, captures one bounded immutable snapshot per output from the normal publication callback and assigns a per-port sequence under its own short lock. Reads never call a node callback. Media/large payloads retain summaries. Debug publication requires the instance allowlist and uses ordinary typed runtime input admission. Lifecycle fencing and worker liveness are checked before access; IsOS rechecks the run after delivery. [The server contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns exact fields and errors.
 
 <!-- doc-navigation:start -->
 <details>
@@ -111,13 +109,11 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>

@@ -14,17 +14,7 @@ Resource declarations, selection, budgets and custom extension contracts are in 
 
 ## Detailed references
 
-- [Pool ingestion nodes][doc:node.eos-pool.ingest]
-- [Read-only pool exports][doc:node.eos-pool.export]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [Pool ingestion nodes][doc:node.eos-pool.ingest]
-- [Read-only pool exports][doc:node.eos-pool.export]
-<!-- doc-reading:end -->
+**[Pool ingestion nodes][doc:node.eos-pool.ingest].** Publish admitted graph data into a pool. **[Read-only pool exports][doc:node.eos-pool.export].** Read vision, status and point-cloud samples through typed outputs.
 
 <!-- doc-navigation:start -->
 <details>
@@ -54,7 +44,5 @@ Browse documents and subfolders here.
 [doc:design.eos.pools]: <../../core/eos/pools.md>
 [doc:node.eos-pool.export]: <pool/export.md>
 [doc:node.eos-pool.ingest]: <pool/ingest.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos.pools]: <../../core/eos/pool-sdk.md>
 <!-- doc-links:end -->

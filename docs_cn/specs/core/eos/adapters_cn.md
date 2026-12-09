@@ -1,5 +1,7 @@
 # EOS 硬件适配器
 
+EOS 适配器 SDK 定义已验证的软件包贡献如何为一次运行绑定摄像头、底盘和机械臂。适配器声明定义设备设置、端口与能力，EOS 在使用前核对所选绑定。
+
 <a id="general_hardware_cn"></a><a id="general_hardware_cn--eos-通用硬件声明"></a><a id="eos-通用硬件声明"></a><a id="doc-sdk-eos-hardware-general-eos-hardware-declarations"></a>
 
 ## EOS 通用硬件声明
@@ -49,7 +51,7 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 **命令返回。** 硬件端口声明命令输入及设备提供的观测输出。原生适配器通过[私有命令应答][doc:sdk.eos.native-callbacks-and-worker-interface]向 EOS 返回执行结果，调用方通过 Dispatcher 的[共享命令回执][doc:types.hardware.command-receipt]或对应的归属方 API 响应获取结果。
 
-**共享载荷：** 字段、单位、约束与示例见[共享硬件载荷][doc:types.hardware]。
+**共享载荷。** 字段、单位、约束与示例见[共享硬件载荷][doc:types.hardware]。
 
 这些类型声明图和载荷契约。Linux `isos_node_v2` 宿主负责观测，只有在 EOS 所有者经 Dispatcher 保留命令后才执行命令，并要求运行绑定的执行器 Stop 证明。IsOS 软件包服务移交为选定服务实例提供私有端点。仅凭声明绝不能使执行器就绪。
 
@@ -67,34 +69,34 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 <a id="doc-sdk-eos-hardware-direct-only-mock-camera"></a><a id="direct-only-mock-camera"></a><a id="hardware_camera_cn"></a><a id="hardware_camera_cn--hardwarecamera-分组"></a><a id="hardware_camera_cn--device"></a><a id="hardware_camera_cn--eoshardwarecameradevicev02"></a><a id="hardware_camera_cn--节点作用"></a><a id="hardware_camera_cn--所有者与生命周期"></a>
 
-**相机：** 所选服务从配置的数据源生成有效图像帧；相机选择归属设备，不提供执行器输入。仅直接调用的模拟相机要求 frame_id，接受 sample_request，并输出固定 2×2 RGB8 帧。源时钟必须为 monotonic，时间递增，坐标系匹配配置；请求不得来自未来或早于一秒。此处理器不提供物理采集路径。
+**相机。** 所选服务从配置的数据源生成有效图像帧；相机选择归属设备，不提供执行器输入。仅直接调用的模拟相机要求 frame_id，接受 sample_request，并输出固定 2×2 RGB8 帧。源时钟必须为 monotonic，时间递增，坐标系匹配配置；请求不得来自未来或早于一秒。此处理器不提供物理采集路径。
 
 <a id="hardware_base_cn"></a><a id="hardware_base_cn--hardwarebase-分组"></a><a id="hardware_base_cn--device"></a><a id="hardware_base_cn--eoshardwarebasedevicev02"></a><a id="hardware_base_cn--节点作用"></a><a id="hardware_base_cn--所有者与生命周期"></a><a id="hardware_base_cn--normalized-axes"></a><a id="hardware_base_cn--eoshardwarebasenormalizedaxesv02"></a><a id="hardware_base_cn--节点作用-1"></a><a id="hardware_base_cn--所有者与生命周期-1"></a>
 
-**底盘：** device 形式输出 base_state，可选输入 base_twist_command；normalized_axes 形式输出 pose_state，可选输入 normalized_axes_command。声明分别标识观测坐标系与机体命令坐标系。
+**底盘。** device 形式输出 base_state，可选输入 base_twist_command；normalized_axes 形式输出 pose_state，可选输入 normalized_axes_command。声明分别标识观测坐标系与机体命令坐标系。
 
 <a id="hardware_manipulator_cn"></a><a id="hardware_manipulator_cn--hardwaremanipulator-分组"></a><a id="hardware_manipulator_cn--device"></a><a id="hardware_manipulator_cn--eoshardwaremanipulatordevicev02"></a><a id="hardware_manipulator_cn--节点作用"></a><a id="hardware_manipulator_cn--所有者与生命周期"></a><a id="hardware_manipulator_cn--normalized-cartesian"></a><a id="hardware_manipulator_cn--eoshardwaremanipulatornormalizedcartesianv02"></a><a id="hardware_manipulator_cn--节点作用-1"></a><a id="hardware_manipulator_cn--所有者与生命周期-1"></a>
 
-**机械臂：** device 形式输出 joint_state，可选输入 joint_position_command。IsOS 1.0 命令契约要求正数 max_joint_position_rad；max_joint_speed_rad_s 可省略，声明时必须为正数。旧契约仍要求速度限制；模拟机械臂拒绝无法保证的速度声明。Cartesian 形式输出 pose_state，接受可选归一化轴 command 与 control_mode_command 类型 mode 输入；适配器只接受已声明的模式与坐标系。 声明 `manipulator_joint_and_pose` 的适配器可添加使用 `end_effector_pose_command@v0.1` 的 `pose` 输入，并声明 `end_effector_pose` 运动模式。配置要求正值 `max_end_effector_translation_m`。IsOS 1.0 命令契约中的速度限制为可选项。
+**机械臂。** device 形式输出 joint_state，可选输入 joint_position_command。IsOS 1.0 命令契约要求正数 max_joint_position_rad；max_joint_speed_rad_s 可省略，声明时必须为正数。旧契约仍要求速度限制；模拟机械臂拒绝无法保证的速度声明。Cartesian 形式输出 pose_state，接受可选归一化轴 command 与 control_mode_command 类型 mode 输入；适配器只接受已声明的模式与坐标系。 声明 `manipulator_joint_and_pose` 的适配器可添加使用 `end_effector_pose_command@v0.1` 的 `pose` 输入，并声明 `end_effector_pose` 运动模式。配置要求正值 `max_end_effector_translation_m`。IsOS 1.0 命令契约中的速度限制为可选项。
 
 <a id="hardware_gripper_cn"></a><a id="hardware_gripper_cn--hardwaregripper-分组"></a><a id="hardware_gripper_cn--binary"></a><a id="hardware_gripper_cn--eoshardwaregripperbinaryv02"></a><a id="hardware_gripper_cn--节点作用"></a><a id="hardware_gripper_cn--所有者与生命周期"></a>
 
-**夹爪：** binary 形式输出 gripper_state，可选输入 gripper_binary_command。EOS 在就绪前检查设备与能力声明。
+**夹爪。** binary 形式输出 gripper_state，可选输入 gripper_binary_command。EOS 在就绪前检查设备与能力声明。
 
 <a id="hardware_torso_cn"></a><a id="hardware_torso_cn--hardwaretorso-分组"></a><a id="hardware_torso_cn--normalized-axes"></a><a id="hardware_torso_cn--eoshardwaretorsonormalizedaxesv02"></a><a id="hardware_torso_cn--节点作用"></a><a id="hardware_torso_cn--所有者与生命周期"></a>
 
-**躯干：** normalized_axes 形式接受可选 command 输入；适配器未实际提供位置时不得声明位置输出。
+**躯干。** normalized_axes 形式接受可选 command 输入；适配器未实际提供位置时不得声明位置输出。
 
 <a id="hardware_gimbal_cn"></a>
 
-**云台：** 可选 command 输入使用 normalized_axes_command，轴名恰为 pan 与 tilt。不虚构位置输出；同一 EOS 实例的部件 Dispatcher 可将输入绑定到 gimbal 等部件名。同一运行不能由第二个 Dispatcher 认领此节点。
+**云台。** 可选 command 输入使用 normalized_axes_command，轴名恰为 pan 与 tilt。不虚构位置输出；同一 EOS 实例的部件 Dispatcher 可将输入绑定到 gimbal 等部件名。同一运行不能由第二个 Dispatcher 认领此节点。
 
 载荷字段、约束与示例统一见[共享硬件载荷][doc:types.hardware]。
 
 <a id="通用数据"></a><a id="device"></a><a id="eoshardwarecameradevicev02"></a><a id="节点作用"></a><a id="所有者与生命周期"></a><a id="data-payloads"></a><a id="数据负载字段"></a><a id="隔离模拟相机"></a><a id="负载-schema-与有效示例"></a><a id="base--device"></a><a id="eoshardwarebasedevicev02"></a><a id="base--节点作用"></a><a id="base--所有者与生命周期"></a><a id="normalized-axes"></a><a id="eoshardwarebasenormalized_axesv02"></a><a id="节点作用-1"></a><a id="所有者与生命周期-1"></a><a id="base--data-payloads"></a><a id="base--数据负载字段"></a><a id="base--负载-schema-与有效示例"></a><a id="manipulator--device"></a><a id="eoshardwaremanipulatordevicev02"></a><a id="manipulator--节点作用"></a><a id="manipulator--所有者与生命周期"></a><a id="normalized-cartesian"></a><a id="eoshardwaremanipulatornormalized_cartesianv02"></a><a id="manipulator--节点作用-1"></a><a id="manipulator--所有者与生命周期-1"></a><a id="manipulator--data-payloads"></a><a id="manipulator--数据负载字段"></a><a id="manipulator--负载-schema-与有效示例"></a><a id="binary"></a><a id="eoshardwaregripperbinaryv02"></a><a id="gripper--节点作用"></a><a id="gripper--所有者与生命周期"></a><a id="gripper--data-payloads"></a><a id="gripper--数据负载字段"></a><a id="gripper--负载-schema-与有效示例"></a><a id="torso--normalized-axes"></a><a id="eoshardwaretorsonormalized_axesv02"></a><a id="torso--节点作用"></a><a id="torso--所有者与生命周期"></a><a id="torso--负载-schema-与有效示例"></a><a id="eoshardwaregimbalnormalized_axesv02"></a><a id="capture-scheduling"></a>
-**采集调度：** 源节点可以公开 `settings.capture_frequency_hz`。EOS 优先使用其注册设置值或注册默认值安排采集，再回退到旧的 `adapter.settings.frequency_hz`；没有该设置声明的节点类型继续使用 adapter 值。这是通用规则，不识别具体相机包。两种形式同时出现时，节点设置具有最终效力。宽、高、JPEG 质量、频率与 observation 准入上限仍可在生产节点调整。
+**采集调度。** 源节点可以公开 `settings.capture_frequency_hz`。EOS 优先使用其注册设置值或注册默认值安排采集，再回退到旧的 `adapter.settings.frequency_hz`；没有该设置声明的节点类型继续使用 adapter 值。这是通用规则，不识别具体相机包。两种形式同时出现时，节点设置具有最终效力。宽、高、JPEG 质量、频率与 observation 准入上限仍可在生产节点调整。
 
-**底盘轴与姿态：** 经验证的 `eos.hardware.base.motion@v0.2` 声明可在 `command` 输入使用 `base_motion_command@v0.1`，并选择 `base_axes_and_posture` 安全适配器。运动模式和能力包括 `normalized_axes` 与 `posture`；轴命令仍遵守声明的速度租期上限。仅接纳显式站立请求。软件包负责 姿态转换执行与设备专用姿态观测；投递回执不证明物理状态已达成。沿用同一 Dispatcher 与 Stop 栅栏。
+**底盘轴与姿态。** 经验证的 `eos.hardware.base.motion@v0.2` 声明可在 `command` 输入使用 `base_motion_command@v0.1`，并选择 `base_axes_and_posture` 安全适配器。运动模式和能力包括 `normalized_axes` 与 `posture`；轴命令仍遵守声明的速度租期上限。仅接纳显式站立请求。软件包负责 姿态转换执行与设备专用姿态观测；投递回执不证明物理状态已达成。沿用同一 Dispatcher 与 Stop 栅栏。
 
 <a id="doc-sdk-eos-hardware-protobuf-commands"></a>
 
@@ -104,17 +106,13 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 1.1 载体将注册的 JSON 载荷原样交给所选适配器回调。设备协议、内部状态转换和效果观测由适配器负责。EOS 无需增加动作名分支，EI 无需为每个动作增加调用函数。旧 1.0 及更早映射保持原行为，仅有相似 JSON 结构不会自动选择 1.1。这沿用现有命令通道，不新增设备端点，也不表示实现了新的 gRPC 服务。
 
-**Build、Apply、Run 与 Runtime：** Build 编译 Proto，将生成描述符与适配器实现一起打包。Apply 选择准确的已验证包字节，并按[快照节点能力绑定][doc:nodes.eos.interface.statussnapshot-combined-robot-status]经现有 Dispatcher part 将逻辑控制解析到真实命令端口。重复控制 ID、手写 Schema 覆盖、错误 part、未绑定或类型不符的完成证据均拒绝。Run 时 owner 在 worker 启动前，按所选注册表重新解析；manager 要求所选 owner 声明 `protobuf-command-v1`。修改需要重新 Apply。Runtime 导出固定契约及当前观测可用性，再沿既有准入通道发送已验证参数。
+**Build、Apply、Run 与 Runtime。** Build 编译 Proto，将生成描述符与适配器实现一起打包。Apply 选择准确的已验证包字节，并按[快照节点能力绑定][doc:nodes.eos.interface.statussnapshot-combined-robot-status]经现有 Dispatcher part 将逻辑控制解析到真实命令端口。重复控制 ID、手写 Schema 覆盖、错误 part、未绑定或类型不符的完成证据均拒绝。Run 时 owner 在 worker 启动前，按所选注册表重新解析；manager 要求所选 owner 声明 `protobuf-command-v1`。修改需要重新 Apply。Runtime 导出固定契约及当前观测可用性，再沿既有准入通道发送已验证参数。
 
 解析后的控制包含准确数据类型／版本、注册 Schema 和字节上限、逻辑能力、说明、路由及 `binding_digest`（对描述符、所选目标 profile、Dispatcher 路径、part 端口和前置资源列表计算 SHA-256）。EI 补齐自身调用身份与运行上下文。模型输出不能覆盖路由、端点、凭证、准入角色或完成规则。必须使用当前快照中的视图，磁盘描述符不代表设备在线可执行。注册数据类型检查可看到完整声明，运行快照检查可看到所选绑定。
 
 使用此载体、由服务支持的 native v2 设备，如果 observation 输出已绑定状态池，则按实例声明的 `observation.max_rate_hz` 采样，并受 host 的 1000 Hz 上限约束。这样执行器观测可持续推进，无需 EI 增加专用轮询或动作分支；测量有效性与源时钟仍由适配器负责。
 
-**结果与 Stop：** 适配器投递成功回执与实测效果分开。Context 默认命令模式将匹配的成功回执报告为受理，不验证效果，并允许空的完成检查声明。显式效果验证模式将描述符检查绑定到已准入参数并要求更新的实测证据；空检查不能使该模式合格。对此类控制模型可返回 `checks:[]`。旧任务检查只在旧控制上继续兼容。Stop 仍需要 owner 与适配器证据；取消或传输超时均不证明物理停止。结果未知不自动重放。新载体不新增长操作进度协议、导航资格或急停恢复权限；这些需要所属生命周期契约，恢复仍要求操作员明确确认。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件资源与命令准入][doc:design.eos]
-<!-- doc-reading:end -->
+**结果与 Stop。** 适配器投递成功回执与实测效果分开。Context 默认命令模式将匹配的成功回执报告为受理，不验证效果，并允许空的完成检查声明。显式效果验证模式将描述符检查绑定到已准入参数并要求更新的实测证据；空检查不能使该模式合格。对此类控制模型可返回 `checks:[]`。旧任务检查只在旧控制上继续兼容。Stop 仍需要 owner 与适配器证据；取消或传输超时均不证明物理停止。结果未知不自动重放。新载体不新增长操作进度协议、导航资格或急停恢复权限；这些需要所属生命周期契约，恢复仍要求操作员明确确认。
 
 <!-- doc-navigation:start -->
 <details>
@@ -139,13 +137,11 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.eos]: <../eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
-[doc:sdk.package]: <../../../api/package_cn.md>
+[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:types.hardware]: <../../../api/type/hardware_cn.md>
 [doc:types.hardware.auxiliary]: <../../../api/type/hardware/auxiliary_cn.md>
 [doc:types.hardware.command-receipt]: <../../../api/type/hardware_cn.md#doc-types-hardware-command-receipt>

@@ -54,10 +54,6 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 | `result.data_b64` | string / encoded WAV | Required valid base64 with actual WAV bytes. |
 | `result.media_type`, `result.format` | strings / media type and container | Required `audio/wav` and `wav`. The node produces data; playback requires a separately declared consumer. |
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Run vision, audio and language inference in EOS][doc:nodes.eos.inference]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/eos/inference</summary>
@@ -73,7 +69,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.eos.inference]: <../inference.md>
 [doc:nodes.eos.inference.envelope]: <../inference.md#doc-nodes-eos-inference-envelope>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

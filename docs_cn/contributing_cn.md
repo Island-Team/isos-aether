@@ -1,5 +1,7 @@
 # 贡献指南
 
+本指南说明如何定位变更归属方、同步实现与文档，并在评审前验证受影响的边界。
+
 [文档][doc:docs] · [共享规范][doc:conventions] · [English][doc:contributing:en]
 
 ## 变更流程
@@ -20,18 +22,24 @@
 
 | 归属 | 内容 |
 | --- | --- |
-| architecture.md | 全系统职责及跨核心数据流 |
-| start/ | 安装、配置、GUI／CLI／TUI 操作与恢复 |
-| api/node/ 与 api/type/ | 平台通用的节点声明、注册、端口与共享数据类型契约 |
-| api/package/ | 外部软件包声明、构建与验证接口 |
-| api/server/ | 各核心服务器的传输、请求、响应及错误 |
-| specs/node/ | 按核心、层与组组织的内置节点及其行为 |
-| specs/core/ | 按执行归属方分目录、按职责命名的核心模块 |
-| 根目录 roadmap.md 与 roadmap_cn.md | IsOS、EI、EOS 唯一的双语交付计划、依赖与验收 |
-| contributing.md | 仓库流程与验证入口 |
-| release.md 和 changelog.md | 分别记录产品发布与历史变更 |
+| `architecture.md` | 系统边界、跨核心数据流、实现状态与全局目标 |
+| `start.md` 与 `start/` | 安装、配置、部署与恢复的操作流程 |
+| `api.md` | 说明各接口领域的关系 |
+| `api/node/` | 共享节点声明、图实例、注册与端口连接 |
+| `api/type/` | 数据类型标识、载荷含义与界限及契约源码 |
+| `api/package/` | 发行版声明、编写、构建与软件包资格检查 |
+| `api/server/` | 客户端与归属方的线协议。IsOS 页面负责管理器与归属方的共同交换，各归属方页面负责自己的路由与限制。 |
+| `specs/node/` | 内置节点的端口、设置、可用性、具体行为与 Stop |
+| `specs/core/` | 归属方算法、运行机制、专用 SDK 及直接调用库 |
+| 根目录路线图 | 计划变更、交付顺序、依赖与验收标准 |
+| `contributing.md` | 仓库流程、验证入口与证据保留 |
+| 所属基准指南 | 单个边界的可复现工作负载、测量结果与限制 |
+| `release.md` | 产品产物的资格检查与发布 |
+| `changelog.md` | 按日期记录的产品变更及版本身份 |
 
 **唯一归属：** 每项功能说明、定义、流程与示例仅保留一处。上层页面可以简述用途来引导读者，再链接详细归属。服务器契约不解释 UI 渲染，节点参考链接共享载荷，首次使用链接算法和编写契约。根目录的统一路线图仅记录剩余工作与验收，不再维护第二份架构。独立规划文档可链接到所属指南，不纳入主题注册表与文档格式化范围。其他指南不添加指向规划文档的链接。
+
+**计划行为。** 在模块当前行为旁记录已确定的下一项变更，并注明路线图里程碑。交付该行为的 PR 同步更新所属页和译文。全局实现状态变化时更新架构，满足里程碑验收标准时更新路线图。
 
 **局部变更：** 新增或修改一项功能，通常只需更新所属页面及其中文镜像。只有其他页面自身的契约、操作步骤或导航发生变化时，才需要同步修改。字段清单、默认值、可用性与流程由所属页面维护，其他位置使用稳定链接，避免局部功能变化牵动无关指南。生成引用通过其来源更新。审查时明确变更事实及其归属，并检查入站引用是否复制细节。如果修改一个默认值、端口或受支持实现就需要改动无关概览，应将这些副本替换为链接；仅当另一契约或流程确实变化时，才保留对应修改。
 
@@ -43,7 +51,7 @@
 
 **分组：** 在所属功能页集中说明相关内置节点。先说明节点做什么，再介绍端口与交付方式、设置与默认值、所需服务或资源、可用条件，以及 Stop 如何处理待办工作。共同字段链接到[类型声明与已保存实例][doc:sdk.node]。链接文字说明目标页的功能或任务；标识确切类型、路径或托管规则时使用归属方名称。简短设置、时序、可用性和 Stop 说明使用粗体提示或表格。标题用于可导航主题，不为每个短段落建立章节。概览先解释主题再给出阅读路径，不创建仅重定向或重复目录的页面。
 
-**行文：** 遵循[共享写作规范][doc:conventions.documentation-structure-and-writing]（v2.0.2），按读者任务选择合适的呈现形式。保留契约、边界、可用性和 Stop 行为；明确标记未实现的工作。移除实现日记、复制的签名和重复警告。
+**行文：** 遵循[共享写作规范][doc:conventions.documentation-structure-and-writing]（v2.0.3），按读者任务选择合适的呈现形式。保留契约、边界、可用性和 Stop 行为；明确标记未实现的工作。移除实现日记、复制的签名和重复警告。
 
 **翻译与移动：** 对齐中英文路径、示例与含义。移动前查找 Markdown 链接、源码／配置字面路径、夹具预期及生成标记。调整移动正文中的相对链接，更新入站引用后删除旧文件。保留资源路径。主文档树之外面向读者的 Markdown 也保留同目录中文镜像，包括示例及夹具指南。AGENTS.md 是代理操作输入。docs 范围检查这些指南的镜像是否存在及标题结构。格式器拥有导航和标记 EI 表格；修改生成来源，不手改生成块。
 
@@ -158,9 +166,11 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 运行时工作须按适用情况在真实所有者边界验证成功、畸形／拒绝输入、依赖失败、重复／过时身份、取消和 Stop。模拟测试不能证明真实控制器延迟或物理 Stop。EOS 工作应验证持久预留、不确定结果、预留 Stop 容量与工作进程回收；EI 工作应验证完整发现、证据边界与操作核对；客户端应协调运行变化并保留命令不确定性。本地计数或日志消息不能替代所有者健康或终态证据。
 
-**结果记录与清理：** [测试与基准结果][doc:testing]保存精选的带日期结果、测量限制及证据退役流程。原始本地日志属于临时评审材料。
+<a id="doc-contributing-evidence-retention"></a>
 
-**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_standard_config.py ei/tests/ei/test_backends_config.py tests/test_product_release.py crates/isos/tests/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos app::config::tests`、`cargo test -p isos app::isosui::tests` 和 `cargo test -p isos app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、旧本地覆盖保留优先级，以及带标记的私有文件不会进入软件包。带日期的结果保存在[测试结果][doc:testing]中；旧原始运行已在摘要后退役。
+**证据保留。** 调查和评审期间，将完整验证输出保存到被忽略的 `data/test/<run-id>/`。退役原始结果前，在所属指南中记录源码标识、可复现命令、工作负载、结果与限制。保留未解决故障或当前评审所需的证据。清理可删除过时运行记录及可重建缓存。保留已保存的图、私有配置、软件包状态、归属方记忆、主动备份和运行中的归属方正在使用的文件。
+
+**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_standard_config.py ei/tests/ei/test_backends_config.py tests/test_product_release.py crates/isos/tests/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos app::config::tests`、`cargo test -p isos app::isosui::tests` 和 `cargo test -p isos app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、旧本地覆盖保留优先级，以及带标记的私有文件不会进入软件包。
 
 **数据类型注册验收：** 运行 `cargo test --locked -p node-sdk -p eos-node-sdk -p aether-node-profile -p isos-node -p aether-node`、`cargo test --locked -p isos --test edge_admission` 和 `ei/.venv/bin/python -m pytest -q ei/tests/ei/test_datatype_registry.py ei/tests/ei/test_sdk_definition.py ei/tests/ei/test_sdk_export.py ei/tests/ei/test_node_registry.py ei/tests/ei/test_node_payload_contracts.py`。两个 SDK 使用同一一致性夹具；测试覆盖标准身份兼容性、贡献冲突、描述符完整性、载荷拒绝和归属语义。下述节点调试验收还在真实服务边界检查选定数据类型描述符及来源。日志保存在忽略的 `data/test/<run-id>/` 下。
 
@@ -250,28 +260,6 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project]
-
-**深入阅读：**
-
-- [R03 IsOS 控制授权交接用例][doc:crates.isos.tests.fixtures.control-grants]
-- [R06 IsOS 依赖停止用例][doc:crates.isos.tests.fixtures.dependent-stop]
-- [EI 阶段图夹具][doc:crates.isos.tests.fixtures.ei-stage-reader]
-- [P04 生成配置夹具][doc:crates.isos.tests.fixtures.generated-config-preflight]
-- [R04 所选 EOS 技能事件——设计夹具][doc:crates.isos.tests.fixtures.r04-skill-events]
-- [IsOS 技能选择用例][doc:crates.isos.tests.fixtures.skill-selection]
-- [代码与文档规范][doc:conventions]
-- [EI Q03 固定归属方基准][doc:ei.tests.benchmarks]
-- [连线契约夹具][doc:tests.fixtures.edge-contract]
-- [EI HTTP 推理回放][doc:tests.fixtures.ei-model-inference]
-- [EOS Vision 来源 Q01 用例][doc:tests.fixtures.q01-vision-provenance]
-- [R02 gRPC 网关用例][doc:tests.fixtures.r02-grpc-gateway]
-- [R03 准入夹具][doc:tests.fixtures.r03-admission-revision]
-- [R07 UI 浏览器结果设计用例][doc:ui.tests.fixtures.browser-results]
-- [测试与基准结果][doc:testing]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：docs_cn</summary>
@@ -281,15 +269,13 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
-  - [API 阅读入口](api_cn.md)
+  - [API](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
-  - [共享契约与源码资源](contract_cn.md)
-  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [代码与文档规范](conventions.v2.0.3_cn.md)
   - [IsOS 统一发布](release_cn.md)
   - [运行时实现规格](specs_cn.md)
   - [IsOS 首次使用](start_cn.md)
-  - [测试与基准结果](testing_cn.md)
 - 下级目录：
   - [api/](api/)
   - [specs/](specs/)
@@ -299,37 +285,22 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <contract_cn.md>
+[doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing:en]: <../docs/contributing.md>
-[doc:conventions]: <conventions.v2.0.2_cn.md>
-[doc:conventions.change-and-release-workflow]: <conventions.v2.0.2_cn.md#doc-conventions-change-and-release-workflow>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:crates.isos.tests.fixtures.control-grants]: <../crates/isos/tests/fixtures/control_grants/README_cn.md>
-[doc:crates.isos.tests.fixtures.dependent-stop]: <../crates/isos/tests/fixtures/dependent_stop/README_cn.md>
-[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../crates/isos/tests/fixtures/ei_stage_reader/README_cn.md>
-[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../crates/isos/tests/fixtures/generated_config_preflight/README_cn.md>
-[doc:crates.isos.tests.fixtures.r04-skill-events]: <../crates/isos/tests/fixtures/r04_skill_events/README_cn.md>
-[doc:crates.isos.tests.fixtures.skill-selection]: <../crates/isos/tests/fixtures/skill_selection/README_cn.md>
+[doc:conventions]: <conventions.v2.0.3_cn.md>
+[doc:conventions.change-and-release-workflow]: <conventions.v2.0.3_cn.md#doc-conventions-change-and-release-workflow>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
 [doc:docs]: <README_cn.md>
 [doc:ei.first-use]: <start/cli/ei_cn.md>
-[doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
-[doc:project]: <../README_cn.md>
 [doc:release]: <release_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
-[doc:sdk.node]: <api/node_cn.md>
+[doc:sdk.node]: <api_cn.md#doc-api-nodes>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package]: <api/package_cn.md>
+[doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings_cn.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
-[doc:testing]: <testing_cn.md>
-[doc:tests.fixtures.edge-contract]: <../tests/fixtures/edge_contract/README_cn.md>
-[doc:tests.fixtures.ei-model-inference]: <../tests/fixtures/ei_model_inference/README_cn.md>
-[doc:tests.fixtures.q01-vision-provenance]: <../tests/fixtures/q01_vision_provenance/README_cn.md>
-[doc:tests.fixtures.r02-grpc-gateway]: <../tests/fixtures/r02_grpc_gateway/README_cn.md>
-[doc:tests.fixtures.r03-admission-revision]: <../tests/fixtures/r03_admission_revision/README_cn.md>
-[doc:ui.tests.fixtures.browser-results]: <../ui/tests/fixtures/browser_results/README_cn.md>
 [doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

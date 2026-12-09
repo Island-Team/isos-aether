@@ -2,6 +2,18 @@
 
 HTTP and WebSocket client interfaces, private manager IPC, and shared owner setup, handoff, logging, and Stop exchanges. Node ports and payload contracts belong to [nodes][doc:nodes.isos]; built-in Rust integration belongs to the [SDK][doc:sdk.isos]. The sections below retain their independently versioned wire identities.
 
+<a id="interface-modules"></a>
+
+The manager resolves catalog entries and package pins while preparing a graph, then applies the saved revision and coordinates owners during the run.
+
+**Graph and catalog.** The [catalog][doc:interfaces.server.isos.catalog-http-api] resolves node declarations. The [graph API][doc:interfaces.server.isos.graph-api-v1] checks and applies a saved revision.
+
+**Packages.** The [package routes][doc:interfaces.server.isos.packages-http-api] manage verified releases and package configuration selected by a graph.
+
+**Runtime.** The [runtime API][doc:interfaces.server.isos.runtime-api-v1] exposes deployment control, status, and logs.
+
+**Owner coordination.** IsOS uses the [core setup interfaces][doc:interfaces.server.isos.cores-api-v1] to prepare a run and coordinates cleanup through the [dependent Stop contract][doc:interfaces.server.isos.dependent-stop-contract].
+
 <a id="http"></a><a id="http--local-http-routes"></a>
 
 In managed owner interfaces, `run_id` carries the [manager-issued deployment ID][doc:design.isos.runtime.deployment-id]. The active revision identifies the exact graph digest bound to that deployment.
@@ -766,6 +778,24 @@ Private manager IPC and service configuration live in [development](isos.md).
 
 [中文][doc:interfaces.server.isos:zh]
 
+<a id="doc-interfaces-server-isos-owner-session"></a>
+
+### Owner discovery and sessions
+
+The manager uses these shared private HTTP exchanges to discover the selected EI and EOS owners, then binds their lifecycle and data requests to a run.
+
+**Core session fence.** `GET /v1/health` includes nullable `session_id` when the owner supports core sessions. For a new managed run, `POST /v1/run` includes a canonical foundation ID as `session_id`. Lifecycle Status and Stop must present the same ID alongside the run and revision, and successful replies echo it. A malformed ID returns HTTP 400 `invalid_core_session`. A missing or different ID on a session-bound Status or Stop returns HTTP 409 `core_session_mismatch`. Retained sessionless runs still use their original lifecycle exchanges. For private run-bound HTTP data requests, the caller sends the receiving core's session as `core_session_id` alongside the existing run and revision. Successful replies echo it, and callers check the echo. Session-bound owners reject missing or stale identities with HTTP 409 `core_session_mismatch`. The CPU bridge uses the [session-aware handshake][doc:sdk.infra] for graph input.
+
+The private `GET /v1/setup-identity` returns the setup service’s `core` and product `version` independently of runtime lifecycle operations.
+
+The private `GET /v1/processes` returns the owner’s launch inventory even while a selected runtime is starting. IsOS exposes this inventory through its [system health and status stream][doc:interfaces.server.isos].
+
+<a id="doc-interfaces-servers-owner-node-debugging"></a><a id="shared-owner-node-debugging"></a>
+
+### Owner node debugging
+
+The private owner accepts `POST /v1/debug-read` and `POST /v1/debug-pub`, with numeric `schema_version:1`, its own `core`, matching `op`, exact `run_id`/`revision`, owner-local `node`, registered `port`, `after_sequence` and `payload`. IsOS selects the owner; each owner interface defines its local node-path form. These calls are not browser routes. The [IsOS debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns the public fields and replies; the [instance allowlist][doc:sdk.node.debug-input-admission] owns publication admission. The runtime reads existing retained publications or admits normal typed software input; hardware and Dispatcher inputs cannot be directly debug-published. Stop and stale identities reject. An unavailable or unsupported output is explicit rather than an invented empty observation.
+
 <a id="core_control_grants"></a><a id="core_control_grants--control-grant-boundary"></a><a id="doc-interfaces-server-isos-control-grant-boundary"></a>
 
 ## Control-grant boundary
@@ -1138,10 +1168,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Server interfaces][doc:interfaces.servers]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/server</summary>
@@ -1165,11 +1191,16 @@ Browse documents and subfolders here.
 [doc:interfaces.server.eos.authorized-browser-result]: <eos.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-control-admission]: <eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
+[doc:interfaces.server.isos]: <isos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
+[doc:interfaces.server.isos.catalog-http-api]: <isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.catalog-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.control-grant-boundary:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-control-grant-boundary>
+[doc:interfaces.server.isos.cores-api-v1]: <isos.md#doc-interfaces-server-isos-cores-api-v1>
 [doc:interfaces.server.isos.cores-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-cores-api-v1>
+[doc:interfaces.server.isos.dependent-stop-contract]: <isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.dependent-stop-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
+[doc:interfaces.server.isos.graph-api-v1]: <isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.graph-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.graph-pool-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-pool-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
@@ -1178,18 +1209,19 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.node-events]: <isos.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.node-events:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.owner-control-projection:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-owner-control-projection>
+[doc:interfaces.server.isos.packages-http-api]: <isos.md#doc-interfaces-server-isos-packages-http-api>
 [doc:interfaces.server.isos.packages-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
+[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:interfaces.server.isos.presentation-http-route:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:interfaces.server.isos.runtime-api-v1]: <isos.md#doc-interfaces-server-isos-runtime-api-v1>
 [doc:interfaces.server.isos.runtime-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-runtime-api-v1>
 [doc:interfaces.server.isos.selected-core-setup-adapter:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-selected-core-setup-adapter>
 [doc:interfaces.server.isos.version-and-health-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
-[doc:interfaces.servers]: <../server.md>
 [doc:isos.first-use]: <../../start.md>
-[doc:nodes.isos]: <../../specs/node/isos.md>
+[doc:nodes.isos]: <../../specs.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/cli/packages.md>
-[doc:project]: <../../../README.md>
 [doc:sdk]: <../node/authoring.md>
 [doc:sdk.foundation]: <../node/foundation.md>
 [doc:sdk.infra]: <../node/infra.md>
@@ -1201,7 +1233,7 @@ Browse documents and subfolders here.
 [doc:sdk.node.saved-instances]: <../node/saved-instances.md>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.package]: <../package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../package/configuration.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.generic-process-contribution]: <../package/contributions.md#doc-sdk-package-generic-process-contribution>

@@ -1,5 +1,7 @@
 # Mission 队列节点
 
+Mission 队列在 EI 中选择待执行任务。
+
 <a id="mission_queue_cn"></a><a id="mission_queue_cn--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue_cn--queue"></a><a id="queue"></a><a id="mission_queue_cn--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
 ## ei.mission.queue.priority@v0.2
@@ -20,10 +22,6 @@
 
 Stop 清空本地队列并关闭输入。直接调用的参数与校验见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [按优先级选择待处理任务][doc:nodes.ei.mission]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/mission</summary>
@@ -38,7 +36,5 @@ Stop 清空本地队列并关闭输入。直接调用的参数与校验见 [SDK]
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.mission]: <../mission_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

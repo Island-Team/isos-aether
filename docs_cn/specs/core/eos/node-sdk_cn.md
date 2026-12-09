@@ -113,9 +113,9 @@ cargo test --workspace
 python3 scripts/check_doc_links.py --all
 ```
 
-**投影验证：** `ei/.venv/bin/python -m pytest -q tests/eos/test_proto_schema_projection.py` 覆盖类型字段传播、确定性生成、非法声明、条件校验、显式 null 和精确整数边界；`ei/.venv/bin/python tests/eos/test_generate_eos_contracts.py` 覆盖缺失、被修改和多余生成物的检测。这些测试只执行 Build，不访问设备。
+**投影验证。** `ei/.venv/bin/python -m pytest -q tests/eos/test_proto_schema_projection.py` 覆盖类型字段传播、确定性生成、非法声明、条件校验、显式 null 和精确整数边界；`ei/.venv/bin/python tests/eos/test_generate_eos_contracts.py` 覆盖缺失、被修改和多余生成物的检测。这些测试只执行 Build，不访问设备。
 
-**构建产物验证：** `ei/.venv/bin/python -m pytest -q tests/eos/test_generated_schema_build.py` 覆盖没有生成 JSON 的检出、显式 Build、无需编译器的已安装资源加载，以及生成物缺失、被修改或本地重写清单时的源码打包拒绝。`--no-build` 将已准备的 EOS 清单与 `contract/manifest.lock.json` 比较，不依赖 Protobuf 或编译器。
+**构建产物验证。** `ei/.venv/bin/python -m pytest -q tests/eos/test_generated_schema_build.py` 覆盖没有生成 JSON 的检出、显式 Build、无需编译器的已安装资源加载，以及生成物缺失、被修改或本地重写清单时的源码打包拒绝。`--no-build` 将已准备的 EOS 清单与 `contract/manifest.lock.json` 比较，不依赖 Protobuf 或编译器。
 
 检查生成差异；公开契约变更应加入请求、成功、拒绝和故障夹具。传输边界以下的硬件样本与命令保持类型化 Rust 值。
 
@@ -301,11 +301,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 
 已注册的 `object_array` 设置声明 `items_schema` 和条目数量边界。注册表校验结构与大小；IsOS 校验软件包固定版本和可执行文件路径。EOS 进程节点的 `settings.skill_executables` 选择经验证的 Rust `.skill` 文件。每项指定精确软件包和相对可执行文件。[Rust 技能契约](#skills_rust_cn)规定选择交接与工作进程边界。
 
-**Proto 命令载体：** 新包命令可以显式选择 [IsOS 1.1 硬件命令注册][doc:sdk.eos.hardware.protobuf-commands]，使用生成的有界描述符，原样保留所选载荷，不增加动作名映射。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件资源与命令准入][doc:design.eos]
-<!-- doc-reading:end -->
+**Proto 命令载体。** 新包命令可以显式选择 [IsOS 1.1 硬件命令注册][doc:sdk.eos.hardware.protobuf-commands]，使用生成的有界描述符，原样保留所选载荷，不增加动作名映射。
 
 <!-- doc-navigation:start -->
 <details>
@@ -330,16 +326,15 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <../../../contract_cn.md>
-[doc:contracts.unified-contract-validation]: <../../../contract_cn.md#doc-contracts-unified-contract-validation>
-[doc:design.eos]: <../eos_cn.md>
+[doc:contracts]: <../../../api/type/descriptors_cn.md#doc-contract-sources>
+[doc:contracts.unified-contract-validation]: <../../../api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
 [doc:design.eos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
-[doc:nodes.eos]: <../../node/eos_cn.md>
+[doc:nodes.eos]: <../../../specs_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -347,7 +342,6 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:nodes.eos.interface.eosinterfaceingresscommandv02]: <../../node/eos/interface/ingress_cn.md#doc-nodes-eos-interface-eosinterfaceingresscommandv02>
 [doc:nodes.eos.pool]: <../../node/eos/pool_cn.md>
 [doc:packages]: <../../../start/cli/packages_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.ei.authoring.ei-and-eos-authoring-shape]: <../ei/node-sdk_cn.md#doc-sdk-ei-authoring-ei-and-eos-authoring-shape>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library_cn.md>
@@ -355,6 +349,6 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
-[doc:sdk.package]: <../../../api/package_cn.md>
+[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:types.hardware.command-receipt]: <../../../api/type/hardware_cn.md#doc-types-hardware-command-receipt>
 <!-- doc-links:end -->

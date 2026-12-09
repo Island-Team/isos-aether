@@ -1,10 +1,12 @@
 # 节点声明
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.declaration:en]
-
 定义节点类型接收和发布的数据以及对执行归属方的要求时，请查阅本页。
 
-## 声明内容
+[节点概览][doc:sdk.node] · [English][doc:sdk.node.declaration:en]
+
+<a id="声明内容"></a>
+
+## 声明字段
 
 | 声明 | 作者提供的内容 |
 | --- | --- |
@@ -187,15 +189,11 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 | --- | --- | --- |
 | IsOS | `isos.ui.external.v1`、版本 `1`、`unix-socket-v1` 直属子进程；[请求/应答契约][doc:nodes.isos] | 声明的 UI 端口支持独立输入和读取；连接此节点的图边会被拒绝。 |
 | EI | Linux `isos_node_v1` `.so` 或 `ei.owner.stage.v1` 外部工作进程；[EI 节点契约][doc:sdk.ei.worker.ei-activation-nodes] | 执行器交付仍须经过 EI 运行／路径检查与 EOS 准入。 |
-| EOS | 软件节点使用 Linux `isos_node_v1` `.so`，服务绑定适配器使用 `isos_node_v2`；[EOS 贡献契约][doc:interfaces.server.eos.eos-package-node-contributions] | 完整的模拟机械臂演示链可与贡献的观测及软件节点沿已注册路线同时运行。跨软件包执行器命令会被拒绝；服务绑定的 v2 执行器需要声明的 Dispatcher 路由。v2 ABI 没有类型化软件输入回调。 |
+| EOS | Linux 软件节点使用 `isos_node_v1`，服务绑定适配器使用 `isos_node_v2`，以数据池为媒介的媒体节点使用 `isos_node_v3`。[原生 ABI][doc:sdk.native]和 [EOS 贡献契约][doc:interfaces.server.eos.eos-package-node-contributions]定义各执行路径。 | v2 服务绑定执行器需要声明的 Dispatcher 路由，v2 没有类型化软件输入回调。v3 媒体路径没有执行器权限。 |
 
 通过归属方 SDK 声明载荷与端口，然后在[软件包发行版][doc:sdk.package.package-release-contract]中列出实现和支持的路由。图中选择该类型后，在归属方边界验证交付、无效输入、依赖故障以及 Stop。
 
 [图 API][doc:interfaces.server.isos.graph-api-v1]定义修订准入；[注册表][doc:sdk.node.custom-node-registry-v023]定义软件包和所有者声明。创建、验证及运行命令见[节点首次使用指南][doc:isos.first-use]。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [节点编写概览][doc:sdk.node]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -218,24 +216,24 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contract.node]: <../../../contract/node/README_cn.md>
+[doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes]: <../../specs/node_cn.md>
+[doc:nodes]: <../../specs_cn.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../specs/node/isos_cn.md>
-[doc:project]: <../../../README_cn.md>
+[doc:nodes.isos]: <../../specs_cn.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
-[doc:sdk.node]: <../node_cn.md>
+[doc:sdk.native]: <native_cn.md>
+[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.declaration:en]: <../../../docs/api/node/declaration.md>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-declaration-rules:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.node-ports]: <declaration_cn.md#doc-sdk-node-node-ports>
 [doc:sdk.node.node-ports:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-ports>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.saved-node-instance]: <saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <declaration_cn.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.node.settings-and-selectors:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-settings-and-selectors>

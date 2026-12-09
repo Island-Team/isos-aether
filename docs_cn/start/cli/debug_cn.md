@@ -1,10 +1,10 @@
 # 通过 CLI 调试节点
 
-观察图节点的状态、输出值与调试接口。
+通过 CLI 查看运行中图节点的状态、读取输出，或提交经归属方准入的类型化调试请求。
 
-<a id="doc-isos-first-use-debug-graph-nodes"></a>
+<a id="doc-isos-first-use-debug-graph-nodes"></a><a id="调试图节点"></a>
 
-## 调试图节点
+## 检查可用操作
 
 应用并启动图后，在工作台 **图** 中选择节点。节点信息卡和检查器显示角色、准确的载荷类型，以及服务或动作关联的端口。对于当前运行中未修改的图，在检查器点击 **检查实时调试可用性**，或运行 `isos node info <node> --json` 并查看 `debug_capabilities`。图的调试设置允许发起检查或调用，具体操作仍由归属方准入。
 
@@ -48,7 +48,7 @@ isos node echo ei/bridge/input/debug activation --once --timeout 10
 
 Ctrl-C 仅分离，不停止部署。归属方失败、Stop 或 run/revision 变化结束读取。
 
-**测试隔离输入：** 将已注册端口加入软件节点的 [debug_inputs][doc:sdk.node.debug-input-admission]，再保存、Apply 和 Run。示例使用 `ei/bridge/input/debug` 处的 `ei.bridge.input.trigger@v0.2`，输出不连接硬件。将以下新事件保存为 `payload.json`：
+**测试隔离输入。** 将已注册端口加入软件节点的 [debug_inputs][doc:sdk.node.debug-input-admission]，再保存、Apply 和 Run。示例使用 `ei/bridge/input/debug` 处的 `ei.bridge.input.trigger@v0.2`，输出不连接硬件。将以下新事件保存为 `payload.json`：
 
 ```json
 {
@@ -63,10 +63,6 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 ```
 
 每条命令发送一个消息；这两个示例是不同调用方式。发布不自动重试，成功只表示输入接纳，不表示任务或执行器完成。直接硬件/Dispatcher 发布及未声明调试输入会拒绝。测试后恢复空/省略的调试允许列表，并再次 Apply/Run。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS 命令行指南][doc:isos.commands]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -88,8 +84,6 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.commands]: <../cli_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.node.debug-input-admission]: <../../api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 <!-- doc-links:end -->

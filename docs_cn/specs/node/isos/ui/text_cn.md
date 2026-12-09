@@ -10,10 +10,6 @@ IsOS 在首次接收时分配来源标识、UTC 时间及序号，在转发 EI �
 
 节点不会定时发布。未运行或过期运行的提交被拒绝。Stop 通过当前运行栅栏阻止旧运行投递；停止文本源不等于已经证明机器人停止，物理停止证据应读取部署 Stop 结果。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS UI 节点][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/isos/ui</summary>
@@ -31,6 +27,5 @@ IsOS 在首次接收时分配来源标识、UTC 时间及序号，在转发 EI �
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:node.isos-ui]: <../ui_cn.md>
-[doc:project]: <../../../../../README_cn.md>
+
 <!-- doc-links:end -->

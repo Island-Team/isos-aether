@@ -11,26 +11,6 @@ parent = "docs"
 en = "README.md"
 zh = "README_cn.md"
 
-[pages."contracts.resources"]
-en = "contract/README.md"
-zh = "contract/README_cn.md"
-parent = "contracts"
-
-[pages."contract.node"]
-en = "contract/node/README.md"
-zh = "contract/node/README_cn.md"
-parent = "contracts.resources"
-
-[pages."contract.proto"]
-en = "contract/proto/README.md"
-zh = "contract/proto/README_cn.md"
-parent = "contracts.resources"
-
-[pages."contract.proto.southbound"]
-en = "contract/proto/southbound/README.md"
-zh = "contract/proto/southbound/README_cn.md"
-parent = "contracts.resources"
-
 [pages."crates.isos.tests.fixtures.control-grants"]
 en = "crates/isos/tests/fixtures/control_grants/README.md"
 zh = "crates/isos/tests/fixtures/control_grants/README_cn.md"
@@ -64,7 +44,7 @@ parent = "design.isos.logger"
 [pages."crates.isos.tests.fixtures.package-verification"]
 en = "crates/isos/tests/fixtures/package_verification/README.md"
 zh = "crates/isos/tests/fixtures/package_verification/README_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.r04-skill-events"]
 en = "crates/isos/tests/fixtures/r04_skill_events/README.md"
@@ -74,7 +54,7 @@ parent = "contributing"
 [pages."crates.isos.tests.fixtures.reader-features"]
 en = "crates/isos/tests/fixtures/reader_features/README.md"
 zh = "crates/isos/tests/fixtures/reader_features/README_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.skill-selection"]
 en = "crates/isos/tests/fixtures/skill_selection/README.md"
@@ -94,7 +74,7 @@ parent = "docs"
 [pages."sdk"]
 en = "docs/api/node/authoring.md"
 zh = "docs_cn/api/node/authoring_cn.md"
-parent = "sdk.node"
+parent = "interfaces"
 
 [pages."sdk.ei.authoring"]
 en = "docs/specs/core/ei/node-sdk.md"
@@ -151,20 +131,15 @@ en = "docs/api/node/native.md"
 zh = "docs_cn/api/node/native_cn.md"
 parent = "sdk"
 
-[pages."sdk.node"]
-en = "docs/api/node.md"
-zh = "docs_cn/api/node_cn.md"
-parent = "interfaces"
-
 [pages."sdk.node.declaration"]
 en = "docs/api/node/declaration.md"
 zh = "docs_cn/api/node/declaration_cn.md"
-parent = "sdk.node"
+parent = "interfaces"
 
 [pages."sdk.node.data-and-connections"]
 en = "docs/api/node/data-and-connections.md"
 zh = "docs_cn/api/node/data-and-connections_cn.md"
-parent = "sdk.node"
+parent = "interfaces"
 
 [pages."sdk.node.protobuf"]
 en = "docs/api/node/protobuf.md"
@@ -174,107 +149,82 @@ parent = "sdk.node.data-and-connections"
 [pages."sdk.node.registry-and-inspection"]
 en = "docs/api/node/registry-and-inspection.md"
 zh = "docs_cn/api/node/registry-and-inspection_cn.md"
-parent = "sdk.node"
+parent = "interfaces"
 
 [pages."sdk.node.saved-instances"]
 en = "docs/api/node/saved-instances.md"
 zh = "docs_cn/api/node/saved-instances_cn.md"
-parent = "sdk.node"
-
-[pages."sdk.package"]
-en = "docs/api/package.md"
-zh = "docs_cn/api/package_cn.md"
 parent = "interfaces"
 
 [pages."sdk.package.manifest"]
 en = "docs/api/package/manifest.md"
 zh = "docs_cn/api/package/manifest_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.configuration"]
 en = "docs/api/package/configuration.md"
 zh = "docs_cn/api/package/configuration_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.contributions"]
 en = "docs/api/package/contributions.md"
 zh = "docs_cn/api/package/contributions_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.verification"]
 en = "docs/api/server/package-admission.md"
 zh = "docs_cn/api/server/package-admission_cn.md"
-parent = "interfaces.servers"
+parent = "interfaces"
 
 [pages."sdk.package.qualification"]
 en = "docs/api/package/qualification.md"
 zh = "docs_cn/api/package/qualification_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.scaffolds"]
 en = "docs/api/package/scaffolds.md"
 zh = "docs_cn/api/package/scaffolds_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.bindings"]
 en = "docs/api/package/bindings.md"
 zh = "docs_cn/api/package/bindings_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."sdk.package.native-example"]
 en = "docs/api/package/native-example.md"
 zh = "docs_cn/api/package/native-example_cn.md"
-parent = "sdk.package"
-
-[pages."interfaces.servers"]
-en = "docs/api/server.md"
-zh = "docs_cn/api/server_cn.md"
 parent = "interfaces"
 
 [pages."interfaces.server.ei"]
 en = "docs/api/server/ei.md"
 zh = "docs_cn/api/server/ei_cn.md"
-parent = "interfaces.servers"
+parent = "interfaces"
 
 [pages."interfaces.server.eos"]
 en = "docs/api/server/eos.md"
 zh = "docs_cn/api/server/eos_cn.md"
-parent = "interfaces.servers"
+parent = "interfaces"
 
 [pages."interfaces.server.isos"]
 en = "docs/api/server/isos.md"
 zh = "docs_cn/api/server/isos_cn.md"
-parent = "interfaces.servers"
-
-[pages."types"]
-en = "docs/api/type.md"
-zh = "docs_cn/api/type_cn.md"
 parent = "interfaces"
 
 [pages."types.descriptors"]
 en = "docs/api/type/descriptors.md"
 zh = "docs_cn/api/type/descriptors_cn.md"
-parent = "types"
-
-[pages."design.catalog-types"]
-en = "docs/api/type/catalog.md"
-zh = "docs_cn/api/type/catalog_cn.md"
-parent = "types"
-
-[pages."sdk.package.authoring"]
-en = "docs/api/package/authoring.md"
-zh = "docs_cn/api/package/authoring_cn.md"
-parent = "sdk.package"
+parent = "interfaces"
 
 [pages."types.cognition"]
 en = "docs/api/type/cognition.md"
 zh = "docs_cn/api/type/cognition_cn.md"
-parent = "types"
+parent = "interfaces"
 
 [pages."types.hardware"]
 en = "docs/api/type/hardware.md"
 zh = "docs_cn/api/type/hardware_cn.md"
-parent = "types"
+parent = "interfaces"
 
 [pages."types.hardware.base"]
 en = "docs/api/type/hardware/base.md"
@@ -296,11 +246,6 @@ en = "docs/api/type/hardware/hand.md"
 zh = "docs_cn/api/type/hardware/hand_cn.md"
 parent = "types.hardware"
 
-[pages."types.hardware.chore"]
-en = "docs/api/type/hardware/chore.md"
-zh = "docs_cn/api/type/hardware/chore_cn.md"
-parent = "types.hardware"
-
 [pages."types.hardware.auxiliary"]
 en = "docs/api/type/hardware/auxiliary.md"
 zh = "docs_cn/api/type/hardware/auxiliary_cn.md"
@@ -309,7 +254,7 @@ parent = "types.hardware"
 [pages."types.scene"]
 en = "docs/api/type/scene.md"
 zh = "docs_cn/api/type/scene_cn.md"
-parent = "types"
+parent = "interfaces"
 
 [pages."system.overview"]
 en = "docs/architecture.md"
@@ -321,20 +266,16 @@ en = "docs/changelog.md"
 zh = "docs_cn/changelog_cn.md"
 parent = "docs"
 
-[pages."contracts"]
-en = "docs/contract.md"
-zh = "docs_cn/contract_cn.md"
-parent = "docs"
-
 [pages."contributing"]
 en = "docs/contributing.md"
 zh = "docs_cn/contributing_cn.md"
 parent = "project"
 
 [pages."conventions"]
-en = "docs/conventions.v2.0.2.md"
-zh = "docs_cn/conventions.v2.0.2_cn.md"
+en = "docs/conventions.v2.0.3.md"
+zh = "docs_cn/conventions.v2.0.3_cn.md"
 parent = "contributing"
+folder_navigation = false
 
 [pages."design"]
 en = "docs/specs.md"
@@ -344,7 +285,7 @@ parent = "docs"
 [pages."design.ei"]
 en = "docs/specs/core/ei.md"
 zh = "docs_cn/specs/core/ei_cn.md"
-parent = "design.core"
+parent = "design"
 
 [pages."design.ei.cognition.context"]
 en = "docs/specs/core/ei/context.md"
@@ -389,7 +330,7 @@ parent = "design.ei"
 [pages."design.eos"]
 en = "docs/specs/core/eos.md"
 zh = "docs_cn/specs/core/eos_cn.md"
-parent = "design.core"
+parent = "design"
 
 [pages."design.eos.dispatcher"]
 en = "docs/specs/core/eos/dispatcher.md"
@@ -429,7 +370,7 @@ parent = "design.eos"
 [pages."design.isos"]
 en = "docs/specs/core/isos.md"
 zh = "docs_cn/specs/core/isos_cn.md"
-parent = "design.core"
+parent = "design"
 
 [pages."design.isos.logger"]
 en = "docs/specs/core/isos/logs.md"
@@ -444,11 +385,6 @@ parent = "design.isos"
 [pages."design.isos.robot"]
 en = "docs/specs/core/isos/robot.md"
 zh = "docs_cn/specs/core/isos/robot_cn.md"
-parent = "design.isos"
-
-[pages."design.isos.init"]
-en = "docs/specs/core/isos/init.md"
-zh = "docs_cn/specs/core/isos/init_cn.md"
 parent = "design.isos"
 
 [pages."design.isos.runtime"]
@@ -466,20 +402,10 @@ en = "docs/specs/core/isos/workbench.md"
 zh = "docs_cn/specs/core/isos/workbench_cn.md"
 parent = "design.isos"
 
-[pages."nodes"]
-en = "docs/specs/node.md"
-zh = "docs_cn/specs/node_cn.md"
-parent = "design"
-
-[pages."nodes.ei"]
-en = "docs/specs/node/ei.md"
-zh = "docs_cn/specs/node/ei_cn.md"
-parent = "nodes"
-
 [pages."nodes.ei.bridge"]
 en = "docs/specs/node/ei/bridge.md"
 zh = "docs_cn/specs/node/ei/bridge_cn.md"
-parent = "nodes.ei"
+parent = "design"
 
 [pages."nodes.ei.bridge.command"]
 en = "docs/specs/node/ei/bridge/command.md"
@@ -499,47 +425,37 @@ parent = "node.ei-cognition"
 [pages."nodes.ei.mission"]
 en = "docs/specs/node/ei/mission.md"
 zh = "docs_cn/specs/node/ei/mission_cn.md"
-parent = "nodes.ei"
-
-[pages."nodes.eos"]
-en = "docs/specs/node/eos.md"
-zh = "docs_cn/specs/node/eos_cn.md"
-parent = "nodes"
+parent = "design"
 
 [pages."nodes.eos.dispatcher"]
 en = "docs/specs/node/eos/dispatcher.md"
 zh = "docs_cn/specs/node/eos/dispatcher_cn.md"
-parent = "nodes.eos"
+parent = "design"
 
 [pages."nodes.eos.hardware"]
 en = "docs/specs/node/eos/hardware.md"
 zh = "docs_cn/specs/node/eos/hardware_cn.md"
-parent = "nodes.eos"
+parent = "design"
 
 [pages."nodes.eos.inference"]
 en = "docs/specs/node/eos/inference.md"
 zh = "docs_cn/specs/node/eos/inference_cn.md"
-parent = "nodes.eos"
+parent = "design"
 
 [pages."nodes.eos.interface"]
 en = "docs/specs/node/eos/interface.md"
 zh = "docs_cn/specs/node/eos/interface_cn.md"
-parent = "nodes.eos"
+parent = "design"
 
 [pages."nodes.eos.pool"]
 en = "docs/specs/node/eos/pool.md"
 zh = "docs_cn/specs/node/eos/pool_cn.md"
-parent = "nodes.eos"
+parent = "design"
 
 [pages."nodes.eos.skill"]
 en = "docs/specs/node/eos/skill.md"
 zh = "docs_cn/specs/node/eos/skill_cn.md"
-parent = "nodes.eos"
-
-[pages."nodes.isos"]
-en = "docs/specs/node/isos.md"
-zh = "docs_cn/specs/node/isos_cn.md"
-parent = "nodes"
+parent = "design"
 
 [pages."nodes.isos.ui.input"]
 en = "docs/specs/node/isos/ui/button.md"
@@ -554,7 +470,7 @@ parent = "node.isos-ui"
 [pages."packages"]
 en = "docs/start/cli/packages.md"
 zh = "docs_cn/start/cli/packages_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [pages."release"]
 en = "docs/release.md"
@@ -564,16 +480,11 @@ parent = "docs"
 [pages."ei.first-use"]
 en = "docs/start/cli/ei.md"
 zh = "docs_cn/start/cli/ei_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [pages."eos.first-use"]
 en = "docs/start/cli/eos.md"
 zh = "docs_cn/start/cli/eos_cn.md"
-parent = "isos.commands"
-
-[pages."isos.commands"]
-en = "docs/start/cli.md"
-zh = "docs_cn/start/cli_cn.md"
 parent = "isos.first-use"
 
 [pages."isos.first-use"]
@@ -651,45 +562,35 @@ en = "ui/tests/fixtures/log_cursors/README.md"
 zh = "ui/tests/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
-[pages."start.gui"]
-en = "docs/start/gui.md"
-zh = "docs_cn/start/gui_cn.md"
-parent = "isos.first-use"
-
 [pages."start.gui.monitor"]
 en = "docs/start/gui/monitor.md"
 zh = "docs_cn/start/gui/monitor_cn.md"
-parent = "start.gui"
-
-[pages."start.tui"]
-en = "docs/start/tui.md"
-zh = "docs_cn/start/tui_cn.md"
 parent = "isos.first-use"
 
 [pages."start.tui.controls"]
 en = "docs/start/tui/controls.md"
 zh = "docs_cn/start/tui/controls_cn.md"
-parent = "start.tui"
+parent = "isos.first-use"
 
 [pages."start.cli.commands"]
 en = "docs/start/cli/commands.md"
 zh = "docs_cn/start/cli/commands_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [pages."start.cli.configuration"]
 en = "docs/start/cli/configuration.md"
 zh = "docs_cn/start/cli/configuration_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [pages."start.cli.mujoco"]
 en = "docs/start/cli/mujoco.md"
 zh = "docs_cn/start/cli/mujoco_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [pages."start.cli.debug"]
 en = "docs/start/cli/debug.md"
 zh = "docs_cn/start/cli/debug_cn.md"
-parent = "isos.commands"
+parent = "isos.first-use"
 
 [topics."sdk.choose-an-implementation"]
 page = "sdk"
@@ -824,11 +725,11 @@ page = "sdk.native"
 anchor = "doc-sdk-native-binary-media-abi-v3"
 
 [topics."sdk.node.node-profile-in-the-saved-graph"]
-page = "sdk.node"
+page = "interfaces"
 anchor = "doc-sdk-node-node-profile-in-the-saved-graph"
 
 [topics."types.button-activation"]
-page = "design.catalog-types"
+page = "types.descriptors"
 anchor = "doc-types-button-activation"
 
 [topics."sdk.node.inspection"]
@@ -928,7 +829,7 @@ page = "sdk.package.native-example"
 anchor = "doc-sdk-package-minimal-native-release-example"
 
 [topics."interfaces.servers.versions-and-compatibility"]
-page = "interfaces.servers"
+page = "interfaces"
 anchor = "doc-interfaces-servers-versions-and-compatibility"
 
 [topics."interfaces.server.ei.northbound-websocket-api"]
@@ -1171,6 +1072,10 @@ anchor = "doc-types-hardware-imageframev02"
 page = "types.scene"
 anchor = "doc-types-scene-eos-physical-scene-data"
 
+[topics."system.overview.unified-extensions"]
+page = "system.overview"
+anchor = "doc-system-overview-unified-extensions"
+
 [topics."system.overview.isos"]
 page = "system.overview"
 anchor = "doc-system-overview-isos"
@@ -1192,7 +1097,7 @@ page = "versions"
 anchor = "doc-versions-retired-dispatcher-docs"
 
 [topics."contracts.unified-contract-validation"]
-page = "contracts"
+page = "types.descriptors"
 anchor = "doc-contracts-unified-contract-validation"
 
 [topics."contributing.documentation-ownership"]
@@ -1388,13 +1293,8 @@ page = "packages"
 anchor = "doc-packages-profiles"
 
 [topics."interfaces.servers.owner-node-debugging"]
-page = "interfaces.servers"
+page = "interfaces.server.isos"
 anchor = "doc-interfaces-servers-owner-node-debugging"
-
-[pages."testing"]
-en = "docs/testing.md"
-zh = "docs_cn/testing_cn.md"
-parent = "contributing"
 
 [topics."types.hardware.motion-lease"]
 page = "types.hardware"
@@ -1524,16 +1424,11 @@ parent = "nodes.ei.cognition.context"
 [pages."node.ei-cognition"]
 en = "docs/specs/node/ei/cognition.md"
 zh = "docs_cn/specs/node/ei/cognition_cn.md"
-parent = "nodes.ei"
+parent = "design"
 
 [pages."node.isos-ui"]
 en = "docs/specs/node/isos/ui.md"
 zh = "docs_cn/specs/node/isos/ui_cn.md"
-parent = "nodes.isos"
-
-[pages."design.core"]
-en = "docs/specs/core.md"
-zh = "docs_cn/specs/core_cn.md"
 parent = "design"
 
 [pages."node.ei-cognition.context.target"]
@@ -1559,3 +1454,95 @@ parent = "node.eos-pool.export"
 en = "docs/specs/node/eos/pool/point_cloud.md"
 zh = "docs_cn/specs/node/eos/pool/point_cloud_cn.md"
 parent = "node.eos-pool.export"
+
+[topics."sdk.node"]
+page = "interfaces"
+anchor = "doc-api-nodes"
+
+[topics."sdk.package"]
+page = "interfaces"
+anchor = "doc-api-packages"
+
+[topics."types"]
+page = "interfaces"
+anchor = "doc-api-datatypes"
+
+[topics."interfaces.servers"]
+page = "interfaces"
+anchor = "doc-api-servers"
+
+[topics."design.core"]
+page = "design"
+anchor = "doc-specs-core"
+
+[topics."nodes"]
+page = "design"
+anchor = "doc-specs-nodes"
+
+[topics."nodes.isos"]
+page = "design"
+anchor = "doc-specs-nodes-isos"
+
+[topics."nodes.ei"]
+page = "design"
+anchor = "doc-specs-nodes-ei"
+
+[topics."nodes.eos"]
+page = "design"
+anchor = "doc-specs-nodes-eos"
+
+[topics."start.gui"]
+page = "isos.first-use"
+anchor = "doc-start-gui"
+
+[topics."isos.commands"]
+page = "isos.first-use"
+anchor = "doc-start-cli"
+
+[topics."start.tui"]
+page = "isos.first-use"
+anchor = "doc-start-tui"
+
+[topics."design.catalog-types"]
+page = "types.descriptors"
+anchor = "doc-built-in-descriptors"
+
+[topics."contracts"]
+page = "types.descriptors"
+anchor = "doc-contract-sources"
+
+[topics."contracts.resources"]
+page = "types.descriptors"
+anchor = "doc-contract-source-tree"
+
+[topics."contract.node"]
+page = "types.descriptors"
+anchor = "doc-contract-node-source"
+
+[topics."contract.proto"]
+page = "types.descriptors"
+anchor = "doc-contract-proto-source"
+
+[topics."contract.proto.southbound"]
+page = "types.descriptors"
+anchor = "doc-contract-southbound-source"
+
+[topics."contributing.evidence-retention"]
+page = "contributing"
+anchor = "doc-contributing-evidence-retention"
+
+[topics."design.isos.init"]
+page = "design.isos.runtime"
+anchor = "doc-design-isos-init"
+
+[topics."types.hardware.chore"]
+page = "types.hardware"
+anchor = "doc-types-hardware-chore"
+
+[topics."interfaces.server.isos.owner-session"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-owner-session"
+
+[topics."sdk.package.authoring"]
+page = "interfaces"
+anchor = "doc-sdk-package-authoring"

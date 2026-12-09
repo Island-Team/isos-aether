@@ -32,10 +32,6 @@ A subscription is bound to one active monitor path, run ID, saved revision, tran
 - [Camera control node][doc:node.isos-ui.control]
 - [Model monitor node][doc:node.isos-ui.model]
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS UI nodes][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/isos/ui</summary>
@@ -56,9 +52,7 @@ Browse documents and subfolders here.
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
-[doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.control]: <control.md>
 [doc:node.isos-ui.model]: <model.md>
-[doc:project]: <../../../../../README.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

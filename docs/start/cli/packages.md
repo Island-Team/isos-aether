@@ -1,10 +1,8 @@
 # IsOS package manager
 
-Package names use a publisher/package namespace, for example `vendor/custom`; an exact release is selected by `{id, version}`. This is separate from the execution owner and node placement: that package can declare supported types under `ei` or `eos` without changing its package ID. A payload-relative path such as `lib/custom.so` is a file inside the package, not a node path. See [identifier scopes][doc:sdk.node.namespaces] and the [release contract][doc:sdk.package.package-release-contract].
+IsOS installs and verifies exact package releases, exposes their node and resource declarations, and admits selected contributions into a graph. Installation does not select nodes, Apply a graph, start a worker, or authorize movement. A saved graph pins one exact `{id,version}` release; the owning EI or EOS runtime separately verifies its implementation and routes. This guide explains manager behavior and the CLI. Package authors start with the SDK; exact manifest fields are defined once in the authoring contract.
 
 [Write a package][doc:sdk] · [Manifest and contribution contracts][doc:sdk.package] · [First use][doc:isos.first-use] · [中文][doc:packages:zh]
-
-IsOS installs and verifies exact package releases, exposes their node and resource declarations, and admits selected contributions into a graph. Installation does not select nodes, Apply a graph, start a worker, or authorize movement. A saved graph pins one exact `{id,version}` release; the owning EI or EOS runtime separately verifies its implementation and routes. This guide explains manager behavior and the CLI. Package authors start with the SDK; exact manifest fields are defined once in the authoring contract.
 
 External packages have their own releases and are selected for a home or deployment separately from the IsOS product bundle. IsOS installation and the default `demo` require none of the steps below. Use this guide when a saved graph declares an external contribution.
 
@@ -16,6 +14,8 @@ External packages have their own releases and are selected for a home or deploym
 4. Follow [first deployment][doc:isos.first-deployment] to Check, Apply, Run, and Stop.
 
 ## Verification and selection
+
+Package names use a publisher/package namespace, for example `vendor/custom`; an exact release is selected by `{id, version}`. This is separate from the execution owner and node placement: that package can declare supported types under `ei` or `eos` without changing its package ID. A payload-relative path such as `lib/custom.so` is a file inside the package, not a node path. See [identifier scopes][doc:sdk.node.namespaces] and the [release contract][doc:sdk.package.package-release-contract].
 
 The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
 
@@ -201,9 +201,9 @@ A link records accepted metadata and a payload fingerprint; changing linked byte
 
 `pkg add-path` resolves the checkout path, runs the explicitly approved source build, and registers the verified package in its development `source` slot. Supply `--id namespace/name` to reject mismatched build output. Repeat the command to prepare changed source. For an exact numeric slot use `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`.
 
-**Source selection:** `pkg list` shows a package origin label (`release`, `source`, or `link`) alongside its actual version. For development, use `"version":"source"` in each package reference and the graph requirements summary after registering its checkout with the explicit source-install command above. Install with `--version source` to populate the `source` slot. The build manifest retains its numeric version, while graph references and `pkg configure` select the installed slot by `@source`. Missing bindings reject preparation; they never fall back to a catalog release.
+**Source selection.** `pkg list` shows a package origin label (`release`, `source`, or `link`) alongside its actual version. For development, use `"version":"source"` in each package reference and the graph requirements summary after registering its checkout with the explicit source-install command above. Install with `--version source` to populate the `source` slot. The build manifest retains its numeric version, while graph references and `pkg configure` select the installed slot by `@source`. Missing bindings reject preparation; they never fall back to a catalog release.
 
-**Package graph registry:** Inspect an installed verified package, then import one of its graphs as a new draft:
+**Package graph registry.** Inspect an installed verified package, then import one of its graphs as a new draft:
 
 ```sh
 # Replace the example package ID, version and package-provided graph name.
@@ -213,7 +213,7 @@ isos pkg install-graph vendor/camera 1.0.0 demo --name camera-demo
 
 The manager prepares the graph’s package dependencies after the combined installation preview and approval, then creates a new graph-pool file. Existing names are rejected, preserving local edits. Configure and validate the draft, then Apply its saved revision and Run using the first-use workflow. Import itself does not Apply or Run.
 
-**Installation approval:** Exact release dependencies are resolved recursively before fetching or building. The preview shows package actions, total download bytes, installed/peak extra disk bounds and available disk space. Unknown archive bounds and source build space are reported as unknown. Review and approve the complete plan; noninteractive callers supply its digest with `--approve-plan`. A changed plan needs new approval.
+**Installation approval.** Exact release dependencies are resolved recursively before fetching or building. The preview shows package actions, total download bytes, installed/peak extra disk bounds and available disk space. Unknown archive bounds and source build space are reported as unknown. Review and approve the complete plan; noninteractive callers supply its digest with `--approve-plan`. A changed plan needs new approval.
 
 <a id="sync-exact-graph-pins"></a><a id="doc-packages-sync-exact-graph-pins"></a>
 
@@ -290,7 +290,7 @@ Cutover needs both verified archive closures and works offline once the target g
 
 If activation is interrupted, the profile enters recovery. It rejects Run, Restart and graph or package changes until the original operation completes. Stop and status remain available. Retry `graph cutover` for a target in the pending plan using its original `--approve-plan`. During recovery the journal supplies the full target set, so you may omit `--also`. IsOS verifies the prepared generations and checks that each activation file still matches either the original or intended bytes before finishing. If a file changed outside IsOS, restore the recorded inputs before retrying.
 
-**Composition preview:** Preview a package node set against a target graph:
+**Composition preview.** Preview a package node set against a target graph:
 
 ```sh
 # Replace package, set, graph and values file; omit --values when no overrides are needed.
@@ -389,10 +389,6 @@ Keep credentials, real hardware identities, calibration, private endpoints, capt
 
 Qualification arms governed Stop as soon as Run succeeds, including failures while writing replay evidence. Commands carry the exact declared Dispatcher and part identity. Each replay scope reaps only owner services it started, including pending launches; existing attached owners remain supervised by their original manager.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS CLI guide][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: start/cli</summary>
@@ -414,18 +410,16 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
-[doc:isos.commands]: <../cli.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
 [doc:packages.sync-exact-graph-pins]: <packages.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
-[doc:project]: <../../../README.md>
 [doc:release]: <../../release.md>
 [doc:sdk]: <../../api/node/authoring.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances.md#doc-sdk-node-requirements>
-[doc:sdk.package]: <../../api/package.md>
+[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration.md>
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <../../api/package/qualification.md>

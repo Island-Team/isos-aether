@@ -69,10 +69,6 @@ SHM 帧恰好在头部第一个字节附带一个 `SCM_RIGHTS` 描述符。socke
 
 使用通用基础设施比较载体与数据布局，同时保留 owner 准入和物理权限。运行算法和基准证据属于对应核心指南；本页定义桥接帧与会话契约。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [编写节点与软件包扩展][doc:sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/node</summary>
@@ -96,7 +92,6 @@ SHM 帧恰好在头部第一个字节附带一个 `SCM_RIGHTS` 描述符。socke
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei_cn.md>
 [doc:interfaces.server.eos]: <../server/eos_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:sdk]: <authoring_cn.md>
 [doc:sdk.foundation]: <foundation_cn.md>
 [doc:sdk.infra:en]: <../../../docs/api/node/infra.md>

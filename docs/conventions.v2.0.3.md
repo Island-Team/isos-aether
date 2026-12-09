@@ -1,16 +1,18 @@
 # Coding and Documentation Conventions
 
-**Convention version: 2.0.2**
+This convention defines shared rules for source code, interfaces, and documentation. Version 2.0.3 puts the overview and key takeaway directly under the title. It organizes detail by module or workflow and uses contextual links to reach focused guides.
 
-Version 2.0.2 places every array in a JSON example on one line, including nested arrays and arrays of objects. Version 2.0.1 clarifies documentation presentation: choose prose, diagrams, copyable examples, short notes, lists and small tables according to the reader’s task. The unnumbered PR-title rule introduced in 2.0.0 remains in effect.
+**Convention version.** 2.0.3
 
-This shared convention applies to source code, interfaces, and hand-written documentation across projects. Repository names, product boundaries, directory layouts, tool versions, concrete commands and release exclusions belong in each repository’s own guide. A component guide may add stricter rules for its own scope. Public wire identities and compatibility rules remain governed by their owning contracts. The convention version is independent of product, package, and wire versions. Keep supported translations aligned. Compatible additions increment the minor version; corrections increment the patch version; removal or replacement of an established rule increments the major version.
+Repository guides own project names, boundaries, directory layouts, tool versions, commands, and release exclusions. A component guide may add stricter rules for its scope. Public wire identities and compatibility rules belong to their owning contracts. Keep supported translations aligned. Convention, product, package, and wire versions are independent. Compatible additions increment the minor version. Corrections increment the patch version. Removing or replacing an established rule increments the major version.
+
+Version 2.0.2 places every array in a JSON example on one line, including nested arrays and arrays of objects. Version 2.0.1 clarifies how to choose a presentation format for the reader’s task. The unnumbered PR-title rule introduced in 2.0.0 remains in effect.
 
 ## Source and module ownership
 
 Give each module one concern and one clear owner. Separate admission and validation, domain decisions, runtime state, transport, and presentation so a field has one authoritative meaning. Depend on public contracts across process or component boundaries, not another component's private implementation. Keep functions focused. Put nontrivial algorithms and failure handling behind testable interfaces; thin wrappers need no artificial test module.
 
-Use names from the domain. Prefer one-word filenames; use short established abbreviations if needed. Preserve stable public command and wire names even when internal names change. For a public module set or substantial subsystem, provide an overview explaining ownership, dataflow, and links to focused pages. A focused page links back to its overview. Explain data origin, admission, transformation, lifecycle, observable failure, and verification before listing source files.
+Use names from the domain. Prefer one-word filenames; use short established abbreviations if needed. Preserve stable public command and wire names even when internal names change. For a public module set or substantial subsystem, provide an overview explaining ownership, dataflow, and links to focused pages. A focused page links to its overview where that context helps the reader. Explain data origin, admission, transformation, lifecycle, observable failure, and verification before listing source files.
 
 ## Inline documentation
 
@@ -22,17 +24,21 @@ Comments and docstrings are in English and explain non-obvious constraints, unit
 
 Keep hand-written documentation with its owning product or component, using the documentation roots and translation naming defined by the repository. Maintain equivalent headings, field meanings, examples and links across supported languages. Use one project entry point with language equivalents; subordinate indexes explain their own scope. Organize pages by reader task, with separate places for first use, running problems, extension work, contracts, architecture, type catalogs when applicable, and release or work tracking. A repository guide defines its exact folder names. Do not edit generated references by hand.
 
-Write like an article: introduce a term before its first use, give each paragraph one idea, and make a standalone page understandable without its parent. Keep prose paragraphs on one physical Markdown line. Use ordinary prose for concepts and reasoning; choose a more structured form when it makes the information easier to understand or use. Avoid duplicating payload definitions in design, layer, or usage pages. Mark future behavior **Target design — not implemented** and link its executable TODO. Document implemented behavior in present tense.
+Write like an article: introduce a term before its first use, give each paragraph one idea, and make a standalone page understandable without its parent. Keep prose paragraphs on one physical Markdown line. Use ordinary prose for concepts and reasoning; choose a more structured form when it makes the information easier to understand or use. Avoid duplicating payload definitions in design, layer, or usage pages. Document implemented behavior in present tense.
 
-**Relationships and flows:** Use Mermaid when a diagram explains ownership, dataflow or state transitions more clearly than prose. Keep labels short and show the relevant boundary; omit diagrams that merely repeat nearby text.
+**Overview and summary.** Use one descriptive H1. Put the overview and the key takeaway in the prose immediately below it, before navigation, examples, or implementation details. For a task, state the result and any prerequisite that determines whether the reader can proceed. For a system or reference, summarize the current behavior, scope, owner where relevant, and how the main modules fit together. A single short paragraph can cover both the overview and summary. Open substantial sections with their main point before explaining the details.
 
-**Commands and configuration:** Put runnable commands and valid configuration examples in language-labelled fenced blocks. Use brief inline comments where the language supports them, identify values readers must replace, and keep the example copyable. Use inline code for exact names, paths and short expressions within prose. Keep comments outside formats such as JSON that do not support them.
+**Module details.** Use bold lead-ins for short module descriptions and fold very small parts into the overview. Start H2 sections where substantial module or workflow details begin. If those details would make the page difficult to scan, put them in a focused guide in the owning folder and link from the relevant description or instruction. Use contextual links to guide readers along the project’s reading path. Use descriptive noun phrases for concepts and action verbs for procedures. In English, use sentence case and the shortest unambiguous name within the parent topic. Preserve exact interface names, topic IDs, and anchors. Write explanations directly and name troubleshooting sections for the symptom.
 
-**Short explanations:** Use semantic bold lead-ins in the form `**Topic:** details`, with the colon attached to the label. Related details may be grouped beneath a lead-in with indentation where Markdown renders it clearly; do not indent ordinary prose into an accidental code block. Avoid a heading for every paragraph or bolding every literal field name.
+**Relationships and flows.** Use Mermaid when a diagram explains ownership, dataflow or state transitions more clearly than prose. Introduce the point of the diagram in prose. Keep labels short and show direction, exchanged data, and the relevant owner boundary. Use one diagram per flow or relationship.
 
-**Lists and tables:** Use numbered lists for ordered procedures and bullets for genuine checklists or parallel items when they improve scanning. Avoid long bullet inventories of explanations. Small tables are appropriate for compact lists, choices or comparisons with meaningful columns; retain detailed field tables where a contract needs them. Do not force ordinary prose into tables or use many tables in succession.
+**Commands and configuration.** Put runnable commands and valid configuration examples in language-labelled fenced blocks. Use brief inline comments where the language supports them, identify values readers must replace, and keep the example copyable. Use inline code for exact names, paths and short expressions within prose. Keep comments outside formats such as JSON that do not support them.
 
-**Troubleshooting:** Put a concrete error and its recovery beside the relevant action in a short blockquote, such as `> **Tip:**`. Use notes for information that helps the reader act, and link to the owning explanation for detail. A tip or example replaces corresponding prose rather than repeating it.
+**Short explanations.** Use a semantic bold lead-in in the form `**Module.** Details` for a short introduction or note. Use a heading when readers need a scannable or linkable section.
+
+**Lists and tables.** Use numbered lists for ordered procedures and bullets for genuine checklists or parallel items when they improve scanning. Avoid long bullet inventories of explanations. Small tables are appropriate for compact lists, choices or comparisons with meaningful columns; retain detailed field tables where a contract needs them. Do not force ordinary prose into tables or use many tables in succession.
+
+**Troubleshooting.** Put a concrete error and its recovery beside the relevant action in a short blockquote, such as `> **Tip.**`. Use notes for information that helps the reader act, and link to the owning explanation for detail. A tip or example replaces corresponding prose rather than repeating it.
 
 Keep related short explanations in one owning page when they describe the same boundary and reader task. Give a new page its own contract, module, layer, or substantial focused behavior; keep module and layer guides separate. Every README introduces its scope and summarizes the pages or folders beneath it. When consolidating pages, move their substantive content into the owning page and update inbound links in every supported language together.
 
@@ -40,11 +46,17 @@ Show JSON examples in `json` blocks. Indent objects outside arrays and keep each
 
 Order first-use guides as a user encounters the system: prerequisites, dependency preparation, configuration and validation, admission when applicable, launch and readiness, monitoring, logs and debugging, stop, upgrade and recovery. Start a log guide with finding the current run and its first ready or failure event.
 
+**Architecture.** Show the global target design and system boundaries. Mark major capabilities **Implemented**, **Partial**, or **Target**. For partial capabilities, state what works today and what remains. Label planned relationships in diagrams.
+
+**Roadmap.** Record ordered steps, milestones, dependencies and acceptance criteria. Link from the roadmap to the owning design and module pages.
+
+**Module status.** Describe current behavior first, including observable limits. Use a short **Planned.** paragraph for an agreed next change, with the relevant milestone name. Keep prospective fields, defaults and commands out of current contracts. In the PR that delivers behavior, update the owning page and its translation. Move delivered behavior into the current description, keep remaining work planned, update architecture when system status changes, and close milestones when their acceptance criteria are met.
+
 ## Interface contracts
 
 Every hand-written HTTP, WebSocket, RPC, IPC, plugin, skill, hardware, or data contract has one authoritative home in the repository’s interface documentation and its supported translations. Identify caller and owner, transport or invocation, authentication and admission, input and output, lifecycle and timeouts, errors, and compatibility. For every public field state type, unit (or “—”), purpose, absence or default behavior, validation, and compatibility rule. Use small valid request, success, and error examples with actual wire names. Keep examples synchronized with schemas, handlers, and tests. Design pages explain why and link to the single owning contract.
 
-For REST APIs, use one domain page per first path segment after the API root. Each page covers **Overview**, **Authentication**, **Interfaces**, and **Routes** in a readable order. Use a `## METHOD /path` heading per endpoint and show who may call it, what to send, success, and exact validation, authorization, not-found, and server-fault codes where applicable. Document JSON envelopes and exceptions, media types, enum literals, bounds, ID formats, and timestamp formats. Put shared authentication details in one auth page when repetition would be substantial. Keep endpoint bodies in their domain pages. A client mapping belongs in its own design page, not as alternate wire names in JSON examples.
+For REST APIs, use one domain page per first path segment after the API root. Summarize the domain and interface groups under the H1, then cover authentication and routes in the order callers need them. Use a `## METHOD /path` heading per endpoint and show who may call it, what to send, success, and exact validation, authorization, not-found, and server-fault codes where applicable. Document JSON envelopes and exceptions, media types, enum literals, bounds, ID formats, and timestamp formats. Put shared authentication details in one auth page when repetition would be substantial. Keep endpoint bodies in their domain pages. A client mapping belongs in its own design page, not as alternate wire names in JSON examples.
 
 Each current contract has one authoritative identity. Change wire identities only in the owning contract and update callers, examples, fixtures, and tests together. Source, package, data-format and protocol versions are independent; do not infer one from another.
 
@@ -110,38 +122,3 @@ Release notes state version and date, operator-visible changes, supported interf
 ## Current implementation and documentation
 
 Describe only supported runtime paths and current contracts in operator, developer, and agent guides. Keep unsupported formats and removed implementations out of current navigation. A rejected input may be documented by its present validation rule without teaching an obsolete format. Before deleting a component, identify its installed, build, test, and runtime callers; remove its caller-only fixtures and instructions in the same slice. Retain compatibility layers and adapters only where supported callers still require them.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
-<!-- doc-reading:end -->
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
-
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API reading map](api.md)
-  - [System architecture](architecture.md)
-  - [Repository changelog](changelog.md)
-  - [Shared contracts and source resources](contract.md)
-  - [Contributing](contributing.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-  - [Test and benchmark results](testing.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
-
-<!-- doc-links:start -->
-[doc:contributing]: <contributing.md>
-[doc:project]: <../README.md>
-<!-- doc-links:end -->

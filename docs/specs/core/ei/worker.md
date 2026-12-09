@@ -1,5 +1,7 @@
 # EI worker and hosting interfaces
 
+The EI owner hosts built-in activation and observation nodes and admits package workers through declared interfaces. The local runtime owns built-in callbacks, while external workers have their own lifecycle and routing boundaries.
+
 [SDK architecture and reading order][doc:sdk.ei.authoring] · [中文][doc:sdk.ei.worker:zh]
 
 <a id="hosting"></a><a id="node"></a><a id="node--ei-activation-nodes"></a><a id="hosting-ei-activation-nodes"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
@@ -40,7 +42,9 @@ ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos --test package
 
 The v1 native host `log` callback accepts up to 2,048 UTF-8 bytes per call. Levels 0 through 4 map to trace, debug, info, warn and error. An external worker may include `logs` in a reply as an array of up to 16 records with `level`, `event_code`, `message` and `fields`. The Python worker adapter carries `self.logger` records in this array and reserves up to 8 KiB of the reply budget for them. The EI owner assigns node and run identity and sends diagnostics to its file sink through a bounded queue. Invalid diagnostic entries or a full log queue never fail the node request. A later health probe can discover that the worker has recovered, and a fresh input can proceed. A rejected or timed-out input remains settled or uncertain according to its reply. An exited worker requires explicit run recovery. The Python adapter remains fenced and accepts a later explicit Stop when its cleanup hook fails.
 
-The [generic local publication router][doc:sdk.node.graph-edges] applies to SDK runtimes executed inside the EI owner. It does not widen the native/external package interfaces above. In particular, `ei.owner.stage.v1` remains synchronous request/reply with outputs in input responses; it has no asynchronous publication channel. Package nodes retain exact-route admission; a package claim of `publication_router_v1` is rejected until its host implements the capability, rather than enabling generic delivery from metadata alone. **Target design — not implemented:** worker parity requires a versioned asynchronous protocol, bounded flow control and cancellation before timers/background publications or merged queued inputs can be supported.
+The [generic local publication router][doc:sdk.node.graph-edges] applies to SDK runtimes executed inside the EI owner. It does not widen the native/external package interfaces above. In particular, `ei.owner.stage.v1` remains synchronous request/reply with outputs in input responses; it has no asynchronous publication channel. Package nodes retain exact-route admission; a package claim of `publication_router_v1` is rejected until its host implements the capability, rather than enabling generic delivery from metadata alone.
+
+**Planned.** Worker parity requires a versioned asynchronous protocol, bounded flow control and cancellation before timers/background publications or merged queued inputs can be supported.
 
 An absent required input is an IsOS graph warning. EI accepts the selected projection, but a disconnected activation path cannot pass the owner activation-path check and cannot forward to EOS. An unconnected arm-status consumer receives no observation.
 
@@ -128,15 +132,11 @@ Local `StageValue` is a Python object rather than a separate server wire protoco
 
 The handlers in ei/core/system/node_runtime.py accept in-process input calls with port and payload (or data). These calls create no graph route, durable Mission service or actuator authority.
 
-**GatewayStage:** Receives owner-injected resource, health, and operation-result records. Direct `GatewayStage` input accepts only an object with `owner:"eos"`, an offset-aware `source_time` within five minutes of the current time (and no more than one second in the future). When `GatewayStage` is constructed with a selected `run_id`, the input must match it; without one, run matching is disabled. The complete JSON record is limited to 65,536 bytes. A valid record is emitted unchanged on its typed port. Invalid owner, run, time, size, or stopped state rejects; reads do not cause an EOS operation.
+**GatewayStage.** Receives owner-injected resource, health, and operation-result records. Direct `GatewayStage` input accepts only an object with `owner:"eos"`, an offset-aware `source_time` within five minutes of the current time (and no more than one second in the future). When `GatewayStage` is constructed with a selected `run_id`, the input must match it; without one, run matching is disabled. The complete JSON record is limited to 65,536 bytes. A valid record is emitted unchanged on its typed port. Invalid owner, run, time, size, or stopped state rejects; reads do not cause an EOS operation.
 
-**QueueStage:** Direct `QueueStage` invocation selects the highest-priority pending intent. An intent requires a stable `mission_id` (1–128 characters), nonempty `text` (at most 4096 characters), and optional integer `priority` from −100 to 100, default 0. Capacity defaults to eight and may be set from 1 to 256 by its direct caller. Duplicate IDs and exhausted capacity reject. A result must name a queued mission and have `completed`, `failed`, or `cancelled` state; it emits a lifecycle record and selects the next mission. Equal priorities retain insertion order. Stop clears the local queue and closes input.
+**QueueStage.** Direct `QueueStage` invocation selects the highest-priority pending intent. An intent requires a stable `mission_id` (1–128 characters), nonempty `text` (at most 4096 characters), and optional integer `priority` from −100 to 100, default 0. Capacity defaults to eight and may be set from 1 to 256 by its direct caller. Duplicate IDs and exhausted capacity reject. A result must name a queued mission and have `completed`, `failed`, or `cancelled` state; it emits a lifecycle record and selects the next mission. Equal priorities retain insertion order. Stop clears the local queue and closes input.
 
-**PlannerStage:** The direct `PlannerStage` handler accepts a selected mission with nonempty `mission_id` and a context snapshot with bounded `text` (at most 65,536 bytes). Without a verified model provider, it emits `plan_state` with `state:"abstained"` and `reason:"missing_model"`; it never fabricates movement. An injected provider requires an exact model file and SHA-256 digest, checked at construction and before every call. It must return a nonempty `plan_id`, 1–`max_steps` short step strings, and a proposal with nonempty `backend`, `device`, `primitive`, `version`, `target_id`, object `arguments`, and future offset-aware `expires_at`. `max_steps` defaults to 8 (1–64), and `deadline_ms` defaults to 1000 (1–30000). Invalid or late output rejects before emission. `ei-config` marks this catalog type as requiring a verified model and rejects graph selection with `missing_model_package`; no package-to-graph planner wiring is claimed in this isolated phase. Stop closes input.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
+**PlannerStage.** The direct `PlannerStage` handler accepts a selected mission with nonempty `mission_id` and a context snapshot with bounded `text` (at most 65,536 bytes). Without a verified model provider, it emits `plan_state` with `state:"abstained"` and `reason:"missing_model"`; it never fabricates movement. An injected provider requires an exact model file and SHA-256 digest, checked at construction and before every call. It must return a nonempty `plan_id`, 1–`max_steps` short step strings, and a proposal with nonempty `backend`, `device`, `primitive`, `version`, `target_id`, object `arguments`, and future offset-aware `expires_at`. `max_steps` defaults to 8 (1–64), and `deadline_ms` defaults to 1000 (1–30000). Invalid or late output rejects before emission. `ei-config` marks this catalog type as requiring a verified model and rejects graph selection with `missing_model_package`; no package-to-graph planner wiring is claimed in this isolated phase. Stop closes input.
 
 <!-- doc-navigation:start -->
 <details>
@@ -161,11 +161,9 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.worker:zh]: <../../../../docs_cn/specs/core/ei/worker_cn.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>

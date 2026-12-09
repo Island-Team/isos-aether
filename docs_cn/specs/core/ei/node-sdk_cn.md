@@ -288,11 +288,7 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route(output, target_type, input, owner_delivery=True)`。输出必须采用 `unix_socket`；SDK 发布 `owner_bridge_output_v1:<output>`，EI 所有者通过有运行围栏的 EOS 输入通道投递已准入发布。此显式选项同样支持内置 SDK 节点，旧激活链仍保留原有所有者投递路径。声明能力不绕过图路由资格、运行身份、EOS 入口验证或 Dispatcher 准入。
 
 <a id="选择执行边界"></a>
-**兼容性：** SDK 是当前 Python 源码级接口；EI 没有单独发行的 Rust SDK，内部领域库不承诺跨源码版本兼容。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [上下文、推理与任务执行][doc:design.ei]
-<!-- doc-reading:end -->
+**兼容性。** SDK 是当前 Python 源码级接口；EI 没有单独发行的 Rust SDK，内部领域库不承诺跨源码版本兼容。
 
 <!-- doc-navigation:start -->
 <details>
@@ -317,22 +313,20 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <../../../contract_cn.md>
+[doc:contracts]: <../../../api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing]: <../../../contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.bridge]: <bridge_cn.md>
 [doc:design.ei.runtime.sdk]: <node-host_cn.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/cli/ei_cn.md>
-[doc:nodes.ei]: <../../node/ei_cn.md>
-[doc:project]: <../../../../README_cn.md>
+[doc:nodes.ei]: <../../../specs_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.eos]: <../eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
-[doc:sdk.node]: <../../../api/node_cn.md>
+[doc:sdk.node]: <../../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
-[doc:sdk.package]: <../../../api/package_cn.md>
+[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 <!-- doc-links:end -->

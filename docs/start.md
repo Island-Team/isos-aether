@@ -1,37 +1,32 @@
 # IsOS first use
 
+Install IsOS and run the bundled software demo to verify the local deployment lifecycle.
+
+<a id="first-use-workflow"></a>
+
+Installation prepares the manager and bundled programs. The demo exercises their deployment lifecycle without an external package, simulator, or model service. The GUI, CLI, and TUI operate the same manager.
+
+**Installation.** [Install a verified bundle or build from source][doc:isos.installation].
+
+**First deployment.** [Check and Apply the bundled graph][doc:isos.first-deployment], run it, inspect its status, and Stop.
+
+**GUI.** Edit and run the graph or inspect the deployment in the [browser Workbench][doc:start.gui].
+
+**CLI.** Use [shell commands][doc:isos.commands] for deployment control, status, and logs.
+
+**TUI.** Monitor the deployment and use runtime controls in the [interactive terminal][doc:start.tui].
+
 [中文][doc:isos.first-use:zh]
-
-Prepare and run your first deployment here, then follow the guide for your client: [GUI][doc:start.gui], [CLI][doc:isos.commands] or [TUI][doc:start.tui]. All three use the same deployment manager.
-
-The default `demo` graph uses the bundled IsOS programs and requires no external package, simulator, or model service.
-
-<a id="first-use"></a><a id="doc-isos-first-deployment"></a>
-
-## Run the software demo
-
-Install IsOS, then open `demo` in the workbench. Check and Apply the graph, start the deployment, inspect its status, and stop it. In a source checkout, replace `isos` with `./isos`.
-
-```sh
-isos graph check demo && isos graph apply demo
-isos deployment start
-isos status
-isos deployment stop
-```
-
-Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
-
-## Optional simulated hardware demo
-
-The [demo guide][doc:isos.first-use.vision-model-robot-graph] covers prerequisites, package installation, and running the simulated deployment.
 
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
 ## Install and upgrade IsOS
 
-<a id="doc-isos-production"></a>
+Install a verified bundle for regular use, or build from a complete checkout for development.
 
-### Production mode: released product
+<a id="doc-isos-production"></a><a id="production-mode-released-product"></a>
+
+### Install a release
 
 Download the host-architecture bundle and adjacent `.sha256` from the configured release repository. Verify the archive in the download directory, then extract its installer and supporting scripts. Bundle installation needs system `python3.12` and `sha256sum`.
 
@@ -50,15 +45,15 @@ The installer checks the internal manifest and host architecture before switchin
 
 The release also includes the [package authoring SDK][doc:sdk.package]. With a local Rust toolchain, an author can scaffold and build a package offline from the shipped Cargo dependencies.
 
-**`isos update`:** List available releases; change no files.
+**`isos update`.** List available releases without modifying local files.
 
-**`isos upgrade [version]`:** Download the platform bundle and checksum from the configured GitHub repository, verify and stage through the same installer.
+**`isos upgrade [version]`.** Download the platform bundle and checksum from the configured GitHub repository, verify and stage through the same installer.
 
 Restart existing servers and deployments explicitly to use new executables.
 
-<a id="doc-isos-development"></a>
+<a id="doc-isos-development"></a><a id="development-mode-run-from-source"></a>
 
-### Development mode: run from source
+### Build from source
 
 Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22 and npm 10:
 
@@ -69,27 +64,115 @@ Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22 and np
 
 `install_dev.sh` builds Rust, synchronizes EI dependencies, builds UI and selects local dev mode. It writes ignored launch/build outputs. Installed packages retain their verified files on disk; this script does not rebuild external source packages. No system installation is created.
 
+<a id="first-use"></a><a id="doc-isos-first-deployment"></a>
+
+## Run the software demo
+
+Open `demo` in the workbench. Check and Apply the graph, start the deployment, inspect its status, and stop it. In a source checkout, replace `isos` with `./isos`.
+
+```sh
+isos graph check demo && isos graph apply demo
+isos deployment start
+isos status
+isos deployment stop
+```
+
+Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
+
+## Optional simulated hardware demo
+
+The [demo guide][doc:isos.first-use.vision-model-robot-graph] covers prerequisites, package installation, and running the simulated deployment.
+
 <a id="doc-isos-cli"></a><a id="clients"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="doc-isos-first-use-debug-graph-nodes"></a><a id="mutable-data-layout"></a><a id="configuration"></a>
 
 ## Optional settings
 
 IsOS starts with its bundled defaults. The comments in [IsOS settings](../config/isos.toml), [EI settings](../config/ei.toml), [EOS resources](../config/eos.toml) and [UI settings](../config/ui.toml) document the available overrides and their path bases. Copy the relevant TOML to a local file and use the selector named in its comments. For source development, the optional ignored `.env` can set selectors and override supported settings. Exported variables take precedence over `.env`. Selected TOML values override bundled defaults. The API and bundled workbench share `127.0.0.1:17000`. See [default ports and overrides][doc:isos.cli.default-ports] and [the environment example](../.env.example) for supported variable names.
 
-## More ways to use IsOS
+<a id="more-ways-to-use-isos"></a>
+
+## Clients and packages
 
 See the [CLI guide][doc:isos.commands] for command groups, settings, clients and recovery, the [vision model robot graph][doc:isos.first-use.vision-model-robot-graph] for simulator setup, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
 
 Use Home’s **Discover packages** to install another signed release and select its exact configuration. Follow the [package operations guide][doc:packages] to bind a UUID release to a graph.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project]
+<a id="doc-start-gui"></a><a id="gui-guide"></a>
 
-**Read next:**
+## GUI
 
-- [IsOS CLI guide][doc:isos.commands]
-- [GUI guide][doc:start.gui]
-- [TUI guide][doc:start.tui]
-<!-- doc-reading:end -->
+The Workbench is the browser client for preparing, running and observing an IsOS deployment. Install IsOS and prepare the demo inputs before using the Workbench.
+
+1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
+2. In Graph, open a pool file, configure its nodes, Check, and save. Unsaved changes remain a draft. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
+3. Apply the saved graph and Run.
+4. Inspect the run in [Monitor][doc:start.gui.monitor], then Stop.
+
+<a id="doc-start-cli"></a><a id="isos-cli-guide"></a>
+
+## CLI
+
+Use the CLI to prepare a saved graph, manage its deployment, and inspect status and logs from the terminal.
+
+**Run a graph.** Check and Apply the saved revision, then start and stop the deployment. [Run a saved graph](#cli-guided)
+
+**Commands.** Look up options for the manager, graphs, and packages. [Command reference][doc:isos.cli]
+
+**Configuration.** Choose a home, launch mode, and overrides. [Configuration and local state][doc:isos.cli.settings]
+
+**Packages.** Install, bind, and configure exact releases. [Package operations][doc:packages]
+
+**Simulation.** Prepare the simulator, robot assets, and model service. [Prepare the MuJoCo demo][doc:isos.first-use.vision-model-robot-graph]
+
+**Debugging.** Inspect live ports and owner-approved operations. [Debug graph nodes][doc:isos.first-use.debug-graph-nodes]
+
+<a id="cli-guided"></a>
+
+Managed status and logs expose the [deployment ID][doc:design.isos.runtime.deployment-id] as `run_id`.
+
+<a id="guided-commands"></a>
+
+### Run a saved graph
+
+Run `isos` to start the IsOS manager and open the configured client (Web by default). EI and EOS stay stopped on a fresh launch. Use `isos status` to inspect the selected deployment, including an uninitialized home.
+
+```bash
+# Discover commands without opening a client.
+isos --help
+isos graph --help
+isos deployment --help
+
+# Prepare a saved graph in the selected home.
+isos graph new first-run
+isos graph check first-run
+isos graph apply first-run
+
+# Start the applied revision and return to the shell after readiness.
+isos deployment start
+isos status
+isos logs --current
+isos deployment stop
+```
+
+Graph names resolve inside the selected home’s graph pool. Creation refuses an existing name and shows the existing path. A successful check records the full saved-file digest for that home, deployment and graph. Apply submits that digest through the revision-checked manager interface. A missing check, edited file or rejected dependency blocks Apply. Start brings up the manager if needed and reports the run ID and owner readiness. Use `isos status` to inspect an active run. For browser monitoring, open `isos` after Apply and before `isos deployment start`. Starting the deployment from the terminal alone launches an API-only manager. To switch that manager to Web mode, stop the deployment and manager, then run `isos`.
+
+**Output format.** Graph commands identify the deployment, pool file and saved revision. Deployment start reports the run ID and the owners that acknowledged Run. Use `isos status --json` for structured status and `isos logs --current --format jsonl` for one log record per line. Deployment Stop returns a JSON receipt with the terminal outcome; an unconfirmed Stop exits nonzero.
+
+<a id="cli-clients"></a>
+
+### Web and terminal clients
+
+Use the [GUI][doc:start.gui] for the Workbench or the [TUI][doc:start.tui] for terminal monitoring and controls. The CLI can manage deployments and inspect their diagnostics directly.
+
+**Operation tracking.** Copy an operation correlation ID from its diagnostic record into the current-log API or Web correlation filter. New [foundation IDs][doc:sdk.foundation] include indexed ancestry; selecting a canonical parent includes its descendant records, while legacy identities remain exact matches. Preserve the selected run and source filters. A matching trace never substitutes for the actual EOS command receipt.
+
+**Logs and recovery.** Open current-run logs or use `isos logs --current`; start at the first ready or failure event. Compare status and receipts for the same run before retrying. A command timeout is uncertain, and a Stop click is pending until IsOS returns its outcome. Use `isos doctor` for local setup failures. [Log selection][doc:interfaces.server.isos.logcursors] and [Stop outcomes][doc:interfaces.server.isos.dependent-stop-contract] define the exact rules.
+
+<a id="doc-start-tui"></a><a id="tui-guide"></a>
+
+## TUI
+
+The terminal client displays the deployment and owner status. After installing IsOS, run `isos tui` to open the client. Check and Apply a graph through the [CLI][doc:isos.commands], then use the [runtime controls][doc:start.tui.controls] to inspect, start, or stop the deployment.
 
 <!-- doc-navigation:start -->
 <details>
@@ -100,15 +183,13 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
-  - [API reading map](api.md)
+  - [API](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
-  - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
   - [Unified IsOS release](release.md)
   - [Runtime specifications](specs.md)
-  - [Test and benchmark results](testing.md)
 - Subfolders:
   - [api/](api/)
   - [specs/](specs/)
@@ -119,14 +200,23 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
+[doc:interfaces.server.isos.logcursors]: <api/server/isos.md#doc-interfaces-server-isos-logcursors>
+[doc:isos.cli]: <start/cli/commands.md#doc-isos-cli>
 [doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
-[doc:isos.commands]: <start/cli.md>
+[doc:isos.cli.settings]: <start/cli/configuration.md#doc-isos-cli-settings>
+[doc:isos.commands]: <start.md#doc-start-cli>
+[doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
+[doc:isos.installation]: <start.md#doc-isos-installation>
 [doc:packages]: <start/cli/packages.md>
-[doc:project]: <../README.md>
-[doc:sdk.package]: <api/package.md>
-[doc:start.gui]: <start/gui.md>
-[doc:start.tui]: <start/tui.md>
+[doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
+[doc:sdk.foundation]: <api/node/foundation.md>
+[doc:sdk.package]: <api.md#doc-api-packages>
+[doc:start.gui]: <start.md#doc-start-gui>
+[doc:start.gui.monitor]: <start/gui/monitor.md>
+[doc:start.tui]: <start.md#doc-start-tui>
+[doc:start.tui.controls]: <start/tui/controls.md>
 <!-- doc-links:end -->

@@ -6,22 +6,7 @@ Bridge 节点接收操作事件与 EOS 观测，将已准入的激活事件转�
 
 ## 本节节点
 
-- [EI Bridge 输入][doc:node.ei-bridge.input]
-- [EI 网关链路][doc:node.ei-bridge.link]
-- [EI Bridge 监控][doc:node.ei-bridge.monitor]
-- [EI Bridge 输出][doc:node.ei-bridge.output]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [认知与任务执行][doc:nodes.ei]
-
-**深入阅读：**
-
-- [转换模型答案并提交机器人命令][doc:nodes.ei.bridge.command]
-- [EI Bridge 输入][doc:node.ei-bridge.input]
-- [EI 网关链路][doc:node.ei-bridge.link]
-- [EI Bridge 监控][doc:node.ei-bridge.monitor]
-- [EI Bridge 输出][doc:node.ei-bridge.output]
-<!-- doc-reading:end -->
+**[EI Bridge 输入][doc:node.ei-bridge.input]。** 接纳机械臂观测和操作员激活事件。 **[EI 网关链路][doc:node.ei-bridge.link]。** 传递显式提供的 EOS 资源、健康和结果记录。 **[EI Bridge 监控][doc:node.ei-bridge.monitor]。** 提供只读机械臂观测和健康状态。 **[EI Bridge 输出][doc:node.ei-bridge.output]。** 转发激活事件并传递保留的模型结果。
 
 <!-- doc-navigation:start -->
 <details>
@@ -46,7 +31,4 @@ Bridge 节点接收操作事件与 EOS 观测，将已准入的激活事件转�
 [doc:node.ei-bridge.link]: <bridge/link_cn.md>
 [doc:node.ei-bridge.monitor]: <bridge/monitor_cn.md>
 [doc:node.ei-bridge.output]: <bridge/output_cn.md>
-[doc:nodes.ei]: <../ei_cn.md>
-[doc:nodes.ei.bridge.command]: <bridge/command_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

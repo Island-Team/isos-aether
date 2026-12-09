@@ -1,5 +1,7 @@
 # EOS direct-call node library
 
+The EOS direct-call library exposes isolated node handlers for application callers. Callers supply the run context, and each handler validates its inputs within the direct-call contract.
+
 <a id="isolated_library"></a><a id="isolated_library--isolated-eos-node-library"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
 ## Isolated EOS node library
@@ -25,6 +27,8 @@ The three `IsolatedNode` handlers reject a different frame, future source time, 
 
 ### Data payloads
 
+The direct-only physical feature, safety, recorder, and exporter descriptors below uses `version:0.2`, `media_type:application/json`, `codec:json_v1`, and a 16,384-byte payload bound. Unknown fields reject.
+
 Fields and validation are collected below, with the mock-camera contract in the hardware SDK: [mock camera][doc:sdk.eos.hardware.direct-only-mock-camera], [physical features](library.md#direct-only-physical-features), [device safety](library.md#direct-only-device-safety), [episode recorder](library.md#direct-only-episode-recorder), and [manifest exporter](library.md#direct-only-manifest-export).
 
 <a id="isolated_library--verification"></a>
@@ -36,8 +40,6 @@ Direct-call qualification covers payload validation, unavailable dependencies, s
 <a id="direct-only-physical-features"></a>
 
 ## Direct-only physical features
-
-Each new descriptor uses `version:0.2`, `media_type:application/json`, `codec:json_v1`, and a 16,384-byte payload bound. Unknown fields reject.
 
 `eos.perception.physical.features@v0.2` requires `frame_id` and input `joint_state@v0.2`. Input has required `sample`; `sample.clock` must be `monotonic`, and joint-name, position, and velocity vector lengths must match. Output `physical_event@v0.2` requires `run_id`, `source_time_ns`, `frame_id`, `source_sequence`, `event:joint_limit_proximity`, `state` (`detected`, `clear`, or `unknown`), `provenance:input_joint_state`, and `rule_version:1`. Any absolute joint position ≥3.0 rad yields `detected`; otherwise `clear`. The handler does not attest physical measurement.
 
@@ -75,8 +77,6 @@ The input `joint_state@v0.2` structure and example are defined in [shared manipu
 <a id="direct-only-device-safety"></a>
 
 ## Direct-only device safety
-
-Each new descriptor uses `version:0.2`, `media_type:application/json`, `codec:json_v1`, and a 16,384-byte payload bound. Unknown fields reject.
 
 `eos.safety.device.guard@v0.2` requires `frame_id` and input `joint_state@v0.2`; absolute joint position above 3.14 rad yields `inhibited`, otherwise `ready`. `device_status@v0.2` requires `run_id`, `source_time_ns`, `frame_id`, `source_sequence`, `state` (`ready`, `degraded`, or `inhibited`), and nullable `reason`. For `eos.safety.device.estop@v0.2`, `stop_request@v0.2` requires `run_id`, `reason`, and `source_time_ns`; `stop_latch@v0.2` returns `run_id`, `latched:true`, and a bounded `proof_ref` from the Stop service. The production owner must inject the run-bound Stop service. A service error gives no proof; local Stop cannot clear the latch.
 
@@ -151,8 +151,6 @@ A valid JSON payload:
 
 ## Direct-only episode recorder
 
-Each new descriptor uses `version:0.2`, `media_type:application/json`, `codec:json_v1`, and a 16,384-byte payload bound. Unknown fields reject.
-
 For `eos.evidence.episode.recorder@v0.2`, `evidence_record@v0.2` requires `run_id`, `record_id`, `source_time_ns`, `kind` (`sample`, `command`, `event`, `intervention`), and `source_ref`; it carries metadata only. Duplicate IDs and foreign runs reject. After confirmed flush, `episode_reference@v0.2` returns the run, episode ID, record count, and SHA-256 of append-only JSONL bytes. `gap_record@v0.2` reports run, episode, positive lost count, and `byte_budget` or `write_failure`. A write failure degrades health and returns a visible gap. The owner injects storage root and byte budget; they are not graph settings.
 
 ### Payload schemas and valid examples
@@ -225,8 +223,6 @@ A valid JSON payload:
 
 ## Direct-only manifest exporter
 
-Each new descriptor uses `version:0.2`, `media_type:application/json`, `codec:json_v1`, and a 16,384-byte payload bound. Unknown fields reject.
-
 For `eos.dataset.export.manifest@v0.2`, `manifest_request@v0.2` requires `run_id`, one or more episode references with `episode_id`, `record_count`, and `sha256`, plus `split_policy_id` and `label_policy_id`. The exporter checks owner authorization, record run and schema, changed bytes and count, then writes a deterministic `train` or `test` split. `dataset_manifest_reference@v0.2` returns run, manifest ID, episode count, and SHA-256. Identical input yields identical bytes and reference. Policy IDs record label provenance; no labels are created and no data are uploaded.
 
 ### Payload schemas and valid examples
@@ -276,10 +272,6 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware resources and command admission][doc:design.eos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/eos</summary>
@@ -304,8 +296,6 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters.md#doc-sdk-eos-hardware-direct-only-mock-camera>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

@@ -12,17 +12,7 @@ See Core for [Mission scheduling and lifecycle][doc:design.ei.mission.missions],
 
 ## Detailed references
 
-- [Mission queue nodes][doc:node.ei-mission.queue]
-- [Mission decision nodes][doc:node.ei-mission.decision]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Cognition and task execution][doc:nodes.ei]
-
-**Read next:**
-
-- [Mission queue nodes][doc:node.ei-mission.queue]
-- [Mission decision nodes][doc:node.ei-mission.decision]
-<!-- doc-reading:end -->
+**[Mission queue nodes][doc:node.ei-mission.queue].** Select pending tasks by priority. **[Mission decision nodes][doc:node.ei-mission.decision].** Define planner inputs and report current availability.
 
 <!-- doc-navigation:start -->
 <details>
@@ -48,7 +38,5 @@ Browse documents and subfolders here.
 [doc:design.ei.mission.missions]: <../../core/ei/mission-queue.md>
 [doc:node.ei-mission.decision]: <mission/decision.md>
 [doc:node.ei-mission.queue]: <mission/queue.md>
-[doc:nodes.ei]: <../ei.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.library.direct-call-memory]: <../../core/ei/library.md#doc-sdk-ei-library-direct-call-memory>
 <!-- doc-links:end -->

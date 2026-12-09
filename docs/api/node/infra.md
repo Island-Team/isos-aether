@@ -69,10 +69,6 @@ Only inline CPU bytes and immutable CPU SHM are implemented. GPU/CUDA allocation
 
 Use the generic infrastructure to compare carriers and data layouts, while retaining owner admission and physical authority. Runtime algorithms and benchmark evidence belong in the owning core guides; this page owns the bridge framing and session contract.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Author nodes and package extensions][doc:sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -96,7 +92,6 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei.md>
 [doc:interfaces.server.eos]: <../server/eos.md>
-[doc:project]: <../../../README.md>
 [doc:sdk]: <authoring.md>
 [doc:sdk.foundation]: <foundation.md>
 [doc:sdk.infra:zh]: <../../../docs_cn/api/node/infra_cn.md>

@@ -37,10 +37,6 @@ IsOS accepts an activation only for the active run and exact saved revision. A d
 
 - [Text input node][doc:node.isos-ui.text]
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS UI nodes][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/isos/ui</summary>
@@ -59,8 +55,6 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
-[doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.text]: <text.md>
-[doc:project]: <../../../../../README.md>
-[doc:types.button-activation]: <../../../../api/type/catalog.md#doc-types-button-activation>
+[doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 <!-- doc-links:end -->

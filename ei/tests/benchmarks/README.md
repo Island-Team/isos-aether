@@ -73,7 +73,7 @@ Select a method only when required offered rate, deadline success, freshness and
 
 ### Exploratory result: 2026-11-21
 
-On the recorded Linux x86-64/Python 3.12 host, three 1,000-sample repetitions at 1,000 Hz produced the following median of per-run p99 offer-to-completion values. IPC values include acknowledgement, not one-way or physical latency. Small packed payloads were 56 bytes; padded packed payloads were 4,152 bytes. The table preserves the historical summary; [evidence retention][doc:testing] explains retirement of the old raw data and exploratory logs.
+On the recorded Linux x86-64/Python 3.12 host, three 1,000-sample repetitions at 1,000 Hz produced the following median of per-run p99 offer-to-completion values. IPC values include acknowledgement, not one-way or physical latency. Small packed payloads were 56 bytes; padded packed payloads were 4,152 bytes. The table preserves the historical summary after the original raw data and exploratory logs were retired.
 
 | Case | Small p99, µs | 4 KiB padding p99, µs |
 | --- | --- | --- |
@@ -188,14 +188,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.benchmarks.demo_context -
 
 This bounded check allows at most 16 requests, preserving the demo compiler's default request budget. It reports caller-observed HTTP roundtrips for part input and compilation, plus status-to-verified-context elapsed time across status/goal/compile requests. Request construction, socket exchange, validation, routing and response handling are included; the compile interval also includes semantic output verification. Cold first calls remain included, with no warm-up or throughput claim. The report records the demo file SHA-256, exact selected node declarations, binding proof, raw outputs, environment/source hashes, successful Stop and post-Stop rejection, and confirms the demo file is unchanged. This directly exercises the existing demo's built-in local context route; EOS delivery into those built-ins remains blocked by the documented carrier and owner-route gaps and is not claimed by this check.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
-[doc:contributing]: <../../../docs/contributing.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/specs/core/ei/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:zh]: <README_cn.md>
-[doc:project]: <../../../README.md>
-[doc:testing]: <../../../docs/testing.md>
 <!-- doc-links:end -->

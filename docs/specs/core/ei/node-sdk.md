@@ -286,11 +286,7 @@ A feedback callback may update bounded node state and signal an existing supervi
 For an SDK output whose cross-owner delivery should be driven directly by authored graph edges, use `setup.route(output, target_type, input, owner_delivery=True)`. The output must use `unix_socket`; the SDK advertises `owner_bridge_output_v1:<output>`, and the EI owner delivers admitted publications through its fenced EOS input channel. This explicit opt-in also works for built-in SDK nodes. Legacy owner-managed activation routing retains its existing delivery path. Declaring the capability does not bypass graph route qualification, run identity, EOS ingress validation or Dispatcher admission.
 
 <a id="choose-the-execution-boundary"></a>
-**Compatibility:** The SDK is the current Python source interface. EI has no separately published Rust SDK; internal domain libraries have no cross-source-version compatibility promise.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
+**Compatibility.** The SDK is the current Python source interface. EI has no separately published Rust SDK; internal domain libraries have no cross-source-version compatibility promise.
 
 <!-- doc-navigation:start -->
 <details>
@@ -315,22 +311,20 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <../../../contract.md>
+[doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>
 [doc:contributing]: <../../../contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.bridge]: <bridge.md>
 [doc:design.ei.runtime.sdk]: <node-host.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/cli/ei.md>
-[doc:nodes.ei]: <../../node/ei.md>
-[doc:project]: <../../../../README.md>
+[doc:nodes.ei]: <../../../specs.md#doc-specs-nodes-ei>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.eos]: <../eos/node-sdk.md>
 [doc:sdk.isos]: <../isos/node-sdk.md>
-[doc:sdk.node]: <../../../api/node.md>
+[doc:sdk.node]: <../../../api.md#doc-api-nodes>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
-[doc:sdk.package]: <../../../api/package.md>
+[doc:sdk.package]: <../../../api.md#doc-api-packages>
 <!-- doc-links:end -->

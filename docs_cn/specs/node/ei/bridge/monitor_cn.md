@@ -1,5 +1,7 @@
 # EI Bridge 监控
 
+Bridge 监控节点提供对机械臂观测和健康状态的只读访问。
+
 <a id="bridge_monitor_cn"></a><a id="bridge_monitor_cn--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor_cn--arm-status"></a><a id="bridge_monitor_cn--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a>
 
 ## ei.bridge.monitor.arm_status@v0.2
@@ -28,10 +30,6 @@
 
 简要模式：`health_update@v0.2` 当前只要求 JSON object，`json_v1` / `application/json`，上限 65,536 字节。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [接收与转发 EI 观测和事件][doc:nodes.ei.bridge]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/bridge</summary>
@@ -49,6 +47,5 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.bridge]: <../bridge_cn.md>
-[doc:project]: <../../../../../README_cn.md>
+
 <!-- doc-links:end -->

@@ -32,10 +32,6 @@
 - [相机控制节点][doc:node.isos-ui.control]
 - [模型监控节点][doc:node.isos-ui.model]
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [IsOS UI 节点][doc:node.isos-ui]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/isos/ui</summary>
@@ -56,9 +52,7 @@
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
-[doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.control]: <control_cn.md>
 [doc:node.isos-ui.model]: <model_cn.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

@@ -6,17 +6,7 @@
 
 ## 本节节点
 
-- [Mock 硬件节点][doc:node.eos-hardware.mock]
-- [硬件状态节点][doc:node.eos-hardware.status]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [Mock 硬件节点][doc:node.eos-hardware.mock]
-- [硬件状态节点][doc:node.eos-hardware.status]
-<!-- doc-reading:end -->
+**[Mock 硬件节点][doc:node.eos-hardware.mock]。** 提供六关节适配器及其独立观测节点。 **[硬件状态节点][doc:node.eos-hardware.status]。** 读取保留的硬件观测。
 
 <!-- doc-navigation:start -->
 <details>
@@ -45,6 +35,4 @@
 <!-- doc-links:start -->
 [doc:node.eos-hardware.mock]: <hardware/mock_cn.md>
 [doc:node.eos-hardware.status]: <hardware/status_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

@@ -1,8 +1,8 @@
 # Node registry and inspection
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.registry-and-inspection:zh]
-
 Use this reference to understand how verified packages and owner claims become a selected catalog, and how to inspect or debug an instance.
+
+[Node overview][doc:sdk.node] · [中文][doc:sdk.node.registry-and-inspection:zh]
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -24,7 +24,7 @@ Graph format `0.2.1` keeps the `isos`, `ei`, and `eos` cores and existing `@v0.2
 
 ### Implementation forms
 
-`implementation.kind: "native_plugin"` selects Linux `isos_node_v1` or `isos_node_v2` and a safe package-relative `.so` path declared once in `node_contributions.libraries` with its SHA-256. The owning process loads it and owns its memory, threads, lifecycle, and Stop proof. The [v1 C header](../../../contract/node/isos_node_v1.h) and [v2 C header](../../../contract/node/isos_node.h) define the ABIs. All calls return a bounded status; the host copies emitted bytes before returning from the callback. A nonzero Stop result cannot establish actuator quiescence.
+`implementation.kind: "native_plugin"` declares a Linux `.so` and the ABI supported by its selected owner. Use the [native ABI reference][doc:sdk.native] for version, callback, byte ownership, and Stop semantics. Declare the safe package-relative library path and SHA-256 once in `node_contributions.libraries`.
 
 `implementation.kind: "external"` names a version `1` owner interface and lifecycle adapter. The owner validates the interface, starts or attaches the declared worker, fences it to the selected run and revision, and proves Stop before reporting completion. The interface is owner-private; a node declaration cannot supply an arbitrary executable command or actuator route.
 
@@ -73,10 +73,6 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Node authoring overview][doc:sdk.node]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -98,10 +94,10 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:interfaces.servers.owner-node-debugging]: <../server.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs/node.md>
-[doc:project]: <../../../README.md>
-[doc:sdk.node]: <../node.md>
+[doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
+[doc:nodes]: <../../specs.md#doc-specs-nodes>
+[doc:sdk.native]: <native.md>
+[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>

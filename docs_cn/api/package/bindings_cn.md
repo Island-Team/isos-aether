@@ -91,10 +91,6 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行[原生软件包测试][doc:sdk.native]，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/package</summary>
@@ -103,7 +99,6 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包配置与检查器](configuration_cn.md)
   - [软件包贡献](contributions_cn.md)
   - [软件包发行清单](manifest_cn.md)
@@ -115,9 +110,8 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../README_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.bindings:en]: <../../../docs/api/package/bindings.md>
 <!-- doc-links:end -->

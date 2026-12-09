@@ -2,13 +2,13 @@
 
 Look up commands and arguments by task. For the complete first-run sequence, see the [CLI guide][doc:isos.commands].
 
-<a id="doc-isos-cli"></a><a id="cli-current"></a>
+<a id="doc-isos-cli"></a><a id="cli-current"></a><a id="command-reference"></a>
 
-## Command reference
+## Deployment lifecycle
 
 Use the [first deployment][doc:isos.first-deployment] sequence for execution and `isos --help` / `<subcommand> --help` for exact options. Commands address the selected home and manager.
 
-Apply requires the graph-pool file's exact current revision. Lifecycle:
+Apply requires the graph-pool file’s exact current revision. The diagram shows which commands leave the manager running and which shut it down.
 
 ```mermaid
 stateDiagram-v2
@@ -21,11 +21,13 @@ stateDiagram-v2
 
 `serve` does not start deployment workers; `isos stop` is the separate emergency shutdown path.
 
-### Complete command index
+<a id="complete-command-index"></a>
+
+## Command groups
 
 `<...>` marks a required value, `[...]` an optional argument and `...` repetition. Global `--profile <name>` selects a profile; `--deployment <name>` selects a deployment (default `default`, also set by `ISOS_DEPLOYMENT`). `packages` is an alias for `pkg`.
 
-**Help and completion:** Use `isos --help` (also `-h`), `isos help [command]` or `isos <command> --help` for help. `isos --version`, `isos -v` and `isos -V` print the version. The hidden `isos --generate-completion <shell>` emits completion scripts for bash, elvish, fish, powershell or zsh; help, version and completion do not initialize a home.
+**Help and completion.** Use `isos --help` (also `-h`), `isos help [command]` or `isos <command> --help` for help. `isos --version`, `isos -v` and `isos -V` print the version. The hidden `isos --generate-completion <shell>` emits completion scripts for bash, elvish, fish, powershell or zsh; help, version and completion do not initialize a home.
 
 <a id="cli-runtime"></a>
 
@@ -206,10 +208,6 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 | `isos services install [<id>] [install-options]` | Request a package install with this kind selector. |
 | `isos services remove <id> <version>` | Check the installed kind, then uninstall the exact release. |
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [IsOS CLI guide][doc:isos.commands]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: start/cli</summary>
@@ -229,10 +227,9 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:isos.commands]: <../cli.md>
+[doc:isos.commands]: <../../start.md#doc-start-cli>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:packages]: <packages.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
-[doc:project]: <../../../README.md>
 [doc:sdk.node.inspection]: <../../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
 <!-- doc-links:end -->

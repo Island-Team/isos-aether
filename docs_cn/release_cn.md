@@ -1,8 +1,8 @@
 # IsOS 统一发布
 
-[English][doc:release:en] · [IsOS 设计][doc:design.isos] · [安装与升级][doc:isos.first-use]
-
 本仓库只产出一个带版本的 IsOS 产品发布。取得完整资格的安装包发布包含 IsOS manager、EOS 程序及其实际调用的适配器、EI 程序及依赖，以及 Web 和终端客户端。EI 和 EOS 是该发布的组成部分，不作为独立产品分别取得发布资格。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。[IsOS 软件包发行契约][doc:sdk.package.package-release-contract]定义经验证的外部软件包精确锁定，不是本产品的发布流程。
+
+[English][doc:release:en] · [IsOS 设计][doc:design.isos] · [安装与升级][doc:isos.first-use]
 
 ## 准备候选版本
 
@@ -146,10 +146,6 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 
 发布说明按版本和日期、操作者可见变化、支持的接口、安装或升级步骤、已知限制及可复现验证编写。已发布标签和产物保持不可变。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [文档地图][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：docs_cn</summary>
@@ -159,15 +155,13 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
-  - [API 阅读入口](api_cn.md)
+  - [API](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
-  - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [代码与文档规范](conventions.v2.0.3_cn.md)
   - [运行时实现规格](specs_cn.md)
   - [IsOS 首次使用](start_cn.md)
-  - [测试与基准结果](testing_cn.md)
 - 下级目录：
   - [api/](api/)
   - [specs/](specs/)
@@ -178,12 +172,10 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 
 <!-- doc-links:start -->
 [doc:design.isos]: <specs/core/isos_cn.md>
-[doc:docs]: <README_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <start/cli/packages_cn.md#doc-packages-qualification-and-publication>
-[doc:project]: <../README_cn.md>
 [doc:release.install-and-verify-a-published-bundle]: <release_cn.md#doc-release-install-and-verify-a-published-bundle>
 [doc:release:en]: <../docs/release.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>

@@ -1,5 +1,7 @@
 # 仓库变更记录
 
+版本身份说明当前源码。按日期排列的条目记录仓库变更，部署和兼容性细节见所属指南。
+
 <a id="version-identities"></a><a id="doc-versions-current-version-identities"></a>
 
 ## 当前版本身份
@@ -19,6 +21,10 @@
 | 图修订/源码提交 | 保存字节 SHA-256/Git 提交 | 并发与运行隔离/源码来源；两者都不是语义版本。 |
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
+
+## 2026-12-10
+
+**文档规范 v2.0.3。** 将概览和要点摘要放在标题下方。合并 API、运行时及首次使用概览，在正文中链接模块细节。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
 
 ## 2026-12-09
 
@@ -226,10 +232,6 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 原 `ei.cognition.missions.queue@v0.2`、`ei.cognition.decision.planner@v0.2` 及 `ei.cognition.memory.{recall,remember}@v0.2` 迁至 `ei.mission.queue.priority@v0.2`、`ei.mission.decision.planner@v0.2` 及 `ei.mission.memory.{recall,remember}@v0.2`。激活转发从 `ei.cognition.intent.forwarder@v0.2` 迁至 `ei.bridge.output.forwarder@v0.2`。迁移所选类型时同步修改节点路径和输入引用；旧 ID 被拒绝，不保留别名。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [文档地图][doc:docs]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：docs_cn</summary>
@@ -239,15 +241,13 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
-  - [API 阅读入口](api_cn.md)
+  - [API](api_cn.md)
   - [系统架构](architecture_cn.md)
-  - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [代码与文档规范](conventions.v2.0.3_cn.md)
   - [IsOS 统一发布](release_cn.md)
   - [运行时实现规格](specs_cn.md)
   - [IsOS 首次使用](start_cn.md)
-  - [测试与基准结果](testing_cn.md)
 - 下级目录：
   - [api/](api/)
   - [specs/](specs/)
@@ -257,31 +257,29 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts.unified-contract-validation]: <contract_cn.md#doc-contracts-unified-contract-validation>
+[doc:contracts.unified-contract-validation]: <api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing_cn.md#doc-contributing-version-and-contract-changes>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2_cn.md#doc-conventions-documentation-structure-and-writing>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
 [doc:design.eos.sdk]: <specs/core/eos/node-host_cn.md>
 [doc:design.isos.logger]: <specs/core/isos/logs_cn.md>
 [doc:design.isos.robot]: <specs/core/isos/robot_cn.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
-[doc:docs]: <README_cn.md>
 [doc:eos.first-use]: <start/cli/eos_cn.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.servers.versions-and-compatibility]: <api/server_cn.md#doc-interfaces-servers-versions-and-compatibility>
+[doc:interfaces.servers.versions-and-compatibility]: <api_cn.md#doc-interfaces-servers-versions-and-compatibility>
 [doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:nodes.eos]: <specs/node/eos_cn.md>
+[doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:packages.profiles]: <start/cli/packages_cn.md#doc-packages-profiles>
-[doc:project]: <../README_cn.md>
 [doc:release]: <release_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.compatibility]: <api/node/authoring_cn.md#doc-sdk-compatibility>
@@ -291,12 +289,12 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <api/node/native_cn.md>
-[doc:sdk.node]: <api/node_cn.md>
+[doc:sdk.node]: <api_cn.md#doc-api-nodes>
 [doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.protobuf]: <api/node/protobuf_cn.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections_cn.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
-[doc:sdk.package]: <api/package_cn.md>
+[doc:sdk.package]: <api_cn.md#doc-api-packages>
 <!-- doc-links:end -->

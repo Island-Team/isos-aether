@@ -201,7 +201,7 @@ def markdown_source(source: str) -> str:
             index += 1
             continue
         generated = re.fullmatch(
-            r"<!-- (doc-navigation|doc-reading|doc-links|ei-[^ ]+):start -->", line
+            r"<!-- (doc-navigation|doc-links|ei-[^ ]+):start -->", line
         )
         if generated:
             flush()
@@ -323,15 +323,16 @@ def format_tree(
     for path in files:
         tree = next((tree for tree in trees if path.is_relative_to(tree)), None)
         source = path.read_text(encoding="utf-8")
-        rendered = (
-            format_source(path, tree, tables(source, path, root, nodes))
-            if tree
-            else source
-        )
+        rendered = tables(source, path, root, nodes) if tree else source
         if registry:
             rendered = registry.render(path, rendered)
-            if tree:
-                rendered = format_source(path, tree, rendered)
+        if tree:
+            include_navigation = (
+                registry is None or registry.includes_folder_navigation(path)
+            )
+            rendered = format_source(
+                path, tree, rendered, include_navigation=include_navigation
+            )
         rendered = markdown_source(rendered)
         if rendered != source:
             pending[path] = rendered

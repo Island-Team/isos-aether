@@ -70,10 +70,6 @@
 
 节点不隐式增加人体存在门控或自动 ArcFace 请求调度。生产者明确选择请求；通用工作进程限制交付，Stop 对结果施加栅栏。启用修改操作前须配置并授权外部身份库。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/inference</summary>
@@ -89,7 +85,5 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.eos.inference]: <../inference_cn.md>
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

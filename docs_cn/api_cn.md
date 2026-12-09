@@ -1,26 +1,166 @@
-# API 阅读入口
+<a id="api-阅读入口"></a>
 
-API 文档定义平台共享的节点与数据类型接口、外部软件包接口，以及各核心的服务器接口。
+# API
 
-- [节点][doc:sdk.node]定义声明、端口、生命周期与注册。
-- [数据类型][doc:types]定义描述符、版本、编码与注册。
-- [外部软件包][doc:sdk.package]说明如何声明、构建和验证贡献。
-- [核心服务器][doc:interfaces.servers]定义 IsOS、EI 和 EOS 的传输与消息契约。
+IsOS API 说明调用方如何声明、部署和使用图组件。
 
-**目标，尚未完整实现。** 所有节点、数据类型和外部软件包均使用统一的平台扩展契约。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]，安装和部署操作见[首次使用][doc:isos.first-use]。
+<a id="接口模块"></a>
+
+图从内置目录或已验证的外部软件包选用节点类型，节点端口引用数据类型。服务器接口向客户端提供这些声明，并让管理器与执行归属方协作。
+
+**节点。** [节点类型][doc:sdk.node]声明行为、设置与端口。图选用类型并记录各实例的配置。
+
+**软件包。** [外部软件包][doc:sdk.package]提供带版本的声明与实现。IsOS 验证图选用的发行版。
+
+**数据类型。** [数据类型描述符][doc:types]定义载荷含义、编码、模式与大小上限。
+
+**服务器。** [服务器接口][doc:interfaces.servers]向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
+
+统一贡献流程的目标与实现状态见[系统架构][doc:system.overview.unified-extensions]。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
 
 [English][doc:interfaces:en]
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [文档地图][doc:docs]
+<a id="doc-api-nodes"></a><a id="节点编写概览"></a>
 
-**深入阅读：**
+## 节点
 
-- [节点编写概览][doc:sdk.node]
-- [软件包编写与注册契约][doc:sdk.package]
-- [服务器接口][doc:interfaces.servers]
-- [数据类型接口][doc:types]
-<!-- doc-reading:end -->
+节点类型声明执行归属方实现的行为。保存图中的节点配置选择该类型，并记录实例的设置与连接。具体节点的行为见[内置节点参考][doc:nodes]。
+
+<a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
+
+### 保存图中的节点配置
+
+**节点。** 节点是部署图中一个已配置的实例，由可复用的节点类型定义。
+
+**节点类型。** [注册类型][doc:sdk.node.type]定义行为、设置、端口，以及可选的服务或动作端点。
+
+**核心、层和组。** [类型命名空间][doc:sdk.node.namespaces]标识执行归属方、功能领域和相关类型的分组。在 `isos.ui.button.trigger@v0.2` 中，三者依次为 `isos`、`ui` 和 `button`，后接局部类型名 `trigger` 和接口版本 `v0.2`。
+
+**节点配置。** 节点配置是保存图 `nodes` 映射中以实例路径为键的条目，例如 `isos/ui/button/trigger`。它选用注册类型，并记录实例的设置和连接。
+
+**连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
+
+```json
+{
+  "nodes": {
+    "isos/ui/button/trigger": {
+      "description": "Send a sample activation to the EI input",
+      "label": "Send activation",
+      "node_type": "isos.ui.button.trigger@v0.2"
+    },
+    "ei/bridge/input/trigger": {
+      "description": "Receive button activation",
+      "inputs": {
+        "activation": {
+          "node": "isos/ui/button/trigger",
+          "output": "activation"
+        }
+      },
+      "label": "EI input",
+      "node_type": "ei.bridge.input.trigger@v0.2"
+    }
+  }
+}
+```
+
+先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+
+<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
+
+**节点模块**
+
+- [节点声明][doc:sdk.node.declaration]定义设置、端口、通信角色、服务或动作端点及实现。
+- [保存的节点实例][doc:sdk.node.saved-instances]说明路径、类型、所选设置、连接和所需的软件包版本锁定。
+- [节点数据类型与连接][doc:sdk.node.data-and-connections]说明如何匹配载荷类型与交付契约。
+- [节点注册表与检查][doc:sdk.node.registry-and-inspection]说明注册表如何汇总已验证的软件包和归属方目录声明。Apply 检查确切修订和路由。
+- [节点检查][doc:sdk.node.inspection]报告保存修订、活动修订、归属方状态和调试能力。
+
+<a id="doc-api-packages"></a><a id="软件包接口"></a><a id="软件包编写与注册契约"></a>
+
+## 软件包
+
+使用本页接口添加外部软件包。IsOS 将软件包选择解析为已验证的数字版本构建；`kind` 只是描述性元数据。软件包通过 `node_contributions` 贡献注册节点类型、资源、进程、数据类型及可选节点集。归属核心在就绪前验证负载特有语义。
+
+`vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
+
+<a id="选择所需契约"></a><a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
+
+**[软件包发行清单][doc:sdk.package.manifest].** 从这里开始声明精确发行版及其资产、来源和依赖。
+
+<a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>
+
+**[软件包配置与检查器][doc:sdk.package.configuration].** 声明配置表单、验证输入与检查器协议。
+
+<a id="contribution-fields"></a><a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a><a id="process"></a><a id="process--通用进程贡献"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--通用技能选择"></a><a id="release--运行服务字段021"></a>
+
+**[软件包贡献][doc:sdk.package.contributions].** 声明节点贡献、资源文件、进程与运行服务。
+
+<a id="verification"></a><a id="verification--已验证软件包准入"></a><a id="doc-sdk-package-verified-package-admission"></a><a id="verification--读取器与功能预检"></a><a id="doc-sdk-package-reader-and-feature-preflight"></a><a id="verification--读取器身份字段"></a><a id="verification--诊断字段"></a>
+
+**[已验证软件包准入][doc:sdk.package.verification].** 了解 IsOS 如何验证已安装的字节、读取器能力与回执。
+
+<a id="source-build"></a>
+
+**[源码构建与检查发布][doc:sdk.package.qualification].** 从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
+
+**[软件包脚手架][doc:sdk.package.scaffolds].** 创建并自定义软件包脚手架，包括检查器和发行元数据。
+
+<a id="doc-sdk-package-generated-payload-bindings"></a>
+
+**[软件包载荷绑定][doc:sdk.package.bindings].** 使用官方 SDK 绑定，或为软件包自有数据类型生成绑定。
+
+<a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
+
+**[最小原生发行示例][doc:sdk.package.native-example].** 查看最小原生贡献所需的文件和图条目。
+
+<a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a>
+
+### 编写外部软件包
+
+外部软件包向所选运行时提供节点声明和实现。本流程涵盖软件包开发、图集成与发布验证。
+
+1. **实现并检查节点。** 将载荷类型及上限、端口、设置和默认值、验证、生命周期与 Stop 行为一起声明。检查和导出声明时无需启动设备或模型服务。在本地运行并验证行为。
+2. <a id="构建一个软件包"></a>**构建发行版本。** 根据导出的清单准备[最小原生发行包][doc:sdk.package.minimal-native-release-example]。在[发行清单][doc:sdk.package.package-release-contract]中声明实现入口、宿主资产与摘要、资源、依赖、所需能力及支持的路由。发布前填写真实的发行来源。
+3. <a id="添加通信和配置"></a>**在图中选择软件包。** [安装或链接软件包][doc:packages]。在[保存的节点实例][doc:sdk.node.saved-node-instance]中固定精确版本，然后配置[设置][doc:sdk.node.settings-and-selectors]和[有类型的连线][doc:sdk.node.graph-edges]。刷新依赖、验证并 Apply 保存的修订，再[运行部署][doc:isos.first-use]。
+4. <a id="验证运行与演进"></a>**在所属核心的边界上验证。** 覆盖类型正确的成功调用、无效设置或载荷被拒绝、依赖或回调失败、运行或修订过期被拒绝，以及 Stop。使用就绪与失败证据[验证软件包的准入资格][doc:sdk.package.verified-package-admission]。修改 IsOS 仓库时，遵循[源码验证流程][doc:contributing.verify-the-changed-boundary]。
+
+<a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
+
+## 数据类型
+
+数据类型是内置节点与外部软件包共用的载荷契约。描述符给出精确的版本化 ID、含义、编码、结构和字节上限。端口通过 ID 引用描述符。
+
+<a id="查找类型"></a>
+
+[数据类型契约指南][doc:types.descriptors]汇集注册规则、内置描述符目录，以及对应的手写模式和生成资源。载荷字段与单位见[认知][doc:types.cognition]、[硬件][doc:types.hardware]或[场景][doc:types.scene]参考。随软件包交付新描述符时，遵循[贡献清单][doc:sdk.package.contributions]与[绑定流程][doc:sdk.package.bindings]。
+
+### 在节点端口之间使用类型
+
+1. **选用或定义。** 复用语义相符的现有描述符。新类型按注册规则使用精确的版本化 ID。外部软件包通过 `node_contributions.data_types` 提供描述符。
+2. **声明端口。** 输出端口与接收它的输入端口在 `data_type` 中声明同一个精确 ID。端口另外声明各自的传输与交付契约。
+3. **连接并检查。** 在保存图中将目标输入指向源节点的输出。IsOS 按[连接规则][doc:sdk.node.graph-edges]检查端口兼容性和路由可用性。运行时，接收归属方按描述符和自身准入规则校验载荷。
+
+例如，IsOS 按钮在 `activation` 输出发布 [`button_activation@v0.2`][doc:types.button-activation]，演示图将它连接到 EI 触发节点的 `activation` 输入。共享 ID 约束两端对载荷的理解，实际交付仍依赖该路由支持的传输与归属方准入。参见[保存图示例][doc:sdk.node.node-profile-in-the-saved-graph]。
+
+<a id="doc-api-servers"></a><a id="服务器接口"></a>
+
+## 服务器
+
+IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供生命周期和运行时数据的归属方接口。
+
+| 服务器 | 客户端及传输 | 契约 |
+| --- | --- | --- |
+| [IsOS][doc:interfaces.server.isos] | Web／TUI／CLI 使用本地 HTTP／WebSocket，私有管理器 IPC | 图、目录、包、部署控制、所有者交接、状态、日志及监控 |
+| [EI][doc:interfaces.server.ei] | 私有所有者 Unix HTTP，北向 WebSocket | 配置、生命周期、节点交付、操作员输入、任务及快照 |
+| [EOS][doc:interfaces.server.eos] | 私有所有者 HTTP、资源／服务交换及兼容传输 | 配置、命令准入、结果、观测及 Stop |
+
+<a id="identity-admission-and-failure"></a>
+**身份与准入：** 遵循接收服务器规定的公开或所有者局部路径形式及传输检查。[图命名][doc:sdk.node.namespaces]定义身份，[架构][doc:system.overview]定义协作。共享载荷不建立可执行路由。
+
+<a id="doc-interfaces-servers-versions-and-compatibility"></a><a id="versions-and-compatibility"></a>
+**兼容性：** 各接口说明接受的协议与能力要求。[版本身份][doc:versions.current-version-identities]相互独立，产品升级不会选择新包固定版本或隐式迁移保存图。
+
+[共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。[归属方调试契约][doc:interfaces.servers.owner-node-debugging]涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
 
 <!-- doc-navigation:start -->
 <details>
@@ -33,13 +173,11 @@ API 文档定义平台共享的节点与数据类型接口、外部软件包接�
   - [文档地图](README_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
-  - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [代码与文档规范](conventions.v2.0.3_cn.md)
   - [IsOS 统一发布](release_cn.md)
   - [运行时实现规格](specs_cn.md)
   - [IsOS 首次使用](start_cn.md)
-  - [测试与基准结果](testing_cn.md)
 - 下级目录：
   - [api/](api/)
   - [specs/](specs/)
@@ -49,13 +187,51 @@ API 文档定义平台共享的节点与数据类型接口、外部软件包接�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design]: <specs_cn.md>
-[doc:docs]: <README_cn.md>
-[doc:interfaces.servers]: <api/server_cn.md>
+[doc:interfaces.server.ei]: <api/server/ei_cn.md>
+[doc:interfaces.server.eos]: <api/server/eos_cn.md>
+[doc:interfaces.server.isos]: <api/server/isos_cn.md>
+[doc:interfaces.server.isos.owner-session]: <api/server/isos_cn.md#doc-interfaces-server-isos-owner-session>
+[doc:interfaces.servers]: <api_cn.md#doc-api-servers>
+[doc:interfaces.servers.owner-node-debugging]: <api/server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:en]: <../docs/api.md>
 [doc:isos.first-use]: <start_cn.md>
-[doc:project]: <../README_cn.md>
-[doc:sdk.node]: <api/node_cn.md>
-[doc:sdk.package]: <api/package_cn.md>
-[doc:types]: <api/type_cn.md>
+[doc:nodes]: <specs_cn.md#doc-specs-nodes>
+[doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
+[doc:packages]: <start/cli/packages_cn.md>
+[doc:sdk.node]: <api_cn.md#doc-api-nodes>
+[doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>
+[doc:sdk.node.declaration]: <api/node/declaration_cn.md>
+[doc:sdk.node.graph-edges]: <api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
+[doc:sdk.node.inspection]: <api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
+[doc:sdk.node.namespaces]: <api/node/declaration_cn.md#doc-sdk-node-namespaces>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection_cn.md>
+[doc:sdk.node.saved-instances]: <api/node/saved-instances_cn.md>
+[doc:sdk.node.saved-node-instance]: <api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
+[doc:sdk.node.settings-and-selectors]: <api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
+[doc:sdk.node.type]: <api/node/declaration_cn.md#doc-sdk-node-type>
+[doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:sdk.package.bindings]: <api/package/bindings_cn.md>
+[doc:sdk.package.configuration]: <api/package/configuration_cn.md>
+[doc:sdk.package.contributions]: <api/package/contributions_cn.md>
+[doc:sdk.package.manifest]: <api/package/manifest_cn.md>
+[doc:sdk.package.minimal-native-release-example]: <api/package/native-example_cn.md#doc-sdk-package-minimal-native-release-example>
+[doc:sdk.package.native-example]: <api/package/native-example_cn.md>
+[doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
+[doc:sdk.package.qualification]: <api/package/qualification_cn.md>
+[doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
+[doc:sdk.package.verification]: <api/server/package-admission_cn.md>
+[doc:sdk.package.verified-package-admission]: <api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
+[doc:system.overview]: <architecture_cn.md>
+[doc:system.overview.time-trace]: <architecture_cn.md#doc-system-overview-time-trace>
+[doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>
+[doc:types]: <api_cn.md#doc-api-datatypes>
+[doc:types.button-activation]: <api/type/descriptors_cn.md#doc-types-button-activation>
+[doc:types.cognition]: <api/type/cognition_cn.md>
+[doc:types.descriptors]: <api/type/descriptors_cn.md>
+[doc:types.hardware]: <api/type/hardware_cn.md>
+[doc:types.scene]: <api/type/scene_cn.md>
+[doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

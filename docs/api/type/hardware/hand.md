@@ -49,10 +49,6 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared hardware payloads][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/type/hardware</summary>
@@ -64,13 +60,11 @@ Browse documents and subfolders here.
   - [Torso, lift and gimbal](auxiliary.md)
   - [Mobile base](base.md)
   - [Camera](camera.md)
-  - [Chore requests](chore.md)
   - [Manipulator](manipulator.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README.md>
-[doc:types.hardware]: <../hardware.md>
+
 <!-- doc-links:end -->

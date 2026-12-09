@@ -1,8 +1,8 @@
 # Saved node instances
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.saved-instances:zh]
-
 Use this reference to configure a node in a saved graph, check deployment requirements, or migrate a graph or package pin.
+
+[Node overview][doc:sdk.node] · [中文][doc:sdk.node.saved-instances:zh]
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
@@ -104,10 +104,6 @@ Conversion from `0.3.1` to `0.2.1` adds [requirements][doc:sdk.node.requirements
 
 Package migration is independent: publish a new exact release when implementation bytes or contracts change, select its exact pin, review settings and ports, and repeat admission. Installing beside an older release does not upgrade graph pins. A linked development payload must be explicitly relinked after changes. A different data meaning requires a distinct payload ID; an ABI change requires an implementation of that ABI and owner support. The v2 native interface cannot substitute for v1 generic software input. See [native ABI choices][doc:sdk.native.choose-the-abi] and [package compatibility][doc:sdk.package.verified-package-admission].
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Node authoring overview][doc:sdk.node]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/node</summary>
@@ -129,20 +125,19 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contract.node]: <../../../contract/node/README.md>
+[doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:packages.configure-and-compose]: <../../start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:packages.profiles]: <../../start/cli/packages.md#doc-packages-profiles>
-[doc:project]: <../../../README.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.choose-the-abi]: <native.md#doc-sdk-native-choose-the-abi>
-[doc:sdk.node]: <../node.md>
+[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.requirements]: <saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.robot-bound-graph-031:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:zh]: <../../../docs_cn/api/node/saved-instances_cn.md>

@@ -110,14 +110,6 @@ ei/.venv/bin/python -m pytest -q \
 
 目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [根据机器人状态与目标构建推理请求][doc:nodes.ei.cognition.context]
-
-**深入阅读：**
-
-- [有界目标执行][doc:node.ei-cognition.context.target]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/ei/cognition/context</summary>
@@ -133,11 +125,8 @@ ei/.venv/bin/python -m pytest -q \
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench_cn.md>
-[doc:node.ei-cognition.context.target]: <target_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command_cn.md>
-[doc:nodes.ei.cognition.context]: <../context_cn.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
-[doc:project]: <../../../../../../README_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.foundation]: <../../../../../api/node/foundation_cn.md>
 <!-- doc-links:end -->

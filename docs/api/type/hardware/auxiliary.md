@@ -71,10 +71,6 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 }
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared hardware payloads][doc:types.hardware]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/type/hardware</summary>
@@ -85,7 +81,6 @@ Browse documents and subfolders here.
 - Documents in this folder:
   - [Mobile base](base.md)
   - [Camera](camera.md)
-  - [Chore requests](chore.md)
   - [Hand and gripper](hand.md)
   - [Manipulator](manipulator.md)
 
@@ -93,7 +88,6 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters.md>
 [doc:types.hardware]: <../hardware.md>
 [doc:types.hardware.motion-lease]: <../hardware.md#doc-types-hardware-motion-lease>

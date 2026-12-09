@@ -2,6 +2,8 @@
 
 # 硬件适配器选择与采样
 
+EOS 根据已准入的图选择适配器、采集类型化观测并跟踪设备实时健康。适配器执行硬件写入前由 Dispatcher 负责命令准入。
+
 [English][doc:design.eos.hardware:en] · [EOS 总览][doc:design.eos]
 
 [硬件契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
@@ -46,13 +48,9 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 
 所有者最多等待两秒，以接收完整原生工作进程 Stop 证明，响应上限为 512 字节。它组装分段读取，并区分否定证明与端点不可用、格式错误、超限或超时。仅有子进程退出或终止不能替代成功证明。
 
-**类型化包命令：** Build 将 Protobuf 类型投影到既有 SDK 描述符注册表；Apply 经真实 Dispatcher part 解析所选控制别名，固定包与类型绑定；Run 验证 owner 特性并在 worker 启动前按相同固定输入解析；Runtime 把声明 JSON 送入既有已准入适配器回调，并组合固定说明与观测可用性。Core 提供通用解析，快照节点拥有投影，EI 拥有任务记录。详见[所属命令契约][doc:sdk.eos.hardware.protobuf-commands]。
+**类型化包命令。** Build 将 Protobuf 类型投影到既有 SDK 描述符注册表；Apply 经真实 Dispatcher part 解析所选控制别名，固定包与类型绑定；Run 验证 owner 特性并在 worker 启动前按相同固定输入解析；Runtime 把声明 JSON 送入既有已准入适配器回调，并组合固定说明与观测可用性。Core 提供通用解析，快照节点拥有投影，EI 拥有任务记录。详见[所属命令契约][doc:sdk.eos.hardware.protobuf-commands]。
 
-**声明状态采样：** 对使用服务的 native v2 执行器，如果命令输入采用 IsOS `1.1` 契约，且至少一个已声明的进程内观测输出直接作为匹配状态池的来源，owner 启动时会启用周期观测。频率来自已 Apply 的节点 `observation.max_rate_hz`，上限为 1000 Hz。仅以 ingest writer 作为池来源不满足此启动条件。使用这条采样路径时，将状态池直接绑定到硬件声明输出；健康就绪本身不证明下游快照已经有样本。Run 后还须检查来源游标推进。
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件资源与命令准入][doc:design.eos]
-<!-- doc-reading:end -->
+**声明状态采样。** 对使用服务的 native v2 执行器，如果命令输入采用 IsOS `1.1` 契约，且至少一个已声明的进程内观测输出直接作为匹配状态池的来源，owner 启动时会启用周期观测。频率来自已 Apply 的节点 `observation.max_rate_hz`，上限为 1000 Hz。仅以 ingest writer 作为池来源不满足此启动条件。使用这条采样路径时，将状态池直接绑定到硬件声明输出；健康就绪本身不证明下游快照已经有样本。Run 后还须检查来源游标推进。
 
 <!-- doc-navigation:start -->
 <details>
@@ -85,6 +83,5 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 <!-- doc-links:end -->

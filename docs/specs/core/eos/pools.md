@@ -2,9 +2,9 @@
 
 # Observation storage, leases and freshness
 
-[中文][doc:design.eos.pools:zh] · [EOS core][doc:design.eos] · [Resource and export contracts][doc:sdk.eos.pools]
-
 The pool module provides generic storage and access for status, vision, point-cloud and custom data. It owns immutable samples, resource grants, lifetime, quotas, freshness and run fencing. Node code owns capture and domain processing. The public declaration and node behavior are defined only in the [pool contract][doc:sdk.eos.pools].
+
+[中文][doc:design.eos.pools:zh] · [EOS core][doc:design.eos] · [Resource and export contracts][doc:sdk.eos.pools]
 
 <a id="hardware-independent-ingest"></a>
 
@@ -24,7 +24,7 @@ One generic writer serves status, vision, point-cloud and custom pools. Pool kin
 
 <a id="connections-and-producer-identity"></a>
 
-**Connections and producer identity:** Each ingest instance has one `data` input and one same-typed publication output, also named `data`. Apply derives both descriptors from one connected producer in the same EOS instance, preserving exact type, contract, class and supported carrier. No fixed hardware selection appears in node settings. Left arm, head and base observations can use separate instances of the same ingest implementation. Replacing the upstream hardware requires a new graph revision and Apply, not a runtime hardware override. Multiple unrelated devices cannot silently overwrite a single latest sample; an explicit typed aggregator is required when a combined status is desired.
+**Connections and producer identity.** Each ingest instance has one `data` input and one same-typed publication output, also named `data`. Apply derives both descriptors from one connected producer in the same EOS instance, preserving exact type, contract, class and supported carrier. No fixed hardware selection appears in node settings. Left arm, head and base observations can use separate instances of the same ingest implementation. Replacing the upstream hardware requires a new graph revision and Apply, not a runtime hardware override. Multiple unrelated devices cannot silently overwrite a single latest sample; an explicit typed aggregator is required when a combined status is desired.
 
 A destination pool declaration references the ingest publication output as its sole writer. Selecting the pool on the ingest card authors this declaration atomically; the UI does not create a second runtime binding authority. New ingest-based graphs route hardware data through ingest before pool publication. Existing automatic publication and the compatibility arm reader require an explicit migration path; their current contracts remain implemented until that migration is qualified. Ingest has no per-node polling thread or storage outside the existing broker; its ordinary canonical output cache remains budgeted and cannot use reader resource grants to obtain write access.
 
@@ -34,7 +34,7 @@ The broker attaches an origin when it first retains a publication and shares thi
 
 <a id="throughput-and-memory"></a>
 
-**Throughput and memory:** The trusted Rust host serializes a newly validated source payload once into immutable encoded storage. Compatible destination pools, canonical output caches, pass-through writers and trusted scalar exports publish aliases of that generation rather than cloning encoded bytes and allocating another sealed mapping at every hop. Type, source receipt age and source sequence remain attached to the trusted sample. A node does not receive a bypass for arbitrary new output: transformed payloads and unqualified boundaries still require validation.
+**Throughput and memory.** The trusted Rust host serializes a newly validated source payload once into immutable encoded storage. Compatible destination pools, canonical output caches, pass-through writers and trusted scalar exports publish aliases of that generation rather than cloning encoded bytes and allocating another sealed mapping at every hop. Type, source receipt age and source sequence remain attached to the trusted sample. A node does not receive a bypass for arbitrary new output: transformed payloads and unqualified boundaries still require validation.
 
 Each alias consumes its destination's independent logical capacity, cursor, validity and lifetime policy. Shared storage remains alive until every reference releases it; one failing or narrow destination cannot invalidate a healthy pool. Per-consumer borrow/copy grants, pinned/history reservations and Stop fences remain enforced. Physical sharing reduces actual storage but does not silently lower the conservative admitted plan. Native JSON/FFI calls, external snapshots and socket serialization still allocate and copy; this is not end-to-end zero-copy.
 
@@ -44,7 +44,7 @@ The private owner metrics exchange reports physical storage, logical reservation
 
 <a id="acceptance-and-executable-baseline"></a>
 
-**Acceptance and executable baseline:** Before declaring the graph path available, exercise two different registered hardware observation types through the same ingest implementation; reject wrong type/class, cross-owner edges, ambiguous inputs, duplicate writers, insufficient budgets and cycles. Verify fresh/newer reads, original provenance, stale/invalid/source-loss rejection, restart epoch fencing, slow consumers, cancellation and Stop through actual owner/worker processes. Exercise both native-only and mock/native hardware paths. Invalid or late data must never be presented as a fresh snapshot.
+**Acceptance and executable baseline.** Before declaring the graph path available, exercise two different registered hardware observation types through the same ingest implementation; reject wrong type/class, cross-owner edges, ambiguous inputs, duplicate writers, insufficient budgets and cycles. Verify fresh/newer reads, original provenance, stale/invalid/source-loss rejection, restart epoch fencing, slow consumers, cancellation and Stop through actual owner/worker processes. Exercise both native-only and mock/native hardware paths. Invalid or late data must never be presented as a fresh snapshot.
 
 The runnable [broker smoke test](../../../../eos/core/system/tests/pool_smoke.rs) establishes a storage primitive baseline, separate from the complete writer path. Normal tests exercise eight-reader same-generation sharing, 10,000 publications with held readers, bounded concurrent reads/publications, unauthorized producer and lease-limit rejection, and Stop with a held sample. An explicit ignored release-mode measurement compares host borrow, host copy and sealed-memory borrow for 1 KiB and 1 MiB synthetic buffers with one/eight readers. It reports publications/s, logical delivered MiB/s, complete publication-plus-fan-out median/p99, held payload/copy bytes, admitted budget and RSS before/with held samples/after. Readers are sequential within each measured round; the separate concurrent smoke verifies coherence, not concurrent throughput. Synthetic bytes exclude hardware, codec validation, graph routing and IPC. Measured consumers touch one byte to retain the read guard; they do not run a full-payload algorithm. Logical read throughput counts shared bytes repeatedly and is not memory-bus bandwidth.
 
@@ -122,7 +122,7 @@ Stop first closes pool publication/acquisition and every media lane's admission.
 
 Synthetic native ABI3 source → writer → image pool → independent copied consumers on Intel i5-12490F, x86_64 Linux and Rust 1.98.1 sustained 30.01 FPS per reader for eight 1080p readers over three 60-second runs. Worst-reader p99 was 15.92–16.56 ms, so strict sub-16 ms delivery is unqualified. One 4K reader sustained 29.99 FPS with 11.73 ms p99 and 105.4 MiB worker peak; a requested 8K/30 Hz source reached only 15.26 FPS. These measure transport with synthetic RGB8, not camera, decoding, model or remote performance.
 
-Independent slow consumers no longer stall the fast-reader lane: a 150 ms reader delivered 6.60 FPS while three fast readers retained 29.99 FPS. Source loss fenced subsequent delivery; all measured cases stopped successfully. Arbitrary native callbacks exceeding the cooperative drain still produce uncertain Stop. Logical reservations are quotas, not whole-process memory bounds. Broader binary history, retained external loans, GPU access and physical-camera rates remain unqualified. [Contributing][doc:contributing] owns reproduction; [evidence retention][doc:testing] explains retirement of historical raw traces.
+Independent slow consumers no longer stall the fast-reader lane: a 150 ms reader delivered 6.60 FPS while three fast readers retained 29.99 FPS. Source loss fenced subsequent delivery; all measured cases stopped successfully. Arbitrary native callbacks exceeding the cooperative drain still produce uncertain Stop. Logical reservations are quotas, not whole-process memory bounds. Broader binary history, retained external loans, GPU access and physical-camera rates remain unqualified. The original local raw traces were retired after this summary was retained.
 
 ## Shared memory mechanism
 
@@ -135,10 +135,6 @@ The [owner CPU bridge][doc:sdk.infra] also uses this primitive, but creates an i
 The status snapshot interface delegates aggregation to `OutputPools`, alongside immutable storage and freshness admission. It reads only its declared status resources, copies bounded exact JSON values under their existing grants, and releases every short acquisition before inference. Missing resources produce diagnostics; Stop and disabled readers reject. Resource keys sort deterministically. The snapshot evidence ID hashes run/revision, member cursors, diagnostics and admitted capabilities, excluding changing receive age. Re-reading unchanged evidence therefore preserves its ID. The complete aggregate is bounded to 32 KiB; an additional charged 192 KiB workspace covers JSON assembly. Warm-up uses a run-local monotonic start and finite membership deadline; it suppresses output instead of blocking the owner lane. No read advances simulation or triggers a sensor.
 
 The vector can contain different source measurement steps. Consumers must inspect the preserved source metadata before claiming synchronization; pool receive freshness alone cannot establish it. Per-part observations and control prerequisites remain independent. Existing owner/worker global health inhibition remains in force: a combined pool read does not override actuation admission.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware resources and command admission][doc:design.eos]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -163,12 +159,9 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../../contributing.md>
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.pools:zh]: <../../../../docs_cn/specs/core/eos/pools_cn.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.eos.pools]: <pool-sdk.md>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 [doc:sdk.native]: <../../../api/node/native.md>
-[doc:testing]: <../../../testing.md>
 <!-- doc-links:end -->

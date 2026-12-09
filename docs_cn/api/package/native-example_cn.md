@@ -60,10 +60,6 @@ sha256sum payload/lib/custom.so
 
 这是 `nodes` 片段，不是完整图。映射键就是实例身份，不要再写冗余 `id`。软件包固定版本精确选择声明的发行版。IsOS 在准入前检查 EI 读取器、库字节、实现支持、位置和设置。完整结构与迁移规则见[节点配置][doc:sdk.node.node-profile-in-the-saved-graph]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [软件包编写与注册契约][doc:sdk.package]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：api/package</summary>
@@ -72,7 +68,6 @@ sha256sum payload/lib/custom.so
 
 - [上级目录](../)
 - 同级文档：
-  - [开发外部软件包](authoring_cn.md)
   - [软件包载荷绑定](bindings_cn.md)
   - [软件包配置与检查器](configuration_cn.md)
   - [软件包贡献](contributions_cn.md)
@@ -85,8 +80,7 @@ sha256sum payload/lib/custom.so
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:project]: <../../../README_cn.md>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../node_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.package]: <../package_cn.md>
+[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
+[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.native-example:en]: <../../../docs/api/package/native-example.md>
 <!-- doc-links:end -->

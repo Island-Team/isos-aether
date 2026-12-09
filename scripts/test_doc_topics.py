@@ -50,7 +50,6 @@ class DocumentationTopicTests(unittest.TestCase):
         self.assertIn("[doc:guide.cli]: <guide.md#doc-cli>", rendered)
         self.assertIn("[doc:guide:en]: <../docs/guide.md>", rendered)
         self.assertIn("[doc:project]: <../README_cn.md>", rendered)
-        self.assertIn("**上一级：** [项目 README][doc:project]", rendered)
         english = registry.render(self.root / "README.md", "[CLI][doc:guide.cli]")
         self.assertIn("[doc:guide.cli]: <docs/guide.md#doc-cli>", english)
         self.assertEqual(
@@ -144,7 +143,7 @@ class DocumentationTopicTests(unittest.TestCase):
 
     def test_generated_markers_inside_examples_preserve_prose(self):
         example = "```markdown\n<!-- doc-links:start -->\nEXAMPLE\n<!-- doc-links:end -->\n```\n"
-        inline = "`<!-- doc-reading:start -->`\n"
+        inline = "`<!-- doc-navigation:start -->`\n"
         source = "# Project\n\n[Guide][doc:guide]\n\n" + example + inline
         registry = self.registry()
         rendered = registry.render(self.root / "README.md", source)
@@ -163,14 +162,20 @@ class DocumentationTopicTests(unittest.TestCase):
             ):
                 block(source, "doc-links", "")
 
-    def test_rendering_is_idempotent_and_preserves_prose_and_reading_parent(self):
+    def test_rendering_preserves_prose_and_uses_only_authored_references(self):
         registry = self.registry()
-        page = self.root / "docs/guide.md"
-        source = page.read_text() + "\n[CLI][doc:guide.cli]\n"
-        rendered = registry.render(page, source)
-        self.assertIn("Human introduction.", rendered)
-        self.assertIn("**Read before this:** [Project README][doc:project]", rendered)
-        self.assertEqual(registry.render(page, rendered), rendered)
+        for language, page_name in (
+            ("en", "docs/guide.md"),
+            ("zh", "docs_cn/guide.md"),
+        ):
+            with self.subTest(language=language):
+                page = self.root / page_name
+                source = page.read_text() + "\n[CLI][doc:guide.cli]\n"
+                rendered = registry.render(page, source)
+                self.assertIn("Human introduction.", rendered)
+                self.assertIn("[doc:guide.cli]: <guide.md#doc-cli>", rendered)
+                self.assertNotIn("[doc:project]", rendered)
+                self.assertEqual(registry.render(page, rendered), rendered)
 
     def test_relocation_changes_all_references_without_changing_authored_prose(self):
         registry = self.registry()

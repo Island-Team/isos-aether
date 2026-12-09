@@ -2,9 +2,9 @@
 
 # Built-in discovery and external worker hosting
 
-[Graph deployment and process supervision][doc:design.isos] · [Node authoring][doc:sdk.isos] · [External worker][doc:sdk.isos] · [中文][doc:design.isos.sdk:zh]
-
 IsOS separates compiled node declarations, generic lifecycle infrastructure and owner services. Built-in leaf modules under `crates/isos-node/<layer>/<group>/<node>.rs` own settings, ports and node-specific behavior. `crates/isos-node-sdk/` adapts shared Rust node infrastructure to IsOS declarations and the external UI worker protocol. `crates/isos/` retains saved graphs, verified packages, Apply, run identity, HTTP/WebSocket transport and direct-child supervision.
+
+[Graph deployment and process supervision][doc:design.isos] · [Node authoring][doc:sdk.isos] · [External worker][doc:sdk.isos] · [中文][doc:design.isos.sdk:zh]
 
 ## Discovery and ownership
 
@@ -24,10 +24,6 @@ The manager captures bounded stdout and stderr from each external UI worker. It 
 
 The owner rechecks each live worker's health independently and records health transitions. Each health exchange has a 500 ms deadline. A timed-out observation can recover on the next successful probe. A failed or uncertain operation is returned to its caller without replay. An exited worker remains unavailable for the current Run. Stop attempts the remaining workers even when one worker's Stop is unconfirmed.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Graph deployment and process supervision][doc:design.isos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/isos</summary>
@@ -37,7 +33,6 @@ Browse documents and subfolders here.
 - [Parent folder](../)
 - Documents in this folder:
   - [Graph admission and deployment lifecycle](deployment.md)
-  - [IsOS build and deployment preparation](init.md)
   - [Log aggregation design](logs.md)
   - [IsOS node SDK and external workers](node-sdk.md)
   - [Package manager design](packages.md)
@@ -50,6 +45,5 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.sdk:zh]: <../../../../docs_cn/specs/core/isos/node-host_cn.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.isos]: <node-sdk.md>
 <!-- doc-links:end -->

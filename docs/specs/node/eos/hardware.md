@@ -6,17 +6,7 @@ The mock arm accepts absolute joint targets and publishes observations on a sepa
 
 ## Detailed references
 
-- [Mock hardware nodes][doc:node.eos-hardware.mock]
-- [Hardware status nodes][doc:node.eos-hardware.status]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [Mock hardware nodes][doc:node.eos-hardware.mock]
-- [Hardware status nodes][doc:node.eos-hardware.status]
-<!-- doc-reading:end -->
+**[Mock hardware nodes][doc:node.eos-hardware.mock].** Expose the six-joint adapter and its independent observer. **[Hardware status nodes][doc:node.eos-hardware.status].** Read retained hardware observations.
 
 <!-- doc-navigation:start -->
 <details>
@@ -45,6 +35,4 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:node.eos-hardware.mock]: <hardware/mock.md>
 [doc:node.eos-hardware.status]: <hardware/status.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

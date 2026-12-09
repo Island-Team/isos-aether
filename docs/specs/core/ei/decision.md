@@ -1,10 +1,8 @@
 # Decision: from Mission meaning to primitive execution
 
-[中文][doc:design.ei.mission.decision:zh]
-
-Chinese companion: 中文
-
 Decision owns the transformation from an admitted `MissionRecord` into an editable semantic Plan, validated primitive barriers, and a durable `PlanRecord`. Its original design separates **meaning** from **motion**: models may interpret goals and propose changes, but only deterministic code parses, validates, schedules, records, and sends actions. No model talks to EOS directly. Every physical action follows `decision → execution bookkeeping → link → EOS`, and its acknowledgement returns through perception as a `result` observation.
+
+[中文][doc:design.ei.mission.decision:zh]
 
 ## Design and boundary
 
@@ -145,19 +143,19 @@ Coordination currently does not persist live board, auction, or lease state for 
 
 ## Conditions and outcomes
 
-**Empty or missing data:** no recall, no profile catalog, no ready step is a valid no-op/wait state. An empty model reply, empty profile, empty barrier, or empty final answer is invalid.
+**Empty or missing data.** No recall, no profile catalog, no ready step is a valid no-op/wait state. An empty model reply, empty profile, empty barrier, or empty final answer is invalid.
 
-**Malformed or oversized data:** strict Pydantic/TOML/command parsing rejects malformed shapes. Dynamic prompt sections are priority-ordered and token-budgeted; required sections remain authoritative. Provider truncation commonly becomes an invalid reply and follows correction limits.
+**Malformed or oversized data.** Strict Pydantic/TOML/command parsing rejects malformed shapes. Dynamic prompt sections are priority-ordered and token-budgeted; required sections remain authoritative. Provider truncation commonly becomes an invalid reply and follows correction limits.
 
-**Duplicate data:** duplicate command keys, profile step IDs, Plan no-op edits, repeated successful primitive/target/arguments, and duplicate Mission proposals are rejected or suppressed at their owning boundary. Repeated streaming frames update one exchange rather than incrementing request totals.
+**Duplicate data.** Duplicate command keys, profile step IDs, Plan no-op edits, repeated successful primitive/target/arguments, and duplicate Mission proposals are rejected or suppressed at their owning boundary. Repeated streaming frames update one exchange rather than incrementing request totals.
 
-**Stale or partial data:** changed Plan/context fences model output; failed barriers discard dependent buffered work; partial command parses execute nothing. Continuous body telemetry is intentionally non-invalidating, but execution and registry checks still run at egress.
+**Stale or partial data.** Changed Plan/context fences model output; failed barriers discard dependent buffered work; partial command parses execute nothing. Continuous body telemetry is intentionally non-invalidating, but execution and registry checks still run at egress.
 
-**Unavailable or degraded dependencies:** missing optional memory removes recall/persistence only; absent vector indexing falls back to keyword recall; model loss pauses/retries cognition; bidder loss removes new awards.
+**Unavailable or degraded dependencies.** Missing optional memory removes recall/persistence only; absent vector indexing falls back to keyword recall; model loss pauses/retries cognition; bidder loss removes new awards.
 
-**Cancellation:** shutdown, availability loss, interrupt, and winning reasoner commits cancel or fence child work and drain tasks. Cancellation before egress creates no action record; cancellation after the pre-egress checkpoint recovers as unknown/verifying.
+**Cancellation.** Shutdown, availability loss, interrupt, and winning reasoner commits cancel or fence child work and drain tasks. Cancellation before egress creates no action record; cancellation after the pre-egress checkpoint recovers as unknown/verifying.
 
-**Terminal behavior:** success requires a valid final answer in serial mode or all profile steps done in coordination mode. Validation exhaustion, token/step bounds, explicit all-plan failure, final-speech failure, profile/board failure, or rejected coordination step fails. Shutdown and scheduler preemption abort/suspend rather than falsely succeeding.
+**Terminal behavior.** Success requires a valid final answer in serial mode or all profile steps done in coordination mode. Validation exhaustion, token/step bounds, explicit all-plan failure, final-speech failure, profile/board failure, or rejected coordination step fails. Shutdown and scheduler preemption abort/suspend rather than falsely succeeding.
 
 ## Configuration and observability
 
@@ -169,15 +167,15 @@ Coordination currently does not persist live board, auction, or lease state for 
 
 **Ownership and data:**
 
-**Bidders:** `bidders.py` compiles one `BidderProfile` per discovered device with at least one primitive. Identity is `backend:device_id`; mutable state is health, committed seconds, current zone and last primitive.
+**Bidders.** `bidders.py` compiles one `BidderProfile` per discovered device with at least one primitive. Identity is `backend:device_id`; mutable state is health, committed seconds, current zone and last primitive.
 
-**Auction:** `auction.py` consumes ready `ProfileStep`s and bidder snapshots and returns awards, standing prices, recorded bids and unassigned step IDs.
+**Auction.** `auction.py` consumes ready `ProfileStep`s and bidder snapshots and returns awards, standing prices, recorded bids and unassigned step IDs.
 
-**Task board:** `board.py` owns bounded jobs and `WAITING -> READY -> RUNNING -> DONE | FAILED` state. Dependencies are local to one job.
+**Task board.** `board.py` owns bounded jobs and `WAITING -> READY -> RUNNING -> DONE | FAILED` state. Dependencies are local to one job.
 
-**Leases:** `leases.py` owns exclusive in-memory zone claims; it is not a physical lock.
+**Leases.** `leases.py` owns exclusive in-memory zone claims; it is not a physical lock.
 
-**Coordinator:** `coordinator.py` owns intake, ticks, executor queues, rediscovery, result observations and mission settlement.
+**Coordinator.** `coordinator.py` owns intake, ticks, executor queues, rediscovery, result observations and mission settlement.
 
 <a id="complete-process"></a>
 
@@ -202,15 +200,11 @@ Execution copies arguments, adds `part_id` for a non-fallback device, creates an
 
 <a id="refresh-shutdown-and-edge-conditions"></a>
 
-**Refresh, shutdown and edge conditions:** Forced discovery builds initial bidders; a failed backend contributes none. Periodic refresh is disabled at interval zero. New devices get queues and executors; returning devices preserve load/zone history while capabilities are refreshed; missing devices become unhealthy for new awards. Already queued work is neither killed nor reassigned. Refresh failure retains the prior market.
+**Refresh, shutdown and edge conditions.** Forced discovery builds initial bidders; a failed backend contributes none. Periodic refresh is disabled at interval zero. New devices get queues and executors; returning devices preserve load/zone history while capabilities are refreshed; missing devices become unhealthy for new awards. Already queued work is neither killed nor reassigned. Refresh failure retains the prior market.
 
 No missions, no ready work, no available bidder, no feasible bid and a held zone all wait without fabricating an assignment. Unknown or duplicate board transitions raise instead of repairing state. An empty profile cannot satisfy `BoardJob.finished()` and must be rejected by profile validation upstream. Unexpected executor exit is logged but that executor is not individually restarted. Shutdown cancels and drains intake, tick, discovery, executor and mission tasks; cancellation never marks work successful.
 
 See [Missions][doc:design.ei.mission.missions] for admission and priority, [Decision](decision.md) for profile validation, and [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation] for operation bookkeeping.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Context, inference and mission execution][doc:design.ei]
-<!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
 <details>
@@ -235,9 +229,7 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

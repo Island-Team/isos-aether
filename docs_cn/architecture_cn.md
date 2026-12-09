@@ -2,23 +2,29 @@
 
 # 系统架构
 
-从[仓库介绍][doc:project]进入本页。配置操作见[首次使用][doc:isos.first-use]，扩展契约见 [SDK][doc:sdk]。
+IsOS 通过保存的图协调部署、认知和受控硬件执行。
 
-[文档][doc:docs] · [English][doc:system.overview:en]
+<a id="系统职责"></a>
 
-**名称：** CLI 命令与归属方契约中的 IsOS 指管理器；项目介绍定义平台名称。
+管理器准备并监督运行。EI 和 EOS 各自负责运行时及直属工作进程。EOS 向 EI 提供观测，并在命令请求到达设备前执行准入。
 
-IsOS 归档包含管理器、EI、EOS 和客户端。外部软件包独立安装，由图显式选择，并在配置和运行时绑定到指定的归属方。系统自身可运行不含软件包依赖的图。
+**IsOS 管理器。** [部署管理器][doc:design.isos]负责保存图、已验证软件包、Apply、部署标识和本地操作员 API。
 
-## 系统职责
+**EI。** [认知与执行归属方][doc:design.ei]负责观测准入、上下文、Mission 工作及执行记账。
 
-| 所有者 | 职责 | 实现详情 |
-| --- | --- | --- |
-| IsOS 管理器 | 保存图、已验证软件包、Apply、部署身份及本地操作员 API | [图部署与进程监督][doc:design.isos] |
-| EI | 认知、Mission 流程、观测准入及执行记账 | [上下文、推理与任务执行][doc:design.ei] |
-| EOS | 硬件、观测资源、健康及最终执行器准入 | [硬件资源与命令准入][doc:design.eos] |
+**EOS。** [硬件归属方][doc:design.eos]管理设备、健康状态与观测资源，其 Dispatcher 负责执行器命令准入。
+
+[English][doc:system.overview:en]
+
+## 部署与数据流
+
+CLI 命令和归属方契约中的 IsOS 指管理器。平台发行包还包含 EI、EOS 和客户端。
+
+外部软件包独立安装，由图显式选择，并在配置和运行时绑定到指定的归属方。系统自身可运行不含软件包依赖的图。
 
 **共享基础：** `isos-foundation` 为 IsOS、EI、EOS 提供通用时间、诊断、有界 I/O 和 CPU 传输机制。它由各 owner 加载，不是另一 owner，也不是本地日志必须依赖的中央服务。[基础契约][doc:sdk.foundation] 定义 Rust/Python 边界。准入、资源预算、生命周期策略及 Stop 证明仍由所属 owner 拥有。`isos-infra` 保留给 ML 基础设施；此预留不表示已经实现 ML provider。
+
+下图展示已支持的归属方路径，包括执行前的 EOS 准入。
 
 ```mermaid
 flowchart LR
@@ -26,7 +32,7 @@ flowchart LR
   IsOS -->|只读已应用投影| EI[EI: 上下文与执行记账]
   IsOS -->|只读已应用投影| EOS[EOS: 资源与 Dispatcher]
   EOS -->|观测与回执| EI
-  EI -->|已准入命令| EOS
+  EI -->|命令请求| EOS
   EOS -->|Dispatcher 准入| Hardware[硬件或模拟器]
   Hardware -->|样本| EOS
   IsOS -->|选定服务生命周期| Services[已验证包服务]
@@ -38,11 +44,19 @@ flowchart LR
 
 **当前路径：** 已支持受管所有者执行、兼容本地发布及选定跨所有者路由。参见[模拟器组合][doc:design.isos.robot]和[配置][doc:isos.first-use.vision-model-robot-graph]。直接库调用及进程内组合不代表额外图路由获得资格。
 
-**共享契约：** 各所有者共用契约及选定传输，保持独立状态和权限。[模式／生成器][doc:contracts]、[SDK][doc:sdk]、[服务器][doc:interfaces.servers]和[类型][doc:types]定义接口、名称及独立版本，源码目录不定义这些内容。
+**共享契约：** 各所有者共用契约及选定传输，保持独立状态和权限。[数据类型指南][doc:types.descriptors]标明共享载荷与对应源码。[SDK][doc:sdk]和[服务器][doc:interfaces.servers]定义接口及各自的版本。
 
-<a id="isos"></a><a id="核心整体目的与当前基础"></a><a id="预期系统结构"></a><a id="目标架构尚未实现"></a><a id="从图到执行的统一类型化计划"></a><a id="可移植性与开放软件包生态"></a><a id="可追踪性实验与仿真到实体迁移"></a><a id="ui-重点"></a><a id="跨所有者契约"></a><a id="doc-system-overview-isos"></a>
+## 扩展接口
+
+**当前基础。** 内置目录和已验证的软件包发行版共用[节点声明][doc:sdk.node]、[数据类型描述符][doc:types]和[软件包贡献契约][doc:sdk.package]。各归属方仍使用不同的实现适配器，部分图路由依赖具体内置节点 ID 或贡献来源。
+
+**当前边界缺口。** 管理器的[节点事件路由][doc:interfaces.server.isos.node-events]会检查一条由具体演示节点类型组成的链。外部 IsOS UI 工作进程接收工作台请求，图准入拒绝与这些节点相连的边。EI 归属方拒绝会替代内置交付的包路由声明。这些是当前执行限制。[共享数据类型注册表][doc:sdk.node.unified-datatype-registration]已共用描述符身份与冲突规则。
+
+<a id="doc-system-overview-unified-extensions"></a><a id="isos"></a><a id="核心整体目的与当前基础"></a><a id="预期系统结构"></a><a id="目标架构尚未实现"></a><a id="从图到执行的统一类型化计划"></a><a id="可移植性与开放软件包生态"></a><a id="可追踪性实验与仿真到实体迁移"></a><a id="ui-重点"></a><a id="跨所有者契约"></a><a id="doc-system-overview-isos"></a>
 
 ## IsOS
+
+IsOS 管理部署生命周期，并向操作客户端提供部署状态。
 
 **部署：** 验证选定图及包内容，创建已应用代次，协调 Run 与 Stop。安装、图准入与执行是不同操作。
 
@@ -52,12 +66,16 @@ flowchart LR
 
 **机制：** [运行时][doc:design.isos.runtime]、[包准入][doc:design.isos.pkg]、[日志][doc:design.isos.logger]、[节点宿主][doc:design.isos.sdk]、[UI][doc:design.isos.ui.webui]：**操作：** [软件包][doc:packages]、[首次使用][doc:isos.first-use]。
 
-### 初始化到运行的交接
+<a id="初始化到运行的交接"></a>
+
+### 部署交接
+
+**部分实现。** Apply 验证并发布不可变配置。Run 复查已记录的输入，并启动选定的归属方和服务。Check 提前提供诊断。目标是补充绑定构建的清单，并通过 IsOS 统一设置入口。
 
 ```mermaid
 flowchart LR
   subgraph Init["初始化"]
-    B["Build：生成产物与注册清单"]
+    B["目标 Build：生成产物与注册清单"]
     C["保存的图与部署配置"]
     A["Apply：验证并生成不可变配置"]
     B --> A
@@ -70,11 +88,11 @@ flowchart LR
 
 Build 输出绑定到产品或软件包构建的注册清单，包括节点与数据类型描述符及能力声明。Apply 使用已验证清单、精确软件包选择与保存配置，调用归属方验证并生成不可变部署配置。Run 复查已记录的修订与输入，按依赖顺序启动服务与归属方，等待其报告就绪。
 
-**统一设置入口的提议。** 由 IsOS 统一对外提供目录、配置验证和生成操作。将当前 EI 与 EOS 设置逻辑保留为归属方提供的版本化验证器，初期可通过现有私有接口调用。验证和产物一致后，再考虑以绑定到精确产品构建的短时本地调用替代独立常驻设置监听器。该变更只涉及设置调用方式。EI 与 EOS 继续持有运行时、直接子进程与就绪状态，EOS Dispatcher 保留执行器准入，Stop 仍由归属方确认。当前实现见[初始化][doc:design.isos.init]和[运行时][doc:design.isos.runtime]。
-
 <a id="ei"></a><a id="核心整体结构"></a><a id="已实现的执行路径"></a><a id="算法限制与故障隔离"></a><a id="目标架构与交付顺序"></a><a id="doc-system-overview-ei"></a>
 
 ## EI
+
+EI 负责已准入任务的认知与执行记账。
 
 **领域：** Cognition 拥有模型及模型上下文；Mission 拥有调度、计划、记忆及执行状态；Bridge 拥有外部 I/O 与观测准入；System 组合生命周期。复用领域依赖受支持接口，节点和 System 拥有具体图组合。
 
@@ -83,6 +101,8 @@ Build 输出绑定到产品或软件包构建的注册清单，包括节点与�
 <a id="eos"></a><a id="全核心组成"></a><a id="已实现基础"></a><a id="未来重点"></a><a id="机器人控制图"></a><a id="doc-system-overview-eos"></a>
 
 ## EOS
+
+EOS 负责设备访问、观测资源与命令准入。
 
 **运行时：** 验证选定实例，构造硬件／软件节点，管理有界观测及准入交换。
 
@@ -98,8 +118,6 @@ Build 输出绑定到产品或软件包构建的注册清单，包括节点与�
 
 ## 以时间为主线的部署与数据追踪
 
-目标主链是一张持续运行的图。传感器按各自的调度发布，节点响应输入或本地节拍，控制器发布输出。部署时间线可以统一呈现观测、状态变化、决策、执行器输出和执行结果。
-
 | 引用 | 作用域与含义 |
 | --- | --- |
 | 部署 | 管理器签发的带时间戳标识对应一次部署尝试。部署记录绑定图格式版本、精确图摘要和软件包锁定版本。 |
@@ -114,10 +132,6 @@ Build 输出绑定到产品或软件包构建的注册清单，包括节点与�
 
 当前落地范围包括带时间戳的管理器部署标识、已验证边引用中的节点路径和声明端口名，以及 EOS 池读取中的保留发布来源。持久化图索引、跨所有者发布引用及变换输出的来源关系仍属于目标工作。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：docs_cn</summary>
@@ -127,15 +141,13 @@ Build 输出绑定到产品或软件包构建的注册清单，包括节点与�
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
-  - [API 阅读入口](api_cn.md)
+  - [API](api_cn.md)
   - [仓库变更记录](changelog_cn.md)
-  - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [代码与文档规范](conventions.v2.0.3_cn.md)
   - [IsOS 统一发布](release_cn.md)
   - [运行时实现规格](specs_cn.md)
   - [IsOS 首次使用](start_cn.md)
-  - [测试与基准结果](testing_cn.md)
 - 下级目录：
   - [api/](api/)
   - [specs/](specs/)
@@ -145,29 +157,29 @@ Build 输出绑定到产品或软件包构建的注册清单，包括节点与�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <contract_cn.md>
 [doc:design.ei]: <specs/core/ei_cn.md>
 [doc:design.eos]: <specs/core/eos_cn.md>
 [doc:design.isos]: <specs/core/isos_cn.md>
-[doc:design.isos.init]: <specs/core/isos/init_cn.md>
 [doc:design.isos.logger]: <specs/core/isos/logs_cn.md>
 [doc:design.isos.pkg]: <specs/core/isos/packages_cn.md>
 [doc:design.isos.robot]: <specs/core/isos/robot_cn.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
 [doc:design.isos.sdk]: <specs/core/isos/node-host_cn.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
-[doc:docs]: <README_cn.md>
-[doc:interfaces.servers]: <api/server_cn.md>
+[doc:interfaces.server.isos.node-events]: <api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
+[doc:interfaces.servers]: <api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
-[doc:nodes.ei]: <specs/node/ei_cn.md>
-[doc:nodes.eos]: <specs/node/eos_cn.md>
+[doc:nodes.ei]: <specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
 [doc:packages]: <start/cli/packages_cn.md>
-[doc:project]: <../README_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
-[doc:sdk.node]: <api/node_cn.md>
+[doc:sdk.node]: <api_cn.md#doc-api-nodes>
+[doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:system.overview:en]: <../docs/architecture.md>
-[doc:types]: <api/type_cn.md>
+[doc:types]: <api_cn.md#doc-api-datatypes>
+[doc:types.descriptors]: <api/type/descriptors_cn.md>
 <!-- doc-links:end -->

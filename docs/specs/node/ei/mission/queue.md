@@ -1,5 +1,7 @@
 # Mission queue nodes
 
+The Mission queue chooses pending work for execution in EI.
+
 <a id="mission_queue"></a><a id="mission_queue--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue--queue"></a><a id="queue"></a><a id="mission_queue--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
 ## ei.mission.queue.priority@v0.2
@@ -19,10 +21,6 @@ Brief schema: `selected_mission@v0.2` currently requires only a JSON object, `js
 
 Stop clears its local queue and closes input. Direct-call inputs and validation belong to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Select pending missions by priority][doc:nodes.ei.mission]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/node/ei/mission</summary>
@@ -37,7 +35,5 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei.mission]: <../mission.md>
-[doc:project]: <../../../../../README.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

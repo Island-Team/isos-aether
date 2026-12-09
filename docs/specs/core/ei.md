@@ -6,21 +6,32 @@ Embodied Intelligence (EI, the `ei` node namespace) turns observations and opera
 
 The [architecture][doc:system.overview.ei] defines system boundaries, [first use][doc:ei.first-use] owns operating procedures, and the [node catalog][doc:nodes.ei] owns concrete ports and settings.
 
-- **[Context assembly and ordering][doc:design.ei.cognition.context]** Consumer-specific assembly, source attribution, budgets and ordering.
-- **[Model clients and inference lifecycle][doc:design.ei.cognition.model]** Injected model clients and inference lifecycle.
-- **[Mission scheduling][doc:design.ei.mission.missions]** Admission, priority, documents and lifecycle.
-- **[Plan progression and execution][doc:design.ei.mission.decision]** Plans, execution progression and optional coordination.
-- **[Memory consolidation and recall][doc:design.ei.mission.memory]** Durable records, consolidation, keyword and optional vector recall.
-- **[External discovery and observation admission][doc:design.ei.runtime.bridge]** External discovery, evidence admission, operation reconciliation and projections.
-- **[Mission runtime supervision and recovery][doc:design.ei.runtime.runtime]** Composition, supervision, readiness and recovery.
-- **[Python node discovery and local routing][doc:design.ei.runtime.sdk]** Discovery, local routing, node construction and shutdown.
-- **[EI node software development kit (SDK)][doc:sdk.ei.authoring]** Node declarations, payloads, settings, and compiled definitions.
-- **[EI worker interfaces][doc:sdk.ei.worker]** Package workers, activation nodes, and direct stage calls.
-- **[EI libraries][doc:sdk.ei.library]** Reusable services and direct-call node interfaces.
+**Cognition.** The context and model modules prepare inputs and run inference.
+
+- **[Context assembly and ordering][doc:design.ei.cognition.context].** Consumer-specific assembly, source attribution, budgets and ordering.
+- **[Model clients and inference lifecycle][doc:design.ei.cognition.model].** Injected model clients and inference lifecycle.
+
+**Mission.** Scheduling, decision and memory modules track work and its outcomes.
+
+- **[Mission scheduling][doc:design.ei.mission.missions].** Admission, priority, documents and lifecycle.
+- **[Plan progression and execution][doc:design.ei.mission.decision].** Plans, execution progression and optional coordination.
+- **[Memory consolidation and recall][doc:design.ei.mission.memory].** Durable records, consolidation, keyword and optional vector recall.
+
+**Bridge.** The external boundary serves discovery, observation and operation exchange.
+
+- **[External discovery and observation admission][doc:design.ei.runtime.bridge].** External discovery, evidence admission, operation reconciliation and projections.
+
+**System and SDK.** The runtime and authoring APIs compose, supervise and host modules.
+
+- **[Mission runtime supervision and recovery][doc:design.ei.runtime.runtime].** Composition, supervision, readiness and recovery.
+- **[Python node discovery and local routing][doc:design.ei.runtime.sdk].** Discovery, local routing, node construction and shutdown.
+- **[EI node software development kit (SDK)][doc:sdk.ei.authoring].** Node declarations, payloads, settings, and compiled definitions.
+- **[EI worker interfaces][doc:sdk.ei.worker].** Package workers, activation nodes, and direct stage calls.
+- **[EI libraries][doc:sdk.ei.library].** Reusable services and direct-call node interfaces.
 
 ## Target demo fragment
 
-**Planned first benchmark milestone (M1):** System 2 uses the general model to choose the next action. System 1 carries out the selected action through the existing bounded executor. Context owns the session and may change its semantic content internally. New arm/result bindings remain target work until implemented and admitted. The diagram uses four contract labels: hardware capability and availability (C1), model request and result (C2), arm, decision and feedback (C3), and command, receipt and Stop (C4).
+**Planned.** For the first benchmark milestone (M1), System 2 uses the general model to choose the next action. System 1 carries out the selected action through the existing bounded executor. Context owns the session and may change its semantic content internally. New arm/result bindings remain target work until implemented and admitted. The diagram uses four contract labels: hardware capability and availability (C1), model request and result (C2), arm, decision and feedback (C3), and command, receipt and Stop (C4).
 
 ```mermaid
 flowchart TB
@@ -41,24 +52,6 @@ flowchart TB
 
 The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Core modules][doc:design.core]
-
-**Read next:**
-
-- [EI node authoring and discovery][doc:sdk.ei.authoring]
-- [EI library interfaces][doc:sdk.ei.library]
-- [EI worker and hosting interfaces][doc:sdk.ei.worker]
-- [Context and prompt assembly][doc:design.ei.cognition.context]
-- [Model clients and inference lifecycle][doc:design.ei.cognition.model]
-- [Decision: from Mission meaning to primitive execution][doc:design.ei.mission.decision]
-- [Memory and recall][doc:design.ei.mission.memory]
-- [Mission scheduling and lifecycle][doc:design.ei.mission.missions]
-- [External discovery and observation admission][doc:design.ei.runtime.bridge]
-- [Mission runtime supervision and recovery][doc:design.ei.runtime.runtime]
-- [Python node discovery and local routing][doc:design.ei.runtime.sdk]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core</summary>
@@ -78,7 +71,6 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.core]: <../core.md>
 [doc:design.ei.cognition.context]: <ei/context.md>
 [doc:design.ei.cognition.model]: <ei/inference.md>
 [doc:design.ei.mission.decision]: <ei/decision.md>
@@ -88,8 +80,7 @@ Browse documents and subfolders here.
 [doc:design.ei.runtime.runtime]: <ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host.md>
 [doc:ei.first-use]: <../../start/cli/ei.md>
-[doc:nodes.ei]: <../node/ei.md>
-[doc:project]: <../../../README.md>
+[doc:nodes.ei]: <../../specs.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>
 [doc:sdk.ei.worker]: <ei/worker.md>

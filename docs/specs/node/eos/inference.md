@@ -2,6 +2,8 @@
 
 # Run vision, audio and language inference in EOS
 
+EOS inference nodes interpret supplied images, audio, or language through configured providers. Each group defines its supported requests and results.
+
 <a id="eos-inference-nodes-1"></a>
 
 ## Shared node contract
@@ -80,19 +82,7 @@ The optional `frame` pool resource supports latest and newer samples. Automatic 
 
 ## Detailed references
 
-- [Vision inference nodes][doc:node.eos-inference.vision]
-- [Audio inference nodes][doc:node.eos-inference.audio]
-- [Language inference nodes][doc:node.eos-inference.language]
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware, observations and command dispatch][doc:nodes.eos]
-
-**Read next:**
-
-- [Vision inference nodes][doc:node.eos-inference.vision]
-- [Audio inference nodes][doc:node.eos-inference.audio]
-- [Language inference nodes][doc:node.eos-inference.language]
-<!-- doc-reading:end -->
+**[Vision inference nodes][doc:node.eos-inference.vision].** Interpret supplied images. **[Audio inference nodes][doc:node.eos-inference.audio].** Process supplied audio with the configured provider. **[Language inference nodes][doc:node.eos-inference.language].** Send visual language requests to the selected provider.
 
 <!-- doc-navigation:start -->
 <details>
@@ -123,6 +113,4 @@ Browse documents and subfolders here.
 [doc:node.eos-inference.audio]: <inference/audio.md>
 [doc:node.eos-inference.language]: <inference/language.md>
 [doc:node.eos-inference.vision]: <inference/vision.md>
-[doc:nodes.eos]: <../eos.md>
-[doc:project]: <../../../../README.md>
 <!-- doc-links:end -->

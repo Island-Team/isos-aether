@@ -113,9 +113,9 @@ cargo test --workspace
 python3 scripts/check_doc_links.py --all
 ```
 
-**Projection verification:** `ei/.venv/bin/python -m pytest -q tests/eos/test_proto_schema_projection.py` covers typed field propagation, deterministic generation, invalid declarations, conditional validation, explicit null and exact integer bounds. `ei/.venv/bin/python tests/eos/test_generate_eos_contracts.py` covers missing, altered and obsolete output detection. These Build-only tests perform no device I/O.
+**Projection verification.** `ei/.venv/bin/python -m pytest -q tests/eos/test_proto_schema_projection.py` covers typed field propagation, deterministic generation, invalid declarations, conditional validation, explicit null and exact integer bounds. `ei/.venv/bin/python tests/eos/test_generate_eos_contracts.py` covers missing, altered and obsolete output detection. These Build-only tests perform no device I/O.
 
-**Build-output verification:** `ei/.venv/bin/python -m pytest -q tests/eos/test_generated_schema_build.py` exercises a checkout with no generated JSON, explicit Build, installed resource loading without compiler calls, and source packaging with missing, modified or rewritten local manifests. `--no-build` compares the prepared EOS manifest against `contract/manifest.lock.json` without requiring Protobuf or a compiler.
+**Build-output verification.** `ei/.venv/bin/python -m pytest -q tests/eos/test_generated_schema_build.py` exercises a checkout with no generated JSON, explicit Build, installed resource loading without compiler calls, and source packaging with missing, modified or rewritten local manifests. `--no-build` compares the prepared EOS manifest against `contract/manifest.lock.json` without requiring Protobuf or a compiler.
 
 Review generated diffs and add a request, success, rejection, and failure fixture for a public contract change. Keep hardware samples and commands as typed Rust values below the transport boundary.
 
@@ -301,11 +301,7 @@ New contributed `@v0.2` node types require a nonblank `description` explaining t
 
 A registered `object_array` setting declares an `items_schema` and entry bounds. The registry validates its shape and size; IsOS validates package pins and executable paths. The EOS process node's `settings.skill_executables` selects verified Rust `.skill` files. Each item identifies an exact package and relative executable. The [Rust skill contract](#skills_rust) defines the selection handoff and worker boundary.
 
-**Proto command carrier:** New package commands may explicitly select [IsOS 1.1 hardware command registration][doc:sdk.eos.hardware.protobuf-commands], which uses generated bounded descriptors and preserves the selected payload without action-name mapping.
-
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Hardware resources and command admission][doc:design.eos]
-<!-- doc-reading:end -->
+**Proto command carrier.** New package commands may explicitly select [IsOS 1.1 hardware command registration][doc:sdk.eos.hardware.protobuf-commands], which uses generated bounded descriptors and preserves the selected payload without action-name mapping.
 
 <!-- doc-navigation:start -->
 <details>
@@ -330,16 +326,15 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <../../../contract.md>
-[doc:contracts.unified-contract-validation]: <../../../contract.md#doc-contracts-unified-contract-validation>
-[doc:design.eos]: <../eos.md>
+[doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>
+[doc:contracts.unified-contract-validation]: <../../../api/type/descriptors.md#doc-contracts-unified-contract-validation>
 [doc:design.eos.sdk]: <node-host.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
-[doc:nodes.eos]: <../../node/eos.md>
+[doc:nodes.eos]: <../../../specs.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -347,7 +342,6 @@ Browse documents and subfolders here.
 [doc:nodes.eos.interface.eosinterfaceingresscommandv02]: <../../node/eos/interface/ingress.md#doc-nodes-eos-interface-eosinterfaceingresscommandv02>
 [doc:nodes.eos.pool]: <../../node/eos/pool.md>
 [doc:packages]: <../../../start/cli/packages.md>
-[doc:project]: <../../../../README.md>
 [doc:sdk.ei.authoring.ei-and-eos-authoring-shape]: <../ei/node-sdk.md#doc-sdk-ei-authoring-ei-and-eos-authoring-shape>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library.md>
@@ -355,6 +349,6 @@ Browse documents and subfolders here.
 [doc:sdk.isos]: <../isos/node-sdk.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf.md>
-[doc:sdk.package]: <../../../api/package.md>
+[doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:types.hardware.command-receipt]: <../../../api/type/hardware.md#doc-types-hardware-command-receipt>
 <!-- doc-links:end -->

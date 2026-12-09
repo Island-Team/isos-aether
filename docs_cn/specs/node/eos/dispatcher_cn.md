@@ -6,15 +6,7 @@ Dispatcher 在命令到达绑定硬件之前执行准入检查。用一个 `part
 
 ## 本节节点
 
-- [Dispatcher 部件节点][doc:node.eos-dispatcher.parts]
-
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件、观测与命令分发][doc:nodes.eos]
-
-**深入阅读：**
-
-- [Dispatcher 部件节点][doc:node.eos-dispatcher.parts]
-<!-- doc-reading:end -->
+**[Dispatcher 部件节点][doc:node.eos-dispatcher.parts]。** 将命令准入绑定到选定的硬件部件。
 
 <!-- doc-navigation:start -->
 <details>
@@ -42,6 +34,4 @@ Dispatcher 在命令到达绑定硬件之前执行准入检查。用一个 `part
 
 <!-- doc-links:start -->
 [doc:node.eos-dispatcher.parts]: <dispatcher/parts_cn.md>
-[doc:nodes.eos]: <../eos_cn.md>
-[doc:project]: <../../../../README_cn.md>
 <!-- doc-links:end -->

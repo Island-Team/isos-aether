@@ -28,10 +28,6 @@ Apply 拒绝多义或缺失输入、不兼容描述符、环路、跨实例来�
 
 资源大小和预算归 [SDK 契约][doc:sdk.eos.pools]，存储与复制行为归[运行时设计][doc:design.eos.pools]。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [在 EOS 池中写入与读取有类型的样本][doc:nodes.eos.pool]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/node/eos/pool</summary>
@@ -50,8 +46,6 @@ Apply 拒绝多义或缺失输入、不兼容描述符、环路、跨实例来�
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools_cn.md>
-[doc:nodes.eos.pool]: <../pool_cn.md>
 [doc:nodes.eos.pool:en]: <../../../../../docs/specs/node/eos/pool.md>
-[doc:project]: <../../../../../README_cn.md>
 [doc:sdk.eos.pools]: <../../../core/eos/pool-sdk_cn.md>
 <!-- doc-links:end -->

@@ -1,8 +1,8 @@
 # EOS 池资源与导出节点
 
-[English][doc:sdk.eos.pools:en] · [EOS 节点][doc:nodes.eos] · [核心存储与租约][doc:design.eos.pools] · [保存图][doc:sdk.node]
-
 EOS 池是运行范围内的类型化资源。内部 EOS 节点由宿主注入资源绑定，不需要读取节点或订阅边。`pool` 节点层提供明确的类型化导出输出，供另一节点传输或核心获取样本。池不授予执行器命令权限。源节点拥有采集和处理，核心负责准入、不可变存储、生命周期及访问。
+
+[English][doc:sdk.eos.pools:en] · [EOS 节点][doc:nodes.eos] · [核心存储与租约][doc:design.eos.pools] · [保存图][doc:sdk.node]
 
 私有读取返回的样本同时提供[发布来源][doc:interfaces.server.eos.pool-origin]和目标池游标。
 
@@ -116,10 +116,6 @@ Stop 在关闭执行通道前封闭池发布与获取。进程内已运行回调
 
 使用 [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] 将多个状态资源暴露为一个有界 `robot_snapshot@v0.1` 输出。Core 组合完整异构载荷，保留各源游标和时钟，并记录不可用成员，不制造数值。预热成员、截止时间及逐资源新鲜度均显式指定。接口在编译池预算中额外预留 192 KiB 工作区和一个复制句柄；返回前释放所有短暂源句柄。这是最新值向量，不能保证同步批次。`joint_channels@v0.1` 用于实际测量的移动关节（`m`）与旋转关节（`rad`），无需把躯干或头部关节错误标记为夹爪。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [硬件资源与命令准入][doc:design.eos]
-<!-- doc-reading:end -->
-
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/eos</summary>
@@ -143,15 +139,13 @@ Stop 在关闭执行通道前封闭池发布与获取。进程内已运行回调
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.pools]: <pools_cn.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
-[doc:nodes.eos]: <../../node/eos_cn.md>
+[doc:nodes.eos]: <../../../specs_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:nodes.eos.pool]: <../../node/eos/pool_cn.md>
-[doc:project]: <../../../../README_cn.md>
 [doc:sdk.eos.pools:en]: <../../../../docs/specs/core/eos/pool-sdk.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../../api/node/native_cn.md#doc-sdk-native-binary-media-abi-v3>
-[doc:sdk.node]: <../../../api/node_cn.md>
+[doc:sdk.node]: <../../../api_cn.md#doc-api-nodes>
 [doc:types.hardware]: <../../../api/type/hardware_cn.md>
 <!-- doc-links:end -->
