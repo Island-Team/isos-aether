@@ -16,6 +16,8 @@
 
 <a id="doc-interfaces-servers-owner-node-debugging"></a>
 
+[部署与数据追踪架构][doc:system.overview.time-trace]说明如何通过所有者契约关联部署、图端点和发布。
+
 ## 共享归属方节点调试
 
 私有归属方接收 POST /v1/debug-read 和 POST /v1/debug-pub，请求包含数值 schema_version:1、自身 core、匹配的 op、精确 run_id/revision、归属方本地 node、注册 port、after_sequence 和 payload。IsOS 选择归属方；路径形式由各归属方接口定义。这些不是浏览器路由。[IsOS 调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]拥有公共字段和回复定义；[实例允许列表][doc:sdk.node.debug-input-admission]拥有发布准入定义。运行时读取已有保留发布，或接纳正常类型化软件输入；不能直接向硬件及 Dispatcher 输入调试发布。Stop 和过期身份拒绝；输出不可用或不受支持时明确报告，不伪造空观测。
@@ -25,6 +27,7 @@
 
 **深入阅读：**
 
+- [已验证软件包准入][doc:sdk.package.verification]
 - [EI 服务端接口][doc:interfaces.server.ei]
 - [EOS 服务端接口][doc:interfaces.server.eos]
 - [IsOS 服务端接口][doc:interfaces.server.isos]
@@ -38,11 +41,12 @@
 
 - [上级目录](../README_cn.md)
 - 同级文档：
-  - [API 阅读入口](README_cn.md)
-  - [软件包与扩展 SDK](sdk_cn.md)
-  - [共享数据类型](type_cn.md)
+  - [节点编写概览](node_cn.md)
+  - [软件包编写与注册契约](package_cn.md)
+  - [数据类型接口](type_cn.md)
 - 下级目录：
-  - [sdk/](sdk/)
+  - [node/](node/)
+  - [package/](package/)
   - [server/](server/)
   - [type/](type/)
 
@@ -50,17 +54,19 @@
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:interfaces]: <README_cn.md>
+[doc:interfaces]: <../api_cn.md>
 [doc:interfaces.server.ei]: <server/ei_cn.md>
 [doc:interfaces.server.eos]: <server/eos_cn.md>
 [doc:interfaces.server.isos]: <server/isos_cn.md>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:interfaces.servers:en]: <../../docs/api/server.md>
 [doc:project]: <../../README_cn.md>
-[doc:sdk]: <sdk_cn.md>
-[doc:sdk.node.debug-input-admission]: <sdk/node_cn.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.namespaces]: <sdk/node_cn.md#doc-sdk-node-namespaces>
+[doc:sdk]: <node/authoring_cn.md>
+[doc:sdk.node.debug-input-admission]: <node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.namespaces]: <node/declaration_cn.md#doc-sdk-node-namespaces>
+[doc:sdk.package.verification]: <server/package-admission_cn.md>
 [doc:system.overview]: <../architecture_cn.md>
+[doc:system.overview.time-trace]: <../architecture_cn.md#doc-system-overview-time-trace>
 [doc:types]: <type_cn.md>
 [doc:versions.current-version-identities]: <../changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

@@ -29,7 +29,7 @@ class PartSettings(BaseModel):
   max_text_bytes: int = Field(default=16384, ge=128, le=16384)
 
 
-@node(PART, documentation="cognition/context.md")
+@node(PART, documentation="ei/cognition/context.md")
 class PartContext(Node[PartSettings]):
   """Render one configured robot part into deterministic JSON context text."""
 

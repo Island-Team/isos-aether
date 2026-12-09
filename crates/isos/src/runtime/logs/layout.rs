@@ -44,7 +44,7 @@ struct Selection {
   launch_id: String,
 }
 
-pub(super) fn directory(path: &Path) -> Result<()> {
+pub(super) fn inspect_directory(path: &Path) -> Result<()> {
   ensure!(
     path.is_absolute()
       && !path.components().any(|part| matches!(
@@ -61,12 +61,22 @@ pub(super) fn directory(path: &Path) -> Result<()> {
       );
     }
   }
-  fs::create_dir_all(path)?;
-  let metadata = fs::symlink_metadata(path)?;
+  let metadata = match fs::symlink_metadata(path) {
+    Ok(metadata) => metadata,
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+    Err(error) => return Err(error.into()),
+  };
   ensure!(
     metadata.is_dir() && metadata.uid() == unsafe { libc::geteuid() },
     "log directory must be owned by the current user"
   );
+  Ok(())
+}
+
+pub(super) fn directory(path: &Path) -> Result<()> {
+  inspect_directory(path)?;
+  fs::create_dir_all(path)?;
+  inspect_directory(path)?;
   fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
   Ok(())
 }
@@ -97,8 +107,13 @@ fn archive_name(name: &str) -> bool {
 }
 
 pub(crate) fn selected(paths: &Paths, deployment: &str) -> Result<PathBuf> {
+  let path = selected_path(paths, deployment)?;
+  directory(&path)?;
+  Ok(path)
+}
+
+pub(super) fn selected_path(paths: &Paths, deployment: &str) -> Result<PathBuf> {
   if let Some(path) = explicit()? {
-    directory(&path)?;
     return Ok(path);
   }
   let path = selection_path(paths, deployment);
@@ -110,7 +125,6 @@ pub(crate) fn selected(paths: &Paths, deployment: &str) -> Result<PathBuf> {
     Ok(file) => file,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
       let base = paths.log_base();
-      directory(&base)?;
       return Ok(base);
     }
     Err(error) => return Err(error.into()),
@@ -135,7 +149,6 @@ pub(crate) fn selected(paths: &Paths, deployment: &str) -> Result<PathBuf> {
           .is_some_and(archive_name),
     "log selection escapes its root"
   );
-  directory(&selection.directory)?;
   Ok(selection.directory)
 }
 
@@ -445,6 +458,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data/isos"),
       runtime: root.join("run"),
+      qualification_projection: None,
     }
   }
 
@@ -537,6 +551,7 @@ mod lifecycle_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let store = LogStore::new(&paths, "default").unwrap();
@@ -571,6 +586,7 @@ mod lifecycle_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "default").unwrap();
     let pool = store.state_root().join("owner-pool");
@@ -594,6 +610,7 @@ mod lifecycle_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let first = launch_guard(&paths).unwrap();
     assert!(launch_guard(&paths).is_err());
@@ -608,6 +625,7 @@ mod lifecycle_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "default").unwrap();
     store
@@ -642,6 +660,7 @@ mod bootstrap_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let base = paths.log_base();
     directory(&base).unwrap();
@@ -675,6 +694,7 @@ mod bootstrap_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let base = paths.log_base();
     directory(&base).unwrap();

@@ -28,7 +28,7 @@ The `ei.cognition.model.anthropic@v0.2` node is a reserved placeholder. It accep
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs/contributing.md>
-[doc:nodes.ei.cognition.model]: <../../../docs/node/ei/cognition/model.md>
+[doc:nodes.ei.cognition.model]: <../../../docs/specs/node/ei/cognition/model.md>
 [doc:project]: <../../../README.md>
 [doc:tests.fixtures.ei-model-inference:zh]: <README_cn.md>
 <!-- doc-links:end -->

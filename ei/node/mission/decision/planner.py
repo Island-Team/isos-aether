@@ -8,7 +8,7 @@ from ei.node.node import _contract
 
 @node(
   "ei.mission.decision.planner@v0.2",
-  documentation="mission.md",
+  documentation="ei/mission/decision.md",
   graph_error="missing_model_package",
   availability="requires_verified_model",
   package_required=True,

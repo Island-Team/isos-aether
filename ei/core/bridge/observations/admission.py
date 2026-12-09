@@ -5,7 +5,7 @@ every admission (coalescing admissions included) appends to its kind's
 bucket, so the context builder can render perception as a chronological
 stream instead of only the latest snapshot — the perception-history prompt
 (§3.3). Formerly ``core/queue`` — the queue is the admission point now, see
-``docs/core/ei/runtime/bridge.md``.
+``docs/specs/core/ei/bridge.md``.
 """
 
 from __future__ import annotations

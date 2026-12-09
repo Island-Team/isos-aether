@@ -13,5 +13,5 @@
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:project]: <../../../../../README_cn.md>
-[doc:sdk.node.saved-node-instance]: <../../../../../docs_cn/api/sdk/node_cn.md#doc-sdk-node-saved-node-instance>
+[doc:sdk.node.saved-node-instance]: <../../../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 <!-- doc-links:end -->

@@ -13,6 +13,8 @@ pub struct Paths {
   pub config: PathBuf,
   pub data: PathBuf,
   pub runtime: PathBuf,
+  pub(crate) qualification_projection:
+    Option<std::sync::Arc<crate::domain::packages::qualification::Projection>>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -62,8 +64,8 @@ const DEFAULT_EOS_STOP_GRACE_MS: u64 = 20_000;
 impl Default for ServerConfig {
   fn default() -> Self {
     Self {
-      http_port: Some(16000),
-      ui_port: Some(16001),
+      http_port: Some(crate::app::server::DEFAULT_HTTP_PORT),
+      ui_port: None,
     }
   }
 }
@@ -73,7 +75,7 @@ impl Default for RuntimePaths {
     Self {
       ui_repo: None,
       ui_dist: Some("../../ui/dist/local".into()),
-      aether_bin_dir: Some("../../target/debug".into()),
+      aether_bin_dir: None,
       ei_bin_dir: Some("../../ei/bin".into()),
       ei_defaults_dir: Some("../../config".into()),
       ei_factory_defaults_dir: Some("../../config".into()),
@@ -238,7 +240,15 @@ fn config_values_from(config: RuntimeConfig, repo_root: &Path) -> Result<BTreeMa
   for (path, key) in [
     (config.paths.ui_repo, "ISOSUI_REPO_PATH"),
     (config.paths.ui_dist, "ISOSUI_DIST_DIR"),
-    (config.paths.aether_bin_dir, "ISOS_AETHER_BIN_DIR"),
+    (
+      Some(
+        config
+          .paths
+          .aether_bin_dir
+          .unwrap_or_else(|| "../../target/debug".into()),
+      ),
+      "ISOS_AETHER_BIN_DIR",
+    ),
     (config.paths.ei_bin_dir, "ISOS_EI_BIN_DIR"),
     (config.paths.ei_defaults_dir, "ISOS_EI_DEFAULTS_DIR"),
     (
@@ -461,8 +471,8 @@ fn merged_config_source(path: &Path, required: bool) -> Result<String> {
   merged_owned_toml_source(path, required, RUNTIME_CONFIG_SECTIONS)
 }
 
-fn config_guide() -> String {
-  "https://github.com/Island-Team/isos-aether/blob/master/docs/start/isos.md".into()
+fn config_guide() -> &'static str {
+  "https://github.com/Island-Team/isos-aether/blob/master/config/isos.toml"
 }
 
 fn apply_process_overrides(config: &mut RuntimeConfig) -> Result<()> {
@@ -666,6 +676,14 @@ fn load_runtime_config_inner() -> Result<()> {
   let source = merged_config_source(&path, override_path.is_some())?;
   let mut config: RuntimeConfig =
     toml::from_str(&source).with_context(|| format!("parse {}", path.display()))?;
+  // The checkout launcher can select a custom Cargo target. Keep the EOS
+  // default beside its manager binary and let explicit TOML and env paths win.
+  if config.paths.aether_bin_dir.is_none()
+    && std::env::var("ISOS_MODE").as_deref() == Ok("dev")
+    && std::env::var_os("ISOS_CLI_LAUNCHER").is_some()
+  {
+    config.paths.aether_bin_dir = std::env::current_exe()?.parent().map(Path::to_path_buf);
+  }
   apply_process_overrides(&mut config)?;
   let values = config_values_from(config, repo_root)
     .with_context(|| format!("validate {}", path.display()))?;
@@ -731,6 +749,7 @@ impl Paths {
       config: base.join("config"),
       data: base.join("data/isos"),
       runtime: base.join("data/isos/run"),
+      qualification_projection: None,
     })
   }
 
@@ -739,6 +758,7 @@ impl Paths {
       config: PathBuf::from("/etc/island/isos"),
       data: PathBuf::from("/var/lib/island/isos"),
       runtime: PathBuf::from("/run/island/isos"),
+      qualification_projection: None,
     }
   }
 
@@ -819,6 +839,7 @@ impl Paths {
       config,
       data,
       runtime,
+      qualification_projection: None,
     })
   }
 
@@ -856,10 +877,22 @@ impl Paths {
       .join("deployments")
       .join(format!("{name}.graph.json"))
   }
+  pub(crate) fn default_graph_name(&self) -> &'static str {
+    if fs::symlink_metadata(self.graph_pool_path("demo"))
+      .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+      && fs::symlink_metadata(self.graph_pool_path("demo-mujoco")).is_ok()
+    {
+      "demo-mujoco"
+    } else {
+      "demo"
+    }
+  }
   pub fn bound_graph_name(&self, name: &str) -> String {
     let binding = self.graph_binding_path(name);
     match fs::symlink_metadata(&binding) {
-      Err(error) if error.kind() == std::io::ErrorKind::NotFound => return "demo".to_owned(),
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+        return self.default_graph_name().to_owned();
+      }
       Ok(metadata) if metadata.file_type().is_file() && metadata.nlink() == 1 => {}
       _ => return "__invalid_binding__".to_owned(),
     }
@@ -873,9 +906,13 @@ impl Paths {
   pub fn bind_graph(&self, deployment: &str, pool_name: &str) -> Result<()> {
     ensure!(valid_graph_name(pool_name), "invalid graph pool name");
     self.preflight_graph_binding(deployment)?;
+    let mut binding = serde_json::json!({"pool_name":pool_name});
+    if let Some(revision) = self.pool_revision(pool_name) {
+      binding["revision"] = serde_json::json!(revision);
+    }
     atomic_write(
       &self.graph_binding_path(deployment),
-      &serde_json::to_vec(&serde_json::json!({"pool_name":pool_name}))?,
+      &serde_json::to_vec(&binding)?,
     )
   }
   pub fn preflight_graph_binding(&self, deployment: &str) -> Result<()> {
@@ -1031,7 +1068,92 @@ impl Paths {
       }
       fs::remove_file(&legacy)?;
     }
+    self.recover_graph_bindings(&directory)
+  }
+
+  fn recover_graph_bindings(&self, directory: &Path) -> Result<()> {
+    let pool = self.config.join("graph-pool");
+    if !fs::symlink_metadata(&pool).is_ok_and(|metadata| metadata.file_type().is_dir()) {
+      return Ok(());
+    }
+    let mut missing = Vec::new();
+    for entry in fs::read_dir(directory)? {
+      let filename = entry?.file_name();
+      let Some(deployment) = filename
+        .to_str()
+        .and_then(|name| name.strip_suffix(".graph.json"))
+      else {
+        continue;
+      };
+      if !self.has_missing_graph_binding(deployment) {
+        continue;
+      }
+      let binding = fs::read(self.graph_binding_path(deployment))?;
+      let binding: serde_json::Value = serde_json::from_slice(&binding)?;
+      let recorded = binding["revision"].as_str().map(str::to_owned);
+      let revision = recorded.or_else(|| self.single_applied_revision(deployment));
+      if let Some(revision) = revision {
+        missing.push((deployment.to_owned(), revision));
+      }
+    }
+    if missing.is_empty() {
+      return Ok(());
+    }
+
+    let mut revisions = BTreeMap::new();
+    for entry in fs::read_dir(&pool)? {
+      let entry = entry?;
+      let filename = entry.file_name();
+      let Some(name) = filename
+        .to_str()
+        .and_then(|name| name.strip_suffix(".nodes.json"))
+      else {
+        continue;
+      };
+      if let Some(revision) = self.pool_revision(name) {
+        revisions
+          .entry(revision)
+          .or_insert_with(Vec::new)
+          .push(name.to_owned());
+      }
+    }
+    for (deployment, revision) in missing {
+      if let Some([name]) = revisions.get(&revision).map(Vec::as_slice) {
+        self.bind_graph(&deployment, name)?;
+      }
+    }
     Ok(())
+  }
+
+  fn single_applied_revision(&self, deployment: &str) -> Option<String> {
+    let bytes = fs::read(self.generated(deployment).join("selection.json")).ok()?;
+    let selection: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let entries = selection["entries"].as_object()?;
+    let mut revisions = entries.keys();
+    let revision = revisions.next()?;
+    revisions.next().is_none().then(|| revision.clone())
+  }
+
+  fn pool_revision(&self, name: &str) -> Option<String> {
+    if !valid_graph_name(name) {
+      return None;
+    }
+    let bytes = crate::domain::graph::graph_apply::read_pool(self, name).ok()?;
+    crate::domain::graph::graph_contract::parse(&bytes)
+      .ok()
+      .map(|graph| graph.revision)
+  }
+
+  pub(crate) fn has_missing_graph_binding(&self, deployment: &str) -> bool {
+    valid_graph_name(deployment)
+      && fs::symlink_metadata(self.graph_binding_path(deployment))
+        .is_ok_and(|metadata| metadata.file_type().is_file() && metadata.nlink() == 1)
+      && {
+        let bound = self.bound_graph_name(deployment);
+        bound != "__invalid_binding__"
+          && fs::symlink_metadata(self.graph_pool_path(&bound))
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+      }
   }
 }
 
@@ -1263,8 +1385,8 @@ mod tests {
     let root = Path::new("/tmp/isos-source");
     let from_note = config_values(note, root).unwrap();
     assert_eq!(from_note, config_values("", root).unwrap());
-    assert_eq!(from_note["ISOS_HTTP_PORT"], "16000");
-    assert_eq!(from_note["ISOSUI_PORT"], "16001");
+    assert_eq!(from_note["ISOS_HTTP_PORT"], "17000");
+    assert!(!from_note.contains_key("ISOSUI_PORT"));
     assert_eq!(from_note["ISOS_LOG_LEVEL"], "info");
     assert_eq!(from_note["ISOS_LOG_MAX_BYTES"], "8388608");
     assert_eq!(from_note["ISOS_STOP_TIMEOUT_MS"], "30000");
@@ -1278,7 +1400,7 @@ mod tests {
     let merged = merged_config_source(&selected, true).unwrap();
     let values = config_values(&merged, dir.path()).unwrap();
     assert_eq!(values["ISOS_HTTP_PORT"], "17123");
-    assert_eq!(values["ISOSUI_PORT"], "16001");
+    assert!(!values.contains_key("ISOSUI_PORT"));
     assert_eq!(values["ISOS_LOG_LEVEL"], "info");
     assert!(!merged.contains("local note"));
     fs::remove_file(&selected).unwrap();
@@ -1314,8 +1436,8 @@ mod tests {
     fs::write(&selected, include_str!("../../../../config/isos.toml")).unwrap();
     let merged = merged_config_source(&selected, true).unwrap();
     let values = config_values(&merged, dir.path()).unwrap();
-    assert_eq!(values["ISOS_HTTP_PORT"], "16000");
-    assert_eq!(values["ISOSUI_PORT"], "16001");
+    assert_eq!(values["ISOS_HTTP_PORT"], "17000");
+    assert!(!values.contains_key("ISOSUI_PORT"));
     assert!(!values.contains_key("RESOURCE_ROOT"));
     let parsed: toml::Table = toml::from_str(&merged).unwrap();
     assert!(!parsed.contains_key("ui"));
@@ -1384,6 +1506,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let demo = br#"{"version":"0.2.0","robot":{"id":"same"}}"#;
     atomic_write(&paths.graph_pool_path("demo"), demo).unwrap();
@@ -1402,12 +1525,80 @@ mod tests {
   }
 
   #[test]
+  fn discovers_renamed_graph_by_exact_revision() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    let original = paths.graph_pool_path("original");
+    atomic_write(&original, graph).unwrap();
+    paths.bind_graph("default", "original").unwrap();
+    paths.bind_graph("other", "missing").unwrap();
+    fs::rename(&original, paths.graph_pool_path("relocated")).unwrap();
+    paths.prepare().unwrap();
+    assert_eq!(paths.bound_graph_name("default"), "relocated");
+    assert_eq!(fs::read(paths.node_graph_path("default")).unwrap(), graph);
+    assert_eq!(paths.bound_graph_name("other"), "missing");
+  }
+
+  #[test]
+  fn discovers_legacy_binding_using_single_applied_revision() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    atomic_write(&paths.graph_pool_path("relocated"), graph).unwrap();
+    paths.bind_graph("default", "missing").unwrap();
+    let revision = paths.pool_revision("relocated").unwrap();
+    atomic_write(
+      &paths.generated("default").join("selection.json"),
+      &serde_json::to_vec(&serde_json::json!({
+        "entries": {revision: {"kind":"v2"}}
+      }))
+      .unwrap(),
+    )
+    .unwrap();
+    paths.prepare().unwrap();
+    assert_eq!(paths.bound_graph_name("default"), "relocated");
+  }
+
+  #[test]
+  fn ambiguous_discovery_leaves_binding_available_for_selection() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    let graph = include_bytes!("../../../../config/graph-pool/demo.nodes.json");
+    let original = paths.graph_pool_path("original");
+    atomic_write(&original, graph).unwrap();
+    paths.bind_graph("default", "original").unwrap();
+    fs::remove_file(&original).unwrap();
+    atomic_write(&paths.graph_pool_path("copy-a"), graph).unwrap();
+    atomic_write(&paths.graph_pool_path("copy-b"), graph).unwrap();
+    paths.prepare().unwrap();
+    assert!(paths.has_missing_graph_binding("default"));
+    assert_eq!(paths.bound_graph_name("default"), "original");
+  }
+
+  #[test]
   fn distinct_legacy_graph_is_imported_without_overwriting_demo() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     atomic_write(&paths.graph_pool_path("demo"), b"{\"id\":\"demo\"}").unwrap();
     let legacy = paths.config.join("deployments/default.nodes.json");
@@ -1430,6 +1621,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let demo = b"{\"id\":\"same\"}";
     let legacy_bytes = b"{\"id\":\"same\"}\n";
@@ -1455,6 +1647,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     atomic_write(&paths.graph_binding_path("default"), b"not json").unwrap();
@@ -1472,6 +1665,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let legacy_bytes = b"{\"id\":\"legacy\"}";
     atomic_write(
@@ -1505,6 +1699,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let legacy = paths.config.join("deployments/default.nodes.json");
     atomic_write(&legacy, b"{\"id\":\"legacy\"}").unwrap();

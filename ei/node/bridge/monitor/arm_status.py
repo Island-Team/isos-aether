@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.bridge.monitor.arm_status@v0.2", documentation="bridge.md")
+@node("ei.bridge.monitor.arm_status@v0.2", documentation="ei/bridge/monitor.md")
 class ArmStatusMonitor(Node):
   """Pass a typed read-only arm observation through EI."""
 

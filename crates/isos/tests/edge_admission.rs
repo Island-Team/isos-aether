@@ -106,6 +106,29 @@ fn current_graph_admits_matching_typed_edge() {
   assert_eq!(edges.len(), 1);
   assert_eq!(edges[0].source, "isos/eos_process/source/a");
   assert_eq!(edges[0].route_class, "declaration");
+  let reference = serde_json::to_value(&edges[0].reference).unwrap();
+  assert_eq!(
+    reference,
+    json!({
+      "output": {
+        "node": {"node_type":"isos.eos_process.source@v0.2","path":"isos/eos_process/source/a"},
+        "direction":"output","data_type":"topology_link","port":"data",
+      },
+      "input": {
+        "node": {"node_type":"isos.eos_process.sink@v0.2","path":"isos/eos_process/sink/b"},
+        "direction":"input","data_type":"topology_link","port":"data",
+      },
+    })
+  );
+  catalog["types"][0]["outputs"]
+    .as_array_mut()
+    .unwrap()
+    .insert(
+      0,
+      json!({"name":"other","data_type":"topology_link","transport":"none","delivery_mode":"declaration"}),
+    );
+  let reordered = admit(&graph, &catalog).unwrap();
+  assert_eq!(reordered[0].reference, edges[0].reference);
   catalog["types"][1]["inputs"][0]["data_type"] = json!("other");
   assert_eq!(
     admit(&graph, &catalog).unwrap_err().code,

@@ -126,6 +126,14 @@ fn generation_issue(
   }
 }
 
+pub(crate) fn setup_path(paths: &Paths, core: &str) -> anyhow::Result<std::path::PathBuf> {
+  if core == "eos" {
+    core_bins::resolve("aether-profile")
+  } else {
+    core_setup::adapter_path(paths, core)
+  }
+}
+
 pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
   let graph_path = paths.node_graph_path(name);
   let bytes = std::fs::read(&graph_path).ok();
@@ -216,11 +224,7 @@ pub fn report(paths: &Paths, name: &str, active: Option<&Value>) -> Value {
                 "eos" => std::env::var_os("ISOS_AETHER_BIN_DIR").is_some(),
                 _ => std::env::var_os("ISOS_EI_BIN_DIR").is_some(),
             };
-            let path = if core == "eos" {
-                core_bins::resolve("aether-profile")
-            } else {
-                core_setup::adapter_path(paths, core)
-            };
+            let path = setup_path(paths, core);
             let process_enabled = health_graph || process_present(&graph, core);
             let enabled = process_enabled || owner_layers_present(&graph, core);
             let (generation_configured, generation_issue) = if enabled {
@@ -430,6 +434,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     crate::app::config::atomic_write(
@@ -456,6 +461,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph = crate::domain::graph::starter::test_draft_flat(&paths, "default").unwrap();
@@ -476,6 +482,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
@@ -495,6 +502,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
@@ -524,6 +532,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();

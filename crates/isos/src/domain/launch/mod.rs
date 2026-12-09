@@ -1,9 +1,11 @@
 //! Resolve package-contributed processes from verified declarations and stable resource IDs.
 
+pub(crate) mod services;
+
 use crate::{
   app::config::Paths,
   domain::packages,
-  domain::registry::release::{ProcessDeclaration, Release},
+  domain::registry::release::{EI_PYTHON_WORKER, ProcessDeclaration, Release, is_isos_ui_worker},
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -43,6 +45,22 @@ struct Resource {
 pub struct PackageIdentity {
   pub id: String,
   pub version: String,
+  #[serde(skip)]
+  pub(crate) store_uuid: Option<String>,
+}
+
+impl PackageIdentity {
+  pub(crate) fn verify(&self, paths: &Paths) -> Result<packages::VerifiedPackage> {
+    if let Some(uuid) = &self.store_uuid {
+      let verified = packages::identity_store::verify(paths, uuid, &self.version)?;
+      ensure!(
+        verified.release.id == self.id,
+        "verified UUID package differs from launch identity"
+      );
+      return Ok(verified);
+    }
+    packages::verify(paths, &self.id, &self.version)
+  }
 }
 
 pub struct ResolvedProcess {
@@ -149,16 +167,18 @@ fn declared_process<'a>(
   node_type: &str,
 ) -> Option<(&'a ProcessDeclaration, &'a str)> {
   let contributions = release.node_contributions.as_ref()?;
-  let process = contributions
-    .processes
-    .iter()
-    .find(|process| process.node_type == node_type)?;
-  let owner = contributions
+  let registered = contributions
     .node_types
     .iter()
-    .find(|registered| registered["id"] == node_type)?
-    .get("core")?
-    .as_str()?;
+    .find(|node| node["id"] == node_type)?;
+  // The IsOS UI owner provisions these direct children from the verified graph.
+  if is_isos_ui_worker(&registered["implementation"]) {
+    return None;
+  }
+  let process = contributions.processes.iter().find(|process| {
+    process.node_type == node_type && process.lifecycle_adapter != EI_PYTHON_WORKER
+  })?;
+  let owner = registered["core"].as_str()?;
   Some((process, owner))
 }
 
@@ -299,7 +319,11 @@ pub fn validate_payload(
   _release: &Release,
   process: &ProcessDeclaration,
 ) -> Result<()> {
-  packages::checked_file(root, &process.entrypoint, true)?;
+  packages::checked_file(
+    root,
+    &process.entrypoint,
+    process.lifecycle_adapter != crate::domain::registry::release::EI_PYTHON_WORKER,
+  )?;
   for resource in &process.resources {
     catalog(root, &resource.descriptor)?;
   }
@@ -333,11 +357,24 @@ pub fn resolve(
   node_path: &str,
   settings: &Value,
 ) -> Result<Option<ResolvedProcess>> {
-  let verified = packages::verify(paths, &package.id, &package.version)?;
+  resolve_verified(&package.verify(paths)?, node_type, node_path, settings)
+}
+
+pub(crate) fn resolve_verified(
+  verified: &packages::VerifiedPackage,
+  node_type: &str,
+  node_path: &str,
+  settings: &Value,
+) -> Result<Option<ResolvedProcess>> {
+  let package = PackageIdentity {
+    id: verified.release.id.clone(),
+    version: verified.release.version.clone(),
+    store_uuid: verified.store_uuid().map(str::to_owned),
+  };
   let Some((process, owner)) = declared_process(&verified.release, node_type) else {
     return Ok(None);
   };
-  supported_owner(owner, node_path, node_type, package)?;
+  supported_owner(owner, node_path, node_type, &package)?;
   validate_payload(&verified.root, &verified.release, process)?;
   let entrypoint = packages::checked_file(&verified.root, &process.entrypoint, true)?;
   let mut resources = BTreeMap::new();
@@ -469,7 +506,12 @@ pub fn validate_graph(paths: &Paths, graph: &Value) -> Result<()> {
       continue;
     };
     let package: PackageIdentity = serde_json::from_value(pin.clone())?;
-    let verified = packages::verify(paths, &package.id, &package.version)?;
+    let verified = crate::domain::graph::requirements::verify_graph_pin(
+      paths,
+      graph,
+      &package.id,
+      &package.version,
+    )?;
     // EI and EOS validate and supervise their own contributed processes.
     if declared_process(&verified.release, node_type).is_none() {
       if matches!(path.split('/').nth(1), Some("process" | "eos_process")) {
@@ -481,7 +523,7 @@ pub fn validate_graph(paths: &Paths, graph: &Value) -> Result<()> {
       }
       continue;
     }
-    if let Some(resolved) = resolve(paths, &package, node_type, path, &node["settings"])? {
+    if let Some(resolved) = resolve_verified(&verified, node_type, path, &node["settings"])? {
       processes.insert(path.clone(), (resolved, &node["settings"]));
     }
   }
@@ -585,6 +627,7 @@ mod tests {
     let package = PackageIdentity {
       id: "vendor/demo".into(),
       version: "1.0.0".into(),
+      store_uuid: None,
     };
     for (owner, path, code) in [
       (
@@ -646,6 +689,7 @@ mod tests {
       package: PackageIdentity {
         id: "vendor/sim".into(),
         version: "1.0.0".into(),
+        store_uuid: None,
       },
       entrypoint: root.join("bin/start"),
       entrypoint_sha256: "a".repeat(64),

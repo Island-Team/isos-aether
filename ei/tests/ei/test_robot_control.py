@@ -106,6 +106,8 @@ def model():
           "snapshot_id": data["snapshot_id"],
           "done": True,
         }
+      if "reply" in state:
+        action = state["reply"](data)
       raw = json.dumps(
         {
           "model": "test",

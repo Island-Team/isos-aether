@@ -439,8 +439,12 @@ pub fn render_readable(event: &Value) -> Result<String, String> {
   validate_event(&event)?;
   let source = event["source"].as_str().unwrap();
   let module = source.split('@').next().unwrap_or(source);
+  let node = event["node_path"]
+    .as_str()
+    .map(|path| format!("[{path}] "))
+    .unwrap_or_default();
   Ok(format!(
-    "{}@IsOS-aether-v{}[{}][{}]: {}\n",
+    "{}@IsOS-aether-v{}[{}][{}]: {node}{}\n",
     module,
     env!("CARGO_PKG_VERSION"),
     event["level"].as_str().unwrap().to_ascii_uppercase(),
@@ -504,7 +508,8 @@ impl LogPolicy {
   }
 }
 
-fn level_rank(level: &str) -> Option<u8> {
+/// Map canonical log levels to their ordering for filtering.
+pub fn level_rank(level: &str) -> Option<u8> {
   match level {
     "trace" => Some(0),
     "debug" => Some(1),
@@ -725,7 +730,7 @@ fn reject_symlink_ancestors(path: &Path) -> io::Result<()> {
         return Err(io::Error::new(
           io::ErrorKind::InvalidInput,
           "log path cannot contain symlinks",
-        ))
+        ));
       }
       Ok(_) => {}
       Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -803,7 +808,7 @@ fn locked_append(path: &Path, line: &[u8], config: WriteConfig) -> io::Result<()
             return Err(io::Error::new(
               io::ErrorKind::InvalidInput,
               "unsafe rotated log",
-            ))
+            ));
           }
           Err(e) if e.kind() == io::ErrorKind::NotFound => {}
           Err(e) => return Err(e),
@@ -1046,7 +1051,7 @@ mod tests {
     let event = policy_event("info", "status");
     assert_eq!(
       render_readable(&event).unwrap(),
-      "eos.runtime@IsOS-aether-v0.2.3[INFO][2026-11-29T00:00:00.000Z]: Stream status\n"
+      "eos.runtime@IsOS-aether-v0.2.3[INFO][2026-11-29T00:00:00.000Z]: [/nodes/camera] Stream status\n"
     );
     assert_eq!(event["source"], "eos.runtime@aether-v0.2.3");
     assert!(!render_readable(&event).unwrap().contains("sequence="));
@@ -1069,7 +1074,7 @@ mod tests {
         level.to_ascii_uppercase()
       )));
       assert!(colored.starts_with("eos.runtime@IsOS-aether-v0.2.3"));
-      assert!(colored.ends_with(": Stream status\n"));
+      assert!(colored.ends_with(": [/nodes/camera] Stream status\n"));
     }
   }
 

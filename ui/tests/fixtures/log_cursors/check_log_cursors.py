@@ -10,10 +10,10 @@ FIXTURE = Path(__file__).parent
 DOCS = (
     "docs/api/server/isos.md",
     "docs_cn/api/server/isos_cn.md",
-    "docs/core/isos/ui/webui.md",
-    "docs_cn/core/isos/ui/webui_cn.md",
-    "docs/core/isos/logger.md",
-    "docs_cn/core/isos/logger_cn.md",
+    "docs/specs/core/isos/workbench.md",
+    "docs_cn/specs/core/isos/workbench_cn.md",
+    "docs/specs/core/isos/logs.md",
+    "docs_cn/specs/core/isos/logs_cn.md",
     "ui/tests/fixtures/log_cursors/README.md",
     "ui/tests/fixtures/log_cursors/README_cn.md",
 )

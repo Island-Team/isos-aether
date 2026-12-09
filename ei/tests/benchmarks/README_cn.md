@@ -181,7 +181,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.benchmarks.mujoco_fixture
 
 ### 现有 demo 的内置上下文绑定
 
-`demo_context.py` 从 `examples/mock-control.nodes.json` 原样选择 `ei/cognition/context/part` 和 `ei/cognition/context/compiler` 声明，保留设置及已编写的 `part.section → compiler.section` 绑定。它在独立进程启动生产 EI owner，通过 `/v1/node-input` 提供带来源的状态及操作员目标，并验证编译上下文包含当前状态、源时间戳和序号。只投影这两个节点，不执行模型或执行器。临时 owner 投影仅保存在被忽略的证据目录，不编写额外保存图。
+`demo_context.py` 从 `tests/fixtures/graph/mock-control.nodes.json` 原样选择 `ei/cognition/context/part` 和 `ei/cognition/context/compiler` 声明，保留设置及已编写的 `part.section → compiler.section` 绑定。它在独立进程启动生产 EI owner，通过 `/v1/node-input` 提供带来源的状态及操作员目标，并验证编译上下文包含当前状态、源时间戳和序号。只投影这两个节点，不执行模型或执行器。临时 owner 投影仅保存在被忽略的证据目录，不编写额外保存图。
 
 ```sh
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m pytest ei/tests/benchmarks/test_demo_context.py -q
@@ -196,7 +196,7 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.benchmarks.demo_context -
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/core/ei/runtime/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
+[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/specs/core/ei/bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:en]: <README.md>
 [doc:project]: <../../../README_cn.md>
 [doc:testing]: <../../../docs_cn/testing_cn.md>

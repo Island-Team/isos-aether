@@ -63,8 +63,10 @@ __pycache__/
 *.swp
 /ui/node_modules/
 /ui/dist/
+/.vite/
 node_modules/
 dist/
+/.venv/
 /ei/.venv/
 /ei/build/
 /ei/dist/
@@ -95,10 +97,10 @@ secrets.toml
 /config/ei/profiles/*.toml
 /config/ei/custom/
 
-# Local graph-pool drafts; keep the shared demo and its layout tracked.
+# Local graph-pool drafts; keep shared demos and layouts tracked.
 /config/graph-pool/*
 !/config/graph-pool/demo.nodes.json
-!/config/graph-pool/web-ui-demo.json
+!/config/graph-pool/demo-mujoco.nodes.json
 
 # Shared foundation Python/native build artifacts
 /crates/isos-foundation/build/
@@ -113,3 +115,9 @@ secrets.toml
 !/config/isos.toml
 !/config/ui.toml
 /config/custom/
+
+# EOS payload schemas are Build outputs, not authored or tracked definitions.
+/contract/schemas/actions/*.json
+/contract/schemas/body/*.json
+/contract/schemas/world/*.json
+/contract/schemas/eos.manifest.json

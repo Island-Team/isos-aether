@@ -3,14 +3,17 @@
 # This resource map does not create routes or actuator authority.
 # This is authored resource data, not an operational-default reference.
 # Consumers reject missing roots and duplicate logical resource paths.
+# Managed EOS uses local Unix sockets. For an external EOS gRPC server, see
+# [modes.live.gateway] in ei.toml; standalone EI expects port 17002 by default.
+# Optional EOS HTTP bridge listeners use explicitly configured addresses.
 share = ["../contract"]
 
 # Optional private resource-map example:
 # share = ["../contract", "../private-contracts"]
-# Keep private roots in an external /absolute/private/eos.toml and select that
-# existing absolute file explicitly; missing share values inherit this map.
+# Keep site-specific files in an ignored directory or outside the checkout.
+# Pass the selected file by absolute path. Omitted share inherits this map.
 # Paths are prefix-relative, never absolute host paths. The extra directory
 # must exist and pass normal resource/collision checks.
 # Example shell command (replace the absolute checkout path):
-# ei/bin/ei --island-config /absolute/private/eos.toml
+# ei/bin/ei --island-config "$PWD/config/custom/eos.toml"
 # Reset by removing the explicit selector to use this shared map again.

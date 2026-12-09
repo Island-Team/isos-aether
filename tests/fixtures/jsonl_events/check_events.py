@@ -131,10 +131,10 @@ def main() -> None:
     chinese = ROOT / "docs_cn/api/server/eos_cn.md"
     for path in (
         english, chinese,
-        ROOT / "docs/core/eos/README.md",
-        ROOT / "docs_cn/core/eos/README_cn.md",
-        ROOT / "docs/start/isos.md",
-        ROOT / "docs_cn/start/isos_cn.md",
+        ROOT / "docs/specs/core/eos.md",
+        ROOT / "docs_cn/specs/core/eos_cn.md",
+        ROOT / "docs/start.md",
+        ROOT / "docs_cn/start_cn.md",
         ROOT / "docs/api/server/eos.md",
         ROOT / "docs_cn/api/server/eos_cn.md",
         FIXTURE / "README.md", FIXTURE / "README_cn.md",

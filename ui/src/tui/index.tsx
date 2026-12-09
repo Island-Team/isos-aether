@@ -15,7 +15,7 @@ const words = {
 };
 
 export function parseArgs(args: string[]): { origin: string; locale: Locale } {
-  let origin = 'http://127.0.0.1:16000';
+  let origin = 'http://127.0.0.1:17000';
   let locale: Locale = 'en';
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === '--origin' && args[index + 1]) origin = args[++index];

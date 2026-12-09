@@ -6,14 +6,8 @@ SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "$SCRIPT")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-if [[ ! -f "$ROOT/.env" ]]; then
-  echo "ssh-tunnel: missing $ROOT/.env" >&2
-  exit 1
-fi
-
-set -a
-# shellcheck source=/dev/null
-source "$ROOT/.env"
-set +a
+# Use the same literal fallback values as the source launchers.
+exports="$(python3 "$ROOT/scripts/load_env.py" "$ROOT/.env")"
+eval "$exports"
 
 exec python3 "$SCRIPT_DIR/ssh-tunnel.py" "$@"

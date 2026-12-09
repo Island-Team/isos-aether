@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 static TYPE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../../contract/node/node-type.schema.json"
+    "../../../../../contract/node/node-type.v2.schema.json"
   ))
   .expect("embedded node type IDL is JSON");
   jsonschema::validator_for(&schema).expect("embedded node type IDL is valid")
@@ -15,7 +15,7 @@ static TYPE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
 
 static INSTANCE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../../contract/node/node-instance.v2.schema.json"
+    "../../../../../contract/node/node-instance.v3.schema.json"
   ))
   .expect("embedded node instance IDL is JSON");
   jsonschema::validator_for(&schema).expect("embedded node instance IDL is valid")
@@ -124,6 +124,7 @@ fn selector_valid(selector: &Value) -> bool {
 pub fn validate_type(node: &Value) -> Result<()> {
   validate_type_idl(node)?;
   super::node_extensions::validate_type(node)?;
+  node_sdk::validate_endpoints(node)?;
   let id = node["id"].as_str().unwrap_or("<missing>");
   if let Some(roles) = node.get("interaction_roles").and_then(Value::as_array) {
     for (role, direction) in [("publisher", "outputs"), ("subscriber", "inputs")] {
@@ -488,6 +489,14 @@ pub fn validate_instance_settings(node: &Value, definition: &Value) -> Result<()
         "debug input must name a registered input"
       );
     }
+  }
+  for name in node["debug_endpoints"].as_array().into_iter().flatten() {
+    ensure!(
+      definition["endpoints"]
+        .as_array()
+        .is_some_and(|endpoints| endpoints.iter().any(|endpoint| endpoint["name"] == *name)),
+      "debug endpoint must name a declared service or action"
+    );
   }
   validate_service_bindings(node, definition)?;
   let empty = serde_json::Map::new();

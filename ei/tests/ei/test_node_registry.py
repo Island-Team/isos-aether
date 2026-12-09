@@ -23,7 +23,7 @@ def native_package(tmp_path: Path) -> tuple[Path, dict]:
     "#include <stdlib.h>\n"
     "static const isos_node_host_v1 *host;\n"
     "static int32_t create(const uint8_t *b, size_t n, const isos_node_host_v1 *h, isos_node_handle **out) {(void)b;(void)n;host=h;*out=(isos_node_handle *)malloc(1);return 0;}\n"
-    "static int32_t start(isos_node_handle *n) {(void)n;return 0;}\n"
+    'static int32_t start(isos_node_handle *n) {(void)n;static const uint8_t message[]="EI native fixture ready";host->log(host->context,2,message,sizeof(message)-1);return 0;}\n'
     "static int32_t input(isos_node_handle *n,const uint8_t *b,size_t z) {(void)n;return host->emit(host->context,b,z);}\n"
     "static int32_t health(isos_node_handle *n) {(void)n;return 1;}\n"
     "static int32_t stop(isos_node_handle *n) {(void)n;return 0;}\n"
@@ -98,13 +98,19 @@ def test_native_package_registry_and_run(native_package: tuple[Path, dict]) -> N
   registry = load_registry([{"id": "sample/ei", "version": "1.0.0", "path": str(root)}])
   spec = registry[node["id"]]
   outputs: list[dict] = []
+  logs = []
   running = NativeNode(
     str(root),
     spec["implementation"],
     {"run_id": "run", "revision": "r"},
     outputs.append,
+    diagnostics=lambda *record: logs.append(record),
   )
   assert running.ready()
+  assert any(
+    record[:3] == ("info", "node_native_diagnostic", "EI native fixture ready")
+    for record in logs
+  )
   running.input({"kind": "sample", "value": 1})
   assert outputs == [{"kind": "sample", "value": 1}]
   running.stop()

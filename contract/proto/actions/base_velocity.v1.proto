@@ -4,33 +4,40 @@ package island.eos.v1;
 import "options/schema.proto";
 import "google/protobuf/struct.proto";
 
-// Public actions contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message BaseVelocityV1Contract {
   option (island.eos.v1.json_schema_path) = "actions/base_velocity.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.actions.base_velocity.v1\",\n"
-  "  \"x-island-primitive-version\": \"1.0.0\",\n"
-  "  \"description\": \"Release one body-frame base velocity setpoint with a fail-closed validity lease.\",\n"
-  "  \"properties\": {\n"
-  "    \"command_id\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null},\n"
-  "    \"type\": {\"const\": \"base.velocity\", \"default\": \"base.velocity\", \"type\": \"string\"},\n"
-  "    \"linear_x_m_s\": {\"description\": \"Body-frame forward velocity in metres per second; EOS advertises the admitted device range through body discovery.\", \"type\": \"number\"},\n"
-  "    \"linear_y_m_s\": {\"description\": \"Body-frame lateral velocity in metres per second; EOS advertises the admitted device range through body discovery.\", \"type\": \"number\"},\n"
-  "    \"angular_z_rad_s\": {\"description\": \"Body-frame yaw velocity in radians per second; EOS advertises the admitted device range through body discovery.\", \"type\": \"number\"},\n"
-  "    \"valid_for_ms\": {\"description\": \"Fail-closed validity lease in milliseconds; EOS advertises the admitted range through body discovery.\", \"type\": \"integer\"}\n"
-  "  },\n"
-  "  \"required\": [\"linear_x_m_s\", \"linear_y_m_s\", \"angular_z_rad_s\", \"valid_for_ms\"],\n"
-  "  \"title\": \"BaseVelocityPrimitive\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  google.protobuf.Value command_id = 1 [json_name = "command_id"];
-  optional string type = 2 [json_name = "type"];
-  double linear_x_m_s = 3 [json_name = "linear_x_m_s"];
-  double linear_y_m_s = 4 [json_name = "linear_y_m_s"];
-  double angular_z_rad_s = 5 [json_name = "angular_z_rad_s"];
-  int64 valid_for_ms = 6 [json_name = "valid_for_ms"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.actions.base_velocity.v1"
+    primitive_version: "1.0.0"
+    description: "Release one body-frame base velocity setpoint with a fail-closed validity lease."
+    required: "linear_x_m_s"
+    required: "linear_y_m_s"
+    required: "angular_z_rad_s"
+    required: "valid_for_ms"
+    title: "BaseVelocityPrimitive"
+    additional_properties: false
+  };
+  google.protobuf.Value command_id = 1 [json_name = "command_id", (island.eos.v1.field_rules) = {
+    default_value: { null_value: true }
+    types: STRING
+    nullable_any_of: true
+  }];
+  string type = 2 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "base.velocity" }
+    default_value: { text: "base.velocity" }
+  }];
+  double linear_x_m_s = 3 [json_name = "linear_x_m_s", (island.eos.v1.field_rules) = {
+    description: "Body-frame forward velocity in metres per second; EOS advertises the admitted device range through body discovery."
+  }];
+  double linear_y_m_s = 4 [json_name = "linear_y_m_s", (island.eos.v1.field_rules) = {
+    description: "Body-frame lateral velocity in metres per second; EOS advertises the admitted device range through body discovery."
+  }];
+  double angular_z_rad_s = 5 [json_name = "angular_z_rad_s", (island.eos.v1.field_rules) = {
+    description: "Body-frame yaw velocity in radians per second; EOS advertises the admitted device range through body discovery."
+  }];
+  int64 valid_for_ms = 6 [json_name = "valid_for_ms", (island.eos.v1.field_rules) = {
+    description: "Fail-closed validity lease in milliseconds; EOS advertises the admitted range through body discovery."
+  }];
 }

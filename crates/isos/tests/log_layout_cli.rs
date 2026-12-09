@@ -161,6 +161,15 @@ fn launch(home: &Path, replace: bool, number: u8) -> (Manager, PathBuf) {
   let config = home.join("config/isos.toml");
   fs::create_dir_all(config.parent().unwrap()).unwrap();
   fs::write(&config,format!("[launch]\nmode='dev'\n[server]\nhttp_port={port}\nui_port={ui_port}\n[logging]\nreplace={replace}\nlevel='info'\n")).unwrap();
+  let graph = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  if !graph.exists() {
+    fs::create_dir_all(graph.parent().unwrap()).unwrap();
+    fs::write(
+      &graph,
+      include_bytes!("../../../config/graph-pool/demo-mujoco.nodes.json"),
+    )
+    .unwrap();
+  }
   let binary = Path::new(env!("CARGO_BIN_EXE_isos"));
   let mut command = Command::new(binary);
   command
@@ -199,6 +208,97 @@ fn launch(home: &Path, replace: bool, number: u8) -> (Manager, PathBuf) {
     );
     assert!(Instant::now() < deadline, "manager startup timed out");
     std::thread::sleep(Duration::from_millis(50));
+  }
+  let client = reqwest::blocking::Client::builder()
+    .timeout(Duration::from_secs(2))
+    .build()
+    .unwrap();
+  let health_url = format!("http://127.0.0.1:{port}/api/isos/v1/system/health");
+  let deadline = Instant::now() + Duration::from_secs(15);
+  loop {
+    let health: serde_json::Value = client
+      .get(&health_url)
+      .send()
+      .and_then(|reply| reply.json())
+      .unwrap_or_default();
+    let idle = |id: &str| {
+      health["data"]["owners"].as_array().is_some_and(|owners| {
+        owners.iter().any(|owner| {
+          owner["id"] == id
+            && owner["state"] == "idle"
+            && owner["run_id"].is_null()
+            && owner["processes"].as_array().is_some_and(|processes| {
+              processes.iter().any(|process| {
+                process["id"] == "setup"
+                  && process["state"] == "ready"
+                  && process["pid"].as_u64().is_some()
+              })
+            })
+        })
+      })
+    };
+    if idle("ei") && idle("eos-primary") {
+      break;
+    }
+    manager.capture_children();
+    assert!(
+      Instant::now() < deadline,
+      "idle owners did not start automatically: {health}"
+    );
+    std::thread::sleep(Duration::from_millis(50));
+  }
+  for core in ["ei", "eos"] {
+    let info: serde_json::Value = client
+      .get(format!(
+        "http://127.0.0.1:{port}/api/isos/v1/cores/setup/{core}/identity"
+      ))
+      .send()
+      .unwrap()
+      .error_for_status()
+      .unwrap()
+      .json()
+      .unwrap();
+    assert!(info["data"]["version"].as_str().is_some(), "{info}");
+    assert!(info["data"]["path"].as_str().is_some(), "{info}");
+  }
+  let owners_url = format!("http://127.0.0.1:{port}/api/isos/v1/owners");
+  assert_eq!(
+    client
+      .post(format!("{owners_url}/other/launch"))
+      .send()
+      .unwrap()
+      .status(),
+    reqwest::StatusCode::BAD_REQUEST
+  );
+  assert_eq!(
+    client
+      .post(format!("{owners_url}/ei/launch"))
+      .header("Origin", "https://invalid.example")
+      .send()
+      .unwrap()
+      .status(),
+    reqwest::StatusCode::FORBIDDEN
+  );
+  let graph = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  let original = fs::read(&graph).unwrap();
+  fs::write(&graph, b"{}").unwrap();
+  let rejected = client
+    .post(format!("{owners_url}/eos/launch"))
+    .send()
+    .unwrap();
+  assert_eq!(rejected.status(), reqwest::StatusCode::SERVICE_UNAVAILABLE);
+  assert!(!manager.runtime.join("eos-owner.sock").exists());
+  fs::write(graph, original).unwrap();
+  for core in ["ei", "eos"] {
+    let reply = client
+      .post(format!("{owners_url}/{core}/launch"))
+      .send()
+      .unwrap();
+    assert!(
+      reply.status().is_success(),
+      "{core}: {}",
+      reply.text().unwrap()
+    );
   }
   let selection: serde_json::Value = serde_json::from_slice(
     &fs::read(home.join("data/isos/state/logging/default/selection.json")).unwrap(),

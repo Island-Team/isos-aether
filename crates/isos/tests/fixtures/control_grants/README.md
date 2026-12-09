@@ -17,7 +17,7 @@ The implementation runner must map each `id` to a unit or clean-home boundary te
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.control-grants:zh]: <README_cn.md>
-[doc:design.isos]: <../../../../../docs/core/isos/README.md>
+[doc:design.isos]: <../../../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos.control-grant-boundary]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-control-grant-boundary>
 [doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

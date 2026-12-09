@@ -465,9 +465,12 @@ impl OutputPools {
       .account_additional_bytes(decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?)
       .map_err(|error| error.to_string())?;
     let payload = payload_value(sample.as_bytes())?;
-    Ok(
-      json!({"node":node,"output":{"port":port,"payload":payload},"sequence":sample.info().cursor.sequence}),
-    )
+    Ok(json!({
+      "node": node,
+      "output": {"port": port, "payload": payload},
+      "sequence": sample.info().cursor.sequence,
+      "origin": sample_origin(sample.info()),
+    }))
   }
   /// Combine admitted status resources in the pool owner. Reads never capture or mutate hardware.
   pub fn status_snapshot(&self, node: &str, settings: &Value) -> Result<Value, String> {
@@ -487,6 +490,10 @@ impl OutputPools {
         Ok(read) => {
           read.validate_input_freshness()?;
           let mut value = read.value.clone();
+          // Snapshot members use the closed robot_snapshot payload schema.
+          if let Some(member) = value.as_object_mut() {
+            member.remove("origin");
+          }
           value["id"] = json!(id);
           value["pool"] = binding["pool"].clone();
           value["received_age_ms"] = json!(read.received().elapsed().as_millis() as u64);
@@ -517,10 +524,14 @@ impl OutputPools {
     if members.len() < settings["min_members"].as_u64().unwrap_or(1) as usize {
       return Err("pool_snapshot_warming_up".into());
     }
-    let capabilities = settings
+    let mut capabilities = settings
       .get("capabilities")
       .cloned()
       .unwrap_or_else(|| json!({}));
+    aether_node::interface::egress::status_snapshot::capability_availability(
+      &mut capabilities,
+      &members,
+    );
     // Exclude residence age: an unchanged measurement vector keeps its evidence identity.
     let identities: Vec<_> = members
       .iter()
@@ -578,72 +589,69 @@ impl OutputPools {
     let cancellation = Cancellation::default();
     let max_age = Duration::from_millis(binding["max_age_ms"].as_u64().unwrap_or(1000))
       .min(self.max_ages[pool]);
-    let (value, copies, borrows, scratch, freshness_deadline) = if copy
-      || binding["access"] == "copy"
-    {
-      let mut sample = if encoded {
-        self
-          .broker
-          .copy_recycled_if_newer(node, pool, request, &cancellation, after.as_ref())
+    let (value, copies, borrows, scratch, freshness_deadline) =
+      if copy || binding["access"] == "copy" {
+        let mut sample = if encoded {
+          self
+            .broker
+            .copy_recycled_if_newer(node, pool, request, &cancellation, after.as_ref())
+        } else {
+          self.broker.copy(node, pool, request, &cancellation)
+        }
+        .map_err(|error| error.to_string())?;
+        check_cursor(after.as_ref(), &sample.info().cursor)?;
+        let value = if encoded {
+          sample
+            .account_additional_bytes(
+              sample
+                .as_bytes()
+                .len()
+                .checked_add(65536)
+                .ok_or("pool_size_overflow")?,
+            )
+            .map_err(|error| error.to_string())?;
+          sample_reference(sample.info())
+        } else {
+          let decoded_bytes = decoded_bound(sample.as_bytes())?;
+          sample
+            .account_additional_bytes(decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?)
+            .map_err(|error| error.to_string())?;
+          sample_value(sample.info(), sample.as_bytes())?
+        };
+        let freshness_deadline = sample_deadline(sample.info(), max_age);
+        (value, vec![sample], vec![], None, freshness_deadline)
       } else {
-        self.broker.copy(node, pool, request, &cancellation)
-      }
-      .map_err(|error| error.to_string())?;
-      check_cursor(after.as_ref(), &sample.info().cursor)?;
-      let value = if encoded {
-        sample
-          .account_additional_bytes(
-            sample
-              .as_bytes()
-              .len()
-              .checked_add(65536)
-              .ok_or("pool_size_overflow")?,
+        let sample = self
+          .broker
+          .borrow(node, pool, request, &cancellation)
+          .map_err(|error| error.to_string())?;
+        check_cursor(after.as_ref(), &sample.info().cursor)?;
+        let decoded_bytes = if encoded {
+          65536
+        } else {
+          decoded_bound(sample.as_bytes())?
+        };
+        let scratch = self
+          .broker
+          .reserve_copy_bytes(
+            node,
+            decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?,
           )
           .map_err(|error| error.to_string())?;
-        let info = sample.info();
-        json!({"cursor":info.cursor,"type_id":info.type_id,"source_node":info.producer_node,"source_port":info.producer_port})
-      } else {
-        let decoded_bytes = decoded_bound(sample.as_bytes())?;
-        sample
-          .account_additional_bytes(decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?)
-          .map_err(|error| error.to_string())?;
-        sample_value(sample.info(), sample.as_bytes())?
-      };
-      let freshness_deadline = sample_deadline(sample.info(), max_age);
-      (value, vec![sample], vec![], None, freshness_deadline)
-    } else {
-      let sample = self
-        .broker
-        .borrow(node, pool, request, &cancellation)
-        .map_err(|error| error.to_string())?;
-      check_cursor(after.as_ref(), &sample.info().cursor)?;
-      let decoded_bytes = if encoded {
-        65536
-      } else {
-        decoded_bound(sample.as_bytes())?
-      };
-      let scratch = self
-        .broker
-        .reserve_copy_bytes(
-          node,
-          decoded_bytes.checked_mul(3).ok_or("pool_size_overflow")?,
+        let value = if encoded {
+          sample_reference(sample.info())
+        } else {
+          sample_value(sample.info(), sample.as_bytes())?
+        };
+        let freshness_deadline = sample_deadline(sample.info(), max_age);
+        (
+          value,
+          vec![],
+          vec![sample],
+          Some(scratch),
+          freshness_deadline,
         )
-        .map_err(|error| error.to_string())?;
-      let value = if encoded {
-        let info = sample.info();
-        json!({"cursor":info.cursor,"type_id":info.type_id,"source_node":info.producer_node,"source_port":info.producer_port})
-      } else {
-        sample_value(sample.info(), sample.as_bytes())?
       };
-      let freshness_deadline = sample_deadline(sample.info(), max_age);
-      (
-        value,
-        vec![],
-        vec![sample],
-        Some(scratch),
-        freshness_deadline,
-      )
-    };
     checked_read(ResourceRead {
       value,
       converted_media: None,
@@ -736,15 +744,13 @@ impl OutputPools {
           .history_limits
           .get(pool)
           .ok_or("pool_history_unavailable")?;
-        let after = previous.unwrap_or(Cursor {
-          robot: self.identity.robot.clone(),
-          eos: self.identity.eos.clone(),
-          revision: self.identity.revision.clone(),
-          run_id: run_id.into(),
-          pool: pool.into(),
-          epoch: 1,
-          sequence: 0,
-        });
+        let after = match previous {
+          Some(cursor) => cursor,
+          None => self
+            .broker
+            .initial_cursor(pool, run_id)
+            .map_err(|error| error.to_string())?,
+        };
         if !copy && binding["access"] == "borrow" {
           self.borrow_history_resource(node, resource, after, limits.0, limits.1)
         } else {
@@ -920,13 +926,7 @@ impl OutputPools {
 
 fn check_cursor(after: Option<&Cursor>, current: &Cursor) -> Result<(), String> {
   if let Some(after) = after {
-    if after.robot != current.robot
-      || after.eos != current.eos
-      || after.revision != current.revision
-      || after.run_id != current.run_id
-      || after.pool != current.pool
-      || after.epoch != current.epoch
-    {
+    if !after.same_stream(current) {
       return Err("pool_SourceChanged".into());
     }
     if current.sequence <= after.sequence {
@@ -942,10 +942,35 @@ fn payload_value(bytes: &[u8]) -> Result<Value, String> {
   serde_json::from_slice(bytes).map_err(|error| error.to_string())
 }
 fn sample_value(info: &crate::pool::SampleInfo, bytes: &[u8]) -> Result<Value, String> {
-  let payload = payload_value(bytes)?;
-  Ok(
-    json!({"payload":payload,"cursor":info.cursor,"type_id":info.type_id,"source_node":info.producer_node,"source_port":info.producer_port}),
-  )
+  let mut sample = sample_reference(info);
+  sample["payload"] = payload_value(bytes)?;
+  Ok(sample)
+}
+
+fn sample_reference(info: &crate::pool::SampleInfo) -> Value {
+  json!({
+    "cursor": info.cursor,
+    "type_id": info.type_id,
+    "source_node": info.producer_node,
+    "source_port": info.producer_port,
+    "origin": sample_origin(info),
+  })
+}
+
+fn sample_origin(info: &crate::pool::SampleInfo) -> Value {
+  json!({
+    "run_id": info.identity.run_id,
+    "robot": info.identity.robot,
+    "eos": info.identity.eos,
+    "node": info.origin.node,
+    "port": info.origin.port,
+    "pool": info.origin.pool,
+    "generation": info.origin.generation,
+    "epoch": info.origin.epoch,
+    "sequence": info.origin.sequence,
+    "source_clock": info.source.clock,
+    "source_time_ns": info.source.source_time_ns,
+  })
 }
 
 fn source_meta(payload: &Value, fallback_sequence: u64) -> SampleMeta {
@@ -992,7 +1017,7 @@ fn source_meta(payload: &Value, fallback_sequence: u64) -> SampleMeta {
       .as_u64()
       .or_else(|| payload["sequence"].as_u64())
       .unwrap_or(fallback_sequence),
-    source_time_ns: timestamp.unwrap_or(0),
+    source_time_ns: timestamp,
     clock: clock.into(),
     source_age_ms,
     valid: true,
@@ -1173,6 +1198,75 @@ mod tests {
     assert!(read._borrows.is_empty());
     assert_eq!(read._copies.len(), 1);
     assert_eq!(pools.broker.metrics().active_leases, 0);
+  }
+  #[test]
+  fn fanout_reads_share_origin_with_source_clock_and_time() {
+    let source = "eos/hardware/custom/source";
+    let reader = "eos/pool/custom/export";
+    let settings = json!({
+      "pools": {
+        "left": {"type_id":"custom@v0.2","source_node":source,"source_port":"data","max_sample_bytes":1024,"capacity_bytes":2048},
+        "right": {"type_id":"custom@v0.2","source_node":source,"source_port":"data","max_sample_bytes":1024,"capacity_bytes":2048}
+      },
+      "nodes": [{"path":reader,"builtin":"pool_export","node":{"resources":{
+        "left":{"pool":"left","access":"copy","max_copy_bytes":262144},
+        "right":{"pool":"right","access":"copy","max_copy_bytes":262144}
+      }}}]
+    });
+    let pools = OutputPools::configured(
+      "run_1",
+      &"a".repeat(64),
+      &[(source.into(), "data".into(), "custom@v0.2".into(), 1024)],
+      &settings,
+    )
+    .unwrap();
+    let restarted = OutputPools::configured(
+      "run_1",
+      &"a".repeat(64),
+      &[(source.into(), "data".into(), "custom@v0.2".into(), 1024)],
+      &settings,
+    )
+    .unwrap();
+    restarted
+      .publish(source, "data", 1, &json!({"payload":{}}))
+      .unwrap();
+    let restarted_origin = restarted
+      .latest(source, "data", Duration::from_secs(1))
+      .unwrap();
+    for sequence in 1..=2 {
+      // The source's simulation clock can repeat while its output advances.
+      pools
+        .publish(
+          source,
+          "data",
+          sequence,
+          &json!({
+            "payload":{"sample":{"clock":"simulation","source_time_ns":0}}
+          }),
+        )
+        .unwrap();
+      let left = pools
+        .read_resource(reader, "left", None, true)
+        .unwrap()
+        .value;
+      let right = pools
+        .read_resource(reader, "right", None, true)
+        .unwrap()
+        .value;
+      assert_ne!(left["cursor"]["pool"], right["cursor"]["pool"]);
+      assert_eq!(left["origin"], right["origin"]);
+      assert_ne!(
+        left["origin"]["generation"],
+        restarted_origin["origin"]["generation"]
+      );
+      assert_eq!(left["origin"]["run_id"], "run_1");
+      assert_eq!(left["origin"]["node"], source);
+      assert_eq!(left["origin"]["port"], "data");
+      assert_eq!(left["origin"]["epoch"], 1);
+      assert_eq!(left["origin"]["sequence"], sequence);
+      assert_eq!(left["origin"]["source_clock"], "simulation");
+      assert_eq!(left["origin"]["source_time_ns"], 0);
+    }
   }
   #[test]
   fn binary_and_json_publication_preserve_the_same_original_receive_age() {

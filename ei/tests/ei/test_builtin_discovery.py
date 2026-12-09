@@ -89,12 +89,13 @@ class Extra(Node):
 import ei.node
 import ei.node.node
 ei.node.__path__ = [sys.argv[1]]
-from ei.core.system.node_registry import BUILTIN_PLACEMENTS
+from ei.core.system.builtins import definitions
 from ei.core.system.setup import _setup_reply, _validate_ei_graph
 assert "ei.core.system.node_runtime" not in sys.modules
 assert "ei.node.cognition.model.infer_runtime" not in sys.modules
 identifier = "ei.cognition.context.extra@v0.2"
-assert set(BUILTIN_PLACEMENTS) == {identifier}
+assert "ei.node.cognition.context.extra" not in sys.modules
+assert set(definitions()) == {identifier}
 assert _setup_reply({"op":"catalog","packages":[]})["catalog"]["stage_types"][0]["id"] == identifier
 graph = {"version":"0.2.1","cores":{"ei":{"layers":{"cognition":{"groups":{"context":{"nodes":{"extra":{"node_type":identifier}}}}}}}}}
 _validate_ei_graph(graph)

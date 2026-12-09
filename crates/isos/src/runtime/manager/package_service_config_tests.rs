@@ -12,6 +12,7 @@ fn eos_service_namespaces_share_deployment_config_without_shadow_copies() {
     config: temp.path().join("config"),
     data: temp.path().join("data"),
     runtime: temp.path().join("run"),
+    qualification_projection: None,
   };
   paths.prepare().unwrap();
   let source = temp.path().join("bundle");

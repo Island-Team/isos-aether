@@ -7,8 +7,10 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 127
 fi
 
+EI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../ei" && pwd)"
+
 # Foundation is built explicitly with the EI distribution; runtime imports never build it.
-uv build --project "$EI_ROOT/../crates/isos-foundation" --out-dir "$EI_ROOT/../crates/isos-foundation/dist" --wheel
+uv build "$EI_ROOT/../crates/isos-foundation" --out-dir "$EI_ROOT/../crates/isos-foundation/dist" --wheel
 cd "$EI_ROOT"
 if [[ -f "$EI_ROOT/../contract/node/isos_node_v1.h" ]]; then
   cmp "$EI_ROOT/native/isos_node_v1.h" "$EI_ROOT/../contract/node/isos_node_v1.h"
@@ -16,6 +18,9 @@ fi
 cc -std=c11 -O2 -fPIC -shared -I "$EI_ROOT/native" \
   "$EI_ROOT/native/demo_stage.c" -o "$EI_ROOT/native/libei_demo_stage.so"
 PYTHON_REQUEST="${EI_PYTHON:-${EI_PYTHON_VERSION:-3.12}}"
-uv sync --python "$PYTHON_REQUEST" --all-extras --no-install-project
-uv sync --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
+uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-install-project
+uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
+# Shared JSON payload resources are generated Build outputs, not wheel imports.
+"$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_eos_contracts.py"
+"$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/check_contract_catalog.py" >/dev/null
 exec uv build --no-build-isolation "$@"

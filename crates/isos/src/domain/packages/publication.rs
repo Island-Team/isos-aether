@@ -1,6 +1,7 @@
 //! Checked release publication. Every retry inspects remote state before mutation.
 
 use super::*;
+use crate::app::auth;
 
 pub(super) fn stage_file(source: &Path, destination: &Path) -> Result<PathBuf> {
   ensure!(source.is_absolute(), "checked input path must be absolute");
@@ -22,7 +23,7 @@ pub(super) fn verify_source_payload(
 ) -> Result<()> {
   let output = tempfile::tempdir()?;
   let script = checked_file(source, "build.sh", true)?;
-  let built = Command::new(script)
+  let built = source_build_command(&script)?
     .args([
       "--output",
       output
@@ -209,6 +210,8 @@ pub(super) struct CheckedFiles<'a> {
   pub qualification: &'a Path,
   pub graphs: &'a [PathBuf],
   pub package_config_file: Option<&'a Path>,
+  pub dependency_store: &'a Paths,
+  pub expected_dependencies: Option<&'a super::qualification::Inputs>,
 }
 
 pub(super) fn publish_checked(
@@ -224,12 +227,24 @@ pub(super) fn publish_checked(
     qualification,
     graphs,
     package_config_file,
+    dependency_store,
+    expected_dependencies,
   } = files;
   if !already_cataloged {
     let credentials = auth::read(paths)?;
     ensure!(
       credentials.user.role == "developer",
       "package publication requires an Island-port developer account"
+    );
+    let preflight: serde_json::Value = auth::authorized_post_data(
+      paths,
+      &format!("{CATALOG}/api/packages/v2/submissions/preflight"),
+      &serde_json::json!({"manifest": release}),
+    )
+    .context("Island-port publication preflight failed")?;
+    ensure!(
+      preflight["status"] == "ready",
+      "Island-port publication preflight did not confirm readiness"
     );
   }
   let repo = checked_release_repository(release)?;
@@ -311,33 +326,48 @@ pub(super) fn publish_checked(
     release.select_asset(&release::Platform::current())?,
     &fetched,
   )?;
-  let isolated = Paths {
+  let mut isolated = Paths {
     config: replay_dir.path().join("config"),
     data: replay_dir.path().join("data"),
     runtime: replay_dir.path().join("run"),
+    qualification_projection: None,
   };
   install_local(&isolated, release, &fetched)?;
-  verify(&isolated, &release.id, &release.version)?;
+  let candidate = verify(&isolated, &release.id, &release.version)?;
+  super::qualification::replay_dependencies(
+    dependency_store,
+    &mut isolated,
+    candidate,
+    expected_dependencies,
+  )?;
+  let composition = replay::composition::plan(&isolated, release, graphs)?;
+  let attestation = serde_json::from_slice(&super::read_bounded(
+    qualification,
+    super::qualification::attestation_limit(release),
+  )?)?;
+  super::verify_qualification_replay_evidence(
+    &isolated,
+    release,
+    graphs,
+    composition.as_ref(),
+    &attestation,
+  )?;
   if let Some(file) = package_config_file {
-    super::prepare_candidate_config(&isolated, release, graphs, file)?;
+    super::prepare_candidate_config(&isolated, release, graphs, file, composition.as_ref())?;
   }
   for (index, graph) in graphs.iter().enumerate() {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     crate::runtime::process::validate_value(&isolated, &graph_value)?;
     if super::uses_managed_qualification(release) {
-      crate::domain::graph::graph_apply::apply_new(
-        &isolated,
-        &replay::qualification_name(&graph_value)?,
-        replay::qualification_graph(&graph_value)?,
-        "",
-      )
-      .map_err(|error| anyhow::anyhow!("downloaded Apply failed: {error}"))?;
+      super::apply_qualification_graph(&isolated, &graph_value)
+        .context("downloaded Apply failed")?;
     }
     replay::managed_replay(
       &isolated,
       release,
       graph,
       &replay_dir.path().join(format!("graph-{index}")),
+      composition.as_ref().map(|plan| &plan.graphs[index]),
     )?;
   }
   if view["isDraft"] == true {
@@ -372,28 +402,23 @@ pub(super) fn publish_checked(
     "release_url": release.release_url,
     "manifest": release,
   });
-  let response = auth::authorized_post(
+  let result: serde_json::Value = auth::authorized_post_data(
     paths,
-    &format!("{CATALOG}/api/packages/v1/submissions"),
+    &format!("{CATALOG}/api/packages/v2/submissions"),
     &body,
-  )?;
-  let status = response.status();
-  let envelope: serde_json::Value = response
-    .json()
-    .context("Island-port returned invalid publication response")?;
-  ensure!(
-    status.is_success() && envelope["success"] == true,
-    "Island-port publication failed: {}",
-    envelope["error"]["message"]
-      .as_str()
-      .unwrap_or("request failed")
-  );
-  println!(
-    "submitted {} {} for Island-port review (status: {})",
-    release.id,
-    release.version,
-    envelope["data"]["status"].as_str().unwrap_or("unknown")
-  );
+  )
+  .context("Island-port publication failed")?;
+  match result["status"].as_str() {
+    Some("approved") => println!(
+      "published {} {} to the Island package catalog",
+      release.id, release.version
+    ),
+    Some("pending") => println!(
+      "submitted {} {} for Island-port review (status: pending)",
+      release.id, release.version
+    ),
+    _ => anyhow::bail!("Island-port returned an unrecognized publication status"),
+  }
   Ok(())
 }
 

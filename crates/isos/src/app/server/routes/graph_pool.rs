@@ -128,6 +128,10 @@ pub(crate) async fn put(
       crate::domain::graph::requirements::refresh(&mut edit.graph)
         .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
     }
+    if graph_contract::is_saved(&edit.graph) {
+      crate::domain::graph::hardware_bindings::complete_saved_draft(&mut edit.graph)
+        .map_err(|error| err(StatusCode::UNPROCESSABLE_ENTITY, &error.message))?;
+    }
     if !editable_shape(&edit.graph) {
       return Err(err(
         StatusCode::UNPROCESSABLE_ENTITY,
@@ -315,6 +319,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     for name in ["demo", "other"] {
@@ -525,6 +530,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let active = paths.node_graph_path("default");
@@ -594,6 +600,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let app = Arc::new(App {

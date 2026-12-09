@@ -1,0 +1,13 @@
+{
+  "service_cases": [
+    {
+      "id": "request-1",
+      "value": { "value": 0 },
+      "expected": { "id": "request-1", "status": "succeeded", "result": { "value": 0 } }
+    },
+    { "id": "request-1", "value": { "value": 0 }, "expected": { "id": "request-1", "status": "succeeded", "result": { "value": 0 } } },
+    { "id": "request-1", "value": { "value": 1 }, "reject": true },
+    { "id": "request-2", "value": { "value": "bad" }, "reject": true },
+    { "id": "invalid id", "value": { "value": 0 }, "reject": true }
+  ]
+}

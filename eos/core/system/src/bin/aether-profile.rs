@@ -5,7 +5,7 @@ use std::{
   fs,
   path::{Path, PathBuf},
 };
-use aether_hal::{NodeTypeRegistry, Profile};
+use aether_node_profile::{NodeTypeRegistry, Profile};
 #[path = "aether_profile/setup.rs"]
 mod setup;
 #[path = "aether_profile/bridge.rs"]
@@ -21,7 +21,8 @@ mod package_registry;
 #[path = "aether_profile/external_dispatcher.rs"]
 mod external_dispatcher;
 use crate::eos_log;
-const PROFILE_FEATURES: [&str; 5] = [
+const PROFILE_FEATURES: [&str; 6] = [
+  aether_node_profile::capability::FEATURE,
   "catalog",
   "node-extensions-v1",
   "setup-v3",
@@ -38,7 +39,7 @@ fn validate_file(path: &Path, registry: &NodeTypeRegistry) -> Result<(), Box<dyn
     return Err("EOS graph exceeds 1 MiB".into());
   }
   let graph: serde_json::Value = serde_json::from_slice(&bytes)?;
-  if graph["version"] != aether_hal::GRAPH_VERSION
+  if graph["version"] != aether_node_profile::GRAPH_VERSION
     || graph["cores"]
       .as_object()
       .is_none_or(|cores| cores.len() != 1 || !cores.contains_key("eos"))
@@ -52,20 +53,18 @@ fn validate_file(path: &Path, registry: &NodeTypeRegistry) -> Result<(), Box<dyn
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
   aether_lib::diagnostics::initialize()?;
-  if env::args().nth(1).as_deref() == Some("dispatcher-worker") {
-    return external_dispatcher::serve_worker().map_err(Into::into);
-  }
   if env::args().nth(1).as_deref() == Some("--capabilities") {
     println!(
       "{}",
-      serde_json::json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":aether_hal::GRAPH_VERSION,
+      serde_json::json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":aether_node_profile::GRAPH_VERSION,
       "node_type_version":"0.2","supported_graph_versions":["0.2.1"],"supported_node_type_versions":["0.2"],
-      "supported_node_types":aether_hal::builtin_reader_node_types(),"binary":"aether-profile","features":PROFILE_FEATURES})
+      "supported_node_types":aether_node_profile::builtin_reader_node_types(),"binary":"aether-profile","features":PROFILE_FEATURES})
     );
     return Ok(());
   }
   let mut input = Vec::new();
   let mut contributions = Vec::new();
+  let mut datatype_providers = Vec::new();
   let mut adapter_arguments = Vec::new();
   let mut process_argument = None;
   let mut args = env::args().skip(1);
@@ -73,6 +72,10 @@ pub fn main() -> Result<(), Box<dyn Error>> {
     if argument == "--node-types" {
       contributions.push(PathBuf::from(
         args.next().ok_or("--node-types requires a file")?,
+      ));
+    } else if argument == "--datatype-provider" {
+      datatype_providers.push(PathBuf::from(
+        args.next().ok_or("--datatype-provider requires a file")?,
       ));
     } else if argument == "--adapter-library" {
       adapter_arguments.push(
@@ -91,32 +94,39 @@ pub fn main() -> Result<(), Box<dyn Error>> {
       input.push(argument);
     }
   }
-  let registry = NodeTypeRegistry::with_contribution_files(&contributions)?;
-  let mut package_inputs = package_runtime::PackageInputs {
-    sidecars: contributions.clone(),
-    ..Default::default()
-  };
-  for argument in adapter_arguments {
-    let (family, adapter) = package_runtime::parse_adapter(&argument)?;
-    if package_inputs.adapters.insert(family, adapter).is_some() {
-      return Err("duplicate adapter library family".into());
+  if !datatype_providers.is_empty() && input.as_slice() != ["catalog"] {
+    return Err("--datatype-provider is only supported by catalog".into());
+  }
+  if let [verb, flag, socket] = input.as_slice() {
+    if verb == "owner" && flag == "--socket" {
+      return owner::serve_with_loader(Path::new(socket), || {
+        let registry =
+          NodeTypeRegistry::with_datatype_providers(&contributions, &datatype_providers)?;
+        let mut package_inputs = package_runtime::PackageInputs {
+          sidecars: contributions.clone(),
+          ..Default::default()
+        };
+        for argument in adapter_arguments {
+          let (family, adapter) = package_runtime::parse_adapter(&argument)?;
+          if package_inputs.adapters.insert(family, adapter).is_some() {
+            return Err("duplicate adapter library family".into());
+          }
+        }
+        if let Some(path) = process_argument {
+          package_inputs.process = Some(package_runtime::parse_process(&path, &contributions)?);
+        }
+        package_runtime::validate_inputs(&package_inputs, &registry)?;
+        Ok((registry, package_inputs))
+      });
     }
   }
-  if let Some(path) = process_argument {
-    package_inputs.process = Some(package_runtime::parse_process(&path, &contributions)?);
-  }
-  package_runtime::validate_inputs(&package_inputs, &registry)?;
-  if !matches!(input.as_slice(), [verb, flag, _] if verb == "owner" && flag == "--socket")
-    && (!package_inputs.adapters.is_empty() || package_inputs.process.is_some())
-  {
+  if !adapter_arguments.is_empty() || process_argument.is_some() {
     return Err("package runtime arguments require owner --socket".into());
   }
+  let registry = NodeTypeRegistry::with_datatype_providers(&contributions, &datatype_providers)?;
   match input.as_slice() {
     [verb, flag, file] if verb == "validate" && flag == "--file" => {
       validate_file(Path::new(file), &registry)
-    }
-    [verb, flag, socket] if verb == "owner" && flag == "--socket" => {
-      owner::serve_with_inputs(&PathBuf::from(socket), &registry, &package_inputs)
     }
     [verb, flag] if verb == "setup" && flag == "--json" => setup::run(&registry),
     [verb] if verb == "catalog" => {

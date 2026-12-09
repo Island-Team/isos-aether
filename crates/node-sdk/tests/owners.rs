@@ -1,4 +1,7 @@
-use std::time::Duration;
+use std::{
+  sync::{Arc, Mutex},
+  time::Duration,
+};
 use node_sdk::*;
 use serde_json::{json, Value};
 
@@ -7,6 +10,7 @@ payload! { struct Sample("example.sample@v0.2", 128) { value: u32 } }
 
 struct IsosNode {
   runtime: Runtime,
+  recovered: bool,
 }
 impl Node for IsosNode {
   type Settings = Config;
@@ -23,9 +27,17 @@ impl Node for IsosNode {
     if settings.label == "fail" {
       return Err(SdkError("construction failed".into()));
     }
-    Ok(Self { runtime })
+    runtime.log(NodeLogLevel::Info, "Example started with token=secret");
+    Ok(Self {
+      runtime,
+      recovered: false,
+    })
   }
   fn input(&mut self, _: &str, value: Value) -> Result<()> {
+    if value["value"] == 98 {
+      self.recovered = true;
+      return Err(SdkError("known transient input failure".into()));
+    }
     if value["value"] == 99 {
       return Err(SdkError("callback failed".into()));
     }
@@ -33,6 +45,9 @@ impl Node for IsosNode {
       .runtime
       .output("output")?
       .publish_value(value, Duration::ZERO)
+  }
+  fn recover_input(&mut self, _: &str) -> bool {
+    std::mem::take(&mut self.recovered)
   }
 }
 
@@ -50,11 +65,26 @@ fn isos_owner_keeps_declared_identity_and_uses_shared_validated_lifecycle() {
   assert_eq!(metadata["capabilities"], json!(["ui"]));
   assert_eq!(metadata["inputs"][0]["contract"]["owner"], "isos");
   let router = Router::new(1);
-  let runtime = Runtime::new(&definition, router.clone(), "sample").unwrap();
+  let events = Arc::new(Mutex::new(Vec::new()));
+  let sink: NodeLogSink = {
+    let events = events.clone();
+    Arc::new(move |record| {
+      assert_eq!(record.instance, "sample");
+      events
+        .lock()
+        .unwrap()
+        .push((record.event, record.level, record.message.to_owned()));
+    })
+  };
+  let runtime = Runtime::new(&definition, router.clone(), "sample")
+    .unwrap()
+    .with_logger(sink.clone());
   assert!(definition
     .instantiate(json!({"label":"fail"}), runtime)
     .is_err());
-  let runtime = Runtime::new(&definition, router.clone(), "sample").unwrap();
+  let runtime = Runtime::new(&definition, router.clone(), "sample")
+    .unwrap()
+    .with_logger(sink);
   assert!(definition
     .instantiate(json!({"label":4}), runtime.clone())
     .is_err());
@@ -67,6 +97,9 @@ fn isos_owner_keeps_declared_identity_and_uses_shared_validated_lifecycle() {
   host.start().unwrap();
   assert!(host.input("input", json!({"value":"bad"})).is_err());
   assert!(host.ready());
+  assert!(host.input("input", json!({"value":98})).is_err());
+  assert!(host.ready());
+  assert_eq!(inbox.receive(Duration::ZERO).unwrap(), None);
   host.input("input", json!({"value":2})).unwrap();
   assert_eq!(
     inbox.receive(Duration::ZERO).unwrap(),
@@ -79,6 +112,22 @@ fn isos_owner_keeps_declared_identity_and_uses_shared_validated_lifecycle() {
     .publish(&Sample { value: 3 }, Duration::ZERO)
     .is_err());
   assert!(host.input("input", json!({"value":3})).is_err());
+  let events = events.lock().unwrap();
+  assert_eq!(
+    events
+      .iter()
+      .map(|(event, level, _)| (*event, *level))
+      .collect::<Vec<_>>(),
+    [
+      ("node_create_failed", NodeLogLevel::Error),
+      ("node_message", NodeLogLevel::Info),
+      ("node_ready", NodeLogLevel::Info),
+      ("node_input_recovered", NodeLogLevel::Warn),
+      ("node_input_failed", NodeLogLevel::Error),
+      ("node_stopped", NodeLogLevel::Info),
+    ]
+  );
+  assert_eq!(events[1].2, "Example started with token=<redacted>");
 }
 
 #[test]

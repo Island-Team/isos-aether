@@ -114,7 +114,9 @@ def run_case(
   # short and retain their contents through an ignored evidence symlink.
   temporary = Path(tempfile.mkdtemp(prefix="ef-"))
   (output / "fixture").symlink_to(temporary, target_is_directory=True)
-  graph = json.loads((ROOT / "examples/mock-control.nodes.json").read_text())
+  graph = json.loads(
+    (ROOT / "tests/fixtures/graph/mock-control.nodes.json").read_text()
+  )
   eos_graph: dict[str, Any] = {
     "version": "0.2.1",
     "robot": {"id": "default", "name": "Demo dataflow workload"},

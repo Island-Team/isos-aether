@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 SCHEMA_DIRS = (Path("actions"), Path("body"), Path("world"))
 FORMAT_VERSION = 3
 ROLES = frozenset({"primitive", "acknowledgement", "body-device", "world-resource"})
@@ -63,10 +62,10 @@ def _role(relative: Path, schema: dict[str, Any]) -> str:
 def build_manifest(root: Path) -> dict[str, Any]:
   root = root.resolve()
   paths = sorted(
-      path
-      for directory in SCHEMA_DIRS
-      for path in (root / directory).rglob("*.json")
-      if SCHEMA_FILENAME.fullmatch(path.name)
+    path
+    for directory in SCHEMA_DIRS
+    for path in (root / directory).rglob("*.json")
+    if SCHEMA_FILENAME.fullmatch(path.name)
   )
   if not paths:
     raise ContractError(f"{root}: no versioned contract schemas found")
@@ -88,7 +87,9 @@ def build_manifest(root: Path) -> dict[str, Any]:
     if not isinstance(schema_id, str) or not schema_id:
       raise ContractError(f"{relative}: schema must have a non-empty string $id")
     if schema_id in by_id:
-      raise ContractError(f"{relative}: duplicate $id {schema_id!r} also used by {by_id[schema_id][0]}")
+      raise ContractError(
+        f"{relative}: duplicate $id {schema_id!r} also used by {by_id[schema_id][0]}"
+      )
     by_id[schema_id] = (relative, schema)
     if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
       raise ContractError(f"{relative}: $schema must select JSON Schema draft 2020-12")
@@ -104,34 +105,38 @@ def build_manifest(root: Path) -> dict[str, Any]:
         expected_class = "microphone"
       if device_class != expected_class:
         raise ContractError(
-            f"{relative}: body-device device_class must be {expected_class!r}"
+          f"{relative}: body-device device_class must be {expected_class!r}"
         )
       if discriminator is not None:
-        raise ContractError(f"{relative}: body-device must not declare a resource discriminator")
+        raise ContractError(
+          f"{relative}: body-device must not declare a resource discriminator"
+        )
     elif not isinstance(discriminator, str) or not discriminator:
       raise ContractError(f"{relative}: {role} must declare properties.type.const")
     if role == "primitive":
       version = schema.get("x-island-primitive-version")
       if not isinstance(version, str) or not PRIMITIVE_VERSION.fullmatch(version):
         raise ContractError(
-            f"{relative}: primitive must declare a semantic x-island-primitive-version"
+          f"{relative}: primitive must declare a semantic x-island-primitive-version"
         )
       identity = (discriminator, version)
       if identity in primitive_identities:
         raise ContractError(
-            f"{relative}: duplicate primitive identity {discriminator!r} version {version!r} "
-            f"also used by {primitive_identities[identity]}"
+          f"{relative}: duplicate primitive identity {discriminator!r} version {version!r} "
+          f"also used by {primitive_identities[identity]}"
         )
       primitive_identities[identity] = relative
     elif discriminator is not None:
       if not isinstance(discriminator, str) or not discriminator:
-        raise ContractError(f"{relative}: properties.type.const must be a non-empty string")
+        raise ContractError(
+          f"{relative}: properties.type.const must be a non-empty string"
+        )
       family = "actions" if role == "acknowledgement" else "resources"
       key = (family, discriminator)
       if key in discriminators:
         raise ContractError(
-            f"{relative}: duplicate {family} discriminator {discriminator!r} "
-            f"also used by {discriminators[key]}"
+          f"{relative}: duplicate {family} discriminator {discriminator!r} "
+          f"also used by {discriminators[key]}"
         )
       discriminators[key] = relative
     loaded.append((relative, raw, schema))
@@ -146,9 +151,9 @@ def build_manifest(root: Path) -> dict[str, Any]:
         _resolve_pointer(target, pointer, relative, reference)
 
   acknowledgements = [
-      path
-      for (family, discriminator), path in discriminators.items()
-      if family == "actions" and discriminator == "primitive.ack"
+    path
+    for (family, discriminator), path in discriminators.items()
+    if family == "actions" and discriminator == "primitive.ack"
   ]
   if len(acknowledgements) != 1:
     raise ContractError("contract set must contain exactly one primitive.ack schema")
@@ -157,11 +162,11 @@ def build_manifest(root: Path) -> dict[str, Any]:
   for relative, raw, schema in loaded:
     role = _role(relative, schema)
     entry = {
-          "id": schema["$id"],
-          "path": relative.as_posix(),
-          "role": role,
-          "sha256": hashlib.sha256(raw).hexdigest(),
-      }
+      "id": schema["$id"],
+      "path": relative.as_posix(),
+      "role": role,
+      "sha256": hashlib.sha256(raw).hexdigest(),
+    }
     if role == "primitive":
       entry["name"] = schema["properties"]["type"]["const"]
       entry["version"] = schema["x-island-primitive-version"]
@@ -173,10 +178,10 @@ def build_manifest(root: Path) -> dict[str, Any]:
     set_digest.update(entry["sha256"].encode())
     set_digest.update(b"\n")
   return {
-      "format_version": FORMAT_VERSION,
-      "schema_count": len(entries),
-      "set_sha256": set_digest.hexdigest(),
-      "schemas": entries,
+    "format_version": FORMAT_VERSION,
+    "schema_count": len(entries),
+    "set_sha256": set_digest.hexdigest(),
+    "schemas": entries,
   }
 
 
@@ -188,14 +193,42 @@ def main() -> int:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("--root", type=Path, required=True, help="Island share directory")
   parser.add_argument("--output", type=Path, required=True, help="manifest destination")
-  parser.add_argument("--check", action="store_true", help="fail unless output is current")
+  parser.add_argument(
+    "--check", action="store_true", help="fail unless output is current"
+  )
+  parser.add_argument(
+    "--lock",
+    type=Path,
+    help="require the EOS manifest pinned by this reviewed contract lock",
+  )
   args = parser.parse_args()
   try:
-    rendered = render_manifest(build_manifest(args.root))
+    manifest = build_manifest(args.root)
+    if args.lock is not None:
+      from shared_contracts import fingerprint, load_json
+
+      pins = load_json(args.lock)
+      expected = next(
+        (
+          entry["sha256"]
+          for entry in pins["artifacts"]
+          if entry["path"] == "schemas/eos.manifest.json"
+        ),
+        None,
+      )
+      if expected is None or fingerprint(manifest) != expected:
+        raise ContractError(
+          "EOS generated schema manifest differs from the reviewed contract lock"
+        )
+    rendered = render_manifest(manifest)
     if args.check:
-      existing = args.output.read_text(encoding="utf-8") if args.output.is_file() else ""
+      existing = (
+        args.output.read_text(encoding="utf-8") if args.output.is_file() else ""
+      )
       if existing != rendered:
-        raise ContractError(f"{args.output}: stale; regenerate with {Path(__file__).name}")
+        raise ContractError(
+          f"{args.output}: stale; regenerate with {Path(__file__).name}"
+        )
     else:
       args.output.parent.mkdir(parents=True, exist_ok=True)
       args.output.write_text(rendered, encoding="utf-8")

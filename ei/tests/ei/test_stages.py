@@ -208,10 +208,10 @@ def test_owner_projection_rejects_retired_type_at_exact_path() -> None:
 
 
 def test_owner_catalog_exposes_activation_context_and_monitor_stages() -> None:
-  from ei.core.system.node_registry import BUILTIN_PLACEMENTS
+  from ei.core.system.builtins import definitions
 
   catalog = _setup_reply(_owner_setup(_owner_graph(), "catalog"))["catalog"]
-  assert len(catalog["stage_types"]) == len(BUILTIN_PLACEMENTS)
+  assert len(catalog["stage_types"]) == len(definitions())
   assert catalog["routed_edges"] == []
   assert {item["id"] for item in catalog["data_types"]} == {
     "image_frame@v0.2",
@@ -284,7 +284,7 @@ def test_owner_catalog_exposes_activation_context_and_monitor_stages() -> None:
     and route["target_type"] not in expected_isolated
     for route in catalog["port_routes"]
   )
-  assert all_ids == set(BUILTIN_PLACEMENTS.keys())
+  assert all_ids == set(definitions().keys())
   for item in catalog["stage_types"]:
     if item["id"] in expected_pipeline:
       # New pipeline stages use generic owner-stage pattern

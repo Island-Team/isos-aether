@@ -1,6 +1,6 @@
 """Configuration loading — TOML via stdlib tomllib into Pydantic models.
 
-Implements the ``etc/`` contract from ``docs/core/ei/runtime/runtime.md``: the config
+Implements the ``etc/`` contract from ``docs/specs/core/ei/supervision.md``: the config
 root is resolved from ``--etc`` or ``EI_ETC`` at startup; a missing root
 aborts launch before any module initializes. Launch-mode presets name external
 EOS gRPC endpoints; resource and primitive routes are discovered at runtime.
@@ -19,7 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ei.lib.layout import Layout
 
+DEFAULT_EI_PORT = 17001
+DEFAULT_EOS_GRPC_PORT = 17002
+
 __all__ = [
+  "DEFAULT_EI_PORT",
+  "DEFAULT_EOS_GRPC_PORT",
   "AgentPromptConfig",
   "BackendEndpointConfig",
   "ConsoleLogConfig",
@@ -59,7 +64,7 @@ class ServerConfig(BaseModel):
   """Northbound bind address for the EI server (``config/ei.toml``)."""
 
   host: str = "127.0.0.1"
-  port: int = Field(default=16060, ge=1, le=65535)
+  port: int = Field(default=DEFAULT_EI_PORT, ge=1, le=65535)
   status_frequency_hz: float = Field(
     default=0.5,
     gt=0,
@@ -75,7 +80,7 @@ class GatewayConfig(BaseModel):
   transport: Literal["tcp", "uds"] = "tcp"
   host: str | None = None
   grpc_port: int = Field(
-    default=16200,
+    default=DEFAULT_EOS_GRPC_PORT,
     ge=1,
     le=65535,
   )
@@ -369,7 +374,7 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy budget: total model tokens per mission before further"
-      " calls are denied; 0 = unlimited (docs/core/ei/runtime/runtime.md)"
+      " calls are denied; 0 = unlimited (docs/specs/core/ei/supervision.md)"
     ),
   )
   min_call_interval_s: float = Field(
@@ -377,7 +382,7 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy cooldown between ordinary model calls; fault interrupts"
-      " bypass it; 0 = no cooldown (docs/core/ei/runtime/runtime.md)"
+      " bypass it; 0 = no cooldown (docs/specs/core/ei/supervision.md)"
     ),
   )
   controller: DecisionControllerConfig = Field(default_factory=DecisionControllerConfig)
@@ -776,7 +781,7 @@ def _builtin_settings() -> dict[str, Any]:
   modes = {
     name: ModeConfig(
       mode=name,
-      gateway=GatewayConfig(host="127.0.0.1", grpc_port=16003),
+      gateway=GatewayConfig(host="127.0.0.1"),
       admission=AdmissionConfig(),
       backends=backends,
     ).model_dump(exclude={"mode"}, exclude_none=True)

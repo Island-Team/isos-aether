@@ -8,7 +8,7 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
-use aether_hal::NodeTypeRegistry;
+use aether_node_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -258,8 +258,8 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     .validate_data_payload_with_limit(type_id, &frame["payload"], max_sample)
     .unwrap();
   let profile =
-    aether_hal::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
-  let budget = aether_hal::pool::runtime_budget(&profile, &registry).unwrap();
+    aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  let budget = aether_node_profile::pool::runtime_budget(&profile, &registry).unwrap();
   let run = exchange(
     &owner_socket,
     "run",

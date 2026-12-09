@@ -9,8 +9,8 @@
 <!-- doc-reading:end -->
 
 <!-- doc-links:start -->
-[doc:design.isos.logger]: <../../../../docs/core/isos/logger.md>
-[doc:design.isos.ui.webui]: <../../../../docs/core/isos/ui/webui.md>
+[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.md>
+[doc:design.isos.ui.webui]: <../../../../docs/specs/core/isos/workbench.md>
 [doc:interfaces.server.isos.logcursors]: <../../../../docs/api/server/isos.md#doc-interfaces-server-isos-logcursors>
 [doc:project]: <../../../../README.md>
 [doc:ui.tests.fixtures.log-cursors:zh]: <README_cn.md>

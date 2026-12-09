@@ -3,9 +3,82 @@ package island.eos.v1;
 
 import "google/protobuf/descriptor.proto";
 
-// Exact JSON Schema metadata for a public EOS payload. The proto message is
-// its authored source; contract/schemas contains generated runtime artifacts.
+// Structured validation metadata for the existing EOS JSON carrier. Ordinary
+// field types, repeated fields and nested records come from Protobuf itself.
+// This carrier preserves JSON numbers, key absence and explicit null; it is
+// not the standard Protobuf JSON mapping (notably for 64-bit integers).
+message JsonLiteral {
+  oneof value {
+    string text = 1;
+    double number = 2;
+    bool boolean = 3;
+    bool null_value = 4;
+  }
+}
+
+message JsonRules {
+  enum Type {
+    UNSPECIFIED = 0;
+    STRING = 1;
+    NUMBER = 2;
+    INTEGER = 3;
+    BOOLEAN = 4;
+    OBJECT = 5;
+    ARRAY = 6;
+    NULL = 7;
+  }
+  // Explicit types are for predicate fragments and google.protobuf.Value
+  // unions only. Concrete field types are inferred and checked by the build.
+  repeated Type types = 1;
+  optional bool type_array = 2;
+  optional bool omit_type = 3;
+  optional string id = 4;
+  optional string dialect = 5;
+  optional string title = 6;
+  optional string description = 7;
+  optional string primitive_version = 8;
+  optional string reference = 9;
+  optional JsonLiteral constant = 10;
+  optional JsonLiteral default_value = 11;
+  repeated JsonLiteral choices = 12;
+  optional double minimum = 13;
+  optional double maximum = 14;
+  optional double exclusive_minimum = 15;
+  optional uint32 min_length = 16;
+  optional uint32 max_length = 17;
+  optional string pattern = 18;
+  optional string format = 19;
+  optional string content_encoding = 20;
+  optional uint32 min_items = 21;
+  optional uint32 max_items = 22;
+  optional bool unique_items = 23;
+  optional uint32 max_properties = 24;
+  repeated string required = 25;
+  optional bool additional_properties = 26;
+  optional JsonRules additional_values = 27;
+  optional JsonRules items = 28;
+  map<string, JsonRules> properties = 29;
+  map<string, JsonRules> definitions = 30;
+  map<string, JsonRules> pattern_properties = 31;
+  repeated JsonRules all_of = 32;
+  repeated JsonRules any_of = 33;
+  repeated JsonRules one_of = 34;
+  optional JsonRules condition = 35;
+  optional JsonRules consequent = 36;
+  optional JsonRules alternative = 37;
+  optional JsonRules negated = 38;
+  // A nullable anyOf is retained where an existing identity uses that form.
+  optional bool nullable_any_of = 39;
+  optional int64 integer_minimum = 40;
+  optional int64 integer_maximum = 41;
+}
+
 extend google.protobuf.MessageOptions {
-  string json_schema = 51001;
+  // Extension 51001 (embedded JSON Schema string) was removed; never reuse.
   string json_schema_path = 51002;
+  JsonRules object_rules = 51003;
+  string json_definition = 51005;
+}
+extend google.protobuf.FieldOptions {
+  JsonRules field_rules = 51004;
 }

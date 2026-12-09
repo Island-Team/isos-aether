@@ -354,8 +354,8 @@ fn serve(
     );
   }
   let origin = request.headers.get("origin").map(String::as_str);
-  let isos_port = configured_port("ISOS_HTTP_PORT", 16000)?;
-  let ui_port = configured_port("ISOSUI_PORT", 16001)?;
+  let isos_port = configured_port("ISOS_HTTP_PORT", 17000)?;
+  let ui_port = configured_port("ISOSUI_PORT", isos_port)?;
   let allowed_origins = [
     format!("http://127.0.0.1:{isos_port}"),
     format!("http://127.0.0.1:{ui_port}"),

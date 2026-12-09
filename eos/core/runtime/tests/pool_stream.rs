@@ -8,7 +8,7 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
-use aether_hal::NodeTypeRegistry;
+use aether_node_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -256,11 +256,12 @@ const isos_node_api_v1*isos_node_v1(void){return &api;}
     graph["cores"]["eos"]["pool_budget_bytes"] = json!(work.budget_bytes);
   }
   let registry = NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
-  let profile = aether_hal::Profile::from_json_with_registry(&graph.to_string(), &registry);
+  let profile =
+    aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry);
   let budget = profile
     .as_ref()
     .ok()
-    .and_then(|p| aether_hal::pool::runtime_budget(p, &registry).ok());
+    .and_then(|p| aether_node_profile::pool::runtime_budget(p, &registry).ok());
   let revision = "a".repeat(64);
   let running = exchange(
     &socket,

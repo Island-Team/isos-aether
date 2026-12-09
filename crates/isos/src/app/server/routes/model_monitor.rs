@@ -1,7 +1,7 @@
 //! Run-fenced projection of graph-declared EI model transfer snapshots.
 use super::*;
 use crate::domain::graph::{edge_admission, multi_eos};
-use crate::runtime::owners::owner_services;
+use crate::runtime::{logs::node::NodeLog, owners::owner_services};
 
 fn source(binding: &Value) -> &Value {
   binding.get("sources").unwrap_or(binding)
@@ -108,19 +108,41 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
         ));
       }
       let paths = app.paths.clone();
+      let deployment = app.deployment.clone();
+      let log_path = monitor_path.clone();
+      let requested_run = run_id.clone();
+      let requested_revision = revision.clone();
       let request = json!({"core":"ei","op":"model-monitor","run_id":run_id,"revision":revision,"node":transfer_path});
-      let reply =
-        tokio::task::spawn_blocking(move || owner_services::setup(&paths, "ei", &request))
-          .await
-          .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?
-          .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?;
-      if reply["ok"] != true || reply["run_id"] != run_id || reply["revision"] != revision {
-        return Err(err(
-          StatusCode::SERVICE_UNAVAILABLE,
-          "EI model monitor reply is unavailable or stale",
-        ));
-      }
-      monitors.push(json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":reply["result"],"info":reply["info"]}));
+      let reply = tokio::task::spawn_blocking(move || {
+        let reply = owner_services::setup_active(&paths, &deployment, "ei", &request)
+          .ok()
+          .filter(|reply| {
+            reply["ok"] == true
+              && reply["run_id"] == requested_run
+              && reply["revision"] == requested_revision
+          });
+        if let Some(log) = NodeLog::open(&paths, &deployment, &requested_run, &log_path) {
+          log.observe(
+            "model_monitor",
+            reply.is_some(),
+            "EI model monitor reply is unavailable or stale",
+          );
+        }
+        reply
+      })
+      .await
+      .ok()
+      .flatten();
+      let (result, info) = reply.map_or_else(
+        || {
+          (
+            Value::Null,
+            json!({"status":"unavailable","error_code":"model_monitor_unavailable"}),
+          )
+        },
+        |reply| (reply["result"].clone(), reply["info"].clone()),
+      );
+      monitors.push(json!({"monitor_path":monitor_path,"source_path":infer_path,"label":monitor["label"].as_str().unwrap_or(id),"result":result,"info":info}));
     }
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))

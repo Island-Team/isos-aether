@@ -28,9 +28,10 @@ impl Owner {
 }
 
 static NODE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
-  let schema: Value =
-    serde_json::from_str(include_str!("../../../contract/node/node-type.schema.json"))
-      .expect("embedded node IDL");
+  let schema: Value = serde_json::from_str(include_str!(
+    "../../../contract/node/node-type.v2.schema.json"
+  ))
+  .expect("embedded node IDL");
   jsonschema::validator_for(&schema).expect("valid embedded node IDL")
 });
 fn valid_segment(segment: &str) -> bool {
@@ -81,28 +82,35 @@ impl Datatype {
   }
   /// Preserve the exact canonical descriptor, including codec and purpose.
   pub fn from_shared_descriptor(descriptor: Value) -> Result<Self> {
+    Self::from_descriptor(descriptor, true)
+  }
+  /// Keep the package's full JSON descriptor when declaring a typed port.
+  pub fn from_contributed_descriptor(descriptor: Value) -> Result<Self> {
+    Self::from_descriptor(descriptor, false)
+  }
+  fn from_descriptor(descriptor: Value, canonical: bool) -> Result<Self> {
     let id = descriptor["id"]
       .as_str()
-      .ok_or_else(|| SdkError("canonical datatype requires id".into()))?
+      .ok_or_else(|| SdkError("datatype requires id".into()))?
       .to_owned();
     let max_bytes = descriptor["max_payload_bytes"]
       .as_u64()
       .and_then(|bound| usize::try_from(bound).ok())
-      .ok_or_else(|| SdkError("canonical datatype requires byte bound".into()))?;
+      .ok_or_else(|| SdkError("datatype requires byte bound".into()))?;
     if descriptor["codec"] != "json_v1"
       || descriptor["media_type"] != "application/json"
       || descriptor["purpose"].as_str().is_none_or(str::is_empty)
       || descriptor["version"].as_str().is_none_or(str::is_empty)
     {
       return Err(SdkError(
-        "SDK control payload requires a complete canonical JSON descriptor".into(),
+        "SDK control payload requires a complete JSON descriptor".into(),
       ));
     }
     let datatype = Self {
       id,
       schema: descriptor["schema"].clone(),
       max_bytes,
-      canonical: true,
+      canonical,
       descriptor: Some(descriptor),
     };
     datatype.validator()?;
@@ -259,6 +267,7 @@ impl DeliveryMode {
 }
 #[derive(Default)]
 pub struct Setup {
+  pub(crate) endpoints: BTreeMap<String, crate::EndpointDescriptor>,
   pub(crate) dispatcher_receipt: Option<String>,
   input_descriptions: BTreeMap<String, String>,
   output_descriptions: BTreeMap<String, String>,
@@ -269,6 +278,40 @@ pub struct Setup {
   pub(crate) outputs: BTreeMap<String, Port>,
 }
 impl Setup {
+  pub fn endpoint(
+    &mut self,
+    name: &str,
+    role: crate::EndpointRole,
+    input: &str,
+    output: &str,
+  ) -> Result<()> {
+    Self::require_port(&self.inputs, input)?;
+    Self::require_port(&self.outputs, output)?;
+    if !valid_segment(name) || self.endpoints.contains_key(name) {
+      return Err(SdkError("invalid or duplicate endpoint".into()));
+    }
+    self.endpoints.insert(
+      name.into(),
+      crate::EndpointDescriptor {
+        name: name.into(),
+        role,
+        input: input.into(),
+        output: output.into(),
+        feedback: None,
+      },
+    );
+    Ok(())
+  }
+  pub fn action_feedback(&mut self, name: &str, port: &str) -> Result<()> {
+    Self::require_port(&self.outputs, port)?;
+    let endpoint = self
+      .endpoints
+      .get_mut(name)
+      .filter(|e| e.role == crate::EndpointRole::Action && e.feedback.is_none())
+      .ok_or_else(|| SdkError("unknown action or duplicate feedback".into()))?;
+    endpoint.feedback = Some(port.into());
+    Ok(())
+  }
   /// Declare a deferred Dispatcher capability and its actual admission receipt output.
   pub fn dispatcher(&mut self, receipt_output: &str) -> Result<()> {
     Self::require_port(&self.outputs, receipt_output)?;
@@ -388,6 +431,15 @@ pub trait Node: Send + Sized + 'static {
     Ok(())
   }
   fn input(&mut self, port: &str, value: Value) -> Result<()>;
+  /// Return true only after the node is safe to accept fresh input after an
+  /// error on this port. The failed input is never replayed. The default fences.
+  fn recover_input(&mut self, _port: &str) -> bool {
+    false
+  }
+  /// Prepare independent cooperative work. Blocking work belongs in the returned task.
+  fn endpoint(&mut self, _name: &str, _value: Value) -> Result<crate::EndpointTask> {
+    Err(SdkError("endpoint handler unavailable".into()))
+  }
   fn stop(&mut self) -> Result<()> {
     Ok(())
   }
@@ -468,6 +520,14 @@ impl CompiledNode {
       &setup.output_descriptions,
       &setup.output_delivery
     ));
+    if compiled.metadata.get("endpoints").is_some() {
+      return Err(SdkError(
+        "executable endpoints must be declared with Setup::endpoint".into(),
+      ));
+    }
+    if !setup.endpoints.is_empty() {
+      compiled.metadata["endpoints"] = json!(setup.endpoints.values().collect::<Vec<_>>());
+    }
     let id = compiled.id().to_owned();
     let segments: Vec<_> = id.split('.').collect();
     for (key, value) in [
@@ -553,6 +613,7 @@ impl CompiledNode {
         }
       }
     }
+    crate::validate_endpoints(&compiled.metadata)?;
     NODE_IDL
       .validate(&compiled.metadata)
       .map_err(|error| SdkError(format!("compiled node violates shared IDL: {error}")))?;
@@ -576,7 +637,14 @@ impl CompiledNode {
         }
       }
       let mut fence = ConstructionFence(runtime.clone(), false);
-      let node = N::create(settings, runtime.clone())?;
+      let node = N::create(settings, runtime.clone()).inspect_err(|_| {
+        runtime.diagnostic(
+          crate::NodeLogLevel::Error,
+          "node_create_failed",
+          "Node construction failed",
+          None,
+        );
+      })?;
       let host = Host::new(node, runtime, Arc::clone(&declared));
       fence.1 = true;
       Ok(host)
@@ -767,7 +835,7 @@ fn catalog_settings(schema: &Value) -> Result<Vec<Value>> {
       _ => {
         return Err(SdkError(format!(
           "setting {name} cannot be represented by the node catalog"
-        )))
+        )));
       }
     };
     let mut allowed = vec!["type", "description", "title", "default"];

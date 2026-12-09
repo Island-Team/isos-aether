@@ -1,0 +1,117 @@
+//! Stage one exact worker module through the selected EI SDK exporter.
+
+use super::*;
+use crate::domain::{packages::EI_WORKER_PROBE_PATH, registry::release::valid_python_module};
+use std::env;
+
+pub(super) fn scaffold(
+  stage: &Path,
+  sdk_source: Option<&Path>,
+  id: &str,
+  uuid: &str,
+) -> Result<NodeTarget> {
+  let interpreter = sdk_source.map(std::path::absolute).transpose()?;
+  if let Some(path) = &interpreter {
+    ensure!(
+      path.is_file(),
+      "--sdk-source must select an EI SDK Python interpreter"
+    );
+  }
+  let (namespace, name) = packages::validate_identity(id, VERSION)?;
+  let group = format!("pkg_{namespace}_{name}").replace('-', "_");
+  fs::write(
+    stage.join("worker.py"),
+    include_str!("worker.py.in")
+      .replace("__NAMESPACE__", &format!("p{}", uuid.replace('-', "")))
+      .replace("__GROUP__", &group),
+  )?;
+  qualification::write_scaffold_probe(
+    stage,
+    EI_WORKER_PROBE_PATH,
+    json!({
+      "node_type": format!("ei.cognition.{group}.echo@v0.2"),
+      "input_port": "text",
+      "input": {"text": "hello"},
+      "output_port": "result",
+      "expected_output": {"text": "hello"},
+      "invalid_input": {"text": 7},
+    }),
+  )?;
+  Ok(NodeTarget {
+    language: Language::Python,
+    target: "worker".into(),
+    python: interpreter,
+  })
+}
+
+fn default_launcher(executable: &Path) -> PathBuf {
+  if executable.ends_with("libexec/isos")
+    && let Some(prefix) = executable.parent().and_then(Path::parent)
+  {
+    return prefix.join("share/isos/ei/bin/ei");
+  }
+  Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ei/bin/ei")
+}
+
+fn automatic_exporter() -> Result<Command> {
+  let executable = env::current_exe()?.canonicalize()?;
+  let launcher = default_launcher(&executable);
+  ensure!(
+    launcher.is_file(),
+    "EI SDK launcher unavailable at {}. Select a prepared interpreter with --sdk-source.",
+    launcher.display()
+  );
+  let search = env::var_os("PATH").unwrap_or_default();
+  let path = env::join_paths(env::split_paths(&search).filter(|directory| directory.is_absolute()))
+    .context("resolve the EI launcher tool path")?;
+  let mut exporter = Command::new(launcher);
+  exporter.arg("package-inspect").env("PATH", path);
+  for (name, _) in env::vars_os() {
+    let key = name.as_encoded_bytes();
+    if key.starts_with(b"ISLAND_") || key.starts_with(b"EI_") || key.starts_with(b"PYTHON") {
+      exporter.env_remove(name);
+    }
+  }
+  Ok(exporter)
+}
+
+pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
+  ensure!(
+    valid_python_module(&target.target),
+    "invalid Python worker module name"
+  );
+  let mut exporter = if let Some(interpreter) = &target.python {
+    ensure!(
+      interpreter.is_absolute() && interpreter.is_file(),
+      "Python worker interpreter must name an absolute file"
+    );
+    let mut exporter = Command::new(interpreter);
+    exporter.args(["-P", "-s", "-B", "-m", "ei.lib.node", "package-inspect"]);
+    exporter
+  } else {
+    automatic_exporter()?
+  };
+  let filename = format!("{}.py", target.target);
+  let module = output.join(&filename);
+  let original = packages::checked_file(source, &filename, false)?;
+  fs::copy(original, &module).context("stage Python worker module")?;
+  let result = exporter
+    .arg(&module)
+    .current_dir(source)
+    .output()
+    .context("run EI SDK exporter")?;
+  ensure!(
+    result.status.success(),
+    "{}: EI SDK export failed: {}",
+    target.target,
+    String::from_utf8_lossy(&result.stderr).trim()
+  );
+  let inventory: Value =
+    serde_json::from_slice(&result.stdout).context("decode EI SDK inventory")?;
+  fs::create_dir(output.join("inventory"))?;
+  serde_json::to_writer(
+    File::create(output.join("inventory/inventory.json"))?,
+    &inventory,
+  )?;
+  Ok(module)
+}

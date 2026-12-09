@@ -4,7 +4,7 @@ use std::{
   error::Error,
   io::{Read, Write},
 };
-use aether_hal::{DataClass, DeliveryMode, NodeKind, NodeTypeRegistry, PortTransport, Profile};
+use aether_node_profile::{DataClass, DeliveryMode, NodeKind, NodeTypeRegistry, PortTransport, Profile};
 use serde_json::{json, Value};
 const MAX_REQUEST_BYTES: u64 = 1024 * 1024;
 const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
@@ -143,7 +143,7 @@ pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
   {
     group.nodes.retain(|_, node| {
       is_demo_node(&node.node_type)
-        || (aether_hal::is_dispatcher_type(&node.node_type)
+        || (aether_node_profile::is_dispatcher_type(&node.node_type)
           && node.dispatcher_parts().iter().any(|part| {
             part["hardware_node"]
               .as_str()
@@ -157,7 +157,7 @@ pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
     for node in group
       .nodes
       .values_mut()
-      .filter(|node| aether_hal::is_dispatcher_type(&node.node_type))
+      .filter(|node| aether_node_profile::is_dispatcher_type(&node.node_type))
     {
       if let Some(parts) = node
         .settings
@@ -238,26 +238,27 @@ pub(crate) fn route_plan(
   if demo_count != 0 {
     demo_projection(profile)?;
   }
-  aether_hal::pool::runtime_budget(profile, registry).map_err(|error| error.to_string())?;
+  aether_node_profile::pool::runtime_budget(profile, registry)
+    .map_err(|error| error.to_string())?;
   let mut workers = BTreeMap::new();
   for node in nodes {
     let Some(definition) = registry.get(&node.node_type) else {
       return Err(format!("unknown_node_type: {}", node.node_type));
     };
     for binding in node.resources.values() {
-      if binding.selection == aether_hal::pool::PoolSelection::History
-        && !aether_hal::pool::is_export(&node.node_type, registry)
+      if binding.selection == aether_node_profile::pool::PoolSelection::History
+        && !aether_node_profile::pool::is_export(&node.node_type, registry)
       {
         return Err("resource_history_unsupported_by_node_abi".into());
       }
-      if binding.access == aether_hal::pool::PoolAccess::Borrow
-        && !aether_hal::pool::is_export(&node.node_type, registry)
+      if binding.access == aether_node_profile::pool::PoolAccess::Borrow
+        && !aether_node_profile::pool::is_export(&node.node_type, registry)
       {
         return Err("resource_borrow_unsupported_by_node_abi".into());
       }
     }
-    if aether_hal::pool::is_export(&node.node_type, registry)
-      || aether_hal::pool::is_ingest(&node.node_type)
+    if aether_node_profile::pool::is_export(&node.node_type, registry)
+      || aether_node_profile::pool::is_ingest(&node.node_type)
     {
       workers.insert(node.path().to_owned(), WorkerKind::Native);
       continue;
@@ -289,7 +290,7 @@ pub(crate) fn route_plan(
       workers.insert(node.path().to_owned(), WorkerKind::Demo);
       continue;
     }
-    if aether_hal::is_dispatcher_type(&node.node_type) {
+    if aether_node_profile::is_dispatcher_type(&node.node_type) {
       profile
         .effective_ports(node, registry)
         .map_err(|error| error.to_string())?;
@@ -316,7 +317,7 @@ pub(crate) fn route_plan(
     {
       if node.package.is_some()
         || definition.kind != NodeKind::Software
-        || definition.lifecycle != aether_hal::Lifecycle::Internal
+        || definition.lifecycle != aether_node_profile::Lifecycle::Internal
       {
         return Err("sdk_builtin_requires_internal_software".into());
       }
@@ -419,8 +420,8 @@ pub(crate) fn route_plan(
             input.data_type.id(),
             "base_movement" | "manipulator_movement" | "control_request" | "command_outcome"
           );
-        if aether_hal::is_dispatcher_type(&producer.node_type)
-          || aether_hal::is_dispatcher_type(&target.node_type)
+        if aether_node_profile::is_dispatcher_type(&producer.node_type)
+          || aether_node_profile::is_dispatcher_type(&target.node_type)
         {
           continue;
         }
@@ -442,8 +443,8 @@ pub(crate) fn route_plan(
             && route["input"] == *input_name
         });
         if !route_exists
-          && !aether_hal::pool::is_ingest(&target.node_type)
-          && !aether_hal::pool::is_ingest(&producer.node_type)
+          && !aether_node_profile::pool::is_ingest(&target.node_type)
+          && !aether_node_profile::pool::is_ingest(&producer.node_type)
         {
           return Err(format!(
             "unsupported_authored_route: {}/{input_name}",
@@ -887,7 +888,7 @@ mod tests {
     );
     assert_eq!(
       reply["catalog"]["types"].as_array().unwrap().len(),
-      19 + aether_node::inference::definitions().count() + aether_node::pool::node_types().len()
+      21 + aether_node::inference::definitions().count() + aether_node::pool::node_types().len()
     );
     assert_eq!(
       reply["catalog"]["direct_only_types"]
@@ -909,6 +910,16 @@ mod tests {
           .unwrap_or("")
           .starts_with("eos.hardware.mock.")
         || node["id"] == "eos.hardware.status.pool@v0.2"));
+    for event_type in [
+      "eos.interface.ingress.command_event@v0.2",
+      "eos.dispatcher.parts.control_event@v0.2",
+    ] {
+      assert!(reply["catalog"]["types"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|node| node["id"] == event_type));
+    }
     assert!(reply["catalog"]["data_types"].as_array().unwrap().len() >= 8);
     let arm = reply["catalog"]["types"]
       .as_array()

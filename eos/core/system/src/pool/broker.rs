@@ -64,6 +64,7 @@ pub struct PoolBroker {
 }
 pub(super) struct Inner {
   identity: RunIdentity,
+  generation: isos_foundation::identity::Id,
   pub(super) state: Mutex<State>,
   metadata: usize,
   storage: Mutex<Vec<Weak<Storage>>>,
@@ -407,9 +408,7 @@ impl TaskPermit {
     let inner = self.broker.upgrade().ok_or(PoolError::Stopped)?;
     let s = inner.state.lock().unwrap();
     check_running(&s)?;
-    if !cursor_matches(cursor, &inner.identity)
-      || !s.nodes[&self.node].config.pools.contains(&cursor.pool)
-    {
+    if !cursor_matches(cursor, &inner) || !s.nodes[&self.node].config.pools.contains(&cursor.pool) {
       return Err(PoolError::InvalidFence);
     }
     if s.pools[&cursor.pool].epoch != cursor.epoch {
@@ -482,7 +481,7 @@ impl PoolBroker {
       .collect::<Result<Vec<_>>>()?;
     let limits = nodes
       .iter()
-      .map(|n| aether_hal::pool::MetadataNodeLimits {
+      .map(|n| aether_node_profile::pool::MetadataNodeLimits {
         resource_count: n.pools.len() as u64,
         lease_count: n.max_leases as u64,
         task_count: n.max_tasks as u64,
@@ -490,7 +489,7 @@ impl PoolBroker {
         copy_count: n.max_copies as u64,
       })
       .collect::<Vec<_>>();
-    let bytes = aether_hal::pool::metadata_reserved_bytes(&blocks, &limits)
+    let bytes = aether_node_profile::pool::metadata_reserved_bytes(&blocks, &limits)
       .map_err(|_| PoolError::InvalidConfig)?;
     usize::try_from(bytes).map_err(|_| PoolError::InvalidConfig)
   }
@@ -679,7 +678,9 @@ impl PoolBroker {
     {
       return Err(PoolError::ResourceExhausted);
     }
+    let generation = isos_foundation::identity::Id::random().map_err(|_| PoolError::Io)?;
     let inner = Arc::new(Inner {
+      generation,
       storage: Mutex::new(Vec::new()),
       staging_bytes: AtomicUsize::new(0),
       storage_allocations: AtomicUsize::new(0),
@@ -845,6 +846,7 @@ impl PoolBroker {
         sample.block.bytes.clone(),
         allocation,
         sample.info().received,
+        Some(sample.info().origin.clone()),
       )
       .inspect(|_| {
         self
@@ -913,7 +915,14 @@ impl PoolBroker {
     } else {
       Storage::Host(bytes)
     };
-    self.commit_shared_storage(h, source, self.track_storage(storage), allocation, received)
+    self.commit_shared_storage(
+      h,
+      source,
+      self.track_storage(storage),
+      allocation,
+      received,
+      None,
+    )
   }
 
   fn commit_storage(
@@ -925,7 +934,14 @@ impl PoolBroker {
     received: Instant,
   ) -> Result<Cursor> {
     self
-      .commit_shared_storage(h, source, self.track_storage(storage), allocation, received)
+      .commit_shared_storage(
+        h,
+        source,
+        self.track_storage(storage),
+        allocation,
+        received,
+        None,
+      )
       .map(|sample| sample.info().cursor.clone())
   }
   fn track_storage(&self, storage: Storage) -> Arc<Storage> {
@@ -946,6 +962,7 @@ impl PoolBroker {
     storage: Arc<Storage>,
     allocation: Arc<Allocation>,
     received: Instant,
+    origin: Option<Arc<PublicationOrigin>>,
   ) -> Result<SharedSample> {
     let size = match storage.as_ref() {
       Storage::Host(b) => b.len(),
@@ -972,21 +989,23 @@ impl PoolBroker {
         return Err(PoolError::ResourceExhausted);
       }
     };
-    let cursor = Cursor {
-      robot: self.inner.identity.robot.clone(),
-      eos: self.inner.identity.eos.clone(),
-      revision: self.inner.identity.revision.clone(),
-      run_id: self.inner.identity.run_id.clone(),
-      pool: h.pool.clone(),
-      epoch: p.epoch,
-      sequence: p.sequence,
-    };
+    let cursor = self.cursor(&h.pool, p.epoch, p.sequence);
     let info = SampleInfo {
       identity: self.inner.identity.clone(),
       cursor: cursor.clone(),
       type_id: p.config.type_id.clone(),
       producer_node: p.config.producer_node.clone(),
       producer_port: p.config.producer_port.clone(),
+      origin: origin.unwrap_or_else(|| {
+        Arc::new(PublicationOrigin {
+          generation: self.inner.generation.clone(),
+          node: p.config.producer_node.clone(),
+          port: p.config.producer_port.clone(),
+          pool: h.pool.clone(),
+          epoch: p.epoch,
+          sequence: p.sequence,
+        })
+      }),
       source,
       received,
       payload_bytes: size,
@@ -1128,6 +1147,30 @@ impl PoolBroker {
   ) -> Result<OwnedSample> {
     self.copy_inner(node, pool, request, cancel, true, after)
   }
+  fn cursor(&self, pool: &str, epoch: u64, sequence: u64) -> Cursor {
+    let identity = &self.inner.identity;
+    Cursor {
+      robot: identity.robot.clone(),
+      eos: identity.eos.clone(),
+      revision: identity.revision.clone(),
+      run_id: identity.run_id.clone(),
+      pool: pool.into(),
+      generation: self.inner.generation.clone(),
+      epoch,
+      sequence,
+    }
+  }
+
+  pub(crate) fn initial_cursor(&self, pool: &str, run_id: &str) -> Result<Cursor> {
+    let state = self.inner.state.lock().unwrap();
+    check_running(&state)?;
+    if run_id != self.inner.identity.run_id {
+      return Err(PoolError::InvalidFence);
+    }
+    let producer = state.pools.get(pool).ok_or(PoolError::UnknownPool)?;
+    Ok(self.cursor(pool, producer.epoch, 0))
+  }
+
   fn copy_inner(
     &self,
     node: &str,
@@ -1139,10 +1182,7 @@ impl PoolBroker {
   ) -> Result<OwnedSample> {
     let block = self.select(node, pool, &request, cancel)?;
     if let Some(after) = after {
-      if !cursor_matches(after, &self.inner.identity)
-        || after.pool != block.info.cursor.pool
-        || after.epoch != block.info.cursor.epoch
-      {
+      if !after.same_stream(&block.info.cursor) {
         return Err(PoolError::SourceChanged);
       }
       if block.info.cursor.sequence <= after.sequence {
@@ -1206,7 +1246,7 @@ impl PoolBroker {
       let after = match &request.selection {
         Selection::Latest => None,
         Selection::Newer(c) => {
-          if !cursor_matches(c, &self.inner.identity) || c.pool != pool || c.epoch != p.epoch {
+          if !cursor_matches(c, &self.inner) || c.pool != pool || c.epoch != p.epoch {
             break Err(PoolError::SourceChanged);
           }
           Some(c.sequence)
@@ -1296,7 +1336,7 @@ impl PoolBroker {
     check_node_mut(&mut s, node, pool)?;
     let p = &s.pools[pool];
     if request.after.pool != pool
-      || !cursor_matches(&request.after, &self.inner.identity)
+      || !cursor_matches(&request.after, &self.inner)
       || request.after.epoch != p.epoch
     {
       return Err(PoolError::SourceChanged);
@@ -1631,8 +1671,10 @@ impl PoolBroker {
   }
 }
 
-fn cursor_matches(cursor: &Cursor, identity: &RunIdentity) -> bool {
-  cursor.robot == identity.robot
+fn cursor_matches(cursor: &Cursor, inner: &Inner) -> bool {
+  let identity = &inner.identity;
+  cursor.generation == inner.generation
+    && cursor.robot == identity.robot
     && cursor.eos == identity.eos
     && cursor.run_id == identity.run_id
     && cursor.revision == identity.revision

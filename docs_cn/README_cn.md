@@ -10,29 +10,23 @@
 
 按任务选择指南。每项功能只保留一处所属说明，其余页面链接到该处。
 
-**理解职责及跨核心数据流：** [架构][doc:system.overview]
+**理解职责及跨核心数据流。** 参阅[系统架构][doc:system.overview]。
 
-**安装、配置、运行与恢复：** [IsOS][doc:isos.first-use]、[EI][doc:ei.first-use]、[EOS][doc:eos.first-use]
+**安装、配置与运行。** 从[首次部署][doc:isos.first-use]开始，再选择 [GUI][doc:start.gui]、[CLI][doc:isos.commands]或 [TUI][doc:start.tui]。安装与更新软件包时参阅[软件包操作][doc:packages]。
 
-**安装及管理软件包：** [软件包管理][doc:packages]
+**编写扩展或集成客户端。** 从 [API 地图][doc:interfaces]选择节点、软件包、数据类型或服务器契约。
 
-**编写节点、库或软件包：** [SDK][doc:sdk]
-
-**集成 HTTP、WebSocket、RPC 或所有者客户端：** [服务器][doc:interfaces.servers]
-
-**查阅复用载荷字段：** [共享类型][doc:types]
-
-**配置仓库提供的节点：** [内置参考][doc:nodes]
-
-**理解算法、并发与存储：** [Core 设计][doc:design]
+**理解算法、并发与存储。** 参阅 [EI、EOS 与 IsOS 实现规格][doc:design]。
 
 **修改源码或文档：** [贡献指南][doc:contributing]
+
+**发布产品：** [发行][doc:release]
 
 **查找版本与迁移：** [变更记录][doc:versions.current-version-identities]
 
 **定位编写模式与生成消费者：** [契约源码地图][doc:contracts]
 
-**归属：** 架构说明系统；SDK／服务器／类型参考定义公开接口；节点参考定义具体内置节点；Core 说明实现；首次使用给出操作流程。[贡献指南][doc:contributing.documentation-ownership]定义编辑与合并规则。
+**归属：** 架构说明系统，`api/` 定义公开接口与内置节点，`specs/` 说明各归属方的实现，`start/` 给出操作流程。[贡献指南][doc:contributing.documentation-ownership]定义编辑与合并规则。
 
 **名称：** 图路径、节点类型、软件包身份、端口和源码模块具有不同作用域，见[命名契约][doc:sdk.node.namespaces]。
 
@@ -42,7 +36,7 @@
 
 以下目录分别承载部署管理、认知、硬件执行、用户界面及共享契约。每个条目说明内容归属，并链接到详细指南。
 
-**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 [IsOS Core][doc:design.isos]。
+**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 [图部署与进程监督][doc:design.isos]。
 
 **`crates/isos-node/`：** IsOS 内置节点的声明及具体行为，包括 UI 输入和监控节点。节点端口与设置随声明维护，共通编写机制来自 [IsOS SDK][doc:sdk.isos]。
 
@@ -50,9 +44,9 @@
 
 **`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由[节点契约][doc:sdk.node]维护。
 
-**`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 [EI Core][doc:design.ei]。
+**`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 [上下文、推理与任务执行][doc:design.ei]。
 
-**`eos/`：** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 [EOS Core][doc:design.eos]。
+**`eos/`：** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 [硬件资源与命令准入][doc:design.eos]。
 
 **`ui/`：** React 浏览器工作台、Ink 终端界面及其共享客户端服务。客户端通过服务端 API 检查和操作部署，部署与执行器准入仍由各归属方负责，见[工作台设计][doc:design.isos.ui.webui]。
 
@@ -77,12 +71,10 @@
 
 - [贡献者][doc:contributors]
 - [API 阅读入口][doc:interfaces]
-- [共享数据类型][doc:types]
 - [仓库变更记录][doc:versions]
 - [共享契约与源码资源][doc:contracts]
-- [Core 运行机制][doc:design]
-- [内置节点][doc:nodes]
-- [IsOS 软件包管理器][doc:packages]
+- [运行时实现规格][doc:design]
+- [IsOS 统一发布][doc:release]
 - [示例][doc:examples]
 <!-- doc-reading:end -->
 
@@ -94,17 +86,19 @@
 
 - [仓库](../README_cn.md)
 - 同级文档：
+  - [API 阅读入口](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
   - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.1_cn.md)
-  - [IsOS 软件包管理器](package_cn.md)
+  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [IsOS 统一发布](release_cn.md)
+  - [运行时实现规格](specs_cn.md)
+  - [IsOS 首次使用](start_cn.md)
   - [测试与基准结果](testing_cn.md)
 - 下级目录：
-  - [api/](api/README_cn.md)
-  - [core/](core/README_cn.md)
-  - [node/](node/README_cn.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
@@ -116,27 +110,25 @@
 [doc:contributing.documentation-ownership]: <contributing_cn.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributors]: <../CONTRIBUTORS_cn.md>
-[doc:design]: <core/README_cn.md>
-[doc:design.ei]: <core/ei/README.md>
-[doc:design.eos]: <core/eos/README_cn.md>
-[doc:design.isos]: <core/isos/README_cn.md>
-[doc:design.isos.ui.webui]: <core/isos/ui/webui_cn.md>
+[doc:design]: <specs_cn.md>
+[doc:design.ei]: <specs/core/ei_cn.md>
+[doc:design.eos]: <specs/core/eos_cn.md>
+[doc:design.isos]: <specs/core/isos_cn.md>
+[doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:docs:en]: <../docs/README.md>
-[doc:ei.first-use]: <start/ei_cn.md>
-[doc:eos.first-use]: <start/eos_cn.md>
 [doc:examples]: <../examples/README_cn.md>
-[doc:interfaces]: <api/README_cn.md>
-[doc:interfaces.servers]: <api/server_cn.md>
-[doc:isos.first-use]: <start/isos_cn.md>
-[doc:nodes]: <node/README_cn.md>
-[doc:packages]: <package_cn.md>
+[doc:interfaces]: <api_cn.md>
+[doc:isos.commands]: <start/cli_cn.md>
+[doc:isos.first-use]: <start_cn.md>
+[doc:packages]: <start/cli/packages_cn.md>
 [doc:project]: <../README_cn.md>
-[doc:sdk]: <api/sdk_cn.md>
-[doc:sdk.isos]: <api/sdk/isos_cn.md>
-[doc:sdk.node]: <api/sdk/node_cn.md>
-[doc:sdk.node.namespaces]: <api/sdk/node_cn.md#doc-sdk-node-namespaces>
+[doc:release]: <release_cn.md>
+[doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
+[doc:sdk.node]: <api/node_cn.md>
+[doc:sdk.node.namespaces]: <api/node/declaration_cn.md#doc-sdk-node-namespaces>
+[doc:start.gui]: <start/gui_cn.md>
+[doc:start.tui]: <start/tui_cn.md>
 [doc:system.overview]: <architecture_cn.md>
-[doc:types]: <api/type_cn.md>
 [doc:versions]: <changelog_cn.md>
 [doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

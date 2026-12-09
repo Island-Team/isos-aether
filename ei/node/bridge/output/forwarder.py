@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.bridge.output.forwarder@v0.2", documentation="bridge.md")
+@node("ei.bridge.output.forwarder@v0.2", documentation="ei/bridge/output.md")
 class Forwarder(Node):
   """Forward the admitted activation event to EOS."""
 

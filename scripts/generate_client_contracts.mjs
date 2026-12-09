@@ -197,7 +197,7 @@ export function project(sourceText) {
 
 function main() {
   if (process.argv.slice(2).some((arg) => arg !== '--check')) throw new Error('Expected --check or no arguments');
-  for (const [name, version] of [['isos', '0.1.0'], ['isos', '0.1.1'], ['packages', '0.1.0'], ['monitor', '0.1.0'], ['monitor', '0.2.0']]) {
+  for (const [name, version] of [['isos', '0.1.0'], ['isos', '0.1.1'], ['isos', '0.1.2'], ['isos', '0.1.3'], ['isos', '0.1.4'], ['isos', '0.1.5'], ['isos', '0.1.6'], ['packages', '0.1.0'], ['packages', '0.1.1'], ['packages', '0.1.2'], ['packages', '0.1.3'], ['packages', '0.1.4'], ['packages', '0.1.5'], ['monitor', '0.1.0'], ['monitor', '0.2.0']]) {
     const source = path.join(root, `contract/client/${name}.v${version}.ts`);
     const schemaName = name === 'isos' ? 'client-models' : `${name}-models`;
     const target = path.join(root, `contract/schemas/isos/${schemaName}.v${version}.json`);

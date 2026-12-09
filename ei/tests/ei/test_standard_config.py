@@ -28,7 +28,7 @@ def test_clean_configuration_root_uses_self_contained_factory_defaults(tmp_path)
   config = load_launch_config(str(tmp_path), defaults=FACTORY)
   assert config.mode == "live"
   assert config.gateway.host == "127.0.0.1"
-  assert config.gateway.grpc_port == 16003
+  assert config.gateway.grpc_port == 17002
   assert config.prompts.version == "4"
   assert config.logging.level == "INFO"
   assert config.logging.detail == "standard"
@@ -124,7 +124,7 @@ def test_comment_only_selected_factory_profile_keeps_builtin_mode(tmp_path):
   profiles.mkdir(parents=True)
   local.mkdir()
   (profiles / "live.toml").write_text("# Defaults remain built in.\n")
-  assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 16003
+  assert load_mode_config(local, "live", defaults=factory).gateway.grpc_port == 17002
 
 
 @pytest.mark.parametrize(
@@ -146,7 +146,7 @@ def test_explicit_uds_transport_does_not_inherit_builtin_tcp_fields(tmp_path, so
   config = load_mode_config(local, "live", defaults=factory)
   assert config.gateway.transport == "uds"
   assert config.gateway.host is None
-  assert config.gateway.grpc_port == 16200
+  assert config.gateway.grpc_port == 17002
   assert config.gateway.path == "/tmp/eos-test.sock"
 
 
@@ -195,7 +195,7 @@ def test_note_files_parse_as_empty_and_cannot_supply_runtime_configuration(tmp_p
   )
   selected = load_mode_config(tmp_path, "live", defaults=FACTORY)
   assert selected.gateway.host == "127.0.0.1"
-  assert selected.gateway.grpc_port == 16003
+  assert selected.gateway.grpc_port == 17002
   (profiles / "unconfigured.example.toml").write_text(
     '[modes.unconfigured.gateway]\nhost="127.0.0.1"\n'
   )
@@ -234,7 +234,7 @@ def test_private_profile_overlays_values_and_replaces_complete_backend_array(tmp
   config = load_mode_config(tmp_path, "fleet", defaults=FACTORY)
   assert [backend.id for backend in config.backends] == ["local-robot"]
   assert config.backends[0].gateway.grpc_port == 17013
-  assert config.gateway.grpc_port == 16003
+  assert config.gateway.grpc_port == 17002
 
 
 def test_invalid_local_values_do_not_silently_revert_to_defaults(tmp_path):

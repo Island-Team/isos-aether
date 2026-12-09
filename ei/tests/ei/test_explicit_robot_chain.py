@@ -8,10 +8,14 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.bridge.command.dispatch import CommandDispatch
+from ei.node.bridge.command.dispatch_event import EventCommandDispatch
+from ei.node.bridge.command.robot_context import build_request
 from ei.node.cognition.context.robot import TEXT_CONTRACT, RobotContext
+from ei.node.cognition.context.robot_event import EventRobotContext
 from ei.node.cognition.model.llama import LlamaInference
 from ei.tests.ei.test_robot_control import goal, model, snapshot  # noqa: F401
 
@@ -79,7 +83,107 @@ def test_bridge_typed_command_replay_goal_fence_and_stop():
     node.stop()
 
 
-def test_visible_context_llama_bridge_loop(model):  # noqa: F811
+def test_direct_model_command_derives_one_simulator_step_lease():
+  current = snapshot()
+  control = current["capabilities"]["controls"][0]
+  control["motion"] = {"kind": "torso_relative", "step_seconds": 0.0505}
+  request = build_request("r1", goal(), current, derive_command_lease=True)
+  advertised = json.loads(request["messages"][1]["content"])["capabilities"][
+    "controls"
+  ][0]["schema"]
+  assert advertised["required"] == ["lift"]
+  assert "lease_ms" not in advertised["properties"]
+  assert "lease_ms" in control["schema"]["required"]
+
+  outputs = []
+  node = runtime(CommandDispatch, outputs.append, {"derive_command_lease": True})
+  try:
+    node.input({"port": "snapshot", "payload": current})
+    context = {**goal(), "message_id": "r1"}
+    node.input({"port": "context", "payload": context})
+    decision = {
+      "request_id": "r1",
+      "snapshot_id": "s0",
+      "control_id": "lift",
+      "payload": {"lift": 0.1, "lease_ms": 10},
+    }
+    node.input({"port": "text", "payload": {**context, "text": json.dumps(decision)}})
+    assert outputs[-1]["port"] == "feedback"
+    assert "omit the runtime-derived lease" in outputs[-1]["payload"]["text"]
+    assert not any(output["port"] == "command" for output in outputs)
+
+    decision["payload"].pop("lease_ms")
+    node.input({"port": "text", "payload": {**context, "text": json.dumps(decision)}})
+    assert outputs[-1]["port"] == "command"
+    assert outputs[-1]["payload"]["payload"] == {"lift": 0.1, "lease_ms": 51}
+  finally:
+    node.stop()
+
+
+def test_wait_does_not_publish_a_command_or_consume_command_capacity():
+  outputs = []
+  settings = {"allow_wait": True, "retained_commands": 1}
+  node = runtime(CommandDispatch, outputs.append, settings)
+  try:
+    node.input({"port": "snapshot", "payload": snapshot()})
+    for index in range(2):
+      request_id = f"r{index}"
+      context = {**goal(), "message_id": request_id}
+      node.input({"port": "context", "payload": context})
+      decision = {"request_id": request_id, "snapshot_id": "s0", "wait": True}
+      answer = {**context, "text": json.dumps(decision)}
+      node.input({"port": "text", "payload": answer})
+      assert json.loads(outputs[-1]["payload"]["text"]) == decision
+      node.input({"port": "text", "payload": answer})
+      assert "replay" in outputs[-1]["payload"]["text"]
+    assert {output["port"] for output in outputs} == {"feedback"}
+
+    context = {**goal(), "message_id": "command"}
+    node.input({"port": "context", "payload": context})
+    decision = {
+      "request_id": "command",
+      "snapshot_id": "s0",
+      "control_id": "lift",
+      "payload": {"lift": 0.1, "lease_ms": 50},
+    }
+    node.input({"port": "text", "payload": {**context, "text": json.dumps(decision)}})
+    assert outputs[-1]["port"] == "command"
+    for field in ("wait", "done"):
+      context = {**goal(), "message_id": field}
+      node.input({"port": "context", "payload": context})
+      decision = {"request_id": field, "snapshot_id": "s0", field: True}
+      node.input({"port": "text", "payload": {**context, "text": json.dumps(decision)}})
+      assert outputs[-1]["port"] == "feedback"
+      assert json.loads(outputs[-1]["payload"]["text"]) == decision
+    assert sum(output["port"] == "command" for output in outputs) == 1
+  finally:
+    node.stop()
+
+
+def test_stop_retains_dispatcher_when_observations_become_unavailable():
+  outputs = []
+  node = runtime(CommandDispatch, outputs.append)
+  try:
+    node.input({"port": "snapshot", "payload": snapshot()})
+    degraded = snapshot(1)
+    degraded["capabilities"]["controls"] = []
+    node.input({"port": "snapshot", "payload": degraded})
+    node.input({"port": "stop", "payload": {"request_id": "stop"}})
+    assert outputs[-1]["port"] == "command"
+    assert outputs[-1]["payload"]["op"] == "stop"
+    assert outputs[-1]["payload"]["dispatcher"] == "eos/dispatcher/parts/lift"
+  finally:
+    node.stop()
+
+
+@pytest.mark.parametrize(
+  ("bridge", "controller", "identity_field"),
+  [
+    (CommandDispatch, RobotContext, "command_id"),
+    (EventCommandDispatch, EventRobotContext, "event_id"),
+  ],
+)
+def test_visible_context_llama_bridge_loop(model, bridge, controller, identity_field):  # noqa: F811
   server, state, _entered, _release = model
   state["mode"] = "one-shot"
   commands = []
@@ -111,7 +215,7 @@ def test_visible_context_llama_bridge_loop(model):  # noqa: F811
         {
           "port": "receipt",
           "payload": {
-            "command_id": command["command_id"],
+            identity_field: command[identity_field],
             "ok": True,
             "outcome": "completed",
             "dispatcher": command["dispatcher"],
@@ -122,7 +226,7 @@ def test_visible_context_llama_bridge_loop(model):  # noqa: F811
     elif value["port"] == "feedback":
       nodes["context"].input({"port": "feedback", "payload": value["payload"]})
 
-  nodes["bridge"] = runtime(CommandDispatch, emit_bridge)
+  nodes["bridge"] = runtime(bridge, emit_bridge)
   nodes["llama"] = runtime(
     LlamaInference,
     lambda value: (
@@ -132,7 +236,7 @@ def test_visible_context_llama_bridge_loop(model):  # noqa: F811
     ),
     {"port": server, "model": "test"},
   )
-  nodes["context"] = runtime(RobotContext, emit_context)
+  nodes["context"] = runtime(controller, emit_context)
   context = nodes["context"].node
   pixels = (
     Path(__file__).parents[1] / "fixtures/media/camera-1280x720.jpg"
@@ -174,7 +278,9 @@ def test_visible_context_llama_bridge_loop(model):  # noqa: F811
     assert followup["last_action"]["control_id"] == "lift"
     assert followup["last_action"]["payload"] == {"lift": 0.1, "lease_ms": 50}
     assert followup["last_action"]["goal_message_id"] == "m1"
-    assert followup["last_action"]["receipt"]["command_id"] == commands[0]["command_id"]
+    assert (
+      followup["last_action"]["receipt"][identity_field] == commands[0][identity_field]
+    )
     assert followup["session"]["goal_submitted_commands"] == 1
     assert followup["session"]["goal_completed_commands"] == 1
     assert not hasattr(context, "_infer")

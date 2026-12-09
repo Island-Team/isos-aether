@@ -34,8 +34,8 @@ assert by_id["BR32"]["setup"]["private_ipc_requests"] == 0
 for name, markers in {
     "docs/api/server/eos.md": ('id="control--r07-authorized-browser-result"', "bridge"),
     "docs_cn/api/server/eos_cn.md": ('id="control_cn--r07-浏览器授权结果后续查询"', "bridge"),
-    "docs/core/eos/gateway.md": ("InProgress", "InProgress"),
-    "docs_cn/core/eos/gateway_cn.md": ("InProgress", "InProgress"),
+    "docs/specs/core/eos/gateway.md": ("InProgress", "InProgress"),
+    "docs_cn/specs/core/eos/gateway_cn.md": ("InProgress", "InProgress"),
 }.items():
     text = (ROOT / name).read_text()
     for marker in markers:

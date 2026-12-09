@@ -9,15 +9,17 @@ pub(super) mod monitor_stream;
 pub(super) mod model_monitor;
 pub(super) mod nodes;
 pub(super) mod node_debug;
+pub(crate) use node_debug::{replay_debug_endpoint, replay_external_node};
 pub(super) mod robot;
 pub(super) mod owner_control;
+mod package_catalog;
 pub(super) mod package_handlers;
 pub(super) mod presentations;
 pub(super) mod runtime;
 pub(super) mod status_stream;
 pub(super) mod system;
 use system::{health, ui_config, version};
-use nodes::{external_node, node_event, node_event_result, node_monitor};
+use nodes::{node_event, node_event_result, node_monitor};
 use super::*;
 
 pub(super) fn router(app: Arc<App>) -> Router {
@@ -74,6 +76,10 @@ pub(super) fn router(app: Arc<App>) -> Router {
       "/api/isos/v1/runtime/status/ws",
       get(status_stream::websocket),
     )
+    .route(
+      "/api/isos/v1/owners/{core}/launch",
+      post(system::launch_owner).options(preflight),
+    )
     .route("/api/isos/v1/owners/eos/control", owner_control::route())
     .route(
       "/api/isos/v1/vision/bindings",
@@ -102,7 +108,7 @@ pub(super) fn router(app: Arc<App>) -> Router {
     )
     .route(
       "/api/isos/v1/nodes/external",
-      post(external_node).options(preflight),
+      post(node_debug::external_node).options(preflight),
     )
     .route(
       "/api/isos/v1/presentations/select",
@@ -113,10 +119,68 @@ pub(super) fn router(app: Arc<App>) -> Router {
       get(package_list).options(preflight),
     )
     .route(
+      "/api/isos/v1/packages/updates/signed",
+      get(package_catalog::signed_updates).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/uninstall-preview",
+      post(package_handlers::package_uninstall_preview).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/uninstall",
+      post(package_handlers::package_uninstall).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/catalog",
+      get(package_catalog::search).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/catalog/release",
+      get(package_catalog::release).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/sources",
+      get(package_catalog::sources)
+        .post(package_catalog::source_add)
+        .options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/sources/{source}",
+      axum::routing::delete(package_catalog::source_remove).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/index/sources",
+      get(package_catalog::index_sources).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/index",
+      get(package_catalog::index_search).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/index/release",
+      get(package_catalog::index_release).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/index/refresh",
+      post(package_catalog::index_refresh).options(preflight),
+    )
+    .route(
       "/api/isos/v1/packages/config",
       get(package_handlers::package_config_get)
         .put(package_handlers::package_config_put)
         .options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/config/check",
+      post(package_handlers::package_config_check).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/config/check-status",
+      get(package_handlers::package_config_check_status).options(preflight),
+    )
+    .route(
+      "/api/isos/v1/packages/config/check-history",
+      get(package_handlers::package_config_check_history).options(preflight),
     )
     .route(
       "/api/isos/v1/packages/config/validate",

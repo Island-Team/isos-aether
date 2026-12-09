@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.torso_orientation_command.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "frame_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "angles_rad": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 32,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "number",
+        "x-unit": "rad"
+      }
+    }
+  },
+  "required": [
+    "frame_id",
+    "angles_rad"
+  ]
+}

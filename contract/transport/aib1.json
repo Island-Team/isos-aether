@@ -19,6 +19,7 @@
   },
   "session": {
     "schema_version": 2,
+    "peer_session_schema_version": 3,
     "owner_input_schema_version": 1,
     "memory": [
       "inline",
@@ -38,6 +39,8 @@
   "schemas": [
     "hello",
     "hello_ack",
+    "hello_session",
+    "hello_ack_session",
     "data",
     "reply",
     "close",

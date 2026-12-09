@@ -5,7 +5,7 @@ decomposition after recall), ``step`` (continuation after a primitive result),
 ``parse_retry`` (malformed reply, corrective history appended), or
 ``fault_interrupt`` (priority re-entry requested by a side loop). The policy
 is a pure decision function over those triggers
-(``docs/core/ei/mission/decision.md``):
+(``docs/specs/core/ei/decision.md``):
 
 - a pending fault interrupt promotes any trigger to ``fault_interrupt``;
 - the mission token budget denies every trigger equally — exhaustion fails

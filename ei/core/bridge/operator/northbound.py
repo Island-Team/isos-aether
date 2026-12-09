@@ -101,6 +101,7 @@ from ei.core.mission.records import (
   MissionPlanProjection,
   MissionState,
 )
+from ei.lib.config import DEFAULT_EI_PORT
 from ei.lib.observability.logging import bind_correlation_id, get_logger, log_once
 
 HEALTH_PATH = "/api/aether/ei/health"
@@ -408,7 +409,7 @@ class NorthboundServer:
     state: ServerState,
     queue: Admission,
     host: str = "127.0.0.1",
-    port: int = 16060,
+    port: int = DEFAULT_EI_PORT,
     *,
     status_frequency_hz: float = 0.5,
     mode: str = "sim",

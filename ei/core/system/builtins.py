@@ -94,6 +94,7 @@ def create(
     {**context.instance, "node_type": definition.id, "settings": settings},
     context.run_id,
     context.revision,
+    context.diagnostics,
   )
   module_name, name = definition.runtime_factory.split(":")
   try:

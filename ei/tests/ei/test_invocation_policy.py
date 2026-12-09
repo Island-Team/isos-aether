@@ -1,4 +1,4 @@
-"""Model invocation policy — pure admission logic (docs/core/ei/mission/decision.md)."""
+"""Model invocation policy — pure admission logic (docs/specs/core/ei/decision.md)."""
 
 from __future__ import annotations
 

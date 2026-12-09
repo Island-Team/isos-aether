@@ -2,10 +2,12 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { defaultPreferences } from './preferences';
 import type { NodeGraph, ProcessStatus } from '../../services/isos/node-graph';
 import { GraphVision } from './GraphVision';
 const revision = 'a'.repeat(64);
 const binding = { monitor_path: 'isos/ui/monitor/front', transfer_path: 'eos/interface/egress/front', source_path: 'eos/hardware/camera/front', label: 'Front', interval_ms: 200 };
+const monitorProps = { preferences: defaultPreferences(), onChange: () => undefined };
 const graph = { version: '0.2.1', robot: { id: 'r', name: 'R' }, cores: { isos: { layers: { ui: { groups: { monitor: { nodes: { front: { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Front', description: '' } } } } } } } } } as NodeGraph;
 function packet(frame: { sample: { source_time_ns: number; clock: string; sequence: number; frame_id: string }; width_px: number; height_px: number; encoding: string; data: string }, outputSequence: number): ArrayBuffer {
   const header = new TextEncoder().encode(JSON.stringify({ op: 'frame', run_id: 'run-1', revision,
@@ -24,7 +26,7 @@ beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGloba
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 it('subscribes by monitor and clears matching frames on Stop', async () => {
   let now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now);
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible />));
   const socket = Socket.all[0]; expect(socket.url).toContain('/api/isos/v1/vision/ws');
   await act(async () => socket.onopen?.());
   expect(JSON.parse(socket.sent[0])).toEqual({ monitor_path: binding.monitor_path, run_id: 'run-1', revision });
@@ -55,12 +57,12 @@ it('subscribes by monitor and clears matching frames on Stop', async () => {
   expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:front');
   expect(container.textContent).toContain('Receiving frames');
   expect(container.textContent).toContain('Delivered FPS10.0 Hz');
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={{ ...status, state: 'stopped', run_id: null, run_id_state: 'none', active_revision: null }} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={{ ...status, state: 'stopped', run_id: null, run_id_state: 'none', active_revision: null }} visible />));
   expect(socket.closed).toBe(true); expect(container.querySelector('img')).toBeNull(); expect(container.textContent).not.toContain('Received frame');
 });
 
 it('shows a larger received frame in Chinese and clears details on disconnect', async () => {
-  await act(async () => root.render(<GraphVision lang="cn" graph={graph} revision={revision} status={status} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="cn" graph={graph} revision={revision} status={status} visible />));
   const socket = Socket.all[0];
   const frame = { sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'agentview-right' }, width_px: 1280, height_px: 720, encoding: 'jpeg', data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xd9)) };
   await act(async () => socket.onmessage?.({ data: packet(frame, 0) }));
@@ -73,7 +75,7 @@ it('shows a larger received frame in Chinese and clears details on disconnect', 
 it('reconnects a closed stream for the same fenced run without reloading the page', async () => {
   vi.useFakeTimers();
   try {
-    await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible />));
+    await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible />));
     const first = Socket.all[0];
     await act(async () => first.onclose?.());
     expect(container.textContent).toContain('Disconnected');
@@ -81,27 +83,32 @@ it('reconnects a closed stream for the same fenced run without reloading the pag
     expect(Socket.all).toHaveLength(2);
     await act(async () => Socket.all[1].onopen?.());
     expect(JSON.parse(Socket.all[1].sent[0])).toEqual({ monitor_path: binding.monitor_path, run_id: 'run-1', revision });
+    await act(async () => Socket.all[1].onclose?.());
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(Socket.all).toHaveLength(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(Socket.all).toHaveLength(3);
   } finally { vi.useRealTimers(); }
 });
 
 it('clears received details when hidden or the running revision becomes stale', async () => {
   const frame = { sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' }, width_px: 640, height_px: 480, encoding: 'jpeg', data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xd9)) };
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible />));
   const first = Socket.all[0];
   await act(async () => first.onmessage?.({ data: packet(frame, 0) }));
   expect(container.textContent).toContain('Received frame');
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible={false} />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible={false} />));
   expect(first.closed).toBe(true); expect(container.textContent).not.toContain('Received frame');
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible />));
   const second = Socket.all[1];
   await act(async () => second.onmessage?.({ data: packet(frame, 0) }));
   expect(container.textContent).toContain('Received frame');
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={{ ...status, active_revision: 'b'.repeat(64) }} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={{ ...status, active_revision: 'b'.repeat(64) }} visible />));
   expect(second.closed).toBe(true); expect(container.textContent).not.toContain('Received frame');
 });
 
 it('rejects a malformed repeated frame before retaining the image', async () => {
-  await act(async () => root.render(<GraphVision lang="en" graph={graph} revision={revision} status={status} visible />));
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={status} visible />));
   const socket = Socket.all[0];
   const frame = { sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' }, width_px: 1, height_px: 1, encoding: 'jpeg', data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xd9)) };
   await act(async () => socket.onmessage?.({ data: packet(frame, 0) }));

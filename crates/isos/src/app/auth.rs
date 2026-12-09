@@ -3,6 +3,7 @@
 use crate::{app::config, domain::packages::CATALOG};
 use anyhow::{Context, Result, ensure};
 use reqwest::blocking::{Client, Response};
+use reqwest::{Url, redirect::Policy};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
   fs,
@@ -73,12 +74,23 @@ fn client() -> Result<Client> {
   Ok(
     Client::builder()
       .timeout(Duration::from_secs(15))
+      .redirect(Policy::none())
       .user_agent(format!("IsOS/{}", env!("CARGO_PKG_VERSION")))
       .build()?,
   )
 }
 
+fn reject_redirect(response: Response) -> Result<Response> {
+  let status = response.status();
+  ensure!(
+    !status.is_redirection(),
+    "authentication request refused an HTTP redirect ({status})"
+  );
+  Ok(response)
+}
+
 fn decode<T: DeserializeOwned>(response: Response) -> Result<T> {
+  let response = reject_redirect(response)?;
   let status = response.status();
   let bytes = response.bytes()?;
   ensure!(
@@ -90,6 +102,7 @@ fn decode<T: DeserializeOwned>(response: Response) -> Result<T> {
 }
 
 fn api_data<T: DeserializeOwned>(response: Response) -> Result<T> {
+  let response = reject_redirect(response)?;
   let status = response.status();
   let bytes = response.bytes()?;
   let envelope: Envelope<T> = serde_json::from_slice(&bytes)
@@ -143,34 +156,53 @@ fn post_refresh(
   Ok(credentials)
 }
 
+fn catalog_url(url: &str) -> Result<Url> {
+  let url = Url::parse(url).context("invalid Island-port URL")?;
+  ensure!(
+    url.origin() == Url::parse(CATALOG)?.origin()
+      && url.username().is_empty()
+      && url.password().is_none()
+      && url.fragment().is_none(),
+    "Island-port requests require the official HTTPS origin"
+  );
+  Ok(url)
+}
+
 pub fn authorized_post<T: Serialize>(
   paths: &config::Paths,
   url: &str,
   body: &T,
 ) -> Result<Response> {
-  ensure!(
-    url.starts_with("https://"),
-    "Island-port URLs require HTTPS"
-  );
+  let url = catalog_url(url)?;
   let client = client()?;
-  let mut credentials = read(paths)?;
-  let response = client
-    .post(url)
-    .bearer_auth(&credentials.access_token)
-    .json(body)
-    .send()?;
+  let credentials = read(paths)?;
+  let response = reject_redirect(
+    client
+      .post(url.clone())
+      .bearer_auth(&credentials.access_token)
+      .json(body)
+      .send()?,
+  )?;
   if response.status() != reqwest::StatusCode::UNAUTHORIZED {
     return Ok(response);
   }
-  credentials = post_refresh(paths, &client, &credentials.refresh_token)
+  let credentials = post_refresh(paths, &client, &credentials.refresh_token)
     .context("Island-port session expired; run `isos auth login` again")?;
-  Ok(
+  reject_redirect(
     client
       .post(url)
       .bearer_auth(credentials.access_token)
       .json(body)
       .send()?,
   )
+}
+
+pub(crate) fn authorized_post_data<T: Serialize, D: DeserializeOwned>(
+  paths: &config::Paths,
+  url: &str,
+  body: &T,
+) -> Result<D> {
+  api_data(authorized_post(paths, url, body)?)
 }
 
 pub fn login(paths: &config::Paths) -> Result<()> {
@@ -290,9 +322,81 @@ pub fn status(paths: &config::Paths) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-  use super::{Credentials, DeviceCode, Envelope, User, credentials_path, read, save};
+  use super::{
+    CATALOG, Credentials, DeviceCode, Envelope, User, api_data, catalog_url, client,
+    credentials_path, read, save,
+  };
   use crate::app::config::Paths;
-  use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
+  use std::{
+    fs,
+    io::{BufRead, BufReader, Read, Write},
+    net::TcpListener,
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+    thread,
+    time::Duration,
+  };
+
+  #[test]
+  fn authenticated_catalog_urls_require_the_official_https_origin() {
+    let endpoint = format!("{CATALOG}/api/packages/v2/submissions");
+    assert_eq!(catalog_url(&endpoint).unwrap().as_str(), endpoint);
+    for other in [
+      "http://www.os-island.com/api/packages/v2/submissions",
+      "https://os-island.com/api/packages/v2/submissions",
+      "https://www.os-island.com:8443/api/packages/v2/submissions",
+      "https://www.os-island.com.example.invalid/api/packages/v2/submissions",
+      "https://name@www.os-island.com/api/packages/v2/submissions",
+      "https://www.os-island.com/api/packages/v2/submissions#fragment",
+    ] {
+      assert!(catalog_url(other).is_err(), "{other}");
+    }
+  }
+
+  #[test]
+  fn credential_posts_do_not_follow_method_preserving_redirects() {
+    const PROBE: &[u8] = b"fixture-only";
+    for status in ["307 Temporary Redirect", "308 Permanent Redirect"] {
+      let origin = TcpListener::bind("127.0.0.1:0").unwrap();
+      let origin_url = format!("http://{}/refresh", origin.local_addr().unwrap());
+      let target = TcpListener::bind("127.0.0.1:0").unwrap();
+      target.set_nonblocking(true).unwrap();
+      let location = format!("http://{}/redirect", target.local_addr().unwrap());
+      let task = thread::spawn(move || {
+        let (mut stream, _) = origin.accept().unwrap();
+        stream
+          .set_read_timeout(Some(Duration::from_secs(2)))
+          .unwrap();
+        let mut request = BufReader::new(&mut stream);
+        for line in request.by_ref().lines() {
+          if line.unwrap().is_empty() {
+            break;
+          }
+        }
+        let mut body = [0; PROBE.len()];
+        request.read_exact(&mut body).unwrap();
+        assert_eq!(body, PROBE);
+        write!(
+          stream,
+          "HTTP/1.1 {status}\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+      });
+      let response = client()
+        .unwrap()
+        .post(origin_url)
+        .body(PROBE)
+        .send()
+        .unwrap();
+      let error = api_data::<serde_json::Value>(response).unwrap_err();
+      assert!(error.to_string().contains("refused an HTTP redirect"));
+      task.join().unwrap();
+      assert_eq!(
+        target.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+      );
+    }
+  }
 
   #[test]
   fn parses_device_code_and_auth_envelope() {
@@ -321,6 +425,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime: root.join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let credentials = Credentials {

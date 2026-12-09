@@ -2,6 +2,31 @@ use aether_node_profile::{NodeTypeRegistry, PortTransport};
 use serde_json::json;
 
 #[test]
+fn base_motion_payload_rejects_mixed_posture_and_invalid_leases() {
+  let registry = NodeTypeRegistry::builtin();
+  for payload in [
+    json!({"posture":"stand"}),
+    json!({"axes":{"x":0,"y":0,"yaw":0},"lease_ms":50}),
+  ] {
+    registry
+      .validate_data_payload("base_motion_command@v0.1", &payload)
+      .unwrap();
+  }
+  for payload in [
+    json!({"posture":"lie"}),
+    json!({"posture":true}),
+    json!({"posture":"stand","lease_ms":50}),
+    json!({"posture":"stand","axes":{"x":0}}),
+    json!({"axes":{"x":0},"lease_ms":1001}),
+    json!({"axes":{"x":true},"lease_ms":50}),
+  ] {
+    assert!(registry
+      .validate_data_payload("base_motion_command@v0.1", &payload)
+      .is_err());
+  }
+}
+
+#[test]
 fn general_pose_and_normalized_command_reject_invalid_values() {
   let registry = NodeTypeRegistry::builtin();
   let sample = json!({"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"map"});

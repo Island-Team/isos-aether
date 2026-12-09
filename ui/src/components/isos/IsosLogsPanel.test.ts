@@ -12,8 +12,8 @@ describe('IsOS log panel', () => {
     const en = renderToStaticMarkup(React.createElement(IsosLogsPanel, { lang: 'en', onClose: () => undefined }));
     const cn = renderToStaticMarkup(React.createElement(IsosLogsPanel, { lang: 'cn', onClose: () => undefined }));
     expect(en).toContain('<option value="all" selected="">All sources</option>');
-    expect(en).toContain('<option value="browser">Local browser logs</option>');
-    expect(cn).toContain('<option value="browser">浏览器本地日志</option>');
+    expect(en).toContain('<option value="browser">Browser</option>');
+    expect(cn).toContain('<option value="browser">浏览器</option>');
     expect(en).toContain('<option value="info" selected="">Info and above</option>');
     expect(cn).toContain('所有来源');
     expect(cn).toContain('<option value="info" selected="">信息及以上</option>');
@@ -39,14 +39,14 @@ describe('IsOS log panel', () => {
     expect(lines).toHaveLength(7);
   });
 
-  it('renders separate local browser logs and an unfiltered first-event region in both languages', () => {
+  it('renders one log stream and keeps first-event navigation in both languages', () => {
     const en = renderToStaticMarkup(React.createElement(IsosLogsPanel, { lang: 'en', onClose: () => undefined }));
     const cn = renderToStaticMarkup(React.createElement(IsosLogsPanel, { lang: 'cn', onClose: () => undefined }));
-    expect(en).toContain('Local browser logs');
-    expect(en).toContain('Subsequent logs');
+    expect(en).toContain('Browser');
+    expect(en.match(/role="log"/g)).toHaveLength(1);
     expect(en).toContain('Jump to first event');
-    expect(cn).toContain('浏览器本地日志');
-    expect(cn).toContain('后续日志');
+    expect(cn).toContain('浏览器');
+    expect(cn.match(/role="log"/g)).toHaveLength(1);
     expect(cn).toContain('跳转到首条事件');
   });
 });

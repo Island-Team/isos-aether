@@ -9,13 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "aether-hal"
-version = "0.2.3"
-dependencies = [
- "aether-node-profile",
-]
-
-[[package]]
 name = "aether-lib"
 version = "0.2.3"
 dependencies = [
@@ -62,14 +55,12 @@ dependencies = [
 name = "aether-runtime"
 version = "0.2.3"
 dependencies = [
- "aether-hal",
  "aether-node",
+ "aether-node-profile",
  "aether-system",
- "chrono",
  "eos-node-sdk",
  "isos-foundation",
  "libc",
- "serde",
  "serde_json",
  "sha2",
  "tempfile",
@@ -104,9 +95,9 @@ dependencies = [
 name = "aether-system"
 version = "0.2.3"
 dependencies = [
- "aether-hal",
  "aether-lib",
  "aether-node",
+ "aether-node-profile",
  "base64 0.22.1",
  "chrono",
  "eos-node-sdk",
@@ -1053,6 +1044,7 @@ dependencies = [
  "libc",
  "node-sdk",
  "reqwest",
+ "ring",
  "roxmltree",
  "semver",
  "serde",
@@ -1064,6 +1056,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite 0.28.0",
  "toml",
+ "toml_edit",
  "tower",
  "tower-http",
  "tracing",
@@ -1253,6 +1246,7 @@ dependencies = [
 name = "node-sdk"
 version = "0.2.3"
 dependencies = [
+ "isos-foundation",
  "jsonschema",
  "serde",
  "serde_json",

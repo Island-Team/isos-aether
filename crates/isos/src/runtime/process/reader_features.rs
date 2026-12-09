@@ -1,6 +1,6 @@
 //! Exact selected-reader admission for the authored graph and projected children.
 use crate::{
-  app::config::Paths, domain::packages, runtime::process::core_bins, runtime::owners::core_setup,
+  app::config::Paths, runtime::process::core_bins, runtime::owners::core_setup,
   domain::graph::graph_contract::Diagnostic, runtime::process::ProcessSpec,
 };
 use serde::Deserialize;
@@ -557,6 +557,30 @@ fn check_reader(
   let builtins = &claims.node_types;
   let registered: Vec<&Value> = catalog["types"].as_array().into_iter().flatten().collect();
   for (path, id, pin) in nodes(graph, core) {
+    if core == "eos" && claims.binary == "aether-profile" {
+      let selected = graph.pointer(&path);
+      let typed_command = registered
+        .iter()
+        .find(|definition| definition["id"] == id)
+        .is_some_and(|definition| {
+          definition["inputs"].as_array().is_some_and(|ports| {
+            ports
+              .iter()
+              .any(|p| p["contract"]["owner"] == "isos" && p["contract"]["version"] == "1.1")
+          })
+        });
+      if typed_command
+        || selected.is_some_and(|n| n["settings"].get("capability_bindings").is_some())
+      {
+        feature(
+          claims,
+          graph,
+          &format!("{path}/node_type"),
+          Some(&id),
+          "protobuf-command-v1",
+        )?;
+      }
+    }
     let Some((_, suffix)) = id.rsplit_once("@v") else {
       continue;
     };
@@ -633,7 +657,9 @@ fn package_capabilities(paths: &Paths, graph: &Value, claims: &Claims) -> Result
     let (Some(id), Some(version)) = (pin["id"].as_str(), pin["version"].as_str()) else {
       continue;
     };
-    let Ok(verified) = packages::verify(paths, id, version) else {
+    let Ok(verified) =
+      crate::domain::graph::requirements::verify_graph_pin(paths, graph, id, version)
+    else {
       return Err(claims.diagnostic(
         "reader_package_pin_mismatch",
         format!("{path}/package"),
@@ -935,6 +961,24 @@ mod tests {
             "supported_node_type_versions":["0.2"],
             "supported_node_types":["isos.eos_hardware.camera@v0.2"],
             "features":["primitive-binding"]})
+  }
+
+  #[test]
+  fn protobuf_capabilities_require_the_selected_owner_feature() {
+    let mut selected = parse_claims(claims(), &reply(), true, false).unwrap();
+    selected.binary = "aether-profile";
+    let graph = json!({"version":"0.2.1", "cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{
+      "node_type":"isos.eos_hardware.camera@v0.2", "settings":{"capability_bindings":{}}
+    }}}}}}}}});
+    let catalog = json!({"types":[]});
+    let error = check_reader(&selected, &graph, "eos", &catalog).unwrap_err();
+    assert_eq!(error.code, "reader_feature_unsupported");
+    assert_eq!(
+      error.context["reader"]["requested"]["feature"],
+      "protobuf-command-v1"
+    );
+    selected.features.insert("protobuf-command-v1".into());
+    check_reader(&selected, &graph, "eos", &catalog).unwrap();
   }
 
   #[test]

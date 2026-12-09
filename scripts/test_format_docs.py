@@ -37,7 +37,7 @@ class DocumentationFormatTests(unittest.TestCase):
         marker = "ei-node:ei.cognition.model.infer@v0.2:settings"
         source = f"# Model\n\nHuman explanation.\n<!-- {marker}:start -->\nstale\n<!-- {marker}:end -->\n\nHuman conclusion.\n"
         root = format_docs.ROOT
-        path = root / "docs/node/ei/cognition/model.md"
+        path = root / "docs/specs/node/ei/cognition/model.md"
         rendered = format_docs.tables(source, path, root, definitions())
         self.assertIn("Human explanation.", rendered)
         self.assertIn("Human conclusion.", rendered)
@@ -49,7 +49,7 @@ class DocumentationFormatTests(unittest.TestCase):
 
     def test_unknown_duplicate_and_unbalanced_markers_reject(self):
         root = format_docs.ROOT
-        path = root / "docs/node/ei/cognition/model.md"
+        path = root / "docs/specs/node/ei/cognition/model.md"
         start = "<!-- ei-node:ei.cognition.model.infer@v0.2:ports:start -->"
         end = start.replace(":start", ":end")
         for source in (start, end, start + start + end, end + start):
@@ -131,7 +131,7 @@ class DocumentationFormatTests(unittest.TestCase):
     def test_generated_registry_links_follow_current_documentation_owners(self):
         root = format_docs.ROOT
         for definition in definitions().values():
-            english = (root / "docs/node/ei" / definition.documentation).resolve()
+            english = (root / "docs/specs/node" / definition.documentation).resolve()
             relative = english.relative_to(root / "docs")
             chinese = root / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
             with self.subTest(node=definition.id):
@@ -166,7 +166,13 @@ class DocumentationFormatTests(unittest.TestCase):
         source = '# Example\n\n```json\n{"name":"机器人","values":[1,2],"enabled":true}\n```\n'
         rendered = format_docs.markdown_source(source)
         self.assertIn('  "name": "机器人",', rendered)
-        self.assertIn('  "values": [\n    1,\n    2\n  ]', rendered)
+        self.assertIn('  "values": [1, 2]', rendered)
+        self.assertEqual(format_docs.markdown_source(rendered), rendered)
+
+    def test_json_arrays_stay_inline_at_every_depth(self):
+        source = '# Example\n\n```json\n[{"node":{"value":[[1,2],[]]}}]\n```\n'
+        rendered = format_docs.markdown_source(source)
+        self.assertIn('[{"node": {"value": [[1, 2], []]}}]\n', rendered)
         self.assertEqual(format_docs.markdown_source(rendered), rendered)
 
     def test_chinese_root_navigation_opens_chinese_repository_intro(self):

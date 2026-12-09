@@ -167,3 +167,54 @@ fn media_v3_admits_only_observation_software_image_nodes() {
     .to_string()
     .contains("v3 supports only"));
 }
+
+#[test]
+fn package_ports_resolve_shared_datatypes_before_node_registration() {
+  let directory = tempfile::tempdir().unwrap();
+  let consumer = directory.path().join("consumer.json");
+  let provider = directory.path().join("provider.json");
+  let mut node = serde_json::to_value(
+    NodeTypeRegistry::builtin()
+      .get("eos.skill.demo.joint_position@v0.2")
+      .unwrap(),
+  )
+  .unwrap();
+  let datatype = "vendor.shared.sample@v0.2";
+  node["id"] = json!("eos.skill.demo.shared_sample@v0.2");
+  node["implementation"] = json!({"kind":"native_plugin","abi":"isos_node_v1","library":"node.so"});
+  node["inputs"] = json!([{
+    "name":"sample","required":false,"description":"Shared sample","data_type":datatype,
+    "transport":"in_process","delivery_mode":"event","data_class":"state",
+    "contract":{"owner":"eos","id":datatype,"version":"0.2"}
+  }]);
+  let library = b"sample-native-bytes";
+  std::fs::write(directory.path().join("node.so"), library).unwrap();
+  let digest = format!("{:x}", Sha256::digest(library));
+  std::fs::write(
+    &consumer,
+    json!({
+      "package":{"id":"vendor/consumer","version":"1.0.0"},
+      "libraries":[{"path":"node.so","sha256":digest}],"node_types":[node]
+    })
+    .to_string(),
+  )
+  .unwrap();
+  std::fs::write(
+    &provider,
+    json!({
+      "package":{"id":"vendor/provider","version":"1.0.0"},
+      "data_types":[{"id":datatype,"version":"0.2","purpose":"Shared sample",
+        "media_type":"application/json","codec":"json_v1","max_payload_bytes":1024,
+        "schema":{"type":"object"}}]
+    })
+    .to_string(),
+  )
+  .unwrap();
+
+  assert!(NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&consumer)).is_err());
+  let both =
+    NodeTypeRegistry::with_contribution_files(&[consumer.clone(), provider.clone()]).unwrap();
+  assert!(both.get("eos.skill.demo.shared_sample@v0.2").is_some());
+  let catalog = NodeTypeRegistry::with_datatype_providers(&[consumer], &[provider]).unwrap();
+  assert!(catalog.get("eos.skill.demo.shared_sample@v0.2").is_some());
+}

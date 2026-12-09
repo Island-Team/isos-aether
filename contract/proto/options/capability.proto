@@ -1,0 +1,52 @@
+syntax = "proto3";
+package island.node.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Build-time metadata. These declarations never grant runtime actuator access.
+message Payload {
+  string id = 1;
+  string version = 2;
+  string description = 3;
+  uint64 max_payload_bytes = 4;
+  // Only commands with an independent run-bound Stop implementation qualify.
+  string capability = 5;
+  string stop_semantics = 6;
+  string completion_semantics = 7;
+  repeated CompletionCheck completion_checks = 8;
+}
+
+// Adapter-owned evidence. Expected values come from the admitted arguments,
+// never from a model-selected success predicate. Member names are deployment
+// resource aliases; Apply verifies their presence in the selected snapshot.
+message CompletionCheck {
+  string member_id = 1;
+  string pointer = 2;
+  string argument = 3;
+}
+
+message Rules {
+  bool required = 1;
+  optional double minimum = 2;
+  optional double maximum = 3;
+  optional uint32 min_length = 4;
+  optional uint32 max_length = 5;
+  optional uint32 min_items = 6;
+  optional uint32 max_items = 7;
+  string description = 8;
+  string unit = 9;
+  string frame = 10;
+  string positive_direction = 11;
+}
+
+extend google.protobuf.MessageOptions {
+  Payload payload = 51101;
+}
+extend google.protobuf.FieldOptions {
+  Rules rules = 51102;
+}
+// Use the declared string verbatim in the JSON carrier; zero/unspecified values
+// without an annotation are excluded from the allowed wire choices.
+extend google.protobuf.EnumValueOptions {
+  string wire_value = 51103;
+}

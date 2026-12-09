@@ -277,12 +277,10 @@ class MotionPlan:
       result.append(_number(matches[0]["value"]))
     return result
 
-  def update(
+  def _evaluate(
     self, snapshot: dict[str, Any]
-  ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
-    """Return a bounded raw command, or None only after measured convergence."""
+  ) -> tuple[dict[str, Any], list[float], list[str]]:
     value = self._measure(snapshot)
-    effort = self.payload.get("effort", self.profile["max_effort"])
     if self.kind in {"base_relative", "arm_relative"}:
       position = _vector(value.get("position_m"), 3)
       q = _quaternion(value.get("orientation_xyzw"))
@@ -329,7 +327,19 @@ class MotionPlan:
       "tolerance": tolerances,
       "reached": reached,
     }
-    if reached:
+    return progress, scales, names
+
+  def progress(self, snapshot: dict[str, Any]) -> dict[str, Any]:
+    return self._evaluate(snapshot)[0]
+
+  def update(
+    self, snapshot: dict[str, Any]
+  ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Return a bounded raw command, or None only after measured convergence."""
+    progress, scales, names = self._evaluate(snapshot)
+    effort = self.payload.get("effort", self.profile["max_effort"])
+    errors, tolerances = progress["remaining_error"], progress["tolerance"]
+    if progress["reached"]:
       return None, progress
     if self.kind == "gripper":
       raw = {"action": self.payload["action"]}
@@ -365,6 +375,10 @@ class MotionPlan:
     from ei.node.bridge.command.robot_context import validate_control
 
     try:
-      validate_control(self.control["schema"], payload)
+      validate_control(
+        self.control["schema"],
+        payload,
+        max_payload_bytes=self.control.get("max_payload_bytes"),
+      )
     except ValidationError as exc:
       raise ValueError("motion profile does not match admitted control schema") from exc

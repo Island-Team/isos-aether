@@ -46,7 +46,7 @@ def _contract(name: str) -> dict[str, str]:
 
 @node(
   "ei.bridge.command.robot@v0.2",
-  documentation="bridge/command.md",
+  documentation="ei/bridge/command.md",
   stop_timeout="stop_timeout_seconds",
 )
 class RobotControl(Node[RobotSettings]):
@@ -294,6 +294,8 @@ class RobotControl(Node[RobotSettings]):
       try:
         self._iterate(stopped)
       except (OSError, ValueError, TypeError, KeyError, SchemaError) as error:
+        if not self._cancel.is_set() and not stopped.is_set():
+          self.logger.error("robot_session_failed", error_type=type(error).__name__)
         with self._guard:
           self._state.update(
             state="cancelled"
@@ -325,7 +327,11 @@ class RobotControl(Node[RobotSettings]):
         ):
           try:
             control = self._last_control
-            validate_control(control["schema"], control["stop_payload"])
+            validate_control(
+              control["schema"],
+              control["stop_payload"],
+              max_payload_bytes=control.get("max_payload_bytes"),
+            )
             if self._operation_scope is None:
               raise ValueError("released robot command has no retained identity scope")
             reply = self._command(
@@ -431,7 +437,11 @@ class RobotControl(Node[RobotSettings]):
         present = {member["id"] for member in current["members"]}
         if not all(member in present for member in control.get("prerequisites", [])):
           raise ValueError("control prerequisites unavailable")
-        validate_control(control["schema"], action["payload"])
+        validate_control(
+          control["schema"],
+          action["payload"],
+          max_payload_bytes=control.get("max_payload_bytes"),
+        )
         if self._cancel.is_set() or stopped.is_set():
           raise InterruptedError("robot session stopped")
         if (

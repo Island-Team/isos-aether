@@ -7,8 +7,8 @@ module.exports = (env = {}, argv = {}) => {
   const target = env.target === 'hosted' ? 'hosted' : 'local';
   const development = argv.mode === 'development';
   const host = process.env.ISOSUI_HOST || '127.0.0.1';
-  const port = Number(process.env.ISOSUI_PORT || 16001);
-  const apiOrigin = process.env.ISOSUI_API_ORIGIN || 'http://127.0.0.1:16000';
+  const port = Number(process.env.ISOSUI_PORT || 17003);
+  const apiOrigin = process.env.ISOSUI_API_ORIGIN || 'http://127.0.0.1:17000';
   const parsedApi = new URL(apiOrigin);
   if (parsedApi.protocol !== 'http:' || parsedApi.hostname !== '127.0.0.1' ||
       !parsedApi.port || parsedApi.pathname !== '/' || parsedApi.search || parsedApi.hash ||
@@ -41,7 +41,14 @@ module.exports = (env = {}, argv = {}) => {
       new HtmlWebpackPlugin({ template: './public/index.html', favicon: './src/assets/brand/IslandTeam.png' }),
     ],
     optimization: { runtimeChunk: 'single' },
-    devServer: { historyApiFallback: true, host, port, allowedHosts: ['127.0.0.1'], client: { overlay: { errors: true, warnings: false } } },
+    devServer: {
+      historyApiFallback: true, host, port, allowedHosts: ['127.0.0.1'],
+      client: { overlay: { errors: true, warnings: false } },
+      setupMiddlewares(middlewares, server) {
+        server.app.get('/isosui-runtime.json', (_request, response) => response.json({ api_origin: apiOrigin }));
+        return middlewares;
+      },
+    },
     performance: {
       hints: 'warning', maxAssetSize: 350 * 1024, maxEntrypointSize: 244 * 1024,
       // CJK font faces are optional browser requests, not startup JavaScript assets.

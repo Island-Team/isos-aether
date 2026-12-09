@@ -21,6 +21,6 @@ python3 crates/isos/tests/fixtures/skill_selection/preflight_cases.py
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.skill-selection:en]: <README.md>
 [doc:project]: <../../../../../README_cn.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <../../../../../docs_cn/api/sdk/eos_cn.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.package.generic-process-contribution]: <../../../../../docs_cn/api/sdk/package_cn.md#doc-sdk-package-generic-process-contribution>
+[doc:sdk.eos.rust-skill-executable-contract]: <../../../../../docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
+[doc:sdk.package.generic-process-contribution]: <../../../../../docs_cn/api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

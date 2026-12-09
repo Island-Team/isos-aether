@@ -1,0 +1,14 @@
+from isos_package_check import Reply, Request, serve_stdio
+
+
+def check(request: Request) -> Reply:
+    host = request.config.get("host")
+    if isinstance(host, dict) and "width" in host:
+        width = host["width"]
+        if type(width) is not int or width % 32:
+            return Reply("error", "Width must be divisible by 32", "/host/width")
+    return Reply("ok", "Configuration accepted")
+
+
+if __name__ == "__main__":
+    serve_stdio(check)

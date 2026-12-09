@@ -8,11 +8,16 @@ pub fn data_types() -> Vec<Value> {
 }
 
 static EXPORTS: LazyLock<Vec<Value>> = LazyLock::new(|| {
-  vec![
-    vision::export::declaration(),
-    status::export::declaration(),
-    point_cloud::export::declaration(),
-  ]
+  crate::declarations::node_types()
+    .into_iter()
+    .filter(|node| {
+      node["layer"] == "pool"
+        && node["implementation"]["kind"] == "built_in"
+        && node["capabilities"]
+          .as_array()
+          .is_some_and(|capabilities| capabilities.iter().any(|capability| capability == "export"))
+    })
+    .collect()
 });
 
 /// The declaration is also the source of the built-in export's exact resource type.

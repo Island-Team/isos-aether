@@ -19,7 +19,7 @@ class PredictorSettings(DirectSettings):
 @node(
   "ei.cognition.world.predictor@v0.2",
   settings=PredictorSettings,
-  documentation="../../api/sdk/ei/library.md",
+  documentation="../core/ei/library.md",
   graph_error="isolated_node_only",
   availability="ready_for_direct_invocation",
   package_required=False,

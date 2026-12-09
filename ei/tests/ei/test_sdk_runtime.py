@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import itertools
+import json
 import threading
 import time
 from typing import Any, cast
 
 import pytest
+from ei.core.system.owner_logs import NodeLogWriter
 from ei.lib.node.definition import compile_node, node
 from ei.lib.node.models import Payload, Settings
-from ei.lib.node.runtime import Node, Reject, Runtime
+from ei.lib.node.runtime import Node, Reject, Retry, Runtime
 from ei.lib.node.types import NodeContext
 from pydantic import ValidationError
 
@@ -369,25 +371,23 @@ def test_external_synchronous_host_rejects_background_declarations_and_spawn():
     owner.stop()
 
 
-def test_startup_reject_is_fatal_and_failure_logging_omits_payload(monkeypatch):
+def test_startup_reject_is_fatal_and_failure_logging_omits_payload():
   diagnostics = []
-
-  class Logger:
-    def error(self, event, **fields):
-      diagnostics.append((event, fields))
-
-  monkeypatch.setattr("ei.lib.node.runtime.get_logger", lambda name: Logger())
 
   @declaration()
   class FailedStart(Node[Config]):
     def on_start(self):
       raise Reject("private payload text must not be logged")
 
-  owner = runtime(FailedStart)
+  context = NodeContext(
+    {}, "sdk-test", "a" * 64, lambda *record: diagnostics.append(record)
+  )
+  owner = Runtime(FailedStart, compile_node(FailedStart), context, lambda _: None)
   with pytest.raises(Reject):
     owner.start()
   assert owner.failure is not None and not owner.ready()
-  assert diagnostics and "private payload" not in str(diagnostics)
+  assert any(record[1] == "node_callback_failed" for record in diagnostics)
+  assert "private payload" not in str(diagnostics)
 
 
 def test_explicit_stop_retries_failed_resource_join_until_cleanup_succeeds():
@@ -710,3 +710,72 @@ def test_graph_generation_fence_rejects_local_ingress_and_wakes_waiters():
   with pytest.raises(Reject, match="generation is closed"):
     owner.input({"port": "number", "payload": {"value": 3}})
   owner.stop()
+
+
+def test_owner_node_file_logs_and_retries_only_explicit_safe_tasks(
+  tmp_path, monkeypatch
+):
+  monkeypatch.setenv("ISOS_LOG_DIR", str(tmp_path))
+  monkeypatch.setenv("ISOS_LOG_LEVEL", "info")
+  attempts = 0
+  recovered = threading.Event()
+
+  @declaration()
+  class Recovering(Node[Config]):
+    def setup(self, setup):
+      setup.input("number", Number, self.receive)
+
+    def on_start(self):
+      self.logger.info(
+        "developer_node_started", token="fixture-secret", state="starting"
+      )
+      self.spawn("readiness", self.refresh)
+
+    def refresh(self, stop):
+      nonlocal attempts
+      attempts += 1
+      if attempts == 1:
+        raise Retry("nothing was released")
+      recovered.set()
+
+    def receive(self, number):
+      if number.value < 0:
+        raise Reject("declined")
+
+  writer = NodeLogWriter()
+  spec = compile_node(Recovering)
+  context = NodeContext(
+    {}, "run-sdk-test", "a" * 64, writer.bind("ei/cognition/sdk/local", "run-sdk-test")
+  )
+  runtime = Runtime(Recovering, spec, context, lambda _: None).start()
+  try:
+    with pytest.raises(Reject):
+      runtime.input({"port": "number", "payload": {"value": -1}})
+    runtime.input({"port": "number", "payload": {"value": 1}})
+    assert recovered.wait(timeout=2)
+    assert attempts == 2 and runtime.ready()
+  finally:
+    runtime.stop()
+    writer.close()
+  entries = [
+    json.loads(line) for line in (tmp_path / "ei.jsonl").read_text().splitlines()
+  ]
+  assert all(
+    entry["node_path"] == "/cores/ei/layers/cognition/groups/sdk/nodes/local"
+    for entry in entries
+  )
+  events = {entry["event_code"] for entry in entries}
+  assert {
+    "node_starting",
+    "node_ready",
+    "node_stopped",
+    "node_task_retry",
+    "node_input_rejected",
+    "node_operation_recovered",
+    "developer_node_started",
+  } <= events
+  assert "fixture-secret" not in (tmp_path / "ei.jsonl").read_text()
+  assert (
+    "developer_node_started" in (tmp_path / "ei.log").read_text()
+    or "developer node started" in (tmp_path / "ei.log").read_text()
+  )

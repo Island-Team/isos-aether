@@ -12,5 +12,5 @@
 [doc:contract.proto:en]: <README.md>
 [doc:contracts.resources]: <../README_cn.md>
 [doc:project]: <../../README_cn.md>
-[doc:sdk.eos.contract-source-map]: <../../docs_cn/api/sdk/eos_cn.md#doc-sdk-eos-contract-source-map>
+[doc:sdk.eos.contract-source-map]: <../../docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
 <!-- doc-links:end -->

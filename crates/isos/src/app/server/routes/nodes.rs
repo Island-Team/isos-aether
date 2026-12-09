@@ -3,172 +3,13 @@
 use super::*;
 use axum::body::Bytes;
 use crate::domain::graph::{edge_admission, graph_contract, multi_eos::source_bindings};
-use crate::runtime::owners::owner_services;
+use crate::runtime::{logs::node::NodeLog, owners::owner_services};
 
 use isos_node::ui::button::trigger::{Activation, ACTIVATION_TYPE};
 #[cfg(test)]
 use isos_node::ui::button::trigger::TYPE as BUTTON_TYPE;
 const MAX_EVENT_BYTES: usize = 2048;
 const MONITOR_TYPE: &str = "arm_monitor_state@v0.2";
-const MAX_EXTERNAL_BYTES: usize = 65536;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ExternalRequest {
-  schema_version: u32,
-  node_path: String,
-  run_id: String,
-  active_revision: String,
-  op: String,
-  port: String,
-  payload: Value,
-}
-
-pub(crate) async fn external_node(
-  State(app): State<Arc<App>>,
-  headers: HeaderMap,
-  body: Bytes,
-) -> ApiResult {
-  authorized(&app, &headers)?;
-  if body.len() > MAX_EXTERNAL_BYTES {
-    return Err(err(
-      StatusCode::PAYLOAD_TOO_LARGE,
-      "external node request exceeds 64 KiB",
-    ));
-  }
-  let request: ExternalRequest = serde_json::from_slice(&body)
-    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid external node request"))?;
-  let paths = app.paths.clone();
-  let deployment = app.deployment.clone();
-  tokio::task::spawn_blocking(move || external_node_sync(paths, deployment, request))
-    .await
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?
-}
-
-fn external_node_sync(paths: Paths, deployment: String, request: ExternalRequest) -> ApiResult {
-  if request.schema_version != 1
-    || !matches!(request.op.as_str(), "input" | "read")
-    || !valid_node_path(&request.node_path)
-    || !request.node_path.starts_with("isos/")
-    || request.port.is_empty()
-    || request.port.len() > 48
-    || !request
-      .port
-      .bytes()
-      .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-  {
-    return Err(err(
-      StatusCode::BAD_REQUEST,
-      "invalid external node operation",
-    ));
-  }
-  let status = crate::runtime::manager::manager_status_for_http(&paths, &deployment)
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if status["run_id"] != request.run_id
-    || status["active_revision"] != request.active_revision
-    || status["run_id_state"] != "known"
-    || (request.op == "input" && status["state"] != "running")
-    || !matches!(status["state"].as_str(), Some("running" | "degraded"))
-  {
-    return Err(err(
-      StatusCode::CONFLICT,
-      "external node run fence is stale",
-    ));
-  }
-  let bytes = fs::read(paths.node_graph_path(&deployment))
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if graph_contract::revision(&bytes) != request.active_revision {
-    return Err(err(
-      StatusCode::CONFLICT,
-      "external node graph fence is stale",
-    ));
-  }
-  let graph: Value = graph_contract::parse(&bytes)
-    .map(|saved| saved.value)
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  let instance = node(&graph, &request.node_path).ok_or_else(|| {
-    err(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      "external node instance is absent",
-    )
-  })?;
-  let catalog = process::catalog_for_graph(&paths, &graph)
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  let definition = catalog["types"]
-    .as_array()
-    .and_then(|types| {
-      types.iter().find(|entry| {
-        entry["id"] == instance["node_type"] && entry["package"] == instance["package"]
-      })
-    })
-    .ok_or_else(|| {
-      err(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "external node type is not selected",
-      )
-    })?;
-  if definition["implementation"]
-    != json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"})
-  {
-    return Err(err(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      "external node interface is unsupported",
-    ));
-  }
-  let direction = if request.op == "input" {
-    "inputs"
-  } else {
-    "outputs"
-  };
-  let port = definition[direction]
-    .as_array()
-    .and_then(|ports| ports.iter().find(|port| port["name"] == request.port))
-    .ok_or_else(|| {
-      err(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "external node port is not registered",
-      )
-    })?;
-  if request.op == "read" && !request.payload.is_null() {
-    return Err(err(StatusCode::BAD_REQUEST, "read payload must be null"));
-  }
-  let data_type = catalog["data_types"]
-    .as_array()
-    .and_then(|types| types.iter().find(|entry| entry["id"] == port["data_type"]))
-    .ok_or_else(|| {
-      err(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "external node data type is unavailable",
-      )
-    })?;
-  let validator = jsonschema::validator_for(&data_type["schema"])
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if request.op == "input" && !validator.is_valid(&request.payload) {
-    return Err(err(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      "external node input does not match its registered data type",
-    ));
-  }
-  let reply = crate::runtime::manager::isos_external::request(
-    &paths,
-    &deployment,
-    &request.run_id,
-    &request.active_revision,
-    &request.node_path,
-    &request.op,
-    json!({"port":request.port,"value":request.payload}),
-  )
-  .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
-  if request.op == "read" && !validator.is_valid(&reply["payload"]) {
-    return Err(err(
-      StatusCode::SERVICE_UNAVAILABLE,
-      "external node output does not match its registered data type",
-    ));
-  }
-  ok(
-    json!({"node_path":request.node_path,"port":request.port,"payload":reply["payload"],"run_id":request.run_id,"active_revision":request.active_revision}),
-  )
-}
 
 const CHAIN: [(&str, &str, &str); 6] = [
   ("ei.bridge.input.trigger@v0.2", "activation", "activation"),
@@ -213,7 +54,7 @@ struct EventResultRequest {
   event_id: String,
 }
 
-fn valid_id(value: &str, max: usize) -> bool {
+pub(super) fn valid_id(value: &str, max: usize) -> bool {
   !value.is_empty()
     && value.len() <= max
     && value
@@ -469,8 +310,9 @@ fn monitor_snapshot(paths: Paths, deployment: String) -> ApiResult {
       Value::Null,
     ));
   }
-  let reply = owner_services::setup(
+  let reply = owner_services::setup_active(
     &paths,
+    &deployment,
     "eos-primary",
     &json!({
       "core":"eos", "op":"status_snapshot", "run_id":run_id, "revision":revision,
@@ -609,8 +451,20 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
       Value::Null,
     ));
   }
-  let reply = owner_services::setup(
+  let node_log = NodeLog::open(&paths, &deployment, &event.run_id, &event.source_node);
+  let record = |level, code, message| {
+    if let Some(log) = &node_log {
+      log.record(
+        level,
+        code,
+        message,
+        json!({"event_id":event.payload.event_id}),
+      );
+    }
+  };
+  let reply = owner_services::setup_active(
     &paths,
+    &deployment,
     "ei",
     &json!({
       "core":"ei", "op":"activate", "run_id":event.run_id,
@@ -619,6 +473,11 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     }),
   )
   .map_err(|_| {
+    record(
+      "warn",
+      "button_outcome_unknown",
+      "Button activation outcome is unknown",
+    );
     fail(
       StatusCode::SERVICE_UNAVAILABLE,
       "owner_outcome_unknown",
@@ -627,6 +486,11 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     )
   })?;
   if uncertain_owner_reply(&reply) {
+    record(
+      "warn",
+      "button_outcome_unknown",
+      "Button activation outcome is unknown",
+    );
     return Err(fail(
       StatusCode::SERVICE_UNAVAILABLE,
       "owner_outcome_unknown",
@@ -644,6 +508,11 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     )
     || reply["command_id"].as_str().is_none_or(str::is_empty)
   {
+    record(
+      "warn",
+      "button_activation_rejected",
+      "EI rejected button activation",
+    );
     return Err(fail(
       StatusCode::UNPROCESSABLE_ENTITY,
       "owner_event_rejected",
@@ -651,6 +520,19 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
       Value::Null,
     ));
   }
+  record(
+    "info",
+    "button_activation_accepted",
+    "EI accepted button activation",
+  );
+  super::node_debug::record_button(
+    &paths,
+    &deployment,
+    &event.run_id,
+    &event.active_revision,
+    &event.source_node,
+    json!(event.payload),
+  );
   ok(reply)
 }
 
@@ -703,8 +585,9 @@ fn dispatch_result(paths: Paths, deployment: String, request: EventResultRequest
       Value::Null,
     ));
   }
-  let reply = owner_services::setup(
+  let reply = owner_services::setup_active(
     &paths,
+    &deployment,
     "ei",
     &json!({"core":"ei","op":"result","run_id":request.run_id,
       "revision":request.active_revision,"event_id":request.event_id}),
@@ -900,6 +783,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let graph = crate::domain::graph::starter::test_draft(&paths, "demo").unwrap();
     assert!(chain_is_declared(&graph, "isos/ui/button/trigger"));
@@ -991,6 +875,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let flat = crate::domain::graph::starter::test_draft_flat(&paths, "demo").unwrap();
     let mut graph = graph_contract::to_internal(&flat).unwrap();
@@ -1013,6 +898,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let graph = crate::domain::graph::starter::test_draft(&paths, "demo").unwrap();
     let mut sample = json!({

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.lift_position_command.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "frame_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "height_m": {
+      "type": "number",
+      "x-unit": "m"
+    }
+  },
+  "required": [
+    "frame_id",
+    "height_m"
+  ]
+}

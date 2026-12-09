@@ -2,30 +2,30 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import ReactFlow, { Background, Handle, MiniMap, Position, ReactFlowProvider, SelectionMode, useUpdateNodeInternals, type Connection, type Edge, type Node, type NodeChange, type NodeProps, type ReactFlowInstance } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { assertLegacyConversionSafe, catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getNodeOptions, graphCatalogReadOnlyReason, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
+import { assertLegacyConversionSafe, catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getCoreSetupIdentity, type CoreSetupIdentity, getNodeOptions, graphCatalogReadOnlyReason, graphPackageSlots, installedPackageKey, installedPackageLabel, installedPackageMatches, isUuidInstalledPackage, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import type { Language } from '@/types';
 import { hasActiveDeployment } from './deployment-phase';
-import { addNode, addableTypes, nodeIdPattern, admittedConnection, bindPrimitiveTarget, canonicalNodePath, connectNodes, disconnectInput, graphNodes, inputSources, nextNodeId, nodePath, packageGraphDraft, portInput, removeNode, renameNode, sameNodePath, dispatcherBindings, poolWriterType, setWriterPool, partNodeType, setPartBinding, setDispatcherParts, updateDesiredRate, updateNode, type WriterPoolLimits, type DispatcherPart, type PartBinding, type GraphNode } from './node-graph-edits';
+import { isMultiDispatcher, addNode, addableTypes, nodeIdPattern, admittedConnection, bindPrimitiveTarget, canonicalNodePath, connectNodes, disconnectInput, graphNodes, inputSources, nextNodeId, nodePath, packageGraphDraft, portInput, removeNode, renameNode, sameNodePath, dispatcherBindings, poolWriterType, setWriterPool, partNodeType, setPartBinding, setDispatcherParts, updateDesiredRate, updateNode, type WriterPoolLimits, type DispatcherPart, type PartBinding, type GraphNode } from './node-graph-edits';
 import { interfaceVisual, nodeVisualStyle, nodeInteractionRoles, portVisual, dataTypeColor } from './node-visuals';
 import { applyNodeDimensions, applyNodeSelection, asyncDemoLayout, DEFAULT_GRAPH_PANEL_WIDTHS, fitGraphPanelWidths, graphLayoutKey, graphMirrorKey, graphPanelWidthsKey, parseGraphPanelWidths, persistedGraphLayout, restoredGraphLayout, preserveNodePositions, resizeGraphPanel, removeSelectedNodes, type GraphPanelWidths, type NodeMirrors, type NodePositions, type NodeSizes } from './graph-canvas-state';
 import { edgeContracts, edgeInputDiagnostics } from './edge-idl';
 import { validatedApply } from './validated-apply';
 import { clampInfoCard } from './node-info-card';
 import { processRunFeedback } from './process-run-feedback';
-import { startupPhaseText } from './startup-phase';
 import { stopReplyFeedback, stopFailureFeedback } from './stop-feedback';
 import { requestRunStop } from './run-stop-fence';
 import { deploymentStopEpoch, runDeployment, stopDeploymentConverged } from './deployment-control';
 import { browserLog } from '@/services/isos/browser-logs';
-import { publishUiMessage } from '@/services/isos/ui-messages';
+import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import { callExternalNode } from '@/services/isos/external-node';
-import { getButtonActivationResult, newButtonEventId, sendButtonActivation, type ButtonActivationResult } from '@/services/isos/node-events';
+import { newEventId } from '@/services/isos/event-identity';
+import { getButtonActivationResult, sendButtonActivation, type ButtonActivationResult } from '@/services/isos/node-events';
 import { IsosApiError } from '@/services/isos/api-client';
 import { draftValidationStamp, validationDisplayIsCurrent, validationResponseIsCurrent, type DraftValidationStamp } from './draft-validation';
 import { CatalogSelector, settingOptionGroup, unavailableSelections } from './CatalogSelector';
 import { CatalogBrowser, packageAccent, packagePin } from './CatalogBrowser';
-import { PackageLibrary, installedPin } from './PackageLibrary';
+import { PackageLibrary } from './PackageLibrary';
 import { PackageConfigPanel } from './PackageConfigPanel';
 import { ArmMonitorView, useArmMonitor, type ArmMonitorReading } from './ArmMonitor';
 import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/arm-monitor';
@@ -33,30 +33,172 @@ import { catalogErrorIsStable, catalogReloadGraph, catalogReloadIsCurrent, catal
 import { nodeExtensionError, nodeExtensionSupport, stringConstraintError, type StringPresentation, type StringConstraints } from './node-extensions';
 import { PoolWriterEditor } from './PoolWriterEditor';
 import { NodeLimitsInspector } from './NodeLimitsInspector';
+import { pickCardFields } from './card-settings';
 import { RobotCommand } from './RobotCommand';
 import { robotSessionTarget } from './robot-session';
 import { PartBindingEditor } from './PartBindingEditor';
 import './node-graph-manager.scss';
 
-interface Props { lang: Language; visible?: boolean; panelMenu?: React.ReactNode; onDirtyChange?: (dirty: boolean) => void; onNoticesChange?: (notices: { text: string; alert: boolean }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
+interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
 type InspectorTarget = 'none' | 'package' | 'type' | 'node' | 'edge' | 'multi';
-interface FlowData { pools?: Record<string, EosPoolDefinition>; poolBudget?: number; onPool?: (id: string, limits?: WriterPoolLimits) => void; entry: GraphNode; entries?: GraphNode[]; readOnly?: boolean; onPart?: (binding: PartBinding) => void; error: boolean; mirrored: boolean; lane?: 'forward' | 'return'; lang: Language; dataTypes: DataTypeDefinition[]; currentRun?: boolean; runId?: string | null; activeRevision?: string | null; monitorReading?: ArmMonitorReading; onSelect?: (path: string) => void }
+interface FlowData { pools?: Record<string, EosPoolDefinition>; poolBudget?: number; onPool?: (id: string, limits?: WriterPoolLimits) => void; entry: GraphNode; entries?: GraphNode[]; readOnly?: boolean; onPart?: (binding: PartBinding) => void; onSettings?: (settings: Record<string, unknown>) => void; options?: NodeOptions | null; optionsCurrent?: boolean; error: boolean; mirrored: boolean; lane?: 'forward' | 'return'; lang: Language; dataTypes: DataTypeDefinition[]; currentRun?: boolean; runId?: string | null; activeRevision?: string | null; monitorReading?: ArmMonitorReading; onSelect?: (path: string) => void }
 const COPY = {
   en: { title: 'Node graph', connect: 'Connect to local IsOS', add: 'Add node', refresh: 'Refresh', validate: 'Check graph', apply: 'Apply graph', saved: 'Graph file applied and core configuration generated. Restart to use this revision.', valid: 'Graph is valid.', dirty: 'Unsaved changes', clean: 'Saved', catalog: 'Node library', inspector: 'Node configuration', diagnostics: 'Diagnostics', noSelection: 'Select a node to edit it.', selectedCount: 'nodes selected', noNodes: 'Add a registered node type to start.', id: 'Node ID', label: 'Label', description: 'Description', settings: 'Settings', gui: 'Show package service window when available', details: 'Hardware and advanced fields (JSON)', applyDetails: 'Apply fields', remove: 'Remove node', capabilities: 'Capabilities', source: 'Source', target: 'Target', invalid: 'Invalid JSON object.', duplicate: 'Node ID already exists or is invalid.', port: 'Connect matching typed ports by dragging from an output to an input.', robot: 'Robot', name: 'Name', lifecycle: 'Lifecycle', type: 'Type', disconnected: 'IsOS node graph API is unavailable.', stale: 'Graph changed on the server. Refresh and retry.', discard: 'Discard unsaved changes?', choose: 'Choose a type', process: 'Process status', noStatus: 'Process status is not available from this IsOS build.', search: 'Search types', undo: 'Undo', redo: 'Redo', disconnect: 'Disconnect line', hint: 'Left drag selects nodes; middle drag pans. Right-click to add or disconnect. Delete removes selected nodes.', savedRevision: 'Saved', activeRevision: 'Active' },
   cn: { title: '节点图', connect: '连接本机 IsOS', add: '添加节点', refresh: '刷新', validate: '检查节点图', apply: '应用节点图', saved: '图库文件已应用，核心配置已生成。重启后使用此修订。', valid: '节点图有效。', dirty: '未保存更改', clean: '已保存', catalog: '节点库', inspector: '节点配置', diagnostics: '诊断', noSelection: '选择节点后编辑配置。', selectedCount: '个节点已选中', noNodes: '添加已注册的节点类型以开始。', id: '节点 ID', label: '标签', description: '描述', settings: '设置', gui: '可用时显示软件包服务窗口', details: '硬件与高级字段（JSON）', applyDetails: '应用字段', remove: '删除节点', capabilities: '能力', source: '来源', target: '目标', invalid: 'JSON 对象无效。', duplicate: '节点 ID 已存在或无效。', port: '从输出端口拖到类型相同的输入端口以连接。', robot: '机器人', name: '名称', lifecycle: '生命周期', type: '类型', disconnected: 'IsOS 节点图 API 不可用。', stale: '服务器上的图已更改。刷新后重试。', discard: '放弃未保存的更改？', choose: '选择类型', process: '进程状态', noStatus: '当前 IsOS 版本未提供进程状态。', search: '搜索类型', undo: '撤销', redo: '重做', disconnect: '断开连线', hint: '左键拖动框选节点，中键拖动平移。右键添加节点或断开连线。Delete 删除选中节点。', savedRevision: '已保存', activeRevision: '运行中' },
 } as const;
 
-export function CoreStatusBadge({ name, core, health, lang }: { name: 'EI' | 'EOS'; core?: CoreReadinessEntry; health?: SystemHealth | null; lang: Language }): React.ReactElement {
+const PROCESS_LABELS = {
+  en: { setup: 'Setup server', 'ei-runtime': 'EI runtime', 'eos-runtime': 'EOS runtime',
+    'mock-runtime': 'Mock runtime', 'package-worker': 'Package worker',
+    queued: 'Queued', starting: 'Starting', ready: 'Ready', failed: 'Failed', exited: 'Exited', stopped: 'Stopped',
+  },
+  cn: { setup: '设置服务器', 'ei-runtime': 'EI 运行进程', 'eos-runtime': 'EOS 运行进程',
+    'mock-runtime': '模拟运行进程', 'package-worker': '软件包工作进程',
+    queued: '排队中', starting: '正在启动', ready: '就绪', failed: '失败', exited: '已退出', stopped: '已停止',
+  },
+} as const;
+
+function processLabel(id: string, lang: Language): string {
+  const labels = PROCESS_LABELS[lang];
+  if (Object.prototype.hasOwnProperty.call(labels, id)) return labels[id as keyof typeof labels];
+  if (id.startsWith('dispatcher:')) return `${lang === 'cn' ? '调度器' : 'Dispatcher'} ${id.slice('dispatcher:'.length)}`;
+  return id;
+}
+
+function HistoryArrow({ redo = false }: { redo?: boolean }): React.ReactElement {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" transform={redo ? 'translate(24 0) scale(-1 1)' : undefined} />
+  </svg>;
+}
+
+type ReadinessCheck = 'checking' | 'unavailable' | 'complete';
+
+export function CoreStatusBadge({ name, core, health, identity, readinessCheck, lang }: {
+  identity?: CoreSetupIdentity;
+  readinessCheck?: ReadinessCheck;
+  name: 'EI' | 'EOS'; core?: CoreReadinessEntry; health?: SystemHealth | null; lang: Language }): React.ReactElement {
   const owners = health?.owners.filter((owner) => owner.core === name.toLowerCase());
-  const liveState = owners ? !owners.length || owners.some((owner) => ['unavailable', 'failed', 'exited', 'degraded'].includes(owner.state)) ? 'unavailable' : owners.some((owner) => owner.state === 'running' || owner.state === 'ready') ? 'running' : 'idle' : null;
+  const liveState = owners ? !owners.length || owners.some((owner) => ['unavailable', 'failed', 'exited', 'degraded'].includes(owner.state)) ? 'unavailable' : owners.some((owner) => owner.state === 'starting') ? 'starting' : owners.some((owner) => owner.state === 'running' || owner.state === 'ready') ? 'running' : 'idle' : null;
   const state = liveState ?? (!core ? 'unknown' : core.enabled === false ? 'disabled' : core.ready ? 'ready' : 'attention');
   const labels = lang === 'cn'
-    ? { idle: '空闲', unavailable: '不可用', ready: '就绪', attention: '需处理', disabled: '未启用', unknown: '未知', running: '运行中', stopped: '已停止', path: '程序路径', version: '版本', reason: '原因', action: '建议' }
-    : { idle: 'Idle', unavailable: 'Unavailable', ready: 'Ready', attention: 'Attention', disabled: 'Disabled', unknown: 'Unknown', running: 'Running', stopped: 'Stopped', path: 'Binary path', version: 'Version', reason: 'Reason', action: 'Action' };
-  return <details className={`node-graph-core-status node-graph-core-status--${state}`}>
-    <summary role="button" aria-label={`${name}: ${labels[state]}`}><span className="node-graph-core-status__dot" aria-hidden="true" />{name} · {labels[state]}</summary>
-    <div className="node-graph-core-status__detail" role="note"><strong>{name}</strong><p>{labels[state]}{!liveState && <> · {core ? (core.running ? labels.running : labels.stopped) : labels.unknown}</>}</p>{owners?.filter((owner) => owner.reason).map((owner, index) => <p key={index}>{labels.reason}: {owner.reason}</p>)}<p>{labels.version}: {core?.version || '—'}</p><p>{labels.path}: <code>{core?.path || '—'}</code></p>{core?.reason && <p>{labels.reason}: {core.reason === 'pending_apply' ? (lang === 'cn' ? '图库文件已保存，等待应用以更新部署配置' : 'Graph file saved; Apply to update deployment configuration') : core.reason}</p>}{core?.action && <p>{labels.action}: {core.action}</p>}</div>
-  </details>;
+    ? { starting: '正在启动', idle: '空闲', unavailable: '不可用', ready: '就绪', attention: '需处理', disabled: '未启用', unknown: '未知', running: '运行中', stopped: '已停止', path: '程序路径', version: '版本', reason: '原因', action: '建议' }
+    : { starting: 'Starting', idle: 'Idle', unavailable: 'Unavailable', ready: 'Ready', attention: 'Attention', disabled: 'Disabled', unknown: 'Unknown', running: 'Running', stopped: 'Stopped', path: 'Binary path', version: 'Version', reason: 'Reason', action: 'Action' };
+  const processes = owners?.flatMap((owner) => owner.processes ?? []) ?? [];
+  const runtime = processes.filter((process) => process.id !== 'setup' && process.state !== 'stopped');
+  const targets = runtime.length ? runtime : processes.filter((process) => process.id === 'setup');
+  const current = owners?.map((owner) => owner.processes?.find((process) => process.id === owner.current_process)).find(Boolean)
+    ?? targets.find((process) => process.state === 'starting')
+    ?? (state === 'starting' ? targets.find((process) => process.state === 'queued') : undefined)
+    ?? targets.find((process) => process.state === 'failed' || process.state === 'exited');
+  const checkingText = lang === 'cn' ? '正在检查部署就绪状态' : 'Checking deployment readiness';
+  const unavailableText = lang === 'cn' ? '无法检查部署就绪状态' : 'Readiness check unavailable';
+  const readinessText = readinessCheck === 'checking' ? checkingText : readinessCheck === 'unavailable' ? unavailableText : core ? labels[core.enabled === false ? 'disabled' : core.ready ? 'ready' : 'attention'] : null;
+  let statusText: string = labels[state];
+  if (current) {
+    statusText = `${PROCESS_LABELS[lang][current.state]} · ${processLabel(current.id, lang)}`;
+  } else if (state === 'idle' || state === 'unknown') {
+    if (readinessCheck !== 'complete' && readinessText) statusText = readinessText;
+    else if (core?.reason) statusText = labels.attention;
+  }
+  const identityPlaceholder = identity || core ? '—' : lang === 'cn' ? '正在获取' : 'Loading…';
+  const hasLaunchTargets = targets.length > 0 && !(state === 'starting' && !runtime.length && targets.every((process) => process.state === 'ready'));
+  const percent = hasLaunchTargets ? Math.min(state === 'starting' || state === 'unavailable' ? 99 : 100, Math.floor(
+    100 * targets.filter((process) => process.state === 'ready').length / targets.length,
+  )) : 0;
+  return (
+    <details className={`node-graph-core-status node-graph-core-status--${state}`}>
+      <summary role="button" aria-label={`${name}: ${statusText}`}>
+        <span className="node-graph-core-status__dot" aria-hidden="true" />
+        <strong>{name}</strong><span className="node-graph-core-status__phase" title={statusText}>{statusText}</span>
+        {(runtime.length > 0 || state === 'starting') && targets.length > 0 && <span className="node-graph-core-status__progress"><progress value={percent} max={100} aria-label={lang === 'cn' ? `${name} 启动进度` : `${name} launch progress`} />{percent}%</span>}
+      </summary>
+      <div className="node-graph-core-status__detail" role="note">
+        <strong>{name}</strong><p>{labels[state]}{!liveState && <> · {core ? (core.running ? labels.running : labels.stopped) : labels.unknown}</>}</p>
+        {owners?.filter((owner) => owner.reason).map((owner, index) => <p key={index}>{labels.reason}: {owner.reason}</p>)}
+        {owners?.map((owner, index) => !!owner.processes?.length && <div className="node-graph-core-status__processes" key={owner.id ?? index}>
+          <strong>{lang === 'cn' ? '进程和托管节点' : 'Processes and hosted nodes'}{owners.length > 1 && owner.id ? ` · ${owner.id}` : ''}</strong>
+          <ul>{owner.processes.map((process) => <li key={process.id}>
+            <span>{processLabel(process.id, lang)}{process.pid ? ` · PID ${process.pid}` : ''}</span>
+            <span>{PROCESS_LABELS[lang][process.state] ?? process.state}</span>
+          </li>)}</ul>
+        </div>)}
+        {readinessText && <p role="status">{readinessText}</p>}
+        <p>{labels.version}: {core?.version ?? identity?.version ?? identityPlaceholder}</p>
+        <p>{labels.path}: <code>{core?.path ?? identity?.path ?? identityPlaceholder}</code></p>
+        {!core?.version && identity?.reason && <p>{labels.reason}: {identity.reason}</p>}{core?.reason && <p>{labels.reason}: {core.reason === 'pending_apply' ? (lang === 'cn' ? '图库文件已保存，等待应用以更新部署配置' : 'Graph file saved; Apply to update deployment configuration') : core.reason}</p>}{core?.action && <p>{labels.action}: {core.action}</p>}</div>
+    </details>
+  );
+}
+
+function MissingEndpointNotice({ entry, lang }: { entry: GraphNode; lang: Language }): React.ReactElement | null {
+  if (!entry.definition || !Array.isArray(entry.node.debug_endpoints)) return null;
+  const missing = entry.node.debug_endpoints.filter((name) =>
+    !entry.definition?.endpoints?.some((endpoint) => endpoint.name === name));
+  if (!missing.length) return null;
+  return <p className="node-graph-card__endpoint-warning" role="alert">
+    {lang === 'cn' ? '所选类型缺少图中启用的端点' : 'Selected type lacks endpoints enabled in the graph'} · <code>{missing.join(', ')}</code>
+  </p>;
+}
+
+function NodeEndpointDetails({ entry, lang }: { entry: GraphNode; lang: Language }): React.ReactElement | null {
+  const definition = entry.definition;
+  if (!definition?.endpoints?.length) return null;
+  const cn = lang === 'cn';
+  const debugEndpoints = entry.node.debug_endpoints;
+  return <section className="node-graph-port-details">
+    <h4>{cn ? '服务与动作端点' : 'Service and action endpoints'}</h4>
+    <ul>{definition.endpoints.map((endpoint) => {
+      const service = endpoint.role === 'service';
+      const fields = [
+        { name: endpoint.input, ports: definition.inputs, label: service ? (cn ? '请求' : 'Request') : (cn ? '目标' : 'Goal') },
+        { name: endpoint.output, ports: definition.outputs, label: service ? (cn ? '应答' : 'Reply') : (cn ? '结果' : 'Result') },
+        { name: endpoint.feedback, ports: definition.outputs, label: cn ? '反馈' : 'Feedback' },
+      ];
+      const optedIn = Array.isArray(debugEndpoints) && debugEndpoints.includes(endpoint.name);
+      return <li key={endpoint.name}>
+        <strong>{service ? (cn ? '服务' : 'Service') : (cn ? '动作' : 'Action')}</strong> <code>{endpoint.name}</code>
+        <ul>{fields.map(({ name, ports, label }) => name && <li key={label}>
+          {label} <code>{name}</code> · {ports.find((port) => port.name === name)?.data_type ?? (cn ? '端口不可用' : 'Port unavailable')}
+        </li>)}</ul>
+        <small>{optedIn ? (cn ? '图已允许调试 · 由归属方准入' : 'Debug enabled in graph · subject to owner admission') : (cn ? '图未开启调试' : 'Debug disabled in graph')}</small>
+      </li>;
+    })}</ul>
+  </section>;
+}
+
+function NodeEndpointAvailability({ path, runId, revision, lang }: {
+  path: string; runId: string; revision: string; lang: Language;
+}): React.ReactElement {
+  const [reply, setReply] = useState<Awaited<ReturnType<typeof getNodeDebugCapabilities>>>();
+  const [state, setState] = useState<'idle' | 'pending' | 'error'>('idle');
+  const pending = useRef<AbortController>();
+  const cn = lang === 'cn';
+  useEffect(() => () => pending.current?.abort(), []);
+  async function check(): Promise<void> {
+    const controller = new AbortController();
+    pending.current = controller;
+    setState('pending');
+    setReply(undefined);
+    try {
+      const operations = await getNodeDebugCapabilities(path, runId, revision, controller.signal);
+      if (controller.signal.aborted) return;
+      setReply(operations);
+      setState('idle');
+    } catch {
+      if (!controller.signal.aborted) setState('error');
+    }
+  }
+  return <div>
+    <button type="button" onClick={() => void check()} disabled={state === 'pending'}>
+      {cn ? '检查实时调试可用性' : 'Check live debug availability'}
+    </button>
+    {state === 'pending' && <p role="status">{cn ? '正在检查' : 'Checking availability'}</p>}
+    {state === 'error' && <p role="alert">{cn ? '无法获取当前运行的调试可用性' : 'Debug availability could not be verified for the current run'}</p>}
+    {reply && <ul>{reply.map((operation) => <li key={JSON.stringify([operation.role, operation.name, operation.op])}>
+      <code>{operation.name} · {operation.op}</code> · {operation.available ? (cn ? '检查时可用' : 'Available when checked') : (cn ? '不可用' : 'Unavailable')}
+      {operation.reason && <> · <code>{operation.reason}</code></>}
+    </li>)}</ul>}
+  </div>;
 }
 
 export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.ReactElement {
@@ -115,7 +257,13 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   };
   const activate = async (): Promise<void> => {
     if (!buttonNode || !data.currentRun || !data.runId || !data.activeRevision || pendingEvent) return;
-    const eventId = newButtonEventId();
+    let eventId: string;
+    try {
+      eventId = newEventId();
+    } catch {
+      setEventError(data.lang === 'cn' ? '无法分配事件 ID。' : 'Could not allocate an event ID.');
+      return;
+    }
     const fence = `${data.runId}:${data.activeRevision}`;
     const query = { schema_version: '0.2.0' as const, source_node: entry.path, run_id: data.runId, active_revision: data.activeRevision, event_id: eventId };
     const controller = new AbortController();
@@ -164,10 +312,30 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
       setEventError(error instanceof Error ? error.message : String(error));
     } finally { eventPollAbort.current = null; setPendingEvent(null); }
   };
+  const cardFields = pickCardFields(entry.definition?.settings);
   return <div className={`node-graph-card${interactionRoles.map((role) => ` node-graph-card--${role}`).join('')}${selected ? ' node-graph-card--selected' : ''}${data.error ? ' node-graph-card--error' : ''}${data.mirrored ? ' node-graph-card--mirrored' : ''}`} style={nodeVisualStyle(entry.definition) as React.CSSProperties} tabIndex={0} role="group" aria-label={`${entry.node.label || entry.node.id}: ${entry.node.node_type}. ${data.lang === 'cn' ? '按 Enter 编辑' : 'Press Enter to edit'}`} onMouseEnter={(event) => showAfterPause(event.clientX, event.clientY)} onMouseMove={(event) => showAfterPause(event.clientX, event.clientY)} onMouseLeave={hideSoon} onPointerDown={() => { pointerFocus.current = true; cancelHover(); setOpen(false); }} onPointerUp={() => { pointerFocus.current = false; }} onPointerCancel={() => { pointerFocus.current = false; }} onFocus={(event) => { if (pointerFocus.current || event.target !== event.currentTarget) return; const bounds = event.currentTarget.getBoundingClientRect(); show(bounds.right, bounds.top); }} onBlur={(event) => { if (!cardRef.current?.contains(event.relatedTarget as globalThis.Node)) hideSoon(); }} onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } else if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); event.stopPropagation(); setOpen(false); data.onSelect?.(entry.path); } }}>
-    {interactionRoles.length > 0 && <div className="node-graph-card__role-strip" aria-label={interactionRoles.map((role) => roleLabels[role]).join(', ')}>{roleOrder.map((role) => <span key={role} className={`node-graph-card__role-slot node-graph-card__role-slot--${role}${interactionRoles.includes(role) ? ' node-graph-card__role-slot--active' : ''}`} title={roleLabels[role]}>{roleLabels[role].slice(0, 1)}</span>)}</div>}
+    {interactionRoles.length > 0 && <div className="node-graph-card__role-strip">
+      {roleOrder.filter((role) => interactionRoles.includes(role)).map((role) =>
+        <span key={role} className={`node-graph-card__role node-graph-card__role--${role}`}>{roleLabels[role]}</span>)}
+    </div>}
     <div className="node-graph-card__heading"><small>{entry.path.split('/')[1]} / {entry.path.split('/')[2]}</small><span>{entry.node.node_type.split('@').pop() || 'v0.2'}</span></div>
     <strong>{entry.node.label || entry.node.id}</strong>
+    {!!entry.definition?.endpoints?.length && <ul className="node-graph-card__endpoint-list">
+      {entry.definition.endpoints.map((endpoint) => <li
+        key={endpoint.name} className={`node-graph-card__endpoint node-graph-card__role--${endpoint.role}`}>
+        <span>{roleLabels[endpoint.role]}</span> <code>{endpoint.name}</code>
+      </li>)}
+    </ul>}
+    <MissingEndpointNotice entry={entry} lang={data.lang} />
+    {cardFields.length > 0 && <div className="node-graph-card__settings nodrag nowheel">{cardFields.map(({ slot, field }) => {
+      const value = entry.node.settings?.[field.name] ?? field.default;
+      if (field.selector) {
+        const group = settingOptionGroup(data.options ?? null, entry.path, field.name);
+        if (group) return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><CatalogSelector disabled={!data.optionsCurrent} group={group} pin={entry.node.package} help={field.description} label={field.name} value={String(value ?? field.default ?? '')} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></div>;
+        return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><span>{field.name}</span><code>{value === undefined || value === null ? '—' : String(value)}</code><small>{data.lang === 'cn' ? '在右侧检查器中修改' : 'Edit in the inspector'}</small></div>;
+      }
+      return <label key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><span>{field.name}</span><SettingEditor name={field.name} dataType={field.data_type} required={field.required} value={value} choices={field.choices} min={field.min} max={field.max} unit={field.unit} description={field.description} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></label>;
+    })}</div>}
     {textNode && <RobotCommand lang={data.lang} source={entry.path} target={robotTarget} current={!!data.currentRun} runId={data.runId} revision={data.activeRevision} />}
     {entry.node.node_type === poolWriterType && data.onPool && <PoolWriterEditor entry={entry} pools={data.pools || {}} lang={data.lang} disabled={data.readOnly} budget={data.poolBudget} recommendedBytes={data.dataTypes.find((type) => type.id === entry.definition?.outputs[0]?.data_type)?.max_payload_bytes} onChange={data.onPool} />}
     {entry.node.node_type === partNodeType && data.onPart && <PartBindingEditor entry={entry} entries={data.entries || []} lang={data.lang} disabled={data.readOnly} onChange={data.onPart} onLayout={() => updateNodeInternals(id)} />}
@@ -176,13 +344,13 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
     {buttonNode && (eventResult || eventError) && <small className="node-graph-card__result" role={eventError || eventUncertain || submittedFence !== currentFence ? 'alert' : 'status'}>{lastEventId && <code>{lastEventId}</code>} · {submittedFence !== currentFence ? (data.lang === 'cn' ? '旧运行的结果；当前状态已改变' : 'Prior run result; current state changed') : eventError ? `${eventUncertain ? (data.lang === 'cn' ? '结果不确定；请勿自动重试' : 'Outcome uncertain; do not retry automatically') : ''} · ${eventError}` : eventResult ? `${eventResult.status}${eventResult.joint_positions_rad ? ` · ${eventResult.joint_positions_rad.join(', ')} rad` : ''}${eventUncertain ? (data.lang === 'cn' ? ' · 结果不确定；请勿自动重试' : ' · Outcome uncertain; do not retry automatically') : ''}` : ''}</small>}
     {entry.node.node_type === 'eos.hardware.status.pool@v0.2' && <ArmMonitorView lang={data.lang} reading={data.monitorReading || { snapshot: null, receivedAt: null, error: '' }} expectedRunId={data.runId} expectedRevision={data.activeRevision} compact />}
     {externalUiNode && <div className="node-graph-card__external nodrag nowheel">
-      {entry.definition?.inputs.map((port) => <div key={`input:${port.name}`}><label>{port.name} · {port.data_type}<textarea aria-label={`${port.name} JSON`} value={externalPayload} onChange={(event) => setExternalPayload(event.target.value)} rows={3} /></label><button type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('input', port.name)}>{data.lang === 'cn' ? '发送' : 'Send'}</button></div>)}
-      {entry.definition?.outputs.map((port) => <button key={`read:${port.name}`} type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('read', port.name)}>{data.lang === 'cn' ? `读取 ${port.name}` : `Read ${port.name}`}</button>)}
+      {entry.definition?.inputs.filter((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration').map((port) => <div key={`input:${port.name}`}><label>{port.name} · {port.data_type}<textarea aria-label={`${port.name} JSON`} value={externalPayload} onChange={(event) => setExternalPayload(event.target.value)} rows={3} /></label><button type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('input', port.name)}>{data.lang === 'cn' ? '发送' : 'Send'}</button></div>)}
+      {entry.definition?.outputs.filter((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration').map((port) => <button key={`read:${port.name}`} type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('read', port.name)}>{data.lang === 'cn' ? `读取 ${port.name}` : `Read ${port.name}`}</button>)}
       {externalReply && <pre role="status">{externalReply}</pre>}
     </div>}
-    <div className="node-graph-card__badges"><span>{entry.definition?.core || 'unknown'}</span><span>{entry.definition?.kind || 'unknown'}</span>{interactionRoles.map((role) => <span key={role} className={`node-graph-card__role node-graph-card__role--${role}`}>{roleLabels[role]}</span>)}{entry.node.package && <span>{entry.node.package.id}@{entry.node.package.version}</span>}</div>
+    <div className="node-graph-card__badges"><span>{entry.definition?.core || 'unknown'}</span><span>{entry.definition?.kind || 'unknown'}</span>{entry.node.package && <span>{entry.node.package.id}@{entry.node.package.version}</span>}</div>
     <div className="node-graph-card__ports">{!entry.definition && <span className="node-graph-card__no-ports" role="alert">{data.lang === 'cn' ? '目录类型不可用；无法显示端口' : 'Catalog type unavailable; ports cannot be shown'}</span>}{entry.definition && !entry.definition.inputs.length && !entry.definition.outputs.length && <span className="node-graph-card__no-ports">{entry.node.node_type.endsWith('.health@v0.2') ? (data.lang === 'cn' ? '无图端口 · 归属方健康' : 'No graph ports · owner health') : (data.lang === 'cn' ? '无图端口' : 'No graph ports')}</span>}<div>{entry.definition?.inputs.map((port) => <div className={`node-graph-card__port ${portVisual(port).className}`} style={portVisual(port).style as React.CSSProperties} key={port.name}><Handle type="target" position={data.mirrored ? Position.Right : Position.Left} id={`in:${port.name}`} title={`${port.name}: ${port.data_type} · ${port.transport || 'in_process'} · ${port.delivery_mode || 'snapshot'}`} /><span>{port.name}{port.required ? ' *' : ''}</span><small>{port.data_type}</small></div>)}</div><div>{entry.definition?.outputs.map((port) => <div className={`node-graph-card__port node-graph-card__port--output ${portVisual(port).className}`} style={portVisual(port).style as React.CSSProperties} key={port.name}><span>{port.name}</span><small>{port.data_type}</small><Handle type="source" position={data.mirrored ? Position.Left : Position.Right} id={`out:${port.name}`} title={`${port.name}: ${port.data_type} · ${port.transport || 'in_process'} · ${port.delivery_mode || 'snapshot'}`} /></div>)}</div></div>
-    {open && createPortal(<aside ref={cardRef} className="node-graph-info-card nodrag nowheel" role="note" aria-label={`${labels.info}: ${entry.node.label || entry.node.id}`} style={location} onMouseEnter={(event) => { event.stopPropagation(); if (hideTimer.current !== null) window.clearTimeout(hideTimer.current); }} onMouseLeave={(event) => { event.stopPropagation(); hideSoon(); }} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } }}><button type="button" onClick={() => setOpen(false)} aria-label={labels.close}>×</button><h3>{entry.node.label || entry.node.id}</h3><code>{entry.node.node_type}</code><p><strong>{labels.type}:</strong> {entry.definition?.description || labels.missing}</p><p><strong>{labels.instance}:</strong> {entry.node.description || '—'}</p>{([['input', entry.definition?.inputs], ['output', entry.definition?.outputs]] as const).map(([direction, ports]) => <section key={direction}><h4>{labels[direction]}</h4><ul>{ports?.map((port) => { const payload = data.dataTypes.find((item) => item.id === port.data_type); const schema = payload?.schema; const units = [...new Set(Object.values(schema?.properties || {}).map((field) => field['x-unit']).filter(Boolean))]; return <li key={port.name}><code>{port.name}</code> · {port.data_type}{units.length ? ` · ${units.join(', ')}` : ''}{port.description ? ` · ${port.description}` : ''}{port.transport ? ` · ${port.transport}` : ''}{port.delivery_mode ? ` · ${port.delivery_mode}` : ''}{port.contract ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}` : ' · static declaration'}{payload ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · fields: ${Object.keys(schema?.properties || {}).join(', ') || '—'}` : ''}</li>; })}</ul></section>)}</aside>, document.body)}
+    {open && createPortal(<aside ref={cardRef} className="node-graph-info-card nodrag nowheel" role="note" aria-label={`${labels.info}: ${entry.node.label || entry.node.id}`} style={location} onMouseEnter={(event) => { event.stopPropagation(); if (hideTimer.current !== null) window.clearTimeout(hideTimer.current); }} onMouseLeave={(event) => { event.stopPropagation(); hideSoon(); }} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } }}><button type="button" onClick={() => setOpen(false)} aria-label={labels.close}>×</button><h3>{entry.node.label || entry.node.id}</h3><code>{entry.node.node_type}</code><p><strong>{labels.type}:</strong> {entry.definition?.description || labels.missing}</p><p><strong>{labels.instance}:</strong> {entry.node.description || '—'}</p><NodeEndpointDetails entry={entry} lang={data.lang} />{([['input', entry.definition?.inputs], ['output', entry.definition?.outputs]] as const).map(([direction, ports]) => <section key={direction}><h4>{labels[direction]}</h4><ul>{ports?.map((port) => { const payload = data.dataTypes.find((item) => item.id === port.data_type); const schema = payload?.schema; const units = [...new Set(Object.values(schema?.properties || {}).map((field) => field['x-unit']).filter(Boolean))]; return <li key={port.name}><code>{port.name}</code> · {port.data_type}{units.length ? ` · ${units.join(', ')}` : ''}{port.description ? ` · ${port.description}` : ''}{port.transport ? ` · ${port.transport}` : ''}{port.delivery_mode ? ` · ${port.delivery_mode}` : ''}{port.contract ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}` : ' · static declaration'}{payload ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · fields: ${Object.keys(schema?.properties || {}).join(', ') || '—'}` : ''}</li>; })}</ul></section>)}</aside>, document.body)}
 
   </div>;
 }
@@ -234,6 +402,8 @@ export function SettingEditor({ name, dataType, required, value, onChange, descr
 function HardwareFields({ node, path, definition, options, optionsCurrent = true, adapterPreviewAvailable = false, lang, onChange, mode = 'all' }: { node: NodeInstance; path: string; definition: NodeTypeDefinition; options: NodeOptions | null; optionsCurrent?: boolean; adapterPreviewAvailable?: boolean; lang: Language; onChange: (change: Partial<NodeInstance>) => void; mode?: 'all' | 'basic' | 'advanced' }): React.ReactElement {
   const adapter = node.adapter || { type: '', settings: {} };
   const adapterSettings = adapter.settings || {};
+  const registryReference = typeof node.hardware_id === 'string' && adapterSettings.device_id === undefined
+    ? node.hardware_id : undefined;
   const setAdapter = (key: string, value: unknown): void => {
     if (key === 'service_instance') {
       onChange({ adapter: { ...adapter, settings: { service_instance: value } } });
@@ -261,7 +431,7 @@ function HardwareFields({ node, path, definition, options, optionsCurrent = true
     ...adapterSettingGroups.map((group) => group.setting.slice('adapter.settings.'.length)),
     ...(adapter.package ? ['service_instance'] : []),
     ...(definition.kind === 'camera' && definition.package ? ['service_instance', 'device_id', 'frequency_hz'] : []),
-  ])].sort();
+  ])].filter((key) => !registryReference || (key !== 'device_id' && key !== 'service_instance')).sort();
   const timing = node.health_timing;
   const observation = node.observation;
   const movement = node.movement;
@@ -269,7 +439,8 @@ function HardwareFields({ node, path, definition, options, optionsCurrent = true
   return <div className="node-graph-hardware-fields">
     {mode !== 'advanced' && <>
     <h3>Adapter</h3>
-    {adapterTypeGroup ? <CatalogSelector group={adapterTypeGroup} disabled={!optionsCurrent && !adapterPreviewAvailable} label={lang === 'cn' ? '适配器族' : 'Adapter family'} value={adapter.type} lang={lang} onChange={(value) => onChange({ adapter: { ...adapter, type: value, ...(definition.package ? { package: definition.package } : {}) } })} /> : <p role="status" className={options ? 'node-graph-error' : undefined}>{options ? (lang === 'cn' ? '适配器选项不可用。请检查 EOS 服务。' : 'Adapter options are unavailable. Check the EOS service.') : (lang === 'cn' ? '正在加载适配器选项…' : 'Loading adapter choices…')}</p>}
+    {registryReference && <p>{lang === 'cn' ? '机器人硬件引用' : 'Robot hardware reference'} <code>{registryReference}</code></p>}
+    {adapterTypeGroup ? <CatalogSelector group={adapterTypeGroup} disabled={!!registryReference || !optionsCurrent && !adapterPreviewAvailable} label={lang === 'cn' ? '适配器族' : 'Adapter family'} value={adapter.type} lang={lang} onChange={(value) => onChange({ adapter: { ...adapter, type: value, ...(definition.package ? { package: definition.package } : {}) } })} /> : <p role="status" className={options ? 'node-graph-error' : undefined}>{options ? (lang === 'cn' ? '适配器选项不可用。请检查 EOS 服务。' : 'Adapter options are unavailable. Check the EOS service.') : (lang === 'cn' ? '正在加载适配器选项…' : 'Loading adapter choices…')}</p>}
     {adapterSettingNames.map((key) => {
       const group = settingOptionGroup(options, path, `adapter.settings.${key}`);
       if (key === 'frequency_hz' && nodeCaptureSetting) return <label key={key}>adapter.settings.frequency_hz<input readOnly aria-label="Legacy adapter frequency_hz" value={String(adapterSettings[key] ?? '')} /><small>{lang === 'cn' ? '旧版值不生效：类型已声明 settings.capture_frequency_hz。若无显式值或类型默认值，频率不可用。原值保留，可在完整 JSON 中调试。' : 'Legacy value inactive: type declares settings.capture_frequency_hz. Without an authored value or catalog default, cadence is unavailable. Original value retained; inspect/edit in complete JSON.'}</small></label>;
@@ -334,6 +505,12 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
   return <section className="node-graph-inspector">
     <h2>{copy.inspector}</h2>{extensionSupport?.error && <p role="alert" className="node-graph-error">{extensionSupport.error}</p>}{(entry.definition?.lifecycle === 'adapter' || entry.definition?.settings.some((field) => field.selector)) && !optionsCurrent && <p role={optionsFailed ? 'alert' : 'status'}>{optionsFailed ? (lang === 'cn' ? '选项刷新失败。请检查拥有方服务并刷新。' : 'Choice refresh failed. Check the owner service and refresh.') : (lang === 'cn' ? '选项正在刷新；旧选项暂不可用。' : 'Refreshing choices; previous choices are temporarily unavailable.')}</p>}<p><strong>{lang === 'cn' ? '类型描述' : 'Type description'}:</strong> {entry.definition?.description || (lang === 'cn' ? '当前目录没有类型描述。' : 'No type description in this catalog.')}</p><p><strong>{copy.type}:</strong> {entry.node.node_type}</p><p><strong>{copy.lifecycle}:</strong> {entry.definition?.lifecycle || '—'}</p>
     <details className="node-graph-port-details"><summary>{lang === 'cn' ? '端口与数据契约' : 'Ports and data contracts'}</summary>{([['input', entry.definition?.inputs], ['output', entry.definition?.outputs]] as const).map(([direction, ports]) => <section key={direction}><h3>{direction === 'input' ? (lang === 'cn' ? '输入' : 'Inputs') : (lang === 'cn' ? '输出' : 'Outputs')}</h3><ul>{ports?.map((port) => { const payload = dataTypes.find((item) => item.id === port.data_type); const fields = Object.keys(payload?.schema?.properties || {}); const units = [...new Set(Object.values(payload?.schema?.properties || {}).map((field) => field['x-unit']).filter(Boolean))]; return <li key={port.name}><code>{port.name}</code> · {port.data_type}{port.description ? ` · ${port.description}` : ''}{port.transport ? ` · ${port.transport}` : ''}{port.delivery_mode ? ` · ${port.delivery_mode}` : ''}{typeof port.frequency_hz === 'number' ? ` · ${port.frequency_hz} Hz` : ''}{port.contract ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}` : ''}{payload ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · ${lang === 'cn' ? '字段' : 'fields'}: ${fields.join(', ') || '—'}` : ''}{units.length ? ` · ${units.join(', ')}` : ''}</li>; })}</ul></section>)}</details>
+    <MissingEndpointNotice entry={entry} lang={lang} />
+    <NodeEndpointDetails entry={entry} lang={lang} />
+    {currentRun && runId && activeRevision && <NodeEndpointAvailability
+      key={JSON.stringify([entry.path, runId, activeRevision])}
+      path={entry.path} runId={runId} revision={activeRevision} lang={lang}
+    />}
     <details className="node-graph-debug-details"><summary>{lang === 'cn' ? '调试数据（所有节点）' : 'Debug data (all nodes)'}</summary><p>{lang === 'cn' ? '当前图中的节点实例。未填写的字段保持未设置；类型声明与软件包来源如下。' : 'Node instance in the current graph. Omitted fields remain unset; the type declaration and package source follow.'}</p><h3>{lang === 'cn' ? '节点实例' : 'Node instance'}</h3><pre aria-label={lang === 'cn' ? '节点实例 JSON' : 'Node instance JSON'}>{JSON.stringify(entry.node, null, 2)}</pre><h3>{lang === 'cn' ? '类型声明' : 'Type declaration'}</h3><pre aria-label={lang === 'cn' ? '类型声明 JSON' : 'Type declaration JSON'}>{entry.definition ? JSON.stringify(entry.definition, null, 2) : (lang === 'cn' ? '所选目录中没有类型声明。' : 'No type declaration in the selected catalog.')}</pre></details>
     <NodeLimitsInspector entry={entry} graph={graph} dataTypes={dataTypes} lang={lang} onChange={onChange} onGraphChange={onGraphChange} />
     <label>{copy.id}<input value={id} onChange={(event) => setId(event.target.value.toLowerCase())} onBlur={() => { if (id !== entry.node.id) onRename(id.trim()); }} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
@@ -342,7 +519,7 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
     <h3>{copy.capabilities}</h3><div className="node-graph-capabilities">{entry.definition?.capabilities.map((capability) => <label key={capability}><input type="checkbox" checked={entry.node.capabilities?.includes(capability) || false} onChange={(event) => onChange({ capabilities: event.target.checked ? [...(entry.node.capabilities || []), capability] : (entry.node.capabilities || []).filter((item) => item !== capability) })} />{capability}</label>)}</div>
     {(/^(?:eos\.dispatcher|isos\.eos_dispatcher)\.primitive_/.test(entry.node.node_type)) && <section className="node-graph-binding"><h3>{lang === 'cn' ? '原语绑定' : 'Primitive binding'}</h3><p className="node-graph-card__command-route">{lang === 'cn' ? 'UI → EOS · 直接类型化命令，经 EOS Dispatcher 准入；此控制端点不是图端口。' : 'UI → EOS · direct typed command through EOS Dispatcher admission; this control endpoint is not a graph port.'}</p><p>{options?.primitive_bindings.find((option) => option.node_type === entry.node.node_type)?.reason || ''}</p><label>{lang === 'cn' ? '目标硬件' : 'Target hardware'}<select value={bindingTarget} onChange={(event) => onBind(event.target.value)}><option value="">—</option>{bindingTarget && !options?.targets.some((target) => sameNodePath(target.path, bindingTarget)) && <option value={bindingTarget}>{bindingTarget}</option>}{options?.targets.filter((target) => target.device_kind === (entry.node.node_type.includes('_base') ? 'base' : 'manipulator')).map((target) => <option key={target.path} value={target.path} disabled={!target.available}>{target.path}{target.available ? '' : ` — ${target.reason || 'unavailable'}`}</option>)}</select></label>{!options && <p role="status">{lang === 'cn' ? '节点选项服务不可用' : 'Node options service unavailable'}</p>}</section>}
 
-    {!!entry.definition?.settings.length && <><h3>{copy.settings}</h3>{entry.definition.settings.filter((field) => !(entry.node.node_type === 'eos.dispatcher.parts.control@v0.2' && field.name === 'parts') && !(entry.node.node_type === partNodeType && ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(field.name))).map((field) => {
+    {!!entry.definition?.settings.length && <><h3>{copy.settings}</h3>{entry.definition.settings.filter((field) => !(isMultiDispatcher(entry.node.node_type) && field.name === 'parts') && !(entry.node.node_type === partNodeType && ['hardware_node', 'hardware_input', 'input_mode', 'directions'].includes(field.name))).map((field) => {
       const group = settingOptionGroup(options, entry.path, field.name);
       const update = (value: unknown): void => {
         const settings = { ...entry.node.settings };
@@ -355,14 +532,14 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
       return <SettingEditor key={`${entry.path}:${field.name}`} lang={lang} name={field.name} dataType={field.data_type} required={field.required} description={field.description} unit={field.unit} min={field.min} max={field.max} choices={field.choices} presentation={extensionSupport?.presentation[field.name]} constraints={extensionSupport?.constraints[field.name]} defaultValue={field.default} value={entry.node.settings?.[field.name] ?? field.default} onChange={update} />;
     })}</>}
     {entry.node.node_type === partNodeType && onPart && <PartBindingEditor entry={entry} entries={entries} lang={lang} onChange={onPart} />}
-    {entry.node.node_type === 'eos.dispatcher.parts.control@v0.2' && onParts && <DispatcherPartsEditor entry={entry} entries={entries} lang={lang} onParts={onParts} />}
+    {isMultiDispatcher(entry.node.node_type) && onParts && <DispatcherPartsEditor entry={entry} entries={entries} lang={lang} onParts={onParts} />}
     {entry.definition?.lifecycle === 'adapter' && <HardwareFields node={entry.node} path={entry.path} definition={entry.definition} options={options} optionsCurrent={optionsCurrent} adapterPreviewAvailable={adapterPreviewAvailable} lang={lang} onChange={onChange} />}
     {entry.definition?.lifecycle === 'adapter' && <><h3>{copy.details}</h3><textarea rows={12} value={raw} onChange={(event) => setRaw(event.target.value)} /><button type="button" onClick={commitDetails}>{copy.applyDetails}</button></>}
     {error && <p role="alert" className="node-graph-error">{error}</p>}<button type="button" className="node-graph-remove" onClick={onRemove}>{copy.remove}</button>
   </section>;
 }
 
-export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
+export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNoticesChange, onOpenPanel, onOpenPage, onStopIntent, onStopOutcome }: Props): React.ReactElement {
   const copy = COPY[lang];
   const [graph, setGraph] = useState<NodeGraph | null>(null);
   const [rawGraph, setRawGraph] = useState<unknown>(null);
@@ -415,6 +592,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
   const statusRequest = useRef(0);
   const statusStreamReady = useRef(false);
   const readinessRequest = useRef(0);
+  const readinessRevision = useRef<string | null>(null);
   const [ownerHealth, setOwnerHealth] = useState<SystemHealth | null>(null);
   const lastDeploymentFailure = useRef('');
   const graphForCatalog = useRef(graph);
@@ -425,9 +603,40 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
   readOnlyForCatalog.current = readOnlyReason;
   const [packageGeneration, setPackageGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [runPending, setRunPending] = useState<'preparing' | 'requesting' | null>(null);
+  const [ownerHealthStale, setOwnerHealthStale] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [readiness, setReadiness] = useState<CoreReadiness | null>(null);
+  const [readinessCheck, setReadinessCheck] = useState<ReadinessCheck>('checking');
+  const [setupIdentity, setSetupIdentity] = useState<Partial<Record<'ei' | 'eos', CoreSetupIdentity>>>({});
+  const refreshReadiness = useCallback(async (): Promise<void> => {
+    const requestId = ++readinessRequest.current;
+    setReadinessCheck('checking');
+    try {
+      const result = await getCoreReadiness();
+      if (requestId === readinessRequest.current) {
+        setReadiness(result);
+        setReadinessCheck(result ? 'complete' : 'unavailable');
+      }
+    } catch {
+      if (requestId === readinessRequest.current) setReadinessCheck('unavailable');
+    }
+  }, []);
+
+  useEffect(() => {
+    const packagesChanged = (): void => { void refreshReadiness(); };
+    window.addEventListener('isosui:packages-changed', packagesChanged);
+    return () => window.removeEventListener('isosui:packages-changed', packagesChanged);
+  }, [refreshReadiness]);
+  const observedSavedRevision = processStatus?.saved_revision;
+  useEffect(() => {
+    if (!visible || !observedSavedRevision) return;
+    const previous = readinessRevision.current;
+    readinessRevision.current = observedSavedRevision;
+    if (previous && previous !== observedSavedRevision) void refreshReadiness();
+  }, [visible, observedSavedRevision, refreshReadiness]);
+
   useEffect(() => {
     const failedOwners = processStatus?.state === 'degraded' ? processStatus.processes
       .filter((process) => !['running', 'ready'].includes(process.state || ''))
@@ -510,15 +719,15 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     ? `${unavailableOption.node_path} · ${unavailableOption.setting} = ${unavailableOption.selected}: ${unavailableReason || (lang === 'cn' ? '所选值不可用。' : 'Selected value is unavailable.')}` : '';
   const catalogNotice = stableCatalogError ? `${lang === 'cn' ? '当前草稿的目录选项不可用。检查图仍可使用；修复选项后才能保存或运行。正在自动重试。' : 'Catalog options for this draft are unavailable. Check graph remains available; repair the choice before saving or running. Retrying automatically.'}${optionRepairReason ? ` ${optionRepairReason}` : ''}` : null;
   useEffect(() => {
-    const notices = [
-      extensionNotice && { text: extensionNotice, alert: true },
-      catalogNotice && { text: catalogNotice, alert: true },
-      fallbackNotice && { text: fallbackNotice, alert: false },
-      readOnlyReason && { text: `${lang === 'cn' ? '只读节点图：' : 'Read-only graph: '}${readOnlyReason}`, alert: true },
-      viewLost && { text: lang === 'cn' ? '节点可能在视野之外。使用“显示全图”恢复。' : 'Nodes may be outside the view. Use Fit graph to recover.', alert: false },
-      processStatus?.last_error && { text: processStatus.last_error, alert: true },
-    ].filter((notice): notice is { text: string; alert: boolean } => Boolean(notice));
-    onNoticesChange?.(notices);
+    const notices: ({ text: string; level: UiMessageLevel } | null)[] = [
+      extensionNotice ? { text: extensionNotice, level: 'warn' } : null,
+      catalogNotice ? { text: catalogNotice, level: 'warn' } : null,
+      fallbackNotice ? { text: fallbackNotice, level: 'warn' } : null,
+      readOnlyReason ? { text: `${lang === 'cn' ? '只读节点图：' : 'Read-only graph: '}${readOnlyReason}`, level: 'warn' } : null,
+      viewLost ? { text: lang === 'cn' ? '节点可能在视野之外。使用“显示全图”恢复。' : 'Nodes may be outside the view. Use Fit graph to recover.', level: 'warn' } : null,
+      processStatus?.last_error ? { text: processStatus.last_error, level: 'error' } : null,
+    ];
+    onNoticesChange?.(notices.filter((notice) => notice !== null));
   }, [extensionNotice, catalogNotice, fallbackNotice, readOnlyReason, viewLost, processStatus?.last_error, lang, onNoticesChange]);
   useEffect(() => () => onNoticesChange?.([]), [onNoticesChange]);
   useEffect(() => { if (graph) browserLog('debug', `Graph revision ${revision.slice(0, 8) || 'unsaved'}: ${entries.length} nodes; visible=${visible}`); }, [graph, revision, visible]);
@@ -564,7 +773,12 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     return () => window.clearTimeout(timer);
   }, [graph, visible, flowInstance, entries.length]);
   const availableTypes = useMemo(() => addableTypes(types), [types]);
-  const selectedPackage = installedPackages.find((entry) => installedPin(entry) === selectedPackagePin);
+  const selectedPackage = installedPackages.find((entry) => installedPackageKey(entry) === selectedPackagePin);
+  const packageSlots = graph ? graphPackageSlots(graph) : [];
+  const packageCheckSelection = selectedPackage && graph && !dirty && poolName && poolFileExists && poolRevision
+    && packageSlots.some((slot) => installedPackageMatches(selectedPackage, slot))
+    ? { graph: poolName, revision: poolRevision }
+    : undefined;
   const selectedLibraryType = availableTypes.find((type) => catalogTypeKey(type) === typeId);
   const selectLibraryType = (key: string): void => { setTypeId(key); setSelected([]); setSelectedEdge(''); setInspectorTarget(key ? 'type' : 'none'); setSideCollapsed(false); };
   const quickTypes = useMemo(() => availableTypes.filter((type) => !(type.package && type.implementation?.kind === 'managed_process') && `${type.id} ${type.core} ${type.layer} ${type.group} ${type.kind} ${type.package?.id || ''} ${type.package?.version || ''}`.toLowerCase().includes(quickSearch.toLowerCase())), [availableTypes, quickSearch]);
@@ -582,11 +796,12 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     try { setPoolEntries((await getGraphPool()).graphs); }
     catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); }
   };
-  const loadPoolGraph = async (name = poolSelected): Promise<void> => {
+  const loadPoolGraph = async (name = poolSelected, checkReadiness = false): Promise<void> => {
     if (!name) return;
     const generation = editGeneration.current;
     const geometryGeneration = layoutGeneration.current;
     if ((dirty || layoutDirty) && !window.confirm(copy.discard)) return;
+    if (checkReadiness) void refreshReadiness();
     setBusy(true);
     try {
       const [entry, snapshot, layout] = await Promise.all([getGraphPoolEntry(name), getGraphCatalogSnapshot(), getGraphLayout(name)]);
@@ -700,13 +915,13 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); }
     finally { setBusy(false); }
   };
-  const refresh = useCallback(async (confirm = false): Promise<void> => {
+  const refresh = useCallback(async (confirm = false, checkReadiness = true): Promise<void> => {
     if (confirm && (dirty || layoutDirty) && !window.confirm(copy.discard)) return;
     const generation = editGeneration.current;
     const geometryGeneration = layoutGeneration.current;
     const catalogRequestId = ++catalogReloadRequest.current;
     const statusRequestId = ++statusRequest.current;
-    const readinessRequestId = ++readinessRequest.current;
+    if (checkReadiness) void refreshReadiness();
     setBusy(true);
     setValidationStamp(null);
     setValidatedEdges([]);
@@ -740,7 +955,6 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       setTypes(catalog?.types || []);
       setDataTypes(catalog?.data_types || []); setAdapterCatalog(catalog); setOptionSnapshot(null);
       void getProcessStatus().then((status) => { if (!statusStreamReady.current && catalogRequestId === catalogReloadRequest.current && statusRequestId === statusRequest.current) setProcessStatus(status); }).catch(() => undefined);
-      void getCoreReadiness().then((cores) => { if (catalogRequestId === catalogReloadRequest.current && readinessRequestId === readinessRequest.current) setReadiness(cores); }).catch(() => undefined);
       setTypeId('');
       setSelected((current) => shaped ? current.filter((path) => graphNodes(document.graph, []).some((entry) => entry.path === path)) : []);
       setDiagnostics(document.diagnostics || []);
@@ -751,7 +965,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     }
     catch (error) { if (catalogRequestId === catalogReloadRequest.current && generation === editGeneration.current) { const reason = error instanceof Error ? error.message : copy.disconnected; setReadOnlyReason(reason); setGraphLoadError(reason); setMessage(reason, true); } }
     finally { if (catalogRequestId === catalogReloadRequest.current) setBusy(false); }
-  }, [dirty, layoutDirty, copy.discard, copy.disconnected, lang]);
+  }, [dirty, layoutDirty, copy.discard, copy.disconnected, lang, refreshReadiness]);
   const refreshForCatalog = useRef(refresh);
   refreshForCatalog.current = refresh;
   useEffect(() => { void (async () => {
@@ -761,7 +975,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       setPoolEntries(pool.graphs);
       const remembered = localStorage.getItem('isosui-graph-pool-last-name');
       if (remembered && !pool.graphs.some((entry) => entry.name === remembered) && !pool.graphs.length) { setPoolName(remembered); setPoolRevision(''); return; }
-      const name = pool.graphs.find((entry) => entry.name === remembered)?.name || pool.graphs.find((entry) => entry.name === 'demo')?.name || pool.graphs[0]?.name;
+      const name = pool.graphs.find((entry) => entry.name === remembered)?.name || pool.graphs.find((entry) => entry.name === 'demo')?.name || pool.graphs.find((entry) => entry.name === 'demo-mujoco')?.name || pool.graphs[0]?.name;
       if (name) { setPoolSelected(name); await loadPoolGraph(name); if (remembered && remembered !== name) setFallbackNotice(lang === 'cn' ? `上次使用的图库文件“${remembered}”不存在，已打开“${name}”。` : `The last graph file “${remembered}” is missing. Opened “${name}”.`); }
     } catch { /* The active graph error is already shown by refresh. */ }
   })(); }, []);
@@ -769,23 +983,39 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     if (!visible) return;
     let active = true;
     let statusPending = false;
-    let readinessPending = false;
+    let identityPending = false;
+    const identified = new Set<'ei' | 'eos'>();
+    const pollIdentity = (): void => {
+      if (!active || identityPending) return;
+      const cores = (['ei', 'eos'] as const).filter((core) => !identified.has(core));
+      if (!cores.length) return;
+      identityPending = true;
+      void Promise.all(cores.map(async (core) => {
+        const identity = await getCoreSetupIdentity(core).catch((error: unknown) => ({ path: null, version: null, reason: error instanceof Error ? error.message : String(error) }));
+        if (identity.version) identified.add(core);
+        if (active) setSetupIdentity((previous) => ({ ...previous, [core]: identity }));
+      })).finally(() => { identityPending = false; });
+    };
+    pollIdentity();
     let healthPending = false;
     let healthRequest = 0;
     const pollHealth = (): void => {
-      if (!active || document.visibilityState !== 'visible' || healthPending || statusStreamReady.current) return;
+      if (!active || document.visibilityState !== 'visible' || healthPending) return;
       healthPending = true;
       const requestId = ++healthRequest;
-      void getSystemHealth().then((health) => { if (active && requestId === healthRequest && !statusStreamReady.current) setOwnerHealth(health); })
-        .catch(() => { if (active && requestId === healthRequest && !statusStreamReady.current) setOwnerHealth({ service: 'isos', state: 'ready', owners: [] }); })
+      void getSystemHealth().then((health) => { if (active && requestId === healthRequest) { setOwnerHealth(health); setOwnerHealthStale(false); } })
+        .catch(() => { if (active && requestId === healthRequest) setOwnerHealthStale(true); })
         .finally(() => { healthPending = false; });
     };
     const unsubscribe = subscribeRuntimeStatus((snapshot) => {
       statusStreamReady.current = snapshot !== null;
-      if (snapshot) { ++statusRequest.current; ++healthRequest; setProcessStatus(snapshot.process_status); setOwnerHealth(snapshot.system_health); }
+      if (snapshot) { ++statusRequest.current; ++healthRequest; setProcessStatus(snapshot.process_status); setOwnerHealth(snapshot.system_health); setOwnerHealthStale(false); }
     });
     pollHealth();
-    const healthTimer = window.setInterval(pollHealth, 1500);
+    const healthTimer = window.setInterval(() => {
+      pollHealth();
+      if (document.visibilityState === 'visible') pollIdentity();
+    }, 1500);
     const statusTimer = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || statusPending || statusStreamReady.current) return;
       statusPending = true;
@@ -793,14 +1023,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       void getProcessStatus().then((status) => { if (active && !statusStreamReady.current && requestId === statusRequest.current) setProcessStatus(status); })
         .catch(() => undefined).finally(() => { statusPending = false; });
     }, 1500);
-    const readinessTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || readinessPending) return;
-      readinessPending = true;
-      const requestId = ++readinessRequest.current;
-      void getCoreReadiness().then((readiness) => { if (active && requestId === readinessRequest.current) setReadiness(readiness); })
-        .catch(() => undefined).finally(() => { readinessPending = false; });
-    }, 30000);
-    return () => { active = false; statusStreamReady.current = false; unsubscribe(); ++statusRequest.current; ++readinessRequest.current; window.clearInterval(statusTimer); window.clearInterval(healthTimer); window.clearInterval(readinessTimer); };
+    return () => { active = false; statusStreamReady.current = false; unsubscribe(); ++statusRequest.current; window.clearInterval(statusTimer); window.clearInterval(healthTimer); };
   }, [visible]);
   useEffect(() => {
     if (!visible) return;
@@ -823,7 +1046,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     const retryCatalog = (): void => {
       if (document.visibilityState !== 'visible' || pending || !readOnlyForCatalog.current) return;
       if (graphForCatalog.current) reloadCatalog();
-      else { pending += 1; void refreshForCatalog.current().finally(() => { pending -= 1; }); }
+      else { pending += 1; void refreshForCatalog.current(false, false).finally(() => { pending -= 1; }); }
     };
     const retryTimer = window.setInterval(retryCatalog, 5000);
     window.addEventListener('isosui:packages-changed', reloadCatalog);
@@ -833,7 +1056,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
   }, [visible]);
   useEffect(() => {
     let active = true;
-    const load = (): void => { void getInstalledPackages().then((result) => { if (active) setInstalledPackages(result.installed); }).catch((error: unknown) => { if (active) setMessage(error instanceof Error ? error.message : String(error), true); }); };
+    const load = (): void => { void getInstalledPackages(true).then((result) => { if (active) setInstalledPackages(result.installed); }).catch((error: unknown) => { if (active) setMessage(error instanceof Error ? error.message : String(error), true); }); };
     load();
     window.addEventListener('isosui:packages-changed', load);
     return () => { active = false; window.removeEventListener('isosui:packages-changed', load); };
@@ -951,6 +1174,8 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     if (result.state === 'stale') return null;
     if (result.state === 'rejected') { setMessage(result.validation.diagnostics.map((item) => item.message).join('; ') || copy.invalid, true); setSideCollapsed(false); setDiagnosticsOpen(true); return null; }
     const document = result.document;
+    readinessRevision.current = document.revision;
+    void refreshReadiness();
     catalogReloadRequest.current += 1;
     const newerDraft = editGeneration.current !== generation;
     setSaved(JSON.stringify(document.graph));
@@ -984,6 +1209,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
     if (!graph || readOnly || busy || stopping || selectorBlocked || edgeInputInvalid) return;
     if (newEmptyDraft) { await apply(); return; }
     setBusy(true);
+    setRunPending('preparing');
     onOpenPanel?.('logs');
     const generation = editGeneration.current;
     const stopAtStart = deploymentStopEpoch();
@@ -994,17 +1220,15 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       const latestStatus = await getProcessStatus();
       if (generation !== editGeneration.current || stopAtStart !== deploymentStopEpoch()) { setMessage(lang === 'cn' ? '运行前节点图或停止状态已更改，请再次检查。' : 'Graph or Stop state changed before run. Check again.', true); return; }
       const operation = hasActiveDeployment(latestStatus) ? 'restart' : 'run';
+      setRunPending('requesting');
       await runDeployment(operation, nextRevision);
       if (stopAtStart !== deploymentStopEpoch()) return;
       const status = await getProcessStatus();
       if (stopAtStart !== deploymentStopEpoch()) return;
       setProcessStatus(status);
-      const readinessRequestId = ++readinessRequest.current;
-      void getCoreReadiness().then((cores) => { if (readinessRequestId === readinessRequest.current) setReadiness(cores); })
-        .catch((error: unknown) => browserLog('warn', `Core readiness refresh after ${operation} failed: ${error instanceof Error ? error.message : String(error)}`));
       setMessage(processRunFeedback(status, operation, lang));
     } catch (error) { if (stopAtStart === deploymentStopEpoch()) setMessage(error instanceof Error ? error.message : String(error), true); }
-    finally { setBusy(false); }
+    finally { setRunPending(null); setBusy(false); }
   };
   const stop = async (): Promise<void> => {
     if (stopping) return;
@@ -1018,15 +1242,12 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       const feedback = stopReplyFeedback(reply, before, lang, after);
       setMessage(feedback.text, feedback.alert); onStopOutcome?.(feedback, reply.terminal?.run_id || null);
       if (after) setProcessStatus(after);
-      const readinessRequestId = ++readinessRequest.current;
-      void getCoreReadiness().then((cores) => { if (readinessRequestId === readinessRequest.current) setReadiness(cores); })
-        .catch((error: unknown) => browserLog('warn', `Core readiness refresh after Stop failed: ${error instanceof Error ? error.message : String(error)}`));
     } catch (error) { const feedback = stopFailureFeedback(error, lang); setMessage(feedback.text, feedback.alert); onStopOutcome?.(feedback); }
     finally { setStopping(false); }
   };
   const validationCurrent = !!graph && validationDisplayIsCurrent(validationStamp, graph, editGeneration.current);
   const demoLayout = useMemo(() => asyncDemoLayout(entries.map((entry) => entry.path)), [entries]);
-  const nodes = useMemo<Node<FlowData>[]>(() => entries.map((entry, index) => ({ id: entry.path, type: 'profile', position: positions[entry.path] || demoLayout?.positions[entry.path] || { x: 50 + (index % 3) * 330, y: 50 + Math.floor(index / 3) * 220 }, ...nodeSizes[entry.path], zIndex: frontNode === entry.path ? 2000 : selected.includes(entry.path) ? 1 : 0, data: { entry, entries, readOnly, pools: graph?.eos_instances?.[entry.path.split('/')[1]]?.pools, poolBudget: graph?.eos_instances?.[entry.path.split('/')[1]]?.pool_budget_bytes, onPool: (id: string, limits?: WriterPoolLimits) => { try { edit((current) => setWriterPool(current, entry.path, id, types, dataTypes, limits)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }, onPart: (binding: PartBinding) => { try { edit((current) => setPartBinding(current, entry.path, binding, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }, error: diagnostics.some((item) => item.path.includes(entry.path)), mirrored: mirrors[entry.path] ?? demoLayout?.mirrors[entry.path] ?? false, lane: demoLayout?.lanes[entry.path], lang, dataTypes, currentRun: !dirty && !readOnly && processStatus?.state === 'running' && processStatus.run_id_state === 'known' && processStatus.active_revision === revision && processStatus.saved_revision === revision, runId: !processStatus ? undefined : processStatus.state === 'running' || processStatus.state === 'degraded' ? processStatus.run_id || null : null, activeRevision: !processStatus ? undefined : processStatus.state === 'running' || processStatus.state === 'degraded' ? processStatus.active_revision || null : null, monitorReading, onSelect: (path: string) => { setSelected([path]); setSelectedEdge(''); setInspectorTarget('node'); setSideCollapsed(false); setFrontNode(path); } }, selected: selected.includes(entry.path) })).sort((a, b) => Number(a.id === frontNode) - Number(b.id === frontNode)), [graph, entries, positions, nodeSizes, selected, frontNode, diagnostics, mirrors, demoLayout, lang, dataTypes, dirty, readOnly, processStatus, revision, monitorReading, types]);
+  const nodes = useMemo<Node<FlowData>[]>(() => entries.map((entry, index) => ({ id: entry.path, type: 'profile', position: positions[entry.path] || demoLayout?.positions[entry.path] || { x: 50 + (index % 3) * 330, y: 50 + Math.floor(index / 3) * 220 }, ...nodeSizes[entry.path], zIndex: frontNode === entry.path ? 2000 : selected.includes(entry.path) ? 1 : 0, data: { entry, entries, readOnly, pools: graph?.eos_instances?.[entry.path.split('/')[1]]?.pools, poolBudget: graph?.eos_instances?.[entry.path.split('/')[1]]?.pool_budget_bytes, onPool: (id: string, limits?: WriterPoolLimits) => { try { edit((current) => setWriterPool(current, entry.path, id, types, dataTypes, limits)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }, onPart: (binding: PartBinding) => { try { edit((current) => setPartBinding(current, entry.path, binding, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }, onSettings: (settings: Record<string, unknown>) => { try { edit((current) => updateNode(current, entry.path, { settings })); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }, options: displayOptions, optionsCurrent: !!nodeOptions && optionErrorDraft !== draftKey, error: diagnostics.some((item) => item.path.includes(entry.path)), mirrored: mirrors[entry.path] ?? demoLayout?.mirrors[entry.path] ?? false, lane: demoLayout?.lanes[entry.path], lang, dataTypes, currentRun: !dirty && !readOnly && processStatus?.state === 'running' && processStatus.run_id_state === 'known' && processStatus.active_revision === revision && processStatus.saved_revision === revision, runId: !processStatus ? undefined : processStatus.state === 'running' || processStatus.state === 'degraded' ? processStatus.run_id || null : null, activeRevision: !processStatus ? undefined : processStatus.state === 'running' || processStatus.state === 'degraded' ? processStatus.active_revision || null : null, monitorReading, onSelect: (path: string) => { setSelected([path]); setSelectedEdge(''); setInspectorTarget('node'); setSideCollapsed(false); setFrontNode(path); } }, selected: selected.includes(entry.path) })).sort((a, b) => Number(a.id === frontNode) - Number(b.id === frontNode)), [graph, entries, positions, nodeSizes, selected, frontNode, diagnostics, mirrors, demoLayout, lang, dataTypes, dirty, readOnly, processStatus, revision, monitorReading, types]);
   const edges = useMemo<Edge[]>(() => entries.flatMap((entry) => Object.entries(entry.node.inputs || {}).flatMap(([input, sources]) => {
     const sourceList = inputSources(sources);
     return sourceList.map((source, inputIndex) => {
@@ -1078,20 +1299,25 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       onPointerMove={(event) => { const start = panelResize.current; if (!start || start.panel !== panel) return; const change = (event.clientX - start.x) * (panel === 'library' ? 1 : -1); setPanelWidths((current) => resizeGraphPanel(fitGraphPanelWidths(current, viewportWidth), panel, start.width + change, viewportWidth)); }}
       onPointerUp={() => { panelResize.current = null; }} onPointerCancel={() => { panelResize.current = null; }} />;
   };
+  const startupNotice = processStatus?.state === 'stopping'
+    ? (lang === 'cn' ? '正在停止启动…' : 'Stopping startup…')
+    : processStatus?.state === 'starting' || runPending === 'requesting'
+      ? (lang === 'cn' ? '正在启动部署' : 'Starting deployment')
+      : runPending === 'preparing' ? (lang === 'cn' ? '正在准备要启动的图' : 'Preparing the graph for launch') : null;
+
   return <ReactFlowProvider><main className="node-graph-manager">
-    <header><h1>{copy.title}</h1>{panelMenu}<div className="node-graph-actions" role="toolbar" aria-label={copy.title}>
-      <button className="node-graph-icon-button" type="button" onClick={undo} disabled={readOnly || !undoStack.length || busy} title={`${copy.undo} (Ctrl+Z)`} aria-label={copy.undo}><span className="node-graph-history-arrow" aria-hidden="true" /></button>
-      <button className="node-graph-icon-button" type="button" onClick={redo} disabled={readOnly || !redoStack.length || busy} title={`${copy.redo} (Ctrl+Shift+Z)`} aria-label={copy.redo}><span className="node-graph-history-arrow node-graph-history-arrow--redo" aria-hidden="true" /></button>
+    <header><h1>{copy.title}</h1><div className="node-graph-actions" role="toolbar" aria-label={copy.title}>
+      <button className="node-graph-icon-button" type="button" onClick={undo} disabled={readOnly || !undoStack.length || busy} title={`${copy.undo} (Ctrl+Z)`} aria-label={copy.undo}><HistoryArrow /></button>
+      <button className="node-graph-icon-button" type="button" onClick={redo} disabled={readOnly || !redoStack.length || busy} title={`${copy.redo} (Ctrl+Shift+Z)`} aria-label={copy.redo}><HistoryArrow redo /></button>
       <div className="node-graph-view"><button type="button" aria-expanded={viewOpen} onClick={() => setViewOpen((value) => !value)}>{lang === 'cn' ? '视图' : 'View'} ▾</button>{viewOpen && <div className="node-graph-view__menu" role="menu"><button type="button" role="menuitemcheckbox" aria-checked={!libraryCollapsed} onClick={() => setLibraryCollapsed((value) => !value)}>{copy.catalog}</button><button type="button" role="menuitemcheckbox" aria-checked={!sideCollapsed} onClick={() => setSideCollapsed((value) => !value)}>{copy.inspector}</button><button type="button" role="menuitemcheckbox" aria-checked={diagnosticsOpen && !sideCollapsed} onClick={() => { if (diagnosticsOpen && !sideCollapsed) setDiagnosticsOpen(false); else { setSideCollapsed(false); setDiagnosticsOpen(true); } }}>{copy.diagnostics}</button><button type="button" role="menuitem" onClick={() => onOpenPanel?.('logs')}>{lang === 'cn' ? '日志' : 'Logs'}</button><button type="button" role="menuitem" onClick={() => onOpenPage?.('eos')}>{lang === 'cn' ? '监控' : 'Monitor'}</button></div>}</div>
       <button type="button" onClick={() => { browserLog('info', `Fit graph requested; ${entries.length} nodes; viewport ${JSON.stringify(flowInstance?.getViewport())}`); setViewLost(false); void flowInstance?.fitView({ padding: 0.15, duration: 200 }); }}>{lang === 'cn' ? '显示全图' : 'Fit graph'}</button>
       <button type="button" className="node-graph-primary-action" onClick={() => void runPrimary()} disabled={readOnly || busy || !graph || selectorBlocked || edgeInputInvalid} title={lang === 'cn' ? '保存更改（如有）并启动；运行中则重启' : 'Save changes if needed, then start or restart the deployment'}>{newEmptyDraft ? copy.apply : primaryLabel}</button>
-      <button type="button" onClick={() => onOpenPanel?.('logs')}>{lang === 'cn' ? '日志' : 'Logs'}</button>
       {(running || busy) && <button type="button" onClick={() => void stop()} disabled={stopping}>{lang === 'cn' ? '停止' : 'Stop'}</button>}
       <details className="node-graph-advanced" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}><summary>{lang === 'cn' ? '高级操作' : 'Advanced'} ▾</summary><div>
         <button type="button" onClick={() => void validate()} disabled={readOnly || busy || !graph}>{copy.validate}</button><small>{lang === 'cn' ? '检查草稿，不保存' : 'Check draft without saving'}</small>
         <button type="button" onClick={() => void apply()} disabled={readOnly || busy || !graph || selectorBlocked || edgeInputInvalid}>{copy.apply}</button><small>{lang === 'cn' ? '检查并应用图库文件，同时生成核心配置' : 'Check and Apply the graph file; generate core configuration'}</small>
-        <button type="button" onClick={() => void (poolName ? loadPoolGraph(poolName) : refresh(true))} disabled={busy}>{lang === 'cn' ? '重新载入当前文件' : 'Reload current file'}</button><small>{lang === 'cn' ? '丢弃修改并重新读取当前图库文件' : 'Discard edits and reread the current graph file'}</small>
-        <button type="button" onClick={() => void loadPoolGraph('demo')} disabled={busy}>{lang === 'cn' ? '载入当前节点演示' : 'Load current node demo'}</button><small>{lang === 'cn' ? '从磁盘打开 demo 图库文件及布局；保存修改到原文件' : 'Open the demo graph and layout from disk; save changes to the same files'}</small>
+        <button type="button" onClick={() => void (poolName ? loadPoolGraph(poolName, true) : refresh(true))} disabled={busy}>{lang === 'cn' ? '重新载入当前文件' : 'Reload current file'}</button><small>{lang === 'cn' ? '丢弃修改并重新读取当前图库文件' : 'Discard edits and reread the current graph file'}</small>
+        <button type="button" onClick={() => void loadPoolGraph(!poolEntries.some((entry) => entry.name === 'demo') && poolEntries.some((entry) => entry.name === 'demo-mujoco') ? 'demo-mujoco' : 'demo')} disabled={busy}>{lang === 'cn' ? '载入当前节点演示' : 'Load current node demo'}</button><small>{lang === 'cn' ? '打开默认演示图；保存修改到原文件' : 'Open the default demo graph; save changes to the same file'}</small>
         <button type="button" onClick={() => void newPackageGraph()} disabled={busy}>{lang === 'cn' ? '新建软件包图' : 'New package graph'}</button><small>{lang === 'cn' ? '从空白草稿开始；添加节点后另存为新文件' : 'Start with an empty draft; add nodes and save as a new file'}</small>
         <label>{lang === 'cn' ? '图库文件' : 'Graph file'}<select value={poolSelected} onChange={(event) => { setPoolSelected(event.target.value); }}><option value="">—</option>{poolEntries.map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>)}</select></label>
         <small>{poolName ? (lang === 'cn' ? `当前编辑：${poolName}${poolFileExists ? '。保存将替换同名文件。' : '。原文件不存在；保存时需要新文件名。'}` : `Editing: ${poolName}${poolFileExists ? '. Save will replace the file with the same name.' : '. The file is missing; Save will ask for a new name.'}`) : (lang === 'cn' ? '尚未绑定图库文件；保存时需要文件名。' : 'No graph file is bound; Save will ask for a name.')}</small>
@@ -1101,11 +1327,12 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
         <button type="button" onClick={() => void savePoolGraph()} disabled={busy || !graph}>{lang === 'cn' ? '保存文件' : 'Save file'}</button><small>{lang === 'cn' ? '保存文件后，应用时才更新部署配置' : 'Save the file, then Apply to update deployment configuration'}</small>
       </div></details>
       <span role="status">{dirty || layoutDirty ? copy.dirty : copy.clean} · {copy.savedRevision}: {revision.slice(0, 8) || '—'} · {copy.activeRevision}: {processStatus?.active_revision?.slice(0, 8) || '—'}</span>
-    </div><div className="node-graph-core-statuses" aria-label={lang === 'cn' ? '归属方状态' : 'Owner status'}><CoreStatusBadge name="EI" health={ownerHealth} core={readiness?.cores.find((core) => core.core === 'ei')} lang={lang} /><CoreStatusBadge name="EOS" health={ownerHealth} core={readiness?.cores.find((core) => core.core === 'eos')} lang={lang} /></div></header>
+    </div><div className="node-graph-core-statuses" aria-label={lang === 'cn' ? '归属方状态' : 'Owner status'}><CoreStatusBadge name="EI" identity={setupIdentity.ei} readinessCheck={readinessCheck} health={ownerHealth} core={readiness?.cores.find((core) => core.core === 'ei')} lang={lang} /><CoreStatusBadge name="EOS" identity={setupIdentity.eos} readinessCheck={readinessCheck} health={ownerHealth} core={readiness?.cores.find((core) => core.core === 'eos')} lang={lang} /></div></header>
     {!onNoticesChange && <>{extensionNotice && <p className="node-graph-error" role="alert">{extensionNotice}</p>}{catalogNotice && <p className="node-graph-error" role="alert">{catalogNotice}</p>}{fallbackNotice && <p className="node-graph-note" role="status">{fallbackNotice}</p>}{readOnlyReason && <p className="node-graph-error" role="alert">{lang === 'cn' ? '只读节点图：' : 'Read-only graph: '}{readOnlyReason}</p>}{viewLost && <p className="node-graph-note" role="status">{lang === 'cn' ? '节点可能在视野之外。使用“显示全图”恢复。' : 'Nodes may be outside the view. Use Fit graph to recover.'}</p>}{processStatus?.last_error && <p className="node-graph-error" role="alert">{processStatus.last_error}</p>}</>}
-    {startupPhaseText(processStatus, lang, busy) && <p className="node-graph-note" role="status">{startupPhaseText(processStatus, lang, busy)} · <button type="button" onClick={() => onOpenPanel?.('logs')}>{lang === 'cn' ? '查看日志' : 'View Logs'}</button></p>}
-    {graphLoadError && <p className="node-graph-error" role="alert">{lang === 'cn' ? '无法打开已保存的节点图。' : 'The saved graph cannot be opened.'} <button type="button" onClick={() => void loadPoolGraph('demo')} disabled={busy}>{lang === 'cn' ? '载入当前节点演示' : 'Load current node demo'}</button></p>}
-    <div className={`node-graph-body${libraryCollapsed ? ' node-graph-body--library-collapsed' : ''}${sideCollapsed ? ' node-graph-body--side-collapsed' : ''}`} style={{ '--library-width': `${displayedPanelWidths.library}px`, '--side-width': `${displayedPanelWidths.side}px` } as React.CSSProperties}><aside id="node-graph-library" className="node-graph-library" hidden={libraryCollapsed}><div className="node-graph-library__rail" role="group" aria-label={lang === 'cn' ? '图库视图' : 'Library view'}><button type="button" aria-pressed={libraryView === 'nodes'} aria-label={copy.catalog} title={copy.catalog} onClick={() => setLibraryView('nodes')}><span aria-hidden="true">▤</span></button><button type="button" aria-pressed={libraryView === 'packages'} aria-label={lang === 'cn' ? '软件包库' : 'Package library'} title={lang === 'cn' ? '软件包库' : 'Package library'} onClick={() => setLibraryView('packages')}><span aria-hidden="true">▣</span></button></div><h2>{libraryView === 'nodes' ? copy.catalog : (lang === 'cn' ? '软件包库' : 'Package library')}</h2>{libraryView === 'nodes' ? <CatalogBrowser types={availableTypes} value={typeId} lang={lang} onChange={selectLibraryType} /> : <PackageLibrary installed={installedPackages} types={availableTypes} selectedPin={selectedPackagePin} selectedType={typeId} lang={lang} onSelectPackage={(pin) => { if (pin === selectedPackagePin) { setInspectorTarget('package'); setSideCollapsed(false); return true; } if (packageConfigDirty && !window.confirm(lang === 'cn' ? '软件包配置有未保存的修改。要切换软件包吗？' : 'Package configuration has unsaved changes. Switch packages?')) return false; setPackageConfigDirty(false); setSelectedPackagePin(pin); setInspectorTarget('package'); setSideCollapsed(false); return true; }} onSelectType={selectLibraryType} onRefresh={() => void refreshLibraries()} />}<label>{copy.id}<input value={newId} placeholder={graph && selectedLibraryType ? nextNodeId(graph, selectedLibraryType) : ''} onChange={(event) => setNewId(event.target.value.toLowerCase())} /></label><button type="button" onClick={() => add()} disabled={readOnly || !graph || !selectedLibraryType}>{copy.add}</button>{libraryView === 'nodes' && <><p>{copy.port}</p><p>{copy.hint}</p><div className="node-graph-legend" aria-label={lang === 'cn' ? '端口颜色' : 'Port colors'}><h3>{lang === 'cn' ? '端口颜色：准确数据类型' : 'Port color: exact data type'}</h3>{(dataTypes.length ? dataTypes.slice(0, 5).map((item) => item.id) : ['camera_frame', 'vision_frame', 'base_observation']).map((id) => <span key={id} style={{ '--port': dataTypeColor(id) } as React.CSSProperties}><i aria-hidden="true" />{id}</span>)}</div><div className="node-graph-interface-legend" aria-label={lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}><strong>{lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}</strong><span>{lang === 'cn' ? '端口形状表示通道：进程内圆形 / Unix 方形 / HTTP 盾形 / WebSocket 菱形 / ROS 2 六边形' : 'Port shape shows channel: in-process circle / Unix square / HTTP shield / WebSocket diamond / ROS 2 hexagon'}</span><span>{lang === 'cn' ? '连线图案表示连线上限：<1 Hz 稀疏点；1–<10 Hz 点线；10–<30 Hz 长划线；≥30 Hz 实线；无限制为长短交替线' : 'Line pattern shows edge cap: <1 Hz sparse dots; 1–<10 Hz dotted; 10–<30 Hz long dashes; ≥30 Hz solid; unlimited alternating dash'}</span><span>{lang === 'cn' ? '连线颜色表示优先级：红色较高，蓝色较低；具体 nice 值见连线详情' : 'Line color shows priority: red is higher, blue is lower; inspect the line for its exact nice value'}</span></div></>}{graph && ((graph.version === '0.3.1' || Boolean(graph.robots)) ? <>
+    {startupNotice && <p className="node-graph-note" role="status">{startupNotice}{onOpenPanel && <> · <button type="button" onClick={() => onOpenPanel('logs')}>{lang === 'cn' ? '查看日志' : 'View Logs'}</button></>}</p>}
+    {ownerHealthStale && <p className="node-graph-note" role="status">{lang === 'cn' ? '暂时无法更新 EI 和 EOS 状态。' : 'Waiting for an updated EI and EOS status.'}</p>}
+    {graphLoadError && <p className="node-graph-error" role="alert">{lang === 'cn' ? '无法打开已保存的节点图。' : 'The saved graph cannot be opened.'} <button type="button" onClick={() => void loadPoolGraph(!poolEntries.some((entry) => entry.name === 'demo') && poolEntries.some((entry) => entry.name === 'demo-mujoco') ? 'demo-mujoco' : 'demo')} disabled={busy}>{lang === 'cn' ? '载入当前节点演示' : 'Load current node demo'}</button></p>}
+    <div className={`node-graph-body${libraryCollapsed ? ' node-graph-body--library-collapsed' : ''}${sideCollapsed ? ' node-graph-body--side-collapsed' : ''}`} style={{ '--library-width': `${displayedPanelWidths.library}px`, '--side-width': `${displayedPanelWidths.side}px` } as React.CSSProperties}><aside id="node-graph-library" className="node-graph-library" hidden={libraryCollapsed}><div className="node-graph-library__rail" role="group" aria-label={lang === 'cn' ? '图库视图' : 'Library view'}><button type="button" aria-pressed={libraryView === 'nodes'} aria-label={copy.catalog} title={copy.catalog} onClick={() => setLibraryView('nodes')}><span aria-hidden="true">▤</span></button><button type="button" aria-pressed={libraryView === 'packages'} aria-label={lang === 'cn' ? '软件包库' : 'Package library'} title={lang === 'cn' ? '软件包库' : 'Package library'} onClick={() => setLibraryView('packages')}><span aria-hidden="true">▣</span></button></div><h2>{libraryView === 'nodes' ? copy.catalog : (lang === 'cn' ? '软件包库' : 'Package library')}</h2>{libraryView === 'nodes' ? <CatalogBrowser types={availableTypes} value={typeId} lang={lang} onChange={selectLibraryType} /> : <PackageLibrary installed={installedPackages} types={availableTypes} graphSlots={packageSlots} selectedPin={selectedPackagePin} selectedType={typeId} lang={lang} onSelectPackage={(pin) => { if (pin === selectedPackagePin) { setInspectorTarget('package'); setSideCollapsed(false); return true; } if (packageConfigDirty && !window.confirm(lang === 'cn' ? '软件包配置有未保存的修改。要切换软件包吗？' : 'Package configuration has unsaved changes. Switch packages?')) return false; setPackageConfigDirty(false); setSelectedPackagePin(pin); setInspectorTarget('package'); setSideCollapsed(false); return true; }} onSelectType={selectLibraryType} onRefresh={() => void refreshLibraries()} />}<label>{copy.id}<input value={newId} placeholder={graph && selectedLibraryType ? nextNodeId(graph, selectedLibraryType) : ''} onChange={(event) => setNewId(event.target.value.toLowerCase())} /></label><button type="button" onClick={() => add()} disabled={readOnly || !graph || !selectedLibraryType}>{copy.add}</button>{libraryView === 'nodes' && <><p>{copy.port}</p><p>{copy.hint}</p><div className="node-graph-legend" aria-label={lang === 'cn' ? '端口颜色' : 'Port colors'}><h3>{lang === 'cn' ? '端口颜色：准确数据类型' : 'Port color: exact data type'}</h3>{(dataTypes.length ? dataTypes.slice(0, 5).map((item) => item.id) : ['camera_frame', 'vision_frame', 'base_observation']).map((id) => <span key={id} style={{ '--port': dataTypeColor(id) } as React.CSSProperties}><i aria-hidden="true" />{id}</span>)}</div><div className="node-graph-interface-legend" aria-label={lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}><strong>{lang === 'cn' ? '接口视觉规则' : 'Interface visual rules'}</strong><span>{lang === 'cn' ? '端口形状表示通道：进程内圆形 / Unix 方形 / HTTP 盾形 / WebSocket 菱形 / ROS 2 六边形' : 'Port shape shows channel: in-process circle / Unix square / HTTP shield / WebSocket diamond / ROS 2 hexagon'}</span><span>{lang === 'cn' ? '连线图案表示连线上限：<1 Hz 稀疏点；1–<10 Hz 点线；10–<30 Hz 长划线；≥30 Hz 实线；无限制为长短交替线' : 'Line pattern shows edge cap: <1 Hz sparse dots; 1–<10 Hz dotted; 10–<30 Hz long dashes; ≥30 Hz solid; unlimited alternating dash'}</span><span>{lang === 'cn' ? '连线颜色表示优先级：红色较高，蓝色较低；具体 nice 值见连线详情' : 'Line color shows priority: red is higher, blue is lower; inspect the line for its exact nice value'}</span></div></>}{graph && ((graph.version === '0.3.1' || Boolean(graph.robots)) ? <>
         <h2>{lang === 'cn' ? '机器人' : 'Robots'}</h2>
         {Object.entries(graph.robots || {}).map(([id, robot]) => <label key={id}>{id} · {copy.name}<input value={robot.name} onChange={(event) => edit((current) => ({ ...current, robots: { ...current.robots, [id]: { ...current.robots?.[id], name: event.target.value } }, robot: current.robot.id === id ? { ...current.robot, name: event.target.value } : current.robot }))} /></label>)}
         <label>{lang === 'cn' ? '新机器人 ID' : 'New robot ID'}<input value={newRobotId} onChange={(event) => setNewRobotId(event.target.value.toLowerCase())} /></label>
@@ -1119,7 +1346,7 @@ export function NodeGraphManager({ lang, visible = true, panelMenu, onDirtyChang
       <div className="node-graph-canvas" ref={canvasRef} onContextMenu={openQuickAdd} onPointerDownCapture={(event) => { if (event.button === 0 && !(event.target as HTMLElement).closest('.node-graph-edge-menu, .node-graph-quick-add')) { setQuickAdd(null); setEdgeMenu(null); } activeGesture.current = true; }} onPointerUpCapture={() => { activeGesture.current = false; }} onPointerCancelCapture={() => { activeGesture.current = false; }} onMouseMove={revealOverview} onTouchMove={revealOverview}>{graph ? <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} nodesConnectable={!readOnly} elementsSelectable elevateNodesOnSelect={false} onInit={(instance) => { setFlowInstance(instance); browserLog('debug', 'Graph canvas initialized'); }} onEdgeContextMenu={openEdgeMenu} onEdgeClick={(_, edge) => { setEdgeInputInvalid(false); setSelectedEdge(edge.id); setSelected([]); setInspectorTarget('edge'); setSideCollapsed(false); setQuickAdd(null); }} onMove={revealOverview} onNodesChange={onNodesChange} onConnect={connect} onNodeClick={(_, node) => { setFrontNode(node.id); setSelected([node.id]); setInspectorTarget('node'); setSideCollapsed(false); setQuickAdd(null); setSelectedEdge(''); setEdgeInputInvalid(false); }} onNodeDragStart={(_, node) => setFrontNode(node.id)} onSelectionStart={() => { activeGesture.current = true; }} onSelectionEnd={() => { activeGesture.current = false; }} selectionOnDrag selectionMode={SelectionMode.Partial} panOnDrag={[1]} deleteKeyCode={null} onPaneClick={() => { setSelected([]); setQuickAdd(null); setEdgeMenu(null); setSelectedEdge(''); setInspectorTarget('none'); setEdgeInputInvalid(false); }} onDoubleClick={(event) => { if ((event.target as HTMLElement).classList.contains('react-flow__pane')) add(true); }} minZoom={0.2} maxZoom={2}><Background color="var(--border)" /><MiniMap className={showOverview ? 'node-graph-minimap--visible' : 'node-graph-minimap--hidden'} pannable zoomable /></ReactFlow> : rawGraph ? <pre className="node-graph-raw" aria-label={lang === 'cn' ? '原始节点图' : 'Raw node graph'}>{JSON.stringify(rawGraph, null, 2)}</pre> : <div className="node-graph-empty"><p>{copy.disconnected}</p><button type="button" onClick={() => void refresh()}>{copy.connect}</button></div>}{graph && !entries.length && <p className="node-graph-empty">{copy.noNodes}</p>}{edgeMenu && <div className="node-graph-edge-menu" role="menu" style={{ left: edgeMenu.left, top: edgeMenu.top }}><button type="button" role="menuitem" onClick={() => { const edge = edges.find((item) => item.id === edgeMenu.id); if (edge) edit((current) => disconnectInput(current, edge.target, String(edge.targetHandle).replace(/^in:/, ''), edge.source, String(edge.sourceHandle).replace(/^out:/, ''))); setEdgeMenu(null); }}>{copy.disconnect}</button></div>}{quickAdd && <div className="node-graph-quick-add" role="dialog" aria-label={copy.add} style={{ left: quickAdd.left, top: quickAdd.top }} onContextMenu={(event) => event.stopPropagation()}><input ref={quickSearchRef} type="search" aria-label={copy.search} placeholder={copy.search} value={quickSearch} onChange={(event) => setQuickSearch(event.target.value)} /><div className="node-graph-quick-add__list">{quickTypes.map((type) => <button type="button" key={catalogTypeKey(type)} onMouseEnter={() => setQuickDetail(catalogTypeKey(type))} onFocus={() => setQuickDetail(catalogTypeKey(type))} onClick={() => addAtCursor(type)}><strong>{type.group}</strong><small>{type.core} / {type.layer} · {type.id} · {type.package ? `${type.package.id}@${type.package.version}` : (lang === 'cn' ? '内置' : 'Built-in')}</small></button>)}</div>{quickDetail && <div className="node-graph-quick-add__detail" role="note">{(() => { const type = quickTypes.find((item) => catalogTypeKey(item) === quickDetail); return type ? <><strong>{type.id}</strong><p>{type.core} / {type.layer} / {type.group} · {type.lifecycle} · {type.package ? `${type.package.id}@${type.package.version}` : (lang === 'cn' ? '内置' : 'Built-in')}</p><p>{type.capabilities.join(', ') || '—'}</p><small>{type.inputs.length} {lang === 'cn' ? '输入' : 'inputs'} · {type.outputs.length} {lang === 'cn' ? '输出' : 'outputs'} · {type.settings.length} {lang === 'cn' ? '设置' : 'settings'}</small></> : null; })()}</div>}</div>}
 
       </div>
-      <aside id="node-graph-inspector" className="node-graph-side" hidden={sideCollapsed}>{selectedPackage && <div hidden={visibleInspectorTarget !== 'package'}>{/* Keep the configuration draft mounted across inspector selections. */}<section className="node-package-details" style={{ '--package-accent': packageAccent(selectedPackagePin) } as React.CSSProperties}><h2><span className="node-library-package-dot" aria-hidden="true" />{selectedPackagePin}</h2><dl><dt>{lang === 'cn' ? '来源' : 'Source'}</dt><dd>{selectedPackage.source_kind === 'local_source' ? (lang === 'cn' ? '源码' : 'source') : selectedPackage.local_link ? (lang === 'cn' ? '本机链接' : 'Local link') : (lang === 'cn' ? '已安装归档' : 'Installed archive')}</dd><dt>{lang === 'cn' ? '源提交' : 'Source commit'}</dt><dd><code>{selectedPackage.source_commit || '—'}</code></dd><dt>SHA-256</dt><dd><code>{selectedPackage.asset_sha256 || '—'}</code></dd></dl>{selectedPackage.configurable ? <PackageConfigPanel key={selectedPackagePin} id={selectedPackage.id} version={selectedPackage.version} lang={lang} onDirtyChange={setPackageConfigDirty} onSaved={() => window.dispatchEvent(new Event('isosui:packages-changed'))} /> : <p>{lang === 'cn' ? '此软件包没有配置描述。' : 'This package has no configuration descriptor.'}</p>}</section></div>}{visibleInspectorTarget === 'edge' && edgeDetail ? <EdgeIdlPanel key={edgeDetail.id} edge={edgeDetail} entries={entries} dataTypes={dataTypes} diagnostics={diagnostics} validated={validationCurrent} processStatus={processStatus} lang={lang} /> : visibleInspectorTarget === 'node' && chosen ? <><fieldset disabled={readOnly} className="node-graph-readonly-fieldset"><NodeInspector key={chosen.path} graph={graph!} onGraphChange={edit} entry={chosen} entries={entries} dataTypes={dataTypes} lang={lang} options={displayOptions} optionsCurrent={!!nodeOptions && optionErrorDraft !== draftKey} optionsFailed={!optionRefreshing && (!nodeOptions || optionErrorDraft === draftKey)} adapterPreviewAvailable={!!previewOptions} runId={processStatus?.run_id || null} activeRevision={processStatus?.active_revision || null} currentRun={!dirty && !readOnly && processStatus?.state === 'running' && processStatus.run_id_state === 'known' && processStatus.active_revision === revision && processStatus.saved_revision === revision} onPart={(binding) => { try { edit((current) => setPartBinding(current, chosen.path, binding, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onParts={(parts) => { try { edit((current) => setDispatcherParts(current, chosen.path, parts, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onBind={(target) => { try { edit((current) => bindPrimitiveTarget(current, types, chosen.path, target)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onChange={(change) => edit((current) => updateNode(current, chosen.path, change))} onRename={(id) => { try { edit((current) => renameNode(current, chosen.path, id)); setSelected([`${chosen.path.slice(0, chosen.path.lastIndexOf('/') + 1)}${id}`]); setMessage(''); } catch { setMessage(copy.duplicate, true); } }} onRemove={() => { edit((current) => removeNode(current, chosen.path)); setPositions((current) => Object.fromEntries(Object.entries(current).filter(([path]) => path !== chosen.path))); setSelected([]); setInspectorTarget('none'); }} /><PortRateEditor entry={chosen} entries={entries} lang={lang} onChange={(input, rate) => edit((current) => updateDesiredRate(current, chosen.path, input, rate))} /></fieldset><h3>{copy.target}</h3><ul>{Object.entries(chosen.node.inputs || {}).flatMap(([input, sources]) => inputSources(sources).map((source) => <li key={`${input}:${source.node}:${source.output}`}>{input} ← {canonicalNodePath(source.node)}.{source.output}<button type="button" aria-label={`${copy.remove} ${input}`} disabled={readOnly} onClick={() => edit((current) => disconnectInput(current, chosen.path, input, source.node, source.output))}>×</button></li>))}</ul></> : visibleInspectorTarget === 'multi' && selected.length > 1 ? <div className="node-graph-multi-selection"><p><strong>{selected.length}</strong> {copy.selectedCount}</p><button type="button" disabled={readOnly} onClick={() => { edit((current) => removeSelectedNodes(current, selected)); setPositions((current) => Object.fromEntries(Object.entries(current).filter(([path]) => !selected.includes(path)))); setSelected([]); setInspectorTarget('none'); }}>{copy.remove}</button></div> : visibleInspectorTarget === 'type' && selectedLibraryType ? <div className="node-library-type-details"><h2>{selectedLibraryType.id}</h2><p>{selectedLibraryType.core} / {selectedLibraryType.layer} / {selectedLibraryType.group}</p><p>{packagePin(selectedLibraryType) || (lang === 'cn' ? '内置' : 'Built-in')}</p><p>{selectedLibraryType.description || '—'}</p></div> : visibleInspectorTarget === 'package' ? null : <p>{copy.noSelection}</p>}
+      <aside id="node-graph-inspector" className="node-graph-side" hidden={sideCollapsed}>{selectedPackage && <div hidden={visibleInspectorTarget !== 'package'}>{/* Keep the configuration draft mounted across inspector selections. */}<section className="node-package-details" style={{ '--package-accent': packageAccent(selectedPackagePin) } as React.CSSProperties}><h2><span className="node-library-package-dot" aria-hidden="true" />{installedPackageLabel(selectedPackage)}</h2><dl><dt>{lang === 'cn' ? '来源' : 'Source'}</dt><dd>{selectedPackage.source_kind === 'local_source' ? (lang === 'cn' ? '源码' : 'source') : selectedPackage.local_link ? (lang === 'cn' ? '本机链接' : 'Local link') : (lang === 'cn' ? '已安装归档' : 'Installed archive')}</dd><dt>{lang === 'cn' ? '源提交' : 'Source commit'}</dt><dd><code>{selectedPackage.source_commit || '—'}</code></dd><dt>SHA-256</dt><dd><code>{selectedPackage.asset_sha256 || '—'}</code></dd></dl>{selectedPackage.configurable ? <PackageConfigPanel key={selectedPackagePin} id={selectedPackage.id} version={selectedPackage.version} packageUuid={isUuidInstalledPackage(selectedPackage) ? selectedPackage.package_uuid : undefined} lang={lang} selection={packageCheckSelection} onDirtyChange={setPackageConfigDirty} onSaved={() => window.dispatchEvent(new Event('isosui:packages-changed'))} /> : <p>{lang === 'cn' ? '此软件包没有配置描述。' : 'This package has no configuration descriptor.'}</p>}</section></div>}{visibleInspectorTarget === 'edge' && edgeDetail ? <EdgeIdlPanel key={edgeDetail.id} edge={edgeDetail} entries={entries} dataTypes={dataTypes} diagnostics={diagnostics} validated={validationCurrent} processStatus={processStatus} lang={lang} /> : visibleInspectorTarget === 'node' && chosen ? <><fieldset disabled={readOnly} className="node-graph-readonly-fieldset"><NodeInspector key={chosen.path} graph={graph!} onGraphChange={edit} entry={chosen} entries={entries} dataTypes={dataTypes} lang={lang} options={displayOptions} optionsCurrent={!!nodeOptions && optionErrorDraft !== draftKey} optionsFailed={!optionRefreshing && (!nodeOptions || optionErrorDraft === draftKey)} adapterPreviewAvailable={!!previewOptions} runId={processStatus?.run_id || null} activeRevision={processStatus?.active_revision || null} currentRun={!dirty && !readOnly && processStatus?.state === 'running' && processStatus.run_id_state === 'known' && processStatus.active_revision === revision && processStatus.saved_revision === revision} onPart={(binding) => { try { edit((current) => setPartBinding(current, chosen.path, binding, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onParts={(parts) => { try { edit((current) => setDispatcherParts(current, chosen.path, parts, types)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onBind={(target) => { try { edit((current) => bindPrimitiveTarget(current, types, chosen.path, target)); setMessage(''); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } }} onChange={(change) => edit((current) => updateNode(current, chosen.path, change))} onRename={(id) => { try { edit((current) => renameNode(current, chosen.path, id)); setSelected([`${chosen.path.slice(0, chosen.path.lastIndexOf('/') + 1)}${id}`]); setMessage(''); } catch { setMessage(copy.duplicate, true); } }} onRemove={() => { edit((current) => removeNode(current, chosen.path)); setPositions((current) => Object.fromEntries(Object.entries(current).filter(([path]) => path !== chosen.path))); setSelected([]); setInspectorTarget('none'); }} /><PortRateEditor entry={chosen} entries={entries} lang={lang} onChange={(input, rate) => edit((current) => updateDesiredRate(current, chosen.path, input, rate))} /></fieldset><h3>{copy.target}</h3><ul>{Object.entries(chosen.node.inputs || {}).flatMap(([input, sources]) => inputSources(sources).map((source) => <li key={`${input}:${source.node}:${source.output}`}>{input} ← {canonicalNodePath(source.node)}.{source.output}<button type="button" aria-label={`${copy.remove} ${input}`} disabled={readOnly} onClick={() => edit((current) => disconnectInput(current, chosen.path, input, source.node, source.output))}>×</button></li>))}</ul></> : visibleInspectorTarget === 'multi' && selected.length > 1 ? <div className="node-graph-multi-selection"><p><strong>{selected.length}</strong> {copy.selectedCount}</p><button type="button" disabled={readOnly} onClick={() => { edit((current) => removeSelectedNodes(current, selected)); setPositions((current) => Object.fromEntries(Object.entries(current).filter(([path]) => !selected.includes(path)))); setSelected([]); setInspectorTarget('none'); }}>{copy.remove}</button></div> : visibleInspectorTarget === 'type' && selectedLibraryType ? <div className="node-library-type-details"><h2>{selectedLibraryType.id}</h2><p>{selectedLibraryType.core} / {selectedLibraryType.layer} / {selectedLibraryType.group}</p><p>{packagePin(selectedLibraryType) || (lang === 'cn' ? '内置' : 'Built-in')}</p><p>{selectedLibraryType.description || '—'}</p></div> : visibleInspectorTarget === 'package' ? null : <p>{copy.noSelection}</p>}
         <details className="node-graph-panel" open={diagnosticsOpen} onToggle={(event) => setDiagnosticsOpen(event.currentTarget.open)}>
           <summary><strong>{copy.diagnostics}</strong><span>{diagnostics.length + warnings.length || '✓'}</span></summary>
           {validationCurrent || warnings.length ? diagnostics.length || warnings.length ? <ul>{[...diagnostics, ...warnings].map((item, index) => <li key={index}><button className="node-graph-diagnostic" type="button" onClick={() => { setSelected([entries.find((entry) => item.path.includes(entry.path))?.path || ''].filter(Boolean)); setInspectorTarget('node'); setSideCollapsed(false); }}><strong>{index < diagnostics.length ? (lang === 'cn' ? '错误' : 'Error') : (lang === 'cn' ? '警告' : 'Warning')}</strong><code>{item.path}</code><span>{item.message}</span></button></li>)}</ul> : <p>{copy.valid}</p> : <p>{lang === 'cn' ? '当前草稿尚未检查。' : 'Current draft has not been checked.'}</p>}

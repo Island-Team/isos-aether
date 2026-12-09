@@ -13,7 +13,7 @@ Run `python3 tests/fixtures/r02_grpc_gateway/check_cases.py` and the focused Rus
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs/contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../docs/contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.gateway]: <../../../docs/core/eos/gateway.md>
+[doc:design.eos.gateway]: <../../../docs/specs/core/eos/gateway.md>
 [doc:interfaces.server.eos.grpc-r02-frozen-rust-subset]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-grpc-r02-frozen-rust-subset>
 [doc:project]: <../../../README.md>
 [doc:tests.fixtures.r02-grpc-gateway:zh]: <README_cn.md>

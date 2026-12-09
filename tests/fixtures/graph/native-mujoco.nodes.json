@@ -1,0 +1,258 @@
+{
+  "eos_instances": {
+    "primary": {
+      "robot_id": "default"
+    }
+  },
+  "nodes": {
+    "eos/primary/dispatcher/parts/control": {
+      "label": "Native MuJoCo Dispatcher",
+      "node_type": "eos.dispatcher.parts.control@v0.2",
+      "settings": {
+        "parts": [
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/base/drive",
+            "port": "drive"
+          },
+          {
+            "hardware_input": "pose",
+            "hardware_node": "eos/primary/hardware/manipulator/arm",
+            "port": "arm"
+          },
+          {
+            "hardware_input": "command",
+            "hardware_node": "eos/primary/hardware/gripper/gripper",
+            "port": "gripper"
+          }
+        ]
+      }
+    },
+    "eos/primary/hardware/base/drive": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "base-0",
+          "service_instance": "native"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "body_velocity"
+      ],
+      "description": "native base device",
+      "frame_id": "base_link",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "drive"
+        }
+      },
+      "label": "base-0",
+      "movement": {
+        "limits": {
+          "max_angular_rad_s": 1.5,
+          "max_linear_m_s": 1.0,
+          "max_velocity_lease_ms": 1000
+        },
+        "modes": [
+          "body_velocity"
+        ]
+      },
+      "node_type": "eos.hardware.base.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50.0
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/hardware/camera/front": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "cam-0",
+          "service_instance": "native"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "jpeg"
+      ],
+      "description": "native camera device",
+      "frame_id": "cam-0",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "label": "cam-0",
+      "node_type": "eos.hardware.camera.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 4194304,
+        "max_rate_hz": 30.0
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": [],
+      "settings": {
+        "camera_height": 720,
+        "camera_width": 1280,
+        "capture_frequency_hz": 30,
+        "jpeg_quality": 80
+      }
+    },
+    "eos/primary/hardware/gripper/gripper": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "gripper-0",
+          "service_instance": "native"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "binary"
+      ],
+      "description": "native gripper device",
+      "frame_id": "gripper-0",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "command": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "gripper"
+        }
+      },
+      "label": "gripper-0",
+      "movement": {
+        "limits": {},
+        "modes": [
+          "binary"
+        ]
+      },
+      "node_type": "eos.hardware.gripper.binary@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50.0
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/hardware/manipulator/arm": {
+      "adapter": {
+        "package": {
+          "id": "island/mujoco-sim",
+          "version": "source"
+        },
+        "settings": {
+          "device_id": "arm-0",
+          "service_instance": "native"
+        },
+        "type": "mujoco-v2"
+      },
+      "capabilities": [
+        "joint_positions",
+        "end_effector_pose"
+      ],
+      "description": "native manipulator device",
+      "frame_id": "robot_base",
+      "health_timing": {
+        "poll_interval_ms": 100,
+        "stale_after_ms": 500
+      },
+      "inputs": {
+        "pose": {
+          "node": "eos/primary/dispatcher/parts/control",
+          "output": "arm"
+        }
+      },
+      "joint_names": [
+        "shoulder_pan_joint",
+        "shoulder_lift_joint",
+        "elbow_joint",
+        "wrist_1_joint",
+        "wrist_2_joint",
+        "wrist_3_joint"
+      ],
+      "label": "arm-0",
+      "movement": {
+        "limits": {
+          "max_end_effector_translation_m": 2.0,
+          "max_joint_position_rad": 3.14
+        },
+        "modes": [
+          "joint_positions",
+          "end_effector_pose"
+        ]
+      },
+      "node_type": "eos.hardware.manipulator.device@v0.2",
+      "observation": {
+        "max_payload_bytes": 65536,
+        "max_rate_hz": 50.0
+      },
+      "package": {
+        "id": "island/mujoco-sim",
+        "version": "source"
+      },
+      "references": []
+    },
+    "eos/primary/interface/egress/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/hardware/camera/front",
+          "output": "frame"
+        }
+      },
+      "label": "Camera transfer",
+      "node_type": "eos.interface.egress.camera_flow@v0.2"
+    },
+    "isos/ui/monitor/camera_0": {
+      "description": "",
+      "inputs": {
+        "frame": {
+          "node": "eos/primary/interface/egress/camera_0",
+          "output": "frame"
+        }
+      },
+      "label": "Front camera",
+      "node_type": "isos.ui.monitor.camera@v0.2"
+    }
+  },
+  "requirements": {
+    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.3",
+    "packages": {
+      "island/mujoco-sim": "source"
+    }
+  },
+  "robots": {
+    "default": {
+      "name": "Native MuJoCo pose demo"
+    }
+  },
+  "version": "0.2.1"
+}

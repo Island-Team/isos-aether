@@ -25,7 +25,11 @@ use std::{
 
 const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
 const START_TIMEOUT: Duration = Duration::from_secs(5);
-const SETUP_RETRY_DELAY: Duration = Duration::from_secs(5);
+pub(crate) type SharedOwners = Arc<std::sync::Mutex<OwnerServices>>;
+
+pub(crate) fn supervisor(paths: &Paths) -> SharedOwners {
+  Arc::new(std::sync::Mutex::new(OwnerServices::new(paths)))
+}
 
 struct OwnerService {
   key: String,
@@ -35,12 +39,9 @@ struct OwnerService {
 
 pub(crate) struct OwnerServices {
   paths: Paths,
-  deployment: String,
-  known: std::collections::BTreeSet<String>,
   active: Vec<OwnerService>,
   pending: Vec<(String, JoinHandle<Result<OwnerService>>)>,
   issues: Vec<(String, String)>,
-  setup_retries: std::collections::BTreeMap<String, Instant>,
 }
 
 fn protocol_core(key: &str) -> Result<&'static str> {
@@ -124,7 +125,8 @@ fn executable(key: &str) -> Result<PathBuf> {
 
 fn probe_state(path: &Path, key: &str) -> Result<Value> {
   let core = protocol_core(key)?;
-  let reply = isos_foundation::http::request(path, "GET", "/v1/health", b"", 8192, PROBE_TIMEOUT)?;
+  let reply =
+    isos_foundation::http::request(path, "GET", "/v1/health", b"", 1024 * 1024, PROBE_TIMEOUT)?;
   ensure!(reply.status == 200, "owner health rejected");
   let value: Value = serde_json::from_slice(&reply.body)?;
   ensure!(
@@ -132,7 +134,7 @@ fn probe_state(path: &Path, key: &str) -> Result<Value> {
       && value["core"] == core
       && matches!(
         value["state"].as_str(),
-        Some("idle" | "ready" | "running" | "exited" | "degraded" | "failed")
+        Some("starting" | "idle" | "ready" | "running" | "exited" | "degraded" | "failed")
       ),
     "owner health identity mismatch"
   );
@@ -140,14 +142,18 @@ fn probe_state(path: &Path, key: &str) -> Result<Value> {
 }
 
 fn probe(path: &Path, core: &str) -> Result<()> {
-  probe_state(path, core).map(|_| ())
+  ensure!(
+    probe_state(path, core)?["state"] != "starting",
+    "owner setup is still starting"
+  );
+  Ok(())
 }
 
 pub(crate) fn selected_identity(paths: &Paths, core: &str) -> Result<Value> {
   probe_state(&socket(paths, core), core)
 }
 
-fn identity_matches(paths: &Paths, deployment: &str, health: &Value) -> Result<bool> {
+fn identity_matches(paths: &Paths, deployment: &str, core: &str, health: &Value) -> Result<bool> {
   let path = paths.runtime.join(format!("{deployment}.owner-run.json"));
   let receipt = match fs::File::open(path) {
     Ok(file) => {
@@ -161,13 +167,31 @@ fn identity_matches(paths: &Paths, deployment: &str, health: &Value) -> Result<b
   };
   Ok(match receipt {
     Some(receipt) => {
-      health["run_id"] == receipt["run_id"] && health["revision"] == receipt["revision"]
+      health["run_id"] == receipt["run_id"]
+        && health["revision"] == receipt["revision"]
+        && match receipt.get("core_sessions") {
+          Some(sessions) => sessions[core].as_str().is_some_and(|id| {
+            isos_foundation::identity::Id::parse(id).is_ok() && health["session_id"] == id
+          }),
+          None => health["session_id"].is_null(),
+        }
     }
     None => health["run_id"].is_null() && health["revision"].is_null(),
   })
 }
 
-fn launch(paths: &Paths, deployment: &str, key: String) -> Result<OwnerService> {
+fn launch(
+  paths: &Paths,
+  deployment: &str,
+  key: String,
+  setup: super::startup::Setup,
+) -> Result<OwnerService> {
+  let result = launch_inner(paths, deployment, key);
+  *setup.lock().unwrap() = if result.is_ok() { "ready" } else { "failed" };
+  result
+}
+
+fn launch_inner(paths: &Paths, deployment: &str, key: String) -> Result<OwnerService> {
   let core = protocol_core(&key)?;
   let socket = socket(paths, &key);
   let metadata = fs::symlink_metadata(&socket);
@@ -177,9 +201,15 @@ fn launch(paths: &Paths, deployment: &str, key: String) -> Result<OwnerService> 
       "owner socket path is not a socket: {}",
       socket.display()
     );
-    if let Ok(health) = probe_state(&socket, core) {
+    if let Ok(mut health) = probe_state(&socket, core) {
+      let deadline = Instant::now() + START_TIMEOUT;
+      while health["state"] == "starting" {
+        ensure!(Instant::now() < deadline, "{core} owner is still starting");
+        std::thread::sleep(Duration::from_millis(50));
+        health = probe_state(&socket, core)?;
+      }
       ensure!(
-        identity_matches(paths, deployment, &health)?,
+        identity_matches(paths, deployment, &key, &health)?,
         "{core} owner run identity differs from IsOS receipt"
       );
       return Ok(OwnerService {
@@ -255,40 +285,89 @@ fn launch(paths: &Paths, deployment: &str, key: String) -> Result<OwnerService> 
 }
 
 impl OwnerServices {
-  pub(crate) fn start(paths: &Paths, deployment: &str) -> Self {
-    let mut services = Self {
+  pub(crate) fn new(paths: &Paths) -> Self {
+    Self {
       paths: paths.clone(),
-      deployment: deployment.to_owned(),
-      known: std::collections::BTreeSet::new(),
       active: Vec::new(),
       pending: Vec::new(),
       issues: Vec::new(),
-      setup_retries: std::collections::BTreeMap::new(),
-    };
-    for key in selected_keys(paths, deployment) {
-      services.known.insert(key.clone());
-      let paths = paths.clone();
-      let deployment = deployment.to_owned();
-      services.pending.push((
-        key.clone(),
-        std::thread::spawn(move || launch(&paths, &deployment, key)),
-      ));
     }
-    services
   }
 
-  /// Automatic Run must wait for the asynchronous setup services before sending
-  /// requests. Retrying a failed Run exchange could repeat an admitted action.
-  pub(crate) fn wait_ready(&mut self, cancelled: impl Fn() -> bool) -> Result<()> {
-    let deadline = Instant::now() + START_TIMEOUT;
+  pub(crate) fn start_initial(&mut self, deployment: &str) {
+    let mut keys = selected_keys(&self.paths, deployment);
+    // Use the legacy EOS endpoint when there is no instance to select.
+    // Multi-EOS deployments cannot be admitted yet.
+    match keys.len() {
+      1 => keys.insert(0, "eos".into()),
+      2 => (),
+      _ => keys.retain(|key| key == "ei"),
+    }
+    if let Err(error) = self.schedule(deployment, &keys, || false) {
+      tracing::warn!(event_code = "owner_service_startup_failed", "{error:#}");
+    }
+  }
+
+  /// Start requested setup services and wait for readiness before Run or a
+  /// manual launch request proceeds.
+  pub(crate) fn ensure(
+    &mut self,
+    deployment: &str,
+    keys: &[String],
+    cancelled: impl Fn() -> bool,
+  ) -> Result<()> {
+    self.schedule(deployment, keys, &cancelled)?;
+    self.wait_ready(keys, cancelled)
+  }
+
+  fn schedule(
+    &mut self,
+    deployment: &str,
+    keys: &[String],
+    cancelled: impl Fn() -> bool,
+  ) -> Result<()> {
+    self.poll();
+    for key in keys {
+      ensure!(!cancelled(), "deployment startup cancelled");
+      // An attached service can exit independently of this manager.
+      if let Some(index) = self.active.iter().position(|service| service.key == *key) {
+        let service = &self.active[index];
+        match probe(&service.socket, key) {
+          Ok(()) => continue,
+          Err(error) if service.child.is_some() => {
+            return Err(error)
+              .with_context(|| format!("{key} owner is alive but failed its health check"));
+          }
+          Err(_) => {
+            self.active.remove(index);
+          }
+        }
+      }
+      if self.pending.iter().any(|(pending, _)| pending == key) {
+        continue;
+      }
+      self.issues.retain(|(failed, _)| failed != key);
+      let paths = self.paths.clone();
+      let deployment = deployment.to_owned();
+      let key = key.clone();
+      let steps = super::startup::begin(&paths.runtime, &key);
+      self.pending.push((
+        key.clone(),
+        std::thread::spawn(move || launch(&paths, &deployment, key, steps)),
+      ));
+    }
+    Ok(())
+  }
+
+  fn wait_ready(&mut self, keys: &[String], cancelled: impl Fn() -> bool) -> Result<()> {
+    let deadline = Instant::now() + START_TIMEOUT + 3 * PROBE_TIMEOUT;
     loop {
       ensure!(!cancelled(), "deployment startup cancelled");
       self.poll();
-      let selected = selected_keys(&self.paths, &self.deployment);
-      if let Some((key, reason)) = self.issues.iter().find(|(key, _)| selected.contains(key)) {
+      if let Some((key, reason)) = self.issues.iter().find(|(key, _)| keys.contains(key)) {
         anyhow::bail!("{key} owner service unavailable: {reason}");
       }
-      if selected
+      if keys
         .iter()
         .all(|key| self.active.iter().any(|service| &service.key == key))
       {
@@ -296,7 +375,7 @@ impl OwnerServices {
       }
       ensure!(
         Instant::now() < deadline,
-        "owner setup services did not become ready before Run"
+        "owner setup services did not become ready"
       );
       std::thread::sleep(Duration::from_millis(50));
     }
@@ -304,7 +383,6 @@ impl OwnerServices {
 
   /// Qualification owns an isolated scope; reap only children this handle spawned.
   pub(crate) fn shutdown_owned(&mut self) {
-    self.setup_retries.clear();
     for (_, task) in self.pending.drain(..) {
       if let Ok(Ok(service)) = task.join() {
         self.active.push(service);
@@ -320,44 +398,6 @@ impl OwnerServices {
   }
 
   pub(crate) fn poll(&mut self) {
-    self.poll_with(launch);
-  }
-
-  fn poll_with(&mut self, launch_owner: fn(&Paths, &str, String) -> Result<OwnerService>) {
-    for key in selected_keys(&self.paths, &self.deployment) {
-      if self.known.insert(key.clone()) {
-        let paths = self.paths.clone();
-        let deployment = self.deployment.clone();
-        self.pending.push((
-          key.clone(),
-          std::thread::spawn(move || launch_owner(&paths, &deployment, key)),
-        ));
-      }
-    }
-    // Retry only setup services that have never become ready. An owner lost
-    // after connection may retain run authority and must not be restarted here.
-    let due: Vec<_> = self
-      .setup_retries
-      .iter()
-      .filter(|(_, deadline)| Instant::now() >= **deadline)
-      .map(|(key, _)| key.clone())
-      .collect();
-    let selected = selected_keys(&self.paths, &self.deployment);
-    for key in due {
-      self.setup_retries.remove(&key);
-      if !selected.contains(&key)
-        || self.pending.iter().any(|(pending, _)| pending == &key)
-        || self.active.iter().any(|service| service.key == key)
-      {
-        continue;
-      }
-      let paths = self.paths.clone();
-      let deployment = self.deployment.clone();
-      self.pending.push((
-        key.clone(),
-        std::thread::spawn(move || launch_owner(&paths, &deployment, key)),
-      ));
-    }
     let mut index = 0;
     while index < self.pending.len() {
       if !self.pending[index].1.is_finished() {
@@ -368,7 +408,6 @@ impl OwnerServices {
       match task.join() {
         Ok(Ok(service)) => {
           self.issues.retain(|(failed, _)| failed != &key);
-          self.setup_retries.remove(&key);
           tracing::info!(
             event_code = "owner_service_connected",
             core = %key,
@@ -378,17 +417,11 @@ impl OwnerServices {
         }
         Ok(Err(error)) => {
           tracing::warn!(event_code = "owner_service_unavailable", core = %key, "{error:#}");
-          self
-            .setup_retries
-            .insert(key.clone(), Instant::now() + SETUP_RETRY_DELAY);
           self.issues.retain(|(failed, _)| failed != &key);
           self.issues.push((key, error.to_string()));
         }
         Err(_) => {
           tracing::error!(event_code = "owner_service_launch_panicked", core = %key);
-          self
-            .setup_retries
-            .insert(key.clone(), Instant::now() + SETUP_RETRY_DELAY);
           self.issues.retain(|(failed, _)| failed != &key);
           self
             .issues
@@ -428,19 +461,67 @@ impl OwnerServices {
   }
 }
 
-pub(crate) fn health_report(paths: &Paths) -> Value {
-  let owners = std::thread::scope(|scope| {
-    let probes = running_keys(paths)
+pub(crate) fn setup_version(paths: &Paths, deployment: &str, core: &str) -> Result<String> {
+  let key = selected_keys(paths, deployment)
     .into_iter()
-    .map(|key| scope.spawn(move || {
-      let core = protocol_core(&key).expect("running owner keys have a valid core");
-      let path = socket(paths, &key);
-      match probe_state(&path, &key) {
-        Ok(value) => json!({"id":key,"core":value["core"],"state":value["state"],"run_id":value["run_id"],"revision":value["revision"]}),
-        Err(error) => json!({"id":key,"core":core,"state":"unavailable","reason":error.to_string()}),
-      }
-    }))
-    .collect::<Vec<_>>();
+    .find(|key| protocol_core(key).ok() == Some(core) && socket(paths, key).exists())
+    .context("selected setup service is not listening")?;
+  let response = isos_foundation::http::request(
+    &socket(paths, &key),
+    "GET",
+    "/v1/setup-identity",
+    &[],
+    4096,
+    Duration::from_millis(500),
+  )?;
+  ensure!(response.status == 200, "setup identity unavailable");
+  let identity: Value = serde_json::from_slice(&response.body)?;
+  ensure!(identity["core"] == core, "setup identity core mismatch");
+  Ok(
+    identity["version"]
+      .as_str()
+      .filter(|version| !version.is_empty())
+      .context("setup identity has no version")?
+      .to_owned(),
+  )
+}
+
+pub(crate) fn health_report(paths: &Paths) -> Value {
+  let mut startup = super::startup::snapshot(&paths.runtime);
+  let mut keys = running_keys(paths);
+  keys.extend(startup.keys().cloned());
+  keys.sort();
+  keys.dedup();
+  let owners = std::thread::scope(|scope| {
+    let probes = keys.into_iter().filter_map(|key| {
+      let core = protocol_core(&key).ok()?;
+      let setup = startup.remove(&key);
+      Some(scope.spawn(move || {
+        match probe_state(&socket(paths, &key), &key) {
+          Ok(value) => {
+            let state = if setup == Some("starting") { json!("starting") } else { value["state"].clone() };
+            let mut report = json!({"id":key,"core":core,"state":state,"run_id":value["run_id"],"revision":value["revision"],"session_id":value["session_id"]});
+            if let Some(processes) = value["processes"].as_array() {
+              report["processes"] = json!(processes);
+              report["current_process"] = value["current_process"].clone();
+            }
+            report
+          }
+          Err(error) => {
+            let state = if setup == Some("starting") { "starting" } else { "unavailable" };
+            let mut report = json!({"id":key,"core":core,"state":state});
+            if state == "unavailable" {
+              report["reason"] = json!(error.to_string());
+            }
+            if let Some(setup) = setup {
+              let state = if setup == "ready" { "exited" } else { setup };
+              report["processes"] = json!([{"id":"setup","state":state,"pid":null}]);
+            }
+            report
+          }
+        }
+      }))
+    }).collect::<Vec<_>>();
     probes
       .into_iter()
       .map(|probe| probe.join().expect("owner health probe panicked"))
@@ -490,50 +571,66 @@ impl OwnerLogPump {
     let task = std::thread::spawn(move || {
       let mut cursors = std::collections::BTreeMap::<String, u64>::new();
       while !signal.load(Ordering::Relaxed) {
-        for core in selected_keys(&paths, &deployment) {
-          let cursor_file = store
-            .state_root()
-            .join("owner-pool")
-            .join(format!("{core}.cursor"));
-          let cursor = *cursors.entry(core.clone()).or_insert_with(|| {
-            fs::read_to_string(&cursor_file)
-              .ok()
-              .and_then(|raw| raw.trim().parse().ok())
-              .unwrap_or(0)
+        let selected = selected_keys(&paths, &deployment);
+        for batch in selected.chunks(8) {
+          let pages = std::thread::scope(|scope| {
+            let requests = batch
+              .iter()
+              .map(|core| {
+                let cursor_file = store
+                  .state_root()
+                  .join("owner-pool")
+                  .join(format!("{core}.cursor"));
+                let cursor = *cursors.entry(core.clone()).or_insert_with(|| {
+                  fs::read_to_string(&cursor_file)
+                    .ok()
+                    .and_then(|raw| raw.trim().parse().ok())
+                    .unwrap_or(0)
+                });
+                let paths = &paths;
+                let page = scope.spawn(move || log_page(paths, core, cursor));
+                (core, cursor, cursor_file, page)
+              })
+              .collect::<Vec<_>>();
+            requests
+              .into_iter()
+              .filter_map(|(core, cursor, cursor_file, task)| {
+                Some((core, cursor, cursor_file, task.join().ok()?.ok()?))
+              })
+              .collect::<Vec<_>>()
           });
-          let Ok(page) = log_page(&paths, &core, cursor) else {
-            continue;
-          };
-          let Some(next) = page["next_cursor"].as_u64() else {
-            continue;
-          };
-          let Some(entries) = page["entries"].as_array() else {
-            continue;
-          };
-          let selected: Vec<Value> = entries
-            .iter()
-            .filter_map(|entry| {
-              let mut entry = entry.clone();
-              let level = entry["level"].as_str()?;
-              entry["level"] = match level {
-                "warning" => json!("warn"),
-                "critical" => json!("error"),
-                "info" | "warn" | "error" => json!(level),
-                _ => return None,
-              };
-              Some(entry)
-            })
-            .collect();
-          if store
-            .append_owner_pool(protocol_core(&core).unwrap_or("eos"), &selected)
-            .is_err()
-          {
-            continue;
-          }
-          if next != cursor
-            && config::atomic_write(&cursor_file, next.to_string().as_bytes()).is_ok()
-          {
-            cursors.insert(core, next);
+          for (core, cursor, cursor_file, page) in pages {
+            let Some(next) = page["next_cursor"].as_u64() else {
+              continue;
+            };
+            let Some(entries) = page["entries"].as_array() else {
+              continue;
+            };
+            let selected: Vec<Value> = entries
+              .iter()
+              .filter_map(|entry| {
+                let mut entry = entry.clone();
+                let level = entry["level"].as_str()?;
+                entry["level"] = match level {
+                  "warning" => json!("warn"),
+                  "critical" => json!("error"),
+                  "info" | "warn" | "error" => json!(level),
+                  _ => return None,
+                };
+                Some(entry)
+              })
+              .collect();
+            if store
+              .append_owner_pool(protocol_core(core).unwrap_or("eos"), &selected)
+              .is_err()
+            {
+              continue;
+            }
+            if next != cursor
+              && config::atomic_write(&cursor_file, next.to_string().as_bytes()).is_ok()
+            {
+              cursors.insert(core.clone(), next);
+            }
           }
         }
         std::thread::sleep(Duration::from_millis(250));
@@ -553,6 +650,40 @@ impl Drop for OwnerLogPump {
       let _ = task.join();
     }
   }
+}
+
+/// Bind a runtime HTTP request to the exact active owner from the durable run receipt.
+pub(crate) fn setup_active(
+  paths: &Paths,
+  deployment: &str,
+  core: &str,
+  request: &Value,
+) -> Result<Value> {
+  let mut request = request.clone();
+  let receipt = crate::runtime::manager::owner_deployment::selected(paths, deployment)?
+    .context("owner runtime receipt is unavailable")?;
+  ensure!(
+    receipt["run_id"] == request["run_id"] && receipt["revision"] == request["revision"],
+    "owner runtime request has a stale deployment identity"
+  );
+  if let Some(sessions) = receipt.get("core_sessions") {
+    request["core_session_id"] = sessions
+      .get(core)
+      .context("owner session not selected")?
+      .clone();
+  }
+  let mut reply = setup(paths, core, &request)?;
+  ensure!(
+    reply["ok"] != true
+      || request
+        .get("core_session_id")
+        .is_none_or(|session| reply["core_session_id"] == *session),
+    "owner runtime reply did not confirm the current core session; stop and restart if the owner is from an older build"
+  );
+  if let Some(fields) = reply.as_object_mut() {
+    fields.remove("core_session_id");
+  }
+  Ok(reply)
 }
 
 /// Send a bounded setup request to an already-started owner service.
@@ -586,6 +717,8 @@ pub(crate) fn setup(paths: &Paths, core: &str, request: &Value) -> Result<Value>
         | "model-monitor"
         | "debug-read"
         | "debug-pub"
+        | "debug-capabilities"
+        | "debug-endpoint"
     ),
     "unsupported owner setup operation"
   );
@@ -603,13 +736,18 @@ pub(crate) fn setup(paths: &Paths, core: &str, request: &Value) -> Result<Value>
   } else {
     4 * 1024 * 1024
   };
+  let service_wait = if op == "debug-endpoint" {
+    request["deadline_ms"].as_u64().unwrap_or(0).min(60000)
+  } else {
+    0
+  };
   let response = isos_foundation::http::request(
     &path,
     "POST",
     &format!("/v1/{op}"),
     &body,
     response_limit,
-    Duration::from_secs(10),
+    Duration::from_millis(10000 + service_wait),
   )
   .with_context(|| format!("{core} owner exchange failed at {}", path.display()))?;
   ensure!(
@@ -622,6 +760,26 @@ pub(crate) fn setup(paths: &Paths, core: &str, request: &Value) -> Result<Value>
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn startup_is_visible_before_the_owner_socket_exists() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    let steps = super::super::startup::begin(&paths.runtime, "ei");
+    let report = health_report(&paths);
+    assert_eq!(report["owners"][0]["state"], "starting");
+    assert_eq!(report["owners"][0]["processes"][0]["id"], "setup");
+    assert_eq!(report["owners"][0]["processes"][0]["state"], "starting");
+    *steps.lock().unwrap() = "failed";
+    let report = health_report(&paths);
+    assert_eq!(report["owners"][0]["state"], "unavailable");
+    assert_eq!(report["owners"][0]["processes"][0]["state"], "failed");
+  }
+
   use super::*;
 
   #[test]
@@ -631,16 +789,15 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut services = OwnerServices {
       paths,
-      deployment: "default".into(),
-      known: ["eos".into(), "ei".into()].into_iter().collect(),
       active: Vec::new(),
       pending: Vec::new(),
       issues: Vec::new(),
-      setup_retries: Default::default(),
     };
+    let keys = vec!["eos".into(), "ei".into()];
     let started = Instant::now();
     for key in ["eos", "ei"] {
       let key = key.to_owned();
@@ -657,12 +814,12 @@ mod tests {
         }),
       ));
     }
-    services.wait_ready(|| false).unwrap();
+    services.wait_ready(&keys, || false).unwrap();
     assert!(started.elapsed() >= Duration::from_millis(30));
     assert_eq!(services.active.len(), 2);
     assert!(
       services
-        .wait_ready(|| true)
+        .wait_ready(&keys, || true)
         .unwrap_err()
         .to_string()
         .contains("cancelled")
@@ -672,7 +829,7 @@ mod tests {
       .push(("ei".into(), "fixture launch rejected".into()));
     assert!(
       services
-        .wait_ready(|| false)
+        .wait_ready(&keys, || false)
         .unwrap_err()
         .to_string()
         .contains("fixture launch rejected")
@@ -686,6 +843,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let mut graph = serde_json::json!({"version":crate::domain::graph::graph_contract::SAVED_VERSION,"robots":{"r":{"name":"Robot"}},"eos_instances":{"left":{"robot_id":"r"},"right":{"robot_id":"r"}},"nodes":{}});
@@ -710,6 +868,7 @@ mod tests {
       config: temporary.path().join("config"),
       data: temporary.path().join("data"),
       runtime: temporary.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let servers = ["ei", "eos-left", "eos-right"].map(|key| {
@@ -745,6 +904,7 @@ mod tests {
       config: temporary.path().join("config"),
       data: temporary.path().join("data"),
       runtime: temporary.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let listener = std::os::unix::net::UnixListener::bind(socket(&paths, "eos")).unwrap();
@@ -789,27 +949,41 @@ mod tests {
       config: temporary.path().join("config"),
       data: temporary.path().join("data"),
       runtime: temporary.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let idle = json!({"run_id":null,"revision":null});
-    assert!(identity_matches(&paths, "demo", &idle).unwrap());
+    assert!(identity_matches(&paths, "demo", "ei", &idle).unwrap());
     let running = json!({"run_id":"r1","revision":"a".repeat(64)});
-    assert!(!identity_matches(&paths, "demo", &running).unwrap());
+    assert!(!identity_matches(&paths, "demo", "ei", &running).unwrap());
     fs::write(
       paths.runtime.join("demo.owner-run.json"),
       json!({"run_id":"r1","revision":"a".repeat(64)}).to_string(),
     )
     .unwrap();
-    assert!(identity_matches(&paths, "demo", &running).unwrap());
-    assert!(!identity_matches(&paths, "demo", &idle).unwrap());
+    assert!(identity_matches(&paths, "demo", "ei", &running).unwrap());
+    assert!(!identity_matches(&paths, "demo", "ei", &idle).unwrap());
     assert!(
       !identity_matches(
         &paths,
         "demo",
+        "ei",
         &json!({"run_id":"r2","revision":"a".repeat(64)})
       )
       .unwrap()
     );
+    let session_id = "id1_0123456789abcdef0123456789abcdef";
+    fs::write(
+      paths.runtime.join("demo.owner-run.json"),
+      json!({"run_id":"r1","revision":"a".repeat(64),"core_sessions":{"ei":session_id}})
+        .to_string(),
+    )
+    .unwrap();
+    assert!(!identity_matches(&paths, "demo", "ei", &running).unwrap());
+    let mut running = running;
+    running["session_id"] = json!(session_id);
+    assert!(identity_matches(&paths, "demo", "ei", &running).unwrap());
+    assert!(!identity_matches(&paths, "demo", "eos", &running).unwrap());
   }
 }
 
@@ -835,9 +1009,8 @@ mod qualification_cleanup_tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
-      deployment: "test".into(),
-      known: Default::default(),
       active: vec![OwnerService {
         key: "eos".into(),
         socket: borrowed_socket.clone(),
@@ -845,7 +1018,6 @@ mod qualification_cleanup_tests {
       }],
       pending: vec![("eos-test".into(), std::thread::spawn(move || Ok(service)))],
       issues: vec![],
-      setup_retries: Default::default(),
     };
     owners.shutdown_owned();
     assert!(!owned_socket.exists());
@@ -855,109 +1027,61 @@ mod qualification_cleanup_tests {
 }
 
 #[cfg(test)]
-mod setup_retry_tests {
+mod launch_tests {
   use super::*;
-
-  fn fake_launch(paths: &Paths, _: &str, key: String) -> Result<OwnerService> {
-    let attempts = paths.config.join("attempts");
-    let count = fs::read_to_string(&attempts)
-      .unwrap_or_else(|_| "0".into())
-      .parse::<u32>()
-      .unwrap();
-    fs::write(attempts, (count + 1).to_string())?;
-    ensure!(
-      paths.config.join("repaired").exists(),
-      "fixture unavailable"
-    );
-    Ok(OwnerService {
-      socket: socket(paths, &key),
-      key,
-      child: None,
-    })
-  }
+  use std::{io::Write, os::unix::net::UnixListener};
 
   #[test]
-  fn failed_initial_setup_retries_after_delay_and_clears_issue_on_repair() {
+  fn failed_launch_is_retried_only_on_request_and_reuses_the_repaired_owner() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
-      config: temp.path().into(),
+      config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
-    let mut owners = OwnerServices {
-      paths,
-      deployment: "default".into(),
-      known: ["eos".into(), "ei".into()].into_iter().collect(),
-      active: Vec::new(),
-      pending: Vec::new(),
-      issues: Vec::new(),
-      setup_retries: [("ei".into(), Instant::now())].into_iter().collect(),
-    };
-    owners.poll_with(fake_launch);
-    for _ in 0..100 {
-      if owners.pending.is_empty() {
-        break;
-      }
-      std::thread::sleep(Duration::from_millis(1));
-      owners.poll_with(fake_launch);
-    }
-    assert_eq!(owners.issues.len(), 1);
-    assert_eq!(owners.issues[0].0, "ei");
-    assert!(owners.setup_retries["ei"] > Instant::now());
-    for _ in 0..3 {
-      owners.poll_with(fake_launch);
-    }
-    assert_eq!(
-      fs::read_to_string(temp.path().join("attempts")).unwrap(),
-      "1"
-    );
-    fs::write(temp.path().join("repaired"), b"").unwrap();
-    owners.setup_retries.insert("ei".into(), Instant::now());
-    owners.poll_with(fake_launch);
-    for _ in 0..100 {
-      if owners.pending.is_empty() {
-        break;
-      }
-      std::thread::sleep(Duration::from_millis(1));
-      owners.poll_with(fake_launch);
-    }
-    assert_eq!(owners.active.len(), 1);
+    paths.prepare().unwrap();
+    let mut owners = OwnerServices::new(&paths);
+    let keys = ["ei".to_owned()];
+    let socket = socket(&paths, "ei");
+    fs::write(&socket, b"not a listener").unwrap();
+    owners.poll();
+    assert!(owners.pending.is_empty());
     assert!(owners.issues.is_empty());
-    assert!(owners.setup_retries.is_empty());
-    assert_eq!(
-      fs::read_to_string(temp.path().join("attempts")).unwrap(),
-      "2"
-    );
-    owners.poll_with(fake_launch);
-    assert!(owners.pending.is_empty());
-  }
-
-  #[test]
-  fn connected_owner_failure_does_not_schedule_automatic_restart() {
-    let temp = tempfile::tempdir().unwrap();
-    let mut child = Command::new("sh").args(["-c", "exit 1"]).spawn().unwrap();
-    child.wait().unwrap();
-    let mut owners = OwnerServices {
-      paths: Paths {
-        config: temp.path().into(),
-        data: temp.path().join("data"),
-        runtime: temp.path().join("run"),
-      },
-      deployment: "default".into(),
-      known: ["eos".into(), "ei".into()].into_iter().collect(),
-      active: vec![OwnerService {
-        key: "ei".into(),
-        socket: temp.path().join("ei.sock"),
-        child: Some(child),
-      }],
-      pending: Vec::new(),
-      issues: Vec::new(),
-      setup_retries: Default::default(),
-    };
-    owners.poll_with(fake_launch);
-    assert!(owners.active.is_empty());
+    assert!(owners.ensure("default", &keys, || false).is_err());
     assert_eq!(owners.issues.len(), 1);
-    assert!(owners.setup_retries.is_empty());
+    fs::remove_file(&socket).unwrap();
+
+    let listener = UnixListener::bind(&socket).unwrap();
+    let server = std::thread::spawn(move || {
+      for _ in 0..2 {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut body = String::new();
+        let mut reader = std::io::BufReader::new(&mut stream);
+        while std::io::BufRead::read_line(&mut reader, &mut body).unwrap() > 0 {
+          if body.ends_with("\r\n\r\n") {
+            break;
+          }
+        }
+        let reply = r#"{"schema_version":1,"core":"ei","state":"idle"}"#;
+        write!(
+          stream,
+          "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}",
+          reply.len(),
+          reply
+        )
+        .unwrap();
+      }
+    });
+    owners.poll();
+    assert!(owners.active.is_empty());
     assert!(owners.pending.is_empty());
+    owners.ensure("default", &keys, || false).unwrap();
+    owners.ensure("default", &keys, || false).unwrap();
+    assert!(owners.issues.is_empty());
+    assert_eq!(owners.active.len(), 1);
+    assert!(owners.active[0].child.is_none());
+    assert!(!super::socket(&paths, "eos").exists());
+    server.join().unwrap();
   }
 }

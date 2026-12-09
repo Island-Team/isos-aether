@@ -63,6 +63,7 @@ def generate() -> dict[Path, str]:
         "MAX_PAYLOAD": framing["max_payload_bytes"],
         "SHM": framing["shm_flag"],
         "SESSION_VERSION": session["schema_version"],
+        "PEER_SESSION_VERSION": session["peer_session_schema_version"],
         "OWNER_INPUT_VERSION": session["owner_input_schema_version"],
         "MAX_CONNECTIONS": session["max_connections"],
         "FRAME_TIMEOUT_SECONDS": session["frame_timeout_seconds"],

@@ -6,7 +6,8 @@ import './eos-workbench.scss';
 import { VisionCanvas } from './VisionCanvas';
 import { RobotCommand } from './RobotCommand';
 import { IsosLogsPanel } from './IsosLogsPanel';
-import { MonitorPanel } from './MonitorPanel';
+import type { AppPreferences } from './preferences';
+import { MonitorPanel, monitorStorageKey } from './MonitorPanel';
 import { CameraControl } from './CameraControl';
 import { ModelMonitor } from './ModelMonitor';
 import { robotSessionTarget } from './robot-session';
@@ -66,7 +67,7 @@ function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: La
         const socketUrl = await graphVisionSocketUrl();
         if (disposed) return;
         const ws = new WebSocket(socketUrl); ws.binaryType = 'arraybuffer'; socket = ws;
-        ws.onopen = () => { if (!disposed) { retryCount.current = 0; ws.send(JSON.stringify({ monitor_path: monitor.path, run_id: runId, revision })); } };
+        ws.onopen = () => { if (!disposed) { ws.send(JSON.stringify({ monitor_path: monitor.path, run_id: runId, revision })); } };
         ws.onmessage = (event) => {
           if (disposed || socket !== ws) return;
           try {
@@ -74,6 +75,7 @@ function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: La
             const { value, blob } = decodeBinaryVisionFrame(event.data, binding, runId, revision);
             const sequence = value.output_sequence as number;
             if (sequence <= lastSequence) return;
+            retryCount.current = 0;
             if (lastSequence >= 0) skipped += Math.max(0, sequence - lastSequence - 1);
             const sourceTimeNs = value.sample.source_time_ns as number;
             const sourceClock = value.sample.clock as string;
@@ -106,24 +108,21 @@ function VisionNodeView({ lang, monitor, revision, status, visible }: { lang: La
   </section>;
 }
 
-export function GraphVision({ lang, graph, revision, status, visible, settingsOpen = false, onSettingsClose = () => undefined, logsRequest = 0, onStop }: { lang: Language; graph: NodeGraph | null; revision: string; status: ProcessStatus | null; visible: boolean; settingsOpen?: boolean; onSettingsClose?: () => void; logsRequest?: number; onStop?: () => Promise<void> }): React.ReactElement | null {
-  const [logsOpen, setLogsOpen] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('logs') === '1');
-  const [modelOpen, setModelOpen] = useState(true);
-  const [opacity, setOpacity] = useState(80);
-  const settings = useRef<HTMLElement>(null);
-  useEffect(() => { if (logsRequest) setLogsOpen(true); }, [logsRequest]);
-  useEffect(() => { if (!settingsOpen) return; const close = (event: PointerEvent): void => { if (settings.current && !settings.current.contains(event.target as Node) && !(event.target as Element).closest('[aria-expanded]')) onSettingsClose(); }; const escape = (event: KeyboardEvent): void => { if (event.key === 'Escape') onSettingsClose(); }; document.addEventListener('pointerdown', close); document.addEventListener('keydown', escape); return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); }; }, [settingsOpen, onSettingsClose]);
+export function GraphVision({ lang, graph, revision, status, visible, preferences, onChange, onStop }: {
+  lang: Language; graph: NodeGraph | null; revision: string; status: ProcessStatus | null; visible: boolean;
+  preferences: AppPreferences; onChange: (patch: Partial<Pick<AppPreferences, 'monitorLogs' | 'monitorModel'>>) => void;
+  onStop?: () => Promise<void>;
+}): React.ReactElement {
   const monitors = graphVisionMonitors(graph);
 
   const all = Object.entries(graph?.cores || {}).flatMap(([core, value]) => Object.entries(value.layers).flatMap(([layer, value]) => Object.entries(value.groups).flatMap(([group, value]) => Object.entries(value.nodes).map(([id, node]) => ({ path: `${core}/${layer}/${group}/${id}`, node })))));
   const commands = all.filter((entry) => entry.node.node_type === 'isos.ui.text.input@v0.2');
   const current = visible && status?.state === 'running' && status.run_id_state === 'known' && revision === status.active_revision && revision === status.saved_revision;
   const hasModel = all.some((entry) => entry.node.node_type === 'isos.ui.model.monitor@v0.2');
-  const storageKey = `isos-monitor-v1:${graph?.robot.id || 'unknown'}`;
-  const overlays = <div className="monitor-overlays" style={{ '--monitor-opacity': `${opacity}%` } as React.CSSProperties}>
-    {logsOpen && <MonitorPanel id="logs" storageKey={storageKey} title={lang === 'cn' ? '日志' : 'Logs'} onClose={() => setLogsOpen(false)}><IsosLogsPanel lang={lang} onClose={() => setLogsOpen(false)} /></MonitorPanel>}
-    {hasModel && modelOpen && <MonitorPanel id="model" storageKey={storageKey} title={lang === 'cn' ? '模型状态' : 'Model status'} onClose={() => setModelOpen(false)}><ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} /></MonitorPanel>}
-    {settingsOpen && <aside ref={settings} className="monitor-settings" aria-label={lang === 'cn' ? '监控设置' : 'Monitor settings'}><header><strong>{lang === 'cn' ? '监控设置' : 'Monitor settings'}</strong><button type="button" onClick={onSettingsClose} aria-label="Close settings">×</button></header><label><input type="checkbox" checked={logsOpen} onChange={(event) => setLogsOpen(event.target.checked)} />{lang === 'cn' ? '日志' : 'Logs'}</label>{hasModel && <label><input type="checkbox" checked={modelOpen} onChange={(event) => setModelOpen(event.target.checked)} />{lang === 'cn' ? '模型状态' : 'Model status'}</label>}<label>{lang === 'cn' ? '面板不透明度' : 'Panel opacity'} {opacity}%<input type="range" min="20" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} /></label><button type="button" onClick={() => { for (const id of ['logs', 'model']) localStorage.removeItem(`${storageKey}:panel:${id}`); window.dispatchEvent(new Event('monitor-layout-reset')); }}>{lang === 'cn' ? '重置布局' : 'Reset layout'}</button></aside>}
+  const storageKey = monitorStorageKey(graph?.robot.id);
+  const overlays = <div className="monitor-overlays" style={{ '--monitor-opacity': `${preferences.monitorOpacity}%` } as React.CSSProperties}>
+    {preferences.monitorLogs && <MonitorPanel lang={lang} id="logs" storageKey={storageKey} title={lang === 'cn' ? '日志' : 'Logs'} onClose={() => onChange({ monitorLogs: false })}><IsosLogsPanel lang={lang} visible={visible} /></MonitorPanel>}
+    {hasModel && preferences.monitorModel && <MonitorPanel lang={lang} id="model" storageKey={storageKey} title={lang === 'cn' ? '模型状态' : 'Model status'} onClose={() => onChange({ monitorModel: false })}><ModelMonitor lang={lang} runId={status?.run_id} revision={revision} visible={current} /></MonitorPanel>}
   </div>;
   return <VisionCanvas onStop={onStop} overlays={overlays} lang={lang} storageKey={`isos-vision-v1:${graph?.robot.id || 'unknown'}:${monitors.map((item) => item.path).join(',')}`} views={monitors.map((monitor) => ({ ...monitor, content: <VisionNodeView lang={lang} monitor={monitor} revision={revision} status={status} visible={visible} /> }))}>
     {commands.length > 0 && commands.map((source) => <RobotCommand key={source.path} lang={lang} source={source.path} target={robotSessionTarget(all, source.path)} current={current} runId={status?.run_id} revision={revision} />)}

@@ -13,8 +13,8 @@ EOS 测试捕获三个常驻程序的 stderr，保留 runtime 既有 stdout read
 <!-- doc-reading:end -->
 
 <!-- doc-links:start -->
-[doc:design.eos.dispatcher.eos-local-logs]: <../../../docs_cn/core/eos/dispatcher_cn.md#doc-design-eos-dispatcher-eos-local-logs>
-[doc:design.isos.logger]: <../../../docs_cn/core/isos/logger_cn.md>
+[doc:design.eos.dispatcher.eos-local-logs]: <../../../docs_cn/specs/core/eos/dispatcher_cn.md#doc-design-eos-dispatcher-eos-local-logs>
+[doc:design.isos.logger]: <../../../docs_cn/specs/core/isos/logs_cn.md>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
 [doc:project]: <../../../README_cn.md>
 [doc:tests.fixtures.jsonl-events:en]: <README.md>

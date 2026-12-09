@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_sdk_context_example_preserves_demo_attribution_and_inventory(sdk_example_path):
-  demo = ROOT / "examples/mock-control.nodes.json"
+  demo = ROOT / "tests/fixtures/graph/mock-control.nodes.json"
   digest = hashlib.sha256(demo.read_bytes()).digest()
   inventory = tuple(definitions())
   result = runpy.run_path(str(sdk_example_path("context_chain")))["run_demo"]()

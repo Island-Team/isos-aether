@@ -31,14 +31,7 @@
   "status": {
     "moving": false,
     "frame_id": "base_link",
-    "joint_positions_rad": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ]
+    "joint_positions_rad": [0, 0, 0, 0, 0, 0]
   }
 }
 ```
@@ -113,9 +106,7 @@
   "target_id": "arm-1",
   "resource_id": "joint-1",
   "horizon_ms": 100,
-  "delta_rad": [
-    0.1
-  ],
+  "delta_rad": [0.1],
   "expires_at": "2026-01-01T00:00:02+00:00",
   "model_version": "fixture-v1"
 }
@@ -159,7 +150,7 @@
 `gateway_endpoint@v0.2`、`discovery_result@v0.2`、`operation_result@v0.2`、`health_status@v0.2`、`mission_intent@v0.2`、`mission_lifecycle@v0.2` 和 `plan_state@v0.2` 保留现有目录身份，其规范描述符现位于[载荷目录](../../../contract/schemas/node/payloads.json)。各载荷均为 JSON 对象，使用 `json_v1`、`application/json`、版本 `0.2`，编码上限为 65,536 字节（`health_status` 为 65,561 字节，用于容纳最大健康更新及固定包装）；信封边界允许未知对象属性。信封不提供默认值、单位、执行权限或新增路由。接收方按所属 [gateway][doc:nodes.ei.bridge]、[健康监视器][doc:nodes.ei.bridge]、[Mission queue][doc:nodes.ei.mission] 或[受门控 planner][doc:nodes.ei.mission] 契约验证领域字段。gateway 配置与 Mission intent 仍由所有者注入，planner 图执行仍不可用。这些信封独立于 `ei.stage.*@v0.1` 托管运行值。
 
 <!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [共享数据类型][doc:types]
+**上一级：** [项目 README][doc:project] → [数据类型接口][doc:types]
 <!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
@@ -168,23 +159,27 @@
 
 浏览本目录的文档及下级目录。
 
-- [上级目录](../README_cn.md)
+- [上级目录](../)
 - 同级文档：
+  - [内置描述符目录](catalog_cn.md)
+  - [数据类型描述符与注册](descriptors_cn.md)
   - [共享硬件载荷](hardware_cn.md)
   - [场景数据类型](scene_cn.md)
+- 下级目录：
+  - [hardware/](hardware/)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../../node/ei/README_cn.md>
-[doc:nodes.ei.bridge]: <../../node/ei/bridge_cn.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model_cn.md>
-[doc:nodes.ei.mission]: <../../node/ei/mission_cn.md>
+[doc:nodes.ei]: <../../specs/node/ei_cn.md>
+[doc:nodes.ei.bridge]: <../../specs/node/ei/bridge_cn.md>
+[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
+[doc:nodes.ei.mission]: <../../specs/node/ei/mission_cn.md>
 [doc:project]: <../../../README_cn.md>
-[doc:sdk.ei.library.direct-call-memory]: <../sdk/ei/library_cn.md#doc-sdk-ei-library-direct-call-memory>
-[doc:sdk.ei.library.direct-call-policies]: <../sdk/ei/library_cn.md#doc-sdk-ei-library-direct-call-policies>
-[doc:sdk.ei.library.direct-call-prediction]: <../sdk/ei/library_cn.md#doc-sdk-ei-library-direct-call-prediction>
+[doc:sdk.ei.library.direct-call-memory]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-memory>
+[doc:sdk.ei.library.direct-call-policies]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-policies>
+[doc:sdk.ei.library.direct-call-prediction]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-direct-call-prediction>
 [doc:types]: <../type_cn.md>
 [doc:types.cognition:en]: <../../../docs/api/type/cognition.md>
 <!-- doc-links:end -->

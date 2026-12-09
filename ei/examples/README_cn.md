@@ -102,7 +102,7 @@ from ei.lib.clock import utc_timestamp
 from ei.lib.node.types import NodeContext
 
 ROOT = Path.cwd()
-DEMO = ROOT / "examples/mock-control.nodes.json"
+DEMO = ROOT / "tests/fixtures/graph/mock-control.nodes.json"
 PART = "ei/cognition/context/part"
 COMPILER = "ei/cognition/context/compiler"
 
@@ -318,7 +318,7 @@ if __name__ == "__main__":
 [doc:ei.examples:en]: <README.md>
 [doc:examples]: <../../examples/README_cn.md>
 [doc:project]: <../../README_cn.md>
-[doc:sdk.ei.authoring]: <../../docs_cn/api/sdk/ei/authoring_cn.md>
-[doc:sdk.ei.authoring.node-authoring]: <../../docs_cn/api/sdk/ei/authoring_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <../../docs_cn/api/sdk/ei/library_cn.md#doc-sdk-ei-library-foundation>
+[doc:sdk.ei.authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md>
+[doc:sdk.ei.authoring.node-authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library.foundation]: <../../docs_cn/specs/core/ei/library_cn.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

@@ -59,13 +59,15 @@ fi
 for command_name in python3.12 sha256sum; do
   command -v "$command_name" >/dev/null || { echo "missing build tool: $command_name" >&2; exit 127; }
 done
-if [[ -z "$BUNDLE" ]] && (( BUILD )); then
+if [[ -z "$BUNDLE" ]]; then
   CARGO_BIN="$(command -v cargo || true)"
   if [[ -z "$CARGO_BIN" ]]; then
     CARGO_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
   fi
   [[ -x "$CARGO_BIN" ]] || { echo "missing build tool: cargo (checked PATH and $CARGO_BIN)" >&2; exit 127; }
-  command -v npm >/dev/null || { echo 'missing build tool: npm' >&2; exit 127; }
+  if (( BUILD )); then
+    command -v npm >/dev/null || { echo 'missing build tool: npm' >&2; exit 127; }
+  fi
 fi
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
@@ -101,6 +103,20 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   fi
   log_install info build_completed
 fi
+# Prepare EOS contract resources for source packaging.
+if [[ -z "$BUNDLE" ]]; then
+  if (( BUILD )); then
+    # Prepare contract resources even when an existing EI wheel was reused.
+    uv run --project "$ROOT/ei" --locked --all-extras --no-install-project \
+      python "$ROOT/scripts/generate_eos_contracts.py"
+  fi
+  # --no-build must consume a complete, reviewed Build; never package absent
+  # or modified generated resources. Bundle installation uses its sealed manifest.
+  python3.12 "$ROOT/scripts/contract_manifest.py" --root "$ROOT/contract/schemas" \
+    --output "$ROOT/contract/schemas/eos.manifest.json" \
+    --lock "$ROOT/contract/manifest.lock.json" --check
+fi
+# End EOS contract resource preparation.
 mkdir -p "$PREFIX/releases" "$PREFIX/bin"
 STAGE="$(mktemp -d "$PREFIX/releases/.stage.XXXXXX")"
 cleanup() { [[ -z "${STAGE:-}" ]] || rm -rf -- "$STAGE"; }
@@ -150,12 +166,13 @@ if manifest.get("schema_version") != "1" or manifest.get("product_version") != s
 if manifest.get("os") != "linux" or manifest.get("architecture") != platform.machine():
   raise SystemExit("bundle platform does not match this host")
 PY
+  python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
 else
   [[ -x "$TARGET_DIR/release/isos" && -f "$ROOT/ui/dist/local/index.html" ]] || {
     echo 'IsOS binary or Web UI build is missing' >&2; exit 1;
   }
   [[ -f "$ROOT/ui/dist/tui/index.js" ]] || { echo 'TUI build is missing' >&2; exit 1; }
-  VERSION="$($TARGET_DIR/release/isos --version | awk '{print $2}')"
+  VERSION="$("$TARGET_DIR/release/isos" --version | awk '{print $2}')"
 mkdir -p "$STAGE/bin" "$STAGE/libexec" "$STAGE/share/isos/ui" "$STAGE/share/isos/config" "$STAGE/share/isos/ei"
 cp "$TARGET_DIR/release/isos" "$STAGE/libexec/isos"
 for program in aether-profile aether-runtime aether-server; do
@@ -167,6 +184,15 @@ cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
 cp -a "$ROOT/contract" "$STAGE/share/isos/contract"
+SDK="$STAGE/share/isos/sdk"
+"$STAGE/libexec/isos" build-official-bindings --output "$SDK"
+mkdir -p "$SDK/include"
+cp "$ROOT/eos/lib/node/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
+  "$ROOT/contract/node/isos_node_v1.h" "$SDK/include/"
+python3.12 "$ROOT/scripts/stage_rust_authoring_sdk.py" --source "$ROOT" --cargo "$CARGO_BIN" --output "$SDK/rust"
+SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" create "$SDK" --version "$VERSION" --commit "$SOURCE_COMMIT"
+SDK_SHA256="$(sha256sum "$SDK/SDK.json" | cut -d' ' -f1)"
 # Stage shipped configuration only; active checkout overrides never enter bundles.
 CANONICAL="$ROOT/config"
 python3 - "$CANONICAL" <<'PYCONFIG'
@@ -187,6 +213,7 @@ cp "$ROOT/LICENSE" "$STAGE/share/isos/LICENSE"
 cp "$ROOT/install.sh" "$STAGE/share/isos/install.sh"
 mkdir -p "$STAGE/share/isos/scripts"
 cp "$ROOT/scripts/install_config.py" "$ROOT/scripts/jsonl_log.py" "$ROOT/scripts/log_directory.py" "$STAGE/share/isos/scripts/"
+cp "$ROOT/scripts/authoring_sdk_inventory.py" "$STAGE/share/isos/scripts/"
 cp -a "$ROOT/ei/bin" "$STAGE/share/isos/ei/bin"
 cp -a "$ROOT/ei/package" "$STAGE/share/isos/ei/pkg"
 shopt -s nullglob
@@ -204,11 +231,21 @@ if (( ${#FOUNDATION_WHEELS[@]} != 1 )); then
   echo "expected exactly one Linux foundation wheel for ${VERSION}; found ${#FOUNDATION_WHEELS[@]}" >&2
   exit 1
 fi
-uv pip install --target "$STAGE/share/isos/ei/pkg" --python "$(command -v python3.12)" "${FOUNDATION_WHEELS[0]}" "${EI_WHEELS[0]}"
+# Resolve the runtime from the reviewed lock, then add the two matching local wheels.
+EI_INTERPRETER="$(command -v python3.12)"
+EI_REQUIREMENTS="$STAGE/.ei-runtime-requirements.txt"
+uv export --project "$ROOT/ei" --locked --format requirements-txt --no-dev \
+  --no-emit-project --no-emit-package isos-foundation --output-file "$EI_REQUIREMENTS" --quiet
+uv pip install --target "$STAGE/share/isos/ei/pkg" --python "$EI_INTERPRETER" \
+  --require-hashes --requirements "$EI_REQUIREMENTS"
+uv pip install --target "$STAGE/share/isos/ei/pkg" --python "$EI_INTERPRETER" \
+  --no-deps "${FOUNDATION_WHEELS[0]}" "${EI_WHEELS[0]}"
+rm -- "$EI_REQUIREMENTS"
 cat > "$STAGE/bin/isos" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -euo pipefail
 RELEASE_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+export ISOS_CLI_LAUNCHER="${ISOS_CLI_LAUNCHER:-$RELEASE_ROOT/bin/isos}"
 WORKSPACE_CHECKOUT=0
 PROFILE_REQUEST=0
 for argument in "$@"; do
@@ -247,23 +284,25 @@ exec "$RELEASE_ROOT/libexec/isos" "$@"
 LAUNCHER
 chmod 755 "$STAGE/bin/isos"
 printf '%s\n' "$VERSION" > "$STAGE/VERSION"
-python3 - "$STAGE/RELEASE.json" "$VERSION" "$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)" <<'PY'
+python3 - "$STAGE/RELEASE.json" "$VERSION" "$SOURCE_COMMIT" "$SDK_SHA256" <<'PY'
 import json
 import pathlib
 import platform
 import sys
 
-path, version, commit = sys.argv[1:]
+path, version, commit, sdk_sha256 = sys.argv[1:]
 pathlib.Path(path).write_text(json.dumps({
   "schema_version": "1",
   "product_version": version,
   "os": "linux",
   "architecture": platform.machine(),
   "source_commit": commit or None,
+  "authoring_sdk_sha256": sdk_sha256,
 }, sort_keys=True) + "\n")
 PY
 ( cd "$STAGE" && find bin libexec share VERSION RELEASE.json -type f -print0 | sort -z | xargs -0 sha256sum ) > "$STAGE/MANIFEST.sha256"
 ( cd "$STAGE" && sha256sum -c MANIFEST.sha256 >/dev/null )
+python3.12 "$ROOT/scripts/authoring_sdk_inventory.py" verify "$STAGE"
 fi
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'invalid IsOS version' >&2; exit 1; }
 if [[ -n "$BUNDLE_OUTPUT" ]]; then

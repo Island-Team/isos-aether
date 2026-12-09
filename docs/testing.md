@@ -13,9 +13,9 @@ This page preserves selected results from completed development runs. Use [devel
 | 2026-11-29 | `8937d08c2`, built-in defaults and commented settings references | Full EI: 1,363 passed, one existing expected failure. Focused EI configuration: 66 passed. Rust configuration/UI/install: 26 passed; packaging/policy/cache: 41 passed plus 73 subtests. Strict Clippy, Ruff, Pyright, nine import contracts and the full formatter/check passed. | Both settings TOMLs parse as empty documents. Code supplies defaults; explicit overrides remain effective and invalid profiles reject. Immutable pre-change comparisons preserve live/fleet, model bindings and Unix-socket settings. TCP defaults do not leak into an explicit Unix-socket endpoint. Prompt/resource data remain active and private files remain excluded. |
 | 2026-11-29 | `47eab8066`, source-development `.env` overrides | Bootstrap loader: three passed; EI dotenv: six passed. Packaging/installer: 41 passed plus 73 subtests; EI staging: 23 passed. Ruff, implementation Pyright and the full formatter/check passed. | Source scripts read repository-root `.env` as fallback without shell expansion. Exported variables, including empty values, are not replaced by the file. Development setup preserves other entries and writes only `ISOS_MODE=dev`; installed launchers do not discover a working-directory `.env`. The committed TOML values remain unchanged. |
 | 2026-11-29 | `c3927515a`, directly usable IsOS configuration | Rust configuration/UI/install: 26 passed. Packaging/policy/cache: 39 passed plus 65 subtests. EI backend/staging: 23 passed. Robot graph compositor: 12 passed; script runtime: five passed. | One active annotated `isos.toml` serves source and installed manager/UI/installer without a copied example. Shared and consumer-specific selector precedence, unknown-section rejection, private-file exclusion and exact bundled content passed. Git reported zero tracked files matching ignore rules. |
-| 2026-11-28 | `9fbbef134`, standard configuration (PR 595) | Full EI suite: 1,348 passed, one expected failure. Rust configuration/UI/install: 26 passed. Packaging/policy/cache: 37 passed plus 54 subtests. Script runtime: five passed. | Combined defaults, partial overlays, legacy override precedence and malformed-source rejection. A clean tracked checkout loaded both EI modes and installer defaults; poisoned private files were excluded from bundles and installer roundtrip passed. Seven existing private settings files were unchanged and ignored. |
-| 2026-11-28 | `57d627559`, unified identities (PR 594) | Foundation: 51 passed; manager identity: three; log collector: 15; focused EI: 194. Native binding smoke passed. | Canonical grammar/index handling, owner scopes, collector queries and robot request/command correlation. Correlation does not establish physical task success. |
-| 2026-11-27 | Foundation integration (PR 588, merge `0aa70f249`) | Platform wheel built and installed into an isolated target; isolated Python outside the checkout loaded the native library and verified ABI 1, host clocks and exact JSONL append. C client and integer/depth/bounds fixtures passed. | Packaged native loading and shared primitive compatibility. Simulator alignment remained a library API; no simulator or hardware qualification was performed. |
+| 2026-11-28 | Standard configuration | Full EI suite: 1,348 passed, one expected failure. Rust configuration/UI/install: 26 passed. Packaging/policy/cache: 37 passed plus 54 subtests. Script runtime: five passed. | Combined defaults, partial overlays, legacy override precedence and malformed-source rejection. A clean tracked checkout loaded both EI modes and installer defaults; poisoned private files were excluded from bundles and installer roundtrip passed. Seven existing private settings files were unchanged and ignored. |
+| 2026-11-28 | Unified identities | Foundation: 51 passed; manager identity: three; log collector: 15; focused EI: 194. Native binding smoke passed. | Canonical grammar/index handling, owner scopes, collector queries and robot request/command correlation. Correlation does not establish physical task success. |
+| 2026-11-27 | Foundation integration | Platform wheel built and installed into an isolated target; isolated Python outside the checkout loaded the native library and verified ABI 1, host clocks and exact JSONL append. C client and integer/depth/bounds fixtures passed. | Packaged native loading and shared primitive compatibility. Simulator alignment remained a library API; no simulator or hardware qualification was performed. |
 
 The configuration run also passed strict Clippy, Ruff, Pyright, all nine import contracts and the full formatter/check, including 211 documentation pages without stale references or broken links. Its expected failure was the declared dense-JSON canonical host-copy grant benchmark; it was not counted as a pass. Test-suite duration is not a runtime performance benchmark.
 
@@ -51,7 +51,7 @@ The final sample followed confirmed Stop, manager restart and one explicit Run, 
 
 ## Graph check timing sample
 
-On 2026-11-29, the `fix/graph-check-performance` change reduced the local demo's median Check time from 8.512 s to 3.557 s (58.2% less elapsed time). The measurement compared the existing development binary with the rebuilt manager on Linux x86-64, Intel Core i5-12490F, Rust 1.98.1, using one EOS instance, EI and an installed simulator payload of approximately 37 MB. Three successful warm trials per binary measured the read-only `target/debug/isos config validate config/graph-pool/demo.nodes.json` command in the same checkout with the same graph, packages and owner services. Baseline trials were 8.807, 8.512 and 8.499 s; optimized trials were 3.551, 3.566 and 3.557 s. A separate successful `strace -f -e trace=openat` trial showed repeated opens of one unchanged payload file falling from 38 to 2. The remaining reads cover the selected graph and the separately checked applied graph. These local samples establish reduced repeated verification, not tail latency, a cross-machine target or hardware execution proof. The [runtime design][doc:design.isos.runtime] owns the request-local reuse mechanism.
+On 2026-11-29, the `fix/graph-check-performance` change reduced the local demo's median Check time from 8.512 s to 3.557 s (58.2% less elapsed time). The measurement compared the existing development binary with the rebuilt manager on Linux x86-64, Intel Core i5-12490F, Rust 1.98.1, using one EOS instance, EI and an installed simulator payload of approximately 37 MB. Three successful warm trials per binary measured the read-only `target/debug/isos config validate config/graph-pool/demo-mujoco.nodes.json` command in the same checkout with the same graph, packages and owner services. Baseline trials were 8.807, 8.512 and 8.499 s; optimized trials were 3.551, 3.566 and 3.557 s. A separate successful `strace -f -e trace=openat` trial showed repeated opens of one unchanged payload file falling from 38 to 2. The remaining reads cover the selected graph and the separately checked applied graph. These local samples establish reduced repeated verification, not tail latency, a cross-machine target or hardware execution proof. The [runtime design][doc:design.isos.runtime] owns the request-local reuse mechanism.
 
 **Verification:** The matching-owner serial manager run passed 531 unit tests and 41 integration tests, with three existing ignored tests. Strict Clippy and the Rust/documentation formatter checks passed. An initial run against stale owner binaries failed catalog identity matching; a parallel run also hit an existing one-second queue-test deadline, so the final run used the repository’s serial setting.
 
@@ -86,16 +86,18 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
+  - [API reading map](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
   - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.1.md)
-  - [IsOS package manager](package.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Unified IsOS release](release.md)
+  - [Runtime specifications](specs.md)
+  - [IsOS first use](start.md)
 - Subfolders:
-  - [api/](api/README.md)
-  - [core/](core/README.md)
-  - [node/](node/README.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
@@ -104,14 +106,14 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing]: <contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.pools]: <core/eos/pools.md>
-[doc:design.isos.runtime]: <core/isos/runtime.md>
+[doc:design.eos.pools]: <specs/core/eos/pools.md>
+[doc:design.isos.runtime]: <specs/core/isos/deployment.md>
 [doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README.md>
 [doc:interfaces.server.isos]: <api/server/isos.md>
-[doc:isos.first-deployment]: <start/isos.md#doc-isos-first-deployment>
+[doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:project]: <../README.md>
-[doc:sdk.foundation]: <api/sdk/foundation.md>
-[doc:sdk.infra]: <api/sdk/infra.md>
+[doc:sdk.foundation]: <api/node/foundation.md>
+[doc:sdk.infra]: <api/node/infra.md>
 [doc:testing:zh]: <../docs_cn/testing_cn.md>
 [doc:types]: <api/type.md>
 <!-- doc-links:end -->

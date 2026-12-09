@@ -6,15 +6,13 @@ import ctypes
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
 from ei.core.system.builtins import definitions
 from ei.core.system.extensions import validate_extensions
-
-BUILTIN_PLACEMENTS = {
-  identifier: definition.placement for identifier, definition in definitions().items()
-}
+from ei.lib.node.package import PYTHON_WORKER
 
 
 class _NodeApi(ctypes.Structure):
@@ -207,6 +205,23 @@ def load_registry(packages: Any) -> dict[str, dict[str, Any]]:
         if not isinstance(entrypoint, str):
           raise NodeRegistryError("EI external entrypoint is invalid")
         _safe_file(payload_root, entrypoint)
+        if matches[0]["lifecycle_adapter"] == PYTHON_WORKER:
+          if (
+            node["implementation"]["interface"] != "ei.owner.stage.v1"
+            or not re.fullmatch(
+              r"[A-Za-z_][A-Za-z0-9_]{0,127}\.py", Path(entrypoint).name
+            )
+            or any(
+              matches[0].get(field) for field in ("args", "resources", "host_inputs")
+            )
+          ):
+            raise NodeRegistryError(
+              "invalid EI Python worker entrypoint or dependencies"
+            )
+          if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
+            raise NodeRegistryError(
+              "EI Python package workers require the owner CPython 3.12+"
+            )
         metadata["_entrypoint"] = entrypoint
       registry[node_id] = {**node, **metadata}
   return registry
@@ -231,7 +246,7 @@ def load_claims(
       source_ei, target_ei = source in registry, target in registry
       if not source_ei and not target_ei:
         continue
-      if source in BUILTIN_PLACEMENTS or target in BUILTIN_PLACEMENTS:
+      if source in definitions() or target in definitions():
         raise NodeRegistryError("EI package route cannot replace built-in delivery")
       if (not source_ei and not source.startswith("eos.")) or (
         not target_ei and not target.startswith("eos.")

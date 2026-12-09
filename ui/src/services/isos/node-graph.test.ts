@@ -1,8 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyNodeGraph, combineNodeTypeCatalogs, controlProcesses, stopProcesses, getCoreReadiness, getGraphCatalogSnapshot, getNewNodeGraph, getGraphLayout, putGraphLayout, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, graphCatalogReadOnlyReason, graphPackagePins, getPackageConfig, putPackageConfig, validatePackageConfig, previewBackendLink, previewPackageDownload, getInstalledPackages, getCurrentLogPage, getNodeOptions, getNodeSets, installBackend, linkBackend, nodeGraphReadOnlyReason, previewNodeSet, validateNodeGraph, type NodeGraph, type NodeSetDefinition, type NodeTypeDefinition } from './node-graph';
+import { applyNodeGraph, combineNodeTypeCatalogs, controlProcesses, stopProcesses, getCoreReadiness, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNewNodeGraph, getGraphLayout, putGraphLayout, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, graphCatalogReadOnlyReason, graphPackagePins, getPackageConfig, putPackageConfig, validatePackageConfig, previewBackendLink, previewPackageDownload, getInstalledPackages, installedPackageMatches, installedPackageKey, getCurrentLogPage, getNodeOptions, getNodeSets, installBackend, linkBackend, nodeGraphReadOnlyReason, previewNodeSet, validateNodeGraph, type NodeGraph, type NodeSetDefinition, type NodeTypeDefinition } from './node-graph';
 import { request } from './api-client';
 
 vi.mock('./api-client', () => ({ request: vi.fn() }));
+
+it('uses the manager debug API and rejects availability from another node, run or revision', async () => {
+  const node = 'eos/primary/hardware/base/mobile-base';
+  const signal = new AbortController().signal;
+  const reply = {
+    node, run_id: 'run', revision: 'rev', active_revision: 'rev',
+    debug_capabilities: [{ name: 'command', role: 'service', op: 'call', available: false, reason: 'owner_unavailable' }],
+  };
+  vi.mocked(request).mockResolvedValueOnce(reply);
+  await expect(getNodeDebugCapabilities(node, 'run', 'rev', signal)).resolves.toEqual(reply.debug_capabilities);
+  expect(request).toHaveBeenLastCalledWith('/nodes/debug', 'POST', { schema_version: 1, op: 'info', node }, signal);
+  for (const change of [{ node: 'other' }, { run_id: 'old' }, { revision: 'new' }, { active_revision: 'old' }]) {
+    vi.mocked(request).mockResolvedValueOnce({ ...reply, ...change });
+    await expect(getNodeDebugCapabilities(node, 'run', 'rev', signal)).rejects.toThrow('unavailable');
+  }
+});
 
 describe('current graph reader', () => {
   it('round trips flat 0.3.0 nodes without serializing the editor tree or instance id', async () => {
@@ -48,12 +64,15 @@ describe('current graph reader', () => {
   });
   it('refreshes 0.2.1 requirements on saves and rejects mixed package versions', async () => {
     const wire = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '1.0.0', packages: { obsolete: '1.0.0' } }, robots: { r: { name: 'Robot' } }, eos_instances: { arm: { robot_id: 'r' } }, nodes: {
-      'eos/arm/hardware/custom/arm': { node_type: 'eos.hardware.custom.arm@v0.2', label: 'Arm', description: '', adapter: { type: 'custom', package: { id: 'vendor/arm', version: '2.0.0' } } },
+      'eos/arm/hardware/custom/arm': { node_type: 'eos.hardware.custom.arm@v0.2', label: 'Arm', description: '', adapter: { type: 'custom', package: { id: 'vendor/arm', version: '2.0.0' } }, debug_endpoints: ['command'] },
     } };
     vi.mocked(request).mockClear().mockResolvedValue({ name: 'custom', revision: 'r1', graph: wire });
     const entry = await getGraphPoolEntry('custom');
     await putGraphPoolEntry('custom', 'r1', entry.graph);
     expect(vi.mocked(request).mock.calls[1][2]).toMatchObject({ graph: { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '1.0.0', packages: { 'vendor/arm': '2.0.0' } } } });
+    expect(vi.mocked(request).mock.calls[1][2]).toMatchObject({
+      graph: { nodes: { 'eos/arm/hardware/custom/arm': { debug_endpoints: ['command'] } } },
+    });
     const node = entry.graph.cores['eos/arm'].layers.hardware.groups.custom.nodes.arm;
     node.package = { id: 'vendor/arm', version: '3.0.0' };
     await expect(putGraphPoolEntry('custom', 'r1', entry.graph)).rejects.toThrow('conflicting versions');
@@ -268,9 +287,59 @@ describe('generic package acquisition API', () => {
     expect(await getInstalledPackages()).toEqual({ installed });
     expect(vi.mocked(request).mock.calls).toEqual([['/packages']]);
   });
+  it('reads UUID receipts without collapsing the named slots and fences download approval to UUID storage', async () => {
+    vi.mocked(request).mockClear();
+    const id = 'vendor/driver', version = '0.1.1', center = 'lab';
+    const uuid = '16ecf74b-ff53-4eb3-a849-1f49b2ead970';
+    const named = { id, version, schema_version: 2 };
+    const tagged = { id, version, schema_version: 3, package_uuid: uuid };
+    const preview = { id, version, approval: 'uuid-approval', package_uuid: uuid, plan: { center: { source: center }, uuid_store: true } };
+    vi.mocked(request).mockResolvedValueOnce({ installed: [named], uuid_installed: [tagged] })
+      .mockResolvedValueOnce({ preview }).mockResolvedValueOnce({ preview }).mockResolvedValueOnce({});
+    expect(await getInstalledPackages(true)).toEqual({ installed: [named, tagged] });
+    await expect(previewPackageDownload(id, version, center, false)).rejects.toThrow('does not match');
+    expect(await previewPackageDownload(id, version, center, true)).toEqual({ preview });
+    await installBackend(id, version, 'uuid-approval', center, true);
+    expect(vi.mocked(request).mock.calls).toEqual([
+      ['/packages?include_uuid_store=true&include_historical=true'],
+      ['/packages/preview-download', 'POST', { id, version, center }],
+      ['/packages/preview-download', 'POST', { id, version, center, uuid_store: true }],
+      ['/packages/install', 'POST', { id, version, center, approval: 'uuid-approval', uuid_store: true }],
+    ]);
+  });
+  it('matches a historical UUID receipt only to its exact bound graph slot', () => {
+    const id = 'vendor/driver', version = '0.1.1';
+    const uuid = '16ecf74b-ff53-4eb3-a849-1f49b2ead970';
+    const center = {
+      source: 'lab', key_id: '1'.repeat(64), revision: 2,
+      snapshot_sha256: '2'.repeat(64), expires_at: 100,
+    };
+    const digests = {
+      asset_sha256: 'a'.repeat(64), release_sha256: 'b'.repeat(64), payload_sha256: 'c'.repeat(64),
+    };
+    const historical = {
+      id, version, schema_version: 4 as const, package_uuid: uuid, center,
+      configurable: true, local_link: null, source_commit: null,
+      historical_attestation_sha256: 'd'.repeat(64), ...digests,
+    };
+    const binding = { uuid, version, center, ...digests };
+    expect(installedPackageKey(historical)).toBe(`${uuid}@${version}`);
+    expect(installedPackageMatches(historical, { id, version })).toBe(false);
+    expect(installedPackageMatches(historical, { id, version, binding })).toBe(true);
+    expect(installedPackageMatches(historical, {
+      id, version, binding: { ...binding, payload_sha256: 'e'.repeat(64) },
+    })).toBe(false);
+  });
+
   it('accepts explicit package identity and optional local manifest path', async () => {
     vi.mocked(request).mockClear();
-    vi.mocked(request).mockResolvedValue(undefined);
+    vi.mocked(request).mockResolvedValue(undefined).mockResolvedValueOnce({
+      preview: {
+        id: 'vendor/driver', version: '0.1.1', publisher: 'vendor', source_url: null,
+        url: 'https://example.org/driver.tar.gz', size_bytes: 12, sha256: 'a'.repeat(64),
+        trust: 'approved_catalog', approval: 'bound-approval',
+      },
+    });
     await previewPackageDownload('vendor/driver', '0.1.1');
     await installBackend('vendor/driver', '0.1.1', 'bound-approval');
     await linkBackend('vendor/driver', '0.1.1', '/opt/driver', '/opt/driver/release.json');

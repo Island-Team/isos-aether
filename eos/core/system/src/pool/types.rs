@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,14 +76,27 @@ pub struct Cursor {
   pub revision: String,
   pub run_id: String,
   pub pool: String,
+  pub generation: isos_foundation::identity::Id,
   pub epoch: u64,
   pub sequence: u64,
+}
+
+impl Cursor {
+  pub(crate) fn same_stream(&self, other: &Self) -> bool {
+    self.robot == other.robot
+      && self.eos == other.eos
+      && self.revision == other.revision
+      && self.run_id == other.run_id
+      && self.pool == other.pool
+      && self.generation == other.generation
+      && self.epoch == other.epoch
+  }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SampleMeta {
   pub source_sequence: u64,
-  pub source_time_ns: u64,
+  pub source_time_ns: Option<u64>,
   pub clock: String,
   /// Producer-qualified source age at ingestion, never inferred across clock domains.
   pub source_age_ms: Option<u64>,
@@ -92,7 +106,7 @@ impl Default for SampleMeta {
   fn default() -> Self {
     Self {
       source_sequence: 0,
-      source_time_ns: 0,
+      source_time_ns: None,
       clock: "monotonic".into(),
       source_age_ms: Some(0),
       valid: true,
@@ -107,9 +121,22 @@ pub struct SampleInfo {
   pub type_id: String,
   pub producer_node: String,
   pub producer_port: String,
+  pub origin: Arc<PublicationOrigin>,
   pub source: SampleMeta,
   pub received: Instant,
   pub payload_bytes: usize,
+}
+
+/// The first retained output, shared by all storage aliases of a publication.
+/// Its deployment scope is supplied by the containing sample's identity.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PublicationOrigin {
+  pub generation: isos_foundation::identity::Id,
+  pub node: String,
+  pub port: String,
+  pub pool: String,
+  pub epoch: u64,
+  pub sequence: u64,
 }
 
 #[derive(Clone, Debug)]

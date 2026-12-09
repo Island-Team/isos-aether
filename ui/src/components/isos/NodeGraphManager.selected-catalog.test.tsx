@@ -3,10 +3,10 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { NodeChange } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
+import demoGraph from '../../../../config/graph-pool/demo-mujoco.nodes.json';
 import type { GraphCatalogSnapshot, NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 
-const mocks = vi.hoisted(() => ({ layout: vi.fn(), putLayout: vi.fn(), wire: vi.fn(), snapshot: vi.fn(), installed: vi.fn(), newGraph: vi.fn(), types: vi.fn(), pool: vi.fn(), poolEntry: vi.fn(), putPool: vi.fn(), validate: vi.fn(), apply: vi.fn(), stop: vi.fn(), control: vi.fn(), status: vi.fn(), readiness: vi.fn(), health: vi.fn(), sets: vi.fn(), options: vi.fn() }));
+const mocks = vi.hoisted(() => ({ layout: vi.fn(), putLayout: vi.fn(), wire: vi.fn(), snapshot: vi.fn(), installed: vi.fn(), newGraph: vi.fn(), types: vi.fn(), pool: vi.fn(), poolEntry: vi.fn(), putPool: vi.fn(), validate: vi.fn(), apply: vi.fn(), stop: vi.fn(), control: vi.fn(), status: vi.fn(), readiness: vi.fn(), identity: vi.fn(), health: vi.fn(), sets: vi.fn(), options: vi.fn() }));
 vi.mock('@/services/isos/api-client', () => ({ request: mocks.wire }));
 vi.mock('reactflow', () => ({
   default: ({ children, nodes, edges, onNodesChange, onEdgeClick }: { children?: React.ReactNode; nodes?: { id: string; position: { x: number; y: number } }[]; edges?: { id: string }[]; onNodesChange?: (changes: NodeChange[]) => void; onEdgeClick?: (event: React.MouseEvent, edge: { id: string }) => void }) => <div className="react-flow__pane">{nodes?.map((node) => <button key={node.id} type="button" data-x={node.position.x} data-y={node.position.y} onDoubleClick={() => onNodesChange?.([{ id: node.id, type: 'position', position: { x: 1234, y: 567 }, dragging: false }])} onClick={() => onNodesChange?.([{ id: node.id, type: 'select', selected: true }])}>Select {node.id}</button>)}{nodes && nodes.length > 1 && <button type="button" onClick={() => onNodesChange?.(nodes.map((node) => ({ id: node.id, type: 'select', selected: true })))}>Select multiple</button>}{edges?.map((edge) => <button key={edge.id} type="button" onClick={(event) => onEdgeClick?.(event, edge)}>Select edge</button>)}{children}</div>,
@@ -28,6 +28,7 @@ vi.mock('@/services/isos/node-graph', async (importOriginal) => ({
   getNodeSets: mocks.sets,
   getProcessStatus: mocks.status,
   getCoreReadiness: mocks.readiness,
+  getCoreSetupIdentity: mocks.identity,
   getSystemHealth: mocks.health,
   getNodeOptions: mocks.options,
   validateNodeGraph: mocks.validate,
@@ -56,7 +57,8 @@ beforeEach(() => {
   mocks.putLayout.mockImplementation(async (_name: string, _revision: string, layout: unknown) => ({ revision: 'layout-saved', layout }));
   mocks.installed.mockResolvedValue({ installed: [] });
   mocks.pool.mockResolvedValue({ graphs: [] });
-  mocks.readiness.mockResolvedValue(null);
+  mocks.readiness.mockResolvedValue({ cores: [] });
+  mocks.identity.mockResolvedValue({ path: null, version: null });
   mocks.options.mockResolvedValue({ adapter_families: [], primitive_bindings: [], targets: [] });
   mocks.putPool.mockImplementation(async (name: string, _revision: string, savedGraph: typeof graph) => ({ name, revision: 'a'.repeat(64), graph: savedGraph }));
   mocks.apply.mockImplementation(async (name: string, revision: string) => ({ pool_name: name, revision, graph }));
@@ -95,6 +97,82 @@ async function mount(onOpenPanel?: (name: 'logs') => void) {
   await act(async () => root.render(<NodeGraphManager lang="en" onOpenPanel={onOpenPanel} />));
   return { container, root };
 }
+
+it('shows idle owner status without manual launch controls', async () => {
+  mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
+  mocks.status.mockResolvedValue(status);
+  const { container, root } = await mount();
+  expect(container.querySelector('summary[aria-label="EI: Idle"]')).toBeTruthy();
+  expect(container.querySelector('summary[aria-label="EOS: Idle"]')).toBeTruthy();
+  const buttons = [...container.querySelectorAll('header button')];
+  expect(buttons.some((button) => ['Launch EI', 'Launch EOS', 'Logs'].includes(button.textContent ?? ''))).toBe(false);
+  const undoIcon = container.querySelector('button[aria-label="Undo"] svg');
+  const redoIcon = container.querySelector('button[aria-label="Redo"] svg');
+  expect(undoIcon?.getAttribute('aria-hidden')).toBe('true');
+  expect(redoIcon?.querySelector('path')?.getAttribute('transform')).toContain('scale(-1 1)');
+  expect(mocks.control).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
+
+it('shows setup identity during readiness checks even while graph loading is pending', async () => {
+  mocks.snapshot.mockReturnValue(new Promise(() => {}));
+  mocks.readiness.mockReturnValue(new Promise(() => {}));
+  mocks.identity.mockImplementation(async (core: string) => ({ path: `/bin/${core}`, version: '0.2.3' }));
+  mocks.health.mockResolvedValue({ service: 'isos', state: 'ready', owners: [
+    { id: 'ei', core: 'ei', state: 'idle', processes: [{ id: 'setup', state: 'ready', pid: 10 }] },
+  ] });
+  const { container, root } = await mount();
+  const ei = container.querySelector('summary[aria-label="EI: Checking deployment readiness"]')!;
+  expect(ei.querySelector('progress')).toBeNull();
+  expect(ei.parentElement?.textContent).toContain('Version: 0.2.3');
+  expect(ei.parentElement?.textContent).toContain('Binary path: /bin/ei');
+  expect(mocks.readiness).toHaveBeenCalledOnce();
+  await act(async () => root.unmount());
+});
+
+it('checks deployment readiness again only after a saved revision or package change', async () => {
+  vi.useFakeTimers();
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  try {
+    mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
+    mocks.status.mockResolvedValue(status);
+    mocks.identity.mockResolvedValue({ path: '/bin/setup', version: '0.2.3' });
+    const { root } = await mount();
+    expect(mocks.readiness).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000); });
+    expect(mocks.readiness).toHaveBeenCalledTimes(1);
+    expect(mocks.identity).toHaveBeenCalledTimes(2);
+    mocks.status.mockResolvedValue({ ...status, saved_revision: 'b'.repeat(64) });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+    expect(mocks.readiness).toHaveBeenCalledTimes(2);
+    await act(async () => window.dispatchEvent(new Event('isosui:packages-changed')));
+    expect(mocks.readiness).toHaveBeenCalledTimes(3);
+    await act(async () => root.unmount());
+  } finally {
+    visibility.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it('shows the current process and the fraction of ready launch targets', async () => {
+  mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
+  mocks.status.mockResolvedValue({ ...status, state: 'starting', run_id: null, active_revision: null });
+  mocks.health.mockResolvedValue({ service: 'isos', state: 'ready', owners: [
+    { id: 'ei', core: 'ei', state: 'starting', current_process: 'ei-runtime', processes: [
+      { id: 'setup', state: 'ready', pid: 10 }, { id: 'ei-runtime', state: 'starting', pid: 11 },
+    ] },
+    { id: 'eos-primary', core: 'eos', state: 'starting', current_process: 'dispatcher:arm', processes: [
+      { id: 'setup', state: 'ready', pid: 20 }, { id: 'eos-runtime', state: 'ready', pid: 21 },
+      { id: 'dispatcher:arm', state: 'starting' },
+    ] },
+  ] });
+  const { container, root } = await mount();
+  expect(container.querySelector('summary[aria-label="EI: Starting · EI runtime"] progress')?.getAttribute('value')).toBe('0');
+  const eos = container.querySelector('summary[aria-label="EOS: Starting · Dispatcher arm"]')!;
+  expect(eos.querySelector('progress')?.getAttribute('value')).toBe('50');
+  expect(eos.parentElement?.textContent).toContain('EOS runtime · PID 21');
+  await act(async () => root.unmount());
+});
 
 it('edits 0.3.1 robot and EOS instance membership in the graph panel', async () => {
   const current = { version: '0.3.1', robot: { id: 'r1', name: 'Robot 1' }, robots: { r1: { name: 'Robot 1' } }, eos_instances: { primary: { robot_id: 'r1' } }, cores: { isos: { layers: {} }, ei: { layers: {} } } };
@@ -138,12 +216,12 @@ it('renders a revision checked graph while optional status and readiness are sta
   await act(async () => root.unmount());
 });
 
-it('shows startup phase and a direct Logs button while the owner is starting', async () => {
+it('shows deployment startup and a direct Logs button while the owner is starting', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue({ ...status, state: 'starting', startup_phase: 'starting_owners', run_id: null, run_id_state: 'unknown', active_revision: null });
   const openPanel = vi.fn();
   const { container, root } = await mount(openPanel);
-  expect(container.textContent).toContain('Starting EOS and EI');
+  expect(container.textContent).toContain('Starting deployment');
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'View Logs')?.click());
   expect(openPanel).toHaveBeenCalledWith('logs');
   await act(async () => root.unmount());
@@ -765,7 +843,7 @@ it.each(['unavailable', 'transport'] as const)('recovers %s option failures with
     const choices = [
       { setting: 'adapter.type', value: camera.adapter.type },
       { setting: 'adapter.settings.service_instance', value: camera.adapter.settings.service_instance },
-      { setting: 'adapter.settings.device_id', value: camera.adapter.settings.device_id },
+      { setting: 'adapter.settings.device_id', value: demoGraph.robots.default.hardware['camera-3'].device_id },
     ];
     const repaired = { adapter_families: [], primitive_bindings: [], targets: [], setting_options: choices.map(({ setting, value }) => ({ node_path: path, setting, selected: value, options: [{ value, label: value, description: '', available: true, reason_code: null, reason: null }] })) };
     const unavailable = structuredClone(repaired);
@@ -807,8 +885,8 @@ it.each(['unavailable', 'transport'] as const)('recovers %s option failures with
 it('shows quick owner health while graph readiness never resolves', async () => {
   mocks.readiness.mockImplementation(() => new Promise(() => undefined));
   const { container, root } = await mount();
-  expect(container.querySelector('[aria-label="EI: Idle"]')).toBeTruthy();
-  expect(container.querySelector('[aria-label="EOS: Idle"]')).toBeTruthy();
+  expect(container.querySelector('[aria-label="EI: Checking deployment readiness"]')).toBeTruthy();
+  expect(container.querySelector('[aria-label="EOS: Checking deployment readiness"]')).toBeTruthy();
   await act(async () => root.unmount());
 });
 

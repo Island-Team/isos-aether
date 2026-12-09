@@ -267,6 +267,11 @@ class ScriptRuntimeTest(unittest.TestCase):
                 probe.settimeout.assert_called_once_with(0.1)
 
     def test_launcher_stages_startup_and_follows_changed_selection_for_stderr(self):
+        for launch_args in ([], ["web"]):
+            with self.subTest(launch_args=launch_args):
+                self._verify_launch_diagnostics(launch_args)
+
+    def _verify_launch_diagnostics(self, launch_args):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "scripts").mkdir()
@@ -318,7 +323,7 @@ class ScriptRuntimeTest(unittest.TestCase):
                 }
             )
             result = subprocess.run(
-                [str(root / "isos.sh"), "--deployment", "other", "web"],
+                [str(root / "isos.sh"), "--deployment", "other", *launch_args],
                 text=True,
                 capture_output=True,
                 timeout=5,

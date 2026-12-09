@@ -3,7 +3,7 @@
 Wakes on queue admissions and drains every queued observation into the
 episodic store. Records persist by id, so re-draining a queue that has not
 turned over is a no-op. Each wake also re-checks the working store (the MVP
-form of "re-checking stored plans", ``docs/core/ei/mission/memory.md``): a row whose
+form of "re-checking stored plans", ``docs/specs/core/ei/memory.md``): a row whose
 mission is no longer running means the mission died mid-write (crash/kill),
 so the partial plan is persisted to episodic as ``aborted`` with a
 ``crash_recovery`` annotation and the stale row is dropped.

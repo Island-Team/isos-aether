@@ -3,26 +3,29 @@ package island.eos.v1;
 
 import "options/schema.proto";
 
-// Public actions contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message BaseGaitV1Contract {
   option (island.eos.v1.json_schema_path) = "actions/base_gait.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.actions.base_gait.v1\",\n"
-  "  \"x-island-primitive-version\": \"1.0.0\",\n"
-  "  \"description\": \"Set one independent base gait through the gait controller.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"base.gait\", \"default\": \"base.gait\", \"type\": \"string\"},\n"
-  "    \"command_id\": {\"type\": [\"string\", \"null\"], \"default\": null},\n"
-  "    \"gait\": {\"description\": \"Configured gait alias; validated against the selected device binding.\", \"type\": \"string\", \"minLength\": 1}\n"
-  "  },\n"
-  "  \"required\": [\"gait\"],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  optional string type = 1 [json_name = "type"];
-  optional string command_id = 2 [json_name = "command_id"];
-  string gait = 3 [json_name = "gait"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.actions.base_gait.v1"
+    primitive_version: "1.0.0"
+    description: "Set one independent base gait through the gait controller."
+    required: "gait"
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "base.gait" }
+    default_value: { text: "base.gait" }
+  }];
+  string command_id = 2 [json_name = "command_id", (island.eos.v1.field_rules) = {
+    default_value: { null_value: true }
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  string gait = 3 [json_name = "gait", (island.eos.v1.field_rules) = {
+    description: "Configured gait alias; validated against the selected device binding."
+    min_length: 1
+  }];
 }

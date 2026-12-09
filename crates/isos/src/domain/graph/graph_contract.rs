@@ -652,6 +652,18 @@ pub fn admit(graph: &Value, catalog: Option<&Value>) -> Result<()> {
   Ok(())
 }
 
+pub(crate) fn ei_owner_selected(graph: &Value) -> bool {
+  has_unified_ei_layers(graph)
+    || (graph["version"] == "0.3.1"
+      && graph
+        .pointer("/cores/ei/layers")
+        .and_then(Value::as_object)
+        .is_some_and(|layers| !layers.is_empty()))
+    || graph
+      .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
+      .is_some_and(|node| node["enabled"] != false)
+}
+
 pub fn has_unified_ei_layers(graph: &Value) -> bool {
   graph["version"] == "0.2.1"
     && graph

@@ -384,6 +384,7 @@ pub(super) fn tail(
     config: PathBuf::new(),
     data: data.clone(),
     runtime: PathBuf::new(),
+    qualification_projection: None,
   };
   let mut files = core_paths(store, &paths).to_vec();
   for filename in ["launcher.jsonl", "install.jsonl"] {
@@ -504,6 +505,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let store = LogStore::new(&paths, "demo").unwrap();
@@ -747,6 +749,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     let run_id = store.manager_scope_id().unwrap();
@@ -795,6 +798,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     let eos = core_paths(&store, &paths)[1].clone();
@@ -814,6 +818,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     store.publish_run("rnew").unwrap();
@@ -840,6 +845,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
     let eos = core_paths(&store, &paths)[1].clone();
@@ -863,6 +869,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     fs::write(
@@ -890,22 +897,34 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "demo").unwrap();
+    let entry = json!({
+      "timestamp":"2026-11-15T12:00:00Z",
+      "level":"warn",
+      "source":"ei.runtime.owner.service@aether-v0.2.3",
+      "event_code":"diagnostic_message","message":"worker unavailable"
+    });
+    let mut later_entry = entry.clone();
+    later_entry["message"] = json!("worker restarted");
     store
-      .append_owner_pool(
-        "ei",
-        &[json!({
-          "timestamp":"2026-11-15T12:00:00Z",
-          "level":"warn",
-          "source":"ei.runtime.owner.service@aether-v0.2.3",
-          "event_code":"diagnostic_message","message":"worker unavailable"
-        })],
-      )
+      .append_owner_pool("ei", &[entry, json!({"level":"warn"}), later_entry])
       .unwrap();
     let reopened = LogStore::new(&paths, "demo").unwrap();
     let page = read_current(&reopened, &paths, None, query(None, 10)).unwrap();
     assert_eq!(page["lines"][0]["message"], "worker unavailable");
     assert_eq!(page["lines"][0]["core"], "ei");
+    let lines = page["lines"].as_array().unwrap();
+    assert!(
+      lines
+        .iter()
+        .any(|line| line["message"] == "worker restarted")
+    );
+    assert!(
+      lines
+        .iter()
+        .any(|line| line["event_code"] == "owner_log_records_skipped")
+    );
   }
 }

@@ -4,22 +4,24 @@ HTTP and WebSocket client interfaces, private manager IPC, and shared owner setu
 
 <a id="http"></a><a id="http--local-http-routes"></a>
 
+In managed owner interfaces, `run_id` carries the [manager-issued deployment ID][doc:design.isos.runtime.deployment-id]. The active revision identifies the exact graph digest bound to that deployment.
+
 ## Local HTTP routes
 
 <a id="http_catalog"></a><a id="http_catalog--catalog-http-api"></a><a id="doc-interfaces-server-isos-catalog-http-api"></a>
 
 ## Catalog HTTP API
 
-[中文][doc:interfaces.server.isos.catalog-http-api:zh] · [Envelope](isos.md#http_envelope) · [Graph][doc:nodes.isos]
+[中文][doc:interfaces.server.isos.catalog-http-api:zh] · [Envelope](isos.md#http_envelope) · [Saved graph instances][doc:sdk.node.saved-node-instance]
 
-The catalog routes expose registered node types, selected types, node options, and node-set previews. They derive results from verified generic `node_contributions` and the selected owner catalog; no package ID changes parsing or priority. All routes require loopback Host/Origin admission.
+Use the catalog routes to discover registered node types, resolve definitions for a saved graph, read node options, or preview node sets. The manager combines verified `node_contributions` with the selected owner catalog and applies the same parsing and priority rules to every package ID. To inspect installed package releases while owners are offline, use `GET /api/isos/v1/packages`. All routes require loopback Host/Origin admission.
 
 Catalog entries for contributed types include their exact `package` `{id, version}`. The same type ID and placement may appear more than once when distinct installed releases contribute it. A launch profile filters contributed node catalogs to its selected package versions; shared installed inventory remains separate. A graph instance selects one definition with its top-level `package` pin; selectors, settings, and edge admission use that same identity. An unpinned or mismatched contributed instance is rejected rather than assigned to an arbitrary release. The current EOS runtime registry is keyed by type ID; Apply rejects a graph selecting two releases that contribute the same EOS type ID to one owner.
 
 | Route | Result | State effect |
 | --- | --- | --- |
 | `GET /api/isos/v1/catalog/node-types` | Registered types and availability. | None. |
-| `GET /api/isos/v1/catalog/node-types/selected` | Types referenced by applied graph. | None. |
+| `GET /api/isos/v1/catalog/node-types/selected` | Type definitions for the bound, saved graph and its revision. | None. |
 | `GET /api/isos/v1/catalog/node-options` | Setting options and owner selectors for the currently saved graph. | None. |
 | `POST /api/isos/v1/catalog/node-options` | Choices for declared settings, stable resource IDs, and contextual EOS/EI owner selectors for the supplied draft. | None. |
 | `GET /api/isos/v1/catalog/node-sets` | Verified declared node sets. | None. |
@@ -29,7 +31,7 @@ Node-set preview preserves existing nodes. When an added node's path or EOS hard
 
 Requests use `schema_version:"0.1.0"` where a body is required. Malformed schema is 400; unknown exact pin, type, resource, or owner returns a bounded admission diagnostic. A stale draft revision is 409. Details of field identity and validation are in [graph][doc:sdk.node.saved-node-instance], [options][doc:sdk.node.settings-and-selectors], and [resources][doc:sdk.package.generic-package-resources].
 
-For a package camera, node-options also offers `adapter.settings.service_instance` and `adapter.settings.device_id` from that exact verified package's camera node-set profiles. The service list is not fixed to RoboCasa. A service is available only when its configuration for the selected deployment and its local prerequisites validate; this is not a live process-health claim. Unavailable choices distinguish `package_service_config_invalid`, `package_service_requirement_missing`, `package_service_requirement_invalid`, and `package_service_undeclared`. Reasons identify declared configuration fields without exposing private paths or values. Choosing a service clears the previous device choice; choosing a device applies its declared frame and adapter profile while retaining the selected package pin, including `source`. A newly added camera has no implicit device. A selected value absent from the verified package remains visible as unavailable; Apply and Run reject an undeclared camera source.
+For a package camera, node-options also offers `adapter.settings.service_instance` and `adapter.settings.device_id` from that exact verified package's camera node-set profiles. A service is available only when its configuration for the selected deployment and its local prerequisites validate; this is not a live process-health claim. Unavailable choices distinguish `package_service_config_invalid`, `package_service_requirement_missing`, `package_service_requirement_invalid`, and `package_service_undeclared`. Reasons identify declared configuration fields without exposing private paths or values. Choosing a service clears the previous device choice; choosing a device applies its declared frame and adapter profile while retaining the selected package pin, including `source`. A newly added camera has no implicit device. A selected value absent from the verified package remains visible as unavailable; Apply and Run reject an undeclared camera source.
 
 Owner choice groups retain `node_path`, `setting`, the draft's `selected` value, and bounded `options` with availability and reason fields. Catalog sidecar selection verifies each exact package pin once per request and skips EOS or EI option previews when that owner supplies no selector in the draft. Required owner previews still validate the current draft. IsOS checks owner scope and group identity before returning them. The workbench ties the response to the current draft; a failed owner request leaves the selector unavailable. Draft type catalogs and options use the same selected local EOS/EI setup adapters, even when a persistent owner still runs an older admitted generation. Apply repeats validation with the live owner because a preview can become stale; a rejected Apply cannot start that draft.
 
@@ -60,6 +62,10 @@ For the health-only three-core graph, EOS owner state `ready` and EI owner state
 ### GET /api/isos/v1/cores/setup-status
 
 Returns `data.ready`, `issues`, `graph_revision`, backend choices, and process summary. Example response: `{"schema_version":"0.1.0","ok":true,"data":{"ready":false,"issues":["selected owner setup is unavailable"],"graph_revision":null,"backends":[],"process":null},"error":null}`.
+
+### GET /api/isos/v1/cores/setup/{role}/identity
+
+Returns the selected setup binary `path` and product `version` for `ei` or `eos`, without loading a catalog or verifying the deployment snapshot. Either field may be null. A failed identity probe includes a `reason`.
 
 <a id="http_cores--get-apiisosv1coressetuprolecatalog"></a>
 
@@ -153,9 +159,9 @@ The loopback API exposes several domains under `/api/isos/v1/`. Each handler ret
 
 ### Request admission
 
-This page is for implementers of the IsOS loopback API. The current listener binds to `127.0.0.1` on `ISOS_HTTP_PORT` (default `16000`). Before a route runs, the transport checks that `Host` equals the configured loopback host and port. A supplied `Origin` must be the local IsOS origin, the configured IsosUI origin, or one of the hosted UI origins. A cross-site `sec-fetch-site` request without `Origin` is rejected. Current local requests do not carry an owner bearer token.
+This page is for implementers of the IsOS loopback API. The current listener binds to `127.0.0.1` on `ISOS_HTTP_PORT` (default `17000`). The bundled workbench shares this listener by default. Before a route runs, the transport checks that `Host` equals the configured loopback host and port. A supplied `Origin` must be the local IsOS origin, the configured IsosUI origin, or one of the hosted UI origins. A cross-site `sec-fetch-site` request without `Origin` is rejected. Current local requests do not carry an owner bearer token.
 
-CORS preflight requires `Origin`; allowed requested methods are `GET`, `POST`, and `PUT`, and the only permitted requested header is `Content-Type`. A rejected Host, Origin, or preflight returns 403 before graph or runtime mutation. Individual routes still validate payload, run fence, and graph authority. The [node-event contract][doc:nodes.isos.ui.input.button-group-interface] gives the first UI control request.
+CORS preflight requires `Origin`; allowed requested methods are `GET`, `POST`, and `PUT`, and the only permitted requested header is `Content-Type`. A rejected Host, Origin, or preflight returns 403 before graph or runtime mutation. Individual routes still validate payload, run fence, and graph authority. The [node-event contract][doc:interfaces.server.isos.node-events] gives the first UI control request.
 
 For a preflight from an approved local or hosted IsosUI origin with `Access-Control-Request-Private-Network: true`, the API returns `Access-Control-Allow-Private-Network: true`. Other origins receive no private-network grant.
 
@@ -212,7 +218,7 @@ An internal operation failure uses the same `correlation_id` in its HTTP respons
 <a id="http_envelope--routes"></a>
 **Routes:**
 
-[Version](isos.md#http_version), [graph](isos.md#http_graph), [catalog](isos.md#http_catalog), [packages](isos.md#http_packages), [cores](isos.md#http_cores), [runtime](isos.md#http_runtime), and [presentations](isos.md#http_presentations) define their route payloads and side effects. The [node-event contract][doc:nodes.isos.ui.input.button-group-interface] defines the eighth domain. The router is the source of truth for method/path pairs.
+[Version](isos.md#http_version), [graph](isos.md#http_graph), [catalog](isos.md#http_catalog), [packages](isos.md#http_packages), [cores](isos.md#http_cores), [runtime](isos.md#http_runtime), and [presentations](isos.md#http_presentations) define their route payloads and side effects. The [node-event contract][doc:interfaces.server.isos.node-events] defines the eighth domain. The router is the source of truth for method/path pairs.
 
 <a id="http_graph_pool"></a><a id="http_graph_pool--graph-pool-api-v1"></a><a id="doc-interfaces-server-isos-graph-pool-api-v1"></a>
 
@@ -291,7 +297,7 @@ Send `{"schema_version":"0.1.0","revision":<layout revision>,"layout":<layout>}`
 
 IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1/*` routes require loopback Host and Origin admission. JSON mutations use `schema_version: "0.1.0"`. Successful responses use `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`; failures set `ok: false` and return a stable error code, safe message, and correlation ID. A stale revision returns 409, and graph admission failure returns 422.
 
-`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, it returns an editable flat-node starter draft, an empty revision, and `missing_file:true`; the editor must save it under a pool name before Apply. `GET /api/isos/v1/graph/new` reads the current robot demo from the selected configuration directory's `graph-pool/demo.nodes.json` on every request, without saving, installing a package, or starting hardware. Only a missing demo file uses the compiled initial template for a fresh home; an unreadable, unsafe, invalid or conflicted file rejects instead of falling back. The editor's **Load current node demo** opens the named `demo` pool entry and its disk layout directly; saving retains that pool name and both revision fences.
+`GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Save it under a pool name before Apply. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
 
 **Unavailable dependencies:** For a parseable saved graph, `GET /api/isos/v1/graph` still returns 200 when a package is missing, package verification fails or the selected owner catalog is unavailable. It preserves the graph and exact revision, sets `read_only:true` and returns diagnostics. Package failures retain their safe code, package ID, version, stage and graph path; other catalog failures use `selected_catalog_unavailable`. Warnings are empty when the catalog is unavailable; no edge admission is inferred. The selected catalog route still rejects unavailable catalogs, and validation, Apply and Run retain full admission checks.
 
@@ -311,7 +317,7 @@ After saving `demo` in the graph pool, Apply uses its returned revision. The dig
 
 `POST /api/isos/v1/graph/connection` previews one draft connection. It accepts `{schema_version, graph, source, output, target, input}` after the draft contains that input reference. `source` and `target` are canonical node paths (four segments for IsOS/EI, five for EOS); `output` and `input` are port names. It returns `{allowed:true, edge}` with the exact admitted `source`, `output`, `target`, `input`, route class, channel, and QoS fields, or `{allowed:false, diagnostic}`. Other required inputs and fixed binding targets may still be unconnected during this preview. The selected catalog must be available (503 otherwise); malformed API versions return 400. This read does not save the draft, and Apply repeats full admission.
 
-The current saved graph format is `0.2.1`, with `robots`, robot-bound `eos_instances`, and one `nodes` map. IsOS and EI node paths have four segments; EOS paths include the instance as their second segment. Type IDs remain `<core>.<layer>.<group>.<node>@v0.2`. The repository's [mixed example](../../../examples/mixed-mujoco.nodes.json) has 10 nodes. It keeps the arm observation and camera vision paths, but leaves the mock-arm control path without an activation source to exercise incomplete-chain warnings; it cannot command the arm. Applying that example requires the verified `island/mujoco-sim` package and its configuration. The current `/graph/new` and CLI default share the canonical MuJoCo robot demo. Apply requires its exact verified package and configuration; missing dependencies reject instead of falling back to mock hardware. The preserved [mock control example](../../../examples/mock-control.nodes.json) is available with `isos config init --template mock` in a fresh home. Existing graph files are never overwritten by init. The mixed example’s package camera requests 1280×720 at 30 Hz with JPEG output and selects the native service. Use `isos pkg sync --graph /absolute/path/to/graph.nodes.json` to obtain the graph’s exact pins before configuring and applying them; [package synchronization][doc:packages.sync-exact-graph-pins] defines download approval and explicitly registered source bindings. The mixed example launches no IsOS child process specs. Live worker health is read through deployment status; graph reads remain configuration reads.
+The current saved graph format is `0.2.1`. See [saved node instances][doc:sdk.node.saved-instances] for placement and exact package references. The software demo imports no package and selects no EOS instance. Existing graph files are preserved by init. Live worker health is read through deployment status.
 
 <a id="ei-eos-projection"></a><a id="doc-interfaces-server-isos-ei-to-eos-projection-compatibility"></a>
 
@@ -330,20 +336,26 @@ IsOS preserves the activation source `ei/bridge/output/<id>` in saved graphs, EI
 <a id="http_owners--overview"></a>
 **Overview:**
 
-IsOS exposes one bounded projection of the selected EOS public control bridge for its Web UI. IsOS checks the active run and saved graph revision, resolves the bridge's loopback address from the verified graph, and forwards only public operations. EOS remains responsible for command admission and actuator safety. This route cannot select an arbitrary owner endpoint or supply a private grant.
+IsOS manages startup of the EI and EOS services and exposes a bounded projection of the selected EOS public control bridge for its Web UI. IsOS checks the active run and saved graph revision, resolves the bridge's loopback address from the verified graph, and forwards only public operations. EOS remains responsible for command admission and actuator safety. This route cannot select an arbitrary owner endpoint or supply a private grant.
 
 <a id="http_owners--authentication"></a>
 **Authentication:**
 
-The caller must pass the IsOS loopback Host and approved Origin checks. The request carries no token or owner secret. IsOS accepts only a running deployment with a known run ID, matching saved graph bytes, and a running bridge process. The owner bridge performs its own admission.
+The caller must pass the IsOS loopback Host and approved Origin checks. The request carries no token or owner secret. The EOS control bridge requires a running deployment with a known run ID, matching saved graph bytes, and a running bridge process. The owner bridge performs its own admission.
 
 <a id="http_owners--interfaces"></a>
 **Interfaces:**
 
-Requests and replies use JSON. The IsOS [envelope](isos.md#http_envelope) has schema `0.1.0`; its `data` is the bounded EOS public reply, retaining EOS's `ok` and operation fields. Request bodies are at most 20,480 bytes and owner replies at most 65,536 bytes. The operation must be one of `discover`, `status`, `health`, `observe`, `time`, `result`, `primitive`, `primitive_typed`, or `manual`. Top-level `grant`, `token`, and `endpoint` fields are rejected. EOS's [control contract][doc:interfaces.server.eos.eos-control-admission] owns operation-specific fields and validation.
+The EOS control route uses JSON for requests and replies. The IsOS [envelope](isos.md#http_envelope) has schema `0.1.0`; its `data` is the bounded EOS public reply, retaining EOS's `ok` and operation fields. Request bodies are at most 20,480 bytes and owner replies at most 65,536 bytes. The operation must be one of `discover`, `status`, `health`, `observe`, `time`, `result`, `primitive`, `primitive_typed`, or `manual`. Top-level `grant`, `token`, and `endpoint` fields are rejected. EOS's [control contract][doc:interfaces.server.eos.eos-control-admission] owns operation-specific fields and validation.
 
 <a id="http_owners--routes"></a>
 **Routes:**
+
+### POST /api/isos/v1/owners/{core}/launch
+
+IsOS starts its idle owner setup services on startup. To request or retry setup explicitly, send an empty POST with `core` set to `ei` or `eos`. EI starts its private setup service. EOS starts the setup service for the bound graph’s single EOS instance. The request returns when the selected services are ready. Repeating the request reuses running services. A fresh launch leaves the deployment stopped.
+
+The response uses the standard envelope, for example `{"core":"eos","owners":["eos-primary"]}` in `data`. The loopback Host and Origin checks apply. An unknown core returns 400, a rejected Host or Origin returns 403, and an unavailable service returns 503. EOS launch also returns 503 if the manager cannot read the bound graph or resolve an EOS instance. EOS launch, Apply, and Run reject multiple EOS instances with HTTP 501 and the `multi_eos_not_implemented` diagnostic. Graph Check reports the same diagnostic with `valid:false`.
 
 <a id="http_owners--post-apiisosv1ownerseoscontrol"></a>
 
@@ -361,14 +373,47 @@ All routes require loopback Host/Origin admission. Requests and responses use `s
 
 | Method and route | Input | Success | Failure |
 | --- | --- | --- | --- |
-| `GET /api/isos/v1/packages` | No body | `data.installed` rows with exact pin and verification status. | 403 Host/Origin; 503 store error. |
-| `POST /api/isos/v1/packages/preview-download` | Exact `id`, `version`. | Selected asset URL, size, SHA-256, publisher/source, trust state, and an approval digest; no asset download. | 400 invalid or incompatible release. |
-| `POST /api/isos/v1/packages/install` | Exact `id`, `version`, `approval` from the preview. | Verified receipt, path, updated inventory. | 400 missing/stale approval; 409 duplicate pin; 422 unsupported contract or unsafe asset. |
+| `GET /api/isos/v1/packages` | Optional Boolean query parameters `include_uuid_store` and `include_historical`, both default false. | `data.installed` has named rows with exact pin and verification status. With `include_uuid_store=true`, `data.uuid_installed` lists verified schema 3 UUID receipts and each row’s `configurable` flag. Set both parameters to true to also include verified schema 4 receipts with `historical_attestation_sha256`. | 400 invalid query, 403 Host/Origin, 503 store error. |
+| `GET /api/isos/v1/packages/updates/signed` | No parameters. | `data.rows` contains the highest installed pin per signed identity and verification context. Each row has `id`, `version`, `source`, `key_id`, `uuid_store`, optional `package_uuid`, `profiles` selecting that exact slot and `status`. `status` is `available`, `current`, `index_unavailable`, `authority_changed` or `unsupported`. An available row has an exact `candidate` with `id`, `version` and canonical manifest digest `release_sha256`. Discovery reads the verified local index and leaves installation to the preview and approval routes. | 403 Host/Origin rejection, 503 store or profile state unavailable. |
+| `POST /api/isos/v1/packages/uninstall-preview` | JSON `{id, version, package_uuid?}` selects one exact installed slot. Omit the UUID for named storage. For UUID storage, send the installed receipt’s original manifest ID and full UUID. | `data` contains the exact selector, `receipt_sha256` and `approval`. The manager verifies the receipt and checks references without removing the release. | 400 invalid selector, 403 Host/Origin, 404 missing release, 409 verification or reference conflict, 503 store unavailable. |
+| `POST /api/isos/v1/packages/uninstall` | Same selector plus the preview’s `approval`. | `data.removed` is true. The manager verifies the exact receipt and rechecks removal guards in the same locked operation as removal. | Same failures as preview. A stale or mismatched approval returns 409. |
+| `GET /api/isos/v1/packages/catalog` | Optional `q` (up to 100 bytes), `offset` (default 0, maximum 100000) and `limit` (default 20, range 1–50). | `data.items` contains Package Center search records and `data.next_offset` is null or the pagination offset. | 400 invalid input, 403 Host/Origin rejection, 410 retired manifest, 502 catalog unavailable or invalid response. |
+| `GET /api/isos/v1/packages/catalog/release` | `id` and `version`, with `latest` allowed for discovery. | `data` contains the approved manifest checked against the requested identity. | 400 invalid input, 403 Host/Origin rejection, 404 release missing or withdrawn, 410 retired manifest, 502 catalog unavailable or invalid response. |
+| `GET /api/isos/v1/packages/sources` | No parameters. | `data.sources` lists configured source records, including disabled entries, sorted by ID. | 403 Host/Origin rejection, 503 configuration unavailable. |
+| `POST /api/isos/v1/packages/sources` | Required `id`, `url` (HTTPS origin), `public_key` and `namespaces`. Optional `enabled` (default true), `index_schema` (default 1 for third-party sources, v2 for the official Center), `refresh_interval_seconds` (default 86400), `mirror` and `rotation_proof_file`. | `data` contains the newly saved source record. Use the refresh route to fetch and verify the index. | 400 invalid source or request, 403 Host/Origin rejection, 409 duplicate ID or trust policy conflicts with a retained index, 503 configuration unavailable. |
+| `DELETE /api/isos/v1/packages/sources/{source}` | Exact source ID. | `data` contains the removed source record. The existing verified cache and installed receipts are retained. | 400 invalid ID, 403 Host/Origin rejection, 404 source missing, 409 still referenced as a mirror, 503 configuration unavailable. |
+| `GET /api/isos/v1/packages/index/sources` | No parameters. | `data.sources` is the sorted array of enabled configured Center IDs. An absent source configuration produces an empty array. | 403 Host/Origin rejection, 503 invalid or unreadable configuration. |
+| `GET /api/isos/v1/packages/index` | Configured `source`, optional `q`, `offset`, `limit` with the catalog search bounds. Optional `revalidate=true` enables refresh on access. Optional `owner` (`isos`, `ei`, `eos`), `contribution` (`node`, `type`, `service`, `adapter`, `graph`) and `compatible_only=true` filter before pagination. | `data.index` carries the source, revision, generation and expiry in Unix seconds, `expired`, `stale`, last refresh outcome, `last_success_at` (Unix seconds or null) and `age_seconds` (age since last known successful refresh or snapshot generation). `data.items` are exact release summaries, and `data.next_offset` is null or a continuation offset. | 400 invalid input, 403 Host/Origin rejection, 503 missing, disabled or unverifiable cache. |
+| `GET /api/isos/v1/packages/index/release` | Configured `source`, exact `id` and `version`. | `data.index` carries the same snapshot status, `data.release` contains the approved manifest, and `data.discovery` is its discovery summary. `data.versions` lists up to 20 recent exact `{id,version}` pins from the same verified name history or exact manifest ID. | 400 invalid input, 403 Host/Origin rejection, 404 pin absent, 503 missing, disabled or unverifiable cache. |
+| `POST /api/isos/v1/packages/index/refresh` | JSON object with the optional configured `source`. Send `{}` to refresh all enabled sources. | With `source`, `data` contains the source, verified revision, expiry and release count, with `via` when a mirror carried the refresh. In batch mode, `data.sources` contains records sorted by source, each with `source`, `status` (`refreshed` or `failed`), `index` (verified cache status or null), and `error` with `code` and `message` on failure. A completed batch returns HTTP 200, including partial failures. | 400 invalid input, 403 Host/Origin rejection, 503 unavailable settings or failed single-source refresh. |
+| `POST /api/isos/v1/packages/preview-download` | Exact `id`, `version` and optional signed `center`. Optional Boolean `uuid_store` defaults to false and requires `center` when true. | Selected asset URL, size, SHA-256, publisher/source, trust state and an approval digest. A UUID preview adds `package_uuid` and `plan.uuid_store:true`. This route does not download assets. | 400 invalid or incompatible release. |
+| `POST /api/isos/v1/packages/install` | Exact `id`, `version`, `approval`, and the preview’s optional `center` and `uuid_store`. | Verified path and updated named inventory. A UUID install adds `data.uuid_receipt` with the verified receipt and `configurable`. | 400 missing/stale approval or missing required Center, 409 duplicate named pin, 422 unsupported contract or unsafe asset. |
 | `POST /api/isos/v1/packages/link` | Exact `id`, `version`, absolute `path`, optional absolute `manifest`. | Verified link receipt and inventory. | 400 malformed; 409 duplicate pin; 422 unsupported or changed payload. |
 | `POST /api/isos/v1/packages/preview-link` | Absolute bundle `path`, optional `manifest`. | `id`, `version`, `ready`, bounded `issues`; no publication. | 400 malformed; 422 unsafe bundle. |
 | `GET /api/isos/v1/packages/config?id=<id>&version=<version>` | Exact installed pin in query. | `data` contains `descriptor`, `toml`, parsed `values`, and `revision` for this deployment and pin. | 422 missing or invalid descriptor or configuration. |
 | `POST /api/isos/v1/packages/config/validate` | `schema_version`, exact `id` and `version`, and exactly one of `toml` or `values`. | `data.valid` and bounded `data.diagnostics`; does not save. | 400 malformed edit; 422 missing configuration. |
+| `POST /api/isos/v1/packages/config/check` | Same draft as config validation. Optional query `graph_revision` selects a saved graph revision. Optional `graph` names a graph pool file and requires `graph_revision`. | `data.valid`, `data.diagnostics` and `data.package_check` with state `passed`, `rejected`, `failed` or `skipped`. Does not save. | 400 malformed request, 503 checker busy. |
+| `GET /api/isos/v1/packages/config/check-status` | Exact `id`, `version`, saved `graph_revision`, and optional graph pool name `graph`. | `data.state` (`checked`, `unchecked` or `not_declared`), `data.config_revision`, and `data.graph_revision`. | 409 stale graph revision, 422 unavailable package selection. |
+| `GET /api/isos/v1/packages/config/check-history` | Exact `id` and `version`. Pass the full UUID as `id` for UUID storage. | `data.entries` contains up to 20 recent explicit Check outcomes for this deployment and slot, newest first. Each entry has `timestamp`, `scope`, `state` and, when present, `message`, `reason`, `correlation_id` and `receipt_sha256`. | 400 invalid selector, 403 Host/Origin rejection, 503 history unavailable. |
 | `PUT /api/isos/v1/packages/config?id=<id>&version=<version>` | Same edit plus the current `revision`; query and body identity must match. | Saved `revision` and `toml`; a changed configuration needs Apply before Run. | 400 malformed or mismatched edit; 409 stale revision or invalid configuration. |
+
+The explicit refresh and access-time revalidation follow the selected origin’s configured transport. When a mirror is configured, IsOS validates the response and caches it under the origin. See [signed source configuration][doc:packages].
+
+Signed release summaries include the publication namespace in `publisher`, contributed `owners` and `contributions`, and `availability`. The availability `state` is `compatible`, `incompatible` or `unknown`, with a `reason` when applicable. The reasons are `incompatible_isos_version`, `no_matching_asset` and `unsupported_release_metadata`. This summary describes catalog metadata and host asset selection. Owner capability and dependency admission remain part of the install and Apply workflow.
+
+For a signed Center selection, `data.preview.release_sha256` is the canonical manifest digest. The update review checks this digest against the listed candidate before presenting approval.
+
+For a selection Check, IsOS loads the named graph or the deployment’s bound graph and compares the saved revision. A stale revision returns HTTP 409. IsOS derives the package and service selection from that graph, then binds a successful check to its verified package inventory, the submitted configuration and declared external inputs. Save the same configuration and Apply can reuse that result. A Check without a graph revision checks the draft alone.
+
+For a release in UUID storage, pass the full UUID as `id` to read, validate, check or save configuration. The saved document returns the original manifest `id` and an additional `package_uuid`. Configuration values keep the original `[package].id`. Selection Check and status resolve the exact slot from the saved graph, where either its manifest ID or its bound UUID identifies that slot.
+
+An explicit check records a deployment-scoped `package_config_checked` event for the verified slot. It includes the scope, outcome and sanitized result message when present. A failed execution uses the same manager code in `package_check.reason` and the first diagnostic. Check and its retained history include a fixed message for that code. See the [checker contract][doc:sdk.package.configuration] for the execution codes.
+
+This read-only status resolves the saved configuration and matches its current inputs to the last successful selection receipt. Declared checker files are included by content, independent of the TOML revision. Missing or modified inputs can return `unchecked` without running the checker. The editor displays the status only for its exact saved graph and configuration revisions.
+
+Overlapping explicit Checks can share an outcome after IsOS verifies matching request inputs in the same deployment and scope. The overlap window is 30 seconds and uses the host boot clock. A new request after a rejection or execution failure runs the checker again. A successful selection result can serve subsequent Check and Apply requests for the same parsed checker values, verified package closure, selected services and file contents. The `config_revision` still describes the saved TOML bytes. A formatting-only save therefore requires Apply before Run even if Check remains passed.
+
+The IsOS server validates draft values against the verified configuration descriptor and exact package ID. It does not contact EI or EOS, execute package helpers, or save the draft. A diagnostic can include a JSON Pointer in `path`, such as `/services/camera/width` for an integer outside the declared bounds. A whole-document error can omit the path. Selection-dependent requirements remain part of graph admission.
 
 ```json
 {
@@ -380,11 +425,15 @@ All routes require loopback Host/Origin admission. Requests and responses use `s
 }
 ```
 
-The download preview also contains `plan`: `packages[]` records `id`, `version`, `installed` and optional local `source`; `download_bytes` is the aggregate download size, while `installed_bytes` and `peak_bytes` are byte bounds or null when unknown. Its `approval` binds the full dependency plan, including selected asset identities. The top-level approval is this same plan digest. Install recomputes the plan and rejects stale approval before fetching or building. The workbench shows the dependency count and disk bounds before confirmation. These package client fields are owned by `contract/client/packages.v0.1.0.ts`.
+The download preview also contains `plan`. Each entry in `packages[]` records `id`, `version`, `installed` and optional local `source`. `download_bytes` is the aggregate download size. `installed_bytes` and `peak_bytes` are byte bounds or null when unknown. Its `approval` binds the full dependency plan, including selected asset identities. The top-level approval is this same plan digest. Install recomputes the plan and rejects stale approval before fetching or building. The workbench shows the package versions, dependency aliases and disk bounds before confirmation. These package client fields are owned by `contract/client/packages.v0.1.4.ts`. For signed installs, `plan.center` carries `source`, `key_id`, `revision`, `snapshot_sha256` and `expires_at`. Newly acquired package receipts carry the same provenance.
+
+A signed UUID plan entry includes `dependency_aliases` when the Center’s reviewed name history resolves an exact dependency under a different manifest name. Map keys are the names declared in that entry’s manifest and values are the resolved manifest names. The UUID receipt retains the same map for offline verification. See [package dependencies][doc:sdk.package.package-release-contract] for edge identity and exact-name precedence.
+
+When a signed Center uses version 2, index search and release inspection support [signed package names][doc:packages]. Signed preview and install accept an attested alias with an exact version. The plan and installed receipt retain the original release ID. Send the same requested ID, version, Center and storage mode with the preview’s approval digest when installing. Verified UUID inventory reads disk without contacting a Center. It omits a slot if its receipt or payload fails verification.
 
 A successful link returns `{"schema_version":"0.1.0","ok":true,"data":{"verified":true,"source_kind":"local_link"},"error":null}` plus the documented receipt and inventory fields. A contribution missing required registered declarations fails admission. Package removal refuses saved or active exact-pin references. Fields of the release, receipt, resources, and diagnostics are authoritative under [package interfaces][doc:sdk.package].
 
-The approval digest binds the package ID, version, source commit and URL, and selected asset URL, size, and SHA-256. The install handler fetches current catalog metadata again and rejects an approval for changed bytes before downloading. CLI installation prints the same preview and requires `yes` on a terminal or `--approve-download <digest>` in scripts. Local source builds and local archives are explicit separate paths.
+The approval digest binds the package ID, version, source commit and URL, and selected asset URL, size, and SHA-256. Install checks current live metadata or reloads the selected verified index and rejects stale approval before downloading. The [package operator guide][doc:packages] owns CLI approval and offline archive options.
 
 <a id="http_presentations"></a><a id="http_presentations--presentation-http-route"></a><a id="doc-interfaces-server-isos-presentation-http-route"></a>
 
@@ -412,10 +461,7 @@ This contract is for local clients requesting a representation of one active gra
   "schema_version": "0.1.0",
   "node_path": "isos/eos_interface/gate/front",
   "port": "preview",
-  "accept": [
-    "image",
-    "canvas"
-  ],
+  "accept": ["image", "canvas"],
   "run_id": "r7-cde",
   "graph_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 }
@@ -459,9 +505,11 @@ Every process entry includes the required numeric `restarts` field. Owner-manage
 
 Returns the manager's status including saved and active revisions, process state, run ID, and retained terminal outcome. Example response shape: `{"schema_version":"0.1.0","ok":true,"data":{"state":"stopped","run_id":null,"processes":[],"packages":[]},"error":null}`. `packages` is an array of exact `{id,version,path}` graph pins; an empty array means no selected pins. Additional health fields follow the [status contract](isos.md#core_dependent_stop).
 
-The manager keeps status responsive while Run or Restart validates the installed package files and starts owners. These commands reuse verified packages on disk and never rebuild source packages. During startup, status returns `state:"starting"`, `startup_phase` (`checking_source`, `validating_graph`, or `starting_owners`), and null `run_id` and `active_revision`. Stop fences startup and status reports `state:"stopping"` until it completes. Simultaneous read-only status polls for the same deployment share one pending manager request. A partially started or unavailable owner is reported as `state:"degraded"` with process details after the command completes. A stopped or unresponsive manager returns 503. Clients use `run_id` and `active_revision` to fence each read and refresh after a command reply.
+The manager keeps status responsive while Run or Restart validates the installed package files and starts owners. These commands reuse verified packages on disk and never rebuild source packages. During startup, status returns `state:"starting"`, `startup_phase` describing the active step, such as `waiting_for_setup`, `validating_graph`, `starting_package_services`, `starting_owner:eos-primary`, or `confirming_run`, and null `run_id` and `active_revision`. Stop fences startup and status reports `state:"stopping"` until it completes. Simultaneous read-only status polls for the same deployment share one pending manager request. A partially started or unavailable owner is reported as `state:"degraded"` with process details after the command completes. A stopped or unresponsive manager returns 503. Clients use `run_id` and `active_revision` to fence each read and refresh after a command reply.
 
 The owner-managed status adds optional boolean `data_admission_open` (no unit). It is true only after complete startup and before Stop begins. Missing or false closes Vision access in a degraded deployment; a running legacy deployment retains its existing behavior. Stop persists this fence before contacting owners, so failed Stop cannot reopen data access. Consumer degradation may leave it true while independent sources continue.
+
+An active session-aware deployment also reports `core_sessions` as an object from configured core instance keys to their [persisted session IDs][doc:design.isos.runtime.deployment-id]. The field is absent or null for sessionless status.
 
 <a id="http_runtime--get-apiisosv1runtimestatusws"></a>
 
@@ -626,7 +674,7 @@ The route has no request body and no query fields. The example correlation ID is
 
 ### GET /api/isos/v1/system/health
 
-Returns IsOS `state:"ready"` and a bounded `owners` array for EOS and EI. Each available entry has `core`, `state`, and nullable `run_id` and `revision` from the owner's private `GET /v1/health`; an unavailable entry has `core`, `state:"unavailable"`, and a reason. An idle owner has null run identity. A selected owner's identity is surfaced before IsOS requests its catalog or other inner configuration. This quick overview does not claim deployment readiness or Stop proof; use runtime process status for the fenced run. Owner probes run concurrently in stable owner order, with a 500 ms timeout per probe. A slow or absent owner is shown as unavailable while the IsOS HTTP server remains responsive.
+Returns IsOS `state:"ready"` and a bounded `owners` array for EOS and EI. Each available entry has `core`, `state`, and nullable `run_id` and `revision` from the owner's private `GET /v1/health`; an unavailable entry has `core`, `state:"unavailable"`, and a reason. An idle owner has null run identity. An owner may report `state:"starting"` before its private socket is available. Managed owners expose `processes`, an inventory of actual launch targets with `id`, `state`, and optional `pid` and `kind`. `current_process` names the current launch target when known. The setup HTTP listener answers launch health requests independently of the runtime operation. The manager verifies setup health before admitting Run. The shared WebSocket status snapshot uses the same owner fields. A selected owner's identity is surfaced before IsOS requests its catalog or other inner configuration. This quick overview does not claim deployment readiness or Stop proof; use runtime process status for the fenced run. Owner probes run concurrently in stable owner order, with a 500 ms timeout per probe. A slow or absent owner is shown as unavailable while the IsOS HTTP server remains responsive.
 
 <a id="manager_protocol"></a><a id="manager_protocol--manager-ipc-v1"></a><a id="doc-interfaces-server-isos-manager-ipc-v1"></a>
 
@@ -696,7 +744,7 @@ The response has `schema_version:"0.1.0"`, `ok`, operation-specific `data`, and 
 
 No-payload operations: `manager_identity`, `manager_shutdown`, `services_list`, `services_validate`, and `services_status`. Deployment operations: `deployment_start`, `deployment_restart`, `deployment_stop` use `deployment` and optional `revision`; `deployment_status` and `deployment_active_packages` use `deployment` only. Service mutations: `services_start`, `services_stop`, `services_restart` use `service_id`; `services_logs` adds optional `cursor` and `limit`. A cross-operation field such as `service_id` in `deployment_stop` is invalid. A stop is confirmed only by owner proof; see [dependent stop](isos.md#core_dependent_stop).
 
-`deployment_stop_dispatcher` requires `deployment`, the exact active `revision`, `eos_instance` ID, and `dispatcher` node ID. The manager verifies that the saved graph contains that Dispatcher in the selected EOS instance and forwards a local `eos/dispatcher/parts/<dispatcher>` identity to that EOS owner. It returns the owner's scoped Stop result without stopping the other EOS owners.
+`deployment_stop_dispatcher` requires `deployment`, the exact active `revision`, `eos_instance` ID, and `dispatcher` node ID. The manager verifies that the saved graph contains that Dispatcher in the selected EOS instance and forwards a local `eos/dispatcher/parts/<dispatcher>` identity to that EOS owner. It returns the owner’s Stop result for that Dispatcher.
 
 <a id="core"></a><a id="core--core-owner-contracts"></a>
 
@@ -772,7 +820,9 @@ The workspace `kill.sh` script is the process-signaling implementation used by a
 
 An operator who has independently verified physical safety may run `isos physical-stop recover --run-id <exact-id> --attest-safe` after stopping the IsOS manager. The CLI requires an exact, regular, private owner-run receipt and no process candidates from its local scan. It writes a private audit record with the run ID, revision, receipt SHA-256, and `operator_attestation` before retiring the receipt. A missing attestation, running manager, changed receipt, wrong run ID, or possible process candidate rejects recovery. This command does not signal an owner or prove physical safety; the operator's attestation supplies that judgment. Run must still pass normal graph, owner, and generation admission afterward.
 
-**Reply validation:** Stop returns stopped (reaped direct-child IDs) and terminal (an object or null), separately from process status. Confirmation requires terminal.outcome confirmed, the exact requested run ID, null reason and confirmed outcomes for every child. Process IDs must be unique and every stopped ID must appear in terminal.processes. Missing, malformed, mismatched or incomplete evidence cannot confirm Stop. A null terminal with authoritative run_id_state none means there was no managed run; a nonempty stopped list with null terminal remains unconfirmed. An unknown outcome carries reason_code. Client rendering and reconciliation belong to [WebUI][doc:design.isos.ui.webui].
+**Reply validation:** Stop returns stopped (reaped direct-child IDs) and terminal (an object or null), separately from process status. Confirmation requires terminal.outcome confirmed, the exact requested run ID, null reason and confirmed outcomes for every child. Process IDs must be unique and every stopped ID must appear in terminal.processes. Missing, malformed, mismatched or incomplete evidence cannot confirm Stop. A null terminal with authoritative run_id_state none means there was no managed run; a nonempty stopped list with null terminal remains unconfirmed. An unknown outcome carries reason_code. Client rendering and reconciliation belong to [GUI][doc:design.isos.ui.webui].
+
+**Status after Stop.** While a requested Stop is incomplete, `terminal` identifies the run and reports each attempted owner’s confirmation separately. Once all owner acknowledgements and service cleanup complete, status retains the confirmed outcome in the deployment’s runtime directory. `terminal.run_id` identifies the stopped run even when no run is active. A newly admitted run supersedes this record. A pending startup alone has no Stop outcome.
 
 <a id="core_events"></a><a id="core_events--local-core-log-contract"></a><a id="doc-interfaces-server-isos-local-core-log-contract"></a>
 
@@ -810,6 +860,8 @@ Robot observations, images, commands and episode recordings have their own admit
 
 Producer paths use the concrete shared directory selected by the [IsOS launch policy][doc:isos.first-use]: flat `data/log/` by default or `data/log/<UTC-launch-time>/` when replacement is disabled. Files are `isos.*`, `ei.*` and `eos-<instance>.*`; standalone EOS uses `eos.*`. Collector pools and cursors live in `data/isos/state/logging/<deployment>/`, not in the diagnostic tree. IsOS reads bounded complete lines, checks source cores and merges accepted operational records by timestamp. Owner pages exclude tagged flow/detail records and retain important overview status, warnings and errors; severity aliases normalize before pooling. Raw producer JSONL retains configured detailed flow observations independently. Malformed/oversized/replaced files produce gap diagnostics rather than trusted events. Local files remain private and log APIs retain Host/Origin admission.
 
+Node-attributed diagnostics share these files and the existing `node_path` log filter.
+
 <a id="core_handoff"></a><a id="core_handoff--bound-package-process-handoff"></a><a id="doc-interfaces-server-isos-bound-package-process-handoff"></a>
 
 ## Bound package process handoff
@@ -842,7 +894,7 @@ Dependency order and readiness/stop conditions remain in the runtime plan and ow
 
 The implemented external owner setup exchange uses **schema 3**. IsOS selects the configured owner executable; a client cannot supply a path. Input is bounded to 1 MiB, output to 4 MiB, and the deadline is 10 seconds. `identity`, `catalog`, and `options` are read-only; `options` returns contextual selector choices from the owner projection; `validate` rechecks the draft before Apply; `render` previews bounded generated files. IsOS rejects wrong core, incompatible identity, malformed or oversized reply, escaping path, and timeout before publication. This external wire is independent of the IsOS-owned HTTP `"0.1.0"` schema.
 
-When `isos serve` is active, it starts idle EOS and EI services on owner-only Unix sockets under the IsOS runtime directory. IsOS calls `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` over HTTP/1.1 on those sockets. The transport request uses `schema_version:1`; the owner translates it to this schema 3 setup operation and returns a schema 3 reply. The request includes only that owner's graph projection, verified package store receipts, endpoints, and revision. A missing owner socket fails the operation; IsOS never selects another owner. Standalone offline setup checks still invoke the selected adapter directly.
+After launch, each EI or EOS service listens on its private Unix socket under the IsOS runtime directory. IsOS calls `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` over HTTP/1.1 on those sockets. The transport request uses `schema_version:1`; the owner translates it to this schema 3 setup operation and returns a schema 3 reply. The request includes only that owner's graph projection, verified package store receipts, endpoints, and revision. A missing owner socket fails the operation; IsOS never selects another owner. Standalone offline setup checks still invoke the selected adapter directly.
 
 The service health route is `GET /v1/health`; it reports schema 1, the selected core identity, current lifecycle state, and available run/revision identity. Idle is only one possible state. Current owners implement run-fenced Run, Stop, status, and their documented input/result routes. Apply publication remains IsOS-owned; EI `/v1/apply` returns HTTP 501 rather than publishing a graph. Exact lifecycle and health replies are defined in the EI and EOS server modules.
 
@@ -879,9 +931,11 @@ For `options`, `catalog.setting_options` is a bounded array of `{node_path, sett
 
 EOS may return adapter choices for an incomplete hardware instance. The missing selection is `null`; this operation does not validate a runnable profile. IsOS adds camera service and device choices from the exact verified package's node-set profiles to its public catalog response. A device choice may carry that verified instance `profile` for the editor to copy; the editor retains its own node identity and graph edges. Apply and Run validate the resulting instance anew.
 
+<a id="doc-interfaces-server-isos-node-events"></a>
+
 ## Node event HTTP routes
 
-[中文][doc:nodes.isos.ui.input.button-group-interface:zh] · [Node types][doc:nodes.isos]
+[中文][doc:interfaces.server.isos.node-events:zh] · [Node types][doc:nodes.isos]
 
 IsosUI sends one general activation from a registered button node to IsOS with `POST /api/isos/v1/nodes/events`. IsOS verifies local Host and Origin, the active run and saved revision, and the exact declared path through EI and EOS before forwarding to the private EI owner. The browser cannot choose an arm, joint target, owner address, or actuator grant.
 
@@ -926,6 +980,8 @@ The public submission success wraps the EI owner result in the IsOS HTTP envelop
 
 `POST /api/isos/v1/nodes/events/result` reads the correlated result without resubmitting movement. Its exact request is `{schema_version:"0.2.0",source_node,run_id,active_revision,event_id}` with the same identities as submission. IsOS checks the active run, saved graph, and declared path before asking EI for the result; it rechecks the run before replying. The response includes `event_id`, `command_id`, and `status`: `accepted`, `running`, `succeeded`, `failed`, `cancelled`, or `outcome_unknown`. Only `succeeded` includes six finite `joint_positions_rad` values. IsosUI reads this route until a terminal status or a bounded wait ends; a later read uses the same event ID.
 
+The workbench generates new button `event_id` values in the [Foundation identity format][doc:sdk.foundation]. The existing button API keeps its event lookup and returns its existing `command_id` field.
+
 ```json
 {
   "schema_version": "0.2.0",
@@ -944,31 +1000,35 @@ Invalid submission fields return `400 node_event_invalid`, an oversized body `41
 
 When the active run uses an older saved revision, the endpoint returns `graph_fence_stale` (409). IsosUI keeps the monitor empty until that run is stopped or recovered and the saved graph is run.
 
+`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
 ## Vision bindings and WebSocket frames
 
 `GET /api/isos/v1/vision/bindings` returns the active `run_id`, graph `revision`, and one `{monitor_path,transfer_path,source_path,label,interval_ms}` binding per monitor. A stopped, stale, or unavailable run fails closed. After reading the bindings, the browser opens `/api/isos/v1/vision/ws` and sends one text subscription `{monitor_path,run_id,revision}`. IsOS accepts only a binding in the active saved graph. Each outbound binary WebSocket message is `[u32 big-endian header length][JSON header][JPEG bytes]`. The header contains `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding:"jpeg"}`. The header is at most 4096 bytes. JPEG length is bounded by the active EOS source’s explicitly admitted encoded image limit, converted conservatively from base64 to raw bytes and capped by the unsigned 32-bit worker packet framing. IsOS obtains this finite limit from the fenced private owner subscription ticket; a missing or invalid limit rejects the stream before allocating a frame. There is no fixed 20 MiB or resolution ceiling in this relay. `output_sequence` is the native graph's capture output sequence; `sample.sequence` is the source clock's sample sequence and may advance independently. IsOS checks each packet against the selected binding and fences; a changed graph, EOS failure, Stop, or socket closure ends the stream. The browser retains only the newest output sequence and clears the view when the stream closes or its run changes.
 
-For saved graph `0.2.1`, the camera and transfer belong to the same declared EOS instance. Binding responses and WebSocket headers retain their canonical `eos/<instance>/...` paths. IsOS selects that instance’s owner and translates only the private owner/worker exchange to owner-local `eos/...` paths. Identical camera names in different instances remain separate; a source from another instance is rejected.
+For saved graph `0.2.1`, the camera and transfer belong to the same declared EOS instance. Binding responses and WebSocket headers retain their canonical `eos/<instance>/...` paths. IsOS selects that instance’s owner and translates only the private owner/worker exchange to owner-local `eos/...` paths. A source from another instance is rejected.
 
 The camera captures at its configured frequency. EOS pushes each new JPEG through a separate bounded worker data connection after admitting the exact run, revision, transfer, and source route. IsOS applies the authored delivery interval before sending. The package output port's optional official `frequency_hz` does not schedule capture or limit delivery. The lower `desired_rate_hz.max` on the two downstream inputs limits delivery when present; otherwise delivery is uncapped. `interval_ms` reports only that delivery cap (`null` means no representable interval). A cap below one frame per year delivers the first frame and closes the stream. Long delivery waits recheck the active run and discard buffered frames when it stops or changes. An upgraded socket must send its subscription within five seconds.
 
 If the bindings read fails or the stream closes during a server or owner restart, the visible Vision panel retries with bounded backoff. Every attempt fetches bindings again and checks the exact current run ID, revision, and monitor path before subscribing. The panel clears its image on disconnect and never replays a control request. A hidden panel waits until it becomes visible.
 
+A camera stream with no packets closes after three times its delivery interval clamped to 30–300 seconds. Without a declared interval the timeout is 30 seconds. The workbench resets its retry delay after a valid frame.
+
 <a id="control"></a><a id="control--browser-primitive-control-and-result-contract"></a><a id="control--typed-boundary"></a><a id="control--run-and-revision-fence"></a><a id="control--visible-states-and-stop"></a><a id="control--per-binding-node-control"></a><a id="control--active-binding-and-request"></a><a id="doc-interfaces-server-isos-browser-command-forwarding"></a>
 
 ## Browser command forwarding
 
-The graph-bound IsOS [owner control route](#http_owners) forwards admitted typed requests to EOS. The [EOS typed request][doc:interfaces.server.eos.typed-browser-request] and [result contract][doc:interfaces.server.eos.authorized-browser-result] define their fields, status and errors. IsOS checks the saved/active run and revision and adds private authority; callers cannot supply a grant. The [Stop contract](#core_dependent_stop) owns terminal proof. Client request tracking and display behavior belong to [WebUI][doc:design.isos.ui.webui].
+The graph-bound IsOS [owner control route](#http_owners) forwards admitted typed requests to EOS. The [EOS typed request][doc:interfaces.server.eos.typed-browser-request] and [result contract][doc:interfaces.server.eos.authorized-browser-result] define their fields, status and errors. IsOS checks the saved/active run and revision and adds private authority; callers cannot supply a grant. The [Stop contract](#core_dependent_stop) owns terminal proof. Client request tracking and display behavior belong to [GUI][doc:design.isos.ui.webui].
 
 <a id="graph_loading"></a><a id="graph_loading--graph-loading-and-status-projection"></a>
 
-**Client graph and subscription behavior:** [WebUI][doc:design.isos.ui.webui].
+**Client graph and subscription behavior:** [GUI][doc:design.isos.ui.webui].
 
 <a id="workspace_panels"></a><a id="workspace_panels--u03-workspace-panel-contract"></a>
 
-**Client graph and subscription behavior:** [WebUI][doc:design.isos.ui.webui].
+**Client graph and subscription behavior:** [GUI][doc:design.isos.ui.webui].
 
 ## Independent service definition
 
@@ -1008,18 +1068,20 @@ A service definition does not provide a package-specific parser or bypass the ge
 
 ## POST /api/isos/v1/nodes/robot
 
-The authenticated local UI sends retained operator text and explicit robot-session controls through IsOS to EI. The request is bounded to 65536 bytes and has `{schema_version:1,run_id,active_revision,node,op,request_id,text?}`. `op` is `goal`, `start`, `stop`, or `status`. `request_id` is 1–128 ASCII alphanumeric/`._-` characters beginning with an alphanumeric character. `text` is present only for `goal`; it follows the [text node bounds][doc:nodes.isos.ui.input]. The [client type](../../../contract/client/robot.v0.1.ts) names the wire fields.
+The authenticated local UI sends retained operator text and explicit robot-session controls through IsOS to EI. Requests are bounded to 65,536 bytes. Version 1 uses `{schema_version:1,run_id,active_revision,node,op,request_id,text?}`. `op` is `goal`, `start`, `stop`, or `status`. `request_id` is 1–128 ASCII alphanumeric/`._-` characters beginning with an alphanumeric character. `text` is present only for `goal`; it follows the [text node bounds][doc:nodes.isos.ui.input]. The [client type](../../../contract/client/robot.v0.1.ts) names the wire fields.
 
-For `goal`, `node` identifies the selected IsOS text source, with exactly one authored `text → controller.goal` binding (direct, source-list, and rate-wrapped bindings are supported). IsOS assigns and retains the attributed payload before delivery. For the other operations, `node` identifies an admitted `ei.cognition.context.robot@v0.2` controller or a legacy `ei.bridge.command.robot@v0.2` instance. Ambiguous goal targets are rejected. Start and Stop carry `model_control@v0.2` with the request ID; status is read-only. EI receives the private `robot-input` or `robot-status` operation. The explicit context controller assembles context and manages the session; the graph routes llama text through an EI command bridge to EOS ingress and Dispatcher. IsOS does not call inference or dispatch hardware commands. The response is the EI reply inside the normal IsOS data envelope, with `ok:true`, `run_id`, `revision`, and session state. Acknowledgement does not prove goal completion.
+The current workbench sends a [version 2 request](../../../contract/client/robot.v0.2.ts) with `schema_version:2` and an `event_id` in the [Foundation identity format][doc:sdk.foundation]. Version 1 uses `request_id`. IsOS preserves the identity string when forwarding to EI and echoes `event_id` in a successful version 2 response. Reuse the same identity and text to retry the same goal. Both versions share the retained goal records.
+
+For `goal`, `node` identifies the selected IsOS text source, with exactly one authored `text → controller.goal` binding (direct, source-list, and rate-wrapped bindings are supported). IsOS assigns and retains the attributed payload before delivery. For the other operations, `node` identifies an admitted `ei.cognition.context.robot_event@v0.2` or `ei.cognition.context.robot@v0.2` controller or a legacy `ei.bridge.command.robot@v0.2` instance. Ambiguous goal targets are rejected. Start and Stop carry `model_control@v0.2` with the request ID; status is read-only. EI receives the private `robot-input` or `robot-status` operation. The explicit context controller assembles context and manages the session; the graph routes llama text through an EI command bridge to EOS ingress and Dispatcher. IsOS does not call inference or dispatch hardware commands. The response is the EI reply inside the normal IsOS data envelope, with `ok:true`, `run_id`, `revision`, and session state. Acknowledgement does not prove goal completion. In opt-in single-request task mode, ordinary goal text queues independent work and the text node also carries explicitly correlated clarification replies. The Context node owns that subprotocol and its task status. A rejected EI input returns HTTP 422 with `error.code:"robot_input_rejected"`; optional `error.details.reason` is a string of at most 512 characters describing the node rejection, such as queue capacity or a stale clarification. The webpage displays this reason and never automatically replays a rejected mutation.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "run_id": "run-42",
   "active_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "node": "isos/ui/text/command",
   "op": "goal",
-  "request_id": "goal-1",
+  "event_id": "id1_0123456789abcdef0123456789abcdef",
   "text": "Move the available gripper a small distance upward."
 }
 ```
@@ -1040,18 +1102,21 @@ Bindings expose optional `control` only after EOS verifies `virtual-camera-contr
 
 ## POST /api/isos/v1/nodes/debug
 
-Local CLI clients use this JSON route with the normal loopback Host/Origin checks and IsOS response envelope. The IsOS server resolves the canonical node and EOS instance from the selected graph, validates the active run/revision, then delegates to the EI/EOS owner runtime. IsOS-owned contributed external workers use the existing fenced read/input exchange. Unsupported runtime capabilities reject explicitly. Request bodies are limited to 128 KiB; typed publication payloads are limited to the smaller of 64 KiB and their registered encoded bound.
+The local CLI and Web workbench use this JSON route with the normal loopback Host/Origin checks and IsOS response envelope. The IsOS server resolves the canonical node and EOS instance from the selected graph, validates the active run/revision, then delegates to the EI/EOS owner runtime. IsOS-owned contributed external workers use the fenced worker protocol. Unsupported runtime capabilities reject explicitly. Request bodies are limited to 128 KiB; typed publication payloads are limited to the smaller of 64 KiB and their registered encoded bound.
 
 | Field | JSON type / unit | Meaning, default and validation |
 | --- | --- | --- |
 | `schema_version` | integer / — | Required literal `1`. |
-| `op` | string / — | Required `list`, `info`, `echo`, or `pub`. |
+| `op` | string / — | Required `list`, `info`, `echo`, `pub`, `call`, `action_send`, `action_status` or `action_cancel`. |
 | `owner` | string or null / — | Optional list filter: `isos`, `ei`, or `eos`; absent/null selects all. |
 | `node` | string / graph path | Required except for list; four segments for IsOS/EI, five for EOS including its instance. |
-| `port` | string / registered port | Required for echo/pub; names an output/input respectively. |
-| `run_id`, `active_revision` | strings / run and SHA-256 | Required for echo/pub; must match the known running/degraded deployment and exact saved graph bytes. Pub requires running state. |
+| `port` | string / registered name | Echo selects an output port, pub selects an input port, and service or action operations select an endpoint name. |
+| `run_id`, `active_revision` | strings / run and SHA-256 | Required for all operations except list and info. Must match the active run and exact saved graph revision. Pub, call and action_send require running state. |
 | `after_sequence` | unsigned 64-bit integer / cursor | Optional, default `0`; echo returns only newer retained data where the runtime supplies a cursor. |
-| `payload` | JSON value / registered type | Required typed value for pub; absent/null otherwise. |
+| `payload` | JSON value / registered type | Registered typed value for pub, call and action_send. Omit or send null for other operations. |
+| `id`, `deadline_ms` | string, integer ms | Endpoint operations require a correlation ID. Calls also require a deadline from 1 to 60000 ms. |
+
+Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons.
 
 List returns `nodes` with canonical `node`, `node_type`, `owner` and `owner_state`, plus saved `revision`, `run_id` and `active_revision`. Info adds the full authored `instance` and registered `definition`, including ports and settings defaults; `connections` lists incoming and outgoing graph edges. `data_types` groups the used input/output port bindings by exact datatype ID, with the complete registered `descriptor` and separate `provenance` (`origin` is `canonical` or `package`, with the package pin when present). Missing definitions report `available:false`; descriptor bounds are declarations, not owner-reported effective runtime overrides. Owner state reports process availability, not per-node health. A saved revision differing from the active revision remains visible for inspection; echo/pub reject that mismatch.
 
@@ -1083,18 +1148,20 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 
 Browse documents and subfolders here.
 
-- [Parent folder](../README.md)
+- [Parent folder](../)
 - Documents in this folder:
   - [EI server interfaces](ei.md)
   - [EOS server interfaces](eos.md)
+  - [Verified package admission](package-admission.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.isos]: <../../core/isos/README.md>
-[doc:design.isos.logger]: <../../core/isos/logger.md>
-[doc:design.isos.ui.webui]: <../../core/isos/ui/webui.md>
+[doc:design.isos]: <../../specs/core/isos.md>
+[doc:design.isos.logger]: <../../specs/core/isos/logs.md>
+[doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
 [doc:interfaces.server.eos.authorized-browser-result]: <eos.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-control-admission]: <eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
@@ -1108,6 +1175,8 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.local-core-log-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.server.isos.local-http-envelope-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-http-envelope-v1>
 [doc:interfaces.server.isos.manager-ipc-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
+[doc:interfaces.server.isos.node-events]: <isos.md#doc-interfaces-server-isos-node-events>
+[doc:interfaces.server.isos.node-events:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.owner-control-projection:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-owner-control-projection>
 [doc:interfaces.server.isos.packages-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
 [doc:interfaces.server.isos.presentation-http-route:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
@@ -1116,24 +1185,25 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.version-and-health-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:interfaces.servers]: <../server.md>
-[doc:isos.first-use]: <../../start/isos.md>
-[doc:nodes.isos]: <../../node/isos/README.md>
-[doc:nodes.isos.ui.input]: <../../node/isos/ui/input.md>
-[doc:nodes.isos.ui.input.button-group-interface]: <../../node/isos/ui/input.md#doc-nodes-isos-ui-input-button-group-interface>
-[doc:nodes.isos.ui.input.button-group-interface:zh]: <../../../docs_cn/node/isos/ui/input_cn.md#doc-nodes-isos-ui-input-button-group-interface>
-[doc:packages.sync-exact-graph-pins]: <../../package.md#doc-packages-sync-exact-graph-pins>
+[doc:isos.first-use]: <../../start.md>
+[doc:nodes.isos]: <../../specs/node/isos.md>
+[doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
+[doc:packages]: <../../start/cli/packages.md>
 [doc:project]: <../../../README.md>
-[doc:sdk]: <../sdk.md>
-[doc:sdk.foundation]: <../sdk/foundation.md>
-[doc:sdk.infra]: <../sdk/infra.md>
-[doc:sdk.isos]: <../sdk/isos.md>
-[doc:sdk.isos.generic-output-data-selection]: <../sdk/isos.md#doc-sdk-isos-generic-output-data-selection>
-[doc:sdk.isos.presentation-descriptor-boundary]: <../sdk/isos.md#doc-sdk-isos-presentation-descriptor-boundary>
-[doc:sdk.node.debug-input-admission]: <../sdk/node.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.requirements]: <../sdk/node.md#doc-sdk-node-requirements>
-[doc:sdk.node.saved-node-instance]: <../sdk/node.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.settings-and-selectors]: <../sdk/node.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.package]: <../sdk/package.md>
-[doc:sdk.package.generic-package-resources]: <../sdk/package.md#doc-sdk-package-generic-package-resources>
-[doc:sdk.package.generic-process-contribution]: <../sdk/package.md#doc-sdk-package-generic-process-contribution>
+[doc:sdk]: <../node/authoring.md>
+[doc:sdk.foundation]: <../node/foundation.md>
+[doc:sdk.infra]: <../node/infra.md>
+[doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
+[doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
+[doc:sdk.isos.presentation-descriptor-boundary]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-presentation-descriptor-boundary>
+[doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
+[doc:sdk.node.saved-instances]: <../node/saved-instances.md>
+[doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
+[doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>
+[doc:sdk.package]: <../package.md>
+[doc:sdk.package.configuration]: <../package/configuration.md>
+[doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
+[doc:sdk.package.generic-process-contribution]: <../package/contributions.md#doc-sdk-package-generic-process-contribution>
+[doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

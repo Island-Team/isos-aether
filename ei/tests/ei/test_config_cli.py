@@ -61,9 +61,9 @@ def test_adapter_exposes_versioned_profile_and_defaults(monkeypatch, capsys) -> 
   assert fields[3]["options"] == ["uds", "tcp"]
   assert fields[6]["type"] == "absolute_path"
   _, defaults = _invoke(monkeypatch, capsys, "defaults")
-  assert defaults["data"]["server"]["port"] == 16060
+  assert defaults["data"]["server"]["port"] == 17001
   assert defaults["data"]["gateway"]["host"] == "127.0.0.1"
-  assert defaults["data"]["gateway"]["grpc_port"] == 16200
+  assert defaults["data"]["gateway"]["grpc_port"] == 17002
 
 
 def test_adapter_round_trips_nested_fields_and_rejects_unknown_settings(

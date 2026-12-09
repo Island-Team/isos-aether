@@ -11,7 +11,7 @@ fault cleared.
 
 While a mission runs (reported through the injected ``active_mission``
 provider) the monitor also watches for plan stalls: no fresh ``kind="result"``
-observation within ``stall_timeout_s`` is a deviation (``docs/core/ei/runtime/bridge.md``
+observation within ``stall_timeout_s`` is a deviation (``docs/specs/core/ei/bridge.md``
 §3.6), enqueued as a ``step_stall`` fault and annotated onto the live plan
 through the injected ``annotate`` callable. A stall fires once per episode
 and re-arms when a fresh primitive result appears.

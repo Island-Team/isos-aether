@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:16000');
+  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:17000');
 });
 
 afterEach(() => {
@@ -15,7 +15,7 @@ describe('IsOS API client', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { request } = await import('./api-client');
     expect(await request('/graph')).toEqual({ revision: 'saved' });
-    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:16000/api/isos/v1/graph', expect.objectContaining({ method: 'GET', credentials: 'omit', targetAddressSpace: 'loopback' }));
+    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:17000/api/isos/v1/graph', expect.objectContaining({ method: 'GET', credentials: 'omit', targetAddressSpace: 'loopback' }));
   });
 
   it('preserves revision conflict guidance', async () => {
@@ -43,7 +43,7 @@ describe('IsOS API client', () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url === '/isosui-runtime.json') {
         runtimeReads += 1;
-        return { ok: true, json: async () => ({ api_origin: runtimeReads === 1 ? 'http://127.0.0.1:16001' : 'http://127.0.0.1:16002' }) };
+        return { ok: true, json: async () => ({ api_origin: runtimeReads === 1 ? 'http://127.0.0.1:17010' : 'http://127.0.0.1:17011' }) };
       }
       apiReads += 1;
       if (apiReads === 1) throw new Error('server restarting');
@@ -54,7 +54,7 @@ describe('IsOS API client', () => {
     await expect(request('/graph')).rejects.toThrow('Cannot reach IsOS');
     expect(await request('/graph')).toEqual({ revision: 'saved' });
     expect(runtimeReads).toBe(2);
-    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:16002/api/isos/v1/graph', expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:17011/api/isos/v1/graph', expect.anything());
     expect(apiReads).toBe(2);
   });
 });

@@ -1,0 +1,25 @@
+syntax = "proto3";
+package examples.robot;
+
+import "options/capability.proto";
+
+// A second independent example, not a claim about any physical robot's catalog.
+enum Gait {
+  GAIT_UNSPECIFIED = 0;
+  WALK = 1 [(island.node.v1.wire_value) = "walk"];
+  TROT = 2 [(island.node.v1.wire_value) = "trot"];
+}
+
+message SetGait {
+  option (island.node.v1.payload) = {
+    id: "example.robot.gait@v0.1"
+    version: "0.1"
+    description: "Select an illustrative gait and verify newer measured gait evidence."
+    max_payload_bytes: 1024
+    capability: "robot.gait.set"
+    stop_semantics: "Independent adapter Stop must quiesce this run before acknowledgement."
+    completion_semantics: "Require a newer measured gait sample; acceptance alone is insufficient."
+    completion_checks: {member_id:"gait" pointer:"/gait" argument:"gait"}
+  };
+  Gait gait = 1 [(island.node.v1.rules) = {required: true}];
+}

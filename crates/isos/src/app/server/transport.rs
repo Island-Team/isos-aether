@@ -2,9 +2,11 @@
 
 use super::*;
 
+pub(crate) const DEFAULT_HTTP_PORT: u16 = 17000;
+
 pub fn local_port() -> Result<u16> {
   let port = std::env::var("ISOS_HTTP_PORT")
-    .unwrap_or_else(|_| "16000".into())
+    .unwrap_or_else(|_| DEFAULT_HTTP_PORT.to_string())
     .parse::<u16>()?;
   anyhow::ensure!(port >= 1024, "ISOS_HTTP_PORT must be 1024..65535");
   Ok(port)
@@ -13,8 +15,12 @@ pub fn local_origin() -> Result<String> {
   Ok(format!("http://127.0.0.1:{}", local_port()?))
 }
 pub fn ui_port() -> Result<u16> {
-  let port = std::env::var("ISOSUI_PORT")
-    .unwrap_or_else(|_| "16001".into())
+  let Some(configured) = std::env::var_os("ISOSUI_PORT") else {
+    return local_port();
+  };
+  let port = configured
+    .to_str()
+    .context("ISOSUI_PORT must be UTF-8")?
     .parse::<u16>()?;
   anyhow::ensure!(port >= 1024, "ISOSUI_PORT must be 1024..65535");
   anyhow::ensure!(
@@ -93,7 +99,7 @@ pub(super) async fn cors(request: Request<Body>, next: Next) -> Response {
     let method = headers
       .get(header::ACCESS_CONTROL_REQUEST_METHOD)
       .and_then(|h| h.to_str().ok());
-    if !matches!(method, Some("GET" | "POST" | "PUT")) {
+    if !matches!(method, Some("GET" | "POST" | "PUT" | "DELETE")) {
       return err(StatusCode::FORBIDDEN, "invalid preflight method").into_response();
     }
     if let Some(names) = headers
@@ -123,7 +129,7 @@ pub(super) async fn cors(request: Request<Body>, next: Next) -> Response {
   if preflight {
     response.headers_mut().insert(
       header::ACCESS_CONTROL_ALLOW_METHODS,
-      HeaderValue::from_static("GET, POST, PUT"),
+      HeaderValue::from_static("GET, POST, PUT, DELETE"),
     );
     response.headers_mut().insert(
       header::ACCESS_CONTROL_ALLOW_HEADERS,

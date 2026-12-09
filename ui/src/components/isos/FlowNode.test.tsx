@@ -76,8 +76,7 @@ it('renders registered interaction roles as distinct card variants', async () =>
     expect(card?.classList.contains(`node-graph-card--${role}`)).toBe(true);
     expect(card?.querySelector(`.node-graph-card__role--${role}`)).not.toBeNull();
   }
-  expect(card?.querySelectorAll('.node-graph-card__role-slot')).toHaveLength(4);
-  expect(card?.querySelectorAll('.node-graph-card__role-slot--active')).toHaveLength(4);
+  expect(card?.querySelectorAll('.node-graph-card__role-strip .node-graph-card__role')).toHaveLength(4);
   expect(card?.textContent).toContain('Publisher');
   expect(card?.textContent).toContain('Subscriber');
   expect(card?.textContent).toContain('Service');
@@ -90,6 +89,62 @@ it('renders registered interaction roles as distinct card variants', async () =>
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });
 
+it('shows selected catalog endpoint contracts and distinguishes graph debug opt-in', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const { FlowNode } = await import('./NodeGraphManager');
+  const { combineNodeTypeCatalogs } = await import('../../services/isos/node-graph');
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const base = {
+    id: 'eos.hardware.base.normalized_axes@v0.2', package: { id: 'island/mujoco-sim', version: 'source' },
+    core: 'eos', layer: 'hardware', group: 'base', kind: 'base', lifecycle: 'adapter' as const,
+    interaction_roles: ['publisher', 'service', 'action'] as const,
+    capabilities: [], settings: [],
+    inputs: [{ name: 'command', data_type: 'normalized_axes_command@v0.2', required: true }],
+    outputs: [
+      { name: 'receipt', data_type: 'command_receipt@v0.1', transport: 'none', delivery_mode: 'declaration', required: false },
+      { name: 'observation', data_type: 'pose_state@v0.2', required: false },
+    ],
+  };
+  const global = { ...base, interaction_roles: [...base.interaction_roles] };
+  const selected = {
+    ...global,
+    endpoints: [
+      { name: 'command', role: 'service' as const, input: 'command', output: 'receipt' },
+      { name: 'goal', role: 'action' as const, input: 'command', output: 'receipt', feedback: 'observation' },
+    ],
+  };
+  const catalog = combineNodeTypeCatalogs({ types: [selected] }, { types: [global] });
+  const entry = {
+    path: 'eos/primary/hardware/base/mobile-base',
+    node: { id: 'mobile-base', label: 'Mobile base', description: '', node_type: selected.id, package: selected.package, debug_endpoints: ['command'] },
+    definition: catalog.types[0],
+  };
+  const props = { id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0];
+  await act(async () => root.render(<FlowNode {...props} />));
+  const card = container.querySelector('.node-graph-card')!;
+  expect(card.querySelector('.node-graph-card__endpoint.node-graph-card__role--service')?.textContent).toBe('Service command');
+  expect(card.querySelector('.node-graph-card__endpoint.node-graph-card__role--action')?.textContent).toBe('Action goal');
+  await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+  const details = document.querySelector('.node-graph-info-card')!;
+  expect(details.textContent).toContain('Request command · normalized_axes_command@v0.2');
+  expect(details.textContent).toContain('Reply receipt · command_receipt@v0.1');
+  expect(details.textContent).toContain('Goal command · normalized_axes_command@v0.2');
+  expect(details.textContent).toContain('Result receipt · command_receipt@v0.1');
+  expect(details.textContent).toContain('Feedback observation · pose_state@v0.2');
+  expect(details.textContent).toContain('Debug enabled in graph · subject to owner admission');
+  expect(details.textContent).toContain('Debug disabled in graph');
+  const legacy = { ...global, interaction_roles: undefined };
+  await act(async () => root.render(<FlowNode {...props} data={{ ...props.data, entry: { ...entry, definition: legacy } }} />));
+  expect(card.querySelector('.node-graph-card__role--subscriber')).not.toBeNull();
+  expect(card.querySelector('.node-graph-card__role--service')).toBeNull();
+  expect(card.querySelector('[role="alert"]')?.textContent).toContain('Selected type lacks endpoints enabled in the graph · command');
+  await act(async () => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
 it('renders every role combination independently of registry order', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('./NodeGraphManager');
@@ -100,7 +155,8 @@ it('renders every role combination independently of registry order', async () =>
     const selected = roles.filter((_, index) => mask & (1 << index));
     const entry = { path: 'eos/process/vision/test', node: { id: 'test', node_type: 'test@v0.2' }, definition: { core: 'eos', layer: 'process', group: 'vision', kind: 'software', interaction_roles: [...selected].reverse(), inputs: [], outputs: [] } };
     await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
-    const signature = [...container.querySelectorAll('.node-graph-card__role-slot')].map((slot) => slot.classList.contains('node-graph-card__role-slot--active') ? '1' : '0').join('');
+    const signature = roles.map((role) => container.querySelector(`.node-graph-card__role-strip .node-graph-card__role--${role}`) ? '1' : '0').join('');
+    expect([...container.querySelectorAll('.node-graph-card__role-strip .node-graph-card__role')].map((badge) => badge.classList[1])).toEqual(selected.map((role) => `node-graph-card__role--${role}`));
     signatures.add(signature);
     expect(signature).toBe(roles.map((role) => selected.includes(role) ? '1' : '0').join(''));
   }

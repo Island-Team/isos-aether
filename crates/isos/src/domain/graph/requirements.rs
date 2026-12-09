@@ -1,5 +1,8 @@
 //! Portable graph requirements, derived package pins and product compatibility.
 
+mod lineage;
+pub(crate) use lineage::LineageCenter;
+
 use anyhow::{Context, Result, ensure};
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -12,6 +15,8 @@ pub struct Requirements {
   pub isos_min_inclusive: String,
   pub isos_max_exclusive: String,
   pub packages: BTreeMap<String, String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  package_lineage: Option<lineage::LineageRequirements>,
 }
 
 fn package_summary(graph: &Value) -> Result<BTreeMap<String, String>> {
@@ -62,6 +67,7 @@ pub fn refresh(graph: &mut Value) -> Result<()> {
       isos_min_inclusive: current.to_string(),
       isos_max_exclusive: next.to_string(),
       packages: BTreeMap::new(),
+      package_lineage: None,
     }
   };
   range(&requirements)?;
@@ -84,6 +90,124 @@ pub fn validate(graph: &Value) -> Result<()> {
     requirements.packages == package_summary(graph)?,
     "graph requirements package summary differs from node pins; refresh requirements before use"
   );
+  if let Some(lineage) = &requirements.package_lineage {
+    lineage.validate(&requirements.packages)?;
+  }
+  Ok(())
+}
+
+/// Bind the complete verified closure without changing any authored node pins.
+pub(crate) fn bind_lineage(
+  paths: &crate::app::config::Paths,
+  graph: &mut Value,
+  center: Option<&str>,
+) -> Result<()> {
+  let previous = graph
+    .pointer("/requirements/package_lineage")
+    .map(|value| serde_json::from_value::<lineage::LineageRequirements>(value.clone()))
+    .transpose()?;
+  let mut proposal = graph.clone();
+  proposal["requirements"]
+    .as_object_mut()
+    .context("graph requirements are missing")?
+    .remove("package_lineage");
+  validate(&proposal)?;
+  let internal = super::graph_contract::to_internal(&proposal)?;
+  let selected = match center {
+    Some(source) => {
+      crate::domain::packages::verify_graph_from_uuid_store(paths, &internal, source)?
+    }
+    None
+      if previous
+        .as_ref()
+        .is_some_and(lineage::LineageRequirements::uuid_store) =>
+    {
+      crate::domain::packages::verify_graph_packages(paths, graph)?
+    }
+    None => crate::domain::packages::verify_graph_packages(paths, &internal)?,
+  };
+  let lineage = lineage::LineageRequirements::collect(&selected)?;
+  if center.is_some() && previous.is_some() {
+    let before = crate::domain::packages::resolve_verified_graph_packages(paths, graph)?;
+    lineage::check_store_migration(&before, &selected)?;
+  }
+  graph["requirements"]["package_lineage"] = serde_json::to_value(lineage)?;
+  validate(graph)
+}
+
+/// Prepare a replacement without treating an edited draft as the trust baseline.
+pub(crate) fn upgrade_lineage(
+  paths: &crate::app::config::Paths,
+  saved: &Value,
+  mut draft: Value,
+  center: &str,
+) -> Result<Value> {
+  validate(saved)?;
+  let previous = saved
+    .pointer("/requirements/package_lineage")
+    .context("bind the saved graph to UUID storage before upgrading it")?;
+  let previous = serde_json::from_value::<lineage::LineageRequirements>(previous.clone())?;
+  ensure!(
+    previous.uuid_store(),
+    "bind the saved graph to UUID storage before upgrading it"
+  );
+  ensure!(
+    super::graph_contract::is_saved(&draft),
+    "expected a flat saved graph draft"
+  );
+  if let Some(requirements) = draft.get_mut("requirements") {
+    requirements
+      .as_object_mut()
+      .context("invalid draft graph requirements")?
+      .remove("package_lineage");
+  }
+  refresh(&mut draft)?;
+  bind_lineage(paths, &mut draft, Some(center))?;
+  let candidate = serde_json::from_value(draft["requirements"]["package_lineage"].clone())?;
+  previous.check_upgrade(paths, &candidate)?;
+  Ok(draft)
+}
+
+/// Check the closure against authored bindings before it reaches an owner.
+pub(crate) fn check_package_lineage<
+  P: std::borrow::Borrow<crate::domain::packages::VerifiedPackage>,
+>(
+  graph: &Value,
+  packages: &[(crate::domain::packages::PackagePin, P)],
+) -> Result<()> {
+  if let Some(value) = graph.pointer("/requirements/package_lineage")
+    && !value.is_null()
+  {
+    let binding = serde_json::from_value::<lineage::LineageRequirements>(value.clone())?;
+    binding.check(packages)?;
+  }
+  Ok(())
+}
+
+pub(crate) fn center_for_lineage_sync(
+  paths: &crate::app::config::Paths,
+  graph: &Value,
+) -> Result<Option<LineageCenter>> {
+  let Some(value) = graph
+    .pointer("/requirements/package_lineage")
+    .filter(|value| !value.is_null())
+  else {
+    return Ok(None);
+  };
+  serde_json::from_value::<lineage::LineageRequirements>(value.clone())?.center_for_sync(paths)
+}
+
+pub(crate) fn check_package_lineage_plan(
+  paths: &crate::app::config::Paths,
+  graph: &Value,
+  plan: &crate::domain::packages::plan::InstallPlan,
+) -> Result<()> {
+  if let Some(value) = graph.pointer("/requirements/package_lineage")
+    && !value.is_null()
+  {
+    serde_json::from_value::<lineage::LineageRequirements>(value.clone())?
+      .check_plan(paths, plan)?;
+  }
   Ok(())
 }
 
@@ -116,6 +240,48 @@ pub fn migrate(bytes: &[u8], expected_revision: &str) -> Result<Value> {
   Ok(saved)
 }
 
+pub(crate) struct UuidStoreBinding {
+  pub version: String,
+  pub uuid: String,
+  pub payload_sha256: String,
+}
+
+/// Return the exact UUID slot and extracted payload expected by each graph pin.
+pub(crate) fn uuid_store_bindings(
+  graph: &Value,
+) -> Result<Option<BTreeMap<String, UuidStoreBinding>>> {
+  let Some(value) = graph
+    .pointer("/requirements/package_lineage")
+    .filter(|value| !value.is_null())
+  else {
+    return Ok(None);
+  };
+  let lineage: lineage::LineageRequirements = serde_json::from_value(value.clone())?;
+  lineage
+    .uuid_store()
+    .then(|| lineage.uuid_bindings())
+    .transpose()
+}
+
+/// Verify an individual saved-graph reference without acquiring dependencies.
+pub(crate) fn verify_graph_pin(
+  paths: &crate::app::config::Paths,
+  graph: &Value,
+  id: &str,
+  version: &str,
+) -> Result<crate::domain::packages::VerifiedPackage> {
+  if let Some(value) = graph
+    .pointer("/requirements/package_lineage")
+    .filter(|value| !value.is_null())
+  {
+    let lineage: lineage::LineageRequirements = serde_json::from_value(value.clone())?;
+    if lineage.uuid_store() {
+      return lineage.verify_pin(paths, id, version);
+    }
+  }
+  crate::domain::packages::verify(paths, id, version)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -123,6 +289,49 @@ mod tests {
 
   fn graph() -> Value {
     json!({"version":"0.2.1","robots":{"r":{"name":"R"}},"eos_instances":{"primary":{"robot_id":"r"}},"nodes":{}})
+  }
+
+  #[test]
+  fn uuid_store_lineage_requires_exact_signed_artifact_and_payload() {
+    let original = json!({
+      "schema_version": "0.1.2",
+      "packages": {"vendor/adapter": {
+        "version": "1.0.0",
+        "uuid": "bfaeec1a-97dd-4e18-8222-236c87811719",
+        "release_sha256": "a".repeat(64),
+        "asset_sha256": "b".repeat(64),
+        "payload_sha256": "c".repeat(64),
+        "center": {"source": "official", "key_id": "d".repeat(64)},
+      }},
+    });
+    let direct = BTreeMap::from([("vendor/adapter".into(), "1.0.0".into())]);
+    let check = |value| {
+      serde_json::from_value::<lineage::LineageRequirements>(value)
+        .unwrap()
+        .validate(&direct)
+    };
+    assert!(check(original.clone()).is_ok());
+    assert_eq!(
+      uuid_store_bindings(&json!({"requirements":{"package_lineage":original.clone()}}))
+        .unwrap()
+        .unwrap()["vendor/adapter"]
+        .uuid,
+      "bfaeec1a-97dd-4e18-8222-236c87811719"
+    );
+    for field in ["asset_sha256", "payload_sha256", "center"] {
+      let mut missing = original.clone();
+      missing["packages"]["vendor/adapter"]
+        .as_object_mut()
+        .unwrap()
+        .remove(field);
+      assert!(check(missing).is_err(), "accepted missing {field}");
+    }
+    let mut old = original.clone();
+    old["schema_version"] = json!("0.1.1");
+    assert!(check(old).is_err());
+    let mut source = original;
+    source["packages"]["vendor/adapter"]["version"] = json!("source");
+    assert!(check(source).is_err());
   }
 
   #[test]

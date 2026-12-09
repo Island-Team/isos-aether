@@ -1,5 +1,6 @@
 //! Resolve the complete dependency closure before any payload download or source execution.
 use super::*;
+use crate::domain::graph::requirements::UuidStoreBinding;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlannedPackage {
@@ -8,10 +9,18 @@ pub struct PlannedPackage {
   pub installed: bool,
   pub release: Option<Release>,
   pub source: Option<PathBuf>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  payload_sha256: Option<String>,
+  #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+  dependency_aliases: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct InstallPlan {
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub center: Option<catalog_index::InstallOrigin>,
+  #[serde(skip_serializing_if = "std::ops::Not::not")]
+  pub uuid_store: bool,
   pub packages: Vec<PlannedPackage>,
   pub download_bytes: u64,
   pub installed_bytes: Option<u64>,
@@ -27,12 +36,55 @@ impl InstallPlan {
   }
 }
 
+#[derive(Clone, Copy)]
+enum Slots<'a> {
+  Named,
+  SignedUuid,
+  BoundUuid(&'a BTreeMap<String, UuidStoreBinding>),
+}
+
+impl Slots<'_> {
+  fn uuid_store(&self) -> bool {
+    !matches!(self, Self::Named)
+  }
+}
+
 pub fn plan_graph(
   paths: &Paths,
   graph: &serde_json::Value,
   resolve: impl FnMut(&str, &str) -> Result<Release>,
 ) -> Result<InstallPlan> {
-  plan_pins(paths, &collect_pins(graph)?, resolve)
+  let pins = collect_pins(graph)?;
+  let bindings = crate::domain::graph::requirements::uuid_store_bindings(graph)?;
+  let slots = bindings.as_ref().map_or(Slots::Named, Slots::BoundUuid);
+  let plan = if let Some(center) =
+    crate::domain::graph::requirements::center_for_lineage_sync(paths, graph)?
+  {
+    let index = catalog_index::for_install(paths, &center.source)?;
+    ensure!(
+      index.origin.key_id == center.key_id,
+      "configured Center key differs from saved graph binding"
+    );
+    plan_pins_with(
+      paths,
+      &pins,
+      |id, version| {
+        if slots.uuid_store() {
+          index.resolve_for_uuid_store(id, version)
+        } else {
+          index.resolve(id, version)
+        }
+      },
+      Some(index.origin.clone()),
+      None,
+      slots,
+      slots.uuid_store().then_some(&index),
+    )?
+  } else {
+    plan_pins_with(paths, &pins, resolve, None, None, slots, None)?
+  };
+  crate::domain::graph::requirements::check_package_lineage_plan(paths, graph, &plan)?;
+  Ok(plan)
 }
 
 pub fn plan_release(
@@ -54,24 +106,67 @@ pub fn plan_release(
   })
 }
 
+/// Resolve an exact release and every dependency from one authenticated snapshot.
+pub fn plan_center_store(
+  paths: &Paths,
+  id: &str,
+  version: &str,
+  source: &str,
+  use_local_archive: bool,
+  uuid_store: bool,
+) -> Result<InstallPlan> {
+  let index = catalog_index::for_install(paths, source)?;
+  let id = index.id_for_selector(id, version)?;
+  let root = PackagePin {
+    id: id.into(),
+    version: version.into(),
+    path: String::new(),
+  };
+  let mut plan = plan_pins_with(
+    paths,
+    &[root],
+    |id, version| {
+      if uuid_store {
+        index.resolve_attested(id, version)
+      } else {
+        index.resolve(id, version)
+      }
+    },
+    Some(index.origin.clone()),
+    None,
+    if uuid_store {
+      Slots::SignedUuid
+    } else {
+      Slots::Named
+    },
+    uuid_store.then_some(&index),
+  )?;
+  if use_local_archive {
+    count_local_root(&mut plan, id)?;
+  }
+  Ok(plan)
+}
+
 /// Explicit repair plans resolve supplied root metadata rather than trusting corrupted receipts.
 pub fn plan_reinstall(
   paths: &Paths,
   release: &Release,
-  mut resolve: impl FnMut(&str, &str) -> Result<Release>,
+  resolve: impl FnMut(&str, &str) -> Result<Release>,
 ) -> Result<InstallPlan> {
-  let home = tempfile::tempdir()?;
-  let empty = Paths {
-    config: home.path().join("config"),
-    data: home.path().join("data"),
-    runtime: paths.runtime.clone(),
+  let root = PackagePin {
+    id: release.id.clone(),
+    version: release.version.clone(),
+    path: String::new(),
   };
-  plan_release(&empty, release, |id, version| {
-    if package_path(paths, id, version)?.exists() {
-      return Ok(verify(paths, id, version)?.release);
-    }
-    resolve(id, version)
-  })
+  plan_pins_with(
+    paths,
+    &[root],
+    resolve,
+    None,
+    Some(release),
+    Slots::Named,
+    None,
+  )
 }
 
 /// Plan a local archive while counting only dependency archives as network downloads.
@@ -81,11 +176,12 @@ pub fn plan_local(
   resolve: impl FnMut(&str, &str) -> Result<Release>,
 ) -> Result<InstallPlan> {
   let mut plan = plan_release(paths, release, resolve)?;
-  if let Some(package) = plan
-    .packages
-    .iter()
-    .find(|p| p.id == release.id && !p.installed)
-  {
+  count_local_root(&mut plan, &release.id)?;
+  Ok(plan)
+}
+
+fn count_local_root(plan: &mut InstallPlan, id: &str) -> Result<()> {
+  if let Some(package) = plan.packages.iter().find(|p| p.id == id && !p.installed) {
     let size = package
       .release
       .as_ref()
@@ -99,24 +195,40 @@ pub fn plan_local(
     // Staging still copies the local archive; peak storage retains that archive size.
     plan.seal()?;
   }
-  Ok(plan)
+  Ok(())
 }
 
 pub fn plan_pins(
   paths: &Paths,
   roots: &[pin::PackagePin],
+  resolve: impl FnMut(&str, &str) -> Result<Release>,
+) -> Result<InstallPlan> {
+  plan_pins_with(paths, roots, resolve, None, None, Slots::Named, None)
+}
+
+fn plan_pins_with(
+  paths: &Paths,
+  roots: &[pin::PackagePin],
   mut resolve: impl FnMut(&str, &str) -> Result<Release>,
+  center: Option<catalog_index::InstallOrigin>,
+  repair: Option<&Release>,
+  slots: Slots<'_>,
+  index: Option<&catalog_index::InstallIndex>,
 ) -> Result<InstallPlan> {
   struct Resolver<'a, F> {
     paths: &'a Paths,
     resolve: F,
+    center: Option<&'a catalog_index::InstallOrigin>,
+    slots: Slots<'a>,
+    index: Option<&'a catalog_index::InstallIndex>,
+    repair: Option<&'a Release>,
     selected: BTreeMap<String, String>,
     visiting: BTreeSet<String>,
-    complete: BTreeSet<String>,
+    complete: BTreeMap<String, Option<String>>,
     packages: Vec<PlannedPackage>,
   }
   impl<F: FnMut(&str, &str) -> Result<Release>> Resolver<'_, F> {
-    fn visit(&mut self, id: &str, version: &str) -> Result<()> {
+    fn visit(&mut self, id: &str, version: &str, expected_uuid: Option<&str>) -> Result<()> {
       validate_identity(id, version)?;
       ensure!(
         self.selected.len() < 256 || self.selected.contains_key(id),
@@ -133,79 +245,167 @@ pub fn plan_pins(
         !self.visiting.contains(id),
         "package dependency cycle at {id}"
       );
-      if self.complete.contains(id) {
-        return Ok(());
+      if let Some(uuid) = self.complete.get(id) {
+        return lineage::require_dependency_uuid(id, version, expected_uuid, uuid.as_deref());
       }
       self.visiting.insert(id.to_owned());
+      let (mut package, uuid) = self.select(id, version, expected_uuid)?;
+      lineage::require_dependency_uuid(id, version, expected_uuid, uuid.as_deref())?;
+      if let Some(release) = &package.release {
+        ensure!(
+          release.id == id && release.version == version,
+          "resolved package identity mismatch"
+        );
+        let mut aliases = BTreeMap::new();
+        for dependency in &release.dependencies {
+          let name = match (self.index, dependency.uuid.as_deref()) {
+            (Some(index), Some(uuid)) => {
+              index.dependency_name(&dependency.id, &dependency.version, uuid)?
+            }
+            _ => package
+              .dependency_aliases
+              .get(&dependency.id)
+              .map_or(dependency.id.as_str(), String::as_str),
+          };
+          if name != dependency.id {
+            aliases.insert(dependency.id.clone(), name.to_owned());
+          }
+          self.visit(name, &dependency.version, dependency.uuid.as_deref())?;
+        }
+        ensure!(
+          !package.installed || package.dependency_aliases == aliases,
+          "installed dependency aliases differ from the signed plan for {id}@{version}"
+        );
+        package.dependency_aliases = aliases;
+      }
+      self.packages.push(package);
+      self.visiting.remove(id);
+      self.complete.insert(id.into(), uuid);
+      Ok(())
+    }
+
+    fn select(
+      &mut self,
+      id: &str,
+      version: &str,
+      expected_uuid: Option<&str>,
+    ) -> Result<(PlannedPackage, Option<String>)> {
+      let binding = match self.slots {
+        Slots::BoundUuid(bindings) => Some(
+          bindings
+            .get(id)
+            .with_context(|| format!("package {id}@{version} has no saved UUID binding"))?,
+        ),
+        _ => None,
+      };
+      let action = |release: Option<Release>, installed, source| PlannedPackage {
+        id: id.into(),
+        version: version.into(),
+        installed,
+        release,
+        source,
+        payload_sha256: binding.map(|binding| binding.payload_sha256.clone()),
+        dependency_aliases: BTreeMap::new(),
+      };
+      if let Some(release) = self.repair.filter(|r| r.id == id && r.version == version) {
+        release.validate()?;
+        let uuid = lineage::declared_uuid(release)?.map(str::to_owned);
+        return Ok((action(Some(release.clone()), false, None), uuid));
+      }
+      if let Some(center) = self.center {
+        let release = (self.resolve)(id, version)?;
+        let declared_uuid = lineage::declared_uuid(&release)?;
+        let installed = signed_slot(self.paths, center, &release, self.slots.uuid_store())?;
+        let uuid = declared_uuid
+          .or_else(|| installed.as_ref().and_then(VerifiedPackage::store_uuid))
+          .map(str::to_owned);
+        if let Some(bound) = binding {
+          ensure!(
+            uuid.is_some(),
+            "restore reviewed historical package {id}@{version} using pkg identity adopt"
+          );
+          lineage::require_dependency_uuid(id, version, Some(&bound.uuid), uuid.as_deref())?;
+        }
+        let mut package = action(Some(release), installed.is_some(), None);
+        if let Some(installed) = installed {
+          package.dependency_aliases = installed.receipt.dependency_aliases;
+        }
+        return Ok((package, uuid));
+      }
+      if let Some(bound) = binding {
+        let verified = identity_store::verify(self.paths, &bound.uuid, version)?;
+        let mut package = action(Some(verified.release), true, None);
+        package.dependency_aliases = verified.receipt.dependency_aliases;
+        return Ok((package, verified.receipt.package_uuid));
+      }
       let installed = package_path(self.paths, id, version)?.exists();
       let verified = if installed {
         Some(verify(self.paths, id, version)?)
       } else {
         None
       };
-      let installed_source = verified
-        .as_ref()
-        .filter(|package| package.receipt.source_kind.as_deref() == Some("local_source"));
-      let source = installed_source
-        .and_then(|package| package.receipt.source_checkout.clone())
-        .or(sync::source_path(self.paths, id)?);
-      if !installed && (version == "source" || source.is_some()) {
+      if let Some(verified) = verified {
+        return Ok((
+          action(Some(verified.release), true, None),
+          verified.receipt.package_uuid,
+        ));
+      }
+      ensure!(
+        expected_uuid.is_none(),
+        "package dependency {id}@{version} with UUID {} requires a verified local install or a signed Center plan",
+        expected_uuid.unwrap_or_default()
+      );
+      let source = if self.repair.is_none() {
+        sync::source_path(self.paths, id)?
+      } else {
+        None
+      };
+      if version == "source" || source.is_some() {
         let source = source
           .with_context(|| format!("register a local source for {id} before selecting source"))?;
-        let built = verified.map(|package| package.release);
-        if let Some(release) = &built {
-          for dependency in &release.dependencies {
-            self.visit(&dependency.id, &dependency.version)?;
-          }
-        }
-        self.packages.push(PlannedPackage {
-          id: id.into(),
-          version: version.into(),
-          installed: false,
-          release: built,
-          source: Some(source),
-        });
-      } else {
-        let release = match verified {
-          Some(package) => package.release,
-          None => (self.resolve)(id, version)?,
-        };
-        if !installed {
-          release.validate()?;
-        }
-        ensure!(
-          release.id == id && release.version == version,
-          "resolved package identity mismatch"
-        );
-        for dependency in &release.dependencies {
-          self.visit(&dependency.id, &dependency.version)?;
-        }
-        self.packages.push(PlannedPackage {
-          id: id.into(),
-          version: version.into(),
-          installed,
-          release: Some(release),
-          source: None,
-        });
+        return Ok((action(None, false, Some(source)), None));
       }
-      self.visiting.remove(id);
-      self.complete.insert(id.into());
-      Ok(())
+      let release = (self.resolve)(id, version)?;
+      release.validate()?;
+      Ok((action(Some(release), false, None), None))
     }
   }
   let mut resolver = Resolver {
     paths,
     resolve: &mut resolve,
+    center: center.as_ref(),
+    slots,
+    index,
+    repair,
     selected: BTreeMap::new(),
     visiting: BTreeSet::new(),
-    complete: BTreeSet::new(),
+    complete: BTreeMap::new(),
     packages: Vec::new(),
   };
   for root in roots {
-    resolver.visit(&root.id, &root.version)?;
+    resolver.visit(&root.id, &root.version, None)?;
   }
+  if slots.uuid_store() {
+    let mut uuids = BTreeSet::new();
+    for (id, uuid) in &resolver.complete {
+      let uuid = uuid
+        .as_deref()
+        .context("UUID store requires an advertised package UUID")?;
+      ensure!(
+        uuids.insert(uuid),
+        "UUID store plan selects more than one pin for package UUID {uuid}, including {id}"
+      );
+    }
+  }
+  lineage::verify_dependency_closure(resolver.packages.iter().filter_map(|package| {
+    let release = package.release.as_ref()?;
+    Some((release, resolver.complete[&package.id].as_deref()))
+  }))?;
+  let packages = resolver.packages;
   let mut plan = InstallPlan {
-    packages: resolver.packages,
+    center,
+    uuid_store: slots.uuid_store(),
+    packages,
     download_bytes: 0,
     installed_bytes: Some(0),
     peak_bytes: Some(0),
@@ -239,6 +439,37 @@ pub fn plan_pins(
     .and_then(|size| size.checked_mul(2)?.checked_add(plan.download_bytes));
   plan.seal()?;
   Ok(plan)
+}
+
+pub(super) fn signed_slot(
+  paths: &Paths,
+  center: &catalog_index::InstallOrigin,
+  release: &Release,
+  uuid_store: bool,
+) -> Result<Option<VerifiedPackage>> {
+  let package = if uuid_store {
+    let Some(uuid) = lineage::declared_uuid(release)? else {
+      return historical_adoption::installed_for_index(paths, center, release);
+    };
+    let slot = identity_store::destination(
+      paths,
+      uuid,
+      &release.version,
+      center,
+      &digest(&canonical_json(release)?),
+    )?;
+    if !slot.target.try_exists()? {
+      return Ok(None);
+    }
+    identity_store::verify(paths, uuid, &release.version)?
+  } else {
+    if !package_path(paths, &release.id, &release.version)?.exists() {
+      return Ok(None);
+    }
+    verify(paths, &release.id, &release.version)?
+  };
+  verify_center_match(&package, release)?;
+  Ok(Some(package))
 }
 
 /// Available bytes on the filesystem containing the package store, without creating it.
@@ -283,6 +514,147 @@ pub fn execute(paths: &Paths, plan: &InstallPlan, approval: &str) -> Result<()> 
   execute_inner(paths, plan, approval, None)
 }
 
+/// Recheck the signed source and its whole plan before opening any archive.
+pub fn execute_center(
+  paths: &Paths,
+  selector: &str,
+  plan: &InstallPlan,
+  approval: &str,
+  archive: Option<&Path>,
+) -> Result<()> {
+  let center = plan
+    .center
+    .as_ref()
+    .context("missing signed Package Center source")?;
+  let root = plan.packages.last().context("missing package plan root")?;
+  let current = plan_center_store(
+    paths,
+    selector,
+    &root.version,
+    &center.source,
+    archive.is_some(),
+    plan.uuid_store,
+  )?;
+  execute_verified_center(
+    paths,
+    plan,
+    &current,
+    approval,
+    archive.map(|path| (root.id.as_str(), path)),
+  )
+}
+
+pub fn execute_graph(
+  paths: &Paths,
+  graph: &serde_json::Value,
+  plan: &InstallPlan,
+  approval: &str,
+) -> Result<()> {
+  if plan.center.is_none() && !plan.uuid_store {
+    return execute(paths, plan, approval);
+  }
+  let current = plan_graph(paths, graph, |_, _| {
+    anyhow::bail!("signed graph acquisition requires its bound Center")
+  })?;
+  if current.uuid_store && current.center.is_none() {
+    ensure!(
+      current.approval == plan.approval
+        && approval == plan.approval
+        && current.packages.iter().all(|package| package.installed),
+      "UUID graph plan changed; review the new plan"
+    );
+    return Ok(());
+  }
+  execute_verified_center(paths, plan, &current, approval, None)?;
+  if current.uuid_store {
+    resolve_verified_graph_packages(paths, graph)?;
+  }
+  Ok(())
+}
+
+fn execute_verified_center(
+  paths: &Paths,
+  plan: &InstallPlan,
+  current: &InstallPlan,
+  approval: &str,
+  local_archive: Option<(&str, &Path)>,
+) -> Result<()> {
+  let root = plan.packages.last().context("missing package plan root")?;
+  if current.approval != plan.approval || approval != plan.approval {
+    return Err(failure(
+      &root.id,
+      &root.version,
+      "package_download_unapproved",
+      "approval",
+    ))
+    .context("signed Package Center install plan approval is stale; review the new plan");
+  }
+  let verified_center = current
+    .center
+    .as_ref()
+    .context("missing verified Package Center")?;
+  preflight_space(paths, current)?;
+  let exact: BTreeMap<_, _> = current
+    .packages
+    .iter()
+    .map(|package| ((package.id.as_str(), package.version.as_str()), package))
+    .collect();
+  for package in &current.packages {
+    let release = package
+      .release
+      .as_ref()
+      .context("signed plan release missing")?;
+    if current.uuid_store {
+      for dependency in &release.dependencies {
+        let name = package
+          .dependency_aliases
+          .get(&dependency.id)
+          .map_or(dependency.id.as_str(), String::as_str);
+        let required = exact
+          .get(&(name, dependency.version.as_str()))
+          .and_then(|package| package.release.as_ref())
+          .context("signed UUID dependency manifest missing")?;
+        ensure!(
+          signed_slot(paths, verified_center, required, true)?.is_some(),
+          "verified UUID dependency is missing: {}@{}",
+          dependency.id,
+          dependency.version
+        );
+      }
+    } else {
+      verify_installed_dependency_uuids(paths, release)?;
+    }
+    if package.installed {
+      let installed = signed_slot(paths, verified_center, release, current.uuid_store)?
+        .context("approved installed package disappeared")?;
+      ensure!(
+        installed.receipt.dependency_aliases == package.dependency_aliases,
+        "installed dependency aliases changed after approval"
+      );
+      continue;
+    }
+    let archive = local_archive
+      .filter(|(id, _)| *id == package.id)
+      .map(|(_, path)| path);
+    install_archive(
+      paths,
+      release,
+      if current.uuid_store {
+        ArchiveSource::SignedIdentity(
+          verified_center,
+          archive,
+          package.payload_sha256.as_deref(),
+          &package.dependency_aliases,
+        )
+      } else {
+        ArchiveSource::Signed(verified_center, archive)
+      },
+      false,
+    )?;
+  }
+  Ok(())
+}
+
 pub fn execute_reinstall(
   paths: &Paths,
   plan: &InstallPlan,
@@ -290,6 +662,10 @@ pub fn execute_reinstall(
   id: &str,
   version: &str,
 ) -> Result<()> {
+  ensure!(
+    plan.center.is_none(),
+    "signed Package Center plans require signed execution"
+  );
   let mut checked = plan.clone();
   checked.seal()?;
   ensure!(
@@ -302,6 +678,11 @@ pub fn execute_reinstall(
       .release
       .as_ref()
       .context("repair requires release package")?;
+    verify_installed_dependency_uuids(paths, release)?;
+    if package.installed {
+      verify_installed_action(paths, package)?;
+      continue;
+    }
     install_approved_with_reinstall(
       paths,
       release,
@@ -330,6 +711,10 @@ fn execute_inner(
   approval: &str,
   local: Option<(&str, &str, &Path, bool)>,
 ) -> Result<()> {
+  ensure!(
+    plan.center.is_none() && !plan.uuid_store,
+    "signed Package Center plans require signed execution"
+  );
   let mut checked = plan.clone();
   checked.seal()?;
   ensure!(
@@ -338,6 +723,9 @@ fn execute_inner(
   );
   preflight_space(paths, plan)?;
   for package in &plan.packages {
+    if let Some(release) = &package.release {
+      verify_installed_dependency_uuids(paths, release)?;
+    }
     if let Some((id, version, asset, reinstall)) = local
       && package.id == id
       && package.version == version
@@ -351,23 +739,25 @@ fn execute_inner(
       continue;
     }
     if package.installed {
-      verify(paths, &package.id, &package.version)?;
+      verify_installed_action(paths, package)?;
       continue;
     }
     if let Some(source) = &package.source {
-      install_source(paths, source, Some(&package.id), Some(&package.version))?;
-      let built = verify(paths, &package.id, &package.version)?;
-      for dependency in &built.release.dependencies {
-        ensure!(
-          plan
+      install_registered_source(paths, source, &package.id, &package.version, |built| {
+        for dependency in &built.dependencies {
+          let approved = plan
             .packages
             .iter()
-            .any(|p| p.id == dependency.id && p.version == dependency.version),
-          "source build declares new dependency {}@{}; review a new install plan before fetching dependencies",
-          dependency.id,
-          dependency.version
-        );
-      }
+            .any(|p| p.id == dependency.id && p.version == dependency.version);
+          ensure!(
+            approved,
+            "source build declares new dependency {}@{}; review a new install plan before fetching dependencies",
+            dependency.id,
+            dependency.version
+          );
+        }
+        Ok(())
+      })?;
     } else {
       let release = package
         .release
@@ -376,6 +766,21 @@ fn execute_inner(
       install_approved(paths, release, &download_preview(release)?.approval)?;
     }
   }
+  Ok(())
+}
+
+fn verify_installed_action(paths: &Paths, package: &PlannedPackage) -> Result<()> {
+  let current = verify(paths, &package.id, &package.version)?;
+  let approved = package
+    .release
+    .as_ref()
+    .context("approved installed release missing")?;
+  ensure!(
+    canonical_json(&current.release)? == canonical_json(approved)?,
+    "installed package {}@{} changed after approval; review a new plan",
+    package.id,
+    package.version
+  );
   Ok(())
 }
 
@@ -390,6 +795,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime: root.join("runtime"),
+      qualification_projection: None,
     }
   }
   #[test]
@@ -464,6 +870,69 @@ mod tests {
     .unwrap_err();
     assert!(error.to_string().contains("conflicting"));
     assert!(!home.path().join("data").exists());
+  }
+
+  #[test]
+  fn rechecks_the_uuid_of_an_already_selected_dependency() {
+    let home = tempfile::tempdir().unwrap();
+    let root = PackagePin {
+      id: "vendor/root".into(),
+      version: "1.0.0".into(),
+      path: String::new(),
+    };
+    let origin = catalog_index::InstallOrigin {
+      source: "vendor".into(),
+      key_id: "a".repeat(64),
+      revision: 1,
+      snapshot_sha256: "b".repeat(64),
+      expires_at: 1,
+    };
+    let shared = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
+    let wrong = "17ed24c7-fa43-49d5-9de4-90a74915966b";
+    let mut shared_visits = 0;
+    let error = plan_pins_with(
+      &paths(home.path()),
+      &[root],
+      |id, _| {
+        let deps = match id {
+          "vendor/root" => serde_json::json!([
+            {"id":"vendor/left","version":"1.0.0"}, {"id":"vendor/right","version":"1.0.0"}
+          ]),
+          "vendor/left" | "vendor/right" => serde_json::json!([{
+            "id":"vendor/shared","version":"1.0.0",
+            "uuid": if id == "vendor/left" {shared} else {wrong}
+          }]),
+          _ => {
+            shared_visits += 1;
+            serde_json::json!([])
+          }
+        };
+        let mut release = release(id, deps);
+        if id != "vendor/root" {
+          let uuid = if id == "vendor/shared" { shared } else { wrong };
+          release.contracts = vec![
+            lineage::CONTRACT.into(),
+            format!("{}{uuid}", lineage::UUID_PREFIX),
+          ];
+          if id != "vendor/shared" {
+            release.schema_version = release::UUID_DEPENDENCY_SCHEMA.into();
+          }
+        }
+        Ok(release)
+      },
+      Some(origin),
+      None,
+      Slots::Named,
+      None,
+    )
+    .unwrap_err();
+    assert_eq!(shared_visits, 1);
+    assert!(
+      error
+        .to_string()
+        .contains("vendor/shared@1.0.0 requires UUID"),
+      "{error}"
+    );
   }
   #[test]
   fn explicit_repair_plan_does_not_read_corrupt_root_receipt() {

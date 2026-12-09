@@ -163,9 +163,10 @@ mod new_graph_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
-    let bytes = include_bytes!("../../../../../../config/graph-pool/demo.nodes.json");
+    let bytes = include_bytes!("../../../../../../config/graph-pool/demo-mujoco.nodes.json");
     crate::app::config::atomic_write(&paths.graph_pool_path("demo"), bytes).unwrap();
     let app = Arc::new(App {
       paths,
@@ -192,13 +193,14 @@ mod new_graph_tests {
   }
 
   #[tokio::test]
-  async fn replacement_draft_contains_all_three_cores_and_registered_chain() {
+  async fn replacement_draft_uses_the_software_demo_without_saving() {
     let temp = tempfile::tempdir().unwrap();
     let app = Arc::new(App {
       paths: crate::app::config::Paths {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -208,26 +210,13 @@ mod new_graph_tests {
       .0;
     let flat = &result["data"]["graph"];
     assert_eq!(flat["version"], graph_contract::SAVED_VERSION);
-    let graph = graph_contract::to_internal(flat).unwrap();
     assert_eq!(result["data"]["revision"], "");
-    assert_eq!(graph["cores"].as_object().unwrap().len(), 3);
-    assert_eq!(
-      graph["cores"]["ei"]["layers"]["cognition"]["groups"]["context"]["nodes"]["robot"]["node_type"],
-      "ei.cognition.context.robot@v0.2"
-    );
+    assert_eq!(flat["eos_instances"], json!({}));
     let canonical: Value = serde_json::from_str(include_str!(
       "../../../../../../config/graph-pool/demo.nodes.json"
     ))
     .unwrap();
     assert_eq!(flat["nodes"], canonical["nodes"]);
-    assert_eq!(
-      flat["nodes"]["eos/primary/interface/egress/model_image"]["resources"]["data"]["pool"],
-      "agent_image_0"
-    );
-    assert_eq!(
-      flat["nodes"]["eos/primary/interface/egress/camera_0"]["inputs"]["frame"]["node"],
-      "eos/primary/hardware/camera/free"
-    );
     assert!(
       !temp
         .path()
@@ -242,7 +231,11 @@ pub(crate) fn apply_error(error: graph_apply::ApplyError) -> (StatusCode, Json<V
     graph_apply::ApplyError::NotFound => err(StatusCode::NOT_FOUND, "graph pool file is missing"),
     graph_apply::ApplyError::Conflict(_) => err(StatusCode::CONFLICT, "graph revision changed"),
     graph_apply::ApplyError::Diagnostic(diagnostic) => diagnostic_failure(
-      StatusCode::UNPROCESSABLE_ENTITY,
+      if diagnostic.code == crate::domain::graph::eos_topology::NOT_IMPLEMENTED {
+        StatusCode::NOT_IMPLEMENTED
+      } else {
+        StatusCode::UNPROCESSABLE_ENTITY
+      },
       "graph Apply rejected",
       json!(graph_apply::public_diagnostic(&diagnostic)),
     ),
@@ -486,6 +479,7 @@ mod pool_binding_tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     };

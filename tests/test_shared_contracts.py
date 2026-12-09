@@ -10,6 +10,7 @@ from pathlib import Path
 from scripts.shared_contracts import (
     SchemaIndex,
     build_lock,
+    check_hardware_fields,
     check_pins,
     fingerprint,
     load_json,
@@ -36,6 +37,27 @@ class SharedContractTests(unittest.TestCase):
             fingerprint({"a": 1, "b": [True]}), fingerprint({"b": [True], "a": 1})
         )
         self.assertNotEqual(fingerprint({"a": 1}), fingerprint({"a": "1"}))
+
+    def test_shared_hardware_fields_match_their_immutable_embeddings(self):
+        root = Path(__file__).resolve().parents[1] / "contract"
+        schemas = {
+            path.relative_to(root).as_posix(): load_json(path)
+            for path in (root / "schemas/node").glob("*.schema.json")
+        }
+        check_hardware_fields(schemas)
+        for name, property_name in (
+            ("image_frame.v0.2", "sample"),
+            ("end_effector_pose_command.v0.1", "position_m"),
+            ("end_effector_pose_command.v0.1", "orientation_quat_xyzw"),
+        ):
+            with self.subTest(property_name=property_name):
+                properties = schemas[f"schemas/node/{name}.schema.json"]["properties"]
+                original = properties.pop(property_name)
+                with self.assertRaisesRegex(
+                    ValueError, rf"properties\.{property_name} differs"
+                ):
+                    check_hardware_fields(schemas)
+                properties[property_name] = original
 
     def test_duplicate_and_conflicting_ids(self):
         with self.assertRaisesRegex(ValueError, "duplicate authored"):

@@ -19,8 +19,6 @@ import tomllib
 _PRIVATE_PATTERNS = (
     "release.md",
     "release_cn.md",
-    "docs/release.md",
-    "docs_cn/release_cn.md",
     "type.md",
     "etc/eos/eos.toml",
     "etc/eos/eos.example.toml",
@@ -95,7 +93,9 @@ def policy_excludes(relative: str) -> bool:
             return True
         if path.parent == PurePosixPath("config/ei/profiles"):
             return True
-    if any(part in {"data", ".worktrees", ".zcode", ".vscode"} for part in parts):
+    if any(
+        part in {"data", ".venv", ".worktrees", ".zcode", ".vscode"} for part in parts
+    ):
         return True
     if name in {
         "roadmap.md",

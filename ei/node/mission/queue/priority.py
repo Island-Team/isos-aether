@@ -11,7 +11,7 @@ def _contract(name: str) -> dict[str, str]:
   return {"owner": "ei", "id": name + "-local", "version": "1"}
 
 
-@node("ei.mission.queue.priority@v0.2", documentation="mission.md")
+@node("ei.mission.queue.priority@v0.2", documentation="ei/mission/queue.md")
 class PriorityQueue(Node):
   """Owns mission admission, selection, revisions, and durable lifecycle."""
 

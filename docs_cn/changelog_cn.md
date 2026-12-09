@@ -11,7 +11,7 @@
 | 归属方本地 profile | 当前读取器 `0.2.1` | IsOS 将选中归属方/实例投影为其接受的运行时表示。 |
 | 节点类型后缀 | `@v0.2` | 完整注册类型身份；后缀相同不证明支持执行。 |
 | IsOS HTTP schema | `0.1.0` | 本地客户端信封；不同于 schema-1 归属方套接字信封及 schema-3 配置操作。 |
-| 软件包身份/模式 | 图和依赖贡献使用 `isos.package@v1`、`0.2.3` | 支持的旧精确引用 `0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` 清单仍可读取。 |
+| 软件包身份/模式 | 带 UUID 的依赖使用 `isos.package@v1`、`0.2.4` | 支持的旧精确引用 `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` 清单仍可读取。 |
 | 外部包版本 | 精确 `{id,version}` 加摘要 | 独立不可变版本；安装不改变图引用。 |
 | 原生插件 ABI | 显式 `isos_node_v1` 或 `isos_node_v2` | 回调兼容性；v2 不能通用替代 v1 软件输入。 |
 | 共享基础 ABI | `1` | [原生 Rust/Python 基础][doc:sdk.foundation]；独立于节点插件 ABI、产品版本及图格式。 |
@@ -19,6 +19,48 @@
 | 图修订/源码提交 | 保存字节 SHA-256/Git 提交 | 并发与运行隔离/源码来源；两者都不是语义版本。 |
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
+
+## 2026-12-09
+
+IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `17001`，其 Live 配置使用 `17002` 上的外部 EOS gRPC 端点。仍支持已有的显式端口覆盖。参见[默认端口][doc:isos.cli.default-ports]。
+
+默认图 `demo` 无需 EOS 实例或仿真器即可运行。`demo-mujoco` 是硬件演示，使用经验证的仿真软件包。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
+
+## 2026-12-08
+
+机器人任务模式跨观测—行动轮次保留同一用户目标：每轮模型决策一个命令，匹配回执及新快照进入下一轮，支持有界等待、追问和模型结束，组合目标不再要求用户分开发送。默认不验证物理效果及整体目标成功，保留显式效果验证。参数校验、Dispatcher 准入、未知结果围栏、不重放及终态 Stop 保留。见[机器人上下文][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]。
+
+共享 EOS action、body 和 world payload Schema 改由 Proto 类型字段与结构化约束生成，删除 40 份内嵌手写 JSON Schema 字符串，规范化 Schema 身份与校验规则保持不变。生成的 payload JSON 及清单已从 Git 移除，在 Build 阶段显式生成，安装包仍携带这些资源；缺失或被修改的生成资源会阻止源码打包，也会阻止 `--no-build` 安装。生成产物字节及聚合契约摘要发生变化，因此 EI 与 EOS 需使用匹配构建。见[共享契约验证][doc:contracts.unified-contract-validation]。
+
+[Proto payload 生命周期][doc:sdk.node.protobuf]区分 Build、配置与 Check、Apply、Run 和 Runtime。Schema 在 Build 时生成，初始化加载固定描述符，每次调用提交并校验 JSON 数据。[EOS 首次使用][doc:eos.first-use]说明如何更新所选软件包与部署。
+
+## 2026-12-07
+
+私有源码登记将软件包的已验证 UUID 与检出目录绑定。显式移动会先比对旧路径再更新绑定，Sync 会拒绝已登记检出产出的不同谱系。见[软件包操作][doc:packages]。
+
+IsOS 可生成 Rust、Python 和 C++ 软件包模板，并为支持嵌套记录和同类型数组的封闭 JSON 记录生成 Rust、Python 和 C++ 类型绑定。CLI 与 Web 支持通过绑定来源的批准安装精确的签名 Center 发行版。保存图可绑定已验证的软件包闭包，并从选定的 Center 恢复软件包。产品模式模拟部署测试覆盖检查、Apply、运行和确认 Stop。见[软件包操作][doc:packages]、[软件包 SDK][doc:sdk.package]及[图需求][doc:sdk.node.requirements]。
+
+## 2026-12-06
+
+IsOS 在 Web 编辑器中校验软件包配置，并支持从 Web 和 CLI 显式检查。图 Apply 校验选中的配置，运行时验证已准入的输入。软件包 CLI 可生成 Rust 工作进程模板、构建归档和注册私有源码目录。工作台首页支持通过官方中心查找发行版，CLI 可查看已配置来源的已验证索引快照。见[软件包操作][doc:packages]和[软件包契约][doc:sdk.package]。
+
+## 2026-12-04
+
+IsOS 在 Graph 页头显示 EI 和 EOS 的配置服务及运行时启动状态。程序身份与部署就绪检查独立加载；保存配置变化或操作员手动重新载入时刷新就绪检查。工作台合并浏览器和核心日志，按机器人记住浮动面板布局，并为按严重程度着色的消息保留固定一行。见 [Web 工作台][doc:design.isos.ui.webui]及[日志设计][doc:design.isos.logger]。
+
+内置和外部节点均可通过归属方 SDK 记录带节点归属的诊断信息。归属方报告生命周期与健康状态，并在交付和 Stop 限制内恢复符合条件的工作。EI 命令桥根据测量状态将有界模型目标转换为类型化 EOS 命令，EOS 保留最终准入权。见[节点编写][doc:sdk.node]与[命令桥][doc:nodes.ei.bridge.command]。
+
+## 2026-12-03
+
+IsOS 每个部署只允许一个 EOS 实例，多 EOS 布局和布线预留在部署拓扑中。EOS 软件包端口可以引用已验证依赖包中的精确数据类型。工作台为机械臂节点建议 `arm-0`、`arm-1` 等 ID。见 [IsOS 运行时][doc:design.isos.runtime]、[数据类型注册][doc:sdk.node.unified-datatype-registration]和[图编辑器][doc:design.isos.ui.webui]。
+
+SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。首次部署使用 MuJoCo 图 `demo-mujoco`，`demo-temp` 则是纯软件编辑草稿。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
+
+**卡片输入：** 节点卡片显示一小批由节点类型自身声明推导出的设置：带 `selector` 的进入主配置槽位，白名单内的 `string`/`endpoint` 设置进入环境配置槽位，各自最多三个，按声明顺序。卡片与检查器编辑同一份图草稿，任一入口的修改都会立即反映到另一处。不改契约、不改 Rust、不改 Python。验证：UI 类型检查、新增的卡片字段测试、既有卡片测试与本地打包。
+
+## 2026-12-01
+
+直接运行 `isos` 会启动管理器并打开 Web 工作台。管理器自动启动 EI 和 EOS 设置服务。使用 `isos status` 查看部署状态，脚本使用 `isos status --json`。具名图命令检查并应用已保存的修订，`isos deployment start` 启动已应用的图并返回终端。[首次部署][doc:isos.first-deployment]
 
 ## 2026-11-30
 
@@ -29,6 +71,8 @@
 **共享基础：** `isos-foundation` 拥有通用时间、诊断、有界 I/O 和 CPU 传输原语，并提供原生 Python 绑定。时钟对齐库保留域／纪元身份，与仿真运行时接线分开。`isos-infra` 保留给 ML 基础设施；EOS 目录移动属于单独重构。源码版本保持 `0.2.3`，见[基础接口][doc:sdk.foundation]。
 
 ## 2026-11-26
+
+**文档规范 2.0.2：** JSON 示例中的每个数组均使用单行。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
 
 **文档规范 2.0.1：** 明确正文、图示、可复制示例、语义短注、列表、小表格及故障提示的适用方式，并应用到双语阅读指南。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
 
@@ -174,7 +218,7 @@
 
 <a id="v021-仅源码-beta-候选"></a>
 
-**v0.2.1 仅源码 beta 候选：** 2026-11-10 的候选说明计划发布源码版本 `0.2.1`、图格式 `0.2.0`、不含预编译安装程序的仅源码 beta。它要求在准确的公开快照上完成检查，并未声称检查已经通过。当时稳定的第三方节点 SDK 和跨平台支持不在候选范围内。当前支持的行为见[接口][doc:sdk]。
+**v0.2.1 仅源码 beta 候选：** 2026-11-10 的候选说明计划发布源码版本 `0.2.1`、图格式 `0.2.0`、不含预编译安装程序的仅源码 beta。它要求在准确的公开快照上完成检查，并未声称检查已经通过。当时稳定的第三方节点 SDK 和跨平台支持不在候选范围内。当前支持的行为见[发布指南][doc:release]和[接口][doc:sdk]。
 
 <a id="ei-node-migration"></a>
 
@@ -195,48 +239,64 @@
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
+  - [API 阅读入口](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.1_cn.md)
-  - [IsOS 软件包管理器](package_cn.md)
+  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [IsOS 统一发布](release_cn.md)
+  - [运行时实现规格](specs_cn.md)
+  - [IsOS 首次使用](start_cn.md)
   - [测试与基准结果](testing_cn.md)
 - 下级目录：
-  - [api/](api/README_cn.md)
-  - [core/](core/README_cn.md)
-  - [node/](node/README_cn.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:contracts.unified-contract-validation]: <contract_cn.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing_cn.md#doc-contributing-version-and-contract-changes>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.1_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:design.eos.sdk]: <core/eos/sdk_cn.md>
-[doc:design.isos.robot]: <core/isos/robot_cn.md>
-[doc:design.isos.ui.webui]: <core/isos/ui/webui_cn.md>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2_cn.md#doc-conventions-documentation-structure-and-writing>
+[doc:design.eos.sdk]: <specs/core/eos/node-host_cn.md>
+[doc:design.isos.logger]: <specs/core/isos/logs_cn.md>
+[doc:design.isos.robot]: <specs/core/isos/robot_cn.md>
+[doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
+[doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:docs]: <README_cn.md>
+[doc:eos.first-use]: <start/cli/eos_cn.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api/server_cn.md#doc-interfaces-servers-versions-and-compatibility>
-[doc:isos.first-deployment]: <start/isos_cn.md#doc-isos-first-deployment>
-[doc:nodes.eos]: <node/eos/README_cn.md>
-[doc:nodes.eos.dispatcher]: <node/eos/dispatcher_cn.md>
-[doc:packages.profiles]: <package_cn.md#doc-packages-profiles>
+[doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
+[doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <start_cn.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:nodes.eos]: <specs/node/eos_cn.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
+[doc:packages]: <start/cli/packages_cn.md>
+[doc:packages.profiles]: <start/cli/packages_cn.md#doc-packages-profiles>
 [doc:project]: <../README_cn.md>
-[doc:sdk]: <api/sdk_cn.md>
-[doc:sdk.compatibility]: <api/sdk_cn.md#doc-sdk-compatibility>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <api/sdk/ei/authoring_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:sdk.eos]: <api/sdk/eos_cn.md>
-[doc:sdk.eos.pools]: <api/sdk/eos/pools_cn.md>
-[doc:sdk.foundation]: <api/sdk/foundation_cn.md>
-[doc:sdk.isos]: <api/sdk/isos_cn.md>
-[doc:sdk.native]: <api/sdk/native_cn.md>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/sdk/node_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
-[doc:sdk.node.publication-multiplicity]: <api/sdk/node_cn.md#doc-sdk-node-publication-multiplicity>
-[doc:sdk.node.requirements]: <api/sdk/node_cn.md#doc-sdk-node-requirements>
-[doc:sdk.node.versioned-node-extensions]: <api/sdk/node_cn.md#doc-sdk-node-versioned-node-extensions>
+[doc:release]: <release_cn.md>
+[doc:sdk]: <api/node/authoring_cn.md>
+[doc:sdk.compatibility]: <api/node/authoring_cn.md#doc-sdk-compatibility>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.eos]: <specs/core/eos/node-sdk_cn.md>
+[doc:sdk.eos.pools]: <specs/core/eos/pool-sdk_cn.md>
+[doc:sdk.foundation]: <api/node/foundation_cn.md>
+[doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
+[doc:sdk.native]: <api/node/native_cn.md>
+[doc:sdk.node]: <api/node_cn.md>
+[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
+[doc:sdk.node.protobuf]: <api/node/protobuf_cn.md>
+[doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections_cn.md#doc-sdk-node-publication-multiplicity>
+[doc:sdk.node.requirements]: <api/node/saved-instances_cn.md#doc-sdk-node-requirements>
+[doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
+[doc:sdk.package]: <api/package_cn.md>
 <!-- doc-links:end -->

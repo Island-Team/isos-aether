@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -35,6 +36,26 @@ def canonical(value: Any) -> str:
   )
 
 
+def direct_command_lease(control: dict[str, Any]) -> int | None:
+  """Use the declared simulator step for a direct command with a required lease."""
+  motion = control.get("motion")
+  if not isinstance(motion, dict) or motion.get("kind") not in (
+    "base_relative",
+    "arm_relative",
+    "torso_relative",
+  ):
+    return None
+  schema = control["schema"]
+  if "lease_ms" not in schema.get("required", []):
+    return None
+  if "lease_ms" not in schema.get("properties", {}):
+    raise ValueError("derived lease requires a declared lease schema")
+  step = motion.get("step_seconds")
+  if not isinstance(step, (int, float)) or not 0.01 <= step <= 0.1:
+    raise ValueError("invalid motion step duration for derived lease")
+  return math.ceil(step * 1000)
+
+
 def build_request(
   request_id: str,
   goal: dict[str, Any],
@@ -45,6 +66,8 @@ def build_request(
   session: dict[str, Any] | None = None,
   media_limits: dict[str, int] | None = None,
   target_control: bool = False,
+  derive_command_lease: bool = False,
+  allow_wait: bool = False,
   execution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
   """Keep instructions/capabilities, intent, then volatile evidence in that order."""
@@ -59,6 +82,21 @@ def build_request(
       except ValueError:
         continue
     controls = qualified
+  elif derive_command_lease:
+    qualified = []
+    for control in controls:
+      try:
+        lease = direct_command_lease(control)
+      except ValueError:
+        continue
+      if lease is not None:
+        control = copy.deepcopy(control)
+        schema = control["schema"]
+        schema["required"].remove("lease_ms")
+        schema["properties"].pop("lease_ms")
+        control.pop("stop_payload", None)
+      qualified.append(control)
+    controls = qualified
   present = {member["id"] for member in snapshot["members"]}
   available = [
     control
@@ -69,23 +107,33 @@ def build_request(
     **snapshot.get("capabilities", {}),
     "controls": sorted(controls, key=lambda item: item["id"]),
   }
+  instructions = INSTRUCTIONS
+  if target_control:
+    instructions = instructions.replace(
+      "Use a small bounded movement, then inspect the next observation.",
+      "Choose one bounded physical target using the advertised target schema. "
+      "EI executes multiple feedback-controlled steps without another model call. "
+      "translation_m, delta_m and rotation_vector_rad are physical relative targets, "
+      "not normalized increments. effort bounds normalized controller input, not "
+      "physical speed. Use execution to inspect measured progress and termination. "
+      "Do not retry a reached relative target: doing so requests additional motion. "
+      "No collision-free path or task success is implied by reaching a target.",
+    )
+  elif derive_command_lease:
+    instructions = instructions.replace(
+      "positive directions, leases and prerequisites.",
+      "positive directions and prerequisites. The runtime supplies any lease "
+      "omitted from the advertised schema.",
+    )
+  if allow_wait:
+    instructions = instructions.replace(
+      '{"request_id":"<request_id>","snapshot_id":"<snapshot_id>",',
+      "{",
+    )
+    instructions += ' To wait without moving, return {"wait":true}. EI binds each decision to its request and observation.'
   # No request identity or receive time is included in the reusable prefix.
   messages: list[dict[str, Any]] = [
-    {
-      "role": "system",
-      "content": INSTRUCTIONS
-      if not target_control
-      else INSTRUCTIONS.replace(
-        "Use a small bounded movement, then inspect the next observation.",
-        "Choose one bounded physical target using the advertised target schema. "
-        "EI executes multiple feedback-controlled steps without another model call. "
-        "translation_m, delta_m and rotation_vector_rad are physical relative targets, "
-        "not normalized increments. effort bounds normalized controller input, not "
-        "physical speed. Use execution to inspect measured progress and termination. "
-        "Do not retry a reached relative target: doing so requests additional motion. "
-        "No collision-free path or task success is implied by reaching a target.",
-      ),
-    },
+    {"role": "system", "content": instructions},
     {
       "role": "system",
       "content": canonical(
@@ -102,8 +150,14 @@ def build_request(
             semantic_status(member)
             for member in sorted(snapshot["members"], key=lambda item: item["id"])
           ],
-          "request_id": request_id,
-          "snapshot_id": snapshot["snapshot_id"],
+          **(
+            {}
+            if allow_wait
+            else {
+              "request_id": request_id,
+              "snapshot_id": snapshot["snapshot_id"],
+            }
+          ),
           "observations": sorted(snapshot["members"], key=lambda item: item["id"]),
           "diagnostics": snapshot.get("diagnostics", []),
           "last_action": last_action,
@@ -191,8 +245,20 @@ def action_object(text: str) -> dict[str, Any]:
   return value
 
 
-def validate_control(schema: dict[str, Any], payload: dict[str, Any]) -> None:
+def validate_control(
+  schema: dict[str, Any],
+  payload: dict[str, Any],
+  *,
+  max_payload_bytes: int | None = None,
+) -> None:
   """Keep schema resolution local and bounded by the admitted snapshot size."""
+  encoded = canonical(payload).encode()
+  if max_payload_bytes is not None and (
+    type(max_payload_bytes) is not int
+    or max_payload_bytes <= 0
+    or len(encoded) > max_payload_bytes
+  ):
+    raise ValueError("control payload exceeds its registered byte bound")
 
   def local(value: Any) -> None:
     if isinstance(value, dict):
@@ -236,6 +302,7 @@ def action_feedback(
         "ok",
         "outcome",
         "command_id",
+        "event_id",
         "dispatcher",
         "part_port",
         "error",
@@ -253,10 +320,11 @@ def action_feedback(
     evidence.pop("payload")
     evidence["payload_omitted"] = "action feedback exceeds 8192 bytes"
     evidence["payload_sha256"] = hashlib.sha256(canonical(payload).encode()).hexdigest()
+    identity_field = "event_id" if "event_id" in receipt else "command_id"
     evidence["receipt"] = {
       "ok": receipt.get("ok") is True,
       "outcome": str(receipt.get("outcome", "unknown"))[:64],
-      "command_id": str(receipt.get("command_id", request_id))[:128],
+      identity_field: str(receipt.get(identity_field, request_id))[:128],
       "error": None if receipt.get("error") is None else str(receipt["error"])[:512],
     }
     if len(canonical(evidence).encode()) > 8192:

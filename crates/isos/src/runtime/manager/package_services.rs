@@ -8,7 +8,7 @@ use crate::runtime::logs::{LogContext, LogStore};
 use anyhow::{bail, Context};
 use serde::{Deserialize, Serialize};
 use std::{
-  collections::BTreeMap,
+  collections::{BTreeMap, BTreeSet},
   io::{Read, Seek, SeekFrom},
   os::unix::{
     fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
@@ -299,43 +299,6 @@ fn drain(paths: &config::Paths, name: &str, receipt: &mut Receipt) -> Result<()>
   config::atomic_write(&path(paths, name), &serde_json::to_vec(receipt)?)?;
   Ok(())
 }
-fn selections(graph: &Value) -> Result<BTreeMap<(String, String, String), Vec<String>>> {
-  let mut result: BTreeMap<(String, String, String), Vec<String>> = BTreeMap::new();
-  if let Some(layers) = graph
-    .pointer("/cores/eos/layers")
-    .and_then(Value::as_object)
-  {
-    for (layer, layer_value) in layers {
-      if let Some(groups) = layer_value.get("groups").and_then(Value::as_object) {
-        for (group, group_value) in groups {
-          if let Some(nodes) = group_value.get("nodes").and_then(Value::as_object) {
-            for (node_id, node) in nodes {
-              let Some(instance) = node
-                .pointer("/adapter/settings/service_instance")
-                .and_then(Value::as_str)
-              else {
-                continue;
-              };
-              let id = node
-                .pointer("/adapter/package/id")
-                .and_then(Value::as_str)
-                .context("service node lacks exact package id")?;
-              let version = node
-                .pointer("/adapter/package/version")
-                .and_then(Value::as_str)
-                .context("service node lacks exact package version")?;
-              result
-                .entry((id.into(), version.into(), instance.into()))
-                .or_default()
-                .push(format!("eos/{layer}/{group}/{node_id}"));
-            }
-          }
-        }
-      }
-    }
-  }
-  Ok(result)
-}
 fn config_value(value: &toml::Value, key: &str) -> Result<String> {
   let field = value
     .get(key)
@@ -384,16 +347,35 @@ fn environment_value(
   );
   Ok(rendered)
 }
-fn child_for<'a>(
-  packages: &'a [VerifiedPackage],
-  id: &str,
-  version: &str,
-) -> Result<&'a VerifiedPackage> {
-  packages
-    .iter()
-    .find(|package| package.release.id == id && package.release.version == version)
-    .context("selected package service is not verified")
+fn select_device_settings<'a>(
+  selections: &mut BTreeMap<String, (Option<&'a str>, Value)>,
+  device: &str,
+  node: &'a Value,
+  fields: &[String],
+) -> Result<()> {
+  use std::collections::btree_map::Entry;
+  let reference = node["hardware_id"].as_str();
+  let settings = crate::domain::graph::hardware_bindings::selected_node_settings(node, fields);
+  match selections.entry(device.to_owned()) {
+    Entry::Vacant(entry) => {
+      entry.insert((reference, settings));
+    }
+    Entry::Occupied(entry) => {
+      let (selected_reference, selected_settings) = entry.get();
+      ensure!(
+        reference.is_some() && reference == *selected_reference && &settings == selected_settings,
+        "duplicate selected service device ID has distinct hardware references or settings"
+      );
+    }
+  }
+  Ok(())
 }
+
+fn check_provider(provider: &Child) -> Result<()> {
+  ensure!(alive(provider), "package service provider exited");
+  probe_health(provider)
+}
+
 fn start_inner(
   paths: &config::Paths,
   name: &str,
@@ -403,12 +385,12 @@ fn start_inner(
   revision: &str,
   packages: &[VerifiedPackage],
 ) -> Result<Value> {
+  let selected = launch::services::plan(graph, packages)?;
   clear_dead_stale_receipt(paths, name, run_id, revision)?;
   ensure!(
     read(paths, name)?.is_none(),
     "package service receipt already exists"
   );
-  let selected = selections(graph)?;
   let mut receipt = Receipt {
     run_id: run_id.into(),
     revision: revision.into(),
@@ -419,19 +401,19 @@ fn start_inner(
     return Ok(Value::Object(handoff));
   }
   config::atomic_write(&path(paths, name), &serde_json::to_vec(&receipt)?)?;
-  for ((id, version, instance), node_paths) in selected {
-    let package = child_for(packages, &id, &version)?;
-    let service = package
-      .release
-      .node_contributions
-      .as_ref()
-      .context("package has no contributions")?
-      .runtime_services
-      .iter()
-      .find(|service| service.config_service_type == instance)
-      .context("selected service is undeclared")?;
+  let mut ready_services = BTreeMap::new();
+  let mut providers = BTreeSet::new();
+  for launch::services::SelectedService {
+    package,
+    service,
+    node_paths,
+  } in selected
+  {
+    let id = &package.release.id;
+    let version = &package.release.version;
+    let instance = &service.config_service_type;
     let mut devices = Vec::new();
-    let mut selected_settings = serde_json::Map::new();
+    let mut selected_settings = BTreeMap::new();
     for node_path in &node_paths {
       let node = graph
         .pointer(&format!(
@@ -467,40 +449,34 @@ fn start_inner(
       );
       if node_type == "eos.hardware.camera.device@v0.2" {
         ensure!(
-          packages::camera_source_declared(package, node_type, &instance, device),
+          packages::camera_source_declared(package, node_type, instance, device),
           "camera source is absent from the verified package service"
         );
       }
       devices.push(device.to_owned());
       if let Some(fields) = service.required_node_settings.get(node_type) {
-        let mut settings = serde_json::Map::new();
-        for field in fields {
-          settings.insert(field.clone(), node["settings"][field].clone());
-        }
-        ensure!(
-          selected_settings
-            .insert(device.to_owned(), Value::Object(settings))
-            .is_none(),
-          "duplicate selected service device ID"
-        );
+        select_device_settings(&mut selected_settings, device, node, fields)?;
       }
     }
     devices.sort();
     devices.dedup();
+    let selected_settings: serde_json::Map<String, Value> = selected_settings
+      .into_iter()
+      .map(|(device, (_, settings))| (device, settings))
+      .collect();
     let selected_settings = serde_json::to_string(&selected_settings)?;
-    let saved = packages::package_config::selected(
+    let saved = packages::package_config::selected_verified(
       paths,
       deployment,
-      &id,
-      &version,
-      std::slice::from_ref(&instance),
+      package,
+      std::slice::from_ref(instance),
     )?;
-    packages::package_config::external_inputs(service, &saved, &instance)?;
+    packages::package_config::external_inputs(service, &saved, instance)?;
     let source = &saved.values;
     let host = source.get("host").context("package config lacks host")?;
     let section = source
       .get("services")
-      .and_then(|v| v.get(&instance))
+      .and_then(|v| v.get(instance))
       .context("selected service config missing")?;
     let entrypoint = packages::checked_file(&package.root, &service.entrypoint, true)?;
     let key = format!("{id}@{version}/{instance}");
@@ -548,6 +524,15 @@ fn start_inner(
           &selected_settings,
         )?,
       ));
+    }
+    for dependency in service.dependencies() {
+      let index = *ready_services
+        .get(&(id.as_str(), version.as_str(), dependency.as_str()))
+        .context("package service provider did not become ready")?;
+      check_provider(&receipt.children[index]).with_context(|| {
+        format!("package service provider {id}@{version}/{dependency} lost readiness")
+      })?;
+      providers.insert(index);
     }
     let stdout = paths.runtime.join(format!(
       "{name}.pkg-{}-{}.stdout",
@@ -641,9 +626,22 @@ fn start_inner(
       }
       thread::sleep(Duration::from_millis(50));
     }
+    ready_services.insert(
+      (id.as_str(), version.as_str(), service.id.as_str()),
+      receipt.children.len() - 1,
+    );
     for node_path in node_paths {
       handoff.insert(node_path,json!({"package":{"id":id,"version":version},"service_instance":instance,"socket_path":socket,"service_generation":generation,"config_digest":saved.revision}));
     }
+  }
+  for index in providers {
+    let provider = &receipt.children[index];
+    check_provider(provider).with_context(|| {
+      format!(
+        "package service provider {}@{}/{} lost readiness before owner startup",
+        provider.id, provider.version, provider.instance
+      )
+    })?;
   }
   Ok(Value::Object(handoff))
 }
@@ -740,6 +738,10 @@ pub(crate) fn status(
 }
 
 #[cfg(test)]
+#[path = "package_services/dependency_tests.rs"]
+mod dependency_tests;
+
+#[cfg(test)]
 mod tests {
   use super::*;
   fn receipt_paths() -> (tempfile::TempDir, config::Paths) {
@@ -748,6 +750,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     (temp, paths)
@@ -837,6 +840,7 @@ mod tests {
       config: long.join("config"),
       data: long.join("data"),
       runtime: long.join("run"),
+      qualification_projection: None,
     };
     let socket = short_socket(&paths, "deployment", "run-1", "vendor/sim@0.2.1/native").unwrap();
     assert!(socket.as_os_str().as_encoded_bytes().len() + 5 < 108);
@@ -946,23 +950,22 @@ mod tests {
     let _ = process.wait();
   }
   #[test]
-  fn service_selection_deduplicates_nodes_by_exact_pin_and_instance() {
-    let graph = json!({"cores":{"eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{
-      "front":{"node_type":"eos.hardware.camera.device@v0.2","adapter":{"package":{"id":"vendor/sim","version":"0.2.1"},"settings":{"service_instance":"native"}}},
-      "rear":{"node_type":"eos.hardware.camera.device@v0.2","adapter":{"package":{"id":"vendor/sim","version":"0.2.1"},"settings":{"service_instance":"native"}}}
-    }}}}}}}});
-    let selected = selections(&graph).unwrap();
-    assert_eq!(selected.len(), 1);
-    assert_eq!(
-      selected[&(
-        String::from("vendor/sim"),
-        String::from("0.2.1"),
-        String::from("native")
-      )]
-        .len(),
-      2
-    );
+  fn shared_device_settings_require_a_matching_hardware_reference_and_values() {
+    let fields = ["rate".to_owned()];
+    let shared = json!({"hardware_id":"arm-0","settings":{"rate":10}});
+    let conflicting = json!({"hardware_id":"arm-0","settings":{"rate":20}});
+    let unrelated = json!({"settings":{"rate":10}});
+    let mut selections = BTreeMap::new();
+    select_device_settings(&mut selections, "device", &shared, &fields).unwrap();
+    select_device_settings(&mut selections, "device", &shared, &fields).unwrap();
+    assert!(select_device_settings(&mut selections, "device", &conflicting, &fields).is_err());
+    assert!(select_device_settings(&mut selections, "device", &unrelated, &fields).is_err());
+
+    let mut legacy = BTreeMap::new();
+    select_device_settings(&mut legacy, "device", &unrelated, &fields).unwrap();
+    assert!(select_device_settings(&mut legacy, "device", &unrelated, &fields).is_err());
   }
+
   #[test]
   fn environment_template_rejects_unknown_tokens() {
     let host: toml::Value = toml::from_str("root = '/opt/sim'").unwrap();
@@ -995,6 +998,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let mut command = Command::new("/bin/sleep");
@@ -1050,6 +1054,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let file = paths.runtime.join("capture.stdout");

@@ -1,0 +1,27 @@
+syntax = "proto3";
+package examples.robot;
+
+import "options/capability.proto";
+
+// Illustrative adapter payload; building it never contacts a real device.
+enum Posture {
+  POSTURE_UNSPECIFIED = 0;
+  STAND = 1 [(island.node.v1.wire_value) = "stand"];
+  PRONE = 2 [(island.node.v1.wire_value) = "prone"];
+}
+
+message SetPosture {
+  option (island.node.v1.payload) = {
+    id: "example.robot.posture@v0.1"
+    version: "0.1"
+    description: "Request a posture and verify newer measured posture evidence."
+    max_payload_bytes: 1024
+    capability: "robot.posture.set"
+    stop_semantics: "Independent adapter Stop must quiesce this run before acknowledgement."
+    completion_semantics: "A command acknowledgement is not posture evidence; require a newer measured posture sample."
+    completion_checks: {member_id:"posture" pointer:"/posture" argument:"posture"}
+  };
+  Posture posture = 1 [(island.node.v1.rules) = {
+    required: true description: "Requested device posture; prone is distinct from power-down."
+  }];
+}

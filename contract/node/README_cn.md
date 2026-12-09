@@ -10,6 +10,8 @@ saved-node-instance.schema.json 描述保存扁平图 0.2.1（及此前开发格
 
 `datatype-registry-v1.fixture.json` 保存[数据类型注册契约][doc:sdk.node.unified-datatype-registration]的跨 SDK 一致性测试向量。
 
+端点声明使用 `node-type.v2.schema.json`，实例端点准入使用 `node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json`。
+
 <!-- doc-reading:start -->
 **上一级：** [项目 README][doc:project] → [契约源码][doc:contracts.resources]
 <!-- doc-reading:end -->
@@ -18,8 +20,8 @@ saved-node-instance.schema.json 描述保存扁平图 0.2.1（及此前开发格
 [doc:contract.node:en]: <README.md>
 [doc:contracts.resources]: <../README_cn.md>
 [doc:project]: <../../README_cn.md>
-[doc:sdk.native]: <../../docs_cn/api/sdk/native_cn.md>
-[doc:sdk.node]: <../../docs_cn/api/sdk/node_cn.md>
-[doc:sdk.node.debug-input-admission]: <../../docs_cn/api/sdk/node_cn.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.unified-datatype-registration]: <../../docs_cn/api/sdk/node_cn.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.native]: <../../docs_cn/api/node/native_cn.md>
+[doc:sdk.node]: <../../docs_cn/api/node_cn.md>
+[doc:sdk.node.debug-input-admission]: <../../docs_cn/api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.unified-datatype-registration]: <../../docs_cn/api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

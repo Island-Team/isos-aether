@@ -19,6 +19,176 @@ pub struct DataTypeDescriptor {
   pub max_payload_bytes: u64,
 }
 
+/// Versioned package command semantics. Discovery alone grants no actuator route.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommandMetadata {
+  pub format: String,
+  pub capability: String,
+  pub description: String,
+  pub stop_semantics: String,
+  pub completion_semantics: String,
+  #[serde(default)]
+  pub completion_checks: Vec<CompletionCheck>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompletionCheck {
+  pub member_id: String,
+  pub pointer: String,
+  pub argument: String,
+}
+
+/// Validate the finite closed JSON subset emitted by the Protobuf authoring tool.
+/// Device transitions and physical Stop proof remain the adapter's responsibility.
+pub fn command_metadata(descriptor: &DataTypeDescriptor) -> Result<CommandMetadata> {
+  fn bounded(schema: &Value, depth: usize) -> bool {
+    if depth > 8 || !schema.is_object() {
+      return false;
+    }
+    let allowed = [
+      "type",
+      "additionalProperties",
+      "properties",
+      "required",
+      "items",
+      "minItems",
+      "maxItems",
+      "minimum",
+      "maximum",
+      "minLength",
+      "maxLength",
+      "enum",
+      "$schema",
+      "description",
+      "x-unit",
+      "x-frame",
+      "x-positive-direction",
+      "x-isos-command",
+      "oneOf",
+    ];
+    if schema
+      .as_object()
+      .is_some_and(|fields| fields.keys().any(|k| !allowed.contains(&k.as_str())))
+    {
+      return false;
+    }
+    match schema["type"].as_str() {
+      Some("object") => {
+        schema["additionalProperties"] == false
+          && schema["properties"].as_object().is_some_and(|properties| {
+            properties.len() <= 64
+              && properties.values().all(|s| bounded(s, depth + 1))
+              && (schema.get("oneOf").is_none()
+                || schema["oneOf"].as_array().is_some_and(|choices| {
+                  let mut names = std::collections::BTreeSet::new();
+                  (2..=32).contains(&choices.len())
+                    && choices.iter().all(|choice| {
+                      choice.as_object().is_some_and(|fields| fields.len() == 1)
+                        && choice["required"].as_array().is_some_and(|required| {
+                          required.len() == 1
+                            && required[0].as_str().is_some_and(|name| {
+                              properties.contains_key(name) && names.insert(name)
+                            })
+                        })
+                    })
+                }))
+              && schema["required"].as_array().is_some_and(|required| {
+                required
+                  .iter()
+                  .all(|name| name.as_str().is_some_and(|s| properties.contains_key(s)))
+              })
+          })
+      }
+      Some("array") => {
+        schema.get("oneOf").is_none()
+          && schema["maxItems"]
+            .as_u64()
+            .is_some_and(|n| n > 0 && n <= 1024)
+          && bounded(&schema["items"], depth + 1)
+      }
+      Some("string") => {
+        schema.get("oneOf").is_none()
+          && (schema["enum"].as_array().is_some_and(|choices| {
+            !choices.is_empty()
+              && choices.len() <= 256
+              && choices
+                .iter()
+                .all(|v| v.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 1024))
+          }) || schema["maxLength"]
+            .as_u64()
+            .is_some_and(|n| n > 0 && n <= 16384))
+      }
+      Some("integer" | "number") => {
+        schema.get("oneOf").is_none()
+          && schema["minimum"]
+            .as_f64()
+            .zip(schema["maximum"].as_f64())
+            .is_some_and(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo <= hi)
+      }
+      Some("boolean") => schema.get("oneOf").is_none(),
+      _ => false,
+    }
+  }
+  let metadata: CommandMetadata =
+    serde_json::from_value(descriptor.schema["x-isos-command"].clone())
+      .map_err(|_| SdkError("missing or invalid protobuf command metadata".into()))?;
+  if metadata.format != "protobuf_command/1"
+    || metadata.capability.is_empty()
+    || metadata.capability.len() > 128
+    || !metadata
+      .capability
+      .bytes()
+      .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    || [
+      &metadata.description,
+      &metadata.stop_semantics,
+      &metadata.completion_semantics,
+    ]
+    .iter()
+    .any(|s| s.trim().is_empty() || s.len() > 1024)
+    || descriptor.codec != "json_v1"
+    || descriptor.media_type != "application/json"
+    || descriptor.max_payload_bytes > 16384
+    || descriptor.max_payload_bytes == 0
+    || descriptor.schema["type"] != "object"
+    || !bounded(&descriptor.schema, 0)
+    || metadata.completion_checks.len() > 8
+    || metadata.completion_checks.iter().any(|check| {
+      check.member_id.is_empty()
+        || check.member_id.len() > 128
+        || !check.pointer.starts_with('/')
+        || check.pointer.len() > 256
+        || check.pointer.bytes().enumerate().any(|(index, byte)| {
+          byte == b'~'
+            && check
+              .pointer
+              .as_bytes()
+              .get(index + 1)
+              .is_none_or(|b| !b"01".contains(b))
+        })
+        || matches!(
+          check.pointer.split('/').nth(1),
+          Some("sample" | "sequence" | "timestamp")
+        )
+        || !descriptor.schema["required"]
+          .as_array()
+          .is_some_and(|keys| keys.contains(&Value::String(check.argument.clone())))
+        || !matches!(
+          descriptor.schema["properties"][&check.argument]["type"].as_str(),
+          Some("string" | "boolean" | "integer" | "number")
+        )
+    })
+  {
+    return Err(SdkError(
+      "invalid bounded protobuf command descriptor".into(),
+    ));
+  }
+  compiled_data_schema(&descriptor.schema)?;
+  Ok(metadata)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DataTypeOrigin {
   Canonical,
@@ -179,6 +349,34 @@ mod tests {
       schema: json!({"type":"object","required":["value"],"additionalProperties":false,"properties":{"value":{"type":"integer"}}}),
       max_payload_bytes: 64,
     }
+  }
+
+  #[test]
+  fn proto_oneof_admits_one_bounded_operation_and_rejects_schema_escape() {
+    let mut descriptor = sample();
+    descriptor.schema = json!({
+      "type":"object", "additionalProperties":false, "required":[],
+      "properties":{"first":{"type":"boolean"},"second":{"type":"integer","minimum":0,"maximum":10}},
+      "oneOf":[{"required":["first"]},{"required":["second"]}],
+      "x-isos-command":{"format":"protobuf_command/1","capability":"fixture.oneof",
+        "description":"One operation", "stop_semantics":"Run-bound Stop",
+        "completion_semantics":"Separate device evidence"}
+    });
+    command_metadata(&descriptor).unwrap();
+    for payload in [json!({"first":false}), json!({"second":0})] {
+      validate_data_payload(&descriptor, &payload, 64).unwrap();
+    }
+    for payload in [
+      json!({}),
+      json!({"first":true,"second":1}),
+      json!({"second":11}),
+    ] {
+      assert!(validate_data_payload(&descriptor, &payload, 64).is_err());
+    }
+    descriptor.schema["oneOf"][0] = json!({"required":["first"],"not":{}});
+    assert!(command_metadata(&descriptor).is_err());
+    descriptor.schema["oneOf"] = json!([{"required":["first"]},{"required":["first"]}]);
+    assert!(command_metadata(&descriptor).is_err());
   }
 
   #[test]

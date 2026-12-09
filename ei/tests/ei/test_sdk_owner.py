@@ -57,7 +57,6 @@ def test_background_delivery_does_not_hold_admission_lock_across_callbacks(
   specs = [compile_node(Source), compile_node(Sink)]
   definitions = {spec.id: spec.definition() for spec in specs}
   monkeypatch.setattr(owner_service, "definitions", lambda: definitions)
-  monkeypatch.setattr(owner_service, "BUILTIN_PLACEMENTS", set(definitions))
   monkeypatch.setattr(
     owner_service,
     "load_registry",
@@ -166,7 +165,6 @@ def test_rejected_downstream_delivery_keeps_history_bounded(tmp_path, monkeypatc
   specs = [compile_node(Source), compile_node(Sink)]
   definitions = {spec.id: spec.definition() for spec in specs}
   monkeypatch.setattr(owner_service, "definitions", lambda: definitions)
-  monkeypatch.setattr(owner_service, "BUILTIN_PLACEMENTS", set(definitions))
   monkeypatch.setattr(
     owner_service,
     "load_registry",
@@ -300,3 +298,72 @@ def test_failed_startup_stop_keeps_unproven_nodes_and_allows_stop_retry(
     status, reply = _post(path, "stop", {**identity, "op": "stop"})
     assert status == 200 and reply["terminal"]["worker_exited"]
     assert not server.custom_nodes and server.run_id is None
+
+
+def test_runtime_failure_degrades_owner_health_without_blocking_peer(
+  tmp_path, monkeypatch
+):
+  @node("ei.bridge.sdk.health_probe@v0.2")
+  class HealthProbe(Node):
+    def setup(self, setup):
+      setup.input("number", Number, self.receive)
+
+    def receive(self, message):
+      if message.value < 0:
+        raise RuntimeError("private input detail")
+
+  spec = compile_node(HealthProbe)
+
+  with _owner(tmp_path, monkeypatch) as (server, socket_path, request):
+    from ei.lib.node.types import NodeContext
+
+    paths = ("ei/bridge/sdk/failing", "ei/bridge/sdk/peer")
+
+    def select(*args):
+      assert server.node_logs is not None
+      for path in paths:
+        context = NodeContext(
+          {},
+          request["run_id"],
+          request["revision"],
+          server.node_logs.bind(path, request["run_id"]),
+        )
+        server.node_outputs[path] = []
+        server.custom_nodes[path] = Runtime(
+          HealthProbe, spec, context, lambda _: None
+        ).start()
+
+    monkeypatch.setattr(server, "start_nodes", select)
+    assert _post(socket_path, "run", request)[0] == 200
+    identity = {
+      key: request[key] for key in ("schema_version", "core", "run_id", "revision")
+    }
+
+    def node_input(path, value):
+      return _post(
+        socket_path,
+        "node-input",
+        {
+          **identity,
+          "op": "node-input",
+          "node": path,
+          "data": {"port": "number", "payload": {"value": value}},
+        },
+      )
+
+    assert node_input(paths[0], -1) == (503, {"error": "node_input_failed"})
+    assert node_input(paths[1], 2)[0] == 200
+    status, reply = _post(socket_path, "status", {**identity, "op": "status"})
+    assert status == 200
+    assert reply["state"] == "degraded"
+    assert reply["node_health"] == {
+      "total": 2,
+      "unavailable": 1,
+      "unavailable_paths": [paths[0]],
+    }
+    assert _post(socket_path, "stop", {**identity, "op": "stop"})[0] == 200
+
+  log = (tmp_path / "logs" / "ei.jsonl").read_text()
+  assert '"event_code":"node_callback_failed"' in log
+  assert "/cores/ei/layers/bridge/groups/sdk/nodes/failing" in log
+  assert "private input detail" not in log

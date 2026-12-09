@@ -17,6 +17,15 @@ const READ_SLICE: usize = 64 * 1024;
 
 type Request = (UnixStream, Vec<u8>);
 
+fn write_status(mut stream: UnixStream, value: &serde_json::Value) -> io::Result<()> {
+  let body = value.to_string();
+  write!(
+    stream,
+    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+    body.len()
+  )
+}
+
 /// Reception continues while the owner executes a complete request. Its timeout therefore
 /// measures the peer's transmission, never time spent behind a running lifecycle operation.
 pub(super) struct Incoming {
@@ -25,10 +34,17 @@ pub(super) struct Incoming {
   worker: Option<JoinHandle<()>>,
 }
 impl Incoming {
-  pub(super) fn start(listener: UnixListener) -> io::Result<Self> {
-    Self::start_with_timeout(listener, REQUEST_TIMEOUT)
+  pub(super) fn start(
+    listener: UnixListener,
+    inventory: super::process_inventory::Inventory,
+  ) -> io::Result<Self> {
+    Self::start_with_timeout(listener, REQUEST_TIMEOUT, inventory)
   }
-  fn start_with_timeout(listener: UnixListener, timeout: Duration) -> io::Result<Self> {
+  fn start_with_timeout(
+    listener: UnixListener,
+    timeout: Duration,
+    inventory: super::process_inventory::Inventory,
+  ) -> io::Result<Self> {
     listener.set_nonblocking(true)?;
     let stop = Arc::new(AtomicBool::new(false));
     let stopping = Arc::clone(&stop);
@@ -53,8 +69,28 @@ impl Incoming {
               break;
             }
           }
-          if let Some(request) = intake.next() {
-            match ready.try_send(Ok(request)) {
+          if let Some((stream, bytes)) = intake.next() {
+            if bytes.starts_with(b"GET /v1/setup-identity HTTP/1.1\r\n") {
+              let body = serde_json::json!({"core":"eos","version":env!("CARGO_PKG_VERSION")});
+              let _ = write_status(stream, &body);
+              continue;
+            }
+            let processes = bytes.starts_with(b"GET /v1/processes HTTP/1.1\r\n");
+            let health = bytes.starts_with(b"GET /v1/health HTTP/1.1\r\n");
+            if processes || health {
+              let mut status = inventory.snapshot();
+              if processes || status["launching"] == true || status["setup_ready"] == false {
+                if health {
+                  status["state"] = serde_json::json!("starting");
+                  status["run_id"] = serde_json::Value::Null;
+                  status["revision"] = serde_json::Value::Null;
+                  status["setup_schema_version"] = serde_json::json!(3);
+                }
+                let _ = write_status(stream, &status);
+                continue;
+              }
+            }
+            match ready.try_send(Ok((stream, bytes))) {
               Ok(()) | Err(mpsc::TrySendError::Full(_)) => {}
               Err(mpsc::TrySendError::Disconnected(_)) => break,
             }
@@ -253,7 +289,10 @@ mod tests {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("intake.sock");
     let listener = UnixListener::bind(&socket).unwrap();
-    let incoming = Incoming::start_with_timeout(listener, Duration::from_millis(100)).unwrap();
+    let inventory = super::super::process_inventory::Inventory::default();
+    inventory.setup_ready();
+    let incoming =
+      Incoming::start_with_timeout(listener, Duration::from_millis(100), inventory).unwrap();
     let mut slow = UnixStream::connect(&socket).unwrap();
     slow.write_all(b"POST /").unwrap();
     let mut ready = UnixStream::connect(&socket).unwrap();
@@ -282,6 +321,50 @@ mod tests {
         || result.is_err_and(|error| error.kind() != io::ErrorKind::WouldBlock
           && error.kind() != io::ErrorKind::TimedOut)
     );
+  }
+
+  #[test]
+  fn launch_health_is_available_without_dispatching_to_the_actor() {
+    let directory = tempfile::tempdir().unwrap();
+    let socket = directory.path().join("owner.sock");
+    let inventory = super::super::process_inventory::Inventory::default();
+    let _incoming =
+      Incoming::start(UnixListener::bind(&socket).unwrap(), inventory.clone()).unwrap();
+    let health = || {
+      let response = isos_foundation::http::request(
+        &socket,
+        "GET",
+        "/v1/health",
+        b"",
+        8192,
+        Duration::from_secs(1),
+      )
+      .unwrap();
+      assert_eq!(response.status, 200);
+      serde_json::from_slice::<serde_json::Value>(&response.body).unwrap()
+    };
+    assert_eq!(health()["processes"][0]["state"], "starting");
+    inventory.setup_ready();
+    inventory.begin();
+    inventory.queue("eos-runtime");
+    inventory.queue("dispatcher:arm");
+    inventory.mark("eos-runtime", "starting", None);
+    let identity = isos_foundation::http::request(
+      &socket,
+      "GET",
+      "/v1/setup-identity",
+      b"",
+      4096,
+      Duration::from_secs(1),
+    )
+    .unwrap();
+    assert_eq!(identity.status, 200);
+    let identity: serde_json::Value = serde_json::from_slice(&identity.body).unwrap();
+    assert_eq!(identity["version"], env!("CARGO_PKG_VERSION"));
+    let snapshot = health();
+    assert_eq!(snapshot["state"], "starting");
+    assert_eq!(snapshot["current_process"], "eos-runtime");
+    assert_eq!(snapshot["processes"][2]["state"], "queued");
   }
 
   #[test]

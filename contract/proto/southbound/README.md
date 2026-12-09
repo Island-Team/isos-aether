@@ -12,5 +12,5 @@ The [EOS interface guide][doc:sdk.eos.contract-source-map] describes this Rust-o
 [doc:contract.proto.southbound:zh]: <README_cn.md>
 [doc:contracts.resources]: <../../README.md>
 [doc:project]: <../../../README.md>
-[doc:sdk.eos.contract-source-map]: <../../../docs/api/sdk/eos.md#doc-sdk-eos-contract-source-map>
+[doc:sdk.eos.contract-source-map]: <../../../docs/specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>
 <!-- doc-links:end -->

@@ -3,20 +3,85 @@ name: Release IsOS
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: Existing vMAJOR.MINOR.PATCH tag at current master
+      mode:
+        description: Build a candidate for qualification or publish a tagged release
         required: true
+        default: release
+        type: choice
+        options:
+          - candidate
+          - release
+      tag:
+        description: Release only. Existing vMAJOR.MINOR.PATCH tag at current master
+        required: false
         type: string
+      source_sha:
+        description: Candidate only. Full commit SHA of the selected workflow ref
+        required: false
+        type: string
+      checker_kit_assets:
+        description: Qualify separate checker kits and include verified assets in a tagged release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-isos-${{ inputs.tag }}
+  group: release-isos-${{ inputs.mode }}-${{ inputs.mode == 'candidate' && github.sha || inputs.tag }}
   cancel-in-progress: false
 
 jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.pin.outputs.commit }}
+    steps:
+      - name: Select exact source
+        id: select
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          case "$MODE" in
+            candidate)
+              if [[ -n "$TAG" || ! "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ || "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+                echo 'Candidate mode requires the full SHA of the selected workflow ref and an empty tag.' >&2
+                exit 1
+              fi
+              printf 'checkout_ref=%s\n' "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+              ;;
+            release)
+              if [[ -n "$SOURCE_SHA" || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo 'Release mode requires a version tag and an empty candidate SHA.' >&2
+                exit 1
+              fi
+              printf 'checkout_ref=refs/tags/%s\n' "$TAG" >> "$GITHUB_OUTPUT"
+              ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        if: inputs.mode == 'release'
+        with:
+          ref: ${{ steps.select.outputs.checkout_ref }}
+          persist-credentials: false
+      - name: Pin the build and publish jobs to one commit
+        id: pin
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [[ "$MODE" == candidate ]]; then
+            commit="$GITHUB_SHA"
+          else
+            commit="$(git --no-replace-objects rev-parse HEAD)"
+          fi
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
   bundle:
+    needs: source
     strategy:
       fail-fast: false
       matrix:
@@ -29,14 +94,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.commit }}
           fetch-depth: 0
+          persist-credentials: ${{ inputs.mode == 'release' }}
       - name: Check release source
+        if: inputs.mode == 'release'
         env:
           TAG: ${{ inputs.tag }}
         run: |
           git fetch origin master --tags
           python3 scripts/verify_product_release.py "$TAG"
+      - name: Check candidate source
+        if: inputs.mode == 'candidate'
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: test "$(git --no-replace-objects rev-parse HEAD)" = "$SOURCE_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -57,8 +129,100 @@ jobs:
           archive="$PWD/dist/isos-${version}-linux-${ARCH}.tar.gz"
           ./install.sh --prefix "$RUNNER_TEMP/isos" --bundle-output "$archive"
           (cd dist && sha256sum -c "$(basename "$archive").sha256")
-          ./install.sh --prefix "$RUNNER_TEMP/verify" --bundle "$archive"
+          bootstrap="$(mktemp -d "$RUNNER_TEMP/isos-bundle-installer.XXXXXX")"
+          tar -xzf "$archive" -C "$bootstrap" share/isos/install.sh share/isos/scripts
+          bash "$bootstrap/share/isos/install.sh" --prefix "$RUNNER_TEMP/verify" --bundle "$archive"
+          python3 - "$RUNNER_TEMP/verify/current/RELEASE.json" "$(git --no-replace-objects rev-parse HEAD)" "$ARCH" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              release = json.load(source)
+          if (release["source_commit"], release["architecture"]) != tuple(sys.argv[2:]):
+              sys.exit("Installed bundle identity differs from the selected commit or architecture")
+          PY
           "$RUNNER_TEMP/verify/bin/isos" --version
+      - name: Prepare the package checker sandbox
+        env:
+          CHECKER_KIT_ASSETS: ${{ inputs.checker_kit_assets }}
+        run: |
+          sudo apt-get update
+          packages=(bubblewrap apparmor-profiles python3.12 g++)
+          if [[ "$CHECKER_KIT_ASSETS" == true ]]; then
+            packages+=(libc6 libexpat1 zlib1g)
+          fi
+          sudo apt-get install -y "${packages[@]}"
+          if [[ $(sysctl -n kernel.apparmor_restrict_unprivileged_userns) == 1 ]]; then
+            sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          fi
+      - name: Qualify the installed platform bundle
+        shell: bash
+        env:
+          CHECKER_KIT_ASSETS: ${{ inputs.checker_kit_assets }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          evidence="$RUNNER_TEMP/isos-bundle-evidence"
+          mkdir -p "$evidence"
+          cp "$RUNNER_TEMP/verify/current/RELEASE.json" "$evidence/installed-release.json"
+          cp dist/*.sha256 "$evidence/"
+          stage="$(mktemp -d "$RUNNER_TEMP/isos-bundle-qualification.XXXXXX")"
+          mkdir "$stage/home"
+          cp crates/isos/tests/{installed_product_qualification.sh,mock_product_lifecycle.py,installed_offline_sdk.py} "$stage/"
+          python=/usr/bin/python3.12
+          kit="$stage/checker-runtime.tar.gz"
+          env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$RUNNER_TEMP/verify/bin/isos" \
+            pkg prepare-checker-runtime --python "$python" --output "$stage/runtime"
+          if [[ "$CHECKER_KIT_ASSETS" == true ]]; then
+            release="$RUNNER_TEMP/verify/current/RELEASE.json"
+            sealed="$RUNNER_TEMP/checker-kit-candidate"
+            bash scripts/capture_checker_kit.sh "$python" "$stage/runtime" "$release" "$sealed"
+            version=$("$python" -c 'import json, sys; print(json.load(open(sys.argv[1]))["product_version"])' "$release")
+            kit="$sealed/isos-checker-kit-${version}-linux-${ARCH}.tar.gz"
+            (cd "$sealed" && sha256sum -c -- *.sha256)
+            cp "$sealed"/*-provenance.json "$evidence/checker-kit-provenance.json"
+          else
+            LC_ALL=C tar --format=ustar --sort=name --mtime='@0' --numeric-owner \
+              --owner=0 --group=0 --mode=u=rwX,go=rX -cf - -C "$stage" runtime | gzip -n > "$kit"
+          fi
+          rm -r -- "$stage/runtime"
+          (cd "$(dirname -- "$kit")" && sha256sum "$(basename -- "$kit")") > "$evidence/checker-kit.sha256"
+          read -r kit_sha256 _ < "$evidence/checker-kit.sha256"
+          cargo="$(rustup which cargo)"
+          sudo -n unshare --mount --net --pid --fork --kill-child --mount-proc \
+            /bin/bash "$stage/installed_product_qualification.sh" \
+            "$GITHUB_WORKSPACE" "$RUNNER_TEMP/verify" "$evidence" "$python" \
+            "$(id -u)" "$(id -g)" "$(readlink /proc/self/ns/mnt)" \
+            "$(readlink /proc/self/ns/net)" "$(readlink /proc/self/ns/pid)" \
+            "$kit" "$kit_sha256" "$cargo" \
+            2>&1 | tee "$evidence/commands.log"
+          if [[ "$CHECKER_KIT_ASSETS" == true ]]; then
+            "$python" - "$evidence" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          evidence = Path(sys.argv[1])
+          observed = json.loads((evidence / "external-package/external-checker-kit.json").read_bytes())
+          recorded = json.loads((evidence / "checker-kit-provenance.json").read_bytes())["assets"]["runtime"]
+          if (observed["sha256"], observed["size_bytes"]) != (recorded["sha256"], recorded["size_bytes"]):
+              sys.exit("Installed qualification does not match the sealed checker kit")
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.checker_kit_assets
+        with:
+          name: checker-kit-${{ matrix.arch }}
+          path: ${{ runner.temp }}/checker-kit-candidate/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload platform qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-${{ matrix.arch }}
+          path: ${{ runner.temp }}/isos-bundle-evidence
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: isos-${{ matrix.arch }}
@@ -68,15 +232,46 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  verify_checker_kits:
+    if: inputs.checker_kit_assets
+    needs: [source, bundle]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/checker-kit-inputs
+      - name: Verify both kits against the installed platform evidence
+        env:
+          SOURCE_COMMIT: ${{ needs.source.outputs.commit }}
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          python3 scripts/verify_checker_kit_release.py \
+            --artifacts "$RUNNER_TEMP/checker-kit-inputs" --commit "$SOURCE_COMMIT" \
+            --version "$version" --output "$RUNNER_TEMP/verified-checker-kits"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-checker-kits
+          path: ${{ runner.temp }}/verified-checker-kits/
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: bundle
+    if: >-
+      ${{ !cancelled() && inputs.mode == 'release' && needs.source.result == 'success' &&
+      needs.bundle.result == 'success' &&
+      (!inputs.checker_kit_assets || needs.verify_checker_kits.result == 'success') }}
+    needs: [source, bundle, verify_checker_kits]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ needs.source.outputs.commit }}
           fetch-depth: 0
       - name: Recheck release source
         env:
@@ -95,10 +290,16 @@ jobs:
           test "$(find . -maxdepth 1 -name '*.tar.gz' | wc -l)" -eq 2
           test "$(find . -maxdepth 1 -name '*.sha256' | wc -l)" -eq 2
           for checksum in *.sha256; do sha256sum -c "$checksum"; done
+      - uses: actions/download-artifact@v4
+        if: inputs.checker_kit_assets
+        with:
+          name: verified-checker-kits
+          path: ${{ runner.temp }}/release-checker-kits
       - name: Publish unified release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          CHECKER_KIT_ASSETS: ${{ inputs.checker_kit_assets }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists" >&2
@@ -111,6 +312,21 @@ jobs:
           - Bundle includes EOS, EI, Web UI, and TUI with an internal file manifest.
           - Install or upgrade with \`isos upgrade $TAG\`, or verify a downloaded archive with its adjacent SHA256 file and install using \`./install.sh --bundle /absolute/archive.tar.gz\`.
           - Interface and graph schema versions remain independently versioned; run \`isos doctor\` for installed compatibility.
-          - Verification: source version gate, per-platform bundle roundtrip, internal manifest, and external SHA256 checks.
+          - Verification: source version gate, per-platform offline Mock and external EI package deployments with Check, Apply, Run, and confirmed Stop, plus internal manifest and external SHA256 checks.
           NOTES
-          gh release create "$TAG" dist/* --verify-tag --title "IsOS $TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          release_assets=(dist/*.tar.gz dist/*.sha256)
+          if [[ "$CHECKER_KIT_ASSETS" == true ]]; then
+            kit_dir="$RUNNER_TEMP/release-checker-kits"
+            version=${TAG#v}
+            for arch in x86_64 aarch64; do
+              stem="isos-checker-kit-${version}-linux-${arch}"
+              for suffix in .tar.gz -sources.tar.gz; do
+                (cd "$kit_dir" && sha256sum -c -- "$stem$suffix.sha256")
+                release_assets+=("$kit_dir/$stem$suffix" "$kit_dir/$stem$suffix.sha256")
+              done
+              test -s "$kit_dir/$stem-provenance.json"
+              release_assets+=("$kit_dir/$stem-provenance.json")
+            done
+            printf '\n%s\n' '- Optional Python checker runtime kits include per-platform checksums, matching Ubuntu source and notices, and provenance for the exact archived runtime qualified on each platform.' >> "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release create "$TAG" "${release_assets[@]}" --verify-tag --title "IsOS $TAG" --notes-file "$RUNNER_TEMP/release-notes.md"

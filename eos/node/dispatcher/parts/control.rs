@@ -1,8 +1,9 @@
 //! Graph command admission node backed by the owner Dispatcher.
 use eos_node_sdk::{
-  CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, SdkError,
+  CompiledNode, Datatype, Node, Payload, Result, Runtime, SdkError,
   Settings, Setup,
 };
+use crate::contracts::{command_datatype, CommandWire};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -25,52 +26,38 @@ impl Settings for Config {
     json!({"type":"object","additionalProperties":false,"properties":{"parts":{"type":"array","minItems":1,"maxItems":256,"description":"Named dispatcher hardware part bindings","items":{"type":"object","additionalProperties":false,"properties":{"port":{"type":"string"},"hardware_node":{"type":"string"},"hardware_input":{"type":"string"}},"required":["port","hardware_node","hardware_input"]}}},"required":["parts"]})
   }
 }
-fn datatype(id: &str) -> Datatype {
-  Datatype::from_shared_descriptor(
-    crate::contracts::all_data_types()
-      .into_iter()
-      .find(|v| v["id"] == id)
-      .expect("canonical command payload"),
-  )
-  .expect("shared descriptor")
-}
 #[derive(Serialize, Deserialize)]
-struct Command(Value);
-impl Payload for Command {
+struct Command<const EVENT: bool>(Value);
+const fn wire<const EVENT: bool>() -> CommandWire {
+  if EVENT { CommandWire::Event } else { CommandWire::Legacy }
+}
+impl<const EVENT: bool> Payload for Command<EVENT> {
   fn datatype() -> Datatype {
-    datatype("robot_command@v0.1")
+    command_datatype(wire::<EVENT>().command())
   }
 }
 #[derive(Serialize, Deserialize)]
-struct Receipt(Value);
-impl Payload for Receipt {
+struct Receipt<const EVENT: bool>(Value);
+impl<const EVENT: bool> Payload for Receipt<EVENT> {
   fn datatype() -> Datatype {
-    datatype("command_receipt@v0.1")
+    command_datatype(wire::<EVENT>().receipt())
   }
 }
-struct Control {
+struct Control<const EVENT: bool> {
   settings: Config,
   runtime: Runtime,
 }
-impl Node for Control {
+impl<const EVENT: bool> Node for Control<EVENT> {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":TYPE_ID,"core":"eos","layer":"dispatcher","group":"parts","kind":"software","lifecycle":"internal","description":"Admits commands for the named hardware parts of one robot"})
+    json!({"id":if EVENT {super::control_event::TYPE_ID} else {TYPE_ID},"core":"eos","layer":"dispatcher","group":"parts","kind":"software","lifecycle":"internal","description":"Admits commands for the named hardware parts of one robot"})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
-    let options = |id: &str, transport: &str| PortOptions {
-      transport: transport.into(),
-      contract: Some(PortContract {
-        owner: "eos".into(),
-        id: id.into(),
-        version: "0.1".into(),
-      }),
-      ..PortOptions::default()
-    };
-    let mut request = options("robot_command@v0.1", "in_process");
+    let wire = wire::<EVENT>();
+    let mut request = wire.port(wire.command(), "in_process");
     request.required = false;
-    setup.input_with::<Command>("request", request)?;
-    setup.output_with::<Receipt>("receipt", options("command_receipt@v0.1", "unix_socket"))?;
+    setup.input_with::<Command<EVENT>>("request", request)?;
+    setup.output_with::<Receipt<EVENT>>("receipt", wire.port(wire.receipt(), "unix_socket"))?;
     setup.dispatcher("receipt")
   }
   fn create(settings: Config, runtime: Runtime) -> Result<Self> {
@@ -105,8 +92,11 @@ impl Node for Control {
     self.runtime.dispatch(value)
   }
 }
+pub(super) fn compile_event() -> Result<CompiledNode> {
+  CompiledNode::compile::<Control<true>>()
+}
 pub fn compiled() -> Result<CompiledNode> {
-  CompiledNode::compile::<Control>()
+  CompiledNode::compile::<Control<false>>()
 }
 pub fn declaration() -> Value {
   compiled().expect("parts Dispatcher").metadata().clone()

@@ -83,3 +83,17 @@ fn incompatible_ui_keeps_v1_api_and_manager_available() {
   assert!(ready, "workbench did not reach ready: {output:?}");
   assert!(output.status.success(), "{output:?}");
 }
+
+#[test]
+fn detached_start_requires_a_saved_graph_before_spawning_the_manager() {
+  let home = tempfile::tempdir().unwrap();
+  let result = Command::new(env!("CARGO_BIN_EXE_isos"))
+    .args(["deployment", "start"])
+    .env("ISOS_HOME", home.path())
+    .env_remove("ISOS_CONFIG")
+    .output()
+    .unwrap();
+  assert!(!result.status.success());
+  assert!(String::from_utf8_lossy(&result.stderr).contains("check and apply a graph"));
+  assert!(!home.path().join("data/isos/run/manager.sock").exists());
+}

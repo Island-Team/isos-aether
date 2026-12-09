@@ -1,0 +1,195 @@
+"""A clean source tree builds sealed JSON resources; runtime never compiles them."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def clean_contract(checkout):
+    source = ROOT / "contract"
+    pins = json.loads((source / "manifest.lock.json").read_text())
+    generated = {
+        item["path"]
+        for item in pins["artifacts"]
+        if item["catalog"]
+        in {
+            "actions-runtime-schemas",
+            "body-runtime-schemas",
+            "world-runtime-schemas",
+            "eos-schema-manifest",
+        }
+    }
+    assert len(generated) == 41
+
+    def exclude(directory, names):
+        base = Path(directory).relative_to(source)
+        return [name for name in names if (base / name).as_posix() in generated]
+
+    shutil.copytree(source, checkout, ignore=exclude)
+    return generated
+
+
+def test_clean_source_build_and_installed_resource_loading(tmp_path):
+    checkout = tmp_path / "contract"
+    generated = clean_contract(checkout)
+    assert not any((checkout / name).exists() for name in generated)
+    checker = [
+        sys.executable,
+        str(ROOT / "scripts/check_contract_catalog.py"),
+        "--root",
+        str(checkout),
+    ]
+    missing = subprocess.run(checker, check=False, capture_output=True, text=True)
+    assert missing.returncode != 0
+    assert "Build" in missing.stderr
+    # A check is read-only even when the checkout has never been built.
+    assert not any((checkout / name).exists() for name in generated)
+    command = [
+        sys.executable,
+        str(ROOT / "scripts/generate_eos_contracts.py"),
+        "--proto-root",
+        str(checkout / "proto"),
+        "--output",
+        str(checkout / "schemas"),
+    ]
+    subprocess.run(command, check=True, capture_output=True, text=True)
+    subprocess.run([*command, "--check"], check=True, capture_output=True, text=True)
+    subprocess.run(checker, check=True, capture_output=True, text=True)
+    installed = tmp_path / "installed/share/isos/contract"
+    shutil.copytree(checkout, installed)
+    # This exercises the installed resource/manifest loader without a source
+    # fallback. Any attempt to invoke a compiler or child process must fail.
+    runtime = """
+import sys
+from pathlib import Path, PurePosixPath
+from unittest.mock import patch
+from ei.lib.resources import SharedResources, require_eos_contracts
+from ei.lib.contract_integrity import load_json
+root = Path(sys.argv[1])
+resources = SharedResources((root,), {
+    PurePosixPath(path.relative_to(root).as_posix()): path
+    for path in root.rglob('*') if path.is_file()
+})
+with patch('subprocess.run', side_effect=AssertionError('runtime must not compile')):
+    require_eos_contracts(resources)
+    schema = load_json(resources, 'schemas/actions/arm_movej.v1.json')
+    assert schema['$id'] == 'egia.contracts.actions.arm_movej.v1'
+"""
+    subprocess.run(
+        [sys.executable, "-c", runtime, str(installed)],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    altered = installed / "schemas/actions/arm_movej.v1.json"
+    schema = json.loads(altered.read_text())
+    schema["properties"]["reference"]["enum"].append("unreviewed")
+    altered.write_text(json.dumps(schema))
+    rejected = subprocess.run(
+        [sys.executable, "-c", runtime, str(installed)],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert rejected.returncode != 0
+    assert (
+        "digest" in rejected.stderr.lower() or "fingerprint" in rejected.stderr.lower()
+    )
+
+
+def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modified(
+    tmp_path,
+):
+    import os
+
+    root = tmp_path / "source"
+    root.mkdir()
+    contract = root / "contract"
+    generated = clean_contract(contract)
+    scripts = root / "scripts"
+    scripts.mkdir()
+    for name in (
+        "generate_eos_contracts.py",
+        "proto_schema.py",
+        "contract_manifest.py",
+        "check_contract_catalog.py",
+        "shared_contracts.py",
+    ):
+        shutil.copy2(ROOT / "scripts" / name, scripts / name)
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    python = tools / "python3.12"
+    python.write_text('#!/bin/sh\nexec "' + sys.executable + '" -S "$@"\n')
+    python.chmod(0o755)
+    # Only replace environment preparation: the real generator and checker run.
+    uv = tools / "uv"
+    uv.write_text(
+        '#!/bin/sh\nwhile [ "$1" != python ]; do shift; done\nshift\nexec "'
+        + sys.executable
+        + '" "$@"\n'
+    )
+    uv.chmod(0o755)
+    fragment = (
+        (ROOT / "install.sh")
+        .read_text()
+        .split("# Prepare EOS contract resources for source packaging.", 1)[1]
+        .split("# End EOS contract resource preparation.", 1)[0]
+    )
+    env = {
+        **os.environ,
+        "ROOT": str(root),
+        "BUNDLE": "",
+        "BUILD": "0",
+        "PATH": str(tools) + os.pathsep + os.environ["PATH"],
+    }
+
+    def package(build):
+        return subprocess.run(
+            ["bash", "-eu", "-c", fragment],
+            env={**env, "BUILD": str(build)},
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    assert package(0).returncode != 0
+    assert not any((contract / name).exists() for name in generated)
+    result = package(1)
+    assert result.returncode == 0, result.stderr
+    assert package(0).returncode == 0
+    item = contract / "schemas/actions/arm_movej.v1.json"
+    original = item.read_bytes()
+    item.unlink()
+    assert package(0).returncode != 0
+    assert not item.exists()
+    item.write_bytes(original.replace(b"arm.movej", b"bad.movej"))
+    assert package(0).returncode != 0
+    assert b"bad.movej" in item.read_bytes()
+    # Rewriting an internally consistent manifest cannot replace reviewed pins.
+    subprocess.run(
+        [
+            sys.executable,
+            str(scripts / "contract_manifest.py"),
+            "--root",
+            str(contract / "schemas"),
+            "--output",
+            str(contract / "schemas/eos.manifest.json"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    sealed = package(0)
+    assert sealed.returncode != 0
+    assert "reviewed contract lock" in sealed.stderr
+    result = package(1)
+    assert result.returncode == 0, result.stderr
+    assert item.read_bytes() == original

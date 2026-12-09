@@ -143,7 +143,14 @@ def validate(root: Path) -> dict[str, str]:
                 assigned[LOCK_NAME] = identifier
                 continue
             if not matches:
-                raise ValueError(f"{identifier}: pattern matches no files: {pattern}")
+                hint = (
+                    "; prepare generated artifacts during Build before checking"
+                    if entry["origin"] == "generated"
+                    else ""
+                )
+                raise ValueError(
+                    f"{identifier}: pattern matches no files: {pattern}{hint}"
+                )
             for path in matches:
                 try:
                     path.resolve().relative_to(root.resolve())

@@ -56,7 +56,6 @@ def _owner(tmp_path, monkeypatch, classes, instances, cross_edges=None):
   definitions = {spec.id: spec.definition() for spec in specs}
   registry = {key: value.catalog() for key, value in definitions.items()}
   monkeypatch.setattr(owner_service, "definitions", lambda: definitions)
-  monkeypatch.setattr(owner_service, "BUILTIN_PLACEMENTS", set(definitions))
   monkeypatch.setattr(owner_service, "load_registry", lambda _: registry)
   graph = {
     "version": "0.2.1",
@@ -201,28 +200,32 @@ def test_single_link_and_generation_fence_cancel_waiting_publication(
     server.server_close()
 
 
+@pytest.mark.parametrize("slow_first", [False, True])
 def test_partial_broadcast_reports_timeout_without_replaying_admitted_consumers(
-  tmp_path, monkeypatch
+  tmp_path, monkeypatch, slow_first
 ):
   from ei.lib.node import Reject
 
   blocked, release, drained = (threading.Event() for _ in range(3))
   received = []
+  fast_received = threading.Event()
 
-  @node("ei.bridge.publication.partial_source@v0.2")
+  @node(f"ei.bridge.publication.partial_source{int(slow_first)}@v0.2")
   class Source(Node):
     def setup(self, setup):
       self.output = setup.output("value", Value)
 
-  @node("ei.bridge.publication.partial_fast@v0.2")
+  @node(f"ei.bridge.publication.partial_fast{int(slow_first)}@v0.2")
   class Fast(Node):
     def setup(self, setup):
       setup.input("value", Value, self.receive)
 
     def receive(self, payload):
       received.append(payload.value)
+      if payload.value == 3:
+        fast_received.set()
 
-  @node("ei.bridge.publication.partial_slow@v0.2")
+  @node(f"ei.bridge.publication.partial_slow{int(slow_first)}@v0.2")
   class Slow(Node):
     def setup(self, setup):
       setup.input("value", Value, self.receive)
@@ -235,6 +238,16 @@ def test_partial_broadcast_reports_timeout_without_replaying_admitted_consumers(
         drained.set()
 
   link = {"value": {"node": "ei/bridge/publication/source", "output": "value"}}
+  peers = {
+    "fast": {"node_type": compile_node(Fast).id, "inputs": link},
+    "slow": {
+      "node_type": compile_node(Slow).id,
+      "settings": {"execution": {"queue_capacity": 1}},
+      "inputs": link,
+    },
+  }
+  if slow_first:
+    peers = dict(reversed(peers.items()))
   server = _owner(
     tmp_path,
     monkeypatch,
@@ -244,12 +257,7 @@ def test_partial_broadcast_reports_timeout_without_replaying_admitted_consumers(
         "node_type": compile_node(Source).id,
         "settings": {"execution": {"publish_timeout_s": 0.1}},
       },
-      "fast": {"node_type": compile_node(Fast).id, "inputs": link},
-      "slow": {
-        "node_type": compile_node(Slow).id,
-        "settings": {"execution": {"queue_capacity": 1}},
-        "inputs": link,
-      },
+      **peers,
     },
   )
   source = server.custom_nodes["ei/bridge/publication/source"]
@@ -260,6 +268,7 @@ def test_partial_broadcast_reports_timeout_without_replaying_admitted_consumers(
     source.node.output.publish(Value(value=2))
     with pytest.raises(Reject, match="deadline"):
       source.node.output.publish(Value(value=3))
+    assert fast_received.wait(2)
     release.set()
     assert drained.wait(2)
     assert source.ready()

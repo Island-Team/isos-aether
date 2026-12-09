@@ -1,22 +1,39 @@
 # Shared hardware payloads
 
-<a id="data-payloads"></a><a id="observation-sample"></a><a id="common-observation-fields"></a>
+## Hardware overview
 
-## Common observation fields
+This page defines shared observation and command payloads. The main-chain review catalogs group requests by device and task intent and mark current payloads and drafts. See the [EOS hardware SDK][doc:sdk.eos.hardware] for device capabilities and graph routes and the [Dispatcher design][doc:design.eos.dispatcher] for command admission.
 
-These hardware data IDs include the standard `joint_position_command@v0.2` used by the starter and package manipulators. The observation-only `arm_monitor_state@v0.2` remains separate. This first version uses `version:"0.2"`, `media_type:"application/json"`, and `codec:"json_v1"` for these descriptors. Structured values use finite numbers and SI units. Command identity, sequence, deadline, run fence, and admission belong to the Dispatcher envelope rather than these payloads.
+- [Mobile base][doc:types.hardware.base]
+- [Manipulator][doc:types.hardware.manipulator]
+- [Camera][doc:types.hardware.camera]
+- [Hand and gripper][doc:types.hardware.hand]
+- [Chore requests][doc:types.hardware.chore]
+- [Torso, lift and gimbal][doc:types.hardware.auxiliary]
+
+**Input preference.** For new hardware interfaces that take relative axis input, prefer the shared [normalized-axis command](#normalized-axes-command) when the adapter supports it. Use a physical-unit payload when the caller needs to specify a target such as a joint angle or a base velocity.
+
+## Observations
+
+<a id="data-payloads"></a><a id="observation-sample"></a><a id="doc-types-hardware-sample"></a><a id="common-observation-fields"></a>
+
+### Shared `sample` metadata
+
+Structured numeric values are finite and use the units declared for each field.
 
 <a id="shared-sample-schema-and-example"></a>
-**Shared `sample` schema and example:**
-
 Every observation using this shape requires the four fields below; unknown fields reject. This is the common object embedded in `image_frame`, `base_state`, `joint_state`, `pose_state`, and `gripper_state`.
 
 | Field | Type and constraint |
 | --- | --- |
-| `source_time_ns` | Nonnegative integer nanoseconds in the declared clock. |
-| `clock` | `system`, `simulation`, or `monotonic`. |
-| `sequence` | Nonnegative integer. |
-| `frame_id` | Nonempty string, at most 128 characters. |
+| `source_time_ns` | When the source took the measurement, in nonnegative integer nanoseconds. |
+| `clock` | Which time base interprets `source_time_ns`. One of `system`, `simulation`, or `monotonic`. |
+| `sequence` | Orders observations within the source stream. A nonnegative integer. |
+| `frame_id` | Coordinate-frame name, a nonempty string of at most 128 characters. |
+
+The frame tells a reader how to interpret spatial values. For example, a pose with `x_m: 1` in `map` is one metre along the map's x-axis from its origin. In `base_link`, the same value is one metre along the robot base's x-axis from its origin.
+
+Scalar values such as battery percentage have no coordinate frame to interpret. The current shared shape still requires `frame_id` wherever a payload uses it. In a future version, spatial payloads could declare a fixed frame on the port or carry a frame with each sample when it can vary.
 
 ```json
 {
@@ -27,11 +44,21 @@ Every observation using this shape requires the four fields below; unknown field
 }
 ```
 
+The [shared field schema](../../../contract/schemas/node/hardware_fields.v0.2.schema.json) defines observation metadata, 3D position and quaternion shapes. Published payloads retain their own versions and field names.
+
 <a id="pose-state"></a><a id="pose_statev02"></a>
 
-## `pose_state@v0.2`
+### `pose_state@v0.2`
 
-`pose_state@v0.2` requires `sample`, `position_m` (exactly three finite metre values), and `orientation_xyzw` (exactly four finite quaternion values); unknown fields reject. The adapter also checks unit norm and the declared frame. Its [registry schema](../../../eos/core/profile/src/registry.rs) gives the machine-readable shape.
+Use this payload to report where a device or tool is and how it is oriented. All three fields are required. Unknown fields reject.
+
+| Field | Purpose and constraints |
+| --- | --- |
+| `sample` | Gives the measurement time, source order, and coordinate frame for the pose. |
+| `position_m` | Location in that frame, as exactly three finite values in `[x, y, z]` order, in metres. |
+| `orientation_xyzw` | Rotation in that frame, as exactly four finite values of a unit quaternion in `[x, y, z, w]` order. |
+
+The adapter checks quaternion norm and the declared frame. See the [registry schema](../../../eos/core/profile/src/registry.rs).
 
 ```json
 {
@@ -41,313 +68,36 @@ Every observation using this shape requires the four fields below; unknown field
     "sequence": 7,
     "frame_id": "arm_base"
   },
-  "position_m": [
-    0.4,
-    0.0,
-    0.3
-  ],
-  "orientation_xyzw": [
-    0.0,
-    0.0,
-    0.0,
-    1.0
-  ]
+  "position_m": [0.4, 0.0, 0.3],
+  "orientation_xyzw": [0.0, 0.0, 0.0, 1.0]
 }
 ```
 
 These types are shared by the EOS skill, dispatcher, mock hardware, observation, and interface nodes. Their exact IDs are graph port identities; a producer and consumer must agree on the ID and JSON v1 schema. The owner validates every value before use.
 
-<a id="joint-position-command"></a><a id="joint_position_commandv02"></a><a id="doc-types-hardware-jointpositioncommandv02"></a>
+## Control inputs
 
-## `joint_position_command@v0.2`
+The Dispatcher envelope carries command identity, sequence, deadline, run fence and admission context.
 
-The standard joint-position command shared by mock and package manipulators. Version `0.2`, media type `application/json`, codec `json_v1`, maximum payload 16,384 bytes. Input and admitted output use the same schema. The selected port determines the part; the payload contains no target or authorization fields.
+<a id="doc-types-hardware-motion-lease"></a>
 
-| Field | Type and validation | Unit | Required/default |
-| --- | --- | --- | --- |
-| `joint_names` | Nonempty array of unique nonempty strings; must fully match declared hardware joint order | — | Required; no default |
-| `position_rad` | Nonempty finite numeric array; same length as joint names; within hardware limits | rad | Required; no default |
-
-Values are absolute target positions, not increments. Unknown fields reject. The mock requires its declared six joints; package adapters use their own declarations. The [registry schema](../../../eos/core/profile/src/registry.rs) defines structure; the hardware boundary checks order, length, health, and limits.
-
-```json
-{
-  "joint_names": [
-    "joint_1",
-    "joint_2",
-    "joint_3",
-    "joint_4",
-    "joint_5",
-    "joint_6"
-  ],
-  "position_rad": [
-    0.05,
-    -0.04,
-    0.03,
-    -0.02,
-    0.01,
-    -0.01
-  ]
-}
-```
-
-<a id="joint-delta-command"></a><a id="joint_delta_commandv02"></a><a id="doc-types-hardware-jointdeltacommandv02"></a>
-
-## `joint_delta_command@v0.2`
-
-Joint increments accepted by the single-part Dispatcher in delta mode. Version `0.2`, media type `application/json`, codec `json_v1`, maximum payload 16,384 bytes; the port contract is `isos/joint_delta_command@v0.2/1.0`. This is a Dispatcher input representation, not an additional hardware command route. The selected part converts it to the existing absolute joint-position contract before release.
-
-| Field | Type and validation | Unit | Required/default |
-| --- | --- | --- | --- |
-| `joint_names` | Nonempty array of unique nonempty strings; fully matches the selected hardware's declared joint order. | — | Required; no default |
-| `delta_rad` | Nonempty array of finite numbers with the same length as `joint_names`; each increment is subject to the resolved target's hardware limits. | rad | Required; no default |
-
-Unknown fields reject. Positive and negative values are increments in the configured direction for each joint. A zero increment requests the current observed position; it does not bypass readiness or admission. The payload contains no run identity, authorization, endpoint, or retry policy. Those remain in the owner admission context. Reusing a command ID with different increments rejects; an identical retry does not accumulate another increment.
-
-```json
-{
-  "joint_names": [
-    "joint_1",
-    "joint_2",
-    "joint_3",
-    "joint_4",
-    "joint_5",
-    "joint_6"
-  ],
-  "delta_rad": [
-    0.05,
-    -0.04,
-    0.03,
-    -0.02,
-    0.01,
-    -0.01
-  ]
-}
-```
-
-<a id="arm-monitor-state"></a><a id="arm_monitor_statev02"></a><a id="doc-types-hardware-armmonitorstatev02"></a>
-
-## `arm_monitor_state@v0.2`
-
-The mock hardware observer and status pool share this JSON object. It has exactly these fields:
-
-| Field | Type | Unit | Purpose and validation | Absence/default and compatibility |
-| --- | --- | --- | --- | --- |
-| `run_id` | nonempty string, ≤128 characters | — | Active run identity. | Required; no default. |
-| `revision` | 64 lowercase hex characters | — | Applied graph revision. | Required; no default. |
-| `source_node` | string matching `eos/hardware/mock/[A-Za-z0-9_-]+` | graph path | Graph-bound observation source. | Required; no default. |
-| `sequence` | integer ≥1 | sample count | Monotonic sequence within this worker run. | Required; no default. |
-| `sampled_at_monotonic_ns` | integer ≥0 | ns | Monotonic sample time. | Required; no default. |
-| `joint_names` | six unique nonempty strings | — | Joint order in the graph. | Required; no default. |
-| `joint_positions_rad` | six finite numbers or null | rad | Positions when ready; null in other states. | Required, including explicit null. |
-| `state` | `ready`, `degraded`, `stale`, or `stopped` | — | Observation validity. | Required; no default. |
-| `reason_code` | string or null | — | Null when ready; otherwise cause such as `sample_timeout`. | Required, including explicit null. |
-
-All fields are required and unknown fields reject. [`builtin_data_schema`](../../../eos/core/profile/src/registry.rs) is the executable definition; runtime validation also checks state and reason consistency. A valid payload is:
-
-```json
-{
-  "run_id": "run_1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "source_node": "eos/hardware/mock/arm_observer",
-  "sequence": 1,
-  "sampled_at_monotonic_ns": 1000000000,
-  "joint_names": [
-    "joint_1",
-    "joint_2",
-    "joint_3",
-    "joint_4",
-    "joint_5",
-    "joint_6"
-  ],
-  "joint_positions_rad": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0
-  ],
-  "state": "ready",
-  "reason_code": null
-}
-```
-
-The monitor rejects stale or invalid observations; the [arm monitor API][doc:interfaces.server.eos.eos-mock-arm-observation] exposes the current status-pool snapshot.
-
-<a id="manipulator--data-payloads"></a><a id="joint-state"></a><a id="joint_statev02"></a><a id="doc-types-hardware-jointstatev02"></a>
-
-## `joint_state@v0.2`
-
-`sample`, ordered `joint_names`, `position_rad`, and `velocity_rad_s`; EOS checks that vector lengths match.
-
-The `joint_state@v0.2` schema requires all four fields and rejects unknown fields. `joint_names` is a nonempty array of unique nonempty strings; `position_rad` and `velocity_rad_s` are nonempty arrays of finite numbers in rad and rad/s. The three arrays must have matching lengths. The [shared sample schema](#observation-sample) supplies source time, clock, sequence, and frame. See the [registry schema](../../../eos/core/profile/src/registry.rs).
-
-```json
-{
-  "sample": {
-    "source_time_ns": 1000000000,
-    "clock": "monotonic",
-    "sequence": 7,
-    "frame_id": "arm_base"
-  },
-  "joint_names": [
-    "shoulder",
-    "elbow"
-  ],
-  "position_rad": [
-    0.1,
-    -0.2
-  ],
-  "velocity_rad_s": [
-    0.0,
-    0.0
-  ]
-}
-```
-
-<a id="image-frame"></a><a id="doc-types-hardware-imageframev02"></a>
-
-## `image_frame@v0.2`
-
-`image_frame@v0.2` uses JSON v1 and the shared observation sample structure.
-
-| Field | Type / unit | Validation |
-| --- | --- | --- |
-| `sample` | object / source clock | Required source_time_ns, clock, sequence and frame_id; see [sample](#observation-sample). |
-| `width_px`, `height_px` | integer / px | Required positive dimensions. |
-| `encoding` | enum / — | Required jpeg or rgb8. |
-| `data` | string / base64 | Required bounded image bytes; decoded rgb8 length equals width × height × 3 and decoded JPEG dimensions must match. |
-
-The built-in descriptor recommends a 20 MiB encoded JSON payload and uses that bound by default. An explicitly admitted image pool or source observation may select a larger finite byte limit; EOS propagates that limit through the source, pass-through writer and matching export caches and checks the complete memory plan. There is no fixed 4K, 8K or other resolution ceiling in this payload type. Dimensions, encoding, byte length and the exact schema still require validation; unsupported device, codec or transport paths can impose separate limits. Other registered types retain their descriptor byte ceilings. See [pool sizing][doc:sdk.eos.pools]. Unknown fields reject. Exact schemas are in [registry](../../../eos/core/profile/src/registry.rs).
-
-```json
-{
-  "sample": {
-    "source_time_ns": 1000000000,
-    "clock": "monotonic",
-    "sequence": 7,
-    "frame_id": "camera_optical"
-  },
-  "width_px": 2,
-  "height_px": 2,
-  "encoding": "rgb8",
-  "data": "AAAAAAAAAAAAAAAA"
-}
-```
-
-This is the domain payload, not the binary WebSocket framing. Actual Vision JPEG delivery and external native capture support remain constrained by their separate interfaces. Registering this type supplies no camera or capture route.
-
-EOS native [media ABI v3][doc:sdk.native.binary-media-abi-v3] carries the same fields as small JSON metadata with raw image bytes separately; `data` is omitted only at that qualified native boundary. JSON payloads retain the exact base64 field above. This transport optimization does not change the domain type ID or its version.
-
-<a id="point-cloud"></a>
-
-## `point_cloud@v0.2`
-
-`point_cloud@v0.2` is a bounded JSON XYZ cloud. Its registered schema in [the node declarations](../../../contract/schemas/node/point_cloud.v0.2.schema.json) is authoritative.
-
-| Field | Type / unit | Meaning and validation |
-| --- | --- | --- |
-| `frame_id` | string / coordinate-frame identity | Required nonblank value, at most 128 characters. |
-| `clock` | enum / clock domain | Required `system`, `monotonic` or `simulation`. |
-| `source_time_ns` | integer / ns | Required nonnegative source measurement timestamp. |
-| `sequence` | integer / sample sequence | Required nonnegative producer sequence, distinct from pool publication order. |
-| `points` | array / metres | Required, at most 262144 entries; each is exactly three finite coordinates within ±1000000 metres. Empty clouds are allowed. |
-
-Unknown fields reject; encoded payload is at most 16 MiB. This declaration provides a data format, not a point-cloud capture, calibration, filtering or fusion algorithm. The older `point_cloud_ref@v0.2` remains a separate artifact-reference contract.
-
-<a id="base-state"></a>
-
-## `base_state@v0.2`
-
-`sample`, `x_m`, `y_m`, `yaw_rad`, `vx_m_s`, `vy_m_s`, and `yaw_rate_rad_s`. Pose (`x_m`, `y_m`, `yaw_rad`) uses the observation sample frame; linear velocities (`vx_m_s`, `vy_m_s`) use the selected hardware body command frame. The hardware declaration identifies both frames; a command frame is not inferred from the device ID.
-
-<a id="base-twist-command"></a>
-
-## `base_twist_command@v0.2`
-
-`frame_id`, `vx_m_s`, `vy_m_s`, `yaw_rate_rad_s`, and `lease_ms`. EOS checks frame and lease bounds.
-
-A representative base observation and a separate command payload are:
-
-```json
-{
-  "sample": {
-    "source_time_ns": 1000000000,
-    "clock": "simulation",
-    "sequence": 7,
-    "frame_id": "map"
-  },
-  "x_m": 1.25,
-  "y_m": 0.5,
-  "yaw_rad": 0.1,
-  "vx_m_s": 0.2,
-  "vy_m_s": 0.0,
-  "yaw_rate_rad_s": 0.05
-}
-```
-
-```json
-{
-  "frame_id": "base_link",
-  "vx_m_s": 0.2,
-  "vy_m_s": 0.0,
-  "yaw_rate_rad_s": 0.05,
-  "lease_ms": 100
-}
-```
-
-All fields are required, unknown fields reject, and numbers are finite. frame_id is nonempty and at most 128 characters; lease_ms is a positive integer.
-
-The [registry schemas](../../../eos/core/profile/src/registry.rs) require all listed fields and reject additional fields. Numeric values must be finite.
-
-<a id="gripper-state"></a>
-
-## `gripper_state@v0.2`
-
-`sample`: required common observation object; `channels`: 1–32 objects with nonempty `name` ≤64, finite numeric `value`, and nonempty `unit` ≤32. Channel objects reject unknown fields.
-
-A valid JSON payload:
-
-```json
-{
-  "sample": {
-    "source_time_ns": 1000000000,
-    "clock": "simulation",
-    "sequence": 7,
-    "frame_id": "gripper_base"
-  },
-  "channels": [
-    {
-      "name": "opening",
-      "value": 0.04,
-      "unit": "m"
-    }
-  ]
-}
-```
-
-<a id="gripper-binary-command"></a>
-
-## `gripper_binary_command@v0.2`
-
-`action`: `open` or `close`.
-
-A valid JSON payload:
-
-```json
-{
-  "action": "open"
-}
-```
+**Motion lease.** `lease_ms` is the requested input validity window in milliseconds. Each command payload defines its own bounds. Where applicable, the selected device's declared `movement.limits.max_velocity_lease_ms` further caps the window. The adapter defines how a leased input affects its controller.
 
 <a id="control-mode-command"></a>
 
-## `control_mode_command@v0.2`
+### `control_mode_command@v0.2`
 
-`mode`: nonempty string ≤64, admitted only if advertised by the adapter.
+`mode` requests an adapter control mode such as `position`. It is a nonempty string of at most 64 characters. The adapter admits only advertised modes.
 
-A valid JSON payload:
+A control mode selects the kind of target the controller follows. Consider one elbow joint.
+
+| Control mode | Example target | What the controller tries to do |
+| --- | --- | --- |
+| Position | 90° | Move the joint to 90° and hold that angle. |
+| Velocity | 20°/s | Rotate at 20° per second while the command is valid. |
+| Torque | 2 N·m | Apply 2 N·m at the joint. The resulting motion depends on the load. |
+
+Velocity and torque illustrate the concept. The adapter declares which modes the device supports. The example below shows a schema-valid named mode. The current normalized Cartesian mapping accepts only the string tokens `0` and `1`, whose meanings come from the adapter. A separate motion request supplies the target. A device can keep one mode for the deployment. If it supports changing modes at runtime, confirm the selected mode is active before sending targets that depend on it.
 
 ```json
 {
@@ -355,35 +105,18 @@ A valid JSON payload:
 }
 ```
 
-<a id="sample-request"></a>
-
-## `sample_request@v0.2`
-
-Version 0.2, application/json, json_v1; maximum encoded payload 16,384 bytes, with unknown fields rejected.
-
-| Field | Type / validation | Unit | Purpose | Absence / compatibility |
-| --- | --- | --- | --- | --- |
-| `source_time_ns` | integer ≥0 | ns | Requested source time | required; no default |
-| `sequence` | integer ≥1 | samples | Requested sample sequence | required; no default |
-| `frame_id` | nonempty string ≤128 | — | Declared frame | required; no default |
-| `clock` | monotonic | — | Clock identity | required constant |
-
-A valid JSON payload:
-
-```json
-{
-  "source_time_ns": 1000000000,
-  "sequence": 7,
-  "frame_id": "camera_optical",
-  "clock": "monotonic"
-}
-```
-
 <a id="normalized-axes-command"></a>
 
-## `normalized_axes_command@v0.2`
+### `normalized_axes_command@v0.2`
 
-`axes`: map of 1–32 declared axis names to finite numbers from −1 to 1; `lease_ms`: integer 1–1000.
+Use this payload to request normalized input on named device axes.
+
+The payload bounds each input to −1 through 1. The selected adapter defines how those values map to device behavior. The effective axis mapping and limits come from the registered device contract and the hardware node's resolved settings where the adapter exposes them. For example, `lift: 0.5` requests a positive normalized input. Its physical effect depends on the adapter's mapping and limits. EOS validates the input against the selected hardware contract, and the Dispatcher applies movement admission before release.
+
+| Field | Purpose and constraints |
+| --- | --- |
+| `axes` | Maps 1–32 declared axis names to finite values from −1 to 1. The adapter defines what each axis does. |
+| `lease_ms` | Requested validity window for the input, as an integer from 1 to 1000 milliseconds. |
 
 A valid JSON payload:
 
@@ -396,10 +129,69 @@ A valid JSON payload:
 }
 ```
 
-<a id="data-payload-fields"></a><a id="normalized_axes_commandv02"></a><a id="manipulator--data-payload-fields"></a>
+<a id="normalized_axes_commandv02"></a><a id="doc-types-hardware-command-receipt"></a>
+
+## Control command receipts
+
+The MuJoCo graph sends [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
+
+```json
+{
+  "event_id": "id1_0123456789abcdef0123456789abcdef_1",
+  "ok": true,
+  "outcome": "completed",
+  "dispatcher": "eos/dispatcher/parts/control",
+  "error": null
+}
+```
+
+`command_receipt@v0.1` is the EOS Dispatcher result carried by the [multi-part Dispatcher's receipt output][doc:nodes.eos.dispatcher] and returned in the [EOS debug service response][doc:interfaces.server.eos.eos-package-node-contributions]. Its owner is `eos`. It uses JSON v1 (`application/json`) with a maximum payload of 32,768 bytes. All five fields are required and extra fields are rejected.
+
+| Field | Meaning and constraints |
+| --- | --- |
+| `command_id` | Correlates the receipt with its request. String of 1–128 characters. |
+| `ok` | Boolean. True for a completed command or confirmed scoped Stop. |
+| `outcome` | `completed` for a successful command, `rejected` for a rejected command, `unknown` for an uncertain command outcome, `stopped` for a confirmed scoped Stop, or `stop_uncertain` for an unconfirmed scoped Stop. |
+| `dispatcher` | Dispatcher node path, at most 256 characters. |
+| `error` | Error detail of at most 4,096 characters, or `null` when absent. |
+
+A completed command
+
+```json
+{
+  "command_id": "arm-1",
+  "ok": true,
+  "outcome": "completed",
+  "dispatcher": "eos/dispatcher/parts/control",
+  "error": null
+}
+```
+
+A command rejected before release
+
+```json
+{
+  "command_id": "arm-2",
+  "ok": false,
+  "outcome": "rejected",
+  "dispatcher": "eos/dispatcher/parts/control",
+  "error": "command deadline expired before release"
+}
+```
+
+The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
 
 <!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared data types][doc:types]
+**Read before this:** [Project README][doc:project] → [Datatype interfaces][doc:types]
+
+**Read next:**
+
+- [Mobile base][doc:types.hardware.base]
+- [Manipulator][doc:types.hardware.manipulator]
+- [Camera][doc:types.hardware.camera]
+- [Hand and gripper][doc:types.hardware.hand]
+- [Chore requests][doc:types.hardware.chore]
+- [Torso, lift and gimbal][doc:types.hardware.auxiliary]
 <!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
@@ -408,18 +200,32 @@ A valid JSON payload:
 
 Browse documents and subfolders here.
 
-- [Parent folder](../README.md)
+- [Parent folder](../)
 - Documents in this folder:
+  - [Built-in descriptor catalog](catalog.md)
   - [Shared EI cognition data types](cognition.md)
+  - [Datatype descriptors and registration](descriptors.md)
   - [Scene data types](scene.md)
+- Subfolders:
+  - [hardware/](hardware/)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
+[doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
+[doc:interfaces.server.eos]: <../server/eos.md>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:project]: <../../../README.md>
-[doc:sdk.eos.pools]: <../sdk/eos/pools.md>
-[doc:sdk.native.binary-media-abi-v3]: <../sdk/native.md#doc-sdk-native-binary-media-abi-v3>
+[doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
+[doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>
+[doc:sdk.foundation]: <../node/foundation.md>
 [doc:types]: <../type.md>
+[doc:types.hardware.auxiliary]: <hardware/auxiliary.md>
+[doc:types.hardware.base]: <hardware/base.md>
+[doc:types.hardware.camera]: <hardware/camera.md>
+[doc:types.hardware.chore]: <hardware/chore.md>
+[doc:types.hardware.hand]: <hardware/hand.md>
+[doc:types.hardware.manipulator]: <hardware/manipulator.md>
 <!-- doc-links:end -->

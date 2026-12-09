@@ -5,7 +5,6 @@ import {
 } from '../../services/isos/node-graph';
 import { IsosApiError, resolveIsosApiOrigin } from '../../services/isos/api-client';
 import type { Language } from '@/types';
-import { getBrowserLogs, subscribeBrowserLogs } from '../../services/isos/browser-logs';
 import {
   acceptCurrentLogPage, acknowledgeCurrentLogDiagnostics, emptyCurrentLogState, resetCurrentLogDetails,
   validCorrelationFilter, validNodeFilter,
@@ -38,7 +37,7 @@ export function visibleLogLines(lines: LogLine[], threshold: LogLevel): LogLine[
 }
 
 
-export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = [], visible = true }: { lang: Language; onClose: () => void; initialSource?: string; sources?: string[]; visible?: boolean }): React.ReactElement {
+export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = [], visible = true }: { lang: Language; onClose?: () => void; initialSource?: string; sources?: string[]; visible?: boolean }): React.ReactElement {
   const [source, setSource] = useState(initialSource);
   const [level, setLevel] = useState<LogLevel>('info');
   const [nodePath, setNodePath] = useState('');
@@ -48,20 +47,18 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
   const [anchorAnnouncement, setAnchorAnnouncement] = useState(false);
   const [status, setStatus] = useState<ProcessStatus | null>(null);
   const [error, setError] = useState('');
-  const [browserLines, setBrowserLines] = useState(getBrowserLogs);
   const [following, setFollowing] = useState(true);
   const cursor = useRef<string | undefined>(undefined);
   const anchorRef = useRef<HTMLPreElement>(null);
   const observedAnchor = useRef<{ key: string; state: string } | null>(null);
   const announcedAnchor = useRef<string | null>(null);
-  useEffect(() => { if (!visible) return; setBrowserLines(getBrowserLogs()); return subscribeBrowserLogs(() => setBrowserLines(getBrowserLogs())); }, [visible]);
   useEffect(() => {
     cursor.current = undefined;
     setCurrent(resetCurrentLogDetails);
     setError('');
   }, [source, level, nodePath, correlationId]);
   useEffect(() => {
-    if (!following || !visible || source === 'browser') return;
+    if (!following || !visible) return;
     const invalidFilter = (nodePath && !validNodeFilter(nodePath)) || (correlationId && !validCorrelationFilter(correlationId));
     if (invalidFilter) return;
     let stopped = false;
@@ -229,25 +226,27 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
   const currentScope = useRef<string | null>(null);
 
   const copy = lang === 'cn'
-    ? { title: 'IsOS 与浏览器日志', source: '来源', all: '所有来源', level: '最低级别', follow: '实时跟踪', close: '关闭', empty: '没有匹配的日志', pendingRun: '等待本次运行的首条就绪或故障事件', pendingManager: '等待管理器会话的首条软件包或 Apply 故障', unavailable: '首条事件不可用；已检测到日志缺口', identityUnavailable: 'IsOS 无法确认当前运行身份；旧日志已标为过期。', anchor: '本次首条事件', anchorAvailable: '本次首条事件已可查看', details: '后续日志', browser: '浏览器本地日志', status: '实时状态', unknown: '未知', stale: '上次范围（已过期，非当前运行）', node: '节点路径', correlation: '关联 ID', invalidNode: '节点路径格式无效', invalidCorrelation: '关联 ID 格式无效', jump: '跳转到首条事件', copyRun: '复制运行 ID', copyCorrelation: '复制关联 ID', boundary: '新的运行范围', gap: '日志缺口', acknowledge: '已知悉缺口', trace: '跟踪及以上', debug: '调试及以上', info: '信息及以上', warn: '警告及以上', error: '仅错误' }
-    : { title: 'IsOS and browser logs', source: 'Source', all: 'All sources', level: 'Minimum level', follow: 'Follow', close: 'Close', empty: 'No matching entries', pendingRun: 'Waiting for the first ready or failure event in this run', pendingManager: 'Waiting for the first package or Apply failure in this manager session', unavailable: 'First event unavailable; a log gap was detected', identityUnavailable: 'IsOS cannot confirm the current run identity; previous logs are stale.', anchor: 'First event in this scope', anchorAvailable: 'First event is available in this scope', details: 'Subsequent logs', browser: 'Local browser logs', status: 'Live status', unknown: 'unknown', stale: 'Previous scope (stale, not current)', node: 'Node path', correlation: 'Correlation ID', invalidNode: 'Invalid node path format', invalidCorrelation: 'Invalid correlation ID format', jump: 'Jump to first event', copyRun: 'Copy run ID', copyCorrelation: 'Copy correlation ID', boundary: 'New run scope', gap: 'Log gap', acknowledge: 'Acknowledge gap', trace: 'Trace and above', debug: 'Debug and above', info: 'Info and above', warn: 'Warnings and errors', error: 'Errors only' };
+    ? { filters: '更多筛选', title: '日志', source: '来源', all: '所有来源', level: '最低级别', follow: '实时跟踪', close: '关闭', empty: '没有匹配的日志', pendingRun: '等待本次运行的首条就绪或故障事件', pendingManager: '等待管理器会话的首条软件包或 Apply 故障', unavailable: '首条事件不可用；已检测到日志缺口', identityUnavailable: 'IsOS 无法确认当前运行身份；旧日志已标为过期。', anchor: '本次首条事件', anchorAvailable: '本次首条事件已可查看', browser: '浏览器', status: '实时状态', unknown: '未知', stale: '上次范围（已过期，非当前运行）', node: '节点路径', correlation: '关联 ID', invalidNode: '节点路径格式无效', invalidCorrelation: '关联 ID 格式无效', jump: '跳转到首条事件', copyRun: '复制运行 ID', copyCorrelation: '复制关联 ID', boundary: '新的运行范围', gap: '日志缺口', acknowledge: '已知悉缺口', trace: '跟踪及以上', debug: '调试及以上', info: '信息及以上', warn: '警告及以上', error: '仅错误' }
+    : { filters: 'More filters', title: 'Logs', source: 'Source', all: 'All sources', level: 'Minimum level', follow: 'Follow', close: 'Close', empty: 'No matching entries', pendingRun: 'Waiting for the first ready or failure event in this run', pendingManager: 'Waiting for the first package or Apply failure in this manager session', unavailable: 'First event unavailable; a log gap was detected', identityUnavailable: 'IsOS cannot confirm the current run identity; previous logs are stale.', anchor: 'First event in this scope', anchorAvailable: 'First event is available in this scope', browser: 'Browser', status: 'Live status', unknown: 'unknown', stale: 'Previous scope (stale, not current)', node: 'Node path', correlation: 'Correlation ID', invalidNode: 'Invalid node path format', invalidCorrelation: 'Invalid correlation ID format', jump: 'Jump to first event', copyRun: 'Copy run ID', copyCorrelation: 'Copy correlation ID', boundary: 'New run scope', gap: 'Log gap', acknowledge: 'Acknowledge gap', trace: 'Trace and above', debug: 'Debug and above', info: 'Info and above', warn: 'Warnings and errors', error: 'Errors only' };
   const invalidNode = nodePath !== '' && !validNodeFilter(nodePath);
   const invalidCorrelation = correlationId !== '' && !validCorrelationFilter(correlationId);
-  const browserVisible = visibleLogLines(browserLines, level);
-  const serverLines = current.lines;
+  const displayedLines = current.lines;
   const pendingText = current.scope?.kind === 'manager_session' ? copy.pendingManager : copy.pendingRun;
   const diagText = current.diagnostics.filter((item) => item.code !== 'log_run_changed').map((item) => `${item.code}${item.count === null ? '' : ` (${item.count})`}`).join(', ');
   const copySafeId = (value: string): void => { if (navigator.clipboard) void navigator.clipboard.writeText(value); };
   return <section className="node-graph-logs" aria-label={copy.title}>
     <header>
-      <strong>{copy.title}</strong>
+      {onClose && <strong>{copy.title}</strong>}
       <label>{copy.source}<select value={source} onChange={(event) => setSource(event.target.value)}>{[...new Set([source, ...SOURCES, ...sources])].map((name) => <option key={name} value={name}>{name === 'all' ? copy.all : name === 'browser' ? copy.browser : name}</option>)}</select></label>
       <label>{copy.level}<select value={level} onChange={(event) => setLevel(event.target.value as LogLevel)}>{LOG_LEVELS.map((name) => <option key={name} value={name}>{copy[name]}</option>)}</select></label>
-      <label>{copy.node}<input value={nodePath} onChange={(event) => setNodePath(event.target.value)} aria-invalid={invalidNode} /></label>
-      <label>{copy.correlation}<input value={correlationId} onChange={(event) => setCorrelationId(event.target.value)} aria-invalid={invalidCorrelation} /></label>
       <label className="node-graph-logs__follow"><input type="checkbox" checked={following} onChange={(event) => setFollowing(event.target.checked)} />{copy.follow}</label>
       <button type="button" onClick={() => anchorRef.current?.scrollIntoView({ block: 'nearest' })} disabled={source === 'browser' || !current.anchor?.event}>{copy.jump}</button>
-      <button type="button" onClick={onClose} aria-label={`${copy.close} ${copy.title}`}>×</button>
+      {onClose && <button type="button" onClick={onClose} aria-label={`${copy.close} ${copy.title}`}>×</button>}
+      <details className="node-graph-logs__filters">
+        <summary>{copy.filters}{(nodePath || correlationId) ? ' •' : ''}</summary>
+      <label>{copy.node}<input value={nodePath} onChange={(event) => setNodePath(event.target.value)} aria-invalid={invalidNode} /></label>
+      <label>{copy.correlation}<input value={correlationId} onChange={(event) => setCorrelationId(event.target.value)} aria-invalid={invalidCorrelation} /></label>
+      </details>
     </header>
     <div className="node-graph-logs__context">
       <span>{copy.status}: {status?.state ?? copy.unknown}</span>
@@ -261,9 +260,10 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
     {diagText && <p role="alert">{copy.gap}: {diagText} <button type="button" onClick={() => setCurrent(acknowledgeCurrentLogDiagnostics)}>{copy.acknowledge}</button></p>}
     {anchorAnnouncement && <p role="status" aria-live="polite">{copy.anchorAvailable}</p>}
     {source !== 'browser' && current.anchor?.state === 'found' && current.anchor.event && <div className="node-graph-logs__anchor"><strong>{copy.anchor}</strong>{current.anchor.event.correlation_id && <button type="button" onClick={() => copySafeId(current.anchor!.event!.correlation_id!)}>{copy.copyCorrelation}</button>}<pre ref={anchorRef}><ReadableLog line={current.anchor.event} /></pre></div>}
-    {source !== 'browser' && current.anchor?.state === 'pending' && serverLines.length === 0 && <p role="status">{pendingText}</p>}
+    {source !== 'browser' && current.anchor?.state === 'pending' && displayedLines.length === 0 && <p role="status">{pendingText}</p>}
     {source !== 'browser' && current.anchor?.state === 'unavailable' && <p role="alert">{copy.unavailable}</p>}
-    {source !== 'browser' && <div className="node-graph-logs__stream"><strong>{copy.details}</strong><pre role="log" aria-live="off">{serverLines.length ? readableLines(serverLines) : current.anchor?.state === 'pending' ? pendingText : copy.empty}</pre></div>}
-    {(source === 'all' || source === 'browser') && <div className="node-graph-logs__stream node-graph-logs__browser"><strong>{copy.browser}</strong><pre role="log" aria-live="off">{browserVisible.length ? readableLines(browserVisible) : copy.empty}</pre></div>}
+    <div className="node-graph-logs__stream">
+      <pre role="log" aria-live="off">{displayedLines.length ? readableLines(displayedLines) : copy.empty}</pre>
+    </div>
   </section>;
 }

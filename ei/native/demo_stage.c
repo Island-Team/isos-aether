@@ -24,7 +24,12 @@ static int32_t create(const uint8_t *config, size_t length,
 
 static int32_t start(isos_node_handle *handle) {
   if (handle == NULL) return -1;
-  ((ei_demo_node *)handle)->ready = 1;
+  ei_demo_node *node = (ei_demo_node *)handle;
+  node->ready = 1;
+  if (node->host->log != NULL) {
+    static const uint8_t message[] = "EI demo stage ready";
+    node->host->log(node->host->context, 2, message, sizeof(message) - 1);
+  }
   return 0;
 }
 

@@ -13,5 +13,5 @@ The replay also checks transaction recovery around selection-map, required-marke
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:project]: <../../../../../README.md>
-[doc:sdk.node.saved-node-instance]: <../../../../../docs/api/sdk/node.md#doc-sdk-node-saved-node-instance>
+[doc:sdk.node.saved-node-instance]: <../../../../../docs/api/node/saved-instances.md#doc-sdk-node-saved-node-instance>
 <!-- doc-links:end -->

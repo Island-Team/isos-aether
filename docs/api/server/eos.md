@@ -20,13 +20,13 @@ A primitive output connects to exactly one compatible actuator input. Dispatcher
 
 [中文][doc:interfaces.server.eos.eos-control-admission:zh] · [Historical changes][doc:versions.retired-dispatcher-docs] · [Rust skill contract][doc:sdk.eos.rust-skill-executable-contract]
 
-The current saved graph `0.2.1` has `isos`, `ei`, and robot-bound EOS instances and uses the owner activation route in [arm control](eos.md#arm_control). The single-part `eos.dispatcher.parts.part@v0.2` node selects one typed hardware command port; existing `eos.dispatcher.parts.control@v0.2` nodes select several within one EOS instance; each hardware node has one Dispatcher owner. The older loopback `isos.eos_dispatcher.primitive_base@v0.2` and `isos.eos_dispatcher.primitive_manipulator@v0.2` binding design is historical and not the current control route. Dispatcher remains the sole actuator admission route. Rust skill workers request primitives through the same broker; graph-authored action sequences are outside this contract.
+The current saved graph `0.2.1` has `isos`, `ei`, and robot-bound EOS instances and uses the owner activation route in [arm control](eos.md#arm_control). The single-part `eos.dispatcher.parts.part@v0.2` node selects one typed hardware command port; multi-part `eos.dispatcher.parts.control_event@v0.2` and `eos.dispatcher.parts.control@v0.2` nodes select several within one EOS instance; each hardware node has one Dispatcher owner. The older loopback `isos.eos_dispatcher.primitive_base@v0.2` and `isos.eos_dispatcher.primitive_manipulator@v0.2` binding design is historical and not the current control route. Dispatcher remains the sole actuator admission route. Rust skill workers request primitives through the same broker; graph-authored action sequences are outside this contract.
 
 <a id="control--loopback-api"></a>
 
 ### Loopback API
 
-The HTTP bridge listens at `127.0.0.1:16020` and forwards bounded JSON to EOS over its private Unix socket. Requests use `POST /api/eos/v2/control` with `Content-Type: application/json`; bodies are limited to 64 KiB. Browser calls require an approved `Origin`: `http://127.0.0.1:<ISOSUI_PORT>` and `http://localhost:<ISOSUI_PORT>` (default 16001), `http://127.0.0.1:<ISOS_HTTP_PORT>` (default 16000), `https://www.os-island.com`, or `https://os-island.com`. The bridge answers approved CORS/private-network preflights.
+The HTTP bridge listens at `127.0.0.1:16020` and forwards bounded JSON to EOS over its private Unix socket. Requests use `POST /api/eos/v2/control` with `Content-Type: application/json`; bodies are limited to 64 KiB. Browser calls require an approved `Origin`: `http://127.0.0.1:<ISOSUI_PORT>` and `http://localhost:<ISOSUI_PORT>` (the UI port follows the API port unless configured separately), `http://127.0.0.1:<ISOS_HTTP_PORT>` (default 17000), `https://www.os-island.com`, or `https://os-island.com`. The bridge answers approved CORS/private-network preflights.
 
 Each complete loopback HTTP request and each response write has a two-second monotonic transport deadline. Sending bytes in small fragments does not extend that deadline. The bridge allowlist excludes raw actuator, result and shutdown routes for browser and local HTTP callers. The EOS R03 private socket also rejects raw `manual`, `primitive`, `skill_execute`, `skill_result`, `dispatch`, `stop`, `manual_stop`, `cancel`, `result` and `skill_cancel` routes; internal owner-only `shutdown` remains. Every request must use the loopback bridge address.
 
@@ -124,7 +124,7 @@ Retained bridge/config binaries write bounded diagnostics into this same file th
 
 [中文][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh] · [EOS interfaces][doc:nodes.eos]
 
-The current owner exchanges use a private Unix socket. See [owner lifecycle](eos.md#owner_health) for setup, Run, Status, and Stop; [arm control](eos.md#arm_control) and [arm monitor](eos.md#arm_monitor) define the current data routes. The earlier public gRPC design is outside the current demo graph.
+The current owner exchanges use a private Unix socket. See [owner lifecycle](eos.md#owner_health) for setup, Run, Status, and Stop; [arm control](eos.md#arm_control) and [arm monitor](eos.md#arm_monitor) define the current data routes. The earlier public gRPC surface is a target design in the EOS architecture.
 
 <a id="doc-interfaces-server-eos-grpc-r02-frozen-rust-subset"></a><a id="grpc--r02-frozen-rust-subset"></a><a id="doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract"></a><a id="grpc--r03-governed-actuator-admission-target-contract"></a>
 
@@ -144,6 +144,8 @@ For package schemas `0.2.0`, `0.2.1`, and `0.2.2`, `node_contributions.libraries
 
 At Run, IsOS supplies `endpoints.package_services` keyed by the exact graph node path. Each entry carries an exact package `{id,version}`, `service_instance`, absolute private `socket_path`, nonempty `service_generation`, and SHA-256 `config_digest`. EOS checks the package pin and instance against the saved node before injecting the endpoint into the worker instance. A graph-authored endpoint or generation is rejected. The owner-only `POST /v1/command` accepts `{schema_version:1,core:"eos",op:"command",run_id,revision,node,port,dispatcher,part_port,command_id,payload}` for a declared actuator port, including the built-in mock. `dispatcher` is its canonical `eos/dispatcher/parts/<id>` path and `part_port` must match that port’s declared owner. `command_id` is a 1–128 character run-scoped identifier using letters, digits, `.`, `_`, and `-`; repeated IDs are deduplicated and conflicting payloads reject. Fenced exchanges reuse the exact catalog admitted at Run; command callers do not resend package paths. It validates the typed payload, checks base frame and arm joint dimensions against the applied node, and routes it through the run's Dispatcher.
 
+An admitted hardware service call enters the same command path through the private owner operation `POST /v1/debug-endpoint`. EOS resolves the endpoint, hardware input and Dispatcher part from the applied instance and checks the host monotonic deadline before releasing the command. The response wraps the [Dispatcher receipt][doc:types.hardware.command-receipt] in `result`. The outer `status` is `succeeded`, `failed`, or `outcome_unknown`. An uncertain receipt has `outcome:"unknown"`. Outer `ok:true` indicates that the service returned a receipt. Read `result.ok` for the command result. Deployment Stop closes admission.
+
 The owner accepts input at `/v1/input` with `source_node`, `source_port`, `node`, `port`, and `payload`, checks the exact authored input link and typed payload, and admits only declared EI or IsOS source nodes; EOS-local worker links are owner-managed. For declared EOS→EI edges, it forwards emitted payloads to the EI owner's `/v1/input` with the source and target paths and the same run and revision.
 
 Setup validation and Run use the same execution admission check. EOS compiles a route plan from the validated projection and registered `port_routes`: each executable EOS-local link retains its exact source node, output, target node, input, and data type. Declaration-only links stay out of the executable plan. The six-node mock-arm projection contains the interface → skill → Dispatcher → hardware command chain, a zero-input observer, and an independent status pool; its mock nodes stay on the mock worker, contributed native nodes and service adapters are hosted by the native worker, and `camera_flow` is an owner bridge. A mixed graph is admitted only when the complete demo chain remains intact and every added executable local link has a registered route. The mock worker exposes only `arm_observer/observation` to other hosts and has no generic ingress from native nodes or owner bridges. An unregistered route, command link outside the fixed demo Dispatcher chain, unsupported cross-host transport or demo ingress or output, partial demo chain, unavailable implementation, or contributed actuator without dispatcher integration receives an `unsupported_execution` diagnostic before Apply or Run. Package service nodes remain dependencies of the native worker rather than independent graph-routing hosts.
@@ -158,11 +160,17 @@ Node type, setting, port and sidecar definitions belong to [node contributions][
 
 ## EOS owner lifecycle
 
-On Linux, the sibling `<owner-socket>.bridge` provides the same admitted owner input over persistent CPU socket/SHM frames. See the [shared infrastructure contract][doc:sdk.infra] for the exact transport and Stop boundary. Lifecycle control keeps its existing socket; transport acceptance grants no Dispatcher authority.
+On Linux, a Run opens the sibling `<owner-socket>.bridge` for admitted owner input over persistent CPU socket/SHM frames. See the [shared infrastructure contract][doc:sdk.infra] for the exact transport and Stop boundary. Lifecycle control keeps its existing socket; transport acceptance grants no Dispatcher authority.
 
 [中文][doc:interfaces.server.eos.eos-owner-lifecycle:zh] · [EOS interfaces][doc:nodes.eos] · [Arm control](eos.md#arm_control)
 
 The persistent `aether-profile owner --socket <absolute-path>` process owns EOS setup and its direct `aether-runtime` worker child. IsOS connects over a private Unix socket. The owner can survive an IsOS process exit. Both owner and worker produce local JSONL records under the supplied absolute `ISOS_LOG_DIR`; a worker loss emits one error record when observed. IsOS first reads the owner's small `GET /v1/health` reply and checks its run identity before asking for setup catalogs or other inner configuration.
+
+**Core session fence.** `GET /v1/health` includes nullable `session_id` when the owner supports core sessions. For a new managed run, `POST /v1/run` includes a canonical foundation ID as `session_id`. Lifecycle Status and Stop must present the same ID alongside the run and revision, and successful replies echo it. A malformed ID returns HTTP 400 `invalid_core_session`. A missing or different ID on a session-bound Status or Stop returns HTTP 409 `core_session_mismatch`. Retained sessionless runs still use their original lifecycle exchanges. For private run-bound HTTP data requests, the caller sends the receiving core's session as `core_session_id` alongside the existing run and revision. Successful replies echo it, and callers check the echo. Session-bound owners reject missing or stale identities with HTTP 409 `core_session_mismatch`. The CPU bridge uses the [session-aware handshake][doc:sdk.infra] for graph input.
+
+The private `GET /v1/setup-identity` returns the setup service’s `core` and product `version` independently of runtime lifecycle operations.
+
+The private `GET /v1/processes` returns the owner’s launch inventory even while a selected runtime is starting. IsOS exposes this inventory through its [system health and status stream][doc:interfaces.server.isos].
 
 <a id="owner_health--setup-and-graph-projection"></a>
 
@@ -182,7 +190,7 @@ For an admitted graph containing the complete mock-arm chain and native or packa
 
 One independent intake thread buffers at most 16 incomplete HTTP requests and at most 16 complete requests awaiting the serialized lifecycle actor. Reception continues during a running lifecycle operation; waiting for dispatch does not consume the reception deadline. Each incomplete request has a two-second monotonic reception deadline, an 8 KiB header bound and the existing 1 MiB body bound; incomplete or trickled clients cannot delay a complete health or Stop request. Capacity exhaustion closes new connections without dispatch. Expired reception returns HTTP 408 with `request_timeout` when the peer can receive the small error. Each direct reply also has one two-second write deadline, so a slow reader cannot extend it indefinitely. Only complete, validated HTTP framing reaches owner dispatch; the existing run, revision and Dispatcher checks still apply.
 
-For a saved `eos.dispatcher.parts.control@v0.2` or `eos.dispatcher.parts.part@v0.2` node, IsOS sends the selected EOS owner `{schema_version:1,core:"eos",op:"stop_dispatcher",run_id,revision,dispatcher:"eos/dispatcher/parts/<id>"}`. The path is local to that owner; IsOS first verifies the corresponding five-part saved node path. The owner closes that Dispatcher's admission child and sends `stop_parts` to its shared native worker for only the hardware nodes bound to that Dispatcher. The reply includes `schema_version:1`, `core:"eos"`, `ok`, `state` (`stopped` or `stop_uncertain`), `run_id`, `revision`, the local `dispatcher` path, and `stopped_parts` (local hardware node paths). A failed admission close or part Stop makes `ok:false` and `state:"stop_uncertain"`; other Dispatchers remain live. Missing or invalid dispatcher identity returns `dispatcher_path_required` or `dispatcher_path_invalid`; an unavailable Dispatcher returns `dispatcher_unavailable`.
+For a saved `eos.dispatcher.parts.control_event@v0.2`, `eos.dispatcher.parts.control@v0.2`, or `eos.dispatcher.parts.part@v0.2` node, IsOS sends the selected EOS owner `{schema_version:1,core:"eos",op:"stop_dispatcher",run_id,revision,dispatcher:"eos/dispatcher/parts/<id>"}`. The path is local to that owner; IsOS first verifies the corresponding five-part saved node path. The owner closes that Dispatcher's admission child and sends `stop_parts` to its shared native worker for only the hardware nodes bound to that Dispatcher. The reply includes `schema_version:1`, `core:"eos"`, `ok`, `state` (`stopped` or `stop_uncertain`), `run_id`, `revision`, the local `dispatcher` path, and `stopped_parts` (local hardware node paths). A failed admission close or part Stop makes `ok:false` and `state:"stop_uncertain"`; other Dispatchers remain live. Missing or invalid dispatcher identity returns `dispatcher_path_required` or `dispatcher_path_invalid`; an unavailable Dispatcher returns `dispatcher_unavailable`.
 
 An explicit-part command to the EOS owner carries `op:"command"`, the exact `run_id` and `revision`, local hardware `node` and command input `port`, typed `payload`, `command_id`, local `dispatcher:"eos/dispatcher/parts/<id>"`, and named `part_port`. The owner verifies that this Dispatcher claims that hardware node and that `part_port` names the selected hardware input's derived Dispatcher port. A missing or mismatched explicit identity returns `ok:false,error:"dispatcher_part_identity_mismatch"` without release. The result echoes `schema_version:1`, `core:"eos"`, `ok`, `run_id`, `revision`, `dispatcher`, `part_port`, `command_id`, `outcome`, and `error`. Each Dispatcher uses its own admission child and durable journal; the native hardware adapter worker remains shared within one EOS owner, so losing it can affect all Dispatchers in that instance.
 
@@ -242,7 +250,7 @@ IsOS probes the selected EOS executable before Apply. `aether-profile --capabili
 
 - `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`
-- `eos.dispatcher.parts.control@v0.2` (current control; the former mock-specific delta dispatcher is no longer registered)
+- `eos.dispatcher.parts.control_event@v0.2` and `eos.dispatcher.parts.control@v0.2` (multi-part control; the former mock-specific delta dispatcher is no longer registered)
 - `eos.hardware.mock.arm@v0.2`
 
 The `binary` is `aether-profile`; features are `catalog`, `setup-v3`, `arm-activation-owner`, and `validate-file`. The catalog also provides `button_activation@v0.2` and `joint_position_command@v0.2` data types. Live health and activation results come from the [owner lifecycle](eos.md#owner_health) and [arm control](eos.md#arm_control).
@@ -313,13 +321,7 @@ A valid `validate` request returns an empty file list. For a malformed request, 
 {
   "schema_version": 3,
   "ok": false,
-  "diagnostics": [
-    {
-      "path": "request",
-      "code": "invalid_json",
-      "message": "setup request is not JSON"
-    }
-  ],
+  "diagnostics": [{"path": "request", "code": "invalid_json", "message": "setup request is not JSON"}],
   "files": []
 }
 ```
@@ -332,9 +334,13 @@ An absent registered required input is reported by IsOS as a warning. EOS valida
 
 The EOS owner/worker private exchange accepts `pool_read` for a selected EOS node's declared resource. The caller is the trusted node host over its private owner/worker Unix socket; this is not an external-core or browser pool endpoint. External consumers use an admitted [typed export node][doc:sdk.eos.pools] and graph transport. Publication uses owner-controlled producer handles; a client cannot create a pool or select a raw memory address.
 
-The request carries the existing `run_id` and `revision` fence, `node` (owner-local declared consumer path), `resource` (its declared binding name), and `method` (`latest`, `newer` or `history`; default `latest`). `newer` requires an `after` cursor. `history` also requires positive `max_samples` and `max_bytes`, bounded by retention and consumer capacity. The cursor has `robot`, `eos`, `revision`, `run_id`, `pool` strings and nonnegative `epoch`/`sequence` integers; identity strings must exactly match the admitted run and producer. An `after` cursor preserves the exact identity returned by a previous read; it must not be reconstructed from sensor sequence or reused across EOS instances, producer epochs or runs. The binding's `selection` chooses automatic scheduling behavior; explicit private reads may use any of the three methods within the same resource grant, freshness, retention and quota limits.
+The request carries the existing `run_id` and `revision` fence, `node` (owner-local declared consumer path), `resource` (its declared binding name), and `method` (`latest`, `newer` or `history`; default `latest`). `newer` requires an `after` cursor. `history` also requires positive `max_samples` and `max_bytes`, bounded by retention and consumer capacity. The cursor has `robot`, `eos`, `revision`, `run_id`, `pool`, and `generation` strings plus nonnegative `epoch` and `sequence` integers. A broker restart rotates `generation`, even within the same run. After a restart or when upgrading from a cursor without `generation`, get a fresh cursor with `latest`. An `after` cursor preserves the exact identity returned by a previous read; it must not be reconstructed from sensor sequence or reused across EOS instances, producer epochs or runs. The binding's `selection` chooses automatic scheduling behavior; explicit private reads may use any of the three methods within the same resource grant, freshness, retention and quota limits.
 
 A successful latest/newer response has `ok: true`, the active `run_id` and `revision`, and `sample` containing `payload`, `cursor`, `type_id`, `source_node` and `source_port`. A history response places ordered entries with that same shape under `sample.samples`. Domain payloads remain unchanged and are validated against their exact registered schema. Private replies use owned JSON copies and never send mappings, descriptors or borrow handles to callers. These copies remain charged during the host operation.
+
+<a id="doc-interfaces-server-eos-pool-origin"></a>
+
+Each sample entry also carries `origin`. Its `run_id`, `robot`, `eos`, `node`, `port`, `pool`, `generation`, `epoch` and `sequence` identify the first retained publication. The broker allocates a fresh foundation ID for `generation` at startup, so restarting it within the same run cannot reuse the sample reference when the epoch and sequence reset. Within the broker, aliases preserve this origin even when each destination assigns a separate cursor. `source_clock` and `source_time_ns` retain the source clock domain and timestamp when available. Use the destination `cursor` for subsequent reads.
 
 Private `newer` reads poll without blocking the serialized owner/worker control lane; no newer publication returns `pool_NoNewSample`. The broker's independent task API supports actual cancellable waiting with an absolute deadline. Unknown resources, foreign run/revision/cursor, invalid method/limits, missing history, stale or invalid data, producer loss, cancelled work and exhausted quotas return bounded errors and no fabricated sample. Stop rejects reads and wakes independent waiters. Borrow acquisition, deadline expiry, quarantine and isolated-worker recovery belong to the [core pool runtime][doc:design.eos.pools].
 
@@ -438,14 +444,7 @@ A completed result after the initial all-zero joint positions is:
   "event_id": "click-1",
   "command_id": "arm-click-1",
   "status": "succeeded",
-  "joint_positions_rad": [
-    0.05,
-    -0.04,
-    0.03,
-    -0.02,
-    0.01,
-    -0.01
-  ]
+  "joint_positions_rad": [0.05, -0.04, 0.03, -0.02, 0.01, -0.01]
 }
 ```
 
@@ -539,7 +538,7 @@ The socket uses one bounded newline-delimited JSON request and response per conn
 
 ### Cross-owner source identity
 
-For a multi-EOS run, each manager-projected `eos_to_ei_edges` entry keeps its owner-local `source` for EOS graph lookup and a separate `source_identity` containing the complete authored source path, including the EOS instance. EOS validates that identity against its selected instance before admission and sends it as `source_node` on both binary and HTTP EI data lanes. Two owners may have the same local node path; their wire identities remain distinct. Legacy single-owner entries without `source_identity` retain their existing local identity. EI admits the exact authored source and port, with no ambiguous local-path alias.
+For an instance-scoped EOS run, each manager-projected `eos_to_ei_edges` entry keeps its owner-local `source` for EOS graph lookup and a separate `source_identity` containing the complete authored source path, including the EOS instance. EOS validates that identity against its selected instance before admission and sends it as `source_node` on both binary and HTTP EI data lanes. Legacy single-owner entries without `source_identity` retain their existing local identity. EI admits the exact authored source and port, with no ambiguous local-path alias.
 
 The manager preserves every admitted cross-owner source when preparing `ei_to_eos_edges` and `eos_to_ei_edges`, including [wrapped input references][doc:sdk.node.node-declaration-rules] and multiple sources on a declared `many` input. Each EOS handoff contains only that instance's routes. Graph admission still requires the registered ports, cardinality and supported owner route before Run.
 
@@ -571,19 +570,20 @@ EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node
 
 Browse documents and subfolders here.
 
-- [Parent folder](../README.md)
+- [Parent folder](../)
 - Documents in this folder:
   - [EI server interfaces](ei.md)
   - [IsOS server interfaces](isos.md)
+  - [Verified package admission](package-admission.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.eos]: <../../core/eos/README.md>
-[doc:design.eos.hardware]: <../../core/eos/hardware.md>
-[doc:design.eos.pools]: <../../core/eos/pools.md>
-[doc:design.isos.logger]: <../../core/isos/logger.md>
+[doc:design.eos]: <../../specs/core/eos.md>
+[doc:design.eos.hardware]: <../../specs/core/eos/hardware.md>
+[doc:design.eos.pools]: <../../specs/core/eos/pools.md>
+[doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:interfaces.server.eos.eos-configuration-projection:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-configuration-projection>
 [doc:interfaces.server.eos.eos-control-admission:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.eos-demo-arm-activation:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
@@ -597,30 +597,32 @@ Browse documents and subfolders here.
 [doc:interfaces.server.eos.eos-setup-exchange:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-setup-exchange>
 [doc:interfaces.server.eos.owner-package-process-handoff:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
+[doc:interfaces.server.isos]: <isos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
 [doc:interfaces.servers]: <../server.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes.eos]: <../../node/eos/README.md>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
-[doc:nodes.eos.hardware]: <../../node/eos/hardware.md>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
-[doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
-[doc:nodes.isos.ui.input]: <../../node/isos/ui/input.md>
+[doc:nodes.eos]: <../../specs/node/eos.md>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
+[doc:nodes.eos.hardware]: <../../specs/node/eos/hardware.md>
+[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
+[doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../specs/node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
+[doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:project]: <../../../README.md>
-[doc:sdk.eos]: <../sdk/eos.md>
-[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../sdk/eos/hardware.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:sdk.eos.library.isolated-eos-node-library]: <../sdk/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
-[doc:sdk.eos.native-callbacks-and-worker-interface]: <../sdk/eos.md#doc-sdk-eos-native-callbacks-and-worker-interface>
-[doc:sdk.eos.pools]: <../sdk/eos/pools.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <../sdk/eos.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.infra]: <../sdk/infra.md>
-[doc:sdk.node.node-declaration-rules]: <../sdk/node.md#doc-sdk-node-node-declaration-rules>
-[doc:sdk.node.saved-node-instance]: <../sdk/node.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.package.generic-process-contribution]: <../sdk/package.md#doc-sdk-package-generic-process-contribution>
+[doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
+[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
+[doc:sdk.eos.library.isolated-eos-node-library]: <../../specs/core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>
+[doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
+[doc:sdk.eos.rust-skill-executable-contract]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
+[doc:sdk.infra]: <../node/infra.md>
+[doc:sdk.node.node-declaration-rules]: <../node/declaration.md#doc-sdk-node-node-declaration-rules>
+[doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
+[doc:sdk.package.generic-process-contribution]: <../package/contributions.md#doc-sdk-package-generic-process-contribution>
 [doc:types.hardware]: <../type/hardware.md>
-[doc:types.hardware.jointdeltacommandv02]: <../type/hardware.md#doc-types-hardware-jointdeltacommandv02>
-[doc:types.hardware.jointpositioncommandv02]: <../type/hardware.md#doc-types-hardware-jointpositioncommandv02>
+[doc:types.hardware.command-receipt]: <../type/hardware.md#doc-types-hardware-command-receipt>
+[doc:types.hardware.jointdeltacommandv02]: <../type/hardware/manipulator.md#doc-types-hardware-jointdeltacommandv02>
+[doc:types.hardware.jointpositioncommandv02]: <../type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 [doc:versions.retired-dispatcher-docs]: <../../changelog.md#doc-versions-retired-dispatcher-docs>
 <!-- doc-links:end -->

@@ -20,6 +20,7 @@ mod tests {
       config: temporary.path().join("config"),
       data: temporary.path().join("data"),
       runtime: temporary.path().join("run"),
+      qualification_projection: None,
     };
     assert!(verify_active_isos(&paths).is_ok());
   }

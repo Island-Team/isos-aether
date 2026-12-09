@@ -4,73 +4,156 @@ package island.eos.v1;
 import "options/schema.proto";
 import "google/protobuf/struct.proto";
 
-// Read-only, freshness-qualified obstacle observations in the robot body frame.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message BaseObstaclesV1Contract {
   option (island.eos.v1.json_schema_path) = "world/base_obstacles.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.perception.world.base-obstacles.v1\",\n"
-  "  \"title\": \"BaseObstacles\",\n"
-  "  \"description\": \"Eight directional obstacle observations; absent distance never implies clearance.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"base.obstacles\"},\n"
-  "    \"schema_version\": {\"const\": \"1.0\"},\n"
-  "    \"sequence\": {\"type\": \"integer\", \"minimum\": 0},\n"
-  "    \"timestamp\": {\"type\": \"string\", \"format\": \"date-time\"},\n"
-  "    \"frame_id\": {\"const\": \"body\"},\n"
-  "    \"part_id\": {\"type\": \"string\", \"minLength\": 1},\n"
-  "    \"description\": {\"type\": [\"string\", \"null\"]},\n"
-  "    \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true},\n"
-  "    \"state\": {\"enum\": [\"unavailable\", \"fresh\", \"stale\", \"source_error\", \"transport_error\"]},\n"
-  "    \"age_s\": {\"type\": \"number\", \"minimum\": 0},\n"
-  "    \"source_stamp_s\": {\"type\": \"number\", \"minimum\": 0},\n"
-  "    \"sectors\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"front\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"front_left\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"left\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"rear_left\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"rear\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"rear_right\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"right\": {\"$ref\": \"#/$defs/sector\"},\n"
-  "        \"front_right\": {\"$ref\": \"#/$defs/sector\"}\n"
-  "      },\n"
-  "      \"required\": [\"front\", \"front_left\", \"left\", \"rear_left\", \"rear\", \"rear_right\", \"right\", \"front_right\"],\n"
-  "      \"additionalProperties\": false\n"
-  "    }\n"
-  "  },\n"
-  "  \"$defs\": {\n"
-  "    \"sector\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"point_count\": {\"type\": \"integer\", \"minimum\": 0},\n"
-  "        \"distance_m\": {\"type\": \"number\", \"minimum\": 0}\n"
-  "      },\n"
-  "      \"required\": [\"point_count\"],\n"
-  "      \"if\": {\"properties\": {\"point_count\": {\"const\": 0}}},\n"
-  "      \"then\": {\"not\": {\"required\": [\"distance_m\"]}},\n"
-  "      \"additionalProperties\": false\n"
-  "    },\n"
-  "    \"unknown_sector\": {\"allOf\": [{\"$ref\": \"#/$defs/sector\"}, {\"properties\": {\"point_count\": {\"const\": 0}}}]}\n"
-  "  },\n"
-  "  \"required\": [\"type\", \"schema_version\", \"sequence\", \"timestamp\", \"frame_id\", \"part_id\", \"description\", \"tags\", \"state\", \"sectors\"],\n"
-  "  \"if\": {\"properties\": {\"state\": {\"not\": {\"const\": \"fresh\"}}}},\n"
-  "  \"then\": {\"properties\": {\"sectors\": {\"patternProperties\": {\".*\": {\"$ref\": \"#/$defs/unknown_sector\"}}}}},\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  string type = 1 [json_name = "type"];
-  string schema_version = 2 [json_name = "schema_version"];
-  int64 sequence = 3 [json_name = "sequence"];
-  string timestamp = 4 [json_name = "timestamp"];
-  string frame_id = 5 [json_name = "frame_id"];
-  string part_id = 6 [json_name = "part_id"];
-  string description = 7 [json_name = "description"];
-  repeated google.protobuf.Value tags = 8 [json_name = "tags"];
-  string state = 9 [json_name = "state"];
-  optional double age_s = 10 [json_name = "age_s"];
-  optional double source_stamp_s = 11 [json_name = "source_stamp_s"];
-  google.protobuf.Struct sectors = 12 [json_name = "sectors"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.perception.world.base-obstacles.v1"
+    title: "BaseObstacles"
+    description: "Eight directional obstacle observations; absent distance never implies clearance."
+    required: "type"
+    required: "schema_version"
+    required: "sequence"
+    required: "timestamp"
+    required: "frame_id"
+    required: "part_id"
+    required: "description"
+    required: "tags"
+    required: "state"
+    required: "sectors"
+    condition: {
+      properties: { key: "state" value: {
+        negated: {
+          constant: { text: "fresh" }
+        }
+      } }
+    }
+    consequent: {
+      properties: { key: "sectors" value: {
+        pattern_properties: { key: ".*" value: {
+          reference: "#/$defs/unknown_sector"
+        } }
+      } }
+    }
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "base.obstacles" }
+    omit_type: true
+  }];
+  string schema_version = 2 [json_name = "schema_version", (island.eos.v1.field_rules) = {
+    constant: { text: "1.0" }
+    omit_type: true
+  }];
+  int64 sequence = 3 [json_name = "sequence", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  string timestamp = 4 [json_name = "timestamp", (island.eos.v1.field_rules) = {
+    format: "date-time"
+  }];
+  string frame_id = 5 [json_name = "frame_id", (island.eos.v1.field_rules) = {
+    constant: { text: "body" }
+    omit_type: true
+  }];
+  string part_id = 6 [json_name = "part_id", (island.eos.v1.field_rules) = {
+    min_length: 1
+  }];
+  string description = 7 [json_name = "description", (island.eos.v1.field_rules) = {
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  repeated string tags = 8 [json_name = "tags", (island.eos.v1.field_rules) = {
+    unique_items: true
+  }];
+  string state = 9 [json_name = "state", (island.eos.v1.field_rules) = {
+    choices: { text: "unavailable" }
+    choices: { text: "fresh" }
+    choices: { text: "stale" }
+    choices: { text: "source_error" }
+    choices: { text: "transport_error" }
+    omit_type: true
+  }];
+  double age_s = 10 [json_name = "age_s", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  double source_stamp_s = 11 [json_name = "source_stamp_s", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  SectorsValue sectors = 12 [json_name = "sectors"];
+  message DefSector {
+    option (island.eos.v1.json_definition) = "sector";
+    option (island.eos.v1.object_rules) = {
+      required: "point_count"
+      condition: {
+        properties: { key: "point_count" value: {
+          constant: { number: 0 }
+        } }
+      }
+      consequent: {
+        negated: {
+          required: "distance_m"
+        }
+      }
+      additional_properties: false
+    };
+    int64 point_count = 1 [json_name = "point_count", (island.eos.v1.field_rules) = {
+      minimum: 0
+    }];
+    double distance_m = 2 [json_name = "distance_m", (island.eos.v1.field_rules) = {
+      minimum: 0
+    }];
+  }
+  message DefUnknownSector {
+    option (island.eos.v1.json_definition) = "unknown_sector";
+    option (island.eos.v1.object_rules) = {
+      all_of: {
+        reference: "#/$defs/sector"
+      }
+      all_of: {
+        properties: { key: "point_count" value: {
+          constant: { number: 0 }
+        } }
+      }
+      omit_type: true
+    };
+  }
+  message SectorsValue {
+    option (island.eos.v1.object_rules) = {
+      required: "front"
+      required: "front_left"
+      required: "left"
+      required: "rear_left"
+      required: "rear"
+      required: "rear_right"
+      required: "right"
+      required: "front_right"
+      additional_properties: false
+    };
+    google.protobuf.Value front = 1 [json_name = "front", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value front_left = 2 [json_name = "front_left", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value left = 3 [json_name = "left", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value rear_left = 4 [json_name = "rear_left", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value rear = 5 [json_name = "rear", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value rear_right = 6 [json_name = "rear_right", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value right = 7 [json_name = "right", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+    google.protobuf.Value front_right = 8 [json_name = "front_right", (island.eos.v1.field_rules) = {
+      reference: "#/$defs/sector"
+    }];
+  }
 }

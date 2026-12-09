@@ -290,7 +290,7 @@ impl Supervisor {
       logs: log_store::LogStore::new(paths, deployment)?,
       paths: paths.clone(),
       deployment: deployment.to_owned(),
-      run_id: crate::runtime::manager::next_run_id(),
+      run_id: crate::runtime::manager::next_run_id()?,
       control_grants: None,
       candidate_skill_inputs: None,
       admitted_nodes: Arc::new(admitted_nodes),
@@ -458,7 +458,7 @@ impl Supervisor {
       if spec.id == "eos"
         && let Some(package) = &spec.package
       {
-        let verified = packages::verify(&self.paths, &package.id, &package.version)?;
+        let verified = package.verify(&self.paths)?;
         let release = verified
           .receipt
           .release_sha256
@@ -1250,6 +1250,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     fs::create_dir_all(paths.config.join("graph-pool")).unwrap();
@@ -1394,6 +1395,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     fs::create_dir_all(paths.config.join("graph-pool")).unwrap();
@@ -1492,6 +1494,7 @@ while True: time.sleep(.05)
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let mut candidate = Supervisor::new(&paths, "test").unwrap();
@@ -1515,6 +1518,7 @@ while True: time.sleep(.05)
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let script = temp.path().join("capture-env.sh");
@@ -1581,6 +1585,7 @@ sleep 10
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let capture = temp.path().join("ei-state-env");
@@ -1644,6 +1649,7 @@ sleep 10
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let sentinel = temp.path().join("first-start");
@@ -1784,7 +1790,7 @@ command = ["/bin/sleep", "1"]
     assert!(validate_listener_ports(&specs).is_err());
 
     specs.remove("bridge");
-    spec.settings.ready_tcp = Some("127.0.0.1:16000".into());
+    spec.settings.ready_tcp = Some("127.0.0.1:17000".into());
     specs.insert(spec.id.clone(), spec);
     assert!(validate_listener_ports(&specs).is_err());
   }
@@ -1796,6 +1802,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let socket = temp.path().join("ready.sock");
     let settings = serde_json::json!({
@@ -1845,6 +1852,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut supervisor = Supervisor::new(&paths, "test").unwrap();
     let specs = project(&graph(r#"{"command":["/bin/sleep","30"]}"#)).unwrap();
@@ -1871,6 +1879,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph_path = temp.path().join("graph.json");
@@ -1887,6 +1896,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut supervisor = Supervisor::new(&paths, "test").unwrap();
     let specs = project(&graph(
@@ -1909,6 +1919,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut source: Value =
       serde_json::from_str(&graph(r#"{"command":["/bin/sleep","0.1"]}"#)).unwrap();
@@ -1944,6 +1955,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let make = |id: &str, depends_on: Vec<&str>| ProcessSpec {
@@ -1981,6 +1993,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let mut supervisor = Supervisor::new(&paths, "retire-stall").unwrap();
@@ -2010,6 +2023,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let source = "ISOS_P04_ISOLATION_SOURCE_9A6D1";
     unsafe { std::env::set_var(source, "private-value") };
@@ -2053,6 +2067,7 @@ command = ["/bin/sleep", "1"]
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let source = "ISOS_P04_RESTART_SOURCE_36B11";
     unsafe { std::env::set_var(source, "restart-value") };

@@ -16,7 +16,7 @@ let root: Root;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
-  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:16000');
+  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:17000');
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // These legacy cursor tests exercise the HTTP fallback when WebSocket is unavailable.
   vi.stubGlobal('WebSocket', undefined);
@@ -59,7 +59,26 @@ describe('P07 mounted panel with stub IsOS', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(2400); });
     expect(fetchMock.mock.calls.filter(([url]) => url.includes('/logs'))).toHaveLength(1);
   });
-  it('pins a manager package failure outside source filters and separates browser logs', async () => {
+  it('shows stored browser diagnostics with core logs after persistence', async () => {
+    const { browserLog, getBrowserLogs } = await import('../../services/isos/browser-logs');
+    browserLog('warn', 'Already saved');
+    browserLog('warn', 'Local only');
+    const saved = getBrowserLogs()[0];
+    const stored = { ...event('ui_message', 'r7', saved.source), core: 'isos', level: 'warn', message: saved.message,
+      fields: { client_timestamp: saved.timestamp } };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/process-status')
+      ? reply({ state: 'running', run_id: 'r7', run_id_state: 'known', processes: [] })
+      : reply(page('r7', 'eos_ready', [event('owner_warning', 'r7'), stored]))));
+    const { IsosLogsPanel } = await import('./IsosLogsPanel');
+    await act(async () => root.render(<IsosLogsPanel lang="en" />));
+    const logs = container.querySelectorAll('[role=log]');
+    expect(logs).toHaveLength(1);
+    expect(logs[0].textContent).toContain('owner_warning');
+    expect(logs[0].textContent).not.toContain('Local only');
+    expect(logs[0].textContent?.match(/Already saved/g)).toHaveLength(1);
+  });
+
+  it('pins a manager package failure outside source filters', async () => {
     const fetchMock = vi.fn(async (url: string) => url.includes('/process-status')
       ? reply({ state: 'stopped', run_id: null, run_id_state: 'none', processes: [] })
       : reply(page('m7', 'package_load_failed', [], 'manager_session')));
@@ -69,7 +88,7 @@ describe('P07 mounted panel with stub IsOS', () => {
     expect(container.textContent).toContain('package_load_failed');
     expect(container.textContent).toContain('manager_session: m7');
     expect(container.textContent).toContain('Live status: stopped');
-    expect(container.querySelector('.node-graph-logs__browser')).toBeNull();
+    expect(container.querySelectorAll('[role=log]')).toHaveLength(1);
     const logUrl = fetchMock.mock.calls.find(([url]) => url.includes('/logs'))?.[0];
     expect(new URL(logUrl!).searchParams.get('view')).toBe('current');
     expect(new URL(logUrl!).searchParams.get('source')).toBe('eos');

@@ -284,6 +284,9 @@ fn fail(message: impl Into<String>) -> ProfileError {
 }
 /// Validates resolved declarations and inserts unique optional inference frame bindings.
 pub fn validate(profile: &mut Profile, registry: &NodeTypeRegistry) -> Result<(), ProfileError> {
+  for node in profile.all_nodes().filter(|n| is_snapshot(&n.node_type)) {
+    crate::capability::resolve(profile, registry, node)?;
+  }
   let mut budget = 0u64;
   let configured_budget = profile
     .cores

@@ -1,8 +1,10 @@
 # EI server interfaces
 
-EI exposes two independent service boundaries: private owner HTTP over a Unix socket and runtime northbound WebSockets over TCP. Northbound defaults to `127.0.0.1:16060`; owner access is controlled by local filesystem permissions (socket `0600`). The current northbound listener has no token authentication; deployment controls its reachability. Interpret each protocol version independently; matching catalog types does not establish a route.
+EI exposes two independent service boundaries: private owner HTTP over a Unix socket and runtime northbound WebSockets over TCP. Northbound defaults to `127.0.0.1:17001`; owner access is controlled by local filesystem permissions (socket `0600`). The current northbound listener has no token authentication; deployment controls its reachability. Interpret each protocol version independently; matching catalog types does not establish a route.
 
 <a id="runtime"></a><a id="runtime--northbound-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
+
+Managed EI exchanges use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` with the bound graph revision. EI session, request and execution references retain their existing scopes.
 
 ## Northbound WebSocket API
 
@@ -44,38 +46,7 @@ Snapshot routes send the current value on connection and then replacements when 
 
 ```json
 {
-  "backends": [
-    {
-      "backend": "robot-a",
-      "connection": "up",
-      "endpoint": "127.0.0.1:16003",
-      "eos_robot_id": "01a...",
-      "robot_name": "charlie",
-      "eos_started_at": "2026-09-23T00:00:00Z",
-      "eos_version": "3.0.0",
-      "robot_model": "charlie-v2",
-      "robot_description": "mobile manipulator",
-      "robot_state": "idle",
-      "robot_health": "ready",
-      "estop": false,
-      "power_pct": 82.0,
-      "devices": [
-        {
-          "device_id": "gripper-0",
-          "device_class": "gripper",
-          "part_id": "left",
-          "description": "left gripper",
-          "state": "idle",
-          "health": "ready",
-          "primitives": [
-            "gripper.motion"
-          ]
-        }
-      ],
-      "last_heartbeat_at": "2026-09-23T00:00:02Z",
-      "consecutive_failures": 0
-    }
-  ]
+  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:17002", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
 }
 ```
 
@@ -89,34 +60,7 @@ Snapshot routes send the current value on connection and then replacements when 
 
 ```json
 {
-  "primitives": [
-    {
-      "name": "gripper.motion",
-      "description": "Release one open or close motion",
-      "device_description": "left workcell gripper",
-      "version": "1.0.0",
-      "robot_id": "robot-a",
-      "device_id": "gripper-0",
-      "eos_robot_id": "01a...",
-      "operator": false,
-      "scope": "device",
-      "binding_kind": "direct",
-      "health": "ready",
-      "references": [],
-      "absolute_frame": null,
-      "dependencies": [],
-      "accepted_media_types": [],
-      "limits": {
-        "force_n": {
-          "minimum": 0.0,
-          "maximum": 10.0
-        }
-      },
-      "arguments_schema": {
-        "type": "object"
-      }
-    }
-  ],
+  "primitives": [{"name": "gripper.motion", "description": "Release one open or close motion", "device_description": "left workcell gripper", "version": "1.0.0", "robot_id": "robot-a", "device_id": "gripper-0", "eos_robot_id": "01a...", "operator": false, "scope": "device", "binding_kind": "direct", "health": "ready", "references": [], "absolute_frame": null, "dependencies": [], "accepted_media_types": [], "limits": {"force_n": {"minimum": 0.0, "maximum": 10.0}}, "arguments_schema": {"type": "object"}}],
   "count": 1
 }
 ```
@@ -317,11 +261,17 @@ Implementation ownership is `core/system/owner_service.py` for lifecycle/state, 
 
 `options` returns an empty `setting_options` list while node settings are static. `validate` and `render` validate the EI activation declarations and resolved endpoint inputs.
 
-`ei-config owner --socket <absolute-path>` runs a persistent EI owner service on a Unix socket. Its socket file is mode `0600`; the parent directory must already exist. `GET /v1/health` needs no run request body and returns `schema_version:1`, `core:"ei"`, `setup_schema_version:3`, state `idle`, `running`, or `exited`, and nullable `run_id` and `revision`. Both identity fields are null while idle; a selected run retains its exact bounded ASCII run ID and lowercase 64-hex applied revision even if the worker exits. IsOS reads this small status snapshot before requesting the catalog or other inner configuration. It reattaches only when the selected identity matches its retained run receipt; mismatches are conflicts, and health alone is not Stop proof. `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` accept a JSON envelope with `schema_version:1`, `core:"ei"`, and `op` matching the route. The remaining fields match the setup exchange above. Replies retain setup schema version 3. Requests, headers, and responses are bounded to 1 MiB, 8 KiB, and 4 MiB respectively. At most eight HTTP connections are handled concurrently; incomplete requests do not hold the lifecycle lock, and runtime state changes remain serialized. Reading a request, waiting for that lock and writing its reply share one ten-second transport deadline. Expiry closes the connection; an already admitted operation is not cancelled or replayed. Shutdown closes partial readers before joining their handlers. Private HTTP clients require one valid `Content-Length`, reject duplicate headers and `Transfer-Encoding`, and finish after that exact bounded body without waiting for EOF. Their configured timeout covers connect, write and response reads together.
+`ei-config owner --socket <absolute-path>` runs a persistent EI owner service on a Unix socket. Its socket file is mode `0600`; the parent directory must already exist. `GET /v1/health` needs no run request body and returns `schema_version:1`, `core:"ei"`, `setup_schema_version:3`, state `idle`, `running`, `degraded`, or `exited`, and nullable `run_id` and `revision`. Both identity fields are null while idle; a selected run retains its exact bounded ASCII run ID and lowercase 64-hex applied revision even if the worker exits. IsOS reads this small status snapshot before requesting the catalog or other inner configuration. It reattaches only when the selected identity matches its retained run receipt; mismatches are conflicts, and health alone is not Stop proof. `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` accept a JSON envelope with `schema_version:1`, `core:"ei"`, and `op` matching the route. The remaining fields match the setup exchange above. Replies retain setup schema version 3. Requests, headers, and responses are bounded to 1 MiB, 8 KiB, and 4 MiB respectively. At most eight HTTP connections are handled concurrently; incomplete requests do not hold the lifecycle lock, and runtime state changes remain serialized. Reading a request, waiting for that lock and writing its reply share one ten-second transport deadline. Expiry closes the connection; an already admitted operation is not cancelled or replayed. Shutdown closes partial readers before joining their handlers. Private HTTP clients require one valid `Content-Length`, reject duplicate headers and `Transfer-Encoding`, and finish after that exact bounded body without waiting for EOF. Their configured timeout covers connect, write and response reads together.
+
+**Core session fence.** `GET /v1/health` includes nullable `session_id` when the owner supports core sessions. For a new managed run, `POST /v1/run` includes a canonical foundation ID as `session_id`. Lifecycle Status and Stop must present the same ID alongside the run and revision, and successful replies echo it. A malformed ID returns HTTP 400 `invalid_core_session`. A missing or different ID on a session-bound Status or Stop returns HTTP 409 `core_session_mismatch`. Retained sessionless runs still use their original lifecycle exchanges. For private run-bound HTTP data requests, the caller sends the receiving core's session as `core_session_id` alongside the existing run and revision. Successful replies echo it, and callers check the echo. Session-bound owners reject missing or stale identities with HTTP 409 `core_session_mismatch`. The CPU bridge uses the [session-aware handshake][doc:sdk.infra] for graph input.
+
+The private `GET /v1/setup-identity` returns the setup service’s `core` and product `version` independently of runtime lifecycle operations.
+
+The private `GET /v1/processes` returns the owner’s launch inventory even while a selected runtime is starting. IsOS exposes this inventory through its [system health and status stream][doc:interfaces.server.isos].
 
 `GET /v1/logs?after=<decimal byte offset>` uses the same private socket. It returns `{schema_version:1,core:"ei",next_cursor,entries}`, where `entries` contains original local `ei.jsonl` records and `next_cursor` is a nonnegative source-byte offset. A call reads at most 64 KiB and advances only across complete newline-terminated records. An absent file returns an empty page at `0`; an offset past file length restarts at `0`. A malformed offset returns HTTP 400 `invalid_log_cursor`; a file-read failure returns HTTP 503 `owner_logs_unavailable`. The page includes all warnings and errors plus selected owner and health-worker overview information, omitting routine lower-level information. IsOS retains a bounded durable copy for later workbench readers and resumes from this owner cursor after reattachment. Logs are diagnostics, not worker health or Stop proof.
 
-Production `POST /v1/run` accepts a transport-v1 envelope with `core:"ei"`, `op:"run"`, a bounded `run_id`, lowercase 64-hex `revision`, the owner-projected `graph`, `endpoints`, verified `packages`, and `launch:{sha256,args,env}`. EI revalidates the graph, verifies the selected `ei` worker bytes against `sha256`, and starts at most one worker per owner in its own process group. The health-only worker does not take the full runtime state lock; the owner still fences the selected run and Stop. `POST /v1/status` and `/v1/stop` require the exact run identity. Stop signals and reaps the managed worker, then reports `outcome:"stopped"` and `worker_exited:true`. The owner service survives an IsOS client exit and accepts a new run after Stop, while rejecting stale prior run identities. `/v1/apply` returns 501. `POST /v1/activate` accepts numeric schema version 1, `core:"ei"`, `op:"activate"`, run ID, revision, source node, event ID, and `kind:"activate"`. It checks the active run and worker, then resolves the ordered EI path from the requested source through exactly one matching trigger and forwarder. Other source chains do not affect that selection. Shared single-source, singleton-array and `sources` wrapper forms are accepted; ambiguous successors reject. It forwards to `endpoints.eos_owner.path` supplied by Run. Success has `ok:true`, the EOS command ID, `status:"accepted"`, and the fenced run, revision, and event ID; physical completion is asynchronous. `POST /v1/result` accepts the same version and fence with `op:"result"` and `event_id`, and relays EOS's correlated `accepted`, `running`, `succeeded`, `failed`, `cancelled`, or `outcome_unknown` result; only success carries six mock joint positions. A stale run returns 409; an invalid route returns 422; an unavailable worker or uncertain EOS outcome returns 503. Stop closes admission before worker exit. EI writes local JSONL diagnostics.
+Production `POST /v1/run` accepts a transport-v1 envelope with `core:"ei"`, `op:"run"`, a bounded `run_id`, lowercase 64-hex `revision`, the owner-projected `graph`, `endpoints`, verified `packages`, and `launch:{sha256,args,env}`. EI revalidates the graph, verifies the selected `ei` worker bytes against `sha256`, and starts at most one worker per owner in its own process group. The health-only worker does not take the full runtime state lock; the owner still fences the selected run and Stop. `POST /v1/status` and `/v1/stop` require the exact run identity. Status also reports bounded `node_health` with `total`, `unavailable` and up to 32 sorted `unavailable_paths`. A live EI worker with an unavailable node reports `degraded`. Status reads cached node readiness and child liveness without calling package code or waiting for worker RPC. Stop signals and reaps the managed worker, then reports `outcome:"stopped"` and `worker_exited:true`. The owner service survives an IsOS client exit and accepts a new run after Stop, while rejecting stale prior run identities. `/v1/apply` returns 501. `POST /v1/activate` accepts numeric schema version 1, `core:"ei"`, `op:"activate"`, run ID, revision, source node, event ID, and `kind:"activate"`. It checks the active run and worker, then resolves the ordered EI path from the requested source through exactly one matching trigger and forwarder. Other source chains do not affect that selection. Shared single-source, singleton-array and `sources` wrapper forms are accepted; ambiguous successors reject. It forwards to `endpoints.eos_owner.path` supplied by Run. Success has `ok:true`, the EOS command ID, `status:"accepted"`, and the fenced run, revision, and event ID; physical completion is asynchronous. `POST /v1/result` accepts the same version and fence with `op:"result"` and `event_id`, and relays EOS's correlated `accepted`, `running`, `succeeded`, `failed`, `cancelled`, or `outcome_unknown` result; only success carries six mock joint positions. A stale run returns 409; an invalid route returns 422; an unavailable worker or uncertain EOS outcome returns 503. Stop closes admission before worker exit. EI writes local JSONL diagnostics.
 
 The EI owner injects `ISOS_RUN_ID` from the envelope and rejects a conflicting value in `launch.env`. A completed run identity remains fenced for the service lifetime. If a worker exits unexpectedly, Stop reaps it before another run can start.
 
@@ -333,9 +283,9 @@ The `ei_to_eos_edges` endpoint projection in Run contains IsOS-admitted `{source
 
 ## Node delivery boundary
 
-On Linux, owner-to-owner input also uses the persistent CPU data lane at `<owner-socket>.bridge`. The [shared infrastructure contract][doc:sdk.infra] owns framing, credential checks, limits, SHM ownership and fallback. This lane invokes the same input admission and preserves run/revision and route checks; it does not add a generic binary graph port.
+On Linux, the first Run opens the persistent CPU data lane at `<owner-socket>.bridge`. The [shared infrastructure contract][doc:sdk.infra] owns framing, credential checks, limits, SHM ownership and fallback. This lane invokes the same input admission and preserves run/revision and route checks; it does not add a generic binary graph port.
 
-At startup, EI may reclaim a bridge socket left by an exited owner only when it belongs to the current user, a nonblocking connection probe returns connection refused, and the filesystem entry remains unchanged. Live or saturated listeners, symlinks, non-socket entries and uncertain probe outcomes fail startup without removing the path.
+When opening the data lane, EI may reclaim a bridge socket left by an exited owner only when it belongs to the current user, a nonblocking connection probe returns connection refused, and the filesystem entry remains unchanged. Live or saturated listeners, symlinks, non-socket entries and uncertain probe outcomes prevent the data lane from opening and preserve the path.
 
 [Node library][doc:sdk.ei.worker.ei-activation-nodes] owns ports and hosting protocols.
 
@@ -388,13 +338,7 @@ For a valid `validate` request, EI returns no files. A rejected node returns a J
 {
   "schema_version": 3,
   "ok": false,
-  "diagnostics": [
-    {
-      "path": "/graph/cores/ei/layers/cognition/groups/context/nodes/bad/node_type",
-      "code": "unsupported_node_type_version",
-      "message": "unsupported EI type 'ei.cognition.context.retired@v0.2'"
-    }
-  ],
+  "diagnostics": [{"path": "/graph/cores/ei/layers/cognition/groups/context/nodes/bad/node_type", "code": "unsupported_node_type_version", "message": "unsupported EI type 'ei.cognition.context.retired@v0.2'"}],
   "files": []
 }
 ```
@@ -433,30 +377,33 @@ EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-
 
 Browse documents and subfolders here.
 
-- [Parent folder](../README.md)
+- [Parent folder](../)
 - Documents in this folder:
   - [EOS server interfaces](eos.md)
   - [IsOS server interfaces](isos.md)
+  - [Verified package admission](package-admission.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <../../core/ei/runtime/runtime.md>
-[doc:design.ei.runtime.sdk]: <../../core/ei/runtime/sdk.md>
-[doc:design.isos.logger]: <../../core/isos/logger.md>
+[doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision.md>
+[doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host.md>
+[doc:design.isos.logger]: <../../specs/core/isos/logs.md>
+[doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.ei.ei-local-diagnostics:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-reader-identity>
 [doc:interfaces.server.ei.ei-setup-exchange:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces.server.isos]: <isos.md>
 [doc:interfaces.servers]: <../server.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server.md#doc-interfaces-servers-owner-node-debugging>
-[doc:isos.first-use]: <../../start/isos.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
-[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../node/ei/bridge/command.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
-[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>
+[doc:isos.first-use]: <../../start.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
+[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
+[doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
+[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:project]: <../../../README.md>
-[doc:sdk.ei.worker.ei-activation-nodes]: <../sdk/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
-[doc:sdk.infra]: <../sdk/infra.md>
+[doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
+[doc:sdk.infra]: <../node/infra.md>
 [doc:types.cognition.model-inference-values]: <../type/cognition.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

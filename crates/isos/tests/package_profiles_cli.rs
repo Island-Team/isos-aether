@@ -252,7 +252,11 @@ fn cached_historical_generation_does_not_prevent_uninstall() {
   let home = Path::new(profile["home"].as_str().unwrap());
   let graph_file = graph(root, None);
   fs::create_dir_all(home.join("config/graph-pool")).unwrap();
-  fs::copy(graph_file, home.join("config/graph-pool/demo.nodes.json")).unwrap();
+  fs::copy(
+    graph_file,
+    home.join("config/graph-pool/demo-mujoco.nodes.json"),
+  )
+  .unwrap();
   let generated = home.join("data/isos/state/generated/default");
   fs::create_dir_all(&generated).unwrap();
   let mut entries = serde_json::Map::new();
@@ -567,26 +571,167 @@ fn package_graph_registry_imports_verified_draft_without_overwriting_edits() {
   assert_eq!(fs::read(destination).unwrap(), b"user edits");
 }
 
-#[test]
-fn source_graph_reuses_installed_disk_until_explicit_source_install() {
+fn source_checkout(checkout: &Path, id: &str, uuid: Option<&str>, payload: &str) {
   use std::os::unix::fs::PermissionsExt;
-  let temp = tempfile::tempdir().unwrap();
-  let root = temp.path();
-  create(root, "source");
-  let checkout = root.join("checkout");
-  fs::create_dir(&checkout).unwrap();
+  fs::create_dir(checkout).unwrap();
   let script = r#"#!/usr/bin/env python3
 import argparse,hashlib,json,pathlib,platform,tarfile
 p=argparse.ArgumentParser(); p.add_argument('--output'); p.add_argument('--version',default='1.0.0'); a=p.parse_args()
 r=pathlib.Path.cwd(); count=r/'build-count'; count.write_text(str(int(count.read_text())+1) if count.exists() else '1')
 out=pathlib.Path(a.output); payload=out/'payload'; payload.write_text((r/'current').read_text()); archive=out/'payload.tar.gz'
-with tarfile.open(archive,'w:gz') as tar: tar.add(payload,arcname='payload')
-release={'contract':'isos.package@v1','schema_version':'0.2.3','id':'test/node','kind':'component','version':a.version,'source_commit':'0'*40,'node_contributions':{},'assets':[{'os':'linux','arch':platform.machine(),'url':'https://github.com/test/node/releases/download/v1.0.0/payload.tar.gz','size_bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest()}]}
+id=(r/'package-id').read_text(); uuid=r/'package-uuid'; contracts=[]
+with tarfile.open(archive,'w:gz') as tar:
+  tar.add(payload,arcname='payload')
+  if uuid.exists():
+    lineage=out/'package-lineage.json'; contracts=['isos.package-lineage.v1']
+    lineage.write_text(json.dumps({'contract':contracts[0],'id':id,'version':a.version,'uuid':uuid.read_text()}))
+    tar.add(lineage,arcname='package-lineage.json')
+release={'contract':'isos.package@v1','schema_version':'0.2.3','id':id,'kind':'component','version':a.version,'source_commit':'0'*40,'node_contributions':{},'contracts':contracts,'assets':[{'os':'linux','arch':platform.machine(),'url':f'https://github.com/{id}/releases/download/v{a.version}/payload.tar.gz','size_bytes':archive.stat().st_size,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest()}]}
 (out/'release.json').write_text(json.dumps(release))
 "#;
   fs::write(checkout.join("build.sh"), script).unwrap();
   fs::set_permissions(checkout.join("build.sh"), fs::Permissions::from_mode(0o700)).unwrap();
-  fs::write(checkout.join("current"), "first disk state").unwrap();
+  fs::write(checkout.join("package-id"), id).unwrap();
+  if let Some(uuid) = uuid {
+    fs::write(checkout.join("package-uuid"), uuid).unwrap();
+  }
+  fs::write(checkout.join("current"), payload).unwrap();
+}
+
+#[test]
+fn private_source_move_requires_the_bound_path_and_verified_uuid() {
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  let profile = create(root, "source");
+  let home = Path::new(profile["home"].as_str().unwrap());
+  let store = Path::new(profile["store"].as_str().unwrap());
+  let registry = home.join("config/package-sources.json");
+  let slot = store.join("test/node/source");
+  let uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
+  let original = root.join("original");
+  let cloned = root.join("cloned");
+  let duplicate_id = root.join("duplicate-id");
+  source_checkout(&original, "test/node", Some(uuid), "original");
+  source_checkout(&cloned, "test/node", Some(uuid), "replacement");
+  source_checkout(&duplicate_id, "test/duplicate", Some(uuid), "duplicate");
+
+  let add = |path: &Path, extra: &[&str]| {
+    let mut args = vec![
+      "--profile",
+      "source",
+      "pkg",
+      "add-path",
+      path.to_str().unwrap(),
+      "--allow-source-build",
+    ];
+    args.extend_from_slice(extra);
+    command(root, &args)
+  };
+  let reject = |output: Output, reason: &str| {
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains(reason), "{stderr}");
+  };
+  let legacy_path = root.join("legacy");
+  let claimed_path = root.join("claimed");
+  let new_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
+  source_checkout(&legacy_path, "test/legacy", None, "legacy");
+  source_checkout(&claimed_path, "test/legacy", Some(new_uuid), "claimed");
+  success(add(&legacy_path, &[]));
+  let legacy_registry = fs::read(&registry).unwrap();
+  reject(
+    add(
+      &claimed_path,
+      &["--rebind-from", legacy_path.to_str().unwrap()],
+    ),
+    "must match the previous absolute checkout path of a lineaged package",
+  );
+  assert_eq!(fs::read(&registry).unwrap(), legacy_registry);
+  fs::write(legacy_path.join("package-uuid"), new_uuid).unwrap();
+  success(add(&legacy_path, &[]));
+  success(add(
+    &claimed_path,
+    &["--rebind-from", legacy_path.to_str().unwrap()],
+  ));
+
+  success(add(&original, &[]));
+  let initial = fs::read(&registry).unwrap();
+  let bindings: Value = serde_json::from_slice(&initial).unwrap();
+  assert_eq!(bindings["lineages"]["test/node"], uuid);
+  reject(add(&cloned, &[]), "use --rebind-from to move it");
+  reject(add(&duplicate_id, &[]), "already bound to test/node");
+  assert!(!store.join("test/duplicate/source").exists());
+  let old = original.to_str().unwrap();
+  assert_eq!(
+    fs::read_to_string(slot.join("payload")).unwrap(),
+    "original"
+  );
+  assert_eq!(fs::read(&registry).unwrap(), initial);
+
+  // A pre-upgrade source registration has the verified source slot as UUID evidence.
+  let mut legacy = bindings;
+  legacy.as_object_mut().unwrap().remove("lineages");
+  fs::write(&registry, serde_json::to_vec(&legacy).unwrap()).unwrap();
+  reject(add(&duplicate_id, &[]), "already bound to test/node");
+  reject(add(&cloned, &[]), "use --rebind-from to move it");
+
+  // The stored path is an authority record even after the old checkout moves.
+  fs::rename(&original, root.join("moved-aside")).unwrap();
+  success(add(&cloned, &["--rebind-from", old]));
+  assert_eq!(
+    fs::read_to_string(slot.join("payload")).unwrap(),
+    "replacement"
+  );
+  let updated = fs::read(&registry).unwrap();
+  let bindings: Value = serde_json::from_slice(&updated).unwrap();
+  assert_eq!(bindings["sources"]["test/node"], json!(cloned));
+  assert_eq!(bindings["lineages"]["test/node"], uuid);
+
+  let moved_aside = root.join("moved-aside");
+  reject(
+    add(&moved_aside, &["--rebind-from", old]),
+    "must match the previous absolute checkout path",
+  );
+  fs::write(
+    cloned.join("package-uuid"),
+    "17c78aec-ab04-4f05-a6b7-b5f193613f1a",
+  )
+  .unwrap();
+  let graph_file = graph(root, Some("1.0.1"));
+  let args = [
+    "--profile",
+    "source",
+    "pkg",
+    "sync",
+    "--graph",
+    graph_file.to_str().unwrap(),
+  ];
+  let preview = command(root, &args);
+  let plan: Value = serde_json::from_slice(&preview.stdout)
+    .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&preview.stderr)));
+  let approval = plan["approval"].as_str().unwrap();
+  reject(
+    command(
+      root,
+      &[args.as_slice(), &["--approve-plan", approval]].concat(),
+    ),
+    "source package lineage changed",
+  );
+  assert!(!store.join("test/node/1.0.1").exists());
+  assert_eq!(
+    fs::read_to_string(slot.join("payload")).unwrap(),
+    "replacement"
+  );
+  assert_eq!(fs::read(&registry).unwrap(), updated);
+}
+
+#[test]
+fn source_graph_reuses_installed_disk_until_explicit_source_install() {
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  create(root, "source");
+  let checkout = root.join("checkout");
+  source_checkout(&checkout, "test/node", None, "first disk state");
   success(command(
     root,
     &[
@@ -661,4 +806,93 @@ release={'contract':'isos.package@v1','schema_version':'0.2.3','id':'test/node',
     fs::read_to_string(checkout.join("build-count")).unwrap(),
     "2"
   );
+}
+
+#[test]
+fn verified_graph_lineage_binds_dependencies_and_rejects_a_different_release() {
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  create(root, "lineage");
+  for (id, uuid, dependencies) in [
+    (
+      "test/base",
+      "17ed24c7-fa43-49d5-9de4-90a74915966b",
+      json!([]),
+    ),
+    (
+      "test/node",
+      "16ecf74b-ff53-4eb3-a849-1f49b2ead970",
+      json!([{"id":"test/base","version":"1.0.0"}]),
+    ),
+  ] {
+    let dir = root.join(id.replace('/', "-"));
+    fs::create_dir(&dir).unwrap();
+    let manifest = json!({
+      "contract":"isos.package@v1","schema_version":"0.2.3","id":id,"kind":"component",
+      "version":"1.0.0","source_commit":"a".repeat(40),"contracts":["isos.package-lineage.v1"],
+      "dependencies":dependencies,"node_contributions":{},
+      "assets":[{"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"url":format!("https://github.com/{id}/releases/download/v1.0.0/asset.tgz"),"size_bytes":1,"sha256":"b".repeat(64)}]
+    });
+    fs::write(dir.join("release.json"), manifest.to_string()).unwrap();
+    fs::write(
+      dir.join("package-lineage.json"),
+      json!({"contract":"isos.package-lineage.v1","id":id,"version":"1.0.0","uuid":uuid})
+        .to_string(),
+    )
+    .unwrap();
+    success(command(
+      root,
+      &[
+        "--profile",
+        "lineage",
+        "pkg",
+        "link",
+        id,
+        "1.0.0",
+        dir.to_str().unwrap(),
+      ],
+    ));
+  }
+  let path = graph(root, Some("1.0.0"));
+  let sync = [
+    "--profile",
+    "lineage",
+    "pkg",
+    "sync",
+    "--graph",
+    path.to_str().unwrap(),
+  ];
+  success(command(root, &sync));
+  let initial = fs::read(&path).unwrap();
+  let args = [
+    "--profile",
+    "lineage",
+    "pkg",
+    "bind-lineage",
+    "--graph",
+    path.to_str().unwrap(),
+  ];
+  let preview: Value = serde_json::from_slice(&success(command(root, &args))).unwrap();
+  assert_eq!(preview["written"], false);
+  assert!(preview["package_lineage"]["packages"]["test/base"]["uuid"].is_string());
+  assert!(preview["package_lineage"]["packages"]["test/node"]["local_payload_sha256"].is_string());
+  assert_eq!(fs::read(&path).unwrap(), initial);
+
+  let mut write_args = args.to_vec();
+  write_args.extend(["--revision", "stale"]);
+  assert!(!command(root, &write_args).status.success());
+  assert_eq!(fs::read(&path).unwrap(), initial);
+  *write_args.last_mut().unwrap() = preview["previous_revision"].as_str().unwrap();
+  success(command(root, &write_args));
+  let mut saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+  assert!(saved["nodes"].is_object());
+  assert!(saved.get("cores").is_none());
+  success(command(root, &sync));
+
+  saved["requirements"]["package_lineage"]["packages"]["test/base"]["release_sha256"] =
+    json!("c".repeat(64));
+  fs::write(&path, saved.to_string()).unwrap();
+  let rejected = command(root, &sync);
+  assert!(!rejected.status.success());
+  assert!(String::from_utf8_lossy(&rejected.stderr).contains("lineage differs from graph binding"));
 }

@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/isos/packages-models.v0.1.2.json",
+  "title": "Package installation plans and provenance",
+  "x-source": "client/packages.v0.1.2.ts",
+  "$defs": {
+    "InstalledPackage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NamedInstalledPackage"
+        },
+        {
+          "$ref": "#/$defs/UuidInstalledPackage"
+        }
+      ]
+    },
+    "NamedInstalledPackage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "asset_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "local_link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_kind": {
+          "anyOf": [
+            {
+              "const": "approved_catalog"
+            },
+            {
+              "const": "local_candidate"
+            },
+            {
+              "const": "local_link"
+            },
+            {
+              "const": "local_source"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_checkout": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "configurable": {
+          "type": "boolean"
+        },
+        "center": {
+          "$ref": "#/$defs/PackageCenterOrigin"
+        },
+        "package_uuid": {
+          "type": "string"
+        },
+        "release_sha256": {
+          "type": "string"
+        },
+        "payload_sha256": {
+          "type": "string"
+        },
+        "schema_version": {
+          "anyOf": [
+            {
+              "const": 1
+            },
+            {
+              "const": 2
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "source_commit",
+        "asset_sha256",
+        "local_link",
+        "schema_version"
+      ],
+      "additionalProperties": true
+    },
+    "PackageCenterOrigin": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "number"
+        },
+        "snapshot_sha256": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "key_id",
+        "revision",
+        "snapshot_sha256",
+        "expires_at"
+      ],
+      "additionalProperties": true
+    },
+    "PackageDownloadPreview": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "number"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "trust": {
+          "type": "string"
+        },
+        "approval": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/$defs/PackageInstallPlan"
+        },
+        "package_uuid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "publisher",
+        "source_url",
+        "url",
+        "size_bytes",
+        "sha256",
+        "trust",
+        "approval"
+      ],
+      "additionalProperties": true
+    },
+    "PackageInstallPlan": {
+      "type": "object",
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlannedPackage"
+          }
+        },
+        "download_bytes": {
+          "type": "number"
+        },
+        "center": {
+          "$ref": "#/$defs/PackageCenterOrigin"
+        },
+        "uuid_store": {
+          "const": true
+        },
+        "installed_bytes": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "peak_bytes": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "approval": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "packages",
+        "download_bytes",
+        "installed_bytes",
+        "peak_bytes",
+        "approval"
+      ],
+      "additionalProperties": true
+    },
+    "PackageInventory": {
+      "type": "object",
+      "properties": {
+        "installed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NamedInstalledPackage"
+          }
+        },
+        "uuid_installed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UuidInstalledPackage"
+          }
+        }
+      },
+      "required": [
+        "installed"
+      ],
+      "additionalProperties": true
+    },
+    "PackageReceipt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "asset_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "local_link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_kind": {
+          "anyOf": [
+            {
+              "const": "approved_catalog"
+            },
+            {
+              "const": "local_candidate"
+            },
+            {
+              "const": "local_link"
+            },
+            {
+              "const": "local_source"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_checkout": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "configurable": {
+          "type": "boolean"
+        },
+        "center": {
+          "$ref": "#/$defs/PackageCenterOrigin"
+        },
+        "package_uuid": {
+          "type": "string"
+        },
+        "release_sha256": {
+          "type": "string"
+        },
+        "payload_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "source_commit",
+        "asset_sha256",
+        "local_link"
+      ],
+      "additionalProperties": true
+    },
+    "PlannedPackage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "installed",
+        "source"
+      ],
+      "additionalProperties": true
+    },
+    "UuidInstalledPackage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "asset_sha256": {
+          "type": "string"
+        },
+        "local_link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_kind": {
+          "anyOf": [
+            {
+              "const": "approved_catalog"
+            },
+            {
+              "const": "local_candidate"
+            },
+            {
+              "const": "local_link"
+            },
+            {
+              "const": "local_source"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "source_checkout": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": null
+            }
+          ]
+        },
+        "configurable": {
+          "type": "boolean"
+        },
+        "center": {
+          "$ref": "#/$defs/PackageCenterOrigin"
+        },
+        "package_uuid": {
+          "type": "string"
+        },
+        "release_sha256": {
+          "type": "string"
+        },
+        "payload_sha256": {
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 3
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "source_commit",
+        "asset_sha256",
+        "local_link",
+        "schema_version",
+        "package_uuid",
+        "center",
+        "release_sha256",
+        "payload_sha256",
+        "configurable"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "version": "0.2.1",
+  "robots": {
+    "default": {
+      "name": "SDK worker"
+    }
+  },
+  "eos_instances": {},
+  "nodes": {
+    "isos/ui/example/scale": {
+      "node_type": "isos.ui.example.scale@v0.2",
+      "label": "SDK numeric scale",
+      "debug_inputs": [
+        "sample"
+      ],
+      "debug_endpoints": [
+        "scale",
+        "scale_later"
+      ],
+      "description": "Independent typed input/read; no graph delivery or actuator route",
+      "package": {
+        "id": "example/isos-sdk",
+        "version": "0.2.3"
+      },
+      "settings": {
+        "scale": 2
+      }
+    }
+  },
+  "requirements": {
+    "isos_min_inclusive": "0.2.3",
+    "isos_max_exclusive": "0.2.4",
+    "packages": {
+      "example/isos-sdk": "0.2.3"
+    }
+  }
+}

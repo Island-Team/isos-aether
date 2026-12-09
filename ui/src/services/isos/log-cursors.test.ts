@@ -14,7 +14,7 @@ const page = (run_id: string, code: string, lines: ReturnType<typeof event>[] = 
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:16000');
+  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:17000');
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 

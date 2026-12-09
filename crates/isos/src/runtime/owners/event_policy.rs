@@ -1156,6 +1156,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let logs = crate::runtime::logs::LogStore::new(&paths, "default").unwrap();
     logs.publish_run("r-isos-test").unwrap();
@@ -1205,6 +1206,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let logs = crate::runtime::logs::LogStore::new(&paths, "default").unwrap();
     logs.publish_run("r-isos-test").unwrap();

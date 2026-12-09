@@ -12,6 +12,7 @@ pub mod pool;
 pub mod scene_data;
 pub mod camera_flow;
 pub mod camera_control;
+pub mod capability;
 pub const GRAPH_VERSION: &str = "0.2.1";
 pub use registry::{
   AdapterFamilyDescriptor, BridgeDeclaration, CatalogAdapterFamily, DataClass, DeliveryMode,
@@ -105,6 +106,8 @@ pub struct NodeGroup {
 pub struct NodeProfile {
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub debug_inputs: Vec<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub debug_endpoints: Vec<String>,
   #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
   pub resources: BTreeMap<String, pool::ResourceBinding>,
   pub id: String,
@@ -823,6 +826,20 @@ impl Profile {
             let definition = registry
               .get(&node.node_type)
               .ok_or_else(|| ProfileError(format!("unknown node type: {}", node.node_type)))?;
+            if node.debug_endpoints.len() > 64
+              || node.debug_endpoints.iter().collect::<BTreeSet<_>>().len()
+                != node.debug_endpoints.len()
+              || node.debug_endpoints.iter().any(|name| {
+                !definition
+                  .endpoints
+                  .iter()
+                  .any(|endpoint| endpoint.name == *name)
+              })
+            {
+              return Err(ProfileError(format!(
+                "node {key} debug_endpoints must name distinct declared endpoints"
+              )));
+            }
             if node.debug_inputs.len() > 64
               || node.debug_inputs.iter().collect::<BTreeSet<_>>().len() != node.debug_inputs.len()
               || node
@@ -1029,15 +1046,22 @@ impl Profile {
             let allowed_capabilities: &[&str] = match kind {
               NodeKind::Software => unreachable!(),
               NodeKind::Camera => &["rgb8", "jpeg", "aligned_depth_u16"],
-              NodeKind::Base => &["body_velocity", "relative_pose", "normalized_axes"],
+              NodeKind::Base => &[
+                "body_velocity",
+                "relative_pose",
+                "normalized_axes",
+                "posture",
+                "declared_command",
+              ],
               NodeKind::Manipulator => &[
                 "joint_positions",
                 "end_effector_pose",
                 "normalized_cartesian",
+                "declared_command",
               ],
-              NodeKind::Gripper => &["binary"],
-              NodeKind::Torso => &["normalized_axes"],
-              NodeKind::Gimbal => &["normalized_axes"],
+              NodeKind::Gripper => &["binary", "declared_command"],
+              NodeKind::Torso => &["normalized_axes", "declared_command"],
+              NodeKind::Gimbal => &["normalized_axes", "declared_command"],
             };
             if node.capabilities.is_empty()
               || !node
@@ -1059,16 +1083,24 @@ impl Profile {
               }
               let allowed = match kind {
                 NodeKind::Software => unreachable!(),
-                NodeKind::Base => ["body_velocity", "relative_pose", "normalized_axes"].as_slice(),
+                NodeKind::Base => [
+                  "body_velocity",
+                  "relative_pose",
+                  "normalized_axes",
+                  "posture",
+                  "declared_command",
+                ]
+                .as_slice(),
                 NodeKind::Manipulator => [
                   "joint_positions",
                   "end_effector_pose",
                   "normalized_cartesian",
+                  "declared_command",
                 ]
                 .as_slice(),
-                NodeKind::Gripper => ["binary"].as_slice(),
-                NodeKind::Torso => ["normalized_axes"].as_slice(),
-                NodeKind::Gimbal => ["normalized_axes"].as_slice(),
+                NodeKind::Gripper => ["binary", "declared_command"].as_slice(),
+                NodeKind::Torso => ["normalized_axes", "declared_command"].as_slice(),
+                NodeKind::Gimbal => ["normalized_axes", "declared_command"].as_slice(),
                 NodeKind::Camera => &[],
               };
               let mut modes = BTreeSet::new();
@@ -1108,12 +1140,27 @@ impl Profile {
                   }
                   "end_effector_pose" => {
                     limits.max_end_effector_translation_m.is_some()
-                      && limits.max_end_effector_speed_m_s.is_some()
+                      && (limits.max_end_effector_speed_m_s.is_some()
+                        || definition.inputs.iter().any(|port| {
+                          port.data_type.id() == "end_effector_pose_command@v0.1"
+                            && port.contract.as_ref().is_some_and(|contract| {
+                              contract.owner == "isos"
+                                && contract.id == port.data_type.id()
+                                && contract.version == "1.0"
+                            })
+                        }))
                   }
                   "normalized_axes" | "normalized_cartesian" => limits
                     .max_velocity_lease_ms
                     .is_some_and(|ms| ms > 0 && ms <= 1000),
-                  "binary" => true,
+                  "binary" | "posture" => true,
+                  "declared_command" => definition.inputs.iter().any(|port| {
+                    port.contract.as_ref().is_some_and(|c| {
+                      c.owner == "isos" && c.id == port.data_type.id() && c.version == "1.1"
+                    }) && registry
+                      .data_type(port.data_type.id())
+                      .is_some_and(|d| node_sdk::command_metadata(d).is_ok())
+                  }),
                   _ => false,
                 };
                 if !bounded {
@@ -1135,6 +1182,8 @@ impl Profile {
                   "end_effector_pose",
                   "normalized_axes",
                   "normalized_cartesian",
+                  "posture",
+                  "declared_command",
                   "binary",
                 ]
                 .contains(&c.as_str())
@@ -1373,6 +1422,7 @@ impl Profile {
           && matches!(
             node.node_type.as_str(),
             "eos.hardware.base.normalized_axes@v0.2"
+              | "eos.hardware.base.motion@v0.2"
               | "eos.hardware.manipulator.normalized_cartesian@v0.2"
               | "eos.hardware.gripper.binary@v0.2"
               | "eos.hardware.torso.normalized_axes@v0.2"

@@ -1,5 +1,15 @@
 //! Immutable 0.1 graph generations selected by the exact saved-byte revision.
-use crate::{app::config::Paths, domain::graph::graph_contract, domain::packages};
+mod package_selection;
+
+use crate::{
+  app::config::Paths,
+  domain::{graph::graph_contract, packages},
+};
+use package_selection::{PackageConfigEntry, PackageEntry};
+pub(crate) use package_selection::{
+  check_package_selection, package_inventory, package_selection_status, selected_config_source,
+  valid_package_inventory,
+};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -163,23 +173,6 @@ struct Marker {
 struct FileEntry {
   path: String,
   sha256: String,
-}
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-struct PackageEntry {
-  id: String,
-  version: String,
-  receipt_sha256: String,
-}
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-struct PackageConfigEntry {
-  id: String,
-  version: String,
-  instances: Vec<String>,
-  sha256: String,
-  #[serde(default)]
-  external_inputs: Vec<packages::package_config::ExternalInput>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -545,7 +538,7 @@ fn walk_ei_inputs(root: &Path, source: &str) -> Result<(Vec<DefaultEntry>, Files
 }
 
 fn defaults(graph: &Value) -> Result<Defaults, Diagnostic> {
-  let enabled = ei_enabled(graph);
+  let enabled = crate::domain::graph::graph_contract::ei_owner_selected(graph);
   if !enabled {
     return Ok((None, Vec::new(), Vec::new()));
   }
@@ -605,17 +598,6 @@ fn validate_factory_root(factory: &Path, prefix: &Path) -> Result<(), Diagnostic
     return Err(invalid());
   }
   Ok(())
-}
-fn ei_enabled(graph: &Value) -> bool {
-  crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
-    || (graph["version"] == "0.3.1"
-      && graph
-        .pointer("/cores/ei/layers")
-        .and_then(Value::as_object)
-        .is_some_and(|layers| !layers.is_empty()))
-    || graph
-      .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
-      .is_some_and(|node| node["enabled"] != false)
 }
 
 fn resolve_interpreter(prefix: &Path, source_mode: bool) -> Result<PathBuf, Diagnostic> {
@@ -756,6 +738,7 @@ fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic>
     "io",
     "lib",
     "native",
+    "node",
     "generated",
     "package",
   ];
@@ -791,7 +774,7 @@ fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic>
 }
 
 fn capture_ei_chain(graph: &Value) -> Result<Option<EiChain>, Diagnostic> {
-  if !ei_enabled(graph) {
+  if !crate::domain::graph::graph_contract::ei_owner_selected(graph) {
     return Ok(None);
   }
   let bin = std::env::var_os("ISOS_EI_BIN_DIR")
@@ -876,157 +859,6 @@ pub fn ei_chain_digest(graph: &Value) -> Result<String, Diagnostic> {
     &serde_json::to_vec(&serde_json::json!({"chain":chain,"launchers":launchers}))
       .map_err(|_| mismatch())?,
   ))
-}
-
-fn package_inventory(paths: &Paths, graph: &Value) -> Result<Vec<PackageEntry>, Diagnostic> {
-  let handles = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
-  let mut result = Vec::new();
-  for package in handles {
-    let receipt = inspect_regular(&package.store.join("receipt.json"), "package")?;
-    result.push(PackageEntry {
-      id: package.release.id,
-      version: package.release.version,
-      receipt_sha256: digest(&receipt),
-    });
-  }
-  result.sort_by(|a, b| (&a.id, &a.version).cmp(&(&b.id, &b.version)));
-  Ok(result)
-}
-
-fn package_config_inventory(
-  paths: &Paths,
-  deployment: &str,
-  graph: &Value,
-) -> Result<Vec<PackageConfigEntry>, Diagnostic> {
-  let mut selections: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
-  let layers = std::iter::once(graph.pointer("/cores/eos/layers"))
-    .chain(
-      graph["eos_instances"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .map(|(_, instance)| instance.get("layers")),
-    )
-    .flatten()
-    .filter_map(Value::as_object);
-  for layers in layers {
-    for layer in layers.values() {
-      if let Some(groups) = layer.get("groups").and_then(Value::as_object) {
-        for group in groups.values() {
-          if let Some(nodes) = group.get("nodes").and_then(Value::as_object) {
-            for node in nodes.values() {
-              let Some(instance) = node
-                .pointer("/adapter/settings/service_instance")
-                .and_then(Value::as_str)
-              else {
-                continue;
-              };
-              let id = node
-                .pointer("/adapter/package/id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| missing("package"))?;
-              let version = node
-                .pointer("/adapter/package/version")
-                .and_then(Value::as_str)
-                .ok_or_else(|| missing("package"))?;
-              selections
-                .entry((id.to_owned(), version.to_owned()))
-                .or_default()
-                .insert(instance.to_owned());
-            }
-          }
-        }
-      }
-    }
-  }
-  let mut entries = Vec::new();
-  for ((id, version), instances) in selections {
-    let instances: Vec<String> = instances.into_iter().collect();
-    let package = packages::verify(paths, &id, &version).map_err(|_| missing("package"))?;
-    let services = package
-      .release
-      .node_contributions
-      .as_ref()
-      .map(|contributions| &contributions.runtime_services)
-      .ok_or_else(|| missing("package"))?;
-    if instances.iter().any(|instance| {
-      !services
-        .iter()
-        .any(|service| &service.config_service_type == instance)
-    }) {
-      return Err(missing("package_config"));
-    }
-    let saved = packages::package_config::selected(paths, deployment, &id, &version, &instances)
-      .map_err(|_| missing("package_config"))?;
-    let mut external_inputs = Vec::new();
-    for instance in &instances {
-      let service = services
-        .iter()
-        .find(|service| &service.config_service_type == instance)
-        .ok_or_else(|| missing("package_config"))?;
-      external_inputs.extend(
-        packages::package_config::external_inputs(service, &saved, instance)
-          .map_err(|_| missing("package_config"))?,
-      );
-      for resource in &service.resources {
-        let selected = saved
-          .values
-          .get("services")
-          .and_then(|services| services.get(instance))
-          .and_then(|section| section.get(&resource.setting))
-          .and_then(toml::Value::as_str)
-          .ok_or_else(|| missing("package_config"))?;
-        crate::domain::launch::service_resource_path(
-          &package.root,
-          &package.release,
-          resource,
-          selected,
-        )
-        .map_err(|_| missing("package"))?;
-      }
-      for variable in &service.environment {
-        let mut rest = variable.value.as_str();
-        while let Some(start) = rest.find("${") {
-          let following = &rest[start + 2..];
-          let end = following
-            .find('}')
-            .ok_or_else(|| missing("package_config"))?;
-          let token = &following[..end];
-          let configured = if let Some(field) = token.strip_prefix("config.host.") {
-            saved.values.get("host").and_then(|host| host.get(field))
-          } else if let Some(field) = token.strip_prefix("config.service.") {
-            saved
-              .values
-              .get("services")
-              .and_then(|services| services.get(instance))
-              .and_then(|section| section.get(field))
-          } else if matches!(token, "generation_id" | "selected_nodes.settings_json") {
-            None
-          } else {
-            return Err(missing("package_config"));
-          };
-          if !matches!(token, "generation_id" | "selected_nodes.settings_json")
-            && !configured.is_some_and(|value| match value {
-              toml::Value::String(text) => !text.is_empty(),
-              toml::Value::Integer(_) | toml::Value::Boolean(_) => true,
-              _ => false,
-            })
-          {
-            return Err(missing("package_config"));
-          }
-          rest = &following[end + 1..];
-        }
-      }
-    }
-    entries.push(PackageConfigEntry {
-      id,
-      version,
-      instances,
-      sha256: saved.revision,
-      external_inputs,
-    });
-  }
-  Ok(entries)
 }
 
 fn secret_refs(graph: &Value) -> Result<Vec<SecretRef>, Diagnostic> {
@@ -1220,6 +1052,7 @@ fn inventory(
   revision: &str,
   owner_files: &[(PathBuf, Vec<u8>)],
   stage: &'static str,
+  verified_packages: Option<&[packages::VerifiedPackage]>,
 ) -> Result<(Manifest, Files), Diagnostic> {
   let (mut files, roots, defaults) = effective_files(graph, owner_files)?;
   if let Some(selection) = crate::runtime::process::skill_selection::render(paths, graph, revision)
@@ -1236,6 +1069,24 @@ fn inventory(
       selection,
     ));
     files.sort_by(|a, b| a.0.cmp(&b.0));
+  }
+  if graph["version"] == super::multi_eos::MULTI_VERSION {
+    let flat = super::multi_eos::to_multi_flat(graph).map_err(|_| unsafe_path("render"))?;
+    let bindings = super::hardware_bindings::inventory(&flat).map_err(|_| unsafe_path("render"))?;
+    if !bindings.is_empty() {
+      let path = PathBuf::from(super::hardware_bindings::INVENTORY_PATH);
+      if files.iter().any(|(owner_path, _)| owner_path == &path) {
+        return Err(unsafe_path("render"));
+      }
+      files.push((
+        path,
+        serde_json::to_vec(
+          &serde_json::json!({"schema_version":1,"revision":revision,"bindings":bindings}),
+        )
+        .map_err(|_| unsafe_path("render"))?,
+      ));
+      files.sort_by(|a, b| a.0.cmp(&b.0));
+    }
   }
   let mut entries = Vec::new();
   for (path, bytes) in &files {
@@ -1254,14 +1105,20 @@ fn inventory(
     serde_json::from_slice(launch_bytes).map_err(|_| missing("binary"))?;
   launch_inputs.sort_by(|a, b| (&a.core, &a.binary).cmp(&(&b.core, &b.binary)));
   check_launch_inputs(paths, graph, &launch_inputs, stage)?;
+  let (packages, package_configs) = match verified_packages {
+    Some(packages) => {
+      package_selection::inventory_with_packages(paths, deployment, graph, packages)?
+    }
+    None => package_selection::inventory(paths, deployment, graph)?,
+  };
   let mut manifest = Manifest {
     schema_version: 2,
     revision: revision.to_owned(),
     generation: String::new(),
     files: entries,
     launch_inputs,
-    packages: package_inventory(paths, graph)?,
-    package_configs: package_config_inventory(paths, deployment, graph)?,
+    packages,
+    package_configs,
     default_roots: roots,
     defaults,
     secret_refs: secret_refs(graph)?,
@@ -1284,17 +1141,19 @@ fn check_launch_inputs(
   stage: &'static str,
 ) -> Result<(), Diagnostic> {
   let mut expected = BTreeSet::new();
-  if graph["cores"].get("eos").is_some()
-    || (graph["version"] == "0.3.1"
-      && graph["eos_instances"]
-        .as_object()
-        .is_some_and(|instances| !instances.is_empty()))
-    || (graph["version"] == "0.2.1"
-      && graph
-        .pointer("/cores/isos/layers")
-        .and_then(Value::as_object)
-        .is_some_and(|layers| layers.keys().any(|name| name.starts_with("eos_"))))
-  {
+  let eos_selected = if graph["version"] == "0.3.1" {
+    graph["eos_instances"]
+      .as_object()
+      .is_some_and(|instances| !instances.is_empty())
+  } else {
+    graph["cores"].get("eos").is_some()
+      || (graph["version"] == "0.2.1"
+        && graph
+          .pointer("/cores/isos/layers")
+          .and_then(Value::as_object)
+          .is_some_and(|layers| layers.keys().any(|name| name.starts_with("eos_"))))
+  };
+  if eos_selected {
     for binary in ["aether-profile", "aether-runtime"] {
       expected.insert(("eos".to_owned(), binary.to_owned()));
     }
@@ -1302,7 +1161,7 @@ fn check_launch_inputs(
   if crate::runtime::owners::core_setup::inference_selected(graph) {
     expected.insert(("eos".to_owned(), "providers-config".to_owned()));
   }
-  if ei_enabled(graph) {
+  if crate::domain::graph::graph_contract::ei_owner_selected(graph) {
     for binary in ["ei-config", "ei"] {
       expected.insert(("ei".to_owned(), binary.to_owned()));
     }
@@ -1400,6 +1259,7 @@ pub(crate) fn test_fail_parent_sync(path: &Path, kind: &str) -> bool {
     "data/isos/state/generated/{deployment}/v2/required"
   ));
   let scoped = match kind {
+    "profile-selection" => path == home.join("config/package-selections.json"),
     "selection" => {
       path
         == home.join(format!(
@@ -1413,7 +1273,10 @@ pub(crate) fn test_fail_parent_sync(path: &Path, kind: &str) -> bool {
           .and_then(|stem| stem.to_str())
           .is_some_and(valid_hash)
     }
-    "graph" => path == home.join(format!("config/deployments/{deployment}.nodes.json")),
+    "graph" => {
+      path == home.join(format!("config/deployments/{deployment}.nodes.json"))
+        || path == home.join(format!("config/deployments/{deployment}.graph.json"))
+    }
     _ => false,
   };
   scoped && !FIRED.swap(true, Ordering::SeqCst)
@@ -1467,13 +1330,74 @@ pub fn publish(
   revision: &str,
   owner_files: &[(PathBuf, Vec<u8>)],
 ) -> Result<PathBuf, Diagnostic> {
+  publish_generation(paths, name, graph, revision, owner_files, None)
+}
+
+/// Publish a target admitted by the manager's cutover transaction under StoreLock.
+pub(crate) fn publish_with_verified_packages(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  revision: &str,
+  owner_files: &[(PathBuf, Vec<u8>)],
+  packages: &[packages::VerifiedPackage],
+) -> Result<PathBuf, Diagnostic> {
+  publish_generation(paths, name, graph, revision, owner_files, Some(packages))
+}
+
+fn publish_generation(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  revision: &str,
+  owner_files: &[(PathBuf, Vec<u8>)],
+  verified_packages: Option<&[packages::VerifiedPackage]>,
+) -> Result<PathBuf, Diagnostic> {
   if !valid_hash(revision) {
     return Err(mismatch());
   }
   let generated = paths.generated(name);
   private_dir(&generated)?;
   private_dir(&generated.join("v2"))?;
-  let (manifest, files) = inventory(paths, name, graph, revision, owner_files, "binary")?;
+  let (manifest, files) = inventory(
+    paths,
+    name,
+    graph,
+    revision,
+    owner_files,
+    "binary",
+    verified_packages,
+  )?;
+  package_selection::require_checks(
+    paths,
+    name,
+    graph,
+    &manifest.packages,
+    &manifest.package_configs,
+    verified_packages,
+  )?;
+  if verified_packages.is_some()
+    || manifest
+      .package_configs
+      .iter()
+      .any(|entry| entry.has_checker())
+  {
+    let (packages, package_configs) = if verified_packages.is_some() {
+      // Re-read the exact graph slots and configuration without applying the
+      // current profile's selection policy to the staged replacement.
+      let current: Vec<_> = packages::resolve_verified_graph_packages(paths, graph)
+        .map_err(|_| missing("package"))?
+        .into_iter()
+        .map(|(_, package)| package)
+        .collect();
+      package_selection::inventory_with_packages(paths, name, graph, &current)?
+    } else {
+      package_selection::inventory(paths, name, graph)?
+    };
+    if manifest.packages != packages || manifest.package_configs != package_configs {
+      return Err(mismatch());
+    }
+  }
   let root = leaf(&generated, revision, &manifest.generation);
   if root.exists() {
     verify_leaf(&root, &manifest)?;
@@ -1618,10 +1542,59 @@ pub fn selected(
   revision: &str,
   owner_files: Option<&[(PathBuf, Vec<u8>)]>,
 ) -> Result<Option<PathBuf>, Diagnostic> {
-  let saved =
-    graph_contract::read(&paths.node_graph_path(name)).map_err(|_| revision_mismatch())?;
-  if saved.revision != revision || saved.value != *graph {
-    return Err(revision_mismatch());
+  verify_selected(paths, name, graph, revision, owner_files, true, None)
+}
+
+/// Read an explicitly published generation while the caller holds the manager lock.
+pub(super) fn selected_for_cutover(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  revision: &str,
+) -> Result<Option<PathBuf>, Diagnostic> {
+  verify_selected(paths, name, graph, revision, None, false, None)
+}
+
+/// Check a prepared generation before or during journal recovery. The caller
+/// supplies the target graph and verifies the profile's exact package selection.
+pub(super) fn verify_staged_cutover(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  revision: &str,
+  generation: &str,
+) -> Result<(), Diagnostic> {
+  verify_selected(paths, name, graph, revision, None, false, Some(generation))?
+    .map(|_| ())
+    .ok_or_else(|| missing("snapshot"))
+}
+
+pub(super) fn has_applied_revision(
+  paths: &Paths,
+  name: &str,
+  revision: &str,
+) -> Result<bool, Diagnostic> {
+  Ok(
+    read_selection(&paths.generated(name))?
+      .is_some_and(|selection| selection.entries.contains_key(revision)),
+  )
+}
+
+fn verify_selected(
+  paths: &Paths,
+  name: &str,
+  graph: &Value,
+  revision: &str,
+  owner_files: Option<&[(PathBuf, Vec<u8>)]>,
+  recover_marker: bool,
+  staged_generation: Option<&str>,
+) -> Result<Option<PathBuf>, Diagnostic> {
+  if staged_generation.is_none() {
+    let saved =
+      graph_contract::read(&paths.node_graph_path(name)).map_err(|_| revision_mismatch())?;
+    if saved.revision != revision || saved.value != *graph {
+      return Err(revision_mismatch());
+    }
   }
   let generated = paths.generated(name);
   let marker = marker_path(&generated, revision);
@@ -1633,6 +1606,9 @@ pub fn selected(
   let entry = selection.as_ref().and_then(|map| map.entries.get(revision));
   match entry {
     Some(Entry::V2 { generation }) => {
+      if staged_generation.is_some_and(|staged| staged != generation) {
+        return Err(revision_mismatch());
+      }
       let root = leaf(&generated, revision, generation);
       let manifest: Manifest =
         serde_json::from_slice(&inspect_regular(&root.join("manifest.json"), "snapshot")?)
@@ -1643,7 +1619,7 @@ pub fn selected(
       // Rendering already captures these inputs. Reuse that request-local
       // inventory instead of hashing packages, defaults and the EI chain twice.
       let rendered = owner_files
-        .map(|files| inventory(paths, name, graph, revision, files, "snapshot"))
+        .map(|files| inventory(paths, name, graph, revision, files, "snapshot", None))
         .transpose()?;
       if let Some((current, _)) = &rendered {
         if manifest.default_roots != current.default_roots
@@ -1660,8 +1636,18 @@ pub fn selected(
         if manifest.default_roots != roots.0 || manifest.defaults != roots.1 {
           return Err(mismatch());
         }
-        if manifest.packages != package_inventory(paths, graph)?
-          || manifest.package_configs != package_config_inventory(paths, name, graph)?
+        let (packages, package_configs) = if staged_generation.is_some() {
+          let packages: Vec<_> = packages::resolve_verified_graph_packages(paths, graph)
+            .map_err(|_| missing("package"))?
+            .into_iter()
+            .map(|(_, package)| package)
+            .collect();
+          package_selection::inventory_with_packages(paths, name, graph, &packages)?
+        } else {
+          package_selection::inventory(paths, name, graph)?
+        };
+        if manifest.packages != packages
+          || manifest.package_configs != package_configs
           || manifest.secret_refs != secret_refs(graph)?
           || manifest.ei_chain != capture_ei_chain(graph).map_err(|_| mismatch())?
         {
@@ -1689,6 +1675,9 @@ pub fn selected(
         return Err(render_mismatch());
       }
       if !marked {
+        if !recover_marker {
+          return Err(missing("snapshot"));
+        }
         let _lock = crate::runtime::lock::Lock::take(paths).map_err(|_| mismatch())?;
         let saved = graph_contract::read(&paths.node_graph_path(name)).map_err(|_| mismatch())?;
         if saved.revision != revision {
@@ -1718,14 +1707,17 @@ pub fn selected(
       }
       Ok(Some(root))
     }
-    Some(Entry::G03) if !marked => Ok(None),
+    _ if staged_generation.is_some() => Err(missing("snapshot")),
+    Some(Entry::G03) if !marked => {
+      package_selection::verify_legacy_selection(paths, graph).map(|()| None)
+    }
     None
       if !marked
         && selection
           .as_ref()
           .is_none_or(|map| !map.entries.contains_key(revision)) =>
     {
-      Ok(None)
+      package_selection::verify_legacy_selection(paths, graph).map(|()| None)
     }
     None if marked && selection.is_some() => Err(revision_mismatch()),
     _ => Err(mismatch()),
@@ -1802,18 +1794,180 @@ mod tests {
   }
 
   #[test]
-  fn instance_services_cannot_bypass_package_configuration_inventory() {
+  fn declared_package_checker_cannot_be_bypassed_by_legacy_launch_or_failed_apply() {
     let temp = tempfile::tempdir().unwrap();
-    let graph = json!({"version":"0.3.1","cores":{},"eos_instances":{"primary":{
-      "robot_id":"robot","layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{
-        "node_type":"eos.hardware.camera.device@v0.2",
-        "adapter":{"package":{"id":"vendor/camera","version":"source"},
-          "settings":{"service_instance":"camera"}}
-      }}}}}}
-    }}});
-    let error = package_config_inventory(&paths(temp.path()), "default", &graph).unwrap_err();
-    assert_eq!(error.code, "generated_missing_input");
-    assert_eq!(error.stage, "package");
+    let paths = paths(temp.path());
+    paths.prepare().unwrap();
+    let bundle = temp.path().join("bundle");
+    fs::create_dir(&bundle).unwrap();
+    let executable = b"deliberately invalid executable";
+    fs::write(bundle.join("check"), executable).unwrap();
+    fs::set_permissions(bundle.join("check"), fs::Permissions::from_mode(0o755)).unwrap();
+    let text = json!({"en":"Package","cn":"软件包"});
+    let descriptor = json!({
+      "contract":"isos.package-config@v1","schema_version":"0.3.0",
+      "check":{"entrypoint":"check","sha256":digest(executable),
+        "inputs":[{"id":"ref","section":"host","field":"reference"}]},
+      "sections":[{"id":"package","label":text,"description":text,"fields":[
+        {"name":"id","type":"string","required":true,"label":text,"description":text}
+      ]},{"id":"host","label":text,"description":text,"fields":[
+        {"name":"reference","type":"file","required":true,"label":text,"description":text}
+      ]}]
+    })
+    .to_string();
+    let template = "[package]\nid = 'vendor/camera'\n";
+    fs::write(bundle.join("descriptor.json"), &descriptor).unwrap();
+    fs::write(bundle.join("package.toml"), template).unwrap();
+    let platform = crate::domain::registry::release::Platform::current();
+    let release = json!({
+      "contract":"isos.package@v1","schema_version":"0.2.3","id":"vendor/camera",
+      "kind":"component","version":"0.2.3","source_commit":"a".repeat(40),
+      "assets":[{"os":platform.os,"arch":platform.arch,
+        "url":"https://github.com/vendor/camera/releases/download/v0.2.3/payload.tar.gz",
+        "size_bytes":1,"sha256":"b".repeat(64)}],
+      "package_config":{"descriptor":"descriptor.json","template":"package.toml",
+        "descriptor_sha256":digest(descriptor.as_bytes()),"template_sha256":digest(template.as_bytes())},
+      "node_contributions":{}
+    });
+    fs::write(bundle.join("release.json"), release.to_string()).unwrap();
+    packages::link_with_manifest(&paths, "vendor/camera", "0.2.3", &bundle, None).unwrap();
+    let reference = temp.path().join("local-reference");
+    fs::write(&reference, b"original").unwrap();
+    let host = format!("[host]\nreference = {reference:?}\n");
+    let initial = format!("{template}{host}");
+    packages::package_config::save(
+      &paths,
+      "test",
+      "vendor/camera",
+      "0.2.3",
+      &digest(template.as_bytes()),
+      &initial,
+    )
+    .unwrap();
+    let old = graph();
+    let old_revision = applied(&paths, &old);
+    let files = files(b"eos projection");
+    let old_generation = publish(&paths, "test", &old, &old_revision, &files).unwrap();
+    let mut candidate = graph();
+    candidate["cores"]["isos"]["layers"]["ui"] = json!({"groups":{"test":{"nodes":{
+      "camera":{"node_type":"isos.ui.test.camera@v0.2",
+        "package":{"id":"vendor/camera","version":"0.2.3"}}
+    }}}});
+    let candidate_revision =
+      graph_contract::revision(&serde_json::to_vec_pretty(&candidate).unwrap());
+    let error = publish(&paths, "test", &candidate, &candidate_revision, &files).unwrap_err();
+    assert!(matches!(
+      error.code,
+      "package_check_process_failed" | "package_check_unavailable"
+    ));
+    assert_eq!(
+      selected(&paths, "test", &old, &old_revision, None).unwrap(),
+      Some(old_generation)
+    );
+
+    let candidate_revision = applied(&paths, &candidate);
+    let error = selected(&paths, "test", &candidate, &candidate_revision, None).unwrap_err();
+    assert_eq!(error.code, "generated_manifest_mismatch");
+
+    // The actual checker executable cannot run. A successful checked draft
+    // receipt must therefore be used for the matching Apply below.
+    let draft = format!("[package]\nid = 'vendor/camera' # drafted spelling\n{host}");
+    let ok = || packages::package_config::CheckReply {
+      status: packages::package_config::CheckStatus::Ok,
+      message: "proposed configuration accepted".into(),
+      path: None,
+    };
+    let raced = package_selection::check_package_selection_with(
+      &paths,
+      "test",
+      &candidate,
+      "vendor/camera",
+      "0.2.3",
+      &draft,
+      |_, _, _, _, _| {
+        fs::write(&reference, b"changed during Check")?;
+        Ok(ok())
+      },
+    );
+    assert!(raced.is_err());
+    fs::write(&reference, b"original").unwrap();
+    let result = package_selection::check_package_selection_with(
+      &paths,
+      "test",
+      &candidate,
+      "vendor/camera",
+      "0.2.3",
+      &draft,
+      |_, _, selected, config, inputs| {
+        assert_eq!(selected, Some(&[][..]));
+        assert_eq!(config["package"]["id"].as_str(), Some("vendor/camera"));
+        assert_eq!(inputs.stamps().len(), 1);
+        Ok(ok())
+      },
+    )
+    .unwrap();
+    assert!(matches!(
+      result,
+      packages::package_config::DraftCheck::Completed(_)
+    ));
+    let read_status =
+      || package_selection_status(&paths, "test", &candidate, "vendor/camera", "0.2.3").unwrap();
+    let status = read_status();
+    assert_eq!(status.state, "checked");
+    assert_eq!(status.config_revision, digest(initial.as_bytes()));
+    let repeated = package_selection::check_package_selection_with(
+      &paths,
+      "test",
+      &candidate,
+      "vendor/camera",
+      "0.2.3",
+      &initial,
+      |_, _, _, _, _| panic!("matching selection invoked the checker again"),
+    )
+    .unwrap();
+    match repeated {
+      packages::package_config::DraftCheck::Completed(reply) => {
+        assert_eq!(reply.message, ok().message);
+      }
+      _ => panic!("expected a cached successful result"),
+    }
+    let original_generation =
+      publish(&paths, "test", &candidate, &candidate_revision, &files).unwrap();
+    assert_eq!(
+      selected(&paths, "test", &candidate, &candidate_revision, None).unwrap(),
+      Some(original_generation.clone())
+    );
+    let before = packages::package_config::show(&paths, "test", "vendor/camera", "0.2.3").unwrap();
+    assert_eq!(before.toml, initial);
+    packages::package_config::save(
+      &paths,
+      "test",
+      "vendor/camera",
+      "0.2.3",
+      &before.revision,
+      &draft,
+    )
+    .unwrap();
+    let status = read_status();
+    assert_eq!(status.state, "checked");
+    assert_eq!(status.config_revision, digest(draft.as_bytes()));
+    let error = selected(&paths, "test", &candidate, &candidate_revision, None).unwrap_err();
+    assert_eq!(error.code, "generated_manifest_mismatch");
+    let generation = publish(&paths, "test", &candidate, &candidate_revision, &files).unwrap();
+    assert_ne!(generation, original_generation);
+    assert_eq!(
+      selected(&paths, "test", &candidate, &candidate_revision, None).unwrap(),
+      Some(generation.clone())
+    );
+    fs::write(&reference, b"changed after Apply").unwrap();
+    assert_eq!(read_status().state, "unchecked");
+    let error = selected(&paths, "test", &candidate, &candidate_revision, None).unwrap_err();
+    assert_eq!(error.code, "generated_manifest_mismatch");
+    fs::write(&reference, b"original").unwrap();
+    assert_eq!(
+      selected(&paths, "test", &candidate, &candidate_revision, None).unwrap(),
+      Some(generation)
+    );
   }
 
   #[test]
@@ -1838,6 +1992,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime: root.join("run"),
+      qualification_projection: None,
     }
   }
   fn graph() -> Value {
@@ -2040,6 +2195,11 @@ mod tests {
     let root = publish(&paths, "test", &graph, &revision, &files(b"first")).unwrap();
     let marker = marker_path(&paths.generated("test"), &revision);
     fs::remove_file(&marker).unwrap();
+    {
+      let _locked = crate::runtime::lock::Lock::take(&paths).unwrap();
+      assert!(selected_for_cutover(&paths, "test", &graph, &revision).is_err());
+      assert!(!marker.exists());
+    }
     assert_eq!(
       selected(&paths, "test", &graph, &revision, None).unwrap(),
       Some(root)
@@ -2320,13 +2480,22 @@ mod tests {
     let prefix = temp.path();
     fs::write(prefix.join("__init__.py"), "").unwrap();
     fs::write(prefix.join("main.py"), "main").unwrap();
-    for directory in ["api", "generated", "package", "build", "tests", ".venv"] {
+    for directory in [
+      "api",
+      "generated",
+      "node",
+      "package",
+      "build",
+      "tests",
+      ".venv",
+    ] {
       fs::create_dir(prefix.join(directory)).unwrap();
       fs::write(prefix.join(directory).join("module.py"), directory).unwrap();
     }
     let entries = source_ei_code_entries(prefix).unwrap();
     let names: Vec<_> = entries.iter().map(|entry| entry.root.as_str()).collect();
-    assert_eq!(entries.len(), 5);
+    assert_eq!(entries.len(), 6);
+    assert!(names.contains(&prefix.join("node").to_string_lossy().as_ref()));
     assert!(names.contains(&prefix.to_str().unwrap()));
     assert!(names.contains(&prefix.join("api").to_string_lossy().as_ref()));
     assert!(names.contains(&prefix.join("generated").to_string_lossy().as_ref()));
