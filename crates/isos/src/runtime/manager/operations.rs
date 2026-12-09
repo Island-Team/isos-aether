@@ -3,6 +3,7 @@ use super::*;
 pub(crate) fn api_call(
   paths: &config::Paths,
   service_manager: &mut services::ServiceManager,
+  owners: &SharedOwners,
   command: WireCommand,
 ) -> Result<Value> {
   let name = config::deployment_name(command.deployment().map(str::to_owned));
@@ -45,7 +46,7 @@ pub(crate) fn api_call(
         owner_deployment::is_current(&source),
         "unsupported graph; Apply a flat 0.3.0 graph"
       );
-      owner_deployment::run(paths, &name, value.revision.as_deref(), true)
+      owner_deployment::run(paths, &name, value.revision.as_deref(), true, owners)
     }
     WireCommand::DeploymentStart(value) => {
       let source = fs::read_to_string(paths.node_graph_path(&name))?;
@@ -53,7 +54,7 @@ pub(crate) fn api_call(
         owner_deployment::is_current(&source),
         "unsupported graph; Apply a flat 0.3.0 graph"
       );
-      owner_deployment::run(paths, &name, value.revision.as_deref(), false)
+      owner_deployment::run(paths, &name, value.revision.as_deref(), false, owners)
     }
     WireCommand::DeploymentStop(value) => {
       if let Some(expected) = value.revision.as_deref() {

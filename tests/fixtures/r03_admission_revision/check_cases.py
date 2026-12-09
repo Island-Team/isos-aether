@@ -23,11 +23,11 @@ def check() -> None:
   assert "PERMISSION_DENIED" in cases[20]["expect"]
   assert "old/current target union" in cases[22]["expect"]
   grpc = (ROOT / "docs/api/server/eos.md").read_text()
-  dispatcher = (ROOT / "docs/core/eos/dispatcher.md").read_text()
+  dispatcher = (ROOT / "docs/specs/core/eos/dispatcher.md").read_text()
   assert 'id="grpc--r03-governed-actuator-admission-target-contract"' in grpc
   for term in ('id="admission-and-durable-identity"', "run_id", "OUTCOME_UNKNOWN"):
     assert term in dispatcher
-  first_use = (ROOT / "docs/start/eos.md").read_text()
+  first_use = (ROOT / "docs/start/cli/eos.md").read_text()
   assert "isos deployment stop" in first_use
   development = (ROOT / "docs/contributing.md").read_text()
   assert "scripts/check.py --scope rust" in development

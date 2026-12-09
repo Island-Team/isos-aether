@@ -4,87 +4,143 @@ package island.eos.v1;
 import "options/schema.proto";
 import "google/protobuf/struct.proto";
 
-// Public world contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message BaseStatusV1Contract {
   option (island.eos.v1.json_schema_path) = "world/base_status.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.perception.world.base-status.v1\",\n"
-  "  \"title\": \"BaseStatus\",\n"
-  "  \"description\": \"Normalized mobile-base health, localization, power, and motion status.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"base.status\"},\n"
-  "    \"schema_version\": {\"const\": \"1.0\"},\n"
-  "    \"sequence\": {\"type\": \"integer\", \"minimum\": 0},\n"
-  "    \"timestamp\": {\"type\": \"string\", \"format\": \"date-time\"},\n"
-  "    \"frame_id\": {\"type\": \"string\", \"minLength\": 1},\n"
-  "    \"part_id\": {\"type\": \"string\", \"minLength\": 1},\n"
-  "    \"description\": {\"type\": [\"string\", \"null\"]},\n"
-  "    \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"uniqueItems\": true},\n"
-  "    \"state\": {\"enum\": [\"disabled\", \"idle\", \"active\", \"fault\", \"unknown\"]},\n"
-  "    \"health\": {\"enum\": [\"ready\", \"degraded\", \"unavailable\"]},\n"
-  "    \"telemetry_valid\": {\"type\": \"boolean\"},\n"
-  "    \"fresh\": {\"type\": \"boolean\"},\n"
-  "    \"observed_at\": {\"type\": \"string\", \"format\": \"date-time\"},\n"
-  "    \"pose_valid\": {\"type\": \"boolean\"},\n"
-  "    \"localization_valid\": {\"type\": \"boolean\"},\n"
-  "    \"pose\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"x_m\": {\"type\": \"number\"}, \"y_m\": {\"type\": \"number\"},\n"
-  "        \"z_m\": {\"type\": \"number\"}, \"roll_rad\": {\"type\": \"number\"},\n"
-  "        \"pitch_rad\": {\"type\": \"number\"}, \"yaw_rad\": {\"type\": \"number\"}\n"
-  "      },\n"
-  "      \"required\": [\"x_m\", \"y_m\", \"yaw_rad\"],\n"
-  "      \"additionalProperties\": false\n"
-  "    },\n"
-  "    \"forward_speed_m_s\": {\"type\": \"number\"},\n"
-  "    \"battery_percent\": {\"type\": \"integer\", \"minimum\": 0, \"maximum\": 100},\n"
-  "    \"current_odometry_m\": {\"type\": \"number\", \"minimum\": 0},\n"
-  "    \"total_odometry_m\": {\"type\": \"number\", \"minimum\": 0},\n"
-  "    \"map_resolution_m_per_pixel\": {\"type\": \"number\", \"exclusiveMinimum\": 0},\n"
-  "    \"map_origin_x_m\": {\"type\": \"number\"},\n"
-  "    \"map_origin_y_m\": {\"type\": \"number\"},\n"
-  "    \"map_height_pixels\": {\"type\": \"integer\", \"minimum\": 0},\n"
-  "    \"motion_state\": {\"enum\": [\"prone\", \"standing_up\", \"initial_standing\", \"force_control_standing\", \"stepping\", \"lying_down\", \"emergency_or_fallen\", \"reinforcement_learning\", \"unknown\"]},\n"
-  "    \"localization_state\": {\"enum\": [\"normal\", \"lost\", \"unknown\"]},\n"
-  "    \"charging_state\": {\"enum\": [\"not_charging\", \"charging\", \"unknown\"]},\n"
-  "    \"dock_state\": {\"enum\": [\"undocked\", \"docked\", \"unknown\"]},\n"
-  "    \"diagnostics\": {\"type\": \"object\", \"additionalProperties\": {\"type\": \"integer\"}}\n"
-  "  },\n"
-  "  \"required\": [\"type\", \"schema_version\", \"sequence\", \"timestamp\", \"frame_id\", \"part_id\", \"description\", \"tags\", \"state\", \"health\", \"telemetry_valid\"],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  string type = 1 [json_name = "type"];
-  string schema_version = 2 [json_name = "schema_version"];
-  int64 sequence = 3 [json_name = "sequence"];
-  string timestamp = 4 [json_name = "timestamp"];
-  string frame_id = 5 [json_name = "frame_id"];
-  string part_id = 6 [json_name = "part_id"];
-  string description = 7 [json_name = "description"];
-  repeated google.protobuf.Value tags = 8 [json_name = "tags"];
-  string state = 9 [json_name = "state"];
-  string health = 10 [json_name = "health"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.perception.world.base-status.v1"
+    title: "BaseStatus"
+    description: "Normalized mobile-base health, localization, power, and motion status."
+    required: "type"
+    required: "schema_version"
+    required: "sequence"
+    required: "timestamp"
+    required: "frame_id"
+    required: "part_id"
+    required: "description"
+    required: "tags"
+    required: "state"
+    required: "health"
+    required: "telemetry_valid"
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "base.status" }
+    omit_type: true
+  }];
+  string schema_version = 2 [json_name = "schema_version", (island.eos.v1.field_rules) = {
+    constant: { text: "1.0" }
+    omit_type: true
+  }];
+  int64 sequence = 3 [json_name = "sequence", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  string timestamp = 4 [json_name = "timestamp", (island.eos.v1.field_rules) = {
+    format: "date-time"
+  }];
+  string frame_id = 5 [json_name = "frame_id", (island.eos.v1.field_rules) = {
+    min_length: 1
+  }];
+  string part_id = 6 [json_name = "part_id", (island.eos.v1.field_rules) = {
+    min_length: 1
+  }];
+  string description = 7 [json_name = "description", (island.eos.v1.field_rules) = {
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  repeated string tags = 8 [json_name = "tags", (island.eos.v1.field_rules) = {
+    unique_items: true
+  }];
+  string state = 9 [json_name = "state", (island.eos.v1.field_rules) = {
+    choices: { text: "disabled" }
+    choices: { text: "idle" }
+    choices: { text: "active" }
+    choices: { text: "fault" }
+    choices: { text: "unknown" }
+    omit_type: true
+  }];
+  string health = 10 [json_name = "health", (island.eos.v1.field_rules) = {
+    choices: { text: "ready" }
+    choices: { text: "degraded" }
+    choices: { text: "unavailable" }
+    omit_type: true
+  }];
   bool telemetry_valid = 11 [json_name = "telemetry_valid"];
-  optional bool fresh = 12 [json_name = "fresh"];
-  optional string observed_at = 13 [json_name = "observed_at"];
-  optional bool pose_valid = 14 [json_name = "pose_valid"];
-  optional bool localization_valid = 15 [json_name = "localization_valid"];
-  google.protobuf.Struct pose = 16 [json_name = "pose"];
-  optional double forward_speed_m_s = 17 [json_name = "forward_speed_m_s"];
-  optional int64 battery_percent = 18 [json_name = "battery_percent"];
-  optional double current_odometry_m = 19 [json_name = "current_odometry_m"];
-  optional double total_odometry_m = 20 [json_name = "total_odometry_m"];
-  optional double map_resolution_m_per_pixel = 21 [json_name = "map_resolution_m_per_pixel"];
-  optional double map_origin_x_m = 22 [json_name = "map_origin_x_m"];
-  optional double map_origin_y_m = 23 [json_name = "map_origin_y_m"];
-  optional int64 map_height_pixels = 24 [json_name = "map_height_pixels"];
-  optional string motion_state = 25 [json_name = "motion_state"];
-  optional string localization_state = 26 [json_name = "localization_state"];
-  optional string charging_state = 27 [json_name = "charging_state"];
-  optional string dock_state = 28 [json_name = "dock_state"];
-  google.protobuf.Struct diagnostics = 29 [json_name = "diagnostics"];
+  bool fresh = 12 [json_name = "fresh"];
+  string observed_at = 13 [json_name = "observed_at", (island.eos.v1.field_rules) = {
+    format: "date-time"
+  }];
+  bool pose_valid = 14 [json_name = "pose_valid"];
+  bool localization_valid = 15 [json_name = "localization_valid"];
+  PoseValue pose = 16 [json_name = "pose"];
+  double forward_speed_m_s = 17 [json_name = "forward_speed_m_s"];
+  int64 battery_percent = 18 [json_name = "battery_percent", (island.eos.v1.field_rules) = {
+    minimum: 0
+    maximum: 100
+  }];
+  double current_odometry_m = 19 [json_name = "current_odometry_m", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  double total_odometry_m = 20 [json_name = "total_odometry_m", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  double map_resolution_m_per_pixel = 21 [json_name = "map_resolution_m_per_pixel", (island.eos.v1.field_rules) = {
+    exclusive_minimum: 0
+  }];
+  double map_origin_x_m = 22 [json_name = "map_origin_x_m"];
+  double map_origin_y_m = 23 [json_name = "map_origin_y_m"];
+  int64 map_height_pixels = 24 [json_name = "map_height_pixels", (island.eos.v1.field_rules) = {
+    minimum: 0
+  }];
+  string motion_state = 25 [json_name = "motion_state", (island.eos.v1.field_rules) = {
+    choices: { text: "prone" }
+    choices: { text: "standing_up" }
+    choices: { text: "initial_standing" }
+    choices: { text: "force_control_standing" }
+    choices: { text: "stepping" }
+    choices: { text: "lying_down" }
+    choices: { text: "emergency_or_fallen" }
+    choices: { text: "reinforcement_learning" }
+    choices: { text: "unknown" }
+    omit_type: true
+  }];
+  string localization_state = 26 [json_name = "localization_state", (island.eos.v1.field_rules) = {
+    choices: { text: "normal" }
+    choices: { text: "lost" }
+    choices: { text: "unknown" }
+    omit_type: true
+  }];
+  string charging_state = 27 [json_name = "charging_state", (island.eos.v1.field_rules) = {
+    choices: { text: "not_charging" }
+    choices: { text: "charging" }
+    choices: { text: "unknown" }
+    omit_type: true
+  }];
+  string dock_state = 28 [json_name = "dock_state", (island.eos.v1.field_rules) = {
+    choices: { text: "undocked" }
+    choices: { text: "docked" }
+    choices: { text: "unknown" }
+    omit_type: true
+  }];
+  google.protobuf.Struct diagnostics = 29 [json_name = "diagnostics", (island.eos.v1.field_rules) = {
+    additional_values: {
+      types: INTEGER
+    }
+  }];
+  message PoseValue {
+    option (island.eos.v1.object_rules) = {
+      required: "x_m"
+      required: "y_m"
+      required: "yaw_rad"
+      additional_properties: false
+    };
+    double x_m = 1 [json_name = "x_m"];
+    double y_m = 2 [json_name = "y_m"];
+    double z_m = 3 [json_name = "z_m"];
+    double roll_rad = 4 [json_name = "roll_rad"];
+    double pitch_rad = 5 [json_name = "pitch_rad"];
+    double yaw_rad = 6 [json_name = "yaw_rad"];
+  }
 }

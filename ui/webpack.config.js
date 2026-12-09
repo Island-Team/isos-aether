@@ -41,7 +41,14 @@ module.exports = (env = {}, argv = {}) => {
       new HtmlWebpackPlugin({ template: './public/index.html', favicon: './src/assets/brand/IslandTeam.png' }),
     ],
     optimization: { runtimeChunk: 'single' },
-    devServer: { historyApiFallback: true, host, port, allowedHosts: ['127.0.0.1'], client: { overlay: { errors: true, warnings: false } } },
+    devServer: {
+      historyApiFallback: true, host, port, allowedHosts: ['127.0.0.1'],
+      client: { overlay: { errors: true, warnings: false } },
+      setupMiddlewares(middlewares, server) {
+        server.app.get('/isosui-runtime.json', (_request, response) => response.json({ api_origin: apiOrigin }));
+        return middlewares;
+      },
+    },
     performance: {
       hints: 'warning', maxAssetSize: 350 * 1024, maxEntrypointSize: 244 * 1024,
       // CJK font faces are optional browser requests, not startup JavaScript assets.

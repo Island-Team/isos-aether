@@ -10,6 +10,6 @@
 
 <!-- doc-links:start -->
 [doc:project]: <../../../../../README_cn.md>
-[doc:sdk.package]: <../../../../../docs_cn/api/sdk/package_cn.md>
-[doc:sdk.package.verified-package-admission]: <../../../../../docs_cn/api/sdk/package_cn.md#doc-sdk-package-verified-package-admission>
+[doc:sdk.package]: <../../../../../docs_cn/api/package_cn.md>
+[doc:sdk.package.verified-package-admission]: <../../../../../docs_cn/api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

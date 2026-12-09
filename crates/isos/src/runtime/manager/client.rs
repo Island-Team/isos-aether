@@ -151,6 +151,7 @@ mod status_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("runtime"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let listener = UnixListener::bind(paths.socket()).unwrap();
@@ -176,6 +177,7 @@ mod status_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("runtime"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let listener = UnixListener::bind(paths.socket()).unwrap();
@@ -240,6 +242,7 @@ mod status_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("runtime"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let listener = UnixListener::bind(paths.socket()).unwrap();

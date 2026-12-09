@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 @node(
   "ei.mission.memory.recall@v0.2",
   settings=MemorySettings,
-  documentation="../../api/sdk/ei/library.md",
+  documentation="../core/ei/library.md",
   graph_error="isolated_node_only",
   availability="ready_for_direct_invocation",
   package_required=False,

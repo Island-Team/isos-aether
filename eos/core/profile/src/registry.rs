@@ -10,7 +10,7 @@ use crate::{valid_segment, NodeKind, NodeProfile, PackageRef, ProfileError};
 
 static TYPE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let source: serde_json::Value = serde_json::from_str(include_str!(
-    "../../../../contract/node/node-type.schema.json"
+    "../../../../contract/node/node-type.v2.schema.json"
   ))
   .expect("embedded node type IDL is JSON");
   jsonschema::validator_for(&source).expect("embedded node type IDL is valid")
@@ -240,6 +240,10 @@ pub struct SettingSelector {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NodeType {
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub interaction_roles: Vec<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub endpoints: Vec<node_sdk::EndpointDescriptor>,
   pub id: String,
   /// Operator-facing type description.
   pub description: String,
@@ -496,8 +500,16 @@ fn contribution_root(path: &std::path::Path) -> Result<std::path::PathBuf, Profi
 
 impl NodeTypeRegistry {
   pub fn with_contribution_files(paths: &[std::path::PathBuf]) -> Result<Self, ProfileError> {
+    Self::with_datatype_providers(paths, &[])
+  }
+
+  pub fn with_datatype_providers(
+    paths: &[std::path::PathBuf],
+    providers: &[std::path::PathBuf],
+  ) -> Result<Self, ProfileError> {
     let mut registry = Self::builtin();
-    for path in paths {
+    let mut contributions = Vec::new();
+    for path in paths.iter().chain(providers) {
       let bytes =
         std::fs::read(path).map_err(|e| ProfileError(format!("{}: {e}", path.display())))?;
       if bytes.len() > 1024 * 1024 {
@@ -506,8 +518,20 @@ impl NodeTypeRegistry {
           path.display()
         )));
       }
-      let contribution: NodeTypeContribution = serde_json::from_slice(&bytes)
+      let mut contribution: NodeTypeContribution = serde_json::from_slice(&bytes)
         .map_err(|e| ProfileError(format!("{}: {e}", path.display())))?;
+      contribution.package.validate()?;
+      for descriptor in std::mem::take(&mut contribution.data_types) {
+        let id = descriptor.id.clone();
+        registry.register_data_type(descriptor)?;
+        registry
+          .data_packages
+          .entry(id)
+          .or_insert_with(|| contribution.package.clone());
+      }
+      contributions.push((path, contribution));
+    }
+    for (path, contribution) in contributions.into_iter().take(paths.len()) {
       verify_native_libraries(path, &contribution)?;
       let adapter_libraries: Vec<(String, String, String)> = contribution
         .adapters
@@ -645,6 +669,22 @@ impl NodeTypeRegistry {
         })
         .expect("valid general safety declaration");
     }
+    registry
+      .register_safety_adapter(SafetyAdapterType {
+        id: "manipulator_joint_and_pose".into(),
+        kind: NodeKind::Manipulator,
+        movement_modes: vec!["joint_positions".into(), "end_effector_pose".into()],
+        supports_stop: true,
+      })
+      .expect("valid joint and pose safety declaration");
+    registry
+      .register_safety_adapter(SafetyAdapterType {
+        id: "base_axes_and_posture".into(),
+        kind: NodeKind::Base,
+        movement_modes: vec!["normalized_axes".into(), "posture".into()],
+        supports_stop: true,
+      })
+      .expect("valid base axes and posture safety declaration");
     registry.adapter_families.insert(
       "mock-arm".into(),
       AdapterFamilyDescriptor {
@@ -1293,6 +1333,32 @@ impl NodeTypeRegistry {
           port.data_type.id()
         ))
       })?;
+      if port
+        .contract
+        .as_ref()
+        .is_some_and(|c| c.owner == "isos" && c.version == "1.1")
+      {
+        if matches!(definition.kind, NodeKind::Software | NodeKind::Camera)
+          || !definition
+            .inputs
+            .iter()
+            .any(|input| std::ptr::eq(input, port))
+          || port.data_class != Some(DataClass::Command)
+          || !definition
+            .capabilities
+            .iter()
+            .any(|mode| mode == "declared_command")
+          || !port
+            .contract
+            .as_ref()
+            .is_some_and(|c| c.id == port.data_type.id())
+        {
+          return Err(ProfileError(
+            "protobuf command requires exact typed actuator binding".into(),
+          ));
+        }
+        node_sdk::command_metadata(descriptor).map_err(|e| ProfileError(e.to_string()))?;
+      }
       if !self.codecs.contains(&descriptor.codec) {
         return Err(ProfileError(format!(
           "node type {} requires uncompiled codec {}",
@@ -1412,6 +1478,7 @@ impl NodeTypeRegistry {
         definition.id
       )));
     }
+    node_sdk::validate_endpoints(&value).map_err(|error| ProfileError(error.to_string()))?;
     let expected_prefix = if definition.core == "isos" {
       format!("{}.{}.", definition.core, definition.layer)
     } else {

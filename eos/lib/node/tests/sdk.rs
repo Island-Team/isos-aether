@@ -250,20 +250,30 @@ fn export_is_deterministic_fresh_only_and_protects_contract() {
 #[test]
 fn native_v1_table_executes_same_factory_and_fences_after_stop() {
   use std::{ffi::c_void, mem::size_of, ptr};
+  #[derive(Default)]
+  struct Capture {
+    outputs: Vec<Value>,
+    logs: Vec<(u32, String)>,
+  }
+  unsafe extern "C" fn log(context: *mut c_void, level: u32, bytes: *const u8, length: usize) {
+    let capture = unsafe { &mut *context.cast::<Capture>() };
+    let message = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(bytes, length) });
+    capture.logs.push((level, message.into_owned()));
+  }
   unsafe extern "C" fn emit(context: *mut c_void, bytes: *const u8, length: usize) -> i32 {
-    let outputs = unsafe { &mut *context.cast::<Vec<Value>>() };
+    let capture = unsafe { &mut *context.cast::<Capture>() };
     let value =
       serde_json::from_slice(unsafe { std::slice::from_raw_parts(bytes, length) }).unwrap();
-    outputs.push(value);
+    capture.outputs.push(value);
     0
   }
-  let mut outputs: Vec<Value> = Vec::new();
+  let mut capture = Capture::default();
   let host = native::HostV1 {
     abi_version: 1,
     struct_size: size_of::<native::HostV1>() as u32,
-    context: (&mut outputs as *mut Vec<Value>).cast(),
+    context: (&mut capture as *mut Capture).cast(),
     emit: Some(emit),
-    log: None,
+    log: Some(log),
   };
   let api = native::api::<Echo>();
   assert_eq!(api.abi_version, 1);
@@ -289,7 +299,17 @@ fn native_v1_table_executes_same_factory_and_fences_after_stop() {
     assert_ne!((api.input)(handle, input.as_ptr(), input.len()), 0);
     (api.destroy)(handle);
   }
-  assert_eq!(outputs, vec![json!({"port":"out","payload":{"value":4}})]);
+  assert_eq!(
+    capture.outputs,
+    vec![json!({"port":"out","payload":{"value":4}})]
+  );
+  assert_eq!(
+    capture.logs,
+    [
+      (2, "node_ready: Node started".into()),
+      (2, "node_stopped: Node Stop confirmed".into()),
+    ]
+  );
   let mut invalid = ptr::null_mut();
   let pooled = native::api::<Pooled>();
   unsafe {
@@ -342,7 +362,7 @@ fn failed_stop_retains_instance_and_allows_cleanup_retry() {
 #[test]
 fn compiled_metadata_validates_against_existing_node_idl() {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../contract/node/node-type.schema.json"
+    "../../../../contract/node/node-type.v2.schema.json"
   ))
   .unwrap();
   let validator = jsonschema::validator_for(&schema).unwrap();
@@ -855,7 +875,7 @@ fn canonical_observation_port_preserves_pool_contract_and_explicit_options() {
     json!(["result"])
   );
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../contract/node/node-type.schema.json"
+    "../../../../contract/node/node-type.v2.schema.json"
   ))
   .unwrap();
   jsonschema::validator_for(&schema)

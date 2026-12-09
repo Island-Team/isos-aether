@@ -21,7 +21,7 @@ from tests.benchmarks.dataflow_report import environment_metadata, latency_summa
 
 PART = "ei/cognition/context/part"
 COMPILER = "ei/cognition/context/compiler"
-DEMO = ROOT / "examples/mock-control.nodes.json"
+DEMO = ROOT / "tests/fixtures/graph/mock-control.nodes.json"
 
 
 def demo_projection() -> tuple[dict[str, Any], dict[str, Any]]:

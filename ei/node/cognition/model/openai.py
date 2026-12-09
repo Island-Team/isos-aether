@@ -42,7 +42,7 @@ class OpenAISettings(GraphInferenceSettings):
 @node(
   "ei.cognition.model.openai@v0.2",
   settings=OpenAISettings,
-  documentation="cognition/model.md",
+  documentation="ei/cognition/model.md",
   stop_timeout="stop_timeout_seconds",
 )
 class OpenAIInference(GraphInference[OpenAISettings]):

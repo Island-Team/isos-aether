@@ -7,7 +7,7 @@ use std::{
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| {
   serde_json::from_str(include_str!(
-    "../../../../contract/schemas/isos/client-models.v0.1.1.json"
+    "../../../../contract/schemas/isos/client-models.v0.1.6.json"
   ))
   .expect("checked root client contract is JSON")
 });
@@ -40,6 +40,29 @@ pub(crate) fn validate(name: &str, value: &Value) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn uuid_lineage_api_requires_signed_archive_digests() {
+    let mut binding = json!({
+      "schema_version": "0.1.2",
+      "packages": {"vendor/adapter": {
+        "version": "1.0.0",
+        "uuid": "bfaeec1a-97dd-4e18-8222-236c87811719",
+        "release_sha256": "a".repeat(64),
+        "asset_sha256": "b".repeat(64),
+        "payload_sha256": "c".repeat(64),
+        "center": {"source": "official", "key_id": "d".repeat(64)},
+      }},
+    });
+    assert!(validate("GraphPackageLineage", &binding).is_ok());
+    binding["packages"]["vendor/adapter"]
+      .as_object_mut()
+      .unwrap()
+      .remove("asset_sha256");
+    assert!(validate("GraphPackageLineage", &binding).is_err());
+    binding["schema_version"] = json!("0.1.1");
+    assert!(validate("GraphPackageLineage", &binding).is_ok());
+  }
 
   #[test]
   fn rejects_incompatible_api_projection_and_unknown_contract() {

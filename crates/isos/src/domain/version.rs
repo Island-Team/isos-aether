@@ -35,7 +35,8 @@ pub(crate) fn bundled() -> Result<VersionSupport> {
     "version support HTTP schema mismatch"
   );
   ensure!(
-    map.package_contract == "isos.package@v1" && map.package_schema == "0.2.3",
+    map.package_contract == "isos.package@v1"
+      && map.package_schema == super::registry::release::UUID_DEPENDENCY_SCHEMA,
     "version support package contract mismatch"
   );
   Ok(map)

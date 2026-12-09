@@ -11,7 +11,7 @@
 | Owner-local profile | `0.2.1` in current readers | IsOS projects each selected owner/instance into its accepted runtime representation. |
 | Node type suffix | `@v0.2` | Full registered type identity; suffix equality alone does not prove execution support. |
 | IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |
-| Package identity/schema | `isos.package@v1`, `0.2.3` for graph/dependency contributions | Older exact pins with supported `0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` manifests remain readable. |
+| Package identity/schema | `isos.package@v1`, `0.2.4` for UUID-bearing dependencies | Older exact pins with supported `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` manifests remain readable. |
 | External package release | Exact `{id,version}` plus digests | Independent immutable release; installation does not change graph pins. |
 | Native plugin ABI | Explicit `isos_node_v1` or `isos_node_v2` | Callback compatibility; v2 is not a generic replacement for v1 software input. |
 | Shared foundation ABI | `1` | [Native Rust/Python foundation][doc:sdk.foundation]; independent of the node-plugin ABI, product version and graph format. |
@@ -19,6 +19,46 @@
 | Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
+
+## 2026-12-09
+
+The default `demo` graph runs without EOS instances or a simulator. `demo-mujoco` remains the hardware demonstration and uses the verified simulator package. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
+
+## 2026-12-08
+
+Robot task mode retains one user goal across observation–action turns: one command per model turn, then a matching receipt and newer snapshot feed the next decision. Bounded waiting, clarification and model completion are supported; compound goals no longer require separate user submissions. Physical effects and overall goal success remain unverified by default, with explicit effect verification retained. Payload validation, Dispatcher admission, unknown-outcome fencing, no replay and terminal Stop remain in force. See [robot context][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02].
+
+Shared EOS action, body and world payload schemas are generated from typed Proto fields and structured constraints. The 40 embedded handwritten JSON Schema strings are removed; canonical schema identities and validation rules are unchanged. Generated payload JSON and its manifest are removed from Git and prepared explicitly during Build; installed bundles retain them. Missing or changed generated resources prevent source packaging, including `--no-build` installation. Generated artifact bytes and the aggregate contract digest change, so EI and EOS must use matching builds. See [shared contract validation][doc:contracts.unified-contract-validation].
+
+The [Proto payload lifecycle][doc:sdk.node.protobuf] distinguishes Build, configuration and Check, Apply, Run and Runtime. Schema generation occurs during Build; initialization loads fixed descriptors and each call supplies validated JSON data. [EOS first use][doc:eos.first-use] describes updating the selected package and deployment.
+
+## 2026-12-07
+
+Private source registration records the verified package UUID with the checkout. An explicit move compares the previous path before replacing the binding, and Sync rejects a registered checkout that builds a different lineage. See [package operations][doc:packages].
+
+IsOS can scaffold Rust, Python, and C++ packages and generate Rust, Python, and C++ type bindings for closed JSON records with nested records and homogeneous arrays. The CLI and Web install exact signed Center releases with source-bound approval. Saved graphs can bind the verified package closure and restore packages from its selected Center. A product-mode mock deployment test exercises Check, Apply, Run, and confirmed Stop. See [package operations][doc:packages], the [package SDK][doc:sdk.package], and [graph requirements][doc:sdk.node.requirements].
+
+## 2026-12-06
+
+IsOS validates package configuration in the Web editor and supports explicit checks in Web and CLI. Graph Apply verifies the selected configuration, and Run verifies the admitted inputs. The package CLI can scaffold a Rust worker, build an archive, and register a private checkout. Home can discover releases through the official Center, and the CLI can inspect verified index snapshots from configured sources. See [package operations][doc:packages] and [package contracts][doc:sdk.package].
+
+## 2026-12-04
+
+IsOS reports live EI and EOS setup and runtime launch status in the Graph header. Setup identity loads independently of deployment readiness, which refreshes when the saved configuration changes or the operator requests a reload. The workbench combines browser and core logs, remembers floating panel geometry per robot, and reserves one line for severity-colored notices. See the [Web workbench][doc:design.isos.ui.webui] and [log design][doc:design.isos.logger].
+
+Built-in and external nodes can emit attributed diagnostics through their owner SDKs. Owners report lifecycle and health transitions, and recover eligible work within their delivery and Stop limits. The EI command bridge translates bounded model targets into typed EOS commands from measured state. EOS keeps final admission authority. See [node authoring][doc:sdk.node] and the [command bridge][doc:nodes.ei.bridge.command].
+
+## 2026-12-03
+
+IsOS admits one EOS instance per deployment. Multi-EOS placement and wiring are reserved in the deployment topology. EOS package ports can reference exact datatypes from verified dependencies, and the workbench suggests `arm-0`, `arm-1`, and subsequent IDs for manipulator nodes. See [IsOS runtime][doc:design.isos.runtime], [datatype registration][doc:sdk.node.unified-datatype-registration], and the [graph editor][doc:design.isos.ui.webui].
+
+The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. MuJoCo is the first-use deployment under `demo-mujoco`; `demo-temp` is a software-only editor draft. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
+
+**Card inputs:** The node card shows a small set of settings inferred from the node type's own declarations: settings with a `selector` fill the primary slot and allowlisted `string`/`endpoint` settings fill the environment slot, at most three each, in declaration order. The card and the inspector edit the same graph draft, so an edit in either place is reflected in the other. No contract, Rust or Python change. Verification: UI typecheck, the new card-field tests, the existing card tests and the local bundle build.
+
+## 2026-12-01
+
+Bare `isos` starts the manager and opens the Web workbench. The manager starts the EI and EOS setup services automatically. Use `isos status` to inspect the deployment and `isos status --json` in scripts. Named graph commands check and apply saved revisions, and `isos deployment start` starts an applied graph without keeping the terminal attached. [First deployment][doc:isos.first-deployment]
 
 ## 2026-11-30
 
@@ -29,6 +69,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 **Shared foundation:** `isos-foundation` owns common time, diagnostics, bounded I/O and CPU transport primitives, with a native Python binding. The clock-alignment library preserves domain/epoch identities and remains separate from simulator runtime wiring. `isos-infra` is reserved for ML infrastructure; EOS directory moves are a separate refactor. Source version remains `0.2.3`; see the [foundation interface][doc:sdk.foundation].
 
 ## 2026-11-26
+
+**Documentation conventions 2.0.2:** Put every JSON example array on one line. See the [writing conventions][doc:conventions.documentation-structure-and-writing].
 
 **Documentation conventions 2.0.1:** Clarified prose, diagrams, copyable examples, semantic notes, lists, small tables and troubleshooting tips. Applied the guidance across bilingual reader guides; see [writing conventions][doc:conventions.documentation-structure-and-writing].
 
@@ -174,7 +216,7 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 <a id="v021-source-beta-candidate"></a>
 
-**v0.2.1 source beta candidate:** The 2026-11-10 candidate note proposed a source-only beta at source version `0.2.1`, graph format `0.2.0`, and no prebuilt installer. It required checks on the exact public snapshot and made no claim that they had passed. At that point, a stable third-party node SDK and cross-platform support were outside the candidate scope. See the current [interfaces][doc:sdk] for supported behavior.
+**v0.2.1 source beta candidate:** The 2026-11-10 candidate note proposed a source-only beta at source version `0.2.1`, graph format `0.2.0`, and no prebuilt installer. It required checks on the exact public snapshot and made no claim that they had passed. At that point, a stable third-party node SDK and cross-platform support were outside the candidate scope. See the current [release guide][doc:release] and [interfaces][doc:sdk] for supported behavior.
 
 <a id="ei-node-migration"></a>
 
@@ -195,48 +237,63 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
+  - [API reading map](api.md)
   - [System architecture](architecture.md)
   - [Shared contracts and source resources](contract.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.1.md)
-  - [IsOS package manager](package.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Unified IsOS release](release.md)
+  - [Runtime specifications](specs.md)
+  - [IsOS first use](start.md)
   - [Test and benchmark results](testing.md)
 - Subfolders:
-  - [api/](api/README.md)
-  - [core/](core/README.md)
-  - [node/](node/README.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:contracts.unified-contract-validation]: <contract.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing.md#doc-contributing-version-and-contract-changes>
-[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.1.md#doc-conventions-documentation-structure-and-writing>
-[doc:design.eos.sdk]: <core/eos/sdk.md>
-[doc:design.isos.robot]: <core/isos/robot.md>
-[doc:design.isos.ui.webui]: <core/isos/ui/webui.md>
+[doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.2.md#doc-conventions-documentation-structure-and-writing>
+[doc:design.eos.sdk]: <specs/core/eos/node-host.md>
+[doc:design.isos.logger]: <specs/core/isos/logs.md>
+[doc:design.isos.robot]: <specs/core/isos/robot.md>
+[doc:design.isos.runtime]: <specs/core/isos/deployment.md>
+[doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:docs]: <README.md>
+[doc:eos.first-use]: <start/cli/eos.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api/server.md#doc-interfaces-servers-versions-and-compatibility>
-[doc:isos.first-deployment]: <start/isos.md#doc-isos-first-deployment>
-[doc:nodes.eos]: <node/eos/README.md>
-[doc:nodes.eos.dispatcher]: <node/eos/dispatcher.md>
-[doc:packages.profiles]: <package.md#doc-packages-profiles>
+[doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <start.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
+[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:nodes.eos]: <specs/node/eos.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
+[doc:packages]: <start/cli/packages.md>
+[doc:packages.profiles]: <start/cli/packages.md#doc-packages-profiles>
 [doc:project]: <../README.md>
-[doc:sdk]: <api/sdk.md>
-[doc:sdk.compatibility]: <api/sdk.md#doc-sdk-compatibility>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <api/sdk/ei/authoring.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:sdk.eos]: <api/sdk/eos.md>
-[doc:sdk.eos.pools]: <api/sdk/eos/pools.md>
-[doc:sdk.foundation]: <api/sdk/foundation.md>
-[doc:sdk.isos]: <api/sdk/isos.md>
-[doc:sdk.native]: <api/sdk/native.md>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/sdk/node.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
-[doc:sdk.node.publication-multiplicity]: <api/sdk/node.md#doc-sdk-node-publication-multiplicity>
-[doc:sdk.node.requirements]: <api/sdk/node.md#doc-sdk-node-requirements>
-[doc:sdk.node.versioned-node-extensions]: <api/sdk/node.md#doc-sdk-node-versioned-node-extensions>
+[doc:release]: <release.md>
+[doc:sdk]: <api/node/authoring.md>
+[doc:sdk.compatibility]: <api/node/authoring.md#doc-sdk-compatibility>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.eos]: <specs/core/eos/node-sdk.md>
+[doc:sdk.eos.pools]: <specs/core/eos/pool-sdk.md>
+[doc:sdk.foundation]: <api/node/foundation.md>
+[doc:sdk.isos]: <specs/core/isos/node-sdk.md>
+[doc:sdk.native]: <api/node/native.md>
+[doc:sdk.node]: <api/node.md>
+[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
+[doc:sdk.node.protobuf]: <api/node/protobuf.md>
+[doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections.md#doc-sdk-node-publication-multiplicity>
+[doc:sdk.node.requirements]: <api/node/saved-instances.md#doc-sdk-node-requirements>
+[doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
+[doc:sdk.package]: <api/package.md>
 <!-- doc-links:end -->

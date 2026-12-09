@@ -29,52 +29,90 @@ def layout_errors(tree: str) -> list[str]:
     required = [
         "README",
         "architecture",
-        "package",
         "contributing",
         "changelog",
-        "api/sdk",
-        "api/server",
+        "api",
+        "api/node",
+        "api/package",
         "api/type",
-        "api/sdk/package",
-        "api/sdk/node",
-        "api/sdk/native",
-        "api/sdk/isos",
-        "api/sdk/ei/authoring",
-        "api/sdk/eos",
+        "api/server",
+        "api/node/authoring",
+        "api/node/native",
+        "api/type/descriptors",
+        "api/server/package-admission",
+        "specs/core/isos/node-sdk",
+        "specs/core/ei/node-sdk",
+        "specs/core/eos/node-sdk",
         "api/server/isos",
         "api/server/ei",
         "api/server/eos",
+        "start",
+        "start/cli",
+        "start/tui",
+        "start/gui",
+        "start/cli/packages",
+        "specs",
+        "specs/core/ei",
+        "specs/core/eos",
+        "specs/core/isos",
     ]
     for stem in required:
         if not (base / f"{stem}{suffix}.md").is_file():
             errors.append(f"missing entry point: {tree}/{stem}{suffix}.md")
-    expected = {f"{owner}{suffix}.md" for owner in ("isos", "ei", "eos")}
-    actual = {
-        str(path.relative_to(base / "start")) for path in (base / "start").rglob("*.md")
-    }
-    if actual != expected:
-        errors.append(
-            f"first-use layout: {tree} expected={sorted(expected)} actual={sorted(actual)}"
-        )
-    for path in (base / "node").rglob("*.md"):
-        parts = path.relative_to(base / "node").parts
-        valid = parts == (f"README{suffix}.md",) or (
-            len(parts) in (2, 3) and parts[0] in ("isos", "ei", "eos")
-        )
-        if not valid:
+
+    for section, children in (
+        ("api", {"node", "package", "type", "server"}),
+        ("start", {"cli", "gui", "tui"}),
+        ("specs", {"core", "node"}),
+    ):
+        directory = base / section
+        if not directory.is_dir():
+            errors.append(f"missing documentation section: {tree}/{section}")
+            continue
+        allowed = children | {f"{child}{suffix}.md" for child in children}
+        for entry in directory.iterdir():
+            if entry.name not in allowed:
+                errors.append(
+                    f"unexpected documentation entry: {entry.relative_to(ROOT)}"
+                )
+        for child in children:
+            if not (directory / child).is_dir():
+                errors.append(f"missing detail directory: {tree}/{section}/{child}")
+
+    node_dir = base / "specs/node"
+    for path in node_dir.rglob("*.md"):
+        parts = path.relative_to(node_dir).parts
+        if len(parts) == 1 and path.stem.removesuffix(suffix) in {"ei", "eos", "isos"}:
+            continue
+        if (
+            len(parts) not in (2, 3, 4)
+            or parts[0] not in {"ei", "eos", "isos"}
+            or not re.fullmatch(r"[a-z0-9_-]+", parts[1].removesuffix(f"{suffix}.md"))
+        ):
             errors.append(f"node layout: {path.relative_to(ROOT)}")
-        if path.stem.startswith("README") and len(parts) > 2:
-            errors.append(f"nested node README: {path.relative_to(ROOT)}")
-    for owner in ("isos", "ei", "eos"):
-        if not (base / "node" / owner / f"README{suffix}.md").is_file():
-            errors.append(f"missing built-in overview: {tree}/node/{owner}")
-    obsolete = [base / "package"] + [
-        base / "api" / owner for owner in ("isos", "ei", "eos")
-    ]
-    for directory in obsolete:
+    module_root = base / "specs/core"
+    module_owners = {"isos", "ei", "eos"}
+    for path in module_root.rglob("*.md"):
+        parts = path.relative_to(module_root).parts
+        if (
+            path.parent == module_root
+            and path.stem.removesuffix(suffix) in module_owners
+        ):
+            continue
+        if len(parts) != 2 or parts[0] not in module_owners:
+            errors.append(f"core module layout: {path.relative_to(ROOT)}")
+    for directory in (
+        base / "api/node/built-ins",
+        *(base / "api/node" / owner for owner in ("ei", "eos", "isos")),
+    ):
+        if any(directory.rglob("*.md")):
+            errors.append(
+                f"owner-specific node docs in API: {directory.relative_to(ROOT)}"
+            )
+    for directory in (base / "core", base / "node", base / "package", base / "api/sdk"):
         if any(directory.rglob("*.md")):
             errors.append(f"obsolete documentation tree: {directory.relative_to(ROOT)}")
-    for path in (base / "core").rglob("architecture*.md"):
+    for path in (base / "specs").rglob("architecture*.md"):
         errors.append(f"duplicate architecture: {path.relative_to(ROOT)}")
     return errors
 

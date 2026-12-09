@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -18,14 +19,35 @@ class ProductInstallerTest(unittest.TestCase):
     self.temp = tempfile.TemporaryDirectory()
     self.addCleanup(self.temp.cleanup)
     self.root = pathlib.Path(self.temp.name)
-    self.checkout = self.root / "checkout"
+    self.checkout = self.root / "test checkout"
     self.prefix = self.root / "prefix"
     self.checkout.mkdir()
     shutil.copy2(ROOT / "install.sh", self.checkout / "install.sh")
     shutil.copy2(ROOT / "isos.sh", self.checkout / "isos.sh")
     (self.checkout / "scripts").mkdir()
-    for name in ("jsonl_log.py", "install_config.py", "load_env.py", "log_directory.py"):
+    for name in (
+      "jsonl_log.py", "install_config.py", "load_env.py", "log_directory.py",
+      "authoring_sdk_inventory.py",
+    ):
       shutil.copy2(ROOT / "scripts" / name, self.checkout / "scripts" / name)
+    # The installer validates the separate EOS contract build before staging.
+    # This fixture supplies stub build outputs for the packaging boundary.
+    (self.checkout / "scripts/contract_manifest.py").write_text("pass\n")
+    (self.checkout / "scripts/stage_rust_authoring_sdk.py").write_text(
+      "from pathlib import Path\n"
+      "import sys\n"
+      "output = Path(sys.argv[sys.argv.index('--output') + 1])\n"
+      "output.mkdir()\n"
+      "(output / 'Cargo.toml').write_text('SDK source fixture')\n"
+    )
+    for relative in (
+      "eos/lib/node/include/isos_node_v1.hpp",
+      "eos/lib/node/include/isos_node_json.hpp",
+      "contract/node/isos_node_v1.h",
+    ):
+      header = self.checkout / relative
+      header.parent.mkdir(parents=True, exist_ok=True)
+      shutil.copy2(ROOT / relative, header)
     (self.checkout / "ei/lib").mkdir(parents=True)
     shutil.copy2(ROOT / "ei/lib/dotenv.py", self.checkout / "ei/lib/dotenv.py")
     (self.checkout / "scripts/ui_build_cache.py").write_text(
@@ -85,7 +107,33 @@ class ProductInstallerTest(unittest.TestCase):
     fake_bin = self.root / "fake-bin"
     fake_bin.mkdir()
     uv = fake_bin / "uv"
-    uv.write_text("#!/bin/sh\nexit 0\n")
+    (self.checkout / "ei/uv.lock").write_text("reviewed lock fixture\n")
+    uv.write_text(
+      """#!/bin/bash
+set -eu
+printf '%s\n' "$*" >> "$TEST_UV_CALLS"
+if [[ "$1" == export ]]; then
+  [[ "${TEST_UV_EXPORT_FAIL:-0}" != 1 ]] || exit 13
+  while (($#)); do
+    if [[ "$1" == --output-file ]]; then
+      printf 'fixture-runtime==1.2.3 --hash=sha256:%064d\n' 0 > "$2"
+      exit
+    fi
+    shift
+  done
+  exit 2
+fi
+if [[ "$*" == *" --requirements "* ]]; then
+  while (($#)); do
+    if [[ "$1" == --requirements ]]; then
+      grep -q '^fixture-runtime==1.2.3 --hash=sha256:' "$2"
+      exit
+    fi
+    shift
+  done
+fi
+"""
+    )
     uv.chmod(0o755)
     self.env = {**os.environ, "PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"}
     for name in list(self.env):
@@ -97,10 +145,27 @@ class ProductInstallerTest(unittest.TestCase):
     home = self.root / "home"
     home.mkdir()
     self.env["HOME"] = str(home)
+    self.env.pop("CARGO_HOME", None)
+    cargo = home / ".cargo/bin/cargo"
+    cargo.parent.mkdir(parents=True)
+    cargo.write_text("#!/bin/sh\nexit 0\n")
+    cargo.chmod(0o755)
+    self.env["TEST_UV_CALLS"] = str(self.root / "uv-calls")
     binary = self.checkout / "target/release/isos"
     binary.parent.mkdir(parents=True)
     binary.write_text(
-      "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'isos 0.2.3'; else env | grep ^ISOS; fi\n"
+      """#!/bin/sh
+set -eu
+case "$1" in
+  --version) echo 'isos 0.2.3' ;;
+  build-official-bindings)
+    [ "$2" = --output ]
+    mkdir -p "$3/types/text_message"
+    printf 'canonical type fixture' > "$3/types/text_message/descriptor.json"
+    ;;
+  *) env | grep ^ISOS ;;
+esac
+"""
     )
     binary.chmod(0o755)
     for name in ("aether-profile", "aether-runtime", "aether-server"):
@@ -127,6 +192,13 @@ class ProductInstallerTest(unittest.TestCase):
     result = self.run_install("--no-build", "--bundle-output", str(archive))
     self.assertEqual(result.returncode, 0, result.stderr)
     self.assertTrue((self.prefix / "current/MANIFEST.sha256").is_file())
+    export, dependencies, wheels = (self.root / "uv-calls").read_text().splitlines()
+    self.assertIn("--locked", export)
+    self.assertIn("--no-emit-package isos-foundation", export)
+    self.assertIn("--require-hashes --requirements", dependencies)
+    self.assertIn("--no-deps", wheels)
+    self.assertNotIn("fixture-runtime", wheels)
+    self.assertFalse((self.prefix / "current/.ei-runtime-requirements.txt").exists())
     for name in ("aether-profile", "aether-runtime", "aether-server"):
       self.assertTrue((self.prefix / "current/libexec" / name).is_file())
     self.assertTrue(
@@ -254,6 +326,12 @@ class ProductInstallerTest(unittest.TestCase):
     release = json.loads((self.prefix / "current/RELEASE.json").read_text())
     self.assertEqual(release["product_version"], "0.2.3")
     self.assertEqual(release["schema_version"], "1")
+    sdk = self.prefix / "current/share/isos/sdk"
+    inventory = (sdk / "SDK.json").read_bytes()
+    self.assertEqual(hashlib.sha256(inventory).hexdigest(), release["authoring_sdk_sha256"])
+    sdk_files = json.loads(inventory)["files"]
+    for relative in ("rust/Cargo.toml", "include/isos_node_json.hpp", "types/text_message/descriptor.json"):
+      self.assertEqual(hashlib.sha256((sdk / relative).read_bytes()).hexdigest(), sdk_files[relative])
     checksum = subprocess.run(
       ["sha256sum", "-c", archive.name + ".sha256"],
       cwd=self.root,
@@ -520,12 +598,43 @@ class ProductInstallerTest(unittest.TestCase):
       text=True, capture_output=True, check=True, env=self.env,
     )
     self.assertIn("ISOS_MODE=dev", reply.stdout)
-    self.assertIn(f"ISOS_AETHER_BIN_DIR={binary.parent}", reply.stdout)
+
+  def test_checkout_mode_precedence_with_optional_dotenv(self) -> None:
+    result = self.run_install("--no-build")
+    self.assertEqual(result.returncode, 0, result.stderr)
+    state = self.checkout / "data/isos/dev-build-ready"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.touch()
+    dotenv = self.checkout / ".env"
+    selected = self.root / "launch.toml"
+    selected.write_text('[launch]\nmode = "product"\n')
+    binary = self.checkout / "target/debug/isos"
+    binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
+    binary.chmod(0o755)
+    cases = (
+      ({}, None, "dev"),
+      ({"ISOS_CONFIG": str(selected)}, None, "product"),
+      ({}, f"ISOS_CONFIG={selected}\n", "product"),
+      ({"ISOS_CONFIG": str(selected)}, "ISOS_MODE=dev\n", "dev"),
+      ({"ISOS_MODE": "product"}, "ISOS_MODE=dev\n", "product"),
+    )
+    for overrides, contents, expected in cases:
+      with self.subTest(overrides=overrides, contents=contents):
+        if contents is None:
+          dotenv.unlink(missing_ok=True)
+        else:
+          dotenv.write_text(contents)
+        reply = subprocess.run(
+          [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
+          env={**self.env, "ISOS_INSTALL_ROOT": str(self.prefix), **overrides},
+          text=True, capture_output=True, check=True,
+        )
+        self.assertIn(f"ISOS_MODE={expected}\n", reply.stdout)
 
   def test_dev_build_does_not_execute_package_refresh(self) -> None:
     shutil.copy2(ROOT / "install_dev.sh", self.checkout / "install_dev.sh")
-    other_env = '# Preserve this note\nLOCAL_FEATURE="unchanged value"\n'
-    (self.checkout / ".env").write_text(other_env + "ISOS_MODE=product\n")
+    other_env = '# Preserve this note\nLOCAL_FEATURE="unchanged value"\nISOS_MODE=product\n'
+    (self.checkout / ".env").write_text(other_env)
     (self.checkout / "config/isos/launch.toml").unlink()
     custom = self.checkout / "custom-target/debug/isos"
     custom.parent.mkdir(parents=True)
@@ -543,6 +652,10 @@ class ProductInstallerTest(unittest.TestCase):
     npm = fake_bin / "npm"
     npm.write_text("#!/bin/sh\nmkdir -p node_modules\n")
     npm.chmod(0o755)
+    ei_python = self.checkout / "ei/.venv/bin/python"
+    ei_python.parent.mkdir(parents=True)
+    ei_python.write_text("#!/bin/sh\nexit 0\n")
+    ei_python.chmod(0o755)
     # Force the Cargo build path while keeping the test independent of toolchains.
     (self.checkout / "scripts/rust_build_cache.py").write_text(
       "import sys\nraise SystemExit(1 if sys.argv[2] == 'check' else 0)\n"
@@ -556,15 +669,14 @@ class ProductInstallerTest(unittest.TestCase):
     self.assertFalse(called.exists())
     self.assertEqual(cargo_called.read_text().strip(), str(self.checkout))
     local_env = (self.checkout / ".env").read_text()
-    self.assertIn(other_env, local_env)
-    self.assertIn("ISOS_MODE=dev", local_env)
-    self.assertNotIn("ISOS_MODE=product", local_env)
+    self.assertEqual(local_env, other_env)
+    self.assertTrue((self.checkout / "data/isos/dev-build-ready").is_file())
     self.assertFalse((self.checkout / "config/isos/launch.toml").exists())
 
   def test_build_finds_cargo_in_home_when_path_omits_it(self) -> None:
     home = self.root / "home"
     cargo = home / ".cargo/bin/cargo"
-    cargo.parent.mkdir(parents=True)
+    cargo.parent.mkdir(parents=True, exist_ok=True)
     called = self.root / "cargo-called"
     cargo.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" > '{called}'\n")
     cargo.chmod(0o755)
@@ -616,6 +728,15 @@ class ProductInstallerTest(unittest.TestCase):
         self.assertIn("canonical configuration must", result.stderr)
         self.assertIn("regular file", result.stderr)
         self.assertEqual((self.prefix / "current").resolve(), before)
+
+  def test_lock_export_failure_keeps_current_bundle(self) -> None:
+    self.assertEqual(self.run_install("--no-build").returncode, 0)
+    current = (self.prefix / "current").readlink()
+    self.env["TEST_UV_EXPORT_FAIL"] = "1"
+    result = self.run_install("--no-build")
+    self.assertEqual(result.returncode, 13, result.stderr)
+    self.assertEqual((self.prefix / "current").readlink(), current)
+    self.assertTrue((self.prefix / "current/MANIFEST.sha256").is_file())
 
   def test_bad_bundle_does_not_switch_current(self) -> None:
     self.assertEqual(self.run_install("--no-build").returncode, 0)

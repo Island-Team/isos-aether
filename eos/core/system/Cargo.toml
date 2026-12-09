@@ -9,7 +9,7 @@ autobins = false
 aether-lib = { path = "../../lib/foundation" }
 eos-node-sdk = { path = "../../lib/node" }
 isos-foundation = { path = "../../../crates/isos-foundation" }
-aether-hal = { path = "../hal" }
+aether-node-profile = { path = "../profile" }
 aether-node = { path = "../../node" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

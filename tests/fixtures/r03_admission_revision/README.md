@@ -11,9 +11,9 @@
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs/contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../docs/contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.dispatcher]: <../../../docs/core/eos/dispatcher.md>
+[doc:design.eos.dispatcher]: <../../../docs/specs/core/eos/dispatcher.md>
 [doc:interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../../docs/node/eos/hardware.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
+[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../../docs/specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:project]: <../../../README.md>
 [doc:tests.fixtures.r03-admission-revision:zh]: <README_cn.md>
 <!-- doc-links:end -->

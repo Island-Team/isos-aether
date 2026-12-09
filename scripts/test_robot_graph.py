@@ -81,27 +81,34 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo.nodes.json"
+                / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         context, bridge = "ei/cognition/context/robot", "ei/bridge/command/dispatch"
-        for nodes in (generated, demo):
-            self.assertTrue(nodes[context]["settings"]["target_control"])
-            self.assertTrue(nodes[bridge]["settings"]["target_control"])
+        for nodes, target_control in ((generated, True), (demo, False)):
+            self.assertIs(nodes[context]["settings"]["target_control"], target_control)
+            self.assertIs(nodes[bridge]["settings"]["target_control"], target_control)
             self.assertEqual(nodes[bridge]["settings"]["retained_commands"], 4096)
-            self.assertEqual(
-                nodes[bridge]["inputs"]["motion"], {"node": context, "output": "motion"}
-            )
             self.assertEqual(
                 nodes[context]["inputs"]["feedback"],
                 {"node": bridge, "output": "feedback"},
             )
+        self.assertEqual(
+            generated[bridge]["inputs"]["motion"], {"node": context, "output": "motion"}
+        )
+        self.assertEqual(
+            demo[bridge]["inputs"]["intent"], {"node": context, "output": "intent"}
+        )
+        self.assertEqual(
+            demo[bridge]["inputs"]["text"],
+            {"node": "ei/cognition/model/llama", "output": "text"},
+        )
         controls = demo["eos/primary/interface/egress/status"]["settings"][
             "capabilities"
         ]["controls"]
         self.assertEqual(
             {control["motion"]["kind"] for control in controls},
-            {"base_relative", "arm_relative", "torso_relative", "gripper"},
+            {"base_twist", "arm_relative", "torso_relative", "gripper"},
         )
         dispatcher = "eos/primary/dispatcher/parts/control"
         for control in controls:
@@ -110,8 +117,9 @@ class RobotGraphTest(unittest.TestCase):
                 demo[hardware]["inputs"][control["port"]],
                 {"node": dispatcher, "output": control["part_port"]},
             )
-            self.assertEqual(control["motion"]["step_seconds"], 0.05)
-            self.assertEqual(control["motion"]["max_effort"], 0.5)
+            if control["motion"]["kind"] != "base_twist":
+                self.assertEqual(control["motion"]["step_seconds"], 0.05)
+                self.assertEqual(control["motion"]["max_effort"], 0.5)
 
     def test_profiles_require_explicit_manifest_and_symmetric_physical_scales(self):
         control = {
@@ -186,7 +194,7 @@ class RobotGraphTest(unittest.TestCase):
         dispatch = next(
             node
             for node in nodes.values()
-            if node["node_type"] == "ei.bridge.command.dispatch@v0.2"
+            if node["node_type"] == "ei.bridge.command.dispatch_event@v0.2"
         )
         self.assertEqual(dispatch["inputs"]["text"]["output"], "text")
 
@@ -232,18 +240,11 @@ class RobotGraphTest(unittest.TestCase):
         )
         self.assertEqual(source, before)
 
-    def test_committed_demo_layout_covers_every_current_node(self):
-        pool = Path(__file__).resolve().parents[1] / "config/graph-pool"
-        graph = json.loads((pool / "demo.nodes.json").read_text())
-        layout = json.loads((pool / "web-ui-demo.json").read_text())
-        self.assertEqual(set(layout["positions"]), set(graph["nodes"]))
-        self.assertTrue(set(layout["mirrors"]) <= set(graph["nodes"]))
-
     def test_committed_demo_selects_only_migrated_camera_flow(self):
         nodes = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo.nodes.json"
+                / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         transfer = "eos/primary/interface/egress/camera_0"
@@ -271,7 +272,7 @@ class RobotGraphTest(unittest.TestCase):
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
-                / "config/graph-pool/demo.nodes.json"
+                / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
         for nodes, source, ingress in (

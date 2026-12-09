@@ -213,7 +213,7 @@ impl Bundle {
         && run_id.starts_with('r')
         && run_id
           .bytes()
-          .all(|b| b.is_ascii_alphanumeric() || b == b'-'),
+          .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')),
       failure("control_grant_issue_failed")
     );
     ensure!(valid_hash(revision), failure("control_grant_mismatch"));
@@ -440,6 +440,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     (temp, paths)

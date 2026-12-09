@@ -324,9 +324,14 @@ pub(crate) fn call_multi_ei_with_verified_packages(
   let environment = crate::domain::graph::generated::ei_launch_env(graph)?;
   check_extension_support(paths, "ei", verified, Some(&environment), false)?;
   let mut values = endpoints(paths, name, graph)?;
-  values["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
-    (id.clone(), json!({"transport":"uds","path":super::owner_services::socket(paths,&format!("eos-{id}")),"robot_id":instance["robot_id"]}))
-  }).collect());
+  if graph["eos_instances"]
+    .as_object()
+    .is_some_and(|instances| !instances.is_empty())
+  {
+    values["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
+      (id.clone(), json!({"transport":"uds","path":super::owner_services::socket(paths,&format!("eos-{id}")),"robot_id":instance["robot_id"]}))
+    }).collect());
+  }
   let request = json!({"schema_version":SETUP_SCHEMA_VERSION,"op":op,"core":"ei",
     "revision":graph_revision,"graph":projection,"endpoints":values,
     "packages":verified_package_refs(verified)});
@@ -942,7 +947,7 @@ pub(crate) fn render_graph(
           })
           .collect::<Result<Vec<_>>>()
       });
-      let ei = ei_owner_selected(graph).then(|| {
+      let ei = graph_contract::ei_owner_selected(graph).then(|| {
         scope.spawn(|| {
           call_multi_ei_with_verified_packages(
             paths,
@@ -992,18 +997,23 @@ pub(crate) fn render_graph(
       }
     }
     let mut inputs = Vec::new();
-    for binary in ["aether-profile", "aether-runtime"] {
-      let path = crate::runtime::process::core_bins::resolve(binary)?;
-      inputs.push(
-        json!({"core":"eos","binary":binary,"path":path,"sha256":revision(&fs::read(&path)?)}),
-      );
+    if graph["eos_instances"]
+      .as_object()
+      .is_some_and(|instances| !instances.is_empty())
+    {
+      for binary in ["aether-profile", "aether-runtime"] {
+        let path = crate::runtime::process::core_bins::resolve(binary)?;
+        inputs.push(
+          json!({"core":"eos","binary":binary,"path":path,"sha256":revision(&fs::read(&path)?)}),
+        );
+      }
     }
     if inference_selected(graph) {
       let path = inference_provider_path()?;
       inputs.push(json!({"core":"eos","binary":"providers-config","path":path,
         "sha256":revision(&fs::read(&path)?)}));
     }
-    if ei_owner_selected(graph) {
+    if graph_contract::ei_owner_selected(graph) {
       for binary in ["ei-config", "ei"] {
         let path = selected_adapter(paths, "ei")?.with_file_name(binary);
         inputs.push(
@@ -1017,7 +1027,7 @@ pub(crate) fn render_graph(
     ));
     return Ok(files);
   }
-  let ei_process = ei_owner_selected(graph);
+  let ei_process = graph_contract::ei_owner_selected(graph);
   let eos_selected = graph["cores"].get("eos").is_some();
   let roles = ["eos", "ei"]
     .into_iter()
@@ -1125,18 +1135,6 @@ pub(crate) fn inference_provider_path() -> Result<PathBuf> {
     "EOS provider configuration must be a bounded regular file"
   );
   Ok(path)
-}
-
-pub(crate) fn ei_owner_selected(graph: &Value) -> bool {
-  crate::domain::graph::graph_contract::has_unified_ei_layers(graph)
-    || (graph["version"] == "0.3.1"
-      && graph
-        .pointer("/cores/ei/layers")
-        .and_then(Value::as_object)
-        .is_some_and(|layers| !layers.is_empty()))
-    || graph
-      .pointer("/cores/isos/layers/process/groups/component/nodes/ei")
-      .is_some_and(|node| node["enabled"] != false)
 }
 
 pub fn verify_launch_inputs(paths: &Paths, name: &str) -> Result<()> {
@@ -1669,7 +1667,7 @@ mod tests {
       "eos":{"layers":{"hardware":{"groups":{"camera":{"nodes":{"front":{"id":"front"}}}}}}}
     }});
     assert!(graph_has_nodes(&graph));
-    assert!(!ei_owner_selected(&graph));
+    assert!(!graph_contract::ei_owner_selected(&graph));
     let empty = json!({"cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}}});
     assert!(!graph_has_nodes(&empty));
   }
@@ -1683,7 +1681,7 @@ mod tests {
       "ei":{"layers":{"bridge":{"groups":{}}}},
       "eos":{"layers":{"hardware":{"groups":{}}}}
     }});
-    assert!(ei_owner_selected(&graph));
+    assert!(graph_contract::ei_owner_selected(&graph));
     let resolved = endpoints(&paths, "default", &graph).unwrap();
     assert_eq!(
       resolved["eos_gateway"],
@@ -1692,7 +1690,7 @@ mod tests {
     assert_eq!(resolved["ei_northbound"]["port"], EI_NORTHBOUND_PORT);
     let mut absent = graph.clone();
     absent["cores"].as_object_mut().unwrap().remove("ei");
-    assert!(!ei_owner_selected(&absent));
+    assert!(!graph_contract::ei_owner_selected(&absent));
   }
 
   fn paths(root: &Path) -> Paths {
@@ -1700,6 +1698,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime: root.join("run"),
+      qualification_projection: None,
     }
   }
 

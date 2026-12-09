@@ -1,0 +1,19 @@
+#include <charconv>
+#include <cstdint>
+
+#include "isos_package_check.hpp"
+
+int main() {
+  using namespace isos::package_check;
+  return serve_stdio([](const Request& request) {
+    if (const auto width = request.at("/host/width")) {
+      std::int64_t value;
+      const auto end = width->data() + width->size();
+      const auto parsed = std::from_chars(width->data(), end, value);
+      if (parsed.ec != std::errc{} || parsed.ptr != end || value % 32 != 0) {
+        return Reply{Status::Error, "Width must be divisible by 32", "/host/width"};
+      }
+    }
+    return Reply{Status::Ok, "Configuration accepted"};
+  });
+}

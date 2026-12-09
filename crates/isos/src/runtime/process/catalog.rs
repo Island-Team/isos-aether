@@ -73,25 +73,41 @@ pub fn catalog_for_option_graph(paths: &Paths, graph: &Value) -> Result<Value> {
       }
     }
   }
-  for node in selected_nodes {
-    for package in [node.get("package"), node.pointer("/adapter/package")]
-      .into_iter()
-      .flatten()
-    {
-      if let (Some(id), Some(version)) = (package["id"].as_str(), package["version"].as_str()) {
-        // Every exact pin is still verified once per request, even when many nodes use it.
-        if !seen_pins.insert((id.to_owned(), version.to_owned())) {
-          continue;
-        }
-        let started = Instant::now();
-        let verified = packages::verify(paths, id, version);
-        verification_ms += started.elapsed().as_millis() as u64;
-        verification_count += 1;
-        if let Ok(verified) = verified
-          && let Some(sidecar) = verified.sidecar
-        {
-          sidecars.insert(sidecar);
-        }
+  let mut pins: Vec<_> = selected_nodes
+    .into_iter()
+    .flat_map(|node| [node.get("package"), node.pointer("/adapter/package")])
+    .flatten()
+    .filter_map(|package| {
+      Some((
+        package["id"].as_str()?.to_owned(),
+        package["version"].as_str()?.to_owned(),
+      ))
+    })
+    .collect();
+  while let Some((id, version)) = pins.pop() {
+    // Every exact pin is still verified once per request, even when many nodes use it.
+    if !seen_pins.insert((id.to_owned(), version.to_owned())) {
+      continue;
+    }
+    ensure!(
+      seen_pins.len() <= packages::MAX_DEPENDENCY_CLOSURE,
+      "dependency closure exceeds {} packages",
+      packages::MAX_DEPENDENCY_CLOSURE
+    );
+    let started = Instant::now();
+    let verified =
+      crate::domain::graph::requirements::verify_graph_pin(paths, graph, &id, &version);
+    verification_ms += started.elapsed().as_millis() as u64;
+    verification_count += 1;
+    if let Ok(verified) = verified {
+      pins.extend(verified.release.dependencies.iter().map(|pin| {
+        (
+          verified.receipt.dependency_name(&pin.id).to_owned(),
+          pin.version.clone(),
+        )
+      }));
+      if let Some(sidecar) = verified.sidecar {
+        sidecars.insert(sidecar);
       }
     }
   }
@@ -109,7 +125,7 @@ pub fn catalog_for_option_graph(paths: &Paths, graph: &Value) -> Result<Value> {
     paths,
     graph,
     catalog,
-    crate::runtime::owners::core_setup::ei_owner_selected(graph),
+    crate::domain::graph::graph_contract::ei_owner_selected(graph),
     None,
     true,
   )
@@ -123,6 +139,21 @@ pub fn catalog_for_graph(paths: &Paths, graph: &Value) -> Result<Value> {
 /// Build a projection catalog using only its selected, already verified closure.
 pub(crate) fn catalog_for_graph_with_verified_packages(
   paths: &Paths,
+  graph: &Value,
+  verified: &[packages::VerifiedPackage],
+) -> Result<Value> {
+  let catalog = catalog_for_projection(graph, verified)?;
+  with_ei_stage_catalog(
+    paths,
+    graph,
+    catalog,
+    crate::domain::graph::graph_contract::ei_owner_selected(graph),
+    Some(verified),
+    false,
+  )
+}
+
+pub(crate) fn catalog_for_projection(
   graph: &Value,
   verified: &[packages::VerifiedPackage],
 ) -> Result<Value> {
@@ -153,15 +184,7 @@ pub(crate) fn catalog_for_graph_with_verified_packages(
     .iter()
     .filter_map(|package| package.sidecar.clone())
     .collect();
-  let catalog = catalog_with_sidecars(sidecars)?;
-  with_ei_stage_catalog(
-    paths,
-    graph,
-    catalog,
-    crate::runtime::owners::core_setup::ei_owner_selected(graph),
-    Some(verified),
-    false,
-  )
+  catalog_with_sidecars(sidecars)
 }
 
 fn with_ei_stage_catalog(
@@ -438,18 +461,80 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
   let mut contributed = BTreeMap::new();
   let mut contributed_data = BTreeMap::new();
   let mut contributed_adapters = BTreeMap::new();
-  for sidecar in sidecars {
-    let value: Value = serde_json::from_slice(&fs::read(&sidecar)?)?;
+  let sidecars = sidecars
+    .into_iter()
+    .map(|path| {
+      let value = serde_json::from_slice::<Value>(&fs::read(&path)?)?;
+      Ok((path, value))
+    })
+    .collect::<Result<Vec<_>>>()?;
+  let datatype_ids = |value: &Value| -> BTreeSet<String> {
+    value["data_types"]
+      .as_array()
+      .into_iter()
+      .flatten()
+      .filter_map(|descriptor| descriptor["id"].as_str().map(str::to_owned))
+      .collect()
+  };
+  let builtin_data = datatype_ids(&catalog);
+  let providers: BTreeMap<_, _> = sidecars
+    .iter()
+    .map(|(path, value)| (path, datatype_ids(value)))
+    .filter(|(_, types)| !types.is_empty())
+    .collect();
+  for (sidecar, value) in &sidecars {
     let package_id = value["package"]["id"]
       .as_str()
       .context("sidecar lacks package id")?;
     let package_version = value["package"]["version"]
       .as_str()
       .context("sidecar lacks package version")?;
-    let admitted = Command::new(&program)
-      .arg("catalog")
-      .arg("--node-types")
-      .arg(&sidecar)
+    if let Some(data_types) = value["data_types"].as_array() {
+      for data_type in data_types {
+        let id = data_type["id"]
+          .as_str()
+          .context("contributed data type lacks id")?;
+        let mut data_type = data_type.clone();
+        data_type["package"] = value["package"].clone();
+        ensure!(
+          contributed_data
+            .insert(
+              (
+                package_id.to_owned(),
+                package_version.to_owned(),
+                id.to_owned()
+              ),
+              data_type
+            )
+            .is_none(),
+          "package release contributes duplicate data type {id}"
+        );
+      }
+    }
+    let mut command = Command::new(&program);
+    command.arg("catalog").arg("--node-types").arg(sidecar);
+    let local_types = providers.get(sidecar);
+    let referenced: BTreeSet<_> = value["node_types"]
+      .as_array()
+      .into_iter()
+      .flatten()
+      .filter(|node| node["core"] == "eos")
+      .flat_map(|node| {
+        ["inputs", "outputs"]
+          .into_iter()
+          .flat_map(|key| node[key].as_array().into_iter().flatten())
+      })
+      .filter_map(|port| port["data_type"].as_str())
+      .filter(|id| {
+        !builtin_data.contains(*id) && local_types.is_none_or(|types| !types.contains(*id))
+      })
+      .collect();
+    for (provider, types) in &providers {
+      if referenced.iter().any(|id| types.contains(*id)) {
+        command.arg("--datatype-provider").arg(provider);
+      }
+    }
+    let admitted = command
       .output()
       .with_context(|| format!("catalog package sidecar {}", sidecar.display()))?;
     ensure!(
@@ -507,28 +592,6 @@ fn catalog_with_sidecars(sidecars: Vec<PathBuf>) -> Result<Value> {
             )
             .is_none(),
           "package release contributes duplicate node type {id}"
-        );
-      }
-    }
-    if let Some(data_types) = value["data_types"].as_array() {
-      for data_type in data_types {
-        let id = data_type["id"]
-          .as_str()
-          .context("contributed data type lacks id")?;
-        let mut data_type = data_type.clone();
-        data_type["package"] = value["package"].clone();
-        ensure!(
-          contributed_data
-            .insert(
-              (
-                package_id.to_owned(),
-                package_version.to_owned(),
-                id.to_owned()
-              ),
-              data_type
-            )
-            .is_none(),
-          "package release contributes duplicate data type {id}"
         );
       }
     }
@@ -709,7 +772,7 @@ mod ei_stage_catalog_tests {
   #[test]
   fn demo_isos_nodes_pass_compiled_builtin_catalog_admission() {
     let path =
-      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/graph-pool/demo.nodes.json");
+      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/graph-pool/demo-mujoco.nodes.json");
     let mut graph: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     graph["nodes"]
       .as_object_mut()
@@ -749,6 +812,7 @@ mod ei_stage_catalog_tests {
       "isos.ui.control.camera@v0.2",
       "eos.interface.ingress.trigger@v0.2",
       "eos.interface.ingress.command@v0.2",
+      "eos.interface.ingress.command_event@v0.2",
       "eos.interface.ingress.camera_control@v0.2",
       "eos.skill.demo.joint_position@v0.2",
       "eos.hardware.mock.arm@v0.2",
@@ -756,6 +820,7 @@ mod ei_stage_catalog_tests {
       "eos.hardware.status.pool@v0.2",
       "eos.pool.vision.export@v0.2",
       "eos.pool.status.export@v0.2",
+      "eos.pool.status.joint_export@v0.2",
       "eos.interface.egress.status_snapshot@v0.2",
       "eos.interface.egress.image_snapshot@v0.2",
       "eos.pool.ingest.writer@v0.2",
@@ -772,6 +837,7 @@ mod ei_stage_catalog_tests {
       "eos.hardware.mock.camera@v0.2",
       "eos.perception.physical.features@v0.2",
       "eos.dispatcher.parts.control@v0.2",
+      "eos.dispatcher.parts.control_event@v0.2",
       "eos.dispatcher.parts.part@v0.2",
       "eos.safety.device.guard@v0.2",
       "eos.safety.device.estop@v0.2",

@@ -12,6 +12,8 @@ The successor `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.
 
 `datatype-registry-v1.fixture.json` contains cross-SDK conformance vectors for the [datatype registry contract][doc:sdk.node.unified-datatype-registration].
 
+Endpoint declarations use `node-type.v2.schema.json`. The normalized and saved instance schemas `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission.
+
 <!-- doc-reading:start -->
 **Read before this:** [Project README][doc:project] → [Contract source][doc:contracts.resources]
 <!-- doc-reading:end -->
@@ -20,9 +22,9 @@ The successor `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.
 [doc:contract.node:zh]: <README_cn.md>
 [doc:contracts.resources]: <../README.md>
 [doc:project]: <../../README.md>
-[doc:sdk.native]: <../../docs/api/sdk/native.md>
-[doc:sdk.node]: <../../docs/api/sdk/node.md>
-[doc:sdk.node.debug-input-admission]: <../../docs/api/sdk/node.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.unified-datatype-registration]: <../../docs/api/sdk/node.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.node:zh]: <../../docs_cn/api/sdk/node_cn.md>
+[doc:sdk.native]: <../../docs/api/node/native.md>
+[doc:sdk.node]: <../../docs/api/node.md>
+[doc:sdk.node.debug-input-admission]: <../../docs/api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.unified-datatype-registration]: <../../docs/api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.node:zh]: <../../docs_cn/api/node_cn.md>
 <!-- doc-links:end -->

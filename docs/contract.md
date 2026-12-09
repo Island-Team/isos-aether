@@ -10,12 +10,14 @@ IsOS manages the root [`contract/`](../contract) tree. EI and EOS consume these 
 | [`contract/node/`][doc:contract.node] | IsOS node type and instance JSON Schemas | Authored contracts |
 | [`contract/proto/`][doc:contract.proto] | IsOS-managed shared Protobuf services and typed payload source | Authored contracts |
 | [`contract/proto/google/api/`](../contract/proto/google/api/annotations.proto) | Minimal compatible declarations for standard Google API HTTP annotation imports | Authored dependency declarations |
-| [`contract/schemas/actions/`](../contract/schemas/actions), [`body/`](../contract/schemas/body), [`world/`](../contract/schemas/world) | Shared EOS runtime JSON Schemas; [`eos.manifest.json`](../contract/schemas/eos.manifest.json) records identities and checksums | Generated from shared Protobuf contracts |
+| `contract/schemas/actions/`, `body/`, `world/` | Shared EOS runtime JSON Schemas; `schemas/eos.manifest.json` records identities and checksums | Ignored Build outputs; generated from Proto, included in installed bundles |
 | [`contract/schemas/models/`](../contract/schemas/models) | Private provider-neutral model request and response validation | Authored contracts |
 | [`contract/schemas/northbound/`](../contract/schemas/northbound) | Shared EI northbound JSON Schemas | Checked against EI wire models |
 | [`contract/schemas/north-http.openapi.json`](../contract/schemas/north-http.openapi.json) | Shared North HTTP adapter description | Generated from the shared EOS HTTP annotations |
 
 IsOS maintains this source tree and the shared contract source and generated schemas. EI and EOS read these resources; their execution responsibilities stay with those components. Operational defaults live in typed implementations and named presets. `config/ei.toml` contains commented settings; `config/prompt.toml` owns active prompt data. Explicit private override directories remain separate. Factory resources never link to mutable deployment files. The source checkout has no `share/` tree. Build and install rules preserve installed `share/isos/` paths. Teaching examples live under [`examples/`][doc:examples]; public field meanings belong to each component's `interfaces/` pages.
+
+**Generated output storage:** The 40 action, body and world JSON Schemas and the EOS manifest are not committed to Git. Build writes runtime resources at the ignored paths above; development builds, EI builds and product packaging prepare them, while `--no-build` installation only validates existing artifacts. A fresh checkout must Build before catalog, fingerprint and generated-output checks. Check, Apply, Run and Runtime do not generate missing files. Installed releases retain these fixed resources and need no compiler.
 
 <a id="contract-catalog"></a>
 
@@ -39,6 +41,9 @@ The initial catalogs separate node interfaces, native ABI, owner services, typed
 **Inspect the catalog:** Run from the repository root:
 
 ```sh
+# Build the ignored EOS payload resources before checking the catalog.
+ei/.venv/bin/python scripts/generate_eos_contracts.py
+ei/.venv/bin/python scripts/generate_eos_contracts.py --check
 # Check metadata, coverage and duplicate assignments; summarize purpose and counts.
 python3 scripts/check_contract_catalog.py
 # Explain one file and its generating Protobuf source.
@@ -55,7 +60,7 @@ The catalog is copied with contracts into installed `share/isos/contract/`; its 
 
 ## Unified contract validation
 
-`contract/schemas/node/` owns the 84 built-in payload descriptors and schemas consumed by Rust and Python. `schemas/northbound/` checks all 50 public EI operator models. `client/isos.v0.1.1.ts` owns shared UI client types; package provenance and aggregate preparation previews use the separate `client/packages.v0.1.0.ts` contract and generated `schemas/isos/packages-models.v0.1.0.json` projection; `schemas/isos/client-models.v0.1.1.json` is its generated runtime projection. The previous `0.1.0` client identity remains immutable; HTTP envelope schema stays `0.1.0`. IsOS control envelopes and manager/setup messages live in `schemas/isos/`; `transport/aib1.json`, `schemas/transport/` and shared fixtures own the CPU bridge.
+`contract/schemas/node/` owns the 84 built-in payload descriptors and schemas consumed by Rust and Python. `schemas/northbound/` checks all 50 public EI operator models. `client/isos.v0.1.6.ts` owns shared UI client types; package provenance and aggregate preparation previews use the separate `client/packages.v0.1.4.ts` contract and generated `schemas/isos/packages-models.v0.1.4.json` projection; `schemas/isos/client-models.v0.1.6.json` is its generated runtime projection. The previous `0.1.0` client identity remains immutable; HTTP envelope schema stays `0.1.0`. IsOS control envelopes and manager/setup messages live in `schemas/isos/`; `transport/aib1.json`, `schemas/transport/` and shared fixtures own the CPU bridge.
 
 `manifest.lock.json` pins catalog coverage, artifact digests and schema identities. Duplicate identities with different definitions, unclassified artifacts, unresolved or remote references and changes to an already pinned schema identity fail validation. Give changed schemas new identities; this conservative check is not a proof of semantic backward compatibility.
 
@@ -93,16 +98,18 @@ Browse documents and subfolders here.
 - [Repository](../README.md)
 - Documents in this folder:
   - [Documentation map](README.md)
+  - [API reading map](api.md)
   - [System architecture](architecture.md)
   - [Repository changelog](changelog.md)
   - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.1.md)
-  - [IsOS package manager](package.md)
+  - [Coding and Documentation Conventions](conventions.v2.0.2.md)
+  - [Unified IsOS release](release.md)
+  - [Runtime specifications](specs.md)
+  - [IsOS first use](start.md)
   - [Test and benchmark results](testing.md)
 - Subfolders:
-  - [api/](api/README.md)
-  - [core/](core/README.md)
-  - [node/](node/README.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
@@ -116,6 +123,6 @@ Browse documents and subfolders here.
 [doc:docs]: <README.md>
 [doc:examples]: <../examples/README.md>
 [doc:project]: <../README.md>
-[doc:sdk]: <api/sdk.md>
+[doc:sdk]: <api/node/authoring.md>
 [doc:types.cognition.context-and-semantic-action-values]: <api/type/cognition.md#doc-types-cognition-context-and-semantic-action-values>
 <!-- doc-links:end -->

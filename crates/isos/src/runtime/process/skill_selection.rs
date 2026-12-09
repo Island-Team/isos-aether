@@ -509,20 +509,23 @@ pub fn render(
     let key = (entry.package.id.clone(), entry.package.version.clone());
     let first = !verified.contains_key(&key);
     if first {
-      let package =
-        packages::verify(paths, &entry.package.id, &entry.package.version).map_err(|error| {
-          error
-            .downcast::<packages::PackageFailure>()
-            .map(|failure| Diagnostic {
-              code: failure.code,
-              path: format!("{pointer}/package"),
-              stage: failure.stage,
-              message: "Reinstall or relink the exact selected package",
-            })
-            .unwrap_or_else(|_| {
-              diagnostic("skill_executable_changed", format!("{pointer}/package"))
-            })
-        })?;
+      let package = crate::domain::graph::requirements::verify_graph_pin(
+        paths,
+        graph,
+        &entry.package.id,
+        &entry.package.version,
+      )
+      .map_err(|error| {
+        error
+          .downcast::<packages::PackageFailure>()
+          .map(|failure| Diagnostic {
+            code: failure.code,
+            path: format!("{pointer}/package"),
+            stage: failure.stage,
+            message: "Reinstall or relink the exact selected package",
+          })
+          .unwrap_or_else(|_| diagnostic("skill_executable_changed", format!("{pointer}/package")))
+      })?;
       if package.release.kind != "skill" {
         return Err(diagnostic(
           "skill_package_incompatible",
@@ -778,6 +781,7 @@ pub(crate) mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let source = temp.path().join("bundle");
@@ -1159,6 +1163,7 @@ pub(crate) mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let script = temp.path().join("record.sh");
     fs::write(

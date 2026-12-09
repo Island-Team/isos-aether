@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.lift_velocity_command.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "velocity_m_s": {
+      "type": "number",
+      "x-unit": "m/s"
+    },
+    "lease_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-unit": "ms"
+    }
+  },
+  "required": [
+    "velocity_m_s",
+    "lease_ms"
+  ]
+}

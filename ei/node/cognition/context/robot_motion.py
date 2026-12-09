@@ -9,6 +9,7 @@ import time
 from typing import Any, cast
 
 from ei.lib.clock import utc_timestamp
+from ei.node.bridge.command.dispatch_contract import receipt_identity
 from ei.node.bridge.command.motion import MotionPlan
 from ei.node.bridge.command.robot_context import action_feedback, canonical
 from ei.node.bridge.command.robot_identity import motion_id
@@ -60,16 +61,15 @@ def execute_target(
         return
       if time.monotonic() >= deadline:
         raise TimeoutError("motion target deadline exceeded")
-      raw, progress = plan.update(snapshot)
+      progress = plan.progress(snapshot)
       report("running", progress=progress)
-      if raw is None:
+      if progress["reached"]:
         # Clear a final nonzero input before the next model call. A binary
         # gripper has no neutral command and retains its explicit latch.
         neutral = control.get("stop_payload")
         if neutral_sent or index == 0 or not isinstance(neutral, dict):
           report("reached", progress=progress)
           return
-        raw = copy.deepcopy(neutral)
         neutral_sent = True
       else:
         neutral_sent = False
@@ -97,7 +97,7 @@ def execute_target(
               "request_id": key,
               "snapshot_id": snapshot["snapshot_id"],
               "control_id": control["id"],
-              "payload": raw,
+              "payload": {},
             }
           ),
         }
@@ -109,19 +109,19 @@ def execute_target(
         check()
         with host._guard:
           result = copy.deepcopy(host._result)
-        if result.get("command_id") == key or result.get("request_id") == key:
+        if receipt_identity(result) == key or result.get("request_id") == key:
           break
         read = getattr(host, "_read_receipt", None)
         if callable(read):
           observed = cast(dict[str, Any] | None, read())
-          if observed and observed.get("command_id") == key:
+          if observed and receipt_identity(observed) == key:
             result = observed
             break
         if time.monotonic() >= deadline:
           report("unknown", error="target step settlement timed out; no replay")
           raise TimeoutError("target step settlement timed out; no replay")
         host._cancel.wait(host.settings.poll_interval_seconds)
-      actual = result.get("command_id") == key
+      actual = receipt_identity(result) == key
       completed = (
         actual and result.get("ok") is True and result.get("outcome") == "completed"
       )
@@ -138,9 +138,24 @@ def execute_target(
           host._goal_submitted_commands += 1
           if completed:
             host._goal_completed_commands += 1
+          submitted = pending if pending and pending.get("request_id") == key else {}
+          payload = submitted.get("payload")
           host._last_action = action_feedback(
-            goal, session["id"], session["iteration"], key, control["id"], raw, result
+            goal,
+            session["id"],
+            session["iteration"],
+            key,
+            control["id"],
+            payload if isinstance(payload, dict) else {},
+            result,
           )
+          if not isinstance(payload, dict):
+            host._last_action.pop("payload", None)
+            host._last_action["payload_omitted"] = submitted.get(
+              "payload_omitted", "bridge command feedback unavailable"
+            )
+            if "payload_sha256" in submitted:
+              host._last_action["payload_sha256"] = submitted["payload_sha256"]
           host._state["last_action"] = copy.deepcopy(host._last_action)
           host._state["last_command" if actual else "last_feedback"] = copy.deepcopy(
             result

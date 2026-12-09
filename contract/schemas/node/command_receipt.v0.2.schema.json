@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.command_receipt.v0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "rejected",
+        "unknown",
+        "stopped",
+        "stop_uncertain"
+      ]
+    },
+    "dispatcher": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 4096
+    }
+  },
+  "required": [
+    "event_id",
+    "ok",
+    "outcome",
+    "dispatcher",
+    "error"
+  ]
+}

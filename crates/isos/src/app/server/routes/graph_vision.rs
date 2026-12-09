@@ -5,6 +5,8 @@ use futures_util::StreamExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use crate::domain::graph::{edge_admission, multi_eos, vision_bindings};
 
+use crate::runtime::logs::node::NodeLog;
+
 const MAX_HEADER_BYTES: usize = 4096;
 
 fn admitted_jpeg_limit(ticket: &Value) -> Option<usize> {
@@ -98,10 +100,16 @@ pub(crate) async fn bindings(State(app): State<Arc<App>>, headers: HeaderMap) ->
     let mut value = serde_json::to_value(&binding).unwrap_or(Value::Null);
     if let Some(route) = vision_bindings::control_owner_route(&binding) {
       let paths = app.paths.clone();
+      let deployment = app.deployment.clone();
       let request = json!({"schema_version":1,"core":"eos","op":"camera_control","run_id":run_id,"revision":revision,
         "transfer_path":route.transfer_path,"source_path":route.source_path,"control_source_path":route.control_source_path,"ingress_path":route.ingress_path,"operation":"describe"});
       if let Ok(Ok(reply)) = tokio::task::spawn_blocking(move || {
-        crate::runtime::owners::owner_services::setup(&paths, &route.service, &request)
+        crate::runtime::owners::owner_services::setup_active(
+          &paths,
+          &deployment,
+          &route.service,
+          &request,
+        )
       })
       .await
         && reply["ok"] == true
@@ -225,8 +233,34 @@ pub(crate) async fn control(
     }
   }
   let paths = app.paths.clone();
+  let deployment = app.deployment.clone();
+  let control_node = binding.control_node.clone();
   let reply = tokio::task::spawn_blocking(move || {
-    crate::runtime::owners::owner_services::setup(&paths, &route.service, &request)
+    let reply = crate::runtime::owners::owner_services::setup_active(
+      &paths,
+      &deployment,
+      &route.service,
+      &request,
+    );
+    if let Some(node) = control_node
+      && let Some(log) = NodeLog::open(&paths, &deployment, &run_id, &node)
+    {
+      let ready = reply.as_ref().is_ok_and(|reply| reply["ok"] == true);
+      log.observe(
+        "camera_control",
+        ready,
+        "EOS camera control is unavailable or rejected the request",
+      );
+      if ready && matches!(request["operation"].as_str(), Some("acquire" | "release")) {
+        log.record(
+          "info",
+          "camera_control_session_changed",
+          "Camera control session changed",
+          json!({"operation":request["operation"]}),
+        );
+      }
+    }
+    reply
   })
   .await
   .map_err(|e| internal_err(StatusCode::SERVICE_UNAVAILABLE, &e))?
@@ -302,15 +336,37 @@ async fn relay(
   let Some(owner_route) = vision_bindings::owner_route(binding) else {
     return;
   };
+  let log = {
+    let paths = paths.clone();
+    let deployment = deployment.clone();
+    let run_id = run_id.clone();
+    let monitor_path = binding.monitor_path.clone();
+    tokio::task::spawn_blocking(move || NodeLog::open(&paths, &deployment, &run_id, &monitor_path))
+      .await
+      .ok()
+      .flatten()
+  };
+  let observe = |ready, failure| {
+    if let Some(log) = log.clone() {
+      tokio::task::spawn_blocking(move || log.observe("camera_monitor", ready, failure));
+    }
+  };
   let request = json!({"schema_version":1,"core":"eos","op":"vision_subscribe","run_id":run_id,
     "revision":revision,"transfer_path":owner_route.transfer_path,"source_path":owner_route.source_path});
   let request_paths = paths.clone();
+  let request_deployment = deployment.clone();
   let service = owner_route.service.clone();
   let Ok(Ok(ticket)) = tokio::task::spawn_blocking(move || {
-    crate::runtime::owners::owner_services::setup(&request_paths, &service, &request)
+    crate::runtime::owners::owner_services::setup_active(
+      &request_paths,
+      &request_deployment,
+      &service,
+      &request,
+    )
   })
   .await
   else {
+    observe(false, "EOS vision subscription is unavailable");
     return;
   };
   if ticket["ok"] != true
@@ -319,6 +375,10 @@ async fn relay(
     || ticket["transfer_path"] != owner_route.transfer_path
     || ticket["source_path"] != owner_route.source_path
   {
+    observe(
+      false,
+      "EOS vision ticket rejected or returned a stale identity",
+    );
     return;
   }
   let Some(max_jpeg_bytes) = admitted_jpeg_limit(&ticket) else {
@@ -333,7 +393,13 @@ async fn relay(
   if token.len() != 64 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
     return;
   }
-  let Ok(mut worker) = tokio::net::UnixStream::connect(worker_socket).await else {
+  let Ok(Ok(mut worker)) = tokio::time::timeout(
+    std::time::Duration::from_secs(2),
+    tokio::net::UnixStream::connect(worker_socket),
+  )
+  .await
+  else {
+    observe(false, "EOS camera data socket is unavailable");
     return;
   };
   let source_port = ticket["source_port"].as_str().unwrap_or("frame");
@@ -342,25 +408,43 @@ async fn relay(
   }
   let subscribe = json!({"op":"vision_subscribe","run_id":run_id,"revision":revision,
     "node":owner_route.source_path,"source_port":source_port,"vision_token":token});
-  if worker
-    .write_all(subscribe.to_string().as_bytes())
-    .await
-    .is_err()
-    || worker.shutdown().await.is_err()
-  {
+  let sent = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+    worker.write_all(subscribe.to_string().as_bytes()).await?;
+    worker.shutdown().await
+  })
+  .await;
+  if !matches!(sent, Ok(Ok(()))) {
+    observe(false, "EOS camera data subscription failed");
     return;
   }
   let mut last_sequence = None;
   let mut last_delivery: Option<tokio::time::Instant> = None;
+  let idle_timeout = std::time::Duration::from_millis(
+    binding
+      .interval_ms
+      .unwrap_or(0)
+      .saturating_mul(3)
+      .clamp(30_000, 300_000),
+  );
   loop {
     if binding.single_frame && last_delivery.is_some() {
       break;
     }
     let frame = tokio::select! {
       incoming = socket.next() => { let _ = incoming; break; },
-      frame = read_vision_packet(&mut worker, max_jpeg_bytes) => frame,
+      frame = tokio::time::timeout(idle_timeout, read_vision_packet(&mut worker, max_jpeg_bytes)) => frame,
     };
-    let Ok((header, jpeg)) = frame else {
+    let Ok(Ok((header, jpeg))) = frame else {
+      if crate::runtime::manager::owner_deployment::data_admitted(
+        &paths,
+        &deployment,
+        &run_id,
+        &revision,
+      )
+      .unwrap_or(false)
+      {
+        observe(false, "EOS camera data stream ended or timed out");
+      }
       break;
     };
     let graph_path = graph_path.clone();
@@ -423,6 +507,9 @@ async fn relay(
     }
     if socket.send(Message::Binary(outbound.into())).await.is_err() {
       break;
+    }
+    if last_delivery.is_none() {
+      observe(true, "");
     }
     last_delivery = Some(tokio::time::Instant::now());
   }
@@ -754,6 +841,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });

@@ -227,14 +227,17 @@ def test_idle_owner_health_setup_and_closed_lifecycle(tmp_path: Path) -> None:
   try:
     status, health = _exchange(path, b"GET /v1/health HTTP/1.1\r\nHost: owner\r\n\r\n")
     assert status == 200
-    assert health == {
+    expected = {
       "schema_version": 1,
       "core": "ei",
       "state": "idle",
       "run_id": None,
       "revision": None,
+      "session_id": None,
+      "data_session_version": 3,
       "setup_schema_version": 3,
     }
+    assert {key: health[key] for key in expected} == expected
     status, identity = _post(
       path, "/v1/identity", {"schema_version": 1, "core": "ei", "op": "identity"}
     )

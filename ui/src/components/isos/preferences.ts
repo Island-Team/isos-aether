@@ -30,13 +30,16 @@ export interface AppPreferences {
   /** Restore the last workbench page instead of `startPage` after a first launch. */
   rememberLastPage: boolean;
   lastPage: StartPage | null;
+  monitorLogs: boolean;
+  monitorModel: boolean;
+  monitorOpacity: number;
 }
 
 /** The storage surface preferences need, so tests can stand in for `localStorage`. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export function defaultPreferences(): AppPreferences {
-  return { version: PREFERENCES_VERSION, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null };
+  return { version: PREFERENCES_VERSION, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorLogs: false, monitorModel: true, monitorOpacity: 80 };
 }
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown): value is T {
@@ -55,6 +58,9 @@ export function normalizePreferences(raw: unknown): AppPreferences {
     language: data.language === 'en' || data.language === 'cn' ? data.language : null,
     startPage: oneOf(START_PAGES, data.startPage) ? data.startPage : defaults.startPage,
     rememberLastPage: typeof data.rememberLastPage === 'boolean' ? data.rememberLastPage : defaults.rememberLastPage,
+    monitorLogs: typeof data.monitorLogs === 'boolean' ? data.monitorLogs : defaults.monitorLogs,
+    monitorModel: typeof data.monitorModel === 'boolean' ? data.monitorModel : defaults.monitorModel,
+    monitorOpacity: typeof data.monitorOpacity === 'number' && Number.isInteger(data.monitorOpacity) && data.monitorOpacity >= 20 && data.monitorOpacity <= 100 ? data.monitorOpacity : defaults.monitorOpacity,
     lastPage: oneOf(START_PAGES, data.lastPage) ? data.lastPage : null,
   };
 }

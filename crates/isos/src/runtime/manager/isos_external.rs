@@ -3,7 +3,11 @@
 
 use crate::{
   app::config::{self, Paths},
-  domain::packages::{self, VerifiedPackage},
+  domain::{
+    packages::{self, VerifiedPackage},
+    registry::release::{ISOS_UI_WORKER, is_isos_ui_worker},
+  },
+  runtime::logs::node::NodeLog,
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -13,11 +17,10 @@ use std::{
   fs,
   io::{BufRead, BufReader, Read, Write},
   os::unix::{
-    fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
-    net::UnixStream,
+    fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
   },
   path::PathBuf,
-  process::{Command, Stdio},
+  process::{Child as Process, Command, Stdio},
   thread,
   time::{Duration, Instant},
 };
@@ -105,33 +108,145 @@ fn read_receipt(paths: &Paths, name: &str) -> Result<Option<Receipt>> {
   Ok(Some(serde_json::from_slice(&bytes)?))
 }
 
+#[derive(Debug)]
+pub(crate) struct WorkerRejected;
+impl std::fmt::Display for WorkerRejected {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.write_str("external worker rejected operation")
+  }
+}
+impl std::error::Error for WorkerRejected {}
+
 fn rpc(child: &Child, run_id: &str, revision: &str, op: &str, payload: Value) -> Result<Value> {
-  let mut stream = UnixStream::connect(&child.socket)?;
-  stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-  stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+  let timeout = if op == "health" {
+    Duration::from_millis(500)
+  } else {
+    Duration::from_millis(2000 + payload["deadline_ms"].as_u64().unwrap_or(0).min(60000))
+  };
+  let deadline = Instant::now() + timeout;
+  let remaining = || {
+    deadline
+      .checked_duration_since(Instant::now())
+      .filter(|duration| !duration.is_zero())
+      .context("external node reply deadline expired")
+  };
+  let mut stream = isos_foundation::bridge::connect_bounded(&child.socket, timeout)?;
   let request = json!({"schema_version":1,"op":op,"run_id":run_id,"revision":revision,"node_path":child.node_path,"payload":payload});
-  let bytes = serde_json::to_vec(&request)?;
+  let mut bytes = serde_json::to_vec(&request)?;
   ensure!(bytes.len() <= 65536, "external node request exceeds 64 KiB");
-  stream.write_all(&bytes)?;
-  stream.write_all(b"\n")?;
+  bytes.push(b'\n');
+  let mut pending = bytes.as_slice();
+  while !pending.is_empty() {
+    stream.set_write_timeout(Some(remaining()?))?;
+    let written = stream.write(pending)?;
+    ensure!(written > 0, "external node request write stalled");
+    pending = &pending[written..];
+  }
   let mut line = Vec::new();
-  BufReader::new(stream)
-    .take(65537)
-    .read_until(b'\n', &mut line)?;
-  ensure!(
-    !line.is_empty() && line.len() <= 65536 && line.last() == Some(&b'\n'),
-    "external node reply is unbounded or incomplete"
-  );
+  let mut reader = BufReader::new(stream);
+  loop {
+    reader.get_mut().set_read_timeout(Some(remaining()?))?;
+    let available = reader.fill_buf()?;
+    ensure!(!available.is_empty(), "external node reply is incomplete");
+    let end = available.iter().position(|byte| *byte == b'\n');
+    let count = end.map_or(available.len(), |index| index + 1);
+    ensure!(
+      line.len() + count <= 65536,
+      "external node reply exceeds 64 KiB"
+    );
+    line.extend_from_slice(&available[..count]);
+    reader.consume(count);
+    if end.is_some() {
+      break;
+    }
+  }
   let reply: Value = serde_json::from_slice(&line)?;
   ensure!(
     reply["schema_version"] == 1
       && reply["run_id"] == run_id
       && reply["revision"] == revision
       && reply["node_path"] == child.node_path
-      && reply["ok"] == true,
-    "external node rejected {op} or returned a stale fence"
+      && reply["ok"].is_boolean(),
+    "external node returned an invalid envelope or stale fence"
   );
+  if reply["ok"] != true {
+    return Err(WorkerRejected.into());
+  }
   Ok(reply)
+}
+
+/// The probe only observes health. A failed application operation is never replayed.
+fn monitor_child(
+  mut process: Process,
+  child: Child,
+  run_id: String,
+  revision: String,
+  paths: Paths,
+  deployment: String,
+  log: Option<NodeLog>,
+) {
+  thread::spawn(move || {
+    let mut ready = true;
+    loop {
+      thread::sleep(Duration::from_secs(1));
+      let stopping = super::owner_deployment::selected(&paths, &deployment)
+        .ok()
+        .flatten()
+        .is_some_and(|state| state["run_id"] == run_id && state["stop_requested"] == true);
+      match process.try_wait() {
+        Ok(Some(status)) => {
+          if !stopping
+            && read_receipt(&paths, &deployment)
+              .ok()
+              .flatten()
+              .is_some_and(|receipt| receipt.run_id == run_id)
+            && let Some(log) = &log
+          {
+            log.record(
+              "error",
+              "node_process_exited",
+              "External node process exited",
+              json!({"pid":child.pid,"exit":status.to_string()}),
+            );
+          }
+          break;
+        }
+        Err(_) => {
+          if let Some(log) = &log {
+            log.record(
+              "warn",
+              "node_process_poll_failed",
+              "Could not observe external node process",
+              json!({"pid":child.pid}),
+            );
+          }
+          break;
+        }
+        Ok(None) if stopping => continue,
+        Ok(None) => {}
+      }
+      let healthy = rpc(&child, &run_id, &revision, "health", Value::Null).is_ok();
+      if healthy != ready {
+        if let Some(log) = &log {
+          let (level, code, message) = if healthy {
+            (
+              "info",
+              "node_health_recovered",
+              "External node health recovered",
+            )
+          } else {
+            (
+              "warn",
+              "node_health_unavailable",
+              "External node did not answer its health probe",
+            )
+          };
+          log.record(level, code, message, json!({"pid":child.pid}));
+        }
+        ready = healthy;
+      }
+    }
+  });
 }
 
 fn declarations(graph: &Value, packages: &[VerifiedPackage]) -> Result<Vec<Declaration>> {
@@ -180,8 +295,7 @@ fn declarations(graph: &Value, packages: &[VerifiedPackage]) -> Result<Vec<Decla
           continue;
         }
         ensure!(
-          definition["implementation"]
-            == json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}),
+          is_isos_ui_worker(&definition["implementation"]),
           "IsOS external node interface is unsupported"
         );
         let declaration = contributions
@@ -190,7 +304,7 @@ fn declarations(graph: &Value, packages: &[VerifiedPackage]) -> Result<Vec<Decla
           .find(|process| process.node_type == node_type)
           .context("IsOS external node lacks a process declaration")?;
         ensure!(
-          declaration.lifecycle_adapter == "unix-socket-v1",
+          declaration.lifecycle_adapter == ISOS_UI_WORKER,
           "IsOS external process adapter is unsupported"
         );
         let entrypoint = packages::checked_file(&package.root, &declaration.entrypoint, true)?;
@@ -280,15 +394,47 @@ pub(crate) fn start(
     if let Some(settings) = settings {
       command.env("ISOS_NODE_SETTINGS", serde_json::to_string(&settings)?);
     }
+    let log = NodeLog::open(paths, name, run_id, &node_path);
+    let output = || {
+      if log.is_some() {
+        Stdio::piped()
+      } else {
+        Stdio::null()
+      }
+    };
     let mut process = command
       .env("ISOS_NODE_SOCKET", &socket)
       .env("ISOS_NODE_PATH", &node_path)
       .env("ISOS_RUN_ID", run_id)
       .env("ISOS_GRAPH_REVISION", revision)
       .stdin(Stdio::null())
-      .stdout(Stdio::null())
-      .stderr(Stdio::null())
-      .spawn()?;
+      .stdout(output())
+      .stderr(output())
+      .spawn()
+      .inspect_err(|_| {
+        if let Some(log) = &log {
+          log.record(
+            "error",
+            "node_start_failed",
+            "Could not launch external node",
+            json!({}),
+          );
+        }
+      })?;
+    if let Some(log) = &log {
+      log.record(
+        "info",
+        "node_starting",
+        "External node process started",
+        json!({"pid":process.id()}),
+      );
+      if let Some(reader) = process.stdout.take() {
+        log.capture(reader, "stdout");
+      }
+      if let Some(reader) = process.stderr.take() {
+        log.capture(reader, "stderr");
+      }
+    }
     let start_ticks = match child_identity(process.id()) {
       Ok((_, ticks)) => ticks,
       Err(error) => {
@@ -330,8 +476,33 @@ pub(crate) fn start(
     if let Err(error) = readiness {
       let _ = process.kill();
       let _ = process.wait();
+      if let Some(log) = &log {
+        log.record(
+          "error",
+          "node_start_failed",
+          &error.to_string(),
+          json!({"pid":child.pid}),
+        );
+      }
       return Err(error);
     }
+    if let Some(log) = &log {
+      log.record(
+        "info",
+        "node_ready",
+        "External node is ready",
+        json!({"pid":child.pid}),
+      );
+    }
+    monitor_child(
+      process,
+      child,
+      run_id.to_owned(),
+      revision.to_owned(),
+      paths.clone(),
+      name.to_owned(),
+      log,
+    );
   }
   Ok(())
 }
@@ -344,20 +515,40 @@ pub(crate) fn stop(paths: &Paths, name: &str, run_id: &str, revision: &str) -> R
     receipt.run_id == run_id && receipt.revision == revision,
     "IsOS external child receipt has a stale fence"
   );
+  let mut failures = Vec::new();
   for child in receipt.children.iter().rev() {
-    if alive(child) {
-      rpc(child, run_id, revision, "stop", Value::Null)?;
-      let deadline = Instant::now() + Duration::from_secs(5);
-      while alive(child) && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(50));
+    let result = (|| -> Result<()> {
+      if alive(child) {
+        rpc(child, run_id, revision, "stop", Value::Null)?;
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while alive(child) && Instant::now() < deadline {
+          thread::sleep(Duration::from_millis(50));
+        }
+        ensure!(
+          !alive(child),
+          "external node Stop was acknowledged but child remains alive"
+        );
       }
-      ensure!(
-        !alive(child),
-        "external node Stop was acknowledged but child remains alive"
-      );
+      let _ = fs::remove_file(&child.socket);
+      Ok(())
+    })();
+    if let Some(log) = NodeLog::open(paths, name, run_id, &child.node_path) {
+      let (level, code, message) = if result.is_ok() {
+        ("info", "node_stopped", "External node stopped")
+      } else {
+        (
+          "error",
+          "node_stop_unconfirmed",
+          "External node Stop could not be confirmed",
+        )
+      };
+      log.record(level, code, message, json!({"pid":child.pid}));
     }
-    let _ = fs::remove_file(&child.socket);
+    if let Err(error) = result {
+      failures.push(format!("{}: {error}", child.node_path));
+    }
   }
+  ensure!(failures.is_empty(), "{}", failures.join(", "));
   fs::remove_file(receipt_path(paths, name))?;
   Ok(())
 }
@@ -370,14 +561,23 @@ pub(crate) fn status(paths: &Paths, name: &str, run_id: &str, revision: &str) ->
     receipt.run_id == run_id && receipt.revision == revision,
     "IsOS external child receipt has a stale fence"
   );
-  let children: Vec<_> = receipt
-    .children
-    .iter()
-    .map(|child| {
-      let ready = alive(child) && rpc(child, run_id, revision, "health", Value::Null).is_ok();
-    json!({"id":child.node_path,"core":"isos","node_path":child.node_path,"node_type":child.node_type,"ready":ready,"state":if ready {"running"} else {"unavailable"},"restarts":0,"pid":child.pid})
-    })
-    .collect();
+  let mut children = Vec::with_capacity(receipt.children.len());
+  for batch in receipt.children.chunks(8) {
+    thread::scope(|scope| {
+      let checks = batch
+        .iter()
+        .map(|child| {
+          scope.spawn(move || {
+            alive(child) && rpc(child, run_id, revision, "health", Value::Null).is_ok()
+          })
+        })
+        .collect::<Vec<_>>();
+      for (child, check) in batch.iter().zip(checks) {
+        let ready = check.join().unwrap_or(false);
+        children.push(json!({"id":child.node_path,"core":"isos","node_path":child.node_path,"node_type":child.node_type,"ready":ready,"state":if ready {"running"} else {"unavailable"},"restarts":0,"pid":child.pid}));
+      }
+    });
+  }
   Ok(json!({"ready":children.iter().all(|child| child["ready"] == true),"children":children}))
 }
 
@@ -391,9 +591,30 @@ pub(crate) fn request(
   payload: Value,
 ) -> Result<Value> {
   ensure!(
-    matches!(op, "input" | "read"),
+    matches!(
+      op,
+      "health"
+        | "capabilities"
+        | "input"
+        | "read"
+        | "call"
+        | "action_send"
+        | "action_status"
+        | "action_cancel"
+    ),
     "unsupported external node operation"
   );
+  let child = selected_child(paths, name, run_id, revision, node_path)?;
+  rpc(&child, run_id, revision, op, payload)
+}
+
+fn selected_child(
+  paths: &Paths,
+  name: &str,
+  run_id: &str,
+  revision: &str,
+  node_path: &str,
+) -> Result<Child> {
   let receipt = read_receipt(paths, name)?.context("IsOS external node is not running")?;
   ensure!(
     receipt.run_id == run_id && receipt.revision == revision,
@@ -401,11 +622,53 @@ pub(crate) fn request(
   );
   let child = receipt
     .children
-    .iter()
+    .into_iter()
     .find(|child| child.node_path == node_path)
     .context("IsOS external node was not started")?;
-  ensure!(alive(child), "IsOS external node exited");
-  rpc(child, run_id, revision, op, payload)
+  ensure!(alive(&child), "IsOS external node exited");
+  Ok(child)
+}
+
+/// Retain the process start identity and private socket for a Stop check.
+pub(crate) struct WorkerExitWitness(Child);
+
+impl WorkerExitWitness {
+  pub(crate) fn pid(&self) -> u32 {
+    self.0.pid
+  }
+
+  pub(crate) fn confirm_exit(self) -> Result<Value> {
+    let child = self.0;
+    ensure!(
+      !alive(&child),
+      "IsOS external node did not exit: {}",
+      child.node_path
+    );
+    match fs::symlink_metadata(&child.socket) {
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+      Err(error) => return Err(error).context("could not inspect the stopped worker socket"),
+      Ok(_) => anyhow::bail!(
+        "IsOS external node socket was not removed: {}",
+        child.node_path
+      ),
+    }
+    Ok(json!({"node_path":child.node_path,"pid":child.pid,"exited":true,"socket_removed":true}))
+  }
+}
+
+pub(crate) fn worker_exit_witness(
+  paths: &Paths,
+  name: &str,
+  run_id: &str,
+  revision: &str,
+  node_path: &str,
+) -> Result<WorkerExitWitness> {
+  let child = selected_child(paths, name, run_id, revision, node_path)?;
+  ensure!(
+    fs::symlink_metadata(&child.socket)?.file_type().is_socket(),
+    "IsOS external node has no private runtime socket: {node_path}"
+  );
+  Ok(WorkerExitWitness(child))
 }
 
 #[cfg(test)]
@@ -428,6 +691,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let root = temp.path().join("package");
     fs::create_dir_all(root.join("bin")).unwrap();
@@ -444,6 +708,7 @@ mod tests {
       release,
       sidecar: None,
       receipt: PackageReceipt {
+        center: None,
         schema_version: 2,
         id: "example/isos-sdk".into(),
         version: "0.2.3".into(),
@@ -455,10 +720,13 @@ mod tests {
         release_sha256: None,
         payload_sha256: None,
         sidecar_sha256: None,
+        package_uuid: None,
+        historical_attestation_sha256: None,
+        dependency_aliases: Default::default(),
       },
     };
     let graph = crate::domain::graph::graph_contract::parse(include_bytes!(
-      "../../../../../examples/isos-sdk.nodes.json"
+      "../../../../../tests/fixtures/graph/isos-sdk.nodes.json"
     ))
     .unwrap()
     .value;
@@ -545,6 +813,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let root = temp.path().join("package");
@@ -552,6 +821,7 @@ mod tests {
     let entrypoint = root.join("bin/node");
     fs::write(&entrypoint, r#"#!/usr/bin/env python3
 import json, os, socket
+print('external fixture began', flush=True)
 s = socket.socket(socket.AF_UNIX)
 s.bind(os.environ['ISOS_NODE_SOCKET'])
 s.listen(8)
@@ -565,7 +835,7 @@ while True:
     with c:
         request = json.loads(c.makefile().readline())
         if request['op'] == 'input': value = request['payload']['value']
-        reply = {'schema_version': 1, 'ok': True, 'run_id': request['run_id'], 'revision': request['revision'], 'node_path': request['node_path'], 'payload': value}
+        reply = {'schema_version': 1,  'ok': not (request['op'] == 'health' and os.path.exists(os.environ['ISOS_NODE_SOCKET'] + '.unhealthy')), 'run_id': request['run_id'], 'revision': request['revision'], 'node_path': request['node_path'], 'payload': value}
         c.sendall((json.dumps(reply) + '\n').encode())
         if request['op'] == 'stop': break
 s.close()
@@ -583,6 +853,7 @@ s.close()
       store: root,
       release,
       receipt: PackageReceipt {
+        center: None,
         schema_version: 2,
         id: "community/panel".into(),
         version: "1.0.0".into(),
@@ -594,6 +865,9 @@ s.close()
         release_sha256: None,
         payload_sha256: None,
         sidecar_sha256: None,
+        package_uuid: None,
+        historical_attestation_sha256: None,
+        dependency_aliases: Default::default(),
       },
       sidecar: None,
     };
@@ -603,12 +877,67 @@ s.close()
       "contract":"island.package.release","schema_version":"0.2.0","id":"community/panel","kind":"program","version":"1.0.0","source_commit":"0123456789012345678901234567890123456789","assets":[],
       "node_contributions":{"node_types":[{"id":"isos.ui.community.panel@v0.2","implementation":{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}}],
       "processes":[{"node_type":"isos.ui.community.panel@v0.2","entrypoint":"bin/node","lifecycle_adapter":"unix-socket-v1","resources":[]}]}
-    })).unwrap(), receipt: PackageReceipt { schema_version: 2, id: "community/panel".into(), version: "1.0.0".into(), source_commit: None, asset_sha256: None, local_link: None, source_checkout: None, source_kind: None, release_sha256: None, payload_sha256: None, sidecar_sha256: None }, sidecar: None }];
-    start(&paths, "default", &graph, "r1", &"a".repeat(64), &packages).unwrap();
+    })).unwrap(), receipt: PackageReceipt { center: None, schema_version: 2, id: "community/panel".into(), version: "1.0.0".into(), source_commit: None, asset_sha256: None, local_link: None, source_checkout: None, source_kind: None, release_sha256: None, payload_sha256: None, sidecar_sha256: None, package_uuid: None, historical_attestation_sha256: None, dependency_aliases: Default::default() }, sidecar: None }];
+    let mut peer_graph = graph.clone();
+    let nodes = &mut peer_graph["cores"]["isos"]["layers"]["ui"]["groups"]["community"]["nodes"];
+    nodes["peer"] = nodes["panel"].clone();
+    nodes["peer"]["id"] = json!("peer");
+    start(
+      &paths,
+      "default",
+      &peer_graph,
+      "r1",
+      &"a".repeat(64),
+      &packages,
+    )
+    .unwrap();
     assert_eq!(
       status(&paths, "default", "r1", &"a".repeat(64)).unwrap()["ready"],
       true
     );
+    let log_dir = crate::runtime::logs::directory(&paths, "default").unwrap();
+    let wait_for = |code: &str| {
+      let deadline = Instant::now() + Duration::from_secs(6);
+      loop {
+        let raw = fs::read_to_string(log_dir.join("isos.jsonl")).unwrap_or_default();
+        if raw
+          .lines()
+          .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+          .any(|entry| {
+            entry["event_code"] == code
+              && entry["run_id"] == "r1"
+              && entry["node_path"] == "/cores/isos/layers/ui/groups/community/nodes/panel"
+          })
+        {
+          break;
+        }
+        assert!(Instant::now() < deadline, "missing {code} in {raw}");
+        thread::sleep(Duration::from_millis(20));
+      }
+    };
+    wait_for("external_node_output");
+    let receipt = read_receipt(&paths, "default").unwrap().unwrap();
+    let unhealthy = receipt.children[0].socket.with_extension("sock.unhealthy");
+    fs::write(&unhealthy, b"").unwrap();
+    wait_for("node_health_unavailable");
+    let process_status = status(&paths, "default", "r1", &"a".repeat(64)).unwrap();
+    assert_eq!(process_status["ready"], false);
+    assert_eq!(process_status["children"][1]["ready"], true);
+    assert_eq!(
+      request(
+        &paths,
+        "default",
+        "r1",
+        &"a".repeat(64),
+        "isos/ui/community/peer",
+        "read",
+        json!({"port":"state","value":null}),
+      )
+      .unwrap()["payload"]["count"],
+      0
+    );
+    fs::remove_file(unhealthy).unwrap();
+    wait_for("node_health_recovered");
     let node_path = "isos/ui/community/panel";
     request(
       &paths,

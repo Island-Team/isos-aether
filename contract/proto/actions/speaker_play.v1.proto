@@ -3,26 +3,30 @@ package island.eos.v1;
 
 import "options/schema.proto";
 
-// Public actions contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message SpeakerPlayV1Contract {
   option (island.eos.v1.json_schema_path) = "actions/speaker_play.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.actions.speaker_play.v1\",\n"
-  "  \"x-island-primitive-version\": \"1.0.0\",\n"
-  "  \"description\": \"Play one EOS-readable audio asset through a speaker.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"speaker.play\", \"default\": \"speaker.play\", \"type\": \"string\"},\n"
-  "    \"command_id\": {\"type\": [\"string\", \"null\"], \"default\": null},\n"
-  "    \"uri\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 2048, \"pattern\": \"^[A-Za-z][A-Za-z0-9+.-]*:[^\\\\s]+$\"}\n"
-  "  },\n"
-  "  \"required\": [\"uri\"],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  optional string type = 1 [json_name = "type"];
-  optional string command_id = 2 [json_name = "command_id"];
-  string uri = 3 [json_name = "uri"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.actions.speaker_play.v1"
+    primitive_version: "1.0.0"
+    description: "Play one EOS-readable audio asset through a speaker."
+    required: "uri"
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "speaker.play" }
+    default_value: { text: "speaker.play" }
+  }];
+  string command_id = 2 [json_name = "command_id", (island.eos.v1.field_rules) = {
+    default_value: { null_value: true }
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  string uri = 3 [json_name = "uri", (island.eos.v1.field_rules) = {
+    min_length: 1
+    max_length: 2048
+    pattern: "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
+  }];
 }

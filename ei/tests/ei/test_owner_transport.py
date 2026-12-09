@@ -160,6 +160,29 @@ def test_partial_http_clients_do_not_block_health_or_stop(owner) -> None:
     assert status == 200 and response["terminal"]["worker_exited"]
 
 
+def test_owner_lifecycle_fences_selected_core_session(owner) -> None:
+  server, path = owner
+  session = "id1_0123456789abcdef0123456789abcdef"
+  server.run_id, server.revision, server.session_id = "test", "a" * 64, session
+  request = {
+    "schema_version": 1,
+    "core": "ei",
+    "op": "stop",
+    "run_id": "test",
+    "revision": "a" * 64,
+  }
+  status, reply = _post_owner(path, "/v1/stop", request)
+  assert status == 409 and reply["error"] == "core_session_mismatch"
+  status, reply = _post_owner(
+    path, "/v1/stop", {**request, "session_id": "id1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  )
+  assert status == 409 and reply["error"] == "core_session_mismatch"
+  status, reply = _post_owner(path, "/v1/stop", {**request, "session_id": session})
+  assert status == 200 and reply["session_id"] == session
+  assert reply["terminal"]["worker_exited"]
+  assert server.session_id is None
+
+
 @pytest.mark.parametrize("stage", ["headers", "body"])
 def test_request_trickles_share_one_total_deadline(owner, monkeypatch, stage) -> None:
   _, path = owner

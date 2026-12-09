@@ -165,6 +165,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let store = LogStore::new(&paths, "default").unwrap();
     let progress = Progress::with_interval(
@@ -203,6 +204,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     drop(Progress::start(
       &paths,

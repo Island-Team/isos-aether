@@ -108,7 +108,7 @@ class _BridgeListener:
       frame_timeout=FRAME_TIMEOUT_SECONDS,
     ) as hello:
       metadata = hello.metadata_object()
-      bridge_session.validate("hello", metadata)
+      session_pair = bridge_session.read_peer_pair("hello", metadata)
       if (
         hello.kind != Kind.HELLO
         or hello.sequence != 0
@@ -129,6 +129,9 @@ class _BridgeListener:
           or revision != self.owner.revision
           or (run_id, revision) == self.owner.data_closed_run
           or self.stopping.is_set()
+          or not bridge_session.matches_peer(
+            session_pair, self.owner.session_id, self.owner.eos_sessions.values()
+          )
         ):
           raise ProtocolError("bridge run identity mismatch")
       finally:
@@ -137,7 +140,10 @@ class _BridgeListener:
       client,
       Kind.ACK,
       0,
-      bridge_session.hello_ack("ei", run_id, revision),
+      bridge_session.with_peer_pair(
+        bridge_session.hello_ack("ei", run_id, revision),
+        bridge_session.reverse_pair(session_pair),
+      ),
     )
     sequence = 1
     while not self.stopping.is_set():
@@ -188,7 +194,9 @@ class _BridgeListener:
             if not self.owner.lifecycle_lock.acquire(timeout=FRAME_TIMEOUT_SECONDS):
               raise TimeoutError("owner lifecycle busy")
             try:
-              if self.stopping.is_set():
+              if self.stopping.is_set() or not bridge_session.matches_peer(
+                session_pair, self.owner.session_id, self.owner.eos_sessions.values()
+              ):
                 return
               status, reply = self.owner.input_data(request)
             finally:

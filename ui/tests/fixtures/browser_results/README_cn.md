@@ -12,7 +12,7 @@
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../docs_cn/contributing_cn.md>
-[doc:design.isos.ui.webui]: <../../../../docs_cn/core/isos/ui/webui_cn.md>
+[doc:design.isos.ui.webui]: <../../../../docs_cn/specs/core/isos/workbench_cn.md>
 [doc:interfaces.server.isos.browser-command-forwarding]: <../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-browser-command-forwarding>
 [doc:project]: <../../../../README_cn.md>
 [doc:ui.tests.fixtures.browser-results:en]: <README.md>

@@ -785,18 +785,27 @@ fn eos_domain_retains_cross_run_borrow_copy_and_extra_memory_until_actual_releas
   fresh.stop();
 }
 #[test]
-fn cursor_full_robot_eos_run_and_revision_identity_is_fenced() {
+fn cursor_full_robot_eos_run_revision_and_generation_identity_is_fenced() {
   let (b, h) = setup(Isolation::Cooperative, 1000, 2);
   let cursor = publish(&b, &h, 1);
   publish(&b, &h, 2);
   let mut task = b.begin_task("node", Duration::from_secs(1)).unwrap();
-  for field in 0..4 {
+  let (restarted, new_producer) = setup(Isolation::Cooperative, 1000, 2);
+  let fresh = publish(&restarted, &new_producer, 1);
+  assert_eq!(cursor.epoch, fresh.epoch);
+  assert_eq!(cursor.sequence, fresh.sequence);
+  assert_ne!(cursor.generation, fresh.generation);
+  let mut legacy = serde_json::to_value(&cursor).unwrap();
+  legacy.as_object_mut().unwrap().remove("generation");
+  assert!(serde_json::from_value::<Cursor>(legacy).is_err());
+  for field in 0..5 {
     let mut foreign = cursor.clone();
     match field {
       0 => foreign.robot = "other".into(),
       1 => foreign.eos = "secondary".into(),
       2 => foreign.revision = "other_revision".into(),
-      _ => foreign.run_id = "other_run".into(),
+      3 => foreign.run_id = "other_run".into(),
+      _ => foreign.generation = fresh.generation.clone(),
     }
     assert_eq!(
       err(b.copy(

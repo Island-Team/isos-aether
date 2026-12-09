@@ -1,4 +1,6 @@
 //! Local launch homes and exact package selections over a shared verified store.
+pub(crate) mod cutover_journal;
+
 use crate::{
   app::config::{self, Paths},
   domain::packages,
@@ -6,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
-  collections::BTreeMap,
+  collections::{BTreeMap, BTreeSet},
   fs,
   os::fd::AsRawFd,
   path::{Path, PathBuf},
@@ -31,6 +33,79 @@ impl Drop for HomeReservation {
   }
 }
 type Selections = BTreeMap<String, String>;
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(untagged)]
+enum ProfileSelections {
+  Uuid(UuidSelections),
+  Named(Selections),
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct UuidSelections {
+  schema_version: u32,
+  packages: BTreeMap<String, UuidSelection>,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct UuidSelection {
+  version: String,
+  uuid: String,
+  receipt_sha256: String,
+}
+
+impl UuidSelection {
+  fn new(package: &packages::VerifiedPackage) -> Result<Self> {
+    Ok(Self {
+      version: package.release.version.clone(),
+      uuid: package
+        .store_uuid()
+        .context("UUID profile requires a UUID archive")?
+        .into(),
+      receipt_sha256: package.receipt_digest()?,
+    })
+  }
+}
+
+impl ProfileSelections {
+  fn references_named(&self, id: &str, version: &str) -> bool {
+    matches!(self, Self::Named(packages) if packages.get(id).is_some_and(|v| v == version))
+  }
+
+  fn references_slot(&self, slot: packages::StoreSlot<'_>) -> bool {
+    match (self, slot) {
+      (Self::Named(_), packages::StoreSlot::Named { id, version }) => {
+        self.references_named(id, version)
+      }
+      (Self::Uuid(selected), packages::StoreSlot::Uuid { .. }) => selected
+        .packages
+        .iter()
+        .any(|(id, pin)| slot.matches(id, &pin.version, Some(&pin.uuid))),
+      _ => false,
+    }
+  }
+
+  fn matches(&self, package: &packages::VerifiedPackage) -> Result<bool> {
+    let id = &package.release.id;
+    match self {
+      Self::Named(_) => {
+        Ok(package.store_uuid().is_none() && self.references_named(id, &package.release.version))
+      }
+      Self::Uuid(selected) => {
+        let Some(pin) = selected
+          .packages
+          .get(id)
+          .filter(|_| package.store_uuid().is_some())
+        else {
+          return Ok(false);
+        };
+        Ok(*pin == UuidSelection::new(package)?)
+      }
+    }
+  }
+}
 
 fn data_root() -> Result<PathBuf> {
   let base = match std::env::var_os("XDG_DATA_HOME") {
@@ -222,40 +297,181 @@ pub fn store(paths: &Paths) -> Result<PathBuf> {
 fn selection_path(paths: &Paths) -> PathBuf {
   paths.config.join("package-selections.json")
 }
-pub fn selections(paths: &Paths) -> Result<Option<Selections>> {
+pub(crate) fn ensure_no_cutover(paths: &Paths) -> Result<()> {
+  cutover_journal::ensure_idle(paths)
+}
+
+fn load_selections(paths: &Paths) -> Result<Option<ProfileSelections>> {
+  ensure_no_cutover(paths)?;
   if metadata(paths)?.is_none() {
     return Ok(None);
   }
-  Ok(Some(serde_json::from_slice(&fs::read(selection_path(
-    paths,
-  ))?)?))
+  let selected = serde_json::from_slice(&fs::read(selection_path(paths))?)?;
+  if let ProfileSelections::Uuid(uuid) = &selected {
+    ensure!(
+      uuid.schema_version == 1,
+      "unsupported UUID profile selection schema"
+    );
+  }
+  Ok(Some(selected))
+}
+
+pub(crate) struct CutoverSelection {
+  pub before_sha256: String,
+  pub after: String,
+  slots: UuidSelections,
+}
+
+impl CutoverSelection {
+  pub(crate) fn verify_packages(&self, packages: &[packages::VerifiedPackage]) -> Result<()> {
+    self.slots.verify_packages(packages)
+  }
+}
+
+impl UuidSelections {
+  pub(crate) fn verify_packages(&self, packages: &[packages::VerifiedPackage]) -> Result<()> {
+    for package in packages {
+      ensure!(
+        self.packages.get(&package.release.id) == Some(&UuidSelection::new(package)?),
+        "target graph selects a different archive for {}@{} than the migrated profile",
+        package.release.id,
+        package.release.version
+      );
+    }
+    Ok(())
+  }
+}
+
+pub(crate) fn prepare_cutover_selection(paths: &Paths) -> Result<CutoverSelection> {
+  let before_sha256 = cutover_journal::selection_digest(paths)?;
+  let Some(ProfileSelections::Named(named)) = load_selections(paths)? else {
+    anyhow::bail!("profile cutover requires named package selections");
+  };
+  let mut packages = BTreeMap::new();
+  let mut uuids = std::collections::BTreeSet::new();
+  for (id, version) in named {
+    let before = packages::verify(paths, &id, &version)?;
+    let uuid = before
+      .receipt
+      .package_uuid
+      .as_deref()
+      .with_context(|| format!("profile package {id}@{version} has no verified UUID"))?;
+    let after = packages::identity_store::verify(paths, uuid, &version)
+      .with_context(|| format!("install the matching UUID archive for {id}@{version}"))?;
+    packages::package_config::require_matching_archives(&before, &after)?;
+    ensure!(
+      uuids.insert(uuid.to_owned()),
+      "profile selects the same UUID under different names"
+    );
+    packages.insert(id, UuidSelection::new(&after)?);
+  }
+  let slots = UuidSelections {
+    schema_version: 1,
+    packages,
+  };
+  let after = serde_json::to_string_pretty(&slots)?;
+  Ok(CutoverSelection {
+    before_sha256,
+    after,
+    slots,
+  })
+}
+
+/// Validate a journal's full receipt-bound selection from the live archives.
+pub(crate) fn recover_cutover_selection(paths: &Paths, after: &str) -> Result<UuidSelections> {
+  let slots: UuidSelections = serde_json::from_str(after)?;
+  ensure!(
+    slots.schema_version == 1 && !slots.packages.is_empty(),
+    "invalid cutover package selection"
+  );
+  let mut uuids = std::collections::BTreeSet::new();
+  for (id, selection) in &slots.packages {
+    let package = packages::identity_store::verify(paths, &selection.uuid, &selection.version)?;
+    ensure!(
+      &package.release.id == id
+        && *selection == UuidSelection::new(&package)?
+        && uuids.insert(&selection.uuid),
+      "cutover archive differs from the journal selection for {id}"
+    );
+  }
+  Ok(slots)
+}
+
+#[cfg(test)]
+pub(crate) fn selections(paths: &Paths) -> Result<Option<Selections>> {
+  Ok(load_selections(paths)?.map(|selected| {
+    match selected {
+      ProfileSelections::Named(packages) => packages,
+      ProfileSelections::Uuid(uuid) => uuid
+        .packages
+        .into_iter()
+        .map(|(id, pin)| (id, pin.version))
+        .collect(),
+    }
+  }))
 }
 pub fn ensure_selected(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  if let Some(selected) = selections(paths)? {
+  if let Some(selected) = load_selections(paths)? {
     ensure!(
-      selected.get(id).is_some_and(|v| v == version),
+      selected.references_named(id, version),
       "package {id}@{version} is not selected by this profile; install graph requirements first"
     );
   }
   Ok(())
 }
-/// Check profile and deployment conflicts against an already resolved closure.
-pub(crate) fn check_graph_pins(paths: &Paths, pins: &[packages::PackagePin]) -> Result<()> {
-  for pin in pins {
-    ensure_selected(paths, &pin.id, &pin.version)?;
+
+/// A UUID profile catalogs only the exact slots selected by Sync.
+pub(crate) fn selected_uuid_sidecars(paths: &Paths) -> Result<Option<Vec<PathBuf>>> {
+  let Some(ProfileSelections::Uuid(selected)) = load_selections(paths)? else {
+    return Ok(None);
+  };
+  let mut sidecars = Vec::new();
+  for (id, pin) in selected.packages {
+    let package = packages::identity_store::verify(paths, &pin.uuid, &pin.version)?;
+    ensure!(
+      package.release.id == id && UuidSelection::new(&package)? == pin,
+      "UUID profile selection changed for {id}"
+    );
+    sidecars.extend(package.sidecar);
   }
-  if metadata(paths)?.is_none() {
-    if !pins.is_empty() {
-      for (deployment, id, version) in active_packages(paths)? {
-        if let Some(pin) = pins.iter().find(|pin| pin.id == id) {
-          ensure!(
-            pin.version == version,
-            "package {id} version {} conflicts with active deployment {deployment} version {version}; use a separate profile",
-            pin.version
-          );
-        }
-      }
+  Ok(Some(sidecars))
+}
+/// Check profile and deployment conflicts against an already resolved closure.
+pub(crate) fn check_graph_pins(
+  paths: &Paths,
+  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+) -> Result<()> {
+  check_graph_pins_with_replacement(paths, selected, None)
+}
+
+/// Admit an already verified same-release replacement for this stopped deployment.
+/// The caller holds the manager and store locks and has verified the exact source generation.
+pub(crate) fn check_cutover_pins(
+  paths: &Paths,
+  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+  deployment: &str,
+  source_revision: &str,
+) -> Result<()> {
+  check_graph_pins_with_replacement(paths, selected, Some((deployment, source_revision)))
+}
+
+fn check_graph_pins_with_replacement(
+  paths: &Paths,
+  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+  replacement: Option<(&str, &str)>,
+) -> Result<()> {
+  if let Some(profile) = load_selections(paths)? {
+    for (pin, package) in selected {
+      ensure!(
+        profile.matches(package)?,
+        "package {}@{} is not selected by this profile; sync the graph requirements first",
+        pin.id,
+        pin.version
+      );
     }
+  }
+  check_active_packages(paths, selected)?;
+  if metadata(paths)?.is_none() {
     let generated = paths.data.join("state/generated");
     if generated.exists() {
       for entry in fs::read_dir(generated)? {
@@ -270,13 +486,23 @@ pub(crate) fn check_graph_pins(paths: &Paths, pins: &[packages::PackagePin]) -> 
           .context("invalid deployment directory")?;
         let bytes = fs::read(paths.node_graph_path(deployment))?;
         let revision = crate::domain::graph::graph_contract::revision(&bytes);
+        if replacement == Some((deployment, revision.as_str())) {
+          continue;
+        }
         let selection: serde_json::Value = serde_json::from_slice(&fs::read(selection)?)?;
         if selection["entries"].get(&revision).is_none() {
           continue;
         }
         let applied = crate::domain::graph::graph_contract::parse(&bytes)?.value;
-        for existing in packages::required_pins(paths, &applied)? {
-          if let Some(pin) = pins.iter().find(|pin| pin.id == existing.id) {
+        for (existing, installed) in packages::resolve_verified_graph_packages(paths, &applied)? {
+          if let Some((pin, candidate)) = selected.iter().find(|(pin, candidate)| {
+            same_package(
+              &pin.id,
+              candidate.store_uuid(),
+              &existing.id,
+              installed.store_uuid(),
+            )
+          }) {
             ensure!(
               pin.version == existing.version,
               "package {} version {} conflicts with applied deployment {deployment} version {}; use a separate profile",
@@ -284,6 +510,14 @@ pub(crate) fn check_graph_pins(paths: &Paths, pins: &[packages::PackagePin]) -> 
               pin.version,
               existing.version
             );
+            if installed.store_uuid().is_some() || candidate.store_uuid().is_some() {
+              ensure!(
+                installed.receipt_digest()? == candidate.receipt_digest()?,
+                "package {}@{} conflicts with the receipt of applied deployment {deployment}; use a separate profile",
+                pin.id,
+                pin.version
+              );
+            }
           }
         }
       }
@@ -291,23 +525,87 @@ pub(crate) fn check_graph_pins(paths: &Paths, pins: &[packages::PackagePin]) -> 
   }
   Ok(())
 }
-pub fn commit(paths: &Paths, graph: &serde_json::Value) -> Result<()> {
-  if metadata(paths)?.is_none() {
+
+fn same_package(id: &str, uuid: Option<&str>, other: &str, other_uuid: Option<&str>) -> bool {
+  id == other || uuid.is_some_and(|uuid| other_uuid == Some(uuid))
+}
+
+fn check_active_packages(
+  paths: &Paths,
+  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
+) -> Result<()> {
+  if selected.is_empty() {
     return Ok(());
   }
-  let desired: Selections = packages::required_pins(paths, graph)?
-    .into_iter()
-    .map(|p| (p.id, p.version))
-    .collect();
+  for active in active_packages(paths)? {
+    if let Some((pin, package)) = selected.iter().find(|(pin, package)| {
+      same_package(
+        &pin.id,
+        package.store_uuid(),
+        &active.id,
+        active.store_uuid.as_deref(),
+      )
+    }) {
+      ensure!(
+        pin.version == active.version,
+        "package {} version {} conflicts with active deployment {} version {}; use a separate profile",
+        pin.id,
+        pin.version,
+        active.deployment,
+        active.version
+      );
+      if let Some(digest) = active.receipt_sha256 {
+        ensure!(
+          digest == package.receipt_digest()?,
+          "package {}@{} conflicts with the receipt of active deployment {}; complete Stop first",
+          pin.id,
+          pin.version,
+          active.deployment
+        );
+      } else {
+        ensure!(
+          package.store_uuid().is_none(),
+          "active deployment receipt identity unavailable"
+        );
+      }
+    }
+  }
+  Ok(())
+}
+
+pub fn commit(paths: &Paths, graph: &serde_json::Value) -> Result<()> {
+  let named = metadata(paths)?.is_some();
+  let uuid_store = crate::domain::graph::requirements::uuid_store_bindings(graph)?.is_some();
+  if !named && !uuid_store {
+    return Ok(());
+  }
   let _manager_lock = crate::runtime::lock::Lock::take(paths)?;
   let _lock = StoreLock::take(paths)?;
-  if selections(paths)?.as_ref() == Some(&desired) {
+  let selected = packages::resolve_verified_graph_packages(paths, graph)?;
+  if !named {
+    return check_graph_pins(paths, &selected);
+  }
+  check_active_packages(paths, &selected)?;
+  let desired = if uuid_store {
+    ProfileSelections::Uuid(UuidSelections {
+      schema_version: 1,
+      packages: selected
+        .iter()
+        .map(|(pin, package)| Ok((pin.id.clone(), UuidSelection::new(package)?)))
+        .collect::<Result<_>>()?,
+    })
+  } else {
+    ProfileSelections::Named(
+      selected
+        .into_iter()
+        .map(|(pin, _)| (pin.id, pin.version))
+        .collect(),
+    )
+  };
+  if load_selections(paths)?.as_ref() == Some(&desired) {
     return Ok(());
   }
   ensure_stopped(paths)?;
-  for (id, version) in &desired {
-    packages::verify(paths, id, version)?;
-  }
   // Retire the selected generation maps, leaving immutable snapshots for evidence.
   let generated = paths.data.join("state/generated");
   if generated.exists() {
@@ -326,11 +624,52 @@ pub fn commit(paths: &Paths, graph: &serde_json::Value) -> Result<()> {
   )
 }
 pub fn ensure_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  ensure_default_home_unreferenced(paths, id, version)?;
-  let root = store(paths)?.join(".profiles");
+  ensure_slot_unreferenced(paths, packages::StoreSlot::Named { id, version })
+}
+
+pub(crate) fn ensure_slot_unreferenced(paths: &Paths, slot: packages::StoreSlot<'_>) -> Result<()> {
+  if matches!(slot, packages::StoreSlot::Uuid { .. })
+    && let Some(profile) = metadata(paths)?
+  {
+    ensure_profile_selection_unreferenced(paths, &profile, slot)?;
+  }
+  ensure_default_home_unreferenced(paths, slot)?;
+  for_each_registered_store_profile(paths, |profile, other| {
+    ensure_profile_selection_unreferenced(other, profile, slot)?;
+    packages::ensure_local_slot_unreferenced(other, slot)
+  })
+}
+
+/// Return registered profiles selecting the exact installed slot.
+pub(crate) fn using_package_slot(
+  paths: &Paths,
+  slot: packages::StoreSlot<'_>,
+) -> Result<Vec<String>> {
+  let mut names = BTreeSet::new();
+  let mut select = |profile: &Profile, other: &Paths| {
+    let selected = load_selections(other)?.context("registered profile metadata is missing")?;
+    if selected.references_slot(slot) {
+      names.insert(profile.name.clone());
+    }
+    Ok(())
+  };
+  if let Some(profile) = metadata(paths)? {
+    select(&profile, paths)?;
+  }
+  for_each_registered_store_profile(paths, select)?;
+  Ok(names.into_iter().collect())
+}
+
+fn for_each_registered_store_profile(
+  paths: &Paths,
+  mut visit: impl FnMut(&Profile, &Paths) -> Result<()>,
+) -> Result<()> {
+  let store = store(paths)?;
+  let root = store.join(".profiles");
   if !root.exists() {
     return Ok(());
   }
+  let store = fs::canonicalize(store)?;
   for entry in fs::read_dir(root)? {
     let profile: Profile = serde_json::from_slice(&fs::read(entry?.path())?)?;
     let other = Paths::from_home(&profile.home)?;
@@ -339,21 +678,29 @@ pub fn ensure_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()>
       actual.name == profile.name
         && actual.home == profile.home
         && actual.store == profile.store
-        && fs::canonicalize(&profile.store)? == fs::canonicalize(store(paths)?)?,
+        && fs::canonicalize(&profile.store)? == store,
       "registered profile metadata changed"
     );
-    let selected = selections(&other)?.context("registered profile metadata is missing")?;
-    ensure!(
-      !selected.get(id).is_some_and(|v| v == version),
-      "package {id}@{version} is selected by profile {}; change its requirements before uninstalling",
-      profile.name
-    );
-    packages::ensure_local_unreferenced(&other, id, version)?;
+    visit(&profile, &other)?;
   }
   Ok(())
 }
+fn ensure_profile_selection_unreferenced(
+  paths: &Paths,
+  profile: &Profile,
+  slot: packages::StoreSlot<'_>,
+) -> Result<()> {
+  let selected = load_selections(paths)?.context("registered profile metadata is missing")?;
+  ensure!(
+    !selected.references_slot(slot),
+    "package {slot} is selected by profile {}; change its requirements before uninstalling",
+    profile.name
+  );
+  Ok(())
+}
+
 pub fn ensure_source_refresh_safe(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  ensure_default_home_unreferenced(paths, id, version)?;
+  ensure_default_home_unreferenced(paths, packages::StoreSlot::Named { id, version })?;
   ensure_stopped(paths)?;
   let current = metadata(paths)?;
   let root = store(paths)?.join(".profiles");
@@ -377,25 +724,23 @@ pub fn ensure_source_refresh_safe(paths: &Paths, id: &str, version: &str) -> Res
     {
       continue;
     }
-    let selected = selections(&other_paths)?.context("profile metadata missing")?;
+    let selected = load_selections(&other_paths)?.context("profile metadata missing")?;
     ensure!(
-      !selected.get(id).is_some_and(|v| v == version),
+      !selected.references_named(id, version),
       "source refresh would change package bytes selected by another profile"
     );
     packages::ensure_local_unreferenced(&other_paths, id, version)?;
   }
   Ok(())
 }
-fn ensure_default_home_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()> {
+fn ensure_default_home_unreferenced(paths: &Paths, slot: packages::StoreSlot<'_>) -> Result<()> {
   let data = data_root()?;
   let default_store = match fs::canonicalize(data.join("state/packages")) {
     Ok(path) => path,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
     Err(error) => return Err(error).context("resolve default package store"),
   };
-  if fs::canonicalize(store(paths)?).context("resolve selected package store")? != default_store
-    || (metadata(paths)?.is_none() && fs::canonicalize(&paths.data)? == fs::canonicalize(&data)?)
-  {
+  if fs::canonicalize(store(paths)?).context("resolve selected package store")? != default_store {
     return Ok(());
   }
   let home = PathBuf::from(std::env::var_os("HOME").context("HOME is required")?);
@@ -407,19 +752,34 @@ fn ensure_default_home_unreferenced(paths: &Paths, id: &str, version: &str) -> R
     .map(PathBuf::from)
     .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })))
     .join("isos");
-  packages::ensure_local_unreferenced(
+  if metadata(paths)?.is_none()
+    && paths.config == config
+    && paths.data == data
+    && paths.runtime == runtime
+  {
+    return Ok(());
+  }
+  packages::ensure_local_slot_unreferenced(
     &Paths {
       config,
       data,
       runtime,
+      qualification_projection: None,
     },
-    id,
-    version,
+    slot,
   )
 }
+struct ActivePackage {
+  deployment: String,
+  id: String,
+  version: String,
+  receipt_sha256: Option<String>,
+  store_uuid: Option<String>,
+}
+
 /// Read the durable run's original inventory, independent of an edited saved graph.
-fn active_packages(paths: &Paths) -> Result<Vec<(String, String, String)>> {
-  (|| {
+fn active_packages(paths: &Paths) -> Result<Vec<ActivePackage>> {
+  (|| -> Result<Vec<ActivePackage>> {
     let mut packages = Vec::new();
     if !paths.runtime.exists() {
       return Ok(packages);
@@ -431,28 +791,11 @@ fn active_packages(paths: &Paths) -> Result<Vec<(String, String, String)>> {
         continue;
       };
       let state: serde_json::Value = serde_json::from_slice(&fs::read(entry.path())?)?;
-      let revision = state["revision"]
-        .as_str()
-        .context("active run revision missing")?;
-      let root = paths.generated(deployment);
-      let selection: serde_json::Value =
-        serde_json::from_slice(&fs::read(root.join("selection.json"))?)?;
-      let generation = selection["entries"][revision]["generation"]
-        .as_str()
-        .context("active run generation missing")?;
-      let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-      ensure!(
-        valid_hash(revision) && valid_hash(generation),
-        "invalid active run generation identity"
-      );
-      let manifest: serde_json::Value = serde_json::from_slice(&fs::read(
-        root
-          .join("v2")
-          .join(revision)
-          .join(generation)
-          .join("manifest.json"),
-      )?)?;
-      for package in manifest["packages"]
+      let inventory = match state.get("package_inventory") {
+        Some(inventory) => inventory.clone(),
+        None => legacy_active_inventory(paths, deployment, &state)?,
+      };
+      for package in inventory
         .as_array()
         .context("active run package inventory missing")?
       {
@@ -462,18 +805,57 @@ fn active_packages(paths: &Paths) -> Result<Vec<(String, String, String)>> {
         let version = package["version"]
           .as_str()
           .context("active package version missing")?;
-        packages.push((deployment.to_owned(), id.to_owned(), version.to_owned()));
+        packages.push(ActivePackage {
+          deployment: deployment.to_owned(),
+          id: id.to_owned(),
+          version: version.to_owned(),
+          receipt_sha256: package["receipt_sha256"].as_str().map(str::to_owned),
+          store_uuid: packages::inventory_store_uuid(package)?.map(str::to_owned),
+        });
       }
     }
     Ok(packages)
   })()
   .context("active or interrupted owner run inventory unavailable")
 }
-pub(crate) fn ensure_active_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  for (deployment, active_id, active_version) in active_packages(paths)? {
+
+fn legacy_active_inventory(
+  paths: &Paths,
+  deployment: &str,
+  state: &serde_json::Value,
+) -> Result<serde_json::Value> {
+  let revision = state["revision"]
+    .as_str()
+    .context("active run revision missing")?;
+  let root = paths.generated(deployment);
+  let selection: serde_json::Value =
+    serde_json::from_slice(&fs::read(root.join("selection.json"))?)?;
+  let generation = selection["entries"][revision]["generation"]
+    .as_str()
+    .context("active run generation missing")?;
+  let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
+  ensure!(
+    valid_hash(revision) && valid_hash(generation),
+    "invalid active run generation identity"
+  );
+  let mut manifest: serde_json::Value = serde_json::from_slice(&fs::read(
+    root
+      .join("v2")
+      .join(revision)
+      .join(generation)
+      .join("manifest.json"),
+  )?)?;
+  Ok(manifest["packages"].take())
+}
+pub(crate) fn ensure_active_unreferenced(
+  paths: &Paths,
+  slot: packages::StoreSlot<'_>,
+) -> Result<()> {
+  for active in active_packages(paths)? {
     ensure!(
-      active_id != id || active_version != version,
-      "package {id}@{version} is referenced by active or interrupted deployment {deployment}; complete Stop before uninstalling"
+      !slot.matches(&active.id, &active.version, active.store_uuid.as_deref()),
+      "package {slot} is referenced by active or interrupted deployment {}; complete Stop before uninstalling",
+      active.deployment
     );
   }
   Ok(())
@@ -571,6 +953,7 @@ mod tests {
       config: temp.path().join("default-config"),
       data: temp.path().join("default-data"),
       runtime: temp.path().join("default-run"),
+      qualification_projection: None,
     };
     // A portable/default home may share an explicitly selected store path.
     let profile = Profile {

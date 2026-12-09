@@ -1,5 +1,11 @@
 import { catalogTypeKey, type ConnectionPreviewResult, type DesiredRate, type DataTypeDefinition, type EosPoolDefinition, type PortDefinition, type InputBinding, type NodeGraph, type NodeInstance, type NodeSource, type NodeTypeDefinition } from '../../services/isos/node-graph';
 
+const multiDispatcherTypes = ['eos.dispatcher.parts.control@v0.2', 'eos.dispatcher.parts.control_event@v0.2'];
+
+export function isMultiDispatcher(type: string): boolean {
+  return multiDispatcherTypes.includes(type);
+}
+
 export interface GraphNode { path: string; node: NodeInstance; definition?: NodeTypeDefinition }
 export interface PartBinding { hardware_node: string; hardware_input: string; input_mode?: 'direct' | 'delta'; directions?: Record<string, 1 | -1> }
 export interface DispatcherPart extends PartBinding { port: string }
@@ -7,7 +13,7 @@ export const poolWriterType = 'eos.pool.ingest.writer@v0.2';
 export const partNodeType = 'eos.dispatcher.parts.part@v0.2';
 export function dispatcherBindings(entry: GraphNode): DispatcherPart[] {
   if (entry.node.node_type === partNodeType) return [{ port: 'command', hardware_node: String(entry.node.settings?.hardware_node || ''), hardware_input: String(entry.node.settings?.hardware_input || ''), input_mode: entry.node.settings?.input_mode as PartBinding['input_mode'], directions: entry.node.settings?.directions as PartBinding['directions'] }];
-  return entry.node.node_type === 'eos.dispatcher.parts.control@v0.2' && Array.isArray(entry.node.settings?.parts) ? entry.node.settings.parts as DispatcherPart[] : [];
+  return isMultiDispatcher(entry.node.node_type) && Array.isArray(entry.node.settings?.parts) ? entry.node.settings.parts as DispatcherPart[] : [];
 }
 export function sameEosInstance(left: string, right: string): boolean {
   const scope = (path: string): string => canonicalNodePath(path).split('/').slice(0, -3).join('/');
@@ -54,10 +60,13 @@ export function updateDesiredRate(graph: NodeGraph, target: string, input: strin
 
 /** Choose a stable type-and-index default without colliding with any graph node. */
 export function nextNodeId(graph: NodeGraph, definition: NodeTypeDefinition): string {
-  const type = definition.id.split('@')[0].split('.').pop()?.replace(/[^a-z0-9-]/g, '-') || 'node';
+  const hardware = definition.core === 'eos' && definition.layer === 'hardware' && definition.lifecycle === 'adapter';
+  const type = hardware
+    ? definition.kind === 'manipulator' ? 'arm' : definition.kind
+    : definition.id.split('@')[0].split('.').pop()?.replace(/[^a-z0-9-]/g, '-') || 'node';
   const used = new Set(graphNodes(graph, []).map((entry) => entry.node.id));
-  for (let index = 1; index < 100000; index += 1) {
-    const suffix = `_${index}`;
+  for (let index = hardware ? 0 : 1; index < 100000; index += 1) {
+    const suffix = `${hardware ? '-' : '_'}${index}`;
     const candidate = `${type.slice(0, 48 - suffix.length)}${suffix}`;
     if (!used.has(candidate)) return candidate;
   }
@@ -95,7 +104,7 @@ export function graphNodes(graph: NodeGraph, types: NodeTypeDefinition[]): Graph
       const port = writerPort(entry);
       return { ...entry, definition: { ...entry.definition, inputs: port ? [port] : [{ name: 'data', data_type: '', required: true, cardinality: 'one' as const }], outputs: port ? [{ ...port, required: false }] : [] } };
     }
-    if (!entry.definition || !['eos.dispatcher.parts.control@v0.2', partNodeType].includes(entry.node.node_type)) return entry;
+    if (!entry.definition || !(isMultiDispatcher(entry.node.node_type) || entry.node.node_type === partNodeType)) return entry;
     const bindings = dispatcherBindings(entry);
     const outputs = bindings.flatMap((part) => {
       const hardware = byPath.get(canonicalNodePath(part.hardware_node));
@@ -173,7 +182,7 @@ export function updateNode(graph: NodeGraph, path: string, update: Partial<NodeI
 function applyDispatcherBindings(graph: NodeGraph, dispatcherPath: string, parts: DispatcherPart[], types: NodeTypeDefinition[]): NodeGraph {
   const entries = graphNodes(graph, types);
   const selected = entries.find((entry) => sameNodePath(entry.path, dispatcherPath));
-  if (!selected || !['eos.dispatcher.parts.control@v0.2', partNodeType].includes(selected.node.node_type)) return graph;
+  if (!selected || !(isMultiDispatcher(selected.node.node_type) || selected.node.node_type === partNodeType)) return graph;
   const oldParts = dispatcherBindings(selected);
   const oldHardwareInputs = new Map(oldParts.flatMap((part) => {
     const hardware = entries.find((entry) => sameNodePath(entry.path, part.hardware_node));
@@ -254,7 +263,7 @@ export function removeNode(graph: NodeGraph, path: string): NodeGraph {
     }
     entry.node.references = entry.node.references?.filter((reference) => !sameNodePath(reference, path));
     if (entry.node.service_bindings) entry.node.service_bindings = Object.fromEntries(Object.entries(entry.node.service_bindings).filter(([, binding]) => !binding.node || !sameNodePath(binding.node, path)));
-    if (entry.node.node_type === 'eos.dispatcher.parts.control@v0.2' && Array.isArray(entry.node.settings?.parts)) {
+    if (isMultiDispatcher(entry.node.node_type) && Array.isArray(entry.node.settings?.parts)) {
       entry.node.settings.parts = entry.node.settings.parts.filter((part: unknown) => !!part && typeof part === 'object' && !sameNodePath((part as { hardware_node?: string }).hardware_node || '', path));
     }
   }
@@ -284,7 +293,7 @@ export function renameNode(graph: NodeGraph, path: string, id: string): NodeGrap
     for (const value of Object.values(entry.node.inputs || {})) for (const source of inputSources(value)) if (sameNodePath(source.node, path)) source.node = newPath;
     entry.node.references = entry.node.references?.map((reference) => sameNodePath(reference, path) ? newPath : reference);
     for (const binding of Object.values(entry.node.service_bindings || {})) if (binding.node && sameNodePath(binding.node, path)) binding.node = newPath;
-    if (entry.node.node_type === 'eos.dispatcher.parts.control@v0.2' && Array.isArray(entry.node.settings?.parts)) {
+    if (isMultiDispatcher(entry.node.node_type) && Array.isArray(entry.node.settings?.parts)) {
       entry.node.settings.parts = entry.node.settings.parts.map((part: unknown) => part && typeof part === 'object' && sameNodePath((part as { hardware_node?: string }).hardware_node || '', path) ? { ...part, hardware_node: newPath } : part);
     }
     if (entry.node.node_type === partNodeType && typeof entry.node.settings?.hardware_node === 'string' && sameNodePath(entry.node.settings.hardware_node, path)) entry.node.settings = { ...entry.node.settings, hardware_node: newPath };

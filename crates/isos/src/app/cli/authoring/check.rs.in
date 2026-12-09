@@ -1,0 +1,22 @@
+use isos_node_sdk::package_check::{Reply, Status, serve_stdio};
+
+fn main() -> isos_node_sdk::Result<()> {
+  serve_stdio(|request| {
+    if request
+      .config
+      .pointer("/host/width")
+      .is_some_and(|width| !width.as_i64().is_some_and(|width| width % 32 == 0))
+    {
+      return Ok(Reply {
+        status: Status::Error,
+        message: "Width must be divisible by 32".into(),
+        path: Some("/host/width".into()),
+      });
+    }
+    Ok(Reply {
+      status: Status::Ok,
+      message: "Configuration accepted".into(),
+      path: None,
+    })
+  })
+}

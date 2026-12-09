@@ -62,6 +62,7 @@ class Setup:
     self.owner, self.id = owner, identifier
     self.inputs: dict[str, Port] = {}
     self.outputs: dict[str, Port] = {}
+    self.endpoints: dict[str, dict[str, str]] = {}
     self.timers: list[Timer] = []
     self.routes: list[dict[str, Any]] = []
 
@@ -158,6 +159,40 @@ class Setup:
       raise ValueError("SDK output cannot be owner-only or hidden")
     return Publisher(self.owner, name)
 
+  def endpoint(
+    self,
+    name: str,
+    role: str,
+    input: str,
+    output: str,
+    handler: Any,
+    *,
+    feedback: str | None = None,
+  ) -> None:
+    """Bind a correlated operation to registered ports and a cooperative handler."""
+    if (
+      not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,47}", name)
+      or len(self.endpoints) >= 64
+      or name in self.endpoints
+      or role not in {"service", "action"}
+      or input not in self.inputs
+      or self.inputs[input].owner_only
+      or output not in self.outputs
+      or (feedback is not None and (role != "action" or feedback not in self.outputs))
+    ):
+      raise ValueError("invalid endpoint declaration")
+    inspect.signature(handler).bind(object(), object())
+    descriptor = {
+      "name": name,
+      "role": role,
+      "input": input,
+      "output": output,
+      "handler": self._handler(handler),
+    }
+    if feedback is not None:
+      descriptor["feedback"] = feedback
+    self.endpoints[name] = descriptor
+
   def timer(self, name: str, *, hz: float, callback: Any) -> None:
     import math
 
@@ -239,6 +274,7 @@ class Setup:
         for k, p in self.inputs.items()
       },
       "outputs": {k: p.catalog() for k, p in self.outputs.items()},
+      "endpoints": copy.deepcopy(self.endpoints),
       "timers": [vars(t) for t in self.timers],
       "routes": copy.deepcopy(self.routes),
     }
@@ -284,6 +320,18 @@ class CompiledNode:
       "inputs": [p.catalog() for p in self.inputs.values() if not p.hidden],
       "outputs": [p.catalog() for p in self.outputs.values()],
     }
+    endpoints = self.signature["endpoints"]
+    if endpoints:
+      catalog["endpoints"] = [
+        {k: v for k, v in endpoint.items() if k != "handler"}
+        for endpoint in endpoints.values()
+      ]
+      roles = {endpoint["role"] for endpoint in endpoints.values()}
+      if catalog["inputs"]:
+        roles.add("subscriber")
+      if catalog["outputs"]:
+        roles.add("publisher")
+      catalog["interaction_roles"] = sorted(roles)
     catalog["capabilities"].extend(
       "owner_bridge_output_v1:" + p.name
       for p in self.outputs.values()

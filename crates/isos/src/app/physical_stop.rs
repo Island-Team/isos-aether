@@ -141,25 +141,36 @@ pub(crate) fn offline_status(paths: &Paths, deployment: &str) -> Value {
       "services": []
     });
   }
-  let (run_id, run_id_state) = LogStore::new(paths, deployment)
-    .map(|store| store.run_identity())
-    .unwrap_or((None, "unavailable"));
-  let terminal = if run_id_state == "known" {
-    run_id
-      .as_deref()
-      .map(|id| dependent_stop::recover(paths, deployment, id))
-  } else {
-    None
+  let (run_id, run_id_state) = LogStore::inspect_run_identity(paths, deployment);
+  let owner_terminal = owner_deployment::offline_owner_stop(paths, deployment);
+  let interrupted = matches!(&owner_terminal, Ok(Some(value)) if value.is_null());
+  let terminal = match owner_terminal {
+    Ok(Some(value))
+      if value.is_null()
+        || run_id_state != "unavailable"
+          && run_id.as_deref().is_none_or(|id| value["run_id"] == id) =>
+    {
+      value
+    }
+    Ok(None) if run_id_state == "known" => json!(
+      run_id
+        .as_deref()
+        .map(|id| dependent_stop::recover(paths, deployment, id))
+    ),
+    Ok(None) => Value::Null,
+    _ => json!({"outcome":"unknown", "reason_code":"stop_result_persist_failed"}),
   };
-  let unknown = terminal
-    .as_ref()
-    .is_some_and(|value| value.outcome == "unknown");
-  let state = if run_id_state == "unavailable" || unknown {
+  let unknown = terminal["outcome"] == "unknown";
+  let state = if run_id_state == "unavailable" || unknown || interrupted {
     "degraded"
   } else {
     "stopped"
   };
-  let last_error = if unknown {
+  let last_error = if interrupted {
+    Some(
+      "Manager offline with an active owner-run receipt; inspect owner readiness before recovery",
+    )
+  } else if unknown {
     Some(
       "Previous run's stop proof is unavailable after manager restart; owner-reviewed physical-stop recovery is required before launch",
     )
@@ -501,6 +512,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     std::fs::write(paths.runtime.join("test.owner-run.json"), b"{}").unwrap();
@@ -517,6 +529,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let logs = LogStore::new(&paths, "test").unwrap();
@@ -541,6 +554,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     owner_deployment::publish_emergency_recovery(&paths, "test").unwrap();

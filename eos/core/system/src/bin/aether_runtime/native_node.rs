@@ -1,5 +1,6 @@
 //! Linux owner child for one verified native node instance.
 use std::{
+  cell::Cell,
   collections::{BTreeMap, BTreeSet, VecDeque},
   error::Error,
   ffi::{c_void, CString},
@@ -17,9 +18,10 @@ use std::{
 };
 use serde_json::{json, Value};
 use base64::Engine;
-use aether_hal::{DataTypeDescriptor, NodeTypeRegistry};
+use aether_node_profile::{DataTypeDescriptor, NodeTypeRegistry};
 use crate::pool_runtime::{OutputPools, ResourceRead};
 use crate::pool::SharedSample;
+use crate::node_diagnostics::{FlushOnExit, NodeDiagnostics};
 use std::sync::{
   mpsc, Arc,
   atomic::{AtomicBool, Ordering},
@@ -60,6 +62,55 @@ fn wait_for_request_or_capture(
   }
   Ok(())
 }
+const MAX_WORKER_CLIENTS: usize = 16;
+const MAX_WORKER_REQUEST_BYTES: usize = 1024 * 1024;
+const WORKER_REQUEST_DEADLINE: Duration = Duration::from_secs(2);
+
+struct WorkerClient {
+  stream: UnixStream,
+  bytes: Vec<u8>,
+  deadline: Instant,
+}
+
+fn next_worker_request(clients: &mut Vec<WorkerClient>) -> Option<(UnixStream, Vec<u8>)> {
+  let now = Instant::now();
+  let mut index = 0;
+  while index < clients.len() {
+    let client = &mut clients[index];
+    let mut chunk = [0; 64 * 1024];
+    let mut complete = false;
+    let keep = if now >= client.deadline {
+      false
+    } else {
+      match client.stream.read(&mut chunk) {
+        Ok(0) => {
+          complete = true;
+          false
+        }
+        Ok(count) if client.bytes.len() + count <= MAX_WORKER_REQUEST_BYTES => {
+          client.bytes.extend_from_slice(&chunk[..count]);
+          complete = matches!(client.bytes.as_slice(), b"status\n" | b"stop\n");
+          !complete
+        }
+        Err(error) => matches!(
+          error.kind(),
+          std::io::ErrorKind::WouldBlock | std::io::ErrorKind::Interrupted
+        ),
+        _ => false,
+      }
+    };
+    if keep {
+      index += 1;
+    } else {
+      let client = clients.swap_remove(index);
+      if complete {
+        return Some((client.stream, client.bytes));
+      }
+    }
+  }
+  None
+}
+
 #[repr(C)]
 struct HostV2 {
   abi_version: u32,
@@ -94,6 +145,32 @@ impl GraphEdge {
 struct GraphNode {
   path: String,
   node: GraphImplementation,
+  diagnostics: Option<NodeDiagnostics>,
+  unhealthy: bool,
+  callback_failed: bool,
+}
+impl GraphNode {
+  fn record(&self, level: &str, event: &str, message: &str) {
+    if let Some(log) = &self.diagnostics {
+      log.record(level, event, message, None);
+    }
+  }
+
+  fn observe_callback(&mut self, failed: bool) {
+    if self.callback_failed == failed {
+      return;
+    }
+    self.callback_failed = failed;
+    if failed {
+      self.record("warn", "node_callback_failed", "EOS node callback failed");
+    } else {
+      self.record(
+        "info",
+        "node_callback_recovered",
+        "EOS node callback recovered",
+      );
+    }
+  }
 }
 #[derive(Debug)]
 struct InferenceFailure(String);
@@ -140,7 +217,7 @@ impl InferenceWorker {
     let cancelled = stopped.clone();
     let thread = std::thread::Builder::new()
       .name("eos-inference".into())
-      .stack_size(aether_hal::pool::inference_thread_stack_bytes())
+      .stack_size(aether_node_profile::pool::inference_thread_stack_bytes())
       .spawn(move || {
         while let Ok(mut job) = jobs.recv() {
           if cancelled.load(Ordering::Acquire) {
@@ -268,11 +345,22 @@ struct SdkNode {
   active: Arc<AtomicBool>,
 }
 impl SdkNode {
+  #[cfg(test)]
   fn open(
     definition: &eos_node_sdk::CompiledNode,
     settings: Value,
     path: &str,
     output_budget: usize,
+  ) -> Result<Self, Box<dyn Error>> {
+    Self::open_logged(definition, settings, path, output_budget, None)
+  }
+
+  fn open_logged(
+    definition: &eos_node_sdk::CompiledNode,
+    settings: Value,
+    path: &str,
+    output_budget: usize,
+    diagnostics: Option<NodeDiagnostics>,
   ) -> Result<Self, Box<dyn Error>> {
     if !definition.executable() {
       return Err("sdk_factory_unavailable".into());
@@ -320,6 +408,18 @@ impl SdkNode {
         Ok(())
       }),
     );
+    let runtime = if let Some(log) = diagnostics {
+      runtime.with_logger(Arc::new(move |record| {
+        log.record(
+          record.level.as_str(),
+          record.event,
+          record.message,
+          record.port,
+        );
+      }))
+    } else {
+      runtime
+    };
     let runtime = if definition.dispatcher_receipt().is_some() {
       let batch = outputs.clone();
       let emitting = active.clone();
@@ -444,7 +544,7 @@ impl Drop for SdkNode {
   }
 }
 enum GraphImplementation {
-  Sdk(SdkNode),
+  Sdk(Box<SdkNode>),
   Media(native_media::Lane),
   Native(NativeNode),
   PoolExport {
@@ -565,6 +665,19 @@ struct SourceClock {
   node: String,
   interval: Duration,
   next: Instant,
+  retry_delay: Duration,
+}
+impl SourceClock {
+  fn observation_result(&mut self, now: Instant, failed: bool) {
+    if failed {
+      self.retry_delay = (2 * self.retry_delay)
+        .max(Duration::from_millis(100))
+        .min(Duration::from_secs(2));
+      self.next = self.next.max(now + self.retry_delay);
+    } else {
+      self.retry_delay = Duration::ZERO;
+    }
+  }
 }
 const MAX_GRAPH_DELIVERY_BYTES: usize = 24 * 1024 * 1024;
 const MAX_VISION_SUBSCRIBERS: usize = 4;
@@ -768,8 +881,8 @@ impl NativeGraph {
       let path = definition["path"]
         .as_str()
         .ok_or("native node path missing")?;
-      let node_config =
-        json!({"run_id":config["run_id"],"revision":config["revision"],"instance":definition});
+      let node_config = json!({"run_id":config["run_id"],"revision":config["revision"],"eos_instance":config["eos_instance"],"instance":definition});
+      let diagnostics = NodeDiagnostics::from_config(&node_config);
       let opened = if definition["builtin"] == "sdk" {
         (|| -> Result<GraphImplementation, Box<dyn Error>> {
           let type_id = definition["node"]["node_type"]
@@ -778,7 +891,7 @@ impl NativeGraph {
           let compiled = aether_node::declarations::registry()
             .get(type_id)
             .ok_or("sdk_node_type_unknown")?;
-          SdkNode::open(
+          SdkNode::open_logged(
             compiled,
             definition["node"]["settings"].clone(),
             path,
@@ -786,7 +899,9 @@ impl NativeGraph {
               .as_u64()
               .and_then(|bytes| usize::try_from(bytes).ok())
               .unwrap_or(MAX_GRAPH_DELIVERY_BYTES),
+            diagnostics.clone(),
           )
+          .map(Box::new)
           .map(GraphImplementation::Sdk)
         })()
       } else if definition["builtin"] == "pool_ingest" {
@@ -856,15 +971,29 @@ impl NativeGraph {
       let node = match opened {
         Ok(node) => node,
         Err(error) => {
+          if let Some(log) = &diagnostics {
+            log.record(
+              "error",
+              "node_start_failed",
+              "EOS node could not start",
+              None,
+            );
+          }
           for previous in nodes.iter_mut().rev() {
             let _ = previous.node.stop();
           }
           return Err(error);
         }
       };
+      if let Some(log) = &diagnostics {
+        log.record("info", "node_started", "EOS node started", None);
+      }
       nodes.push(GraphNode {
         path: path.into(),
         node,
+        diagnostics,
+        unhealthy: false,
+        callback_failed: false,
       });
     }
     let parsed_edges = (|| -> Result<Vec<GraphEdge>, Box<dyn Error>> {
@@ -1004,30 +1133,36 @@ impl NativeGraph {
     }
     let now = Instant::now();
     let mut sources = Vec::new();
-    for definition in definitions {
-      if let Some(frequency) = definition.pointer("/node/adapter/settings/frequency_hz") {
-        let hz = frequency
-          .as_f64()
-          .ok_or("source frequency_hz must be numeric")?;
-        if !hz.is_finite() || hz <= 0.0 || hz > 1000.0 {
-          return Err("source frequency_hz out of bounds".into());
+    for (definition, node) in definitions.iter().zip(&nodes) {
+      let frequency = if let Some(rate) = definition.get("periodic_observation_hz") {
+        if !matches!(&node.node, GraphImplementation::Native(native) if !native.api_v2.is_null()) {
+          return Err("periodic observation requires a native v2 node".into());
         }
-        let seconds = 1.0 / hz;
-        if !seconds.is_finite() || seconds >= u64::MAX as f64 {
-          return Err("source frequency_hz out of bounds".into());
-        }
-        let node = definition["path"]
-          .as_str()
-          .ok_or("native node path missing")?;
-        if edges.iter().any(|edge| edge.target == node) {
+        rate
+      } else if let Some(rate) = definition.pointer("/node/adapter/settings/frequency_hz") {
+        if edges.iter().any(|edge| edge.target == node.path) {
           return Err("frequency_hz is only valid on a source node".into());
         }
-        sources.push(SourceClock {
-          node: node.into(),
-          interval: Duration::from_secs_f64(seconds),
-          next: now,
-        });
+        rate
+      } else {
+        continue;
+      };
+      let hz = frequency
+        .as_f64()
+        .ok_or("source frequency_hz must be numeric")?;
+      if !hz.is_finite() || hz <= 0.0 || hz > 1000.0 {
+        return Err("source frequency_hz out of bounds".into());
       }
+      let interval = Duration::try_from_secs_f64(1.0 / hz)
+        .ok()
+        .filter(|interval| now.checked_add(*interval).is_some())
+        .ok_or("source frequency_hz out of bounds")?;
+      sources.push(SourceClock {
+        node: node.path.clone(),
+        interval,
+        next: now,
+        retry_delay: Duration::ZERO,
+      });
     }
     let pool_outputs = output_types
       .iter()
@@ -1042,8 +1177,9 @@ impl NativeGraph {
       &pool_outputs,
       config,
     )?;
-    let reply_limit = usize::try_from(aether_hal::pool::owner_reply_plan(&output_limits)?.0)
-      .map_err(|_| "native reply bound exceeds platform range")?;
+    let reply_limit =
+      usize::try_from(aether_node_profile::pool::owner_reply_plan(&output_limits)?.0)
+        .map_err(|_| "native reply bound exceeds platform range")?;
     let delivery_budget = config["pool_budget_bytes"]
       .as_u64()
       .and_then(|bytes| usize::try_from(bytes).ok())
@@ -1086,6 +1222,30 @@ impl NativeGraph {
       _ => false,
     }
   }
+  fn inspect_nodes(&mut self) {
+    for node in &mut self.nodes {
+      // Native v1/v2 health invokes package code on the actor. Observe its
+      // most recent status probe here without adding callback work to the tick.
+      let status = match &node.node {
+        GraphImplementation::Native(native) => native.last_health.get(),
+        implementation => implementation.health(),
+      };
+      let unhealthy = status != 1
+        || node.callback_failed
+        || self.failed_sources.contains(&node.path)
+        || self.inference_failed.contains(&node.path);
+      if unhealthy == node.unhealthy {
+        continue;
+      }
+      node.unhealthy = unhealthy;
+      if unhealthy {
+        node.record("warn", "node_health_degraded", "EOS node health degraded");
+      } else {
+        node.record("info", "node_health_recovered", "EOS node health recovered");
+      }
+    }
+  }
+
   fn poll_media(&mut self, run_id: &str, revision: &str) {
     for index in 0..self.nodes.len() {
       let completion = match &mut self.nodes[index].node {
@@ -1101,6 +1261,10 @@ impl NativeGraph {
         .as_ref()
         .map_or(Ok(()), ResourceRead::validate_input_freshness)
         .and(completion.result);
+      self.nodes[index].observe_callback(result.is_err());
+      if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == source) {
+        clock.observation_result(Instant::now(), result.is_err());
+      }
       match result {
         Ok(packets) => {
           self.inference_failed.remove(&source);
@@ -1439,29 +1603,34 @@ impl NativeGraph {
     for node in due {
       if let Some(index) = self.indices.get(&node).copied() {
         if let GraphImplementation::Media(lane) = &mut self.nodes[index].node {
-          if !lane.busy {
-            let _ = lane.submit(json!({"op":"observe"}), None);
+          if !lane.busy && lane.submit(json!({"op":"observe"}), None).is_err() {
+            self.nodes[index].observe_callback(true);
+            self.invalidate_source(&node);
+            if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == node) {
+              clock.observation_result(Instant::now(), true);
+            }
           }
           continue;
         }
       }
-      match self.input_mode(
+      let result = self.input_mode(
         &json!({"op":"observe","node":node}),
         run_id,
         revision,
         None,
         false,
-      ) {
-        Err(error)
-          if error.downcast_ref::<InferenceFailure>().is_none()
-            && error.downcast_ref::<ResourceFailure>().is_none() =>
-        {
-          self.failed_sources.insert(node.clone());
-          self.invalidate_source(&node);
-        }
-        _ => {
-          self.failed_sources.remove(&node);
-        }
+      );
+      let failed = result.as_ref().is_err_and(|error| {
+        error.downcast_ref::<InferenceFailure>().is_none()
+          && error.downcast_ref::<ResourceFailure>().is_none()
+      });
+      if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == node) {
+        clock.observation_result(Instant::now(), failed);
+      }
+      if failed {
+        self.invalidate_source(&node);
+      } else {
+        self.failed_sources.remove(&node);
       }
     }
     self.capture_failed = !self.failed_sources.is_empty();
@@ -1484,12 +1653,12 @@ impl NativeGraph {
         .and(completion.result);
       let reply = match result {
         Ok(outputs) => {
+          self.nodes[index].observe_callback(false);
           if self.inference_failed.remove(&source) {
-            let _ = crate::eos_log::append_with_run(
+            self.nodes[index].record(
               "info",
-              &source,
-              &format!("inference_call_recovered revision={revision}"),
-              Some(run_id),
+              "inference_call_recovered",
+              "EOS inference request recovered",
             );
           }
           match self.input_mode(
@@ -1507,11 +1676,10 @@ impl NativeGraph {
         }
         Err(_) => {
           if self.inference_failed.insert(source.clone()) {
-            let _ = crate::eos_log::append_with_run(
+            self.nodes[index].record(
               "error",
-              &source,
-              &format!("inference_call_failed revision={revision}"),
-              Some(run_id),
+              "inference_call_failed",
+              "EOS inference request failed",
             );
           }
           json!({"ok":false,"error":"native_graph_input_failed"})
@@ -1551,7 +1719,10 @@ impl NativeGraph {
     if !self.capture_failed
       && self.failed_sources.is_empty()
       && self.inference_failed.is_empty()
-      && self.nodes.iter().all(|node| node.node.health() == 1)
+      && self
+        .nodes
+        .iter()
+        .all(|node| !node.callback_failed && node.node.health() == 1)
     {
       1
     } else {
@@ -1567,7 +1738,16 @@ impl NativeGraph {
     }
     let mut proven = true;
     for node in self.nodes.iter_mut().rev() {
-      proven = node.node.stop() && proven;
+      if node.node.stop() {
+        node.record("info", "node_stopped", "EOS node stopped");
+      } else {
+        node.record(
+          "error",
+          "node_stop_unconfirmed",
+          "EOS node Stop remains unconfirmed",
+        );
+        proven = false;
+      }
     }
     proven
   }
@@ -1645,16 +1825,11 @@ impl NativeGraph {
       .ok_or("pool_sequence_exhausted")?;
     self.failed_sources.remove(source);
     let source_sequence = self.sequence;
-    let mut failure = self
-      .pools
-      .publish_at(
-        source,
-        port,
-        self.sequence,
-        &json!({"port":port,"payload":request["payload"]}),
-        received,
-      )
-      .err();
+    let (sample, publication) =
+      self
+        .pools
+        .publish_cached(source, port, source_sequence, &request["payload"], received);
+    let mut failure = publication.err();
     let deliveries: Vec<_> = self.edges.iter_mut().filter(|edge| edge.source == source && edge.output == port).filter_map(|edge| edge.admit(Instant::now()).then(|| json!({"op":"input","run_id":run_id,"revision":revision,"node":edge.target,"port":edge.input,"source_node":source,"source_port":port,"payload":request["payload"]}))).collect();
     let mut outputs = Vec::new();
     for delivery in deliveries {
@@ -1664,7 +1839,7 @@ impl NativeGraph {
         revision,
         None,
         false,
-        (received, Some(source_sequence)),
+        (received, Some(source_sequence), sample.clone()),
       ) {
         Ok(delivered) => outputs.extend(delivered),
         Err(error) => {
@@ -1711,7 +1886,7 @@ impl NativeGraph {
       revision,
       seeded_outputs,
       direct,
-      (Instant::now(), None),
+      (Instant::now(), None, None),
     )
   }
   fn input_mode_at(
@@ -1721,9 +1896,9 @@ impl NativeGraph {
     revision: &str,
     mut seeded_outputs: Option<Vec<Value>>,
     direct: bool,
-    origin: (Instant, Option<u64>),
+    origin: (Instant, Option<u64>, Option<SharedSample>),
   ) -> Result<Vec<Value>, Box<dyn Error>> {
-    let (received, source_sequence) = origin;
+    let (received, source_sequence, inherited_sample) = origin;
     if request["op"] == "command" {
       let target = request["node"].as_str().ok_or("command target required")?;
       let index = *self.indices.get(target).ok_or("unknown command target")?;
@@ -1731,7 +1906,9 @@ impl NativeGraph {
       if !node.is_actuator() {
         return Err("native command target is not a v2 actuator".into());
       }
-      let outputs = node.input(request)?;
+      let outputs = node.input(request);
+      self.nodes[index].observe_callback(outputs.is_err());
+      let outputs = outputs?;
       if outputs.len() != 1
         || outputs[0]["port"] != "command_result"
         || outputs[0]["payload"]["accepted"].as_bool().is_none()
@@ -1766,7 +1943,7 @@ impl NativeGraph {
       received,
       source_sequence,
       None::<Arc<Value>>,
-      None::<SharedSample>,
+      inherited_sample,
     )]);
     let retain_outputs = direct || request["op"] != "observe";
     let mut result = Vec::new();
@@ -1957,33 +2134,36 @@ impl NativeGraph {
         )
       } {
         Ok(outputs) => {
+          self.nodes[index].observe_callback(false);
           if self.inference_failed.remove(&source) {
-            let _ = crate::eos_log::append_with_run(
+            self.nodes[index].record(
               "info",
-              &source,
-              &format!("inference_call_recovered revision={revision}"),
-              Some(run_id),
+              "inference_call_recovered",
+              "EOS inference request recovered",
             );
           }
           outputs
         }
         Err(error) if error.downcast_ref::<InferenceFailure>().is_some() => {
           if self.inference_failed.insert(source.clone()) {
-            let _ = crate::eos_log::append_with_run(
+            self.nodes[index].record(
               "error",
-              &source,
-              &format!("inference_call_failed revision={revision}"),
-              Some(run_id),
+              "inference_call_failed",
+              "EOS inference request failed",
             );
           }
           inference_error = Some(error);
           continue;
         }
         Err(error) if source != target => {
+          self.nodes[index].observe_callback(true);
           inference_error = Some(Box::new(ResourceFailure(error.to_string())) as Box<dyn Error>);
           continue;
         }
-        Err(error) => return Err(error),
+        Err(error) => {
+          self.nodes[index].observe_callback(true);
+          return Err(error);
+        }
       };
       if let Some(read) = resource_read.as_ref() {
         if let Err(error) = read.accept_result() {
@@ -2241,7 +2421,7 @@ fn write_graph_reply(
       Ok(0) => {
         return Err(
           std::io::Error::new(std::io::ErrorKind::WriteZero, "native reply peer closed").into(),
-        )
+        );
       }
       Ok(count) => written += count,
       Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -2274,6 +2454,7 @@ pub fn serve_graph(
   revision: &str,
   config: &Value,
 ) -> Result<(), Box<dyn Error>> {
+  let _flush = FlushOnExit;
   let mut graph = NativeGraph::open(config)?;
   let admission_token = config["admission_token"].as_str().unwrap_or("");
   let vision_token = config["vision_token"].as_str().unwrap_or("");
@@ -2294,6 +2475,8 @@ pub fn serve_graph(
   let mut stop = false;
   let mut vision_subscribers = Vec::new();
   let mut pending_inference_replies = Vec::<PendingInferenceReply>::new();
+  let mut clients = Vec::new();
+  let mut next_node_check = Instant::now();
   let inference = graph.nodes.iter().any(|node| {
     matches!(
       node.node,
@@ -2305,25 +2488,35 @@ pub fn serve_graph(
     graph.poll_inference(run_id, revision);
     flush_inference_replies(&mut pending_inference_replies, &mut graph);
     graph.apply_pool_recovery();
+    if Instant::now() >= next_node_check {
+      graph.inspect_nodes();
+      next_node_check = Instant::now() + Duration::from_secs(1);
+    }
     if !inference {
       graph.capture_due(run_id, revision);
     }
     publish_vision(&mut vision_subscribers, &graph, run_id, revision);
     match listener.accept() {
-      Ok((mut stream, _)) => {
-        stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-        let mut bytes = Vec::new();
-        let mut chunk = [0u8; 1024];
-        loop {
-          let count = stream.read(&mut chunk)?;
-          if count == 0 {
-            break;
-          }
-          bytes.extend_from_slice(&chunk[..count]);
-          if bytes.len() > 1024 * 1024 || bytes == b"status\n" || bytes == b"stop\n" {
-            break;
-          }
+      Ok((stream, _)) => {
+        if clients.len() < MAX_WORKER_CLIENTS && stream.set_nonblocking(true).is_ok() {
+          clients.push(WorkerClient {
+            stream,
+            bytes: Vec::new(),
+            deadline: Instant::now() + WORKER_REQUEST_DEADLINE,
+          });
         }
+      }
+      Err(error)
+        if matches!(
+          error.kind(),
+          std::io::ErrorKind::WouldBlock
+            | std::io::ErrorKind::Interrupted
+            | std::io::ErrorKind::ConnectionAborted
+        ) => {}
+      Err(error) => return Err(error.into()),
+    }
+    match next_worker_request(&mut clients) {
+      Some((mut stream, bytes)) => {
         if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
           if value["op"] == "vision_subscribe" {
             let source = value["node"].as_str().unwrap_or("");
@@ -2344,7 +2537,6 @@ pub fn serve_graph(
               && !graph.failed_sources.contains(source)
               && vision_subscribers.len() < MAX_VISION_SUBSCRIBERS;
             if valid {
-              stream.set_nonblocking(true)?;
               vision_subscribers.push(VisionSubscriber {
                 stream,
                 source: source.to_owned(),
@@ -2523,28 +2715,13 @@ pub fn serve_graph(
               Err(error) if error.downcast_ref::<ResourceFailure>().is_some() => {
                 json!({"ok":false,"error":error.to_string(),"run_id":run_id,"revision":revision})
               }
-              Err(error) => {
-                let reason: String = error
-                  .to_string()
-                  .chars()
-                  .take(256)
-                  .map(|ch| if ch.is_control() { ' ' } else { ch })
-                  .collect();
-                let _ = crate::eos_log::append_with_run(
-                  "error",
-                  "eos.native_graph",
-                  &format!("native_graph_input_failed: {reason}"),
-                  Some(run_id),
-                );
-                json!({"ok":false,"error":"native_graph_input_failed"})
-              }
+              Err(_) => json!({"ok":false,"error":"native_graph_input_failed"}),
             }
           }
         } else {
           json!({"ok":false,"error":"invalid_request"})
         };
         if let Some(key) = graph.direct_submission.take() {
-          stream.set_nonblocking(true)?;
           pending_inference_replies.push(PendingInferenceReply {
             key,
             stream,
@@ -2557,7 +2734,7 @@ pub fn serve_graph(
         let _ = write_graph_reply(&mut stream, &reply, graph.delivery_budget);
         drop(resource_reply);
       }
-      Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+      None => {
         if inference {
           graph.capture_due(run_id, revision);
           publish_vision(&mut vision_subscribers, &graph, run_id, revision);
@@ -2567,10 +2744,11 @@ pub fn serve_graph(
           .sources
           .iter()
           .map(|source| source.next.saturating_duration_since(now))
+          .chain([next_node_check.saturating_duration_since(now)])
           .min();
         wait_for_request_or_capture(
           &listener,
-          if vision_subscribers.is_empty() && pending_inference_replies.is_empty() && !graph.nodes.iter().any(|node| matches!(&node.node,GraphImplementation::Media(lane) if lane.busy) || matches!(&node.node,GraphImplementation::Inference{worker} if worker.inflight.is_some())) {
+          if clients.is_empty() && vision_subscribers.is_empty() && pending_inference_replies.is_empty() && !graph.nodes.iter().any(|node| matches!(&node.node,GraphImplementation::Media(lane) if lane.busy) || matches!(&node.node,GraphImplementation::Inference{worker} if worker.inflight.is_some())) {
             until_capture
           } else {
             Some(
@@ -2581,7 +2759,6 @@ pub fn serve_graph(
           },
         )?;
       }
-      Err(error) => return Err(error.into()),
     }
   }
   Ok(())
@@ -2716,9 +2893,18 @@ extern "C" fn emit(context: *mut c_void, bytes: *const u8, len: usize) -> i32 {
   outputs.values.push(value);
   0
 }
-extern "C" fn log(_: *mut c_void, _: u32, _: *const u8, _: usize) {}
+extern "C" fn log(context: *mut c_void, severity: u32, bytes: *const u8, len: usize) {
+  if context.is_null() || bytes.is_null() || len > 4096 {
+    return;
+  }
+  let diagnostics = unsafe { &(*context.cast::<OutputState>()).diagnostics };
+  if let Some(log) = diagnostics {
+    log.native(severity, unsafe { std::slice::from_raw_parts(bytes, len) });
+  }
+}
 
 struct OutputState {
+  diagnostics: Option<NodeDiagnostics>,
   limit: usize,
   workspace_limit: usize,
   decoded_bytes: usize,
@@ -2757,6 +2943,7 @@ pub(super) struct NativeNode {
   revision: String,
   actuator: Option<String>,
   stopped: bool,
+  last_health: Cell<i32>,
 }
 impl NativeNode {
   pub(super) fn open(library: &Path, config: &[u8]) -> Result<Self, Box<dyn Error>> {
@@ -2854,6 +3041,7 @@ impl NativeNode {
       return Err("native ABI callback missing".into());
     }
     let mut outputs = Box::new(OutputState {
+      diagnostics: NodeDiagnostics::from_config(&config_value),
       limit: output_limit,
       workspace_limit,
       decoded_bytes: 0,
@@ -2920,6 +3108,7 @@ impl NativeNode {
         _ => None,
       },
       stopped: false,
+      last_health: Cell::new(1),
     };
     // Even a failed create can return a live partial instance. Its host context
     // and code remain borrowed until the same Stop boundary proves release.
@@ -2948,11 +3137,13 @@ impl NativeNode {
     }
   }
   pub(super) fn health(&self) -> i32 {
-    if self.api_v2.is_null() {
+    let status = if self.api_v2.is_null() {
       unsafe { ((*self.api).health.unwrap())(self.handle) }
     } else {
       unsafe { ((*self.api_v2).health.unwrap())(self.handle) }
-    }
+    };
+    self.last_health.set(status);
+    status
   }
   fn input_routed(&mut self, value: &Value, payload: &Value) -> Result<Vec<Value>, Box<dyn Error>> {
     let mut metadata = value.clone();
@@ -3066,6 +3257,25 @@ impl Drop for NativeNode {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn capture_backoff_is_bounded_and_clears_on_recovery() {
+    let now = Instant::now();
+    let mut clock = SourceClock {
+      node: "eos/hardware/camera/input".into(),
+      interval: Duration::from_millis(10),
+      next: now,
+      retry_delay: Duration::ZERO,
+    };
+    clock.observation_result(now, true);
+    assert_eq!(clock.next, now + Duration::from_millis(100));
+    for _ in 0..20 {
+      clock.observation_result(now, true);
+    }
+    assert_eq!(clock.next, now + Duration::from_secs(2));
+    clock.observation_result(now, false);
+    assert_eq!(clock.retry_delay, Duration::ZERO);
+  }
 
   #[test]
   fn native_failed_start_create_and_stop_retain_code_and_host_until_proven_cleanup() {
@@ -3285,7 +3495,7 @@ int retained_emit(void) {{
   }
   #[test]
   fn sdk_owner_host_validates_delivers_and_fences_failure_and_stop() {
-    let mut node = GraphImplementation::Sdk(sdk_fixture("emit").unwrap());
+    let mut node = GraphImplementation::Sdk(Box::new(sdk_fixture("emit").unwrap()));
     assert_eq!(node.health(), 1);
     assert!(node
       .input(&json!({"port":"unknown","payload":{"value":2}}))
@@ -3306,7 +3516,7 @@ int retained_emit(void) {{
       .input(&json!({"port":"data","payload":{"value":7}}))
       .is_err());
     for mode in ["fail", "overflow", "input_panic", "background"] {
-      let mut node = GraphImplementation::Sdk(sdk_fixture(mode).unwrap());
+      let mut node = GraphImplementation::Sdk(Box::new(sdk_fixture(mode).unwrap()));
       assert!(node
         .input(&json!({"port":"data","payload":{"value":7}}))
         .is_err());
@@ -3453,7 +3663,7 @@ int retained_emit(void) {{
   fn sdk_callback_outputs_follow_existing_writer_pool_and_stop_boundary() {
     let config = ingest_config();
     let mut graph = NativeGraph::open(&config).unwrap();
-    graph.nodes[0].node = GraphImplementation::Sdk(sdk_fixture("emit").unwrap());
+    graph.nodes[0].node = GraphImplementation::Sdk(Box::new(sdk_fixture("emit").unwrap()));
     let request = json!({"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":7}});
     graph
       .publish_external(&request, "run_1", &"a".repeat(64))
@@ -3487,13 +3697,22 @@ int retained_emit(void) {{
       .publish_external(&request, "run_1", &"a".repeat(64))
       .unwrap();
     assert_eq!(output.len(), 2);
-    assert_eq!(
-      graph
-        .pools
-        .latest("eos/pool/ingest/second", "data", Duration::from_secs(1))
-        .unwrap()["output"]["payload"],
-      request["payload"]
-    );
+    let published = graph
+      .pools
+      .latest(
+        "eos/hardware/custom/source",
+        "status",
+        Duration::from_secs(1),
+      )
+      .unwrap();
+    let received = graph
+      .pools
+      .latest("eos/pool/ingest/second", "data", Duration::from_secs(1))
+      .unwrap();
+    assert_eq!(received["output"]["payload"], request["payload"]);
+    assert_eq!(received["origin"], published["origin"]);
+    assert_eq!(received["origin"]["node"], "eos/hardware/custom/source");
+    assert!(received["origin"]["source_time_ns"].is_null());
     assert!(graph
       .input(
         &json!({"node":"eos/pool/ingest/first","port":"data","payload":{"value":8}}),
@@ -3667,7 +3886,7 @@ int retained_emit(void) {{
         &"a".repeat(64),
         None,
         false,
-        (Instant::now() - Duration::from_secs(2), None)
+        (Instant::now() - Duration::from_secs(2), None, None)
       )
       .is_err());
     assert!(graph.failed_sources.contains(export));
@@ -3706,7 +3925,7 @@ int retained_emit(void) {{
         &"a".repeat(64),
         None,
         false,
-        (Instant::now() - Duration::from_secs(61), None),
+        (Instant::now() - Duration::from_secs(61), None, None),
       )
       .unwrap();
     assert!(graph
@@ -3737,6 +3956,7 @@ int retained_emit(void) {{
   fn emit_preflights_dense_json_and_cumulative_workspace() {
     let limit = 64 * 1024;
     let mut state = OutputState {
+      diagnostics: None,
       limit,
       workspace_limit: 4 * limit + 65536,
       decoded_bytes: 0,
@@ -3793,7 +4013,7 @@ int retained_emit(void) {{
     let graph = NativeGraph::open(&config).unwrap();
     assert_eq!(
       graph.delivery_budget,
-      aether_hal::pool::owner_reply_plan(&graph.output_limits)
+      aether_node_profile::pool::owner_reply_plan(&graph.output_limits)
         .unwrap()
         .0 as usize
     );
@@ -3849,17 +4069,28 @@ int retained_emit(void) {{
     assert_eq!(total, MAX_GRAPH_DELIVERY_BYTES);
   }
   #[test]
-  fn v2_observes_rejects_unadmitted_commands_and_requires_stop_proof() {
+  fn v2_schedules_read_only_observations_and_requires_stop_proof() {
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("node.c");
     let library = directory.path().join("node.so");
     fs::write(&source, r#"
 #include "isos_node.h"
+#include <stdio.h>
 #include <stdlib.h>
-struct isos_node_v2_handle { const isos_node_host_v2 *host; };
-static int32_t create(const uint8_t *c,size_t l,const isos_node_host_v2 *h,isos_node_v2_handle **o){(void)c;(void)l;*o=malloc(sizeof(**o));(*o)->host=h;return 0;}
+struct isos_node_v2_handle { const isos_node_host_v2 *host; unsigned sequence; };
+static int32_t create(const uint8_t *c,size_t l,const isos_node_host_v2 *h,isos_node_v2_handle **o){(void)c;(void)l;*o=calloc(1,sizeof(**o));(*o)->host=h;return 0;}
 static int32_t start(isos_node_v2_handle *n){return n?0:-1;}
-static int32_t observe(isos_node_v2_handle *n,const uint8_t *b,size_t l){(void)b;(void)l;const uint8_t o[]="{\"port\":\"state\",\"payload\":{\"value\":1}}";return n->host->emit(n->host->context,o,sizeof(o)-1);}
+static int32_t observe(isos_node_v2_handle *n,const uint8_t *b,size_t l){
+  (void)b;(void)l;
+  unsigned seq = ++n->sequence;
+  char output[512];
+  int count = snprintf(output,sizeof(output),
+    "{\"port\":\"observation\",\"payload\":{\"sample\":{\"source_time_ns\":%u,\"clock\":\"simulation\","
+    "\"sequence\":%u,\"frame_id\":\"arm\"},\"joint_names\":[\"joint\"],\"position_rad\":[0.9092974268256817],"
+    "\"velocity_rad_s\":[0]}}",seq,seq);
+  if (count < 0 || (size_t)count >= sizeof(output)) return -1;
+  return n->host->emit(n->host->context,(const uint8_t *)output,(size_t)count);
+}
 static int32_t command(isos_node_v2_handle *n,const uint8_t *b,size_t l){(void)n;(void)b;(void)l;return 0;}
 static int32_t health(isos_node_v2_handle *n){return n?1:-1;}
 static int32_t stop(isos_node_v2_handle *n,const uint8_t *b,size_t l){(void)b;(void)l;const uint8_t p[]="{\"run_id\":\"run_1\",\"revision\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"outcome\":\"stopped\"}";return n->host->stop_proof(n->host->context,p,sizeof(p)-1);}
@@ -3886,14 +4117,53 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
       "instance":{"node":{"adapter":{"settings":{"service_instance":"native"}}}}});
     let mut node = NativeNode::open(&library, config.to_string().as_bytes()).unwrap();
     assert_eq!(node.health(), 1);
-    assert_eq!(
-      node.input(&json!({"op":"observe"})).unwrap(),
-      vec![json!({"port":"state","payload":{"value":1}})]
-    );
+    let observed = node.input(&json!({"op":"observe"})).unwrap();
+    assert_eq!(observed[0]["payload"]["sample"]["sequence"], 1);
     assert!(node
       .input(&json!({"op":"command","admission":{"dispatcher":true}}))
       .is_err());
     assert!(node.stop());
+
+    let source = "eos/hardware/manipulator/arm";
+    let export = "eos/pool/status/joints";
+    let revision = "a".repeat(64);
+    let config = json!({
+      "run_id":"run_1","revision":revision,
+      "nodes":[
+        {"path":source,"library":library,"periodic_observation_hz":10.0,
+          "node":{"adapter":{"settings":{"service_instance":"native"}}}},
+        {"path":export,"builtin":"pool_export","node":{
+          "node_type":"eos.pool.status.joint_export@v0.2","resources":{"data":{
+            "pool":"joints","selection":"newer","access":"copy","max_age_ms":1000,
+            "max_borrowed_bytes":4096,"max_copy_bytes":262144
+          }}
+        }}
+      ],
+      "edges":[],"data_types":[],
+      "output_types":[
+        {"node":source,"port":"observation","data_type":"joint_state@v0.2"},
+        {"node":export,"port":"data","data_type":"joint_state@v0.2"}
+      ],
+      "pools":{"joints":{"kind":"status","type_id":"joint_state@v0.2","source_node":source,
+        "source_port":"observation","max_sample_bytes":4096,"capacity_bytes":8192,"max_age_ms":1000}}
+    });
+    let mut graph = NativeGraph::open(&config).unwrap();
+    assert_eq!(graph.sources.len(), 1);
+    assert_eq!(graph.sources[0].interval, Duration::from_millis(100));
+    for sequence in 1..=2 {
+      graph.sources[0].next = Instant::now();
+      graph.capture_due("run_1", &revision);
+      let published = graph.latest_output(export, "data").unwrap();
+      let payload = &published["output"]["payload"];
+      assert_eq!(payload["sample"]["sequence"], sequence);
+      assert_eq!(
+        payload["position_rad"][0].as_f64().unwrap().to_bits(),
+        0.909_297_426_825_681_7_f64.to_bits()
+      );
+      assert_eq!(graph.health(), 1);
+    }
+    assert!(graph.stop());
+    assert!(graph.latest_output(export, "data").is_none());
   }
   #[test]
   fn dispatcher_command_result_is_private_and_exactly_one() {
@@ -4357,6 +4627,10 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     );
     let first = exchange(read("latest"));
     assert_eq!(first["sample"]["payload"]["sequence"], 1, "{first}");
+    assert_eq!(first["sample"]["origin"]["node"], source);
+    assert_eq!(first["sample"]["origin"]["port"], "points");
+    assert_eq!(first["sample"]["origin"]["source_clock"], "simulation");
+    assert_eq!(first["sample"]["origin"]["source_time_ns"], 1);
     let mut newer = read("newer");
     newer["after"] = first["sample"]["cursor"].clone();
     let before = Instant::now();
@@ -4376,6 +4650,8 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
       2,
       "{history}"
     );
+    assert_eq!(history["sample"]["samples"][0]["origin"]["sequence"], 2);
+    assert_eq!(history["sample"]["samples"][1]["origin"]["sequence"], 3);
     let mut unauthorized = read("latest");
     unauthorized["node"] = json!("other");
     assert_eq!(
@@ -4972,33 +5248,50 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
   fn sdk_command_carrier_reaches_dispatcher_only_through_graph_edge() {
     let ingress = "eos/interface/ingress/command";
     let dispatcher = "eos/dispatcher/parts/control";
-    let config = json!({"run_id":"run_1","revision":"a".repeat(64),
-      "nodes":[
-        {"path":ingress,"builtin":"sdk","node":{"node_type":"eos.interface.ingress.command@v0.2","settings":{"dispatcher":dispatcher}}},
-        {"path":dispatcher,"builtin":"sdk","node":{"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[{"port":"torso","hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}}}
-      ],
-      "edges":[{"source":ingress,"output":"command","target":dispatcher,"input":"request"}],
-      "data_types":[],
-      "output_types":[{"node":ingress,"port":"command","data_type":"robot_command@v0.1"},{"node":dispatcher,"port":"receipt","data_type":"command_receipt@v0.1"}]
-    });
-    let request = json!({"node":ingress,"port":"command","payload":{"op":"stop","command_id":"stop-once","dispatcher":dispatcher}});
-    let mut graph = NativeGraph::open(&config).unwrap();
-    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
-    assert_eq!(outputs.len(), 2);
-    assert_eq!(outputs[0]["node"], ingress);
-    assert_eq!(outputs[0]["output"]["port"], "command");
-    assert_eq!(outputs[1]["node"], dispatcher);
-    assert_eq!(outputs[1]["dispatcher_intent"]["command_id"], "stop-once");
-    assert_eq!(outputs[1]["receipt_port"], "receipt");
-    assert!(outputs[0].get("dispatcher_intent").is_none());
-    assert!(graph.stop());
-    assert!(graph.input(&request, "run_1", &"a".repeat(64)).is_err());
-    let mut disconnected = config;
-    disconnected["edges"] = json!([]);
-    let mut graph = NativeGraph::open(&disconnected).unwrap();
-    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
-    assert_eq!(outputs.len(), 1);
-    assert!(outputs[0].get("dispatcher_intent").is_none());
-    assert!(graph.stop());
+    use aether_node::contracts::CommandWire;
+    for (ingress_type, dispatcher_type, wire) in [
+      (
+        "eos.interface.ingress.command@v0.2",
+        "eos.dispatcher.parts.control@v0.2",
+        CommandWire::Legacy,
+      ),
+      (
+        "eos.interface.ingress.command_event@v0.2",
+        "eos.dispatcher.parts.control_event@v0.2",
+        CommandWire::Event,
+      ),
+    ] {
+      let config = json!({"run_id":"run_1","revision":"a".repeat(64),
+        "nodes":[
+          {"path":ingress,"builtin":"sdk","node":{"node_type":ingress_type,"settings":{"dispatcher":dispatcher}}},
+          {"path":dispatcher,"builtin":"sdk","node":{"node_type":dispatcher_type,"settings":{"parts":[{"port":"torso","hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}}}
+        ],
+        "edges":[{"source":ingress,"output":"command","target":dispatcher,"input":"request"}],
+        "data_types":[],
+        "output_types":[{"node":ingress,"port":"command","data_type":wire.command()},{"node":dispatcher,"port":"receipt","data_type":wire.receipt()}]
+      });
+      let request = json!({"node":ingress,"port":"command","payload":{"op":"stop",(wire.id_field()):"stop-once","dispatcher":dispatcher}});
+      let mut graph = NativeGraph::open(&config).unwrap();
+      let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
+      assert_eq!(outputs.len(), 2);
+      assert_eq!(outputs[0]["node"], ingress);
+      assert_eq!(outputs[0]["output"]["port"], "command");
+      assert_eq!(outputs[1]["node"], dispatcher);
+      assert_eq!(
+        outputs[1]["dispatcher_intent"][wire.id_field()],
+        "stop-once"
+      );
+      assert_eq!(outputs[1]["receipt_port"], "receipt");
+      assert!(outputs[0].get("dispatcher_intent").is_none());
+      assert!(graph.stop());
+      assert!(graph.input(&request, "run_1", &"a".repeat(64)).is_err());
+      let mut disconnected = config;
+      disconnected["edges"] = json!([]);
+      let mut graph = NativeGraph::open(&disconnected).unwrap();
+      let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
+      assert_eq!(outputs.len(), 1);
+      assert!(outputs[0].get("dispatcher_intent").is_none());
+      assert!(graph.stop());
+    }
   }
 }

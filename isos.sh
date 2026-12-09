@@ -2,6 +2,7 @@
 # Run local builds in dev mode or the installed product in product mode.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export ISOS_CLI_LAUNCHER="$ROOT/isos"
 # Source-checkout overrides are fallback values; explicit process exports win.
 if [[ -f "$ROOT/Cargo.toml" && -f "$ROOT/.env" ]]; then
   ISOS_DOTENV_EXPORTS="$(python3 "$ROOT/scripts/load_env.py" "$ROOT/.env")"
@@ -17,14 +18,22 @@ for argument in "$@"; do
   esac
 done
 [[ -z "${ISOS_PROFILE:-}" ]] || { PROFILE_REQUEST=1; QUIET_LAUNCH=1; }
-MODE="${ISOS_MODE:-$(python3 - "$ROOT/config/isos.toml" <<'PY'
+MODE="${ISOS_MODE-$(python3 - "$ROOT" <<'PYMODE'
+import os
 import pathlib
 import sys
 import tomllib
 
-path = pathlib.Path(sys.argv[1])
-print(tomllib.loads(path.read_text()).get('launch', {}).get('mode', 'product') if path.exists() else 'product')
-PY
+root = pathlib.Path(sys.argv[1])
+explicit = os.environ.get("ISOS_CONFIG")
+path = root / "config/isos.toml" if explicit is None else pathlib.Path(explicit)
+if explicit is not None and (not path.is_absolute() or not path.is_file()):
+    raise SystemExit("ISOS_CONFIG must name an existing absolute file")
+default = "dev" if (root / "data/isos/dev-build-ready").is_file() else "product"
+if path.is_file():
+    default = tomllib.loads(path.read_text()).get("launch", {}).get("mode", default)
+print(default)
+PYMODE
 )}"
 LAUNCH_COMMAND=''
 LOG_DEPLOYMENT=''
@@ -44,6 +53,7 @@ for argument in "$@"; do
     *) [[ -n "$LAUNCH_COMMAND" ]] || LAUNCH_COMMAND="$argument" ;;
   esac
 done
+[[ "$LAUNCH_COMMAND" != status ]] || QUIET_LAUNCH=1
 STOP_REQUEST=0
 if [[ "$LAUNCH_COMMAND" == stop ]]; then
   STOP_REQUEST=1
@@ -102,15 +112,13 @@ case "$MODE" in
         export ISOS_CONFIG="${ISOS_CONFIG:-$ROOT/config/isos.toml}"
       fi
     fi
-    export ISOS_AETHER_BIN_DIR="${ISOS_AETHER_BIN_DIR:-$(dirname "$BIN")}"
-    export ISOS_EI_BIN_DIR="${ISOS_EI_BIN_DIR:-$ROOT/ei/bin}"
-    export ISOSUI_DIST_DIR="${ISOSUI_DIST_DIR:-$ROOT/ui/dist/local}"
     export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$ROOT/ui/dist/tui/index.js}"
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
     if (( STOP_REQUEST )); then
       exec "$BIN" "$@"
     fi
-    exec "$BIN" "$@" 2> >(relay_stderr)
+    exec 2> >(relay_stderr)
+    exec "$BIN" "$@"
     ;;
   product) export ISOS_MODE=product ;;
   *) echo 'IsOS mode must be dev or product' >&2; exit 2 ;;
@@ -147,4 +155,5 @@ log_launcher info "launcher_exec binary=$LAUNCHER" bootstrap
 if (( STOP_REQUEST )); then
   exec "$LAUNCHER" "$@"
 fi
-exec "$LAUNCHER" "$@" 2> >(relay_stderr)
+exec 2> >(relay_stderr)
+exec "$LAUNCHER" "$@"

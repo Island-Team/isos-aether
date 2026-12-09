@@ -9,7 +9,7 @@ inside one step may run concurrently, each through the execution interface
 the EOS transport directly. Planner replies use only the
 line-oriented command language; JSON is reserved for other model lanes and storage.
 
-Plans as memory (``docs/core/ei/mission/decision.md``): every mission end — answer,
+Plans as memory (``docs/specs/core/ei/decision.md``): every mission end — answer,
 failure, or shutdown abort — assembles a :class:`ei.core.mission.plans.PlanRecord`
 (one step per executed barrier, its actions, its plan edits, and the mission's
 final semantic plan) and persists it through the episodic store. While the

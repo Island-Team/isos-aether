@@ -75,12 +75,17 @@ export function catalogSelectionBlocks(graphVersion: string | undefined, entries
       const selected: Record<string, unknown> = {
         'adapter.type': entry.node.adapter?.type,
       };
+      const registeredDevice = typeof entry.node.hardware_id === 'string' && !settings.device_id
+        ? settingOptionGroup(options, entry.path, 'adapter.settings.device_id')?.selected
+        : undefined;
       for (const group of options.setting_options || []) {
         if (group.node_path === entry.path && group.setting.startsWith('adapter.settings.')) {
-          selected[group.setting] = settings[group.setting.slice('adapter.settings.'.length)];
+          selected[group.setting] = group.setting === 'adapter.settings.device_id'
+            ? registeredDevice ?? settings.device_id
+            : settings[group.setting.slice('adapter.settings.'.length)];
         }
       }
-      if (entry.definition?.kind === 'camera' && entry.node.package && !settings.device_id) return true;
+      if (entry.definition?.kind === 'camera' && entry.node.package && !(registeredDevice ?? settings.device_id)) return true;
       return Object.entries(selected).some(([name, value]) => {
         const group = settingOptionGroup(options, entry.path, name);
         return !group || typeof value !== 'string' || !value.trim() || !group.options.some((option) => option.value === value && option.available);

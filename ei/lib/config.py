@@ -1,6 +1,6 @@
 """Configuration loading — TOML via stdlib tomllib into Pydantic models.
 
-Implements the ``etc/`` contract from ``docs/core/ei/runtime/runtime.md``: the config
+Implements the ``etc/`` contract from ``docs/specs/core/ei/supervision.md``: the config
 root is resolved from ``--etc`` or ``EI_ETC`` at startup; a missing root
 aborts launch before any module initializes. Launch-mode presets name external
 EOS gRPC endpoints; resource and primitive routes are discovered at runtime.
@@ -369,7 +369,7 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy budget: total model tokens per mission before further"
-      " calls are denied; 0 = unlimited (docs/core/ei/runtime/runtime.md)"
+      " calls are denied; 0 = unlimited (docs/specs/core/ei/supervision.md)"
     ),
   )
   min_call_interval_s: float = Field(
@@ -377,7 +377,7 @@ class DecisionConfig(BaseModel):
     ge=0,
     description=(
       "invocation-policy cooldown between ordinary model calls; fault interrupts"
-      " bypass it; 0 = no cooldown (docs/core/ei/runtime/runtime.md)"
+      " bypass it; 0 = no cooldown (docs/specs/core/ei/supervision.md)"
     ),
   )
   controller: DecisionControllerConfig = Field(default_factory=DecisionControllerConfig)

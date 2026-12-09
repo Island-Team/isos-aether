@@ -65,6 +65,9 @@
 .eos-vision__image img { display: block; width: 100%; height: auto; max-height: min(65vh, 700px); object-fit: contain; }
 .isos-vision-page { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #080d14; display: flex; flex-direction: column; isolation: isolate; }
 .isos-vision-page--fill { position: fixed; inset: 0; z-index: 100; }
+.isos-workbench > .isos-vision-page--fill { position: relative; }
+.isos-workbench:has(> .isos-vision-page--fill) > nav,
+.isos-workbench:fullscreen:has(> .isos-vision-page) > nav { display: none; }
 .isos-vision-page:fullscreen { width: 100vw; height: 100vh; }
 .isos-vision-page__toolbar { position: absolute; z-index: 4; top: 8px; right: 8px; display: flex; gap: 6px; align-items: center; background: var(--bg-elevated); border-radius: 4px; }
 .isos-vision-page__canvas { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
@@ -90,17 +93,15 @@
 .robot-command small { display: block; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 90px; overflow: auto; }
 
 .monitor-overlays { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
-.monitor-panel, .monitor-settings { pointer-events: auto; color: var(--text); background: color-mix(in srgb, var(--bg-elevated) var(--monitor-opacity, 80%), transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 32px #0004; }
-.monitor-panel { position: absolute; display: flex; flex-direction: column; width: min(440px, calc(100% - 16px)); height: min(440px, calc(100% - 50px)); min-height: 140px; resize: both; overflow: hidden; max-width: 100%; max-height: calc(100% - 40px); }
+.monitor-panel { pointer-events: auto; color: var(--text); background: color-mix(in srgb, var(--bg-elevated) var(--monitor-opacity, 80%), transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 32px #0004; }
+.monitor-panel { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
 .monitor-panel:focus-within { z-index: 2; }
-.monitor-panel > header, .monitor-settings > header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; gap: 8px; border-bottom: 1px solid var(--border); }
+.monitor-panel > header { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; gap: 8px; border-bottom: 1px solid var(--border); }
 .monitor-panel__drag { flex: 1; text-align: left; cursor: move; touch-action: none; }
 .monitor-panel__content { flex: 1; min-height: 0; overflow: auto; }
+.monitor-panel__resize { align-self: flex-end; cursor: nwse-resize; touch-action: none; color: var(--text-muted); line-height: 1; padding: 2px 6px; }
 .monitor-panel .node-graph-logs { background: transparent; border: 0; height: 100%; min-height: 0; }
 .monitor-panel .node-graph-logs input, .monitor-panel .node-graph-logs select { max-width: 120px; }
-.monitor-settings { position: absolute; right: 8px; top: 48px; width: min(280px, calc(100% - 16px)); padding: 8px; }
-.monitor-settings label { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
-.monitor-settings input[type='range'] { width: 100%; }
 .model-monitor { padding: 10px; font-size: .8rem; }
 .model-monitor small { display: block; overflow-wrap: anywhere; opacity: .7; }
 .model-monitor pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }

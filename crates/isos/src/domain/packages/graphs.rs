@@ -124,6 +124,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let bytes = br#"{"version":"0.2.1","nodes":{},"robots":{"robot":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"robot"}},"requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{}}}"#;

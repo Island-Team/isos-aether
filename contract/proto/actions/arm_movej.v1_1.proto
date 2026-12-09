@@ -2,40 +2,43 @@ syntax = "proto3";
 package island.eos.v1;
 
 import "options/schema.proto";
-import "google/protobuf/struct.proto";
 
-// Public actions contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message ArmMovejV1_1Contract {
   option (island.eos.v1.json_schema_path) = "actions/arm_movej.v1_1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.actions.arm_movej.v1_1\",\n"
-  "  \"x-island-primitive-version\": \"1.1.0\",\n"
-  "  \"description\": \"Release one complete absolute or relative joint-angle target to an arm.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"arm.movej\", \"default\": \"arm.movej\", \"type\": \"string\"},\n"
-  "    \"command_id\": {\"type\": [\"string\", \"null\"], \"default\": null},\n"
-  "    \"reference\": {\"enum\": [\"relative\", \"absolute\"], \"type\": \"string\"},\n"
-  "    \"joint_positions_rad\": {\n"
-  "      \"description\": \"All configured joints in device joint_names order, in radians.\",\n"
-  "      \"type\": \"array\",\n"
-  "      \"items\": {\"type\": \"number\"},\n"
-  "      \"minItems\": 1,\n"
-  "      \"maxItems\": 6\n"
-  "    },\n"
-  "    \"speed_rad_s\": {\"description\": \"Optional joint speed in radians per second.\", \"type\": \"number\"},\n"
-  "    \"stream\": {\"description\": \"Return after publishing instead of waiting for terminal completion.\", \"type\": \"boolean\", \"default\": false}\n"
-  "  },\n"
-  "  \"required\": [\"reference\", \"joint_positions_rad\"],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  optional string type = 1 [json_name = "type"];
-  optional string command_id = 2 [json_name = "command_id"];
-  string reference = 3 [json_name = "reference"];
-  repeated google.protobuf.Value joint_positions_rad = 4 [json_name = "joint_positions_rad"];
-  optional double speed_rad_s = 5 [json_name = "speed_rad_s"];
-  optional bool stream = 6 [json_name = "stream"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.actions.arm_movej.v1_1"
+    primitive_version: "1.1.0"
+    description: "Release one complete absolute or relative joint-angle target to an arm."
+    required: "reference"
+    required: "joint_positions_rad"
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "arm.movej" }
+    default_value: { text: "arm.movej" }
+  }];
+  string command_id = 2 [json_name = "command_id", (island.eos.v1.field_rules) = {
+    default_value: { null_value: true }
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  string reference = 3 [json_name = "reference", (island.eos.v1.field_rules) = {
+    choices: { text: "relative" }
+    choices: { text: "absolute" }
+  }];
+  repeated double joint_positions_rad = 4 [json_name = "joint_positions_rad", (island.eos.v1.field_rules) = {
+    description: "All configured joints in device joint_names order, in radians."
+    min_items: 1
+    max_items: 6
+  }];
+  double speed_rad_s = 5 [json_name = "speed_rad_s", (island.eos.v1.field_rules) = {
+    description: "Optional joint speed in radians per second."
+  }];
+  bool stream = 6 [json_name = "stream", (island.eos.v1.field_rules) = {
+    description: "Return after publishing instead of waiting for terminal completion."
+    default_value: { boolean: false }
+  }];
 }

@@ -89,6 +89,15 @@ fn help_prints_quick_start_without_creating_home() {
   assert!(stdout.contains("dev"));
   assert!(stdout.contains("product"));
   assert!(!home.exists());
+  for args in [&["status"][..], &["status", "--json"][..]] {
+    let status = isos(&home, args);
+    assert!(
+      status.status.success(),
+      "{}",
+      String::from_utf8_lossy(&status.stderr)
+    );
+    assert!(!home.exists());
+  }
   assert!(isos(&home, &["--version"]).status.success());
   assert!(!home.exists());
   assert!(
@@ -100,16 +109,50 @@ fn help_prints_quick_start_without_creating_home() {
 }
 
 #[test]
-fn init_prints_next_steps_without_starting_manager() {
+fn status_offers_the_software_demo() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path();
+  let fresh = isos(home, &["status"]);
+  assert!(String::from_utf8_lossy(&fresh.stdout).contains("graph new first-run"));
+  assert!(isos(home, &["config", "init"]).status.success());
+  let saved = isos(home, &["status"]);
+  assert!(String::from_utf8_lossy(&saved.stdout).contains("graph check demo"));
+}
+
+#[test]
+fn command_logging_keeps_the_explicit_deployment() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path().join("home");
+  assert!(
+    isos(
+      &home,
+      &[
+        "--deployment",
+        "practice",
+        "config",
+        "init",
+        "--template",
+        "mock"
+      ]
+    )
+    .status
+    .success()
+  );
+  let state = home.join("data/isos/state/logging");
+  assert!(state.join("practice").is_dir());
+  assert!(!state.join("default").exists());
+}
+
+#[test]
+fn init_prints_mode_without_starting_manager() {
   let temp = tempfile::tempdir().unwrap();
   let home = temp.path().join("isos-home");
   let output = isos(&home, &["init", "--mode", "dev"]);
   assert!(output.status.success());
   let stdout = String::from_utf8(output.stdout).unwrap();
   assert!(stdout.contains("editable graph:"));
-  assert!(stdout.contains("Next steps:"));
+  assert!(stdout.contains("Launch mode: dev"));
   assert!(stdout.contains("isos doctor"));
-  assert!(stdout.contains("isos                               # open the workbench"));
   assert!(home.join("config/graph-pool/demo.nodes.json").exists());
   assert_eq!(
     std::fs::read_to_string(home.join("config/isos.toml")).unwrap(),
@@ -155,7 +198,7 @@ fn mock_example_validates_through_current_owner_interfaces() {
   let temp = tempfile::tempdir().unwrap();
   let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let binary = std::path::Path::new(env!("CARGO_BIN_EXE_isos"));
-  let graph = root.join("examples/mock-control.nodes.json");
+  let graph = root.join("tests/fixtures/graph/mock-control.nodes.json");
   let before = std::fs::read(&graph).unwrap();
   let result = Command::new(binary)
     .args(["config", "validate", graph.to_str().unwrap()])
@@ -174,37 +217,58 @@ fn mock_example_validates_through_current_owner_interfaces() {
 }
 
 #[test]
-fn init_uses_robot_demo_and_mock_is_explicit_without_overwriting_authored_graphs() {
+fn init_preserves_the_software_demo_when_creating_the_mujoco_demo() {
   let temp = tempfile::tempdir().unwrap();
-  let home = temp.path().join("robot");
-  assert!(isos(&home, &["config", "init"]).status.success());
+  let home = temp.path();
+  assert!(isos(home, &["config", "init"]).status.success());
   let path = home.join("config/graph-pool/demo.nodes.json");
   let bytes = std::fs::read(&path).unwrap();
   let graph: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-  assert_eq!(
-    graph["nodes"]["ei/cognition/model/llama"]["node_type"],
-    "ei.cognition.model.llama@v0.2"
-  );
+  assert_eq!(graph["eos_instances"], serde_json::json!({}));
+  assert!(graph["nodes"]["isos/ui/button/trigger"].is_object());
+
   assert!(
-    isos(&home, &["config", "init", "--template", "mock"])
+    isos(home, &["config", "init", "--template", "demo-mujoco"])
       .status
       .success()
   );
   assert_eq!(std::fs::read(&path).unwrap(), bytes);
-  let mock = temp.path().join("mock");
-  assert!(
-    isos(&mock, &["config", "init", "--template", "mock"])
-      .status
-      .success()
+  let mujoco = home.join("config/graph-pool/demo-mujoco.nodes.json");
+  let graph: serde_json::Value = serde_json::from_slice(&std::fs::read(&mujoco).unwrap()).unwrap();
+  assert_eq!(
+    graph["requirements"]["packages"]["island/mujoco-sim"],
+    "source"
   );
-  let graph: serde_json::Value =
-    serde_json::from_slice(&std::fs::read(mock.join("config/graph-pool/demo.nodes.json")).unwrap())
-      .unwrap();
-  assert!(graph["nodes"]["isos/ui/button/trigger"].is_object());
-  assert!(graph["nodes"]["ei/cognition/context/robot"].is_null());
-  // Missing required package is a rejection, never an implicit mock fallback.
-  let rejected = isos(&home, &["config", "validate", path.to_str().unwrap()]);
+
+  let rejected = isos(home, &["config", "validate", mujoco.to_str().unwrap()]);
   assert!(!rejected.status.success());
   assert_eq!(std::fs::read(path).unwrap(), bytes);
   assert!(!home.join("data/isos/run/manager.sock").exists());
+}
+
+#[test]
+fn package_config_check_rejects_stale_selection_before_reading_the_package() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path().join("home");
+  assert!(isos(&home, &["init", "--mode", "dev"]).status.success());
+
+  let checked = isos(
+    &home,
+    &[
+      "pkg",
+      "config",
+      "check",
+      "test/missing@0.2.3",
+      "--graph",
+      "demo",
+      "--graph-revision",
+      &"a".repeat(64),
+    ],
+  );
+  assert!(!checked.status.success());
+  assert!(
+    String::from_utf8_lossy(&checked.stderr).contains("graph pool revision changed"),
+    "{}",
+    String::from_utf8_lossy(&checked.stderr)
+  );
 }

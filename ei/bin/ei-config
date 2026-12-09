@@ -11,6 +11,8 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   export PYTHONPATH="$ROOT/../crates/isos-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
 else
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-python3.12}}"
+  # Resource discovery uses the EI launcher prefix rather than the Python module path.
+  export ISLAND_PREFIX="${ISLAND_PREFIX:-$ROOT}"
   PKG_ROOT="${ISLAND_PKG:-$ROOT/pkg}"
   export PYTHONPATH="$PKG_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 fi

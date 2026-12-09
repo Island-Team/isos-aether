@@ -179,7 +179,7 @@ The helper reads the installed package and configuration without installing or m
 
 ### Existing demo built-in context binding
 
-`demo_context.py` selects the exact `ei/cognition/context/part` and `ei/cognition/context/compiler` declarations from `examples/mock-control.nodes.json`, including their unchanged settings and authored `part.section → compiler.section` binding. It starts the production EI owner in a separate process, supplies attributed status and operator goals through `/v1/node-input`, and verifies the compiled context contains the current status, source timestamp and sequence. It projects only these two nodes, excluding model and actuator execution. The ephemeral owner projection stays in ignored evidence; no additional saved graph is authored.
+`demo_context.py` selects the exact `ei/cognition/context/part` and `ei/cognition/context/compiler` declarations from `tests/fixtures/graph/mock-control.nodes.json`, including their unchanged settings and authored `part.section → compiler.section` binding. It starts the production EI owner in a separate process, supplies attributed status and operator goals through `/v1/node-input`, and verifies the compiled context contains the current status, source timestamp and sequence. It projects only these two nodes, excluding model and actuator execution. The ephemeral owner projection stays in ignored evidence; no additional saved graph is authored.
 
 ```sh
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m pytest ei/tests/benchmarks/test_demo_context.py -q
@@ -194,7 +194,7 @@ This bounded check allows at most 16 requests, preserving the demo compiler's de
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs/contributing.md>
-[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/core/ei/runtime/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
+[doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/specs/core/ei/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
 [doc:ei.tests.benchmarks:zh]: <README_cn.md>
 [doc:project]: <../../../README.md>
 [doc:testing]: <../../../docs/testing.md>

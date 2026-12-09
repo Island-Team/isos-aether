@@ -1,16 +1,30 @@
-//! Verified local package store. Only explicit install changes the store.
+//! Verified local package storage, installation, and removal.
 
+pub mod catalog;
+pub mod catalog_index;
+pub(crate) mod check_history;
+pub(crate) mod check_reuse;
 pub mod graphs;
+pub(crate) mod historical_adoption;
+pub(crate) mod identity_store;
+mod origin_transfer;
+pub(crate) mod lineage;
 mod pin;
 pub mod sync;
 pub mod plan;
 mod replay;
+pub(crate) mod removal;
 mod publication;
+pub(crate) mod qualification;
 pub mod updates;
+mod package_check;
 pub mod package_config;
 pub use pin::{collect_pins, PackagePin};
+pub use removal::remove;
+pub(crate) use removal::{
+  StoreSlot, ensure_local_slot_unreferenced, ensure_local_unreferenced, inventory_store_uuid,
+};
 use crate::{
-  app::auth,
   app::config::{self, Paths},
   runtime::lock::Lock,
   domain::registry::release::{self, Release},
@@ -31,6 +45,13 @@ use std::{
   time::{Duration, Instant},
 };
 
+pub(crate) const MAX_DEPENDENCY_CLOSURE: usize = 256;
+pub(crate) const EI_WORKER_PROBE_PATH: &str = "qualification/ei-worker.json";
+pub(crate) const EOS_SOFTWARE_PROBE_PATH: &str = "qualification/eos-software.json";
+pub(crate) const EOS_POOL_ROUTE_PROBE_PATH: &str = "qualification/eos-pool-route.json";
+pub(crate) const ISOS_UI_PROBE_PATH: &str = "qualification/isos-ui.json";
+pub(crate) const ISOS_UI_ENDPOINTS_PROBE_PATH: &str = "qualification/isos-ui-endpoints.json";
+pub(crate) const SOFTWARE_PROBE_MAX_BYTES: u64 = 65_536;
 pub const CATALOG: &str = "https://www.os-island.com";
 
 /// Facts shown to the operator before fetching an archive. The approval digest
@@ -83,11 +104,11 @@ pub fn install_approved(paths: &Paths, release: &Release, approval: &str) -> Res
       "approval",
     ));
   }
-  install_archive(paths, release, false, None, false)
+  install_archive(paths, release, ArchiveSource::Official, false)
 }
 
 pub fn install_local(paths: &Paths, release: &Release, source: &Path) -> Result<PathBuf> {
-  install_archive(paths, release, true, Some(source), false)
+  install_archive(paths, release, ArchiveSource::Local(source), false)
 }
 
 pub fn install_local_with_reinstall(
@@ -96,7 +117,7 @@ pub fn install_local_with_reinstall(
   source: &Path,
   reinstall: bool,
 ) -> Result<PathBuf> {
-  install_archive(paths, release, true, Some(source), reinstall)
+  install_archive(paths, release, ArchiveSource::Local(source), reinstall)
 }
 pub fn install_approved_with_reinstall(
   paths: &Paths,
@@ -108,7 +129,7 @@ pub fn install_approved_with_reinstall(
     download_preview(release)?.approval == approval,
     "package download approval does not match asset"
   );
-  install_archive(paths, release, false, None, reinstall)
+  install_archive(paths, release, ArchiveSource::Official, reinstall)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -129,6 +150,58 @@ pub struct Receipt {
   pub payload_sha256: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub sidecar_sha256: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub package_uuid: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub historical_attestation_sha256: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub center: Option<catalog_index::InstallOrigin>,
+  /// Authenticated dependency redirects recorded when this archive was installed.
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  pub dependency_aliases: BTreeMap<String, String>,
+}
+
+impl Receipt {
+  pub(crate) fn is_uuid_store(&self) -> bool {
+    matches!(
+      self.schema_version,
+      identity_store::RECEIPT_SCHEMA | identity_store::HISTORICAL_RECEIPT_SCHEMA
+    )
+  }
+
+  pub(crate) fn dependency_name<'a>(&'a self, declared: &'a str) -> &'a str {
+    self
+      .dependency_aliases
+      .get(declared)
+      .map_or(declared, String::as_str)
+  }
+
+  fn validate_dependency_aliases(&self, release: &Release) -> Result<()> {
+    if self.dependency_aliases.is_empty() {
+      return Ok(());
+    }
+    ensure!(
+      self.schema_version == identity_store::RECEIPT_SCHEMA && self.center.is_some(),
+      "dependency aliases require a signed UUID archive receipt"
+    );
+    Self::validate_alias_map(release, &self.dependency_aliases)
+  }
+
+  fn validate_alias_map(release: &Release, aliases: &BTreeMap<String, String>) -> Result<()> {
+    for (declared, resolved) in aliases {
+      let dependency = release
+        .dependencies
+        .iter()
+        .find(|dependency| dependency.id == *declared && dependency.uuid.is_some())
+        .context("receipt redirects an undeclared UUID dependency")?;
+      ensure!(
+        declared != resolved && resolved != &release.id,
+        "invalid dependency alias destination"
+      );
+      catalog_index::validate_exact_pin(resolved, &dependency.version)?;
+    }
+    Ok(())
+  }
 }
 
 /// A bounded package error suitable for the public API and event stream.
@@ -197,6 +270,35 @@ pub struct VerifiedPackage {
   pub release: Release,
   pub receipt: Receipt,
   pub sidecar: Option<PathBuf>,
+}
+
+impl VerifiedPackage {
+  pub(crate) fn receipt_digest(&self) -> Result<String> {
+    let path = checked_file(&self.store, "receipt.json", false)?;
+    Ok(digest(&read_bounded(&path, 65_536)?))
+  }
+
+  pub(crate) fn store_uuid(&self) -> Option<&str> {
+    if self.receipt.is_uuid_store() {
+      return self.receipt.package_uuid.as_deref();
+    }
+    None
+  }
+
+  pub(crate) fn adapter_library(&self, family: &str) -> Result<(PathBuf, String)> {
+    let adapter = self
+      .release
+      .adapters
+      .iter()
+      .find(|adapter| adapter.family == family)
+      .with_context(|| {
+        format!(
+          "package {}@{} has no {family} adapter library",
+          self.release.id, self.release.version
+        )
+      })?;
+    verify_adapter_file(&self.root, &adapter.library, &adapter.sha256)
+  }
 }
 
 /// A package that publishes camera node-set profiles bounds camera source IDs.
@@ -277,6 +379,10 @@ pub(crate) fn validate_identity<'a>(id: &'a str, version: &str) -> Result<(&'a s
   Ok((namespace, name))
 }
 
+pub(crate) fn release_manifest_sha256(release: &Release) -> Result<String> {
+  Ok(digest(&canonical_json(release)?))
+}
+
 fn canonical_json<T: Serialize>(value: &T) -> Result<Vec<u8>> {
   Ok(serde_json::to_vec(value)?)
 }
@@ -322,8 +428,16 @@ fn digest(bytes: &[u8]) -> String {
   hex::encode(Sha256::digest(bytes))
 }
 
+pub(crate) fn release_sha256(release: &Release) -> Result<String> {
+  Ok(digest(&canonical_json(release)?))
+}
+
 /// Hash every payload file and directory with a stable length-delimited format.
 fn payload_digest(root: &Path, installed: bool) -> Result<String> {
+  payload_digest_with_metadata(root, installed, false)
+}
+
+fn payload_digest_with_metadata(root: &Path, installed: bool, historical: bool) -> Result<String> {
   const MAX_ENTRIES: usize = 16_384;
   const MAX_BYTES: u64 = 4_000_000_000;
   let mut entries = BTreeMap::new();
@@ -337,7 +451,8 @@ fn payload_digest(root: &Path, installed: bool) -> Result<String> {
       let name = relative.to_str().context("package path is not UTF-8")?;
       if installed
         && !name.contains('/')
-        && matches!(name, "receipt.json" | "release.json" | "node-types.json")
+        && (matches!(name, "receipt.json" | "release.json" | "node-types.json")
+          || (historical && name == HISTORICAL_ATTESTATION))
       {
         continue;
       }
@@ -491,7 +606,7 @@ fn checked_manifest_path(path: &Path) -> Result<PathBuf> {
   Ok(file)
 }
 
-fn validate_payload(root: &Path, release: &Release) -> Result<()> {
+fn validate_payload(root: &Path, release: &Release) -> Result<Option<String>> {
   package_config::validate_package_files(root, release)?;
   graphs::validate_payload(root, release)?;
   if let Some(contributions) = &release.node_contributions {
@@ -508,12 +623,31 @@ fn validate_payload(root: &Path, release: &Release) -> Result<()> {
       checked_file(root, &file.source, false)?;
     }
   }
-  Ok(())
+  lineage::load(root, release)
 }
 
-/// Revalidate an exact schema-2 receipt and return only verified payload paths.
+/// Revalidate the exact archive selected by the manager's package context.
 pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage> {
-  let store = package_path(paths, id, version)?;
+  if let Some(projection) = &paths.qualification_projection {
+    return projection.verify(paths, id, version);
+  }
+  verify_named(paths, id, version)
+}
+
+/// Revalidate the named slot without applying any qualification projection.
+pub(super) fn verify_named(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage> {
+  verify_at(package_path(paths, id, version)?, Some(id), version, None)
+}
+
+fn verify_at(
+  store: PathBuf,
+  expected_id: Option<&str>,
+  version: &str,
+  uuid: Option<&str>,
+) -> Result<VerifiedPackage> {
+  let id = expected_id
+    .or(uuid)
+    .context("package slot identity missing")?;
   let store = checked_root(&store).map_err(|error| {
     failure(
       id,
@@ -530,11 +664,23 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
     .map_err(|_| failure(id, version, "package_unsafe_path", "manifest"))?;
   let bytes = read_bounded(&receipt_path, 65_536)
     .map_err(|_| failure(id, version, "package_invalid_manifest", "manifest"))?;
-  let receipt: Receipt = serde_json::from_slice(&bytes)
+  let mut receipt: Receipt = serde_json::from_slice(&bytes)
     .map_err(|_| failure(id, version, "package_invalid_manifest", "manifest"))?;
-  if receipt.schema_version != 2
-    || receipt.id != id
+  let historical = receipt.schema_version == identity_store::HISTORICAL_RECEIPT_SCHEMA;
+  let schema_matches = match uuid {
+    Some(_) => receipt.is_uuid_store(),
+    None => receipt.schema_version == 2,
+  };
+  if !schema_matches
+    || historical != receipt.historical_attestation_sha256.is_some()
+    || expected_id.is_some_and(|id| receipt.id != id)
     || receipt.version != version
+    || uuid.is_some_and(|uuid| {
+      receipt.package_uuid.as_deref() != Some(uuid)
+        || receipt.source_kind.as_deref() != Some("approved_catalog")
+        || receipt.center.is_none()
+        || receipt.local_link.is_some()
+    })
     || !matches!(
       receipt.source_kind.as_deref(),
       Some("approved_catalog" | "local_candidate" | "local_link" | "local_source")
@@ -542,6 +688,9 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
   {
     return Err(failure(id, version, "package_invalid_manifest", "manifest"));
   }
+  let release_id = receipt.id.clone();
+  let id = release_id.as_str();
+  validate_identity(id, version)?;
   let release_path = checked_file(&store, "release.json", false)
     .map_err(|_| failure(id, version, "package_unsafe_path", "manifest"))?;
   let release_bytes = read_bounded(&release_path, 4_194_304)
@@ -563,6 +712,12 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
       "manifest",
     )
   })?;
+  if let Some(uuid) = uuid
+    && !historical
+    && lineage::declared_uuid(&release)? != Some(uuid)
+  {
+    return Err(failure(id, version, "package_changed", "descriptor"));
+  }
   if release.id != id
     || (release.version != version
       && !(version == "source" && receipt.source_kind.as_deref() == Some("local_source")))
@@ -571,10 +726,38 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
   {
     return Err(failure(id, version, "package_changed", "manifest"));
   }
+  receipt.validate_dependency_aliases(&release)?;
+  if let Some(expected) = &receipt.historical_attestation_sha256 {
+    let evidence = checked_file(&store, HISTORICAL_ATTESTATION, false)
+      .and_then(|path| read_bounded(&path, catalog_index::historical::MAX_EVIDENCE_BYTES))
+      .map_err(|_| failure(id, version, "package_changed", HISTORICAL_ATTESTATION))?;
+    if digest(&evidence) != *expected {
+      return Err(failure(
+        id,
+        version,
+        "package_changed",
+        HISTORICAL_ATTESTATION,
+      ));
+    }
+    catalog_index::historical::verify_stored(
+      &evidence,
+      &release,
+      receipt
+        .center
+        .as_ref()
+        .context("historical receipt has no Center")?,
+      uuid.context("historical receipt has no UUID")?,
+    )
+    .map_err(|error| {
+      failure(id, version, "package_changed", HISTORICAL_ATTESTATION).context(error)
+    })?;
+  }
   let asset = release
     .select_asset(&release::Platform::current())
     .map_err(|_| failure(id, version, "package_platform_mismatch", "asset"))?;
-  if (receipt.source_kind.as_deref() == Some("local_source")) != receipt.source_checkout.is_some() {
+  if (receipt.source_kind.as_deref() == Some("local_source")) != receipt.source_checkout.is_some()
+    || (receipt.center.is_some() && receipt.source_kind.as_deref() != Some("approved_catalog"))
+  {
     return Err(failure(id, version, "package_invalid_manifest", "manifest"));
   }
   if receipt.local_link.is_some() {
@@ -605,17 +788,30 @@ pub fn verify(paths: &Paths, id: &str, version: &str) -> Result<VerifiedPackage>
       failure(id, version, "package_missing_file", "payload")
     }
   })?;
-  let payload = payload_digest(&root, receipt.local_link.is_none()).map_err(|error| {
-    if error.to_string().contains("changed while hashing") {
-      failure(id, version, "package_changed", "payload")
-    } else {
-      failure(id, version, "package_unsafe_path", "payload")
-    }
-  })?;
+  let payload = payload_digest_with_metadata(&root, receipt.local_link.is_none(), historical)
+    .map_err(|error| {
+      if error.to_string().contains("changed while hashing") {
+        failure(id, version, "package_changed", "payload")
+      } else {
+        failure(id, version, "package_unsafe_path", "payload")
+      }
+    })?;
   if receipt.payload_sha256.as_deref() != Some(payload.as_str()) {
     return Err(failure(id, version, "package_changed", "payload"));
   }
-  validate_payload(&root, &release).map_err(|error| descriptor_failure(id, version, &error))?;
+  let package_uuid =
+    validate_payload(&root, &release).map_err(|error| descriptor_failure(id, version, &error))?;
+  if historical {
+    if package_uuid.is_some() && receipt.package_uuid != package_uuid {
+      return Err(failure(id, version, "package_changed", "descriptor"));
+    }
+  } else {
+    if receipt.package_uuid.is_some() && receipt.package_uuid != package_uuid {
+      return Err(failure(id, version, "package_changed", "descriptor"));
+    }
+    // An older reader may have installed this archive without copying its claim.
+    receipt.package_uuid = package_uuid;
+  }
   // The persisted manifest retains the build version; graph-facing identity uses
   // the explicitly selected source slot only after full manifest validation.
   if version == "source" {
@@ -719,17 +915,10 @@ pub fn verified_adapter_library(
   version: &str,
   family: &str,
 ) -> Result<(PathBuf, String)> {
-  let verified = verify(paths, id, version)?;
-  let adapter = verified
-    .release
-    .adapters
-    .iter()
-    .find(|adapter| adapter.family == family)
-    .with_context(|| format!("package {id}@{version} has no {family} adapter library"))?;
-  verify_adapter_file(&verified.root, &adapter.library, &adapter.sha256)
+  verify(paths, id, version)?.adapter_library(family)
 }
 
-fn curl(url: &str, output: Option<&Path>) -> Result<Vec<u8>> {
+fn download_archive(url: &str, output: &Path) -> Result<()> {
   ensure!(url.starts_with("https://"), "package URLs require HTTPS");
   let mut cmd = Command::new("curl");
   cmd
@@ -744,12 +933,9 @@ fn curl(url: &str, output: Option<&Path>) -> Result<Vec<u8>> {
     .arg("--max-time")
     .arg("60")
     .arg("--max-redirs")
-    .arg("5");
-  if let Some(path) = output {
-    cmd.arg("--output").arg(path);
-  } else {
-    cmd.arg("--max-filesize").arg("4194304");
-  }
+    .arg("5")
+    .arg("--output")
+    .arg(output);
   let result = cmd
     .arg(url)
     .output()
@@ -759,30 +945,11 @@ fn curl(url: &str, output: Option<&Path>) -> Result<Vec<u8>> {
     "package download failed for {url}: {}",
     String::from_utf8_lossy(&result.stderr).trim()
   );
-  Ok(result.stdout)
+  Ok(())
 }
 
 pub fn catalog_release(id: &str, version: &str) -> Result<Release> {
-  let (namespace, name) = id
-    .split_once('/')
-    .ok_or_else(|| anyhow::anyhow!("package ID must be namespace/name"))?;
-  let url = format!("{CATALOG}/api/packages/v1/packages/{namespace}/{name}/releases/{version}");
-  let response: serde_json::Value = serde_json::from_slice(&curl(&url, None)?)?;
-  ensure!(
-    response["success"] == true,
-    "catalog: {}",
-    response["error"]["message"]
-  );
-  let release: Release = serde_json::from_value(response["data"].clone()).context(
-    "catalog release lacks the current IsOS package contract; use a local reviewed manifest",
-  )?;
-  release.validate()?;
-  ensure!(release.id == id, "catalog returned a different package ID");
-  ensure!(
-    version == "latest" || release.version == version,
-    "catalog returned a different package version"
-  );
-  Ok(release)
+  catalog::find_release(id, version)?.context("package release not found in catalog")
 }
 
 pub fn read_manifest(path: &Path) -> Result<Release> {
@@ -792,6 +959,7 @@ pub fn read_manifest(path: &Path) -> Result<Release> {
   ensure!(
     value["contract"] == support.package_contract
       && (value["schema_version"] == support.package_schema
+        || value["schema_version"] == "0.2.3"
         || value["schema_version"] == "0.2.2"
         || value["schema_version"] == "0.2.1"
         || value["schema_version"] == "0.2.0"
@@ -828,6 +996,7 @@ mod contract_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let error = link_with_manifest(&paths, "vendor/old", "1.0.0", &source, None).unwrap_err();
     assert_eq!(
@@ -922,10 +1091,14 @@ fn unpack_archive_bounded(archive: &Path, destination: &Path, bound: Option<u64>
   } else {
     Box::new(file)
   };
+  unpack_tar(reader, destination, bound, false)
+}
+
+fn unpack_tar(reader: impl Read, destination: &Path, bound: Option<u64>, raw: bool) -> Result<()> {
   let mut tar = tar::Archive::new(reader);
   let mut total = 0_u64;
   let mut seen = BTreeSet::new();
-  for entry in tar.entries()? {
+  for entry in tar.entries()?.raw(raw) {
     let mut entry = entry?;
     let path = entry.path()?.into_owned();
     ensure!(
@@ -980,11 +1153,59 @@ fn unpack_archive_bounded(archive: &Path, destination: &Path, bound: Option<u64>
   Ok(())
 }
 
+const HISTORICAL_ATTESTATION: &str = "historical-attestation.json";
+
+enum ArchiveSource<'a> {
+  Official,
+  Local(&'a Path),
+  Signed(&'a catalog_index::InstallOrigin, Option<&'a Path>),
+  Historical(
+    &'a catalog_index::historical::HistoricalProof,
+    Option<&'a Path>,
+    Option<&'a str>,
+  ),
+  SignedIdentity(
+    &'a catalog_index::InstallOrigin,
+    Option<&'a Path>,
+    Option<&'a str>,
+    &'a BTreeMap<String, String>,
+  ),
+}
+
+pub(crate) fn install_historical_archive(
+  paths: &Paths,
+  proof: &catalog_index::historical::HistoricalProof,
+  archive: Option<&Path>,
+  expected_named_receipt: Option<&str>,
+) -> Result<PathBuf> {
+  install_archive(
+    paths,
+    proof.release(),
+    ArchiveSource::Historical(proof, archive, expected_named_receipt),
+    false,
+  )
+}
+
+fn verify_center_match(installed: &VerifiedPackage, release: &Release) -> Result<()> {
+  let expected = digest(&canonical_json(release)?);
+  if installed.receipt.release_sha256.as_deref() != Some(expected.as_str())
+    || !matches!(
+      installed.receipt.source_kind.as_deref(),
+      Some("approved_catalog" | "local_candidate")
+    )
+  {
+    return Err(failure(&release.id, &release.version, "package_version_exists", "manifest")).with_context(|| format!(
+      "{}@{} conflicts with the installed package; the store cannot hold two releases for one exact pin",
+      release.id, release.version
+    ));
+  }
+  Ok(())
+}
+
 fn install_archive(
   paths: &Paths,
   release: &Release,
-  allow_unapproved: bool,
-  source: Option<&Path>,
+  source: ArchiveSource<'_>,
   reinstall: bool,
 ) -> Result<PathBuf> {
   release.validate().map_err(|error| {
@@ -999,12 +1220,61 @@ fn install_archive(
       "manifest",
     )
   })?;
+  let historical = match source {
+    ArchiveSource::Historical(proof, _, expected) => Some((proof, expected)),
+    _ => None,
+  };
+  let (archive_path, source_kind, center, identity_uuid, expected_payload, aliases) = match source {
+    ArchiveSource::Official => (None, "approved_catalog", None, None, None, None),
+    ArchiveSource::Local(path) => (Some(path), "local_candidate", None, None, None, None),
+    ArchiveSource::Signed(origin, archive) => {
+      (archive, "approved_catalog", Some(origin), None, None, None)
+    }
+    ArchiveSource::Historical(proof, archive, _) => (
+      archive,
+      "approved_catalog",
+      Some(proof.origin()),
+      Some(proof.uuid()),
+      None,
+      None,
+    ),
+    ArchiveSource::SignedIdentity(origin, archive, payload, aliases) => (
+      archive,
+      "approved_catalog",
+      Some(origin),
+      Some(
+        lineage::declared_uuid(release)?
+          .context("UUID store requires an advertised package UUID")?,
+      ),
+      payload,
+      Some(aliases),
+    ),
+  };
   ensure!(
-    allow_unapproved || source.is_none(),
-    "local manifests require --allow-unapproved"
+    identity_uuid.is_none() || !reinstall,
+    "UUID store releases cannot be replaced"
   );
   let _lock = Lock::take(paths)?;
   let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  if let Some((proof, expected)) = historical {
+    identity_store::authorize_historical_candidate(paths, proof)?;
+    ensure!(
+      historical_adoption::named_receipt(paths, proof)?.as_deref() == expected,
+      "named archive receipt changed after historical adoption approval"
+    );
+    if let Some(existing) =
+      historical_adoption::installed_for_index(paths, proof.origin(), proof.release())?
+    {
+      ensure!(
+        existing.store_uuid() == Some(proof.uuid()),
+        "the Center's exact historical release already has a different verified UUID slot"
+      );
+      ensure!(
+        catalog_index::historical::stored_review_sha256(&existing)? == proof.review_sha256()?,
+        "historical review differs from the installed UUID archive"
+      );
+    }
+  }
   let asset = release
     .select_asset(&release::Platform::current())
     .map_err(|_| {
@@ -1015,7 +1285,22 @@ fn install_archive(
         "asset",
       )
     })?;
-  let target = package_path(paths, &release.id, &release.version)?;
+  let destination = identity_uuid
+    .zip(center)
+    .map(|(uuid, origin)| {
+      identity_store::destination(
+        paths,
+        uuid,
+        &release.version,
+        origin,
+        &digest(&canonical_json(release)?),
+      )
+    })
+    .transpose()?;
+  let target = match &destination {
+    Some(destination) => destination.target.clone(),
+    None => package_path(paths, &release.id, &release.version)?,
+  };
   if target.exists() {
     let receipt: Receipt =
       serde_json::from_slice(&read_bounded(&target.join("receipt.json"), 65_536)?)?;
@@ -1024,23 +1309,42 @@ fn install_archive(
       "published package identity changed; choose a new version"
     );
     if !reinstall {
-      verify(paths, &release.id, &release.version)?;
+      let verified = match identity_uuid {
+        Some(uuid) => identity_store::verify(paths, uuid, &release.version)?,
+        None => verify(paths, &release.id, &release.version)?,
+      };
+      if center.is_some() {
+        verify_center_match(&verified, release)?;
+      }
+      ensure!(
+        aliases.is_none_or(|aliases| &verified.receipt.dependency_aliases == aliases),
+        "installed dependency aliases differ from the approved plan"
+      );
+      ensure!(
+        expected_payload
+          .is_none_or(|expected| verified.receipt.payload_sha256.as_deref() == Some(expected)),
+        "installed payload differs from the saved graph binding"
+      );
       return Ok(target);
     }
     crate::domain::profiles::ensure_unreferenced(paths, &release.id, &release.version)?;
     ensure_local_unreferenced(paths, &release.id, &release.version)?;
   }
-  fs::create_dir_all(target.parent().unwrap())?;
+  let staging_parent = destination.as_ref().map_or_else(
+    || target.parent().unwrap(),
+    |destination| destination.staging_parent.as_path(),
+  );
+  fs::create_dir_all(staging_parent)?;
   let staging_guard = tempfile::Builder::new()
     .prefix(".package-stage-")
-    .tempdir_in(target.parent().unwrap())?;
+    .tempdir_in(staging_parent)?;
   let staging = staging_guard.path();
   let result = (|| -> Result<()> {
     let archive = staging.join("asset.tar.gz");
-    if let Some(local) = source {
+    if let Some(local) = archive_path {
       fs::copy(local, &archive)?;
     } else {
-      curl(&asset.url, Some(&archive))?;
+      download_archive(&asset.url, &archive)?;
     }
     release::verify_file(asset, &archive).map_err(|_| {
       failure(
@@ -1061,8 +1365,31 @@ fn install_archive(
       )
     })?;
     fs::remove_file(&archive)?;
-    validate_payload(&payload, release)
+    let package_uuid = validate_payload(&payload, release)
       .map_err(|error| descriptor_failure(&release.id, &release.version, &error))?;
+    let package_uuid = if let Some((proof, _)) = historical {
+      ensure!(
+        !payload.join(HISTORICAL_ATTESTATION).exists(),
+        "archive supplies reserved historical attestation metadata"
+      );
+      if let Some(embedded) = package_uuid.as_deref() {
+        lineage::require_dependency_uuid(
+          &release.id,
+          &release.version,
+          Some(proof.uuid()),
+          Some(embedded),
+        )?;
+      }
+      Some(proof.uuid().to_owned())
+    } else {
+      lineage::require_dependency_uuid(
+        &release.id,
+        &release.version,
+        identity_uuid,
+        package_uuid.as_deref(),
+      )?;
+      package_uuid
+    };
     let tree = payload_digest(&payload, false).map_err(|_| {
       failure(
         &release.id,
@@ -1071,10 +1398,21 @@ fn install_archive(
         "payload",
       )
     })?;
+    ensure!(
+      expected_payload.is_none_or(|expected| tree == expected),
+      "staged payload differs from the saved graph binding"
+    );
     let release_bytes = canonical_json(release)?;
     let sidecar = sidecar_bytes(release)?;
+    let evidence = historical
+      .map(|(proof, _)| proof.evidence_bytes())
+      .transpose()?;
     let receipt = Receipt {
-      schema_version: 2,
+      schema_version: match (historical.is_some(), identity_uuid.is_some()) {
+        (true, _) => identity_store::HISTORICAL_RECEIPT_SCHEMA,
+        (false, true) => identity_store::RECEIPT_SCHEMA,
+        (false, false) => 2,
+      },
       id: release.id.clone(),
       version: release.version.clone(),
       source_commit: Some(release.source_commit.clone()),
@@ -1087,30 +1425,44 @@ fn install_archive(
       ),
       local_link: None,
       source_checkout: None,
-      source_kind: Some(
-        if source.is_some() {
-          "local_candidate"
-        } else {
-          "approved_catalog"
-        }
-        .into(),
-      ),
+      source_kind: Some(source_kind.into()),
+      center: center.cloned(),
       release_sha256: Some(digest(&release_bytes)),
       payload_sha256: Some(tree),
       sidecar_sha256: sidecar.as_ref().map(|bytes| digest(bytes)),
+      historical_attestation_sha256: evidence.as_ref().map(|bytes| digest(bytes)),
+      package_uuid,
+      dependency_aliases: aliases.cloned().unwrap_or_default(),
     };
-    config::atomic_write(&payload.join("receipt.json"), &canonical_json(&receipt)?)?;
+    receipt.validate_dependency_aliases(release)?;
+    let receipt_bytes = canonical_json(&receipt)?;
+    ensure!(
+      receipt_bytes.len() <= 65_536,
+      "package receipt exceeds its verification limit"
+    );
+    config::atomic_write(&payload.join("receipt.json"), &receipt_bytes)?;
     config::atomic_write(&payload.join("release.json"), &release_bytes)?;
     if let Some(sidecar) = sidecar {
       config::atomic_write(&payload.join("node-types.json"), &sidecar)?;
     }
-    for name in ["receipt.json", "release.json", "node-types.json"] {
+    if let Some(evidence) = evidence {
+      config::atomic_write(&payload.join(HISTORICAL_ATTESTATION), &evidence)?;
+    }
+    for name in [
+      "receipt.json",
+      "release.json",
+      "node-types.json",
+      HISTORICAL_ATTESTATION,
+    ] {
       let path = payload.join(name);
       if path.exists() {
         fs::File::open(path)?.sync_all()?;
       }
     }
     fs::File::open(&payload)?.sync_all()?;
+    if let Some(destination) = destination {
+      return destination.publish(staging, &payload);
+    }
     if target.exists() {
       let backup = staging.join("previous");
       fs::rename(&target, &backup)?;
@@ -1173,24 +1525,52 @@ pub fn install_source(
   source: &Path,
   expected_id: Option<&str>,
   expected_version: Option<&str>,
+  rebind_from: Option<&Path>,
 ) -> Result<(Release, PathBuf)> {
-  let installed = install_source_with_cancel(paths, source, expected_id, expected_version, None)?;
-  // This public entry point is reached only after explicit source-build consent.
-  sync::register_source(paths, &installed.0.id, source)?;
-  Ok(installed)
+  install_source_candidate(
+    paths,
+    source,
+    expected_id,
+    expected_version,
+    sync::Authorization::Explicit { rebind_from },
+    |_| Ok(()),
+  )
 }
 
-fn install_source_with_cancel(
+fn install_registered_source(
+  paths: &Paths,
+  source: &Path,
+  id: &str,
+  version: &str,
+  approve: impl FnOnce(&Release) -> Result<()>,
+) -> Result<(Release, PathBuf)> {
+  sync::ensure_registered_source(paths, id, source)?;
+  install_source_candidate(
+    paths,
+    source,
+    Some(id),
+    Some(version),
+    sync::Authorization::Registered,
+    approve,
+  )
+}
+
+fn source_build_command(script: &Path) -> Result<Command> {
+  let mut command = Command::new(script);
+  if std::env::var_os("ISOS_CLI").is_none_or(|value| value.is_empty()) {
+    command.env("ISOS_CLI", std::env::current_exe()?);
+  }
+  Ok(command)
+}
+
+fn install_source_candidate(
   paths: &Paths,
   source: &Path,
   expected_id: Option<&str>,
   expected_version: Option<&str>,
-  cancel: Option<&AtomicBool>,
+  authorization: sync::Authorization<'_>,
+  approve: impl FnOnce(&Release) -> Result<()>,
 ) -> Result<(Release, PathBuf)> {
-  ensure!(
-    !cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)),
-    "source build cancelled"
-  );
   ensure!(
     source.is_absolute(),
     "--source must be an absolute checkout path"
@@ -1200,18 +1580,14 @@ fn install_source_with_cancel(
   let staging = tempfile::Builder::new()
     .prefix("isos-source-build-")
     .tempdir()?;
-  let mut command = Command::new(&script);
+  let mut command = source_build_command(&script)?;
   command.arg("--output").arg(staging.path());
   if let Some(version) = expected_version.filter(|version| *version != "source") {
     command.arg("--version").arg(version);
   }
   command.current_dir(&source);
-  let status = run_source_build(&mut command, cancel)?;
+  let status = run_source_build(&mut command, None)?;
   ensure!(status.success(), "package build.sh failed: {status}");
-  ensure!(
-    !cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)),
-    "source build cancelled"
-  );
   let manifest = checked_file(staging.path(), "release.json", false)?;
   let release = read_manifest(&manifest)?;
   let archive = checked_file(staging.path(), &selected_asset_name(&release)?, false)?;
@@ -1227,14 +1603,24 @@ fn install_source_with_cancel(
       "source package version differs from requested version"
     );
   }
-  ensure!(
-    !cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)),
-    "source build cancelled"
-  );
   let selector = expected_version.unwrap_or(&release.version);
-  let path = install_source_archive(paths, &release, &archive, &source, selector)?;
-  let release = verify(paths, &release.id, selector)?.release;
-  Ok((release, path))
+  approve(&release)?;
+  install_source_archive(paths, &release, &archive, &source, selector, authorization)
+}
+
+fn verify_installed_dependency_uuids(paths: &Paths, release: &Release) -> Result<()> {
+  for dependency in &release.dependencies {
+    if let Some(uuid) = &dependency.uuid {
+      let package = verify(paths, &dependency.id, &dependency.version)?;
+      lineage::require_dependency_uuid(
+        &dependency.id,
+        &dependency.version,
+        Some(uuid),
+        package.receipt.package_uuid.as_deref(),
+      )?;
+    }
+  }
+  Ok(())
 }
 
 fn read_receipt(paths: &Paths, id: &str, version: &str) -> Result<Receipt> {
@@ -1248,10 +1634,13 @@ fn install_source_archive(
   archive: &Path,
   source: &Path,
   selector: &str,
-) -> Result<PathBuf> {
+  authorization: sync::Authorization<'_>,
+) -> Result<(Release, PathBuf)> {
+  let _lock = Lock::take(paths)?;
   let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  verify_installed_dependency_uuids(paths, release)?;
   let target = package_path(paths, &release.id, selector)?;
-  if target.exists() {
+  let existing = if target.exists() {
     let existing = read_receipt(paths, &release.id, selector)?;
     crate::domain::profiles::ensure_source_refresh_safe(paths, &release.id, selector)?;
     ensure!(
@@ -1261,7 +1650,10 @@ fn install_source_archive(
       ),
       "source build cannot replace a published or linked package"
     );
-  }
+    Some(existing)
+  } else {
+    None
+  };
   fs::create_dir_all(target.parent().unwrap())?;
   let temporary = tempfile::Builder::new()
     .prefix(".source-stage-")
@@ -1270,9 +1662,21 @@ fn install_source_archive(
     config: temporary.path().join("config"),
     data: temporary.path().join("data"),
     runtime: temporary.path().join("runtime"),
+    qualification_projection: None,
   };
   let built = install_local(&isolated, release, archive)?;
   let mut receipt = read_receipt(&isolated, &release.id, &release.version)?;
+  if let Some(previous_uuid) = existing
+    .as_ref()
+    .and_then(|receipt| receipt.package_uuid.as_ref())
+  {
+    ensure!(
+      receipt.package_uuid.as_ref() == Some(previous_uuid),
+      "source package lineage changed; choose a different package ID"
+    );
+  }
+  let binding =
+    sync::prepare_source_binding(paths, &receipt, source, existing.as_ref(), authorization)?;
   receipt.version = selector.into();
   receipt.source_kind = Some("local_source".into());
   receipt.source_checkout = Some(source.to_owned());
@@ -1290,29 +1694,50 @@ fn install_source_archive(
   }
   let built = selected_build;
   verify(&isolated, &release.id, selector)?;
-  if !target.exists() {
-    fs::rename(&built, &target)?;
-  } else {
-    let backup = target
-      .parent()
-      .unwrap()
-      .join(format!(".{selector}-source-backup"));
-    ensure!(
-      !backup.exists(),
-      "previous source replacement needs recovery"
-    );
+  let backup = target.with_file_name(format!(".{selector}-source-backup"));
+  ensure!(
+    !backup.exists(),
+    "previous source replacement needs recovery"
+  );
+  if existing.is_some() {
     fs::rename(&target, &backup)?;
-    if let Err(error) = fs::rename(&built, &target) {
-      fs::rename(&backup, &target)?;
-      return Err(error.into());
-    }
-    fs::remove_dir_all(&backup)?;
   }
-  verify(paths, &release.id, selector)?;
-  Ok(target)
+  if let Err(error) = fs::rename(&built, &target) {
+    if existing.is_some() {
+      fs::rename(&backup, &target)
+        .with_context(|| format!("restore previous source package: {error:#}"))?;
+    }
+    return Err(error.into());
+  }
+  let publish = (|| {
+    let verified = verify(paths, &release.id, selector)?;
+    if let Some(binding) = binding {
+      sync::commit_source_binding(paths, &binding)?;
+    }
+    Ok::<_, anyhow::Error>(verified.release)
+  })();
+  match publish {
+    Ok(release) => {
+      if existing.is_some()
+        && let Err(error) = fs::remove_dir_all(&backup)
+      {
+        tracing::warn!(%error, "could not remove previous source package backup");
+      }
+      Ok((release, target))
+    }
+    Err(error) => {
+      fs::rename(&target, &built)
+        .with_context(|| format!("roll back failed source install: {error:#}"))?;
+      if existing.is_some() {
+        fs::rename(&backup, &target)
+          .with_context(|| format!("restore previous source package: {error:#}"))?;
+      }
+      Err(error)
+    }
+  }
 }
 
-fn git_identity(source: &Path) -> Result<(String, bool)> {
+pub(crate) fn git_identity(source: &Path) -> Result<(String, bool)> {
   let top = Command::new("git")
     .arg("-C")
     .arg(source)
@@ -1343,7 +1768,7 @@ fn git_identity(source: &Path) -> Result<(String, bool)> {
   Ok((commit, status.stdout.is_empty()))
 }
 
-fn selected_asset_name(release: &Release) -> Result<String> {
+pub(crate) fn selected_asset_name(release: &Release) -> Result<String> {
   let asset = release.select_asset(&release::Platform::current())?;
   let name = asset
     .name
@@ -1375,11 +1800,7 @@ fn checked_patch_version(version: &str) -> Result<u32> {
   Ok(patch.parse()?)
 }
 
-fn checked_release_repository(release: &Release) -> Result<String> {
-  let source = release
-    .source_url
-    .as_deref()
-    .context("checked release requires source_url")?;
+pub(crate) fn github_release_repository(source: &str) -> Result<&str> {
   let repo = source
     .strip_prefix("https://github.com/")
     .unwrap_or("")
@@ -1395,6 +1816,15 @@ fn checked_release_repository(release: &Release) -> Result<String> {
       }),
     "checked release source_url must identify one GitHub repository"
   );
+  Ok(repo)
+}
+
+pub(crate) fn checked_release_repository(release: &Release) -> Result<String> {
+  let source = release
+    .source_url
+    .as_deref()
+    .context("checked release requires source_url")?;
+  let repo = github_release_repository(source)?;
   let expected_url = format!(
     "https://github.com/{repo}/releases/tag/v{}",
     release.version
@@ -1406,13 +1836,8 @@ fn checked_release_repository(release: &Release) -> Result<String> {
   Ok(repo.to_owned())
 }
 
-/// The package repository owns a contiguous v0.2.x release sequence. A
-/// catalog record at the exact version also makes the candidate immutable.
-fn checked_release_sequence(
-  release: &Release,
-  github_tags: &[String],
-  catalog_status: u16,
-) -> Result<()> {
+/// New releases follow the package repository’s contiguous v0.2.x sequence.
+fn checked_release_sequence(release: &Release, github_tags: &[String]) -> Result<()> {
   let candidate = checked_patch_version(&release.version)?;
   let mut latest = None;
   for tag in github_tags {
@@ -1431,24 +1856,6 @@ fn checked_release_sequence(
   ensure!(
     candidate == expected,
     "checked release must be the next v0.2.x patch: expected 0.2.{expected}"
-  );
-  ensure!(
-    catalog_status == 404,
-    "Island-port release lookup did not prove this exact version is unused (HTTP {catalog_status})"
-  );
-  Ok(())
-}
-
-/// A published release can finish a missing catalog submission after newer
-/// releases appear. Its exact assets are checked again by publish_checked.
-fn checked_catalog_recovery_status(published_exact: bool, catalog_status: u16) -> Result<()> {
-  ensure!(
-    catalog_status == 404,
-    "Island-port release lookup did not prove this exact version is unused (HTTP {catalog_status})"
-  );
-  ensure!(
-    published_exact,
-    "historical catalog recovery requires a published GitHub Release"
   );
   Ok(())
 }
@@ -1525,56 +1932,49 @@ fn checked_release_preflight(release: &Release, gh: &str) -> Result<bool> {
     .iter()
     .any(|entry| entry["tagName"] == format!("v{}", release.version) && entry["isDraft"] == false);
   checked_git_tag(release, &repo, gh)?;
-  let (namespace, name) = release.id.split_once('/').context("invalid package ID")?;
-  let url = format!(
-    "{CATALOG}/api/packages/v1/packages/{namespace}/{name}/releases/{}",
-    release.version
-  );
-  let response = reqwest::blocking::Client::builder()
-    .timeout(Duration::from_secs(10))
-    .redirect(reqwest::redirect::Policy::none())
-    .build()?
-    .get(url)
-    .send()
-    .context("inspect Island-port release")?;
-  if response.status().as_u16() == 200 {
+  if let Some(manifest) = catalog::find_manifest(&release.id, &release.version)? {
     ensure!(
       published_exact,
       "cataloged package has no published exact GitHub Release"
     );
-    let body: serde_json::Value = response
-      .json()
-      .context("invalid existing Island-port record")?;
     ensure!(
-      body["data"]["manifest"] == serde_json::to_value(release)?,
+      manifest == serde_json::to_value(release)?,
       "existing Island-port record differs from checked release"
     );
     return Ok(true);
   }
-  if published_exact {
-    checked_catalog_recovery_status(true, response.status().as_u16())?;
-  } else {
-    checked_release_sequence(release, &tags, response.status().as_u16())?;
+  // A missing catalog record can be recovered from an already published GitHub
+  // release. publish_checked rechecks its exact assets before submission.
+  if !published_exact {
+    checked_release_sequence(release, &tags)?;
   }
   Ok(false)
 }
 
 pub(super) fn uses_managed_qualification(release: &Release) -> bool {
-  matches!(release.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3")
+  matches!(
+    release.schema_version.as_str(),
+    "0.2.1" | "0.2.2" | "0.2.3" | release::UUID_DEPENDENCY_SCHEMA
+  )
 }
 
 fn requires_candidate_config(release: &Release) -> bool {
   release.schema_version == "0.2.1"
-    || (matches!(release.schema_version.as_str(), "0.2.2" | "0.2.3")
-      && (release.package_config.is_some()
-        || release
-          .node_contributions
-          .as_ref()
-          .is_some_and(|contributions| !contributions.runtime_services.is_empty())))
+    || (matches!(
+      release.schema_version.as_str(),
+      "0.2.2" | "0.2.3" | release::UUID_DEPENDENCY_SCHEMA
+    ) && (release.package_config.is_some()
+      || release
+        .node_contributions
+        .as_ref()
+        .is_some_and(|contributions| !contributions.runtime_services.is_empty())))
 }
 
 fn expected_probe_abi(release: &Release, library: &str) -> Result<&'static str> {
-  if !matches!(release.schema_version.as_str(), "0.2.2" | "0.2.3") {
+  if !matches!(
+    release.schema_version.as_str(),
+    "0.2.2" | "0.2.3" | release::UUID_DEPENDENCY_SCHEMA
+  ) {
     return Ok(if release.schema_version == "0.2.1" {
       "isos_node_v2"
     } else {
@@ -1703,11 +2103,13 @@ fn probe_native_adapters(paths: &Paths, release: &Release) -> Result<&'static st
 /// qualification is deliberately fail-closed until the owner replay can prove
 /// readiness, every declared interface, and Stop in this isolated deployment.
 pub fn check_source(
+  paths: &Paths,
   source: &Path,
   expected_version: &str,
   output: &Path,
   graphs: &[PathBuf],
   package_config_file: Option<&Path>,
+  center: Option<&str>,
 ) -> Result<serde_json::Value> {
   ensure!(
     source.is_absolute() && output.is_absolute(),
@@ -1717,19 +2119,34 @@ pub fn check_source(
     !output.exists() || fs::read_dir(output)?.next().is_none(),
     "check output directory must be empty"
   );
-  let graphs: Vec<PathBuf> = graphs
+  let graph_sources: Vec<PathBuf> = graphs
     .iter()
     .map(fs::canonicalize)
     .collect::<std::io::Result<_>>()?;
-  let package_config_file = package_config_file.map(fs::canonicalize).transpose()?;
+  let config_source = package_config_file.map(fs::canonicalize).transpose()?;
   let source = checked_root(source)?;
   checked_patch_version(expected_version)?;
   let script = checked_file(&source, "build.sh", true)?;
   let (source_commit, clean) = git_identity(&source)?;
   ensure!(clean, "source checkout has uncommitted or untracked files");
   fs::create_dir_all(output)?;
+  let verified_inputs = tempfile::tempdir()?;
+  let graphs = graph_sources
+    .iter()
+    .enumerate()
+    .map(|(index, graph)| {
+      publication::stage_file(
+        graph,
+        &verified_inputs.path().join(format!("graph-{index}.json")),
+      )
+    })
+    .collect::<Result<Vec<_>>>()?;
+  let package_config_file = config_source
+    .as_deref()
+    .map(|file| publication::stage_file(file, &verified_inputs.path().join("package.toml")))
+    .transpose()?;
   let log = output.join("build.log");
-  let command_output = Command::new(script)
+  let command_output = source_build_command(&script)?
     .arg("--output")
     .arg(output)
     .arg("--version")
@@ -1766,36 +2183,53 @@ pub fn check_source(
   // Unix-domain socket names have a small kernel limit. Keep the isolated
   // service runtime short even when the caller chooses a deep evidence path.
   let runtime_dir = tempfile::Builder::new().prefix("isq-").tempdir()?;
-  let isolated = Paths {
+  let mut isolated = Paths {
     config: store.join("config"),
     data: store.join("data"),
     runtime: runtime_dir.path().to_path_buf(),
+    qualification_projection: None,
   };
   let installed = install_local(&isolated, &release, &archive)?;
-  verify(&isolated, &release.id, &release.version)?;
+  let candidate = verify(&isolated, &release.id, &release.version)?;
+  let dependencies = qualification::check_dependencies(paths, &mut isolated, candidate, center)?;
+  let composition = replay::composition::plan(&isolated, &release, &graphs)?;
+  let replay_evidence = if graphs.is_empty() {
+    // Build and verify the archive for diagnosis; there is no owner replay to seal.
+    [
+      ("ei_replay", None),
+      ("eos_software_replay", None),
+      ("isos_ui_replay", None),
+      ("composition_replay", None),
+    ]
+  } else {
+    qualification_replay_evidence(&isolated, &release, &graphs, composition.as_ref())?
+  };
+  let graph_hashes = qualification_graph_hashes(&graphs)?;
   let config_sha256 = if requires_candidate_config(&release) {
     let file = package_config_file
       .as_deref()
       .context("service configuration check requires --package-config")?;
     let source = fs::read_to_string(file)?;
-    let selected = replay::selected_service_instances(&graphs, &release)?;
-    let declared = release
-      .node_contributions
-      .as_ref()
-      .context("release has no node contributions")?
-      .runtime_services
-      .iter()
-      .map(|service| service.config_service_type.as_str())
-      .collect::<std::collections::BTreeSet<_>>();
-    let covered = selected
-      .iter()
-      .map(String::as_str)
-      .collect::<std::collections::BTreeSet<_>>();
-    ensure!(
-      covered == declared,
-      "candidate graphs must cover every declared runtime service"
-    );
-    prepare_candidate_config(&isolated, &release, &graphs, file)?;
+    if composition.is_none() {
+      let selected = qualification_service_instances(&graphs, &release)?;
+      let declared = release
+        .node_contributions
+        .as_ref()
+        .context("release has no node contributions")?
+        .runtime_services
+        .iter()
+        .map(|service| service.config_service_type.as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+      let covered = selected
+        .iter()
+        .map(String::as_str)
+        .collect::<std::collections::BTreeSet<_>>();
+      ensure!(
+        covered == declared,
+        "candidate graphs must cover every declared runtime service"
+      );
+    }
+    prepare_candidate_config(&isolated, &release, &graphs, file, composition.as_ref())?;
     Some(digest(source.as_bytes()))
   } else {
     ensure!(
@@ -1815,13 +2249,7 @@ pub fn check_source(
         break;
       }
       if uses_managed_qualification(&release) {
-        let apply = crate::domain::graph::graph_apply::apply_new(
-          &isolated,
-          &replay::qualification_name(&value)?,
-          replay::qualification_graph(&value)?,
-          "",
-        );
-        match apply {
+        match apply_qualification_graph(&isolated, &value) {
           Ok(applied) => {
             let path = output.join(format!("graph-{index}/apply.json"));
             config::atomic_write(
@@ -1849,7 +2277,10 @@ pub fn check_source(
     let mut outcome = "passed".to_owned();
     for (index, graph) in graphs.iter().enumerate() {
       let replay_output = output.join(format!("graph-{index}"));
-      if let Err(error) = replay::managed_replay(&isolated, &release, graph, &replay_output) {
+      let planned = composition.as_ref().map(|plan| &plan.graphs[index]);
+      if let Err(error) =
+        replay::managed_replay(&isolated, &release, graph, &replay_output, planned)
+      {
         outcome = format!("failed: {error:#}");
         break;
       }
@@ -1866,10 +2297,22 @@ pub fn check_source(
       !graphs.is_empty(),
       "qualified package check requires candidate graphs"
     );
+    let confirmed = replay::composition::plan(&isolated, &release, &graphs)?;
+    ensure!(
+      qualification_graph_hashes(&graph_sources)? == graph_hashes
+        && config_source
+          .as_deref()
+          .map(|file| fs::read(file).map(|bytes| digest(&bytes)))
+          .transpose()?
+          == config_sha256
+        && qualification_replay_evidence(&isolated, &release, &graphs, confirmed.as_ref())?
+          == replay_evidence,
+      "qualification graph, configuration or owner evidence changed during Check"
+    );
     let evidence_hashes = (0..graphs.len())
       .map(|index| payload_digest(&output.join(format!("graph-{index}/managed-replay")), false))
       .collect::<Result<Vec<_>>>()?;
-    let attestation = serde_json::json!({
+    let mut attestation = serde_json::json!({
       "schema_version": 1,
       "contract": "isos.package-qualification@v1",
       "id": release.id,
@@ -1877,7 +2320,7 @@ pub fn check_source(
       "source_commit": source_commit,
       "manifest_sha256": digest(&fs::read(&manifest)?),
       "asset_sha256": digest(&fs::read(&archive)?),
-      "graph_sha256": graphs.iter().map(|graph| fs::read(graph).map(|bytes| digest(&bytes))).collect::<std::io::Result<Vec<_>>>()?,
+      "graph_sha256": graph_hashes,
       "package_config_sha256": config_sha256,
       "replay_evidence_sha256": evidence_hashes,
       "isos_version": env!("CARGO_PKG_VERSION"),
@@ -1889,6 +2332,12 @@ pub fn check_source(
       "owner_validation": owner_validation,
       "managed_replay": managed_replay
     });
+    for (key, value) in replay_evidence {
+      if let Some(value) = value {
+        attestation[key] = value;
+      }
+    }
+    qualification::add_inputs(&mut attestation, dependencies.as_ref())?;
     let bytes = canonical_json(&attestation)?;
     config::atomic_write(&output.join("qualification.json"), &bytes)?;
     Some(digest(&bytes))
@@ -1900,8 +2349,8 @@ pub fn check_source(
     "id": release.id,
     "version": release.version,
     "source": source,
-    "graphs": graphs,
-    "package_config": package_config_file,
+    "graphs": graph_sources,
+    "package_config": config_source,
     "package_config_sha256": config_sha256,
     "source_commit": source_commit,
     "manifest_sha256": digest(&fs::read(&manifest)?),
@@ -1923,20 +2372,126 @@ pub fn check_source(
   Ok(result)
 }
 
-pub(super) fn prepare_candidate_config(
+fn apply_qualification_graph(
+  paths: &Paths,
+  graph: &serde_json::Value,
+) -> Result<crate::domain::graph::graph_apply::Proposal> {
+  use crate::domain::graph::{graph_apply, graph_contract};
+
+  let name = replay::qualification_name(graph)?;
+  let saved = replay::qualification_graph(graph)?;
+  let expected = match fs::read(paths.graph_pool_path(&name)) {
+    Ok(bytes) => {
+      ensure!(
+        bytes == serde_json::to_vec_pretty(&saved)?,
+        "qualification graph identity matches a different saved graph"
+      );
+      graph_contract::revision(&bytes)
+    }
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+    Err(error) => return Err(error.into()),
+  };
+  fs::create_dir_all(&paths.config)?;
+  // Each qualification graph owns its pool entry, including graphs without package config.
+  paths.bind_graph(&name, &name)?;
+  let applied = graph_apply::apply_new(paths, &name, saved, &expected)?;
+  paths.bind_graph(&name, &name)?;
+  Ok(applied)
+}
+
+fn qualification_graph_hashes(graphs: &[PathBuf]) -> Result<Vec<String>> {
+  Ok(
+    graphs
+      .iter()
+      .map(|graph| fs::read(graph).map(|bytes| digest(&bytes)))
+      .collect::<std::io::Result<_>>()?,
+  )
+}
+
+fn qualification_service_instances(graphs: &[PathBuf], release: &Release) -> Result<Vec<String>> {
+  if replay::software_qualification(release) {
+    return Ok(Vec::new());
+  }
+  replay::selected_service_instances(graphs, release)
+}
+
+fn qualification_replay_evidence(
+  paths: &Paths,
+  release: &Release,
+  graphs: &[PathBuf],
+  composition: Option<&replay::composition::Plan>,
+) -> Result<[(&'static str, Option<serde_json::Value>); 4]> {
+  let software_graphs;
+  let software = if let Some(plan) = composition {
+    software_graphs = graphs
+      .iter()
+      .zip(&plan.graphs)
+      .filter(|(_, graph)| graph.role.has_software())
+      .map(|(path, _)| path.clone())
+      .collect::<Vec<_>>();
+    &software_graphs
+  } else {
+    graphs
+  };
+  Ok([
+    ("ei_replay", replay::ei_evidence(paths, release, software)?),
+    (
+      "eos_software_replay",
+      replay::eos_software_evidence(paths, release, software)?,
+    ),
+    (
+      "isos_ui_replay",
+      replay::isos_ui_evidence(paths, release, software)?,
+    ),
+    (
+      "composition_replay",
+      composition.map(replay::composition::Plan::evidence),
+    ),
+  ])
+}
+
+fn verify_qualification_replay_evidence(
+  paths: &Paths,
+  release: &Release,
+  graphs: &[PathBuf],
+  composition: Option<&replay::composition::Plan>,
+  attestation: &serde_json::Value,
+) -> Result<()> {
+  let evidence = qualification_replay_evidence(paths, release, graphs, composition)?;
+  for ((key, expected), profile) in
+    evidence
+      .into_iter()
+      .zip(["EI", "EOS software", "IsOS UI", "composition"])
+  {
+    ensure!(
+      attestation.get(key) == expected.as_ref(),
+      "checked {profile} replay evidence differs from the current probes or owner build"
+    );
+  }
+  Ok(())
+}
+
+fn prepare_candidate_config(
   paths: &Paths,
   release: &Release,
   graphs: &[PathBuf],
   file: &Path,
+  composition: Option<&replay::composition::Plan>,
 ) -> Result<()> {
   let source = fs::read_to_string(file)?;
-  let selected = replay::selected_service_instances(graphs, release)?;
-  for graph in graphs {
+  let selected = if composition.is_none() {
+    qualification_service_instances(graphs, release)?
+  } else {
+    Vec::new()
+  };
+  fs::create_dir_all(&paths.config)?;
+  for (index, graph) in graphs.iter().enumerate() {
     let value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     let name = replay::qualification_name(&value)?;
     paths.bind_graph(&name, &name)?;
     let saved = package_config::show(paths, &name, &release.id, &release.version)?;
-    package_config::validate(&saved.descriptor, &source, &selected)?;
+    let config_types = composition.map_or(&selected, |plan| &plan.graphs[index].config_types);
+    package_config::validate(&saved.descriptor, &source, config_types)?;
     package_config::save(
       paths,
       &name,
@@ -1985,7 +2540,10 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     &checked_file(&checked, "release.json", false)?,
     &stage.path().join("release.json"),
   )?;
-  let release = read_manifest(&manifest)?;
+  let record: serde_json::Value = serde_json::from_slice(&read_bounded(&manifest, 4_194_304)?)?;
+  catalog::require_current_schema(&record["schema_version"])?;
+  let release: Release = serde_json::from_value(record)?;
+  release.validate()?;
   ensure!(
     report["id"] == release.id && report["version"] == release.version,
     "checked report package identity differs from release manifest"
@@ -2004,19 +2562,21 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     report["asset_sha256"] == digest(&fs::read(&asset)?),
     "checked release asset changed"
   );
-  let qualification = publication::stage_file(
+  let qualification_bytes = read_bounded(
     &checked_file(&checked, "qualification.json", false)?,
-    &stage.path().join("qualification.json"),
+    qualification::attestation_limit(&release),
   )?;
-  let qualification_bytes = read_bounded(&qualification, 65_536)?;
   ensure!(
     report["qualification_sha256"] == digest(&qualification_bytes),
     "package qualification attestation changed"
   );
+  let qualification = stage.path().join("qualification.json");
+  config::atomic_write(&qualification, &qualification_bytes)?;
+  fs::set_permissions(&qualification, fs::Permissions::from_mode(0o400))?;
   let attestation: serde_json::Value = serde_json::from_slice(&qualification_bytes)?;
+  let expected_dependencies = qualification::read_inputs(&release, &attestation)?;
   ensure!(
-    attestation["contract"] == "isos.package-qualification@v1"
-      && attestation["id"] == release.id
+    attestation["id"] == release.id
       && attestation["version"] == release.version
       && attestation["manifest_sha256"] == report["manifest_sha256"]
       && attestation["asset_sha256"] == report["asset_sha256"]
@@ -2049,10 +2609,7 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     "checked source checkout changed or differs from release"
   );
   publication::verify_source_payload(&source, &release, &asset)?;
-  let graph_hashes: Vec<_> = graphs
-    .iter()
-    .map(|graph| fs::read(graph).map(|bytes| digest(&bytes)))
-    .collect::<std::io::Result<_>>()?;
+  let graph_hashes = qualification_graph_hashes(&graphs)?;
   ensure!(
     attestation["graph_sha256"] == serde_json::json!(graph_hashes),
     "checked graph changed"
@@ -2089,23 +2646,45 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
         binary,
       )?)?);
   }
+  let rerun_dir = tempfile::Builder::new()
+    .prefix("isos-release-recheck-")
+    .tempdir()?;
+  let mut isolated = Paths {
+    config: rerun_dir.path().join("config"),
+    data: rerun_dir.path().join("data"),
+    runtime: rerun_dir.path().join("run"),
+    qualification_projection: None,
+  };
+  install_local(&isolated, &release, &asset)?;
+  let candidate = verify(&isolated, &release.id, &release.version)?;
+  let checked_store = checked.join("isolated-store");
+  let checked_inputs = Paths {
+    config: rerun_dir.path().join("check-input-config"),
+    data: checked_store.join("data"),
+    runtime: checked_store.join("run"),
+    qualification_projection: None,
+  };
+  qualification::replay_dependencies(
+    &checked_inputs,
+    &mut isolated,
+    candidate,
+    expected_dependencies.as_ref(),
+  )?;
+  let composition = replay::composition::plan(&isolated, &release, &graphs)?;
+  verify_qualification_replay_evidence(
+    &isolated,
+    &release,
+    &graphs,
+    composition.as_ref(),
+    &attestation,
+  )?;
   let gh = std::env::var("ISOS_GH").unwrap_or_else(|_| "gh".into());
   if !binary_hashes_match {
     publication::verify_published_assets(&gh, &release, &[&manifest, &asset, &qualification])
       .context("qualification binaries changed; published release proof failed")?;
   }
-  let rerun_dir = tempfile::Builder::new()
-    .prefix("isos-release-recheck-")
-    .tempdir()?;
-  let isolated = Paths {
-    config: rerun_dir.path().join("config"),
-    data: rerun_dir.path().join("data"),
-    runtime: rerun_dir.path().join("run"),
-  };
-  install_local(&isolated, &release, &asset)?;
-  verify(&isolated, &release.id, &release.version)?;
   if let Some(file) = &package_config_file {
-    prepare_candidate_config(&isolated, &release, &graphs, file)?;
+    prepare_candidate_config(&isolated, &release, &graphs, file, composition.as_ref())?;
   }
   ensure!(
     matches!(
@@ -2118,19 +2697,14 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
     let graph_value = crate::runtime::process::normalize_source(&fs::read_to_string(graph)?)?;
     crate::runtime::process::validate_value(&isolated, &graph_value)?;
     if uses_managed_qualification(&release) {
-      crate::domain::graph::graph_apply::apply_new(
-        &isolated,
-        &replay::qualification_name(&graph_value)?,
-        replay::qualification_graph(&graph_value)?,
-        "",
-      )
-      .map_err(|error| anyhow::anyhow!("fresh Apply failed: {error}"))?;
+      apply_qualification_graph(&isolated, &graph_value).context("fresh Apply failed")?;
     }
     replay::managed_replay(
       &isolated,
       &release,
       graph,
       &rerun_dir.path().join(format!("graph-{index}")),
+      composition.as_ref().map(|plan| &plan.graphs[index]),
     )?;
   }
   let already_cataloged = checked_release_preflight(&release, &gh)?;
@@ -2143,6 +2717,8 @@ pub fn release_checked(paths: &Paths, checked: &Path) -> Result<()> {
       qualification: &qualification,
       graphs: &graphs,
       package_config_file: package_config_file.as_deref(),
+      dependency_store: &isolated,
+      expected_dependencies: expected_dependencies.as_ref(),
     },
     &gh,
     already_cataloged,
@@ -2256,6 +2832,7 @@ mod source_install_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     assert_eq!(
       probe_native_adapters(&paths, &release).unwrap(),
@@ -2264,7 +2841,7 @@ mod source_install_tests {
   }
 
   #[test]
-  fn checked_release_preflight_requires_next_patch_and_unused_catalog_record() {
+  fn checked_release_sequence_requires_next_patch() {
     let mut release: Release = serde_json::from_value(serde_json::json!({
       "contract":"isos.package@v1", "schema_version":"0.2.0", "id":"vendor/example",
       "kind":"component", "version":"0.2.2", "source_commit":"a".repeat(40),
@@ -2285,21 +2862,16 @@ mod source_install_tests {
       "v0.2.0".to_owned(),
       "v0.2.1".to_owned(),
     ];
-    checked_release_sequence(&release, &tags, 404).unwrap();
-    assert!(checked_release_sequence(&release, &tags, 200).is_err());
+    checked_release_sequence(&release, &tags).unwrap();
     checked_release_sequence(
       &release,
       &[tags.as_slice(), &["v0.2.2".to_owned()]].concat(),
-      404,
     )
     .unwrap();
     let later = [tags.as_slice(), &["v0.2.3".to_owned()]].concat();
-    assert!(checked_release_sequence(&release, &later, 404).is_err());
-    checked_catalog_recovery_status(true, 404).unwrap();
-    assert!(checked_catalog_recovery_status(false, 404).is_err());
-    assert!(checked_catalog_recovery_status(true, 503).is_err());
+    assert!(checked_release_sequence(&release, &later).is_err());
     release.version = "0.2.4".into();
-    assert!(checked_release_sequence(&release, &tags, 404).is_err());
+    assert!(checked_release_sequence(&release, &tags).is_err());
     release.release_url = Some("https://github.com/vendor/example/releases/tag/v0.2.4".into());
     assert!(checked_release_repository(&release).is_ok());
     release.release_url = Some("https://github.com/vendor/example/releases/tag/v0.2.3".into());
@@ -2349,8 +2921,9 @@ mod source_install_tests {
       config: root.path().join("config"),
       data: root.path().join("data"),
       runtime: root.path().join("run"),
+      qualification_projection: None,
     };
-    assert!(install_source(&paths, &checkout, None, None).is_err());
+    assert!(install_source(&paths, &checkout, None, None, None).is_err());
     assert!(!paths.data.join("state/packages").exists());
   }
 
@@ -2416,8 +2989,47 @@ mod source_install_tests {
       config: root.path().join("config"),
       data: root.path().join("data"),
       runtime: root.path().join("run"),
+      qualification_projection: None,
     };
     assert!(release_checked(&paths, root.path()).is_err());
+  }
+
+  #[test]
+  fn checked_publication_rejects_a_retired_manifest_before_reading_assets() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(
+      root.path().join("check.json"),
+      br#"{"schema_version":1,"static_verification":"passed","native_abi":"passed","owner_validation":"passed","publication_preflight":"deferred_to_release","qualified":true,"managed_replay":"passed"}"#,
+    )
+    .unwrap();
+    let paths = Paths {
+      config: root.path().join("config"),
+      data: root.path().join("data"),
+      runtime: root.path().join("run"),
+      qualification_projection: None,
+    };
+    for schema in [serde_json::json!("0.2.3"), serde_json::json!(4)] {
+      fs::write(
+        root.path().join("release.json"),
+        serde_json::to_vec(&serde_json::json!({
+          "contract":"isos.package@v1", "schema_version":schema,
+          "id":"vendor/sample", "kind":"component", "version":"0.2.8",
+          "source_commit":"a".repeat(40), "node_contributions":{},
+          "assets":[{
+            "os":"linux", "arch":"x86_64", "size_bytes":1, "sha256":"b".repeat(64),
+            "url":"https://github.com/vendor/sample/releases/download/v0.2.8/asset.tar.gz"
+          }]
+        }))
+        .unwrap(),
+      )
+      .unwrap();
+      let error = release_checked(&paths, root.path()).unwrap_err();
+      assert!(
+        error.to_string().contains("PACKAGE_SCHEMA_RETIRED"),
+        "{error:#}"
+      );
+      assert!(error.to_string().contains(release::UUID_DEPENDENCY_SCHEMA));
+    }
   }
 
   #[test]
@@ -2444,6 +3056,7 @@ mod source_install_tests {
       config: root.path().join("config"),
       data: root.path().join("data"),
       runtime: root.path().join("run"),
+      qualification_projection: None,
     };
     assert!(install_approved(&paths, &release, &first.approval).is_err());
     assert!(!paths.data.join("state/packages").exists());
@@ -2532,8 +3145,8 @@ pub fn link_with_manifest(
     .tempdir_in(target.parent().unwrap())?;
   let staging = staging_guard.path();
   let result = (|| -> Result<()> {
-    let (tree, release_bytes, sidecar) = if let Some(release) = &release {
-      validate_payload(&source, release)
+    let (tree, release_bytes, sidecar, package_uuid) = if let Some(release) = &release {
+      let package_uuid = validate_payload(&source, release)
         .map_err(|error| descriptor_failure(id, version, &error))?;
       (
         Some(
@@ -2542,11 +3155,13 @@ pub fn link_with_manifest(
         ),
         Some(canonical_json(release)?),
         sidecar_bytes(release)?,
+        package_uuid,
       )
     } else {
-      (None, None, None)
+      (None, None, None, None)
     };
     let receipt = Receipt {
+      center: None,
       schema_version: if release.is_some() { 2 } else { 1 },
       id: id.into(),
       version: version.into(),
@@ -2560,6 +3175,9 @@ pub fn link_with_manifest(
       release_sha256: release_bytes.as_ref().map(|bytes| digest(bytes)),
       payload_sha256: tree,
       sidecar_sha256: sidecar.as_ref().map(|bytes| digest(bytes)),
+      historical_attestation_sha256: None,
+      package_uuid,
+      dependency_aliases: BTreeMap::new(),
     };
     config::atomic_write(&staging.join("receipt.json"), &canonical_json(&receipt)?)?;
     if let Some(bytes) = release_bytes {
@@ -2584,6 +3202,9 @@ pub fn link_with_manifest(
 }
 
 pub fn node_type_sidecars(paths: &Paths) -> Result<Vec<PathBuf>> {
+  if let Some(sidecars) = crate::domain::profiles::selected_uuid_sidecars(paths)? {
+    return Ok(sidecars);
+  }
   let mut sidecars = Vec::new();
   for receipt in list(paths)? {
     if crate::domain::profiles::ensure_selected(paths, &receipt.id, &receipt.version).is_err() {
@@ -2611,9 +3232,10 @@ pub fn node_type_sidecars_for_graph(
 }
 
 /// Resolve the complete installed dependency closure without granting graph wiring.
+#[cfg(test)]
 pub fn required_pins(paths: &Paths, graph: &serde_json::Value) -> Result<Vec<PackagePin>> {
   Ok(
-    resolve_graph_packages(graph, |pin| verify(paths, &pin.id, &pin.version))?
+    resolve_verified_graph_packages(paths, graph)?
       .into_iter()
       .map(|(pin, _)| pin)
       .collect(),
@@ -2624,15 +3246,61 @@ pub fn required_pins(paths: &Paths, graph: &serde_json::Value) -> Result<Vec<Pac
 // are verified once, including when they are also direct graph references.
 fn resolve_graph_packages<P: std::borrow::Borrow<VerifiedPackage>>(
   graph: &serde_json::Value,
+  load: impl FnMut(&PackagePin) -> Result<P>,
+) -> Result<Vec<(PackagePin, P)>> {
+  let selected = resolve_installed_packages(collect_pins(graph)?, load)?;
+  crate::domain::graph::requirements::check_package_lineage(graph, &selected)?;
+  Ok(selected)
+}
+
+fn resolve_installed_dependencies(
+  paths: &Paths,
+  candidate: VerifiedPackage,
+) -> Result<Vec<VerifiedPackage>> {
+  resolve_candidate_dependencies(candidate, |pin| {
+    verify(paths, &pin.id, &pin.version)
+      .with_context(|| format!("verify qualification dependency {}@{}", pin.id, pin.version))
+  })
+}
+
+fn resolve_candidate_dependencies(
+  candidate: VerifiedPackage,
+  mut load: impl FnMut(&PackagePin) -> Result<VerifiedPackage>,
+) -> Result<Vec<VerifiedPackage>> {
+  let root = PackagePin {
+    id: candidate.release.id.clone(),
+    version: candidate.release.version.clone(),
+    path: String::new(),
+  };
+  let mut candidate = Some(candidate);
+  let closure = resolve_installed_packages([root.clone()], |pin| {
+    if pin.id == root.id {
+      return candidate
+        .take()
+        .context("qualification candidate was visited twice");
+    }
+    load(pin)
+  })?;
+  Ok(
+    closure
+      .into_iter()
+      .filter_map(|(pin, package)| (pin.id != root.id).then_some(package))
+      .collect(),
+  )
+}
+
+fn resolve_installed_packages<P: std::borrow::Borrow<VerifiedPackage>>(
+  roots: impl IntoIterator<Item = PackagePin>,
   mut load: impl FnMut(&PackagePin) -> Result<P>,
 ) -> Result<Vec<(PackagePin, P)>> {
   fn visit<P: std::borrow::Borrow<VerifiedPackage>>(
     pin: PackagePin,
+    expected_uuid: Option<&str>,
     load: &mut impl FnMut(&PackagePin) -> Result<P>,
     selected: &mut BTreeMap<String, (PackagePin, P)>,
     visiting: &mut BTreeSet<String>,
   ) -> Result<()> {
-    if let Some((previous, _)) = selected.get(&pin.id) {
+    if let Some((previous, package)) = selected.get(&pin.id) {
       ensure!(
         previous.version == pin.version,
         "conflicting package versions for {}: {} and {}",
@@ -2640,31 +3308,42 @@ fn resolve_graph_packages<P: std::borrow::Borrow<VerifiedPackage>>(
         previous.version,
         pin.version
       );
+      return lineage::require_dependency_uuid(
+        &pin.id,
+        &pin.version,
+        expected_uuid,
+        package.borrow().receipt.package_uuid.as_deref(),
+      );
     }
     ensure!(
       !visiting.contains(&pin.id),
       "package dependency cycle at {}",
       pin.id
     );
-    if selected.contains_key(&pin.id) {
-      return Ok(());
-    }
     ensure!(
-      selected.len() + visiting.len() < 256,
-      "dependency closure exceeds 256 packages"
+      selected.len() + visiting.len() < MAX_DEPENDENCY_CLOSURE,
+      "dependency closure exceeds {MAX_DEPENDENCY_CLOSURE} packages"
     );
     visiting.insert(pin.id.clone());
     let package = load(&pin).map_err(|error| match error.downcast::<PackageFailure>() {
       Ok(failure) => anyhow::Error::new(failure.at(pin.path.clone())),
       Err(error) => error,
     })?;
-    for dependency in &package.borrow().release.dependencies {
+    lineage::require_dependency_uuid(
+      &pin.id,
+      &pin.version,
+      expected_uuid,
+      package.borrow().receipt.package_uuid.as_deref(),
+    )?;
+    let verified = package.borrow();
+    for dependency in &verified.release.dependencies {
       visit(
         PackagePin {
-          id: dependency.id.clone(),
+          id: verified.receipt.dependency_name(&dependency.id).to_owned(),
           version: dependency.version.clone(),
           path: pin.path.clone(),
         },
+        dependency.uuid.as_deref(),
         load,
         selected,
         visiting,
@@ -2676,10 +3355,15 @@ fn resolve_graph_packages<P: std::borrow::Borrow<VerifiedPackage>>(
   }
   let mut selected = BTreeMap::new();
   let mut visiting = BTreeSet::new();
-  for pin in collect_pins(graph)? {
-    visit(pin, &mut load, &mut selected, &mut visiting)?;
+  for pin in roots {
+    visit(pin, None, &mut load, &mut selected, &mut visiting)?;
   }
-  Ok(selected.into_values().collect())
+  let selected: Vec<_> = selected.into_values().collect();
+  lineage::verify_dependency_closure(selected.iter().map(|(_, package)| {
+    let package = package.borrow();
+    (&package.release, package.receipt.package_uuid.as_deref())
+  }))?;
+  Ok(selected)
 }
 
 /// Select an owner projection from this request's verified package closure.
@@ -2713,13 +3397,54 @@ pub(crate) fn selected_graph_packages<'a>(
   )
 }
 
+/// Resolve an authored UUID selection without consulting a Center or named slot.
+pub(crate) fn resolve_verified_graph_packages(
+  paths: &Paths,
+  graph: &serde_json::Value,
+) -> Result<Vec<(PackagePin, VerifiedPackage)>> {
+  let bindings = crate::domain::graph::requirements::uuid_store_bindings(graph)?;
+  resolve_graph_packages(graph, |pin| match &bindings {
+    Some(bindings) => {
+      let binding = bindings
+        .get(&pin.id)
+        .with_context(|| format!("{} has no UUID store binding", pin.id))?;
+      let package = identity_store::verify(paths, &binding.uuid, &pin.version)?;
+      ensure!(
+        package.release.id == pin.id,
+        "UUID slot does not contain the bound manifest {}",
+        pin.id
+      );
+      Ok(package)
+    }
+    None => verify(paths, &pin.id, &pin.version),
+  })
+}
+
+/// Admit a new UUID graph binding using one authenticated index snapshot.
+pub(crate) fn verify_graph_from_uuid_store(
+  paths: &Paths,
+  graph: &serde_json::Value,
+  source: &str,
+) -> Result<Vec<VerifiedPackage>> {
+  let index = catalog_index::for_install(paths, source)?;
+  let packages = resolve_graph_packages(graph, |pin| {
+    let release = index.resolve_for_uuid_store(&pin.id, &pin.version)?;
+    plan::signed_slot(paths, &index.origin, &release, true)?.with_context(|| {
+      format!(
+        "install {}@{} in the UUID store before binding",
+        pin.id, pin.version
+      )
+    })
+  })?;
+  Ok(packages.into_iter().map(|(_, package)| package).collect())
+}
+
 pub fn verify_graph_packages(
   paths: &Paths,
   graph: &serde_json::Value,
 ) -> Result<Vec<VerifiedPackage>> {
-  let selected = resolve_graph_packages(graph, |pin| verify(paths, &pin.id, &pin.version))?;
-  let pins: Vec<_> = selected.iter().map(|(pin, _)| pin.clone()).collect();
-  crate::domain::profiles::check_graph_pins(paths, &pins)?;
+  let selected = resolve_verified_graph_packages(paths, graph)?;
+  crate::domain::profiles::check_graph_pins(paths, &selected)?;
   Ok(selected.into_iter().map(|(_, package)| package).collect())
 }
 
@@ -2785,6 +3510,15 @@ pub fn listing(paths: &Paths) -> Result<Vec<serde_json::Value>> {
           .as_ref()
           .and_then(|receipt| serde_json::to_value(receipt).ok())
           .unwrap_or_else(|| serde_json::json!({"id":id,"version":version}));
+        if let Some(uuid) = checked
+          .as_ref()
+          .ok()
+          .and_then(|package| package.receipt.package_uuid.as_deref())
+        {
+          row["package_uuid"] = serde_json::json!(uuid);
+        } else if let Some(row) = row.as_object_mut() {
+          row.remove("package_uuid");
+        }
         row["available"] = serde_json::json!(checked.is_ok());
         row["configurable"] = serde_json::json!(
           checked
@@ -2814,395 +3548,6 @@ pub fn listing(paths: &Paths) -> Result<Vec<serde_json::Value>> {
     (a["id"].as_str(), a["version"].as_str()).cmp(&(b["id"].as_str(), b["version"].as_str()))
   });
   Ok(rows)
-}
-
-pub fn remove(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  let _lock = Lock::take(paths)?;
-  let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
-  for installed in list(paths)? {
-    if installed.id == id && installed.version == version {
-      continue;
-    }
-    let package = verify(paths, &installed.id, &installed.version)?;
-    ensure!(
-      !package
-        .release
-        .dependencies
-        .iter()
-        .any(|dependency| dependency.id == id && dependency.version == version),
-      "package {id}@{version} is required by installed package {}@{}",
-      installed.id,
-      installed.version
-    );
-  }
-  crate::domain::profiles::ensure_unreferenced(paths, id, version)?;
-  let path = package_path(paths, id, version)?;
-  ensure!(
-    path.join("receipt.json").is_file(),
-    "package version is not installed"
-  );
-  ensure_local_unreferenced(paths, id, version)?;
-  fs::remove_dir_all(path)?;
-  Ok(())
-}
-
-pub(crate) fn ensure_local_unreferenced(paths: &Paths, id: &str, version: &str) -> Result<()> {
-  crate::domain::profiles::ensure_active_unreferenced(paths, id, version)?;
-  let generated = paths.data.join("state/generated");
-  if generated.exists() {
-    for deployment in fs::read_dir(generated)? {
-      let root = deployment?.path();
-      let selected = root.join("selection.json");
-      if !selected.exists() {
-        continue;
-      }
-      let selection: serde_json::Value = serde_json::from_slice(&fs::read(selected)?)?;
-      let deployment = root
-        .file_name()
-        .and_then(|v| v.to_str())
-        .context("invalid deployment directory")?;
-      let saved = fs::read(paths.node_graph_path(deployment))
-        .context("read current applied deployment graph")?;
-      let current_revision = crate::domain::graph::graph_contract::revision(&saved);
-
-      for (revision, entry) in selection["entries"]
-        .as_object()
-        .context("invalid generated selection")?
-      {
-        if revision != &current_revision {
-          continue;
-        }
-        let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-        ensure!(valid_hash(revision), "invalid generated revision");
-        let generation = entry["generation"]
-          .as_str()
-          .context("legacy generated selection must be reapplied before package removal")?;
-        ensure!(valid_hash(generation), "invalid generated generation");
-        let manifest: serde_json::Value = serde_json::from_slice(&fs::read(
-          root
-            .join("v2")
-            .join(revision)
-            .join(generation)
-            .join("manifest.json"),
-        )?)?;
-        let packages = manifest["packages"]
-          .as_array()
-          .context("invalid generated package inventory")?;
-        ensure!(
-          !packages
-            .iter()
-            .any(|p| p["id"] == id && p["version"] == version),
-          "package is referenced by an applied deployment; change requirements and re-Apply first"
-        );
-      }
-    }
-  }
-  let deployment_dir = paths.config.join("deployments");
-  let deployments = match fs::read_dir(&deployment_dir) {
-    Ok(deployments) => Some(deployments),
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-    Err(error) => {
-      return Err(error).with_context(|| format!("read {}", deployment_dir.display()));
-    }
-  };
-  for deployment in deployments.into_iter().flatten() {
-    let deployment = deployment?;
-    if deployment
-      .file_name()
-      .to_string_lossy()
-      .ends_with(".nodes.json")
-    {
-      let graph: serde_json::Value = serde_json::from_slice(&fs::read(deployment.path())?)?;
-      if collect_pins(&graph)?
-        .iter()
-        .any(|pin| pin.id == id && pin.version == version)
-      {
-        anyhow::bail!(
-          "package is referenced by an applied node graph; remove that reference first"
-        );
-      }
-    }
-  }
-  Ok(())
-}
-
-pub fn search(query: &str) -> Result<serde_json::Value> {
-  ensure!(
-    query
-      .bytes()
-      .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b' '),
-    "search query contains unsupported characters"
-  );
-  let encoded = query.replace(' ', "%20");
-  let url = format!("{CATALOG}/api/packages/v1/packages?q={encoded}");
-  let response: serde_json::Value = serde_json::from_slice(&curl(&url, None)?)?;
-  ensure!(response["success"] == true, "catalog search failed");
-  Ok(response["data"].clone())
-}
-
-pub fn publish(paths: &Paths, manifest_path: &Path) -> Result<()> {
-  let release = read_manifest(manifest_path)?;
-  ensure!(
-    !matches!(
-      release.schema_version.as_str(),
-      "0.2.0" | "0.2.1" | "0.2.2" | "0.2.3"
-    ),
-    "new package releases require a qualified isos pkg release --checked <directory>"
-  );
-  let credentials = auth::read(paths)?;
-  ensure!(
-    credentials.user.role == "developer",
-    "package publication requires an Island-port developer account; signed-in role is {}",
-    credentials.user.role
-  );
-  let source_url = release
-    .source_url
-    .as_deref()
-    .ok_or_else(|| anyhow::anyhow!("manifest source_url is required for publication"))?;
-  let release_url = release
-    .release_url
-    .as_deref()
-    .ok_or_else(|| anyhow::anyhow!("manifest release_url is required for publication"))?;
-  let body = serde_json::json!({
-      "package_id": release.id,
-      "version": release.version,
-      "source_url": source_url,
-      "release_url": release_url,
-      "manifest": release,
-  });
-  let response = auth::authorized_post(
-    paths,
-    &format!("{CATALOG}/api/packages/v1/submissions"),
-    &body,
-  )?;
-  let status = response.status();
-  let envelope: serde_json::Value = response
-    .json()
-    .context("Island-port returned an invalid publication response")?;
-  ensure!(
-    status.is_success() && envelope["success"] == true,
-    "Island-port publication failed: {} ({})",
-    envelope["error"]["message"]
-      .as_str()
-      .unwrap_or("request failed"),
-    envelope["error"]["code"].as_str().unwrap_or("HTTP_ERROR")
-  );
-  let data = &envelope["data"];
-  if data["status"].as_str() == Some("approved") {
-    println!(
-      "published {} {} to the Island package catalog",
-      release.id, release.version
-    );
-  } else {
-    println!(
-      "submitted {} {} for Island-port review (status: {})",
-      release.id,
-      release.version,
-      data["status"].as_str().unwrap_or("unknown")
-    );
-  }
-  Ok(())
-}
-
-/// Upload without replacing an existing GitHub asset, then submit metadata for review.
-pub fn upload(paths: &Paths, manifest_path: &Path, asset_path: &Path) -> Result<()> {
-  let release = read_manifest(manifest_path)?;
-  ensure!(
-    !matches!(
-      release.schema_version.as_str(),
-      "0.2.0" | "0.2.1" | "0.2.2" | "0.2.3"
-    ),
-    "new package releases require isos pkg release --checked <directory>"
-  );
-  let gh = std::env::var("ISOS_GH").unwrap_or_else(|_| "gh".into());
-  github_upload(&release, manifest_path, asset_path, &gh)?;
-  publish(paths, manifest_path)
-}
-
-fn github_upload(
-  release: &Release,
-  manifest_path: &Path,
-  asset_path: &Path,
-  gh: &str,
-) -> Result<()> {
-  let asset_name = asset_path
-    .file_name()
-    .and_then(|v| v.to_str())
-    .ok_or_else(|| anyhow::anyhow!("asset filename must be UTF-8"))?;
-  let selected = release
-    .assets
-    .iter()
-    .find(|a| a.name.as_deref() == Some(asset_name) || a.url.ends_with(&format!("/{asset_name}")))
-    .ok_or_else(|| anyhow::anyhow!("asset is not listed in manifest"))?;
-  release::verify_file(selected, asset_path)?;
-  let source = release
-    .source_url
-    .as_deref()
-    .ok_or_else(|| anyhow::anyhow!("manifest source_url is required"))?;
-  let repo = source
-    .strip_prefix("https://github.com/")
-    .unwrap_or("")
-    .trim_end_matches(".git")
-    .trim_end_matches('/');
-  ensure!(
-    repo.split('/').count() == 2 && repo.split('/').all(|s| !s.is_empty()),
-    "source_url must identify one GitHub repository"
-  );
-  let release_url = release
-    .release_url
-    .as_deref()
-    .ok_or_else(|| anyhow::anyhow!("manifest release_url is required"))?;
-  let tag = release_url
-    .rsplit('/')
-    .next()
-    .ok_or_else(|| anyhow::anyhow!("release_url has no tag"))?;
-  ensure!(
-    release_url == format!("https://github.com/{repo}/releases/tag/{tag}"),
-    "release_url must match source repository"
-  );
-  let output = Command::new(gh)
-    .args(["api", &format!("repos/{repo}/git/ref/tags/{tag}")])
-    .output()?;
-  ensure!(
-    output.status.success(),
-    "Git tag {tag} does not exist in {repo}"
-  );
-  let reference: serde_json::Value = serde_json::from_slice(&output.stdout)?;
-  let mut ref_sha = reference["object"]["sha"]
-    .as_str()
-    .ok_or_else(|| anyhow::anyhow!("Git tag has no target SHA"))?
-    .to_owned();
-  if reference["object"]["type"] == "tag" {
-    let peeled = Command::new(gh)
-      .args(["api", &format!("repos/{repo}/git/tags/{ref_sha}")])
-      .output()?;
-    ensure!(
-      peeled.status.success(),
-      "cannot resolve annotated tag {tag}"
-    );
-    let value: serde_json::Value = serde_json::from_slice(&peeled.stdout)?;
-    ensure!(
-      value["object"]["type"] == "commit",
-      "tag {tag} does not resolve to a commit"
-    );
-    ref_sha = value["object"]["sha"]
-      .as_str()
-      .ok_or_else(|| anyhow::anyhow!("annotated tag has no commit SHA"))?
-      .to_owned();
-  }
-  ensure!(
-    ref_sha == release.source_commit,
-    "tag {tag} does not point to source_commit {}",
-    release.source_commit
-  );
-  let release_view = Command::new(gh)
-    .args([
-      "release",
-      "view",
-      tag,
-      "--repo",
-      repo,
-      "--json",
-      "isDraft,assets",
-    ])
-    .output()?;
-  if !release_view.status.success() {
-    let stderr = String::from_utf8_lossy(&release_view.stderr).to_ascii_lowercase();
-    ensure!(
-      stderr.contains("release not found") || stderr.contains("http 404"),
-      "cannot inspect GitHub Release: {stderr}"
-    );
-    let create = Command::new(gh)
-      .args([
-        "release",
-        "create",
-        tag,
-        "--repo",
-        repo,
-        "--draft",
-        "--verify-tag",
-        "--title",
-        &format!("{} {}", release.id, release.version),
-      ])
-      .status()?;
-    ensure!(create.success(), "cannot create draft GitHub Release");
-  } else {
-    let view: serde_json::Value = serde_json::from_slice(&release_view.stdout)?;
-    ensure!(
-      view["isDraft"] == true,
-      "existing GitHub Release is published; upload requires a draft"
-    );
-    let names: Vec<&str> = view["assets"]
-      .as_array()
-      .into_iter()
-      .flatten()
-      .filter_map(|v| v["name"].as_str())
-      .collect();
-    ensure!(
-      !names.contains(&asset_name),
-      "GitHub Release already contains {asset_name}; refusing overwrite"
-    );
-    let manifest_name = manifest_path
-      .file_name()
-      .and_then(|n| n.to_str())
-      .unwrap_or("");
-    ensure!(
-      !names.contains(&manifest_name),
-      "GitHub Release already contains {manifest_name}; refusing overwrite"
-    );
-  }
-  let uploaded = Command::new(gh)
-    .args(["release", "upload", tag, "--repo", repo])
-    .arg(asset_path)
-    .arg(manifest_path)
-    .status()?;
-  ensure!(uploaded.success(), "GitHub Release upload failed");
-  println!(
-    "uploaded {} and {} to draft release {release_url}",
-    asset_name,
-    manifest_path.display()
-  );
-  Ok(())
-}
-
-#[cfg(test)]
-mod upload_tests {
-  use super::*;
-  use sha2::Digest;
-  use std::os::unix::fs::PermissionsExt;
-  #[test]
-  fn github_upload_checks_tag_and_never_overwrites_assets() {
-    let root = std::env::temp_dir().join(format!("isos-upload-test-{}", std::process::id()));
-    fs::create_dir_all(&root).unwrap();
-    let asset = root.join("asset.tgz");
-    fs::write(&asset, b"abc").unwrap();
-    let hash = hex::encode(sha2::Sha256::digest(b"abc"));
-    let manifest = root.join("release.json");
-    let sha = "a".repeat(40);
-    let release:Release=serde_json::from_value(serde_json::json!({
-            "contract":"isos.package@v1","schema_version":"0.1.0","id":"island/test","kind":"skill","version":"1.0.0","source_commit":sha,
-            "source_url":"https://github.com/Island-Team/test","release_url":"https://github.com/Island-Team/test/releases/tag/v1.0.0",
-            "assets":[{"name":"asset.tgz","os":"linux","arch":"x86_64","url":"https://github.com/Island-Team/test/releases/download/v1.0.0/asset.tgz","size_bytes":3,"sha256":hash}]
-        })).unwrap();
-    fs::write(&manifest, serde_json::to_vec(&release).unwrap()).unwrap();
-    let mock = root.join("gh");
-    let script = format!(
-      "#!/bin/sh\ncase \"$1 $2\" in\n  'api repos/Island-Team/test/git/ref/tags/v1.0.0') echo '{{\"object\":{{\"type\":\"commit\",\"sha\":\"{}\"}}}}';;\n  'release view') echo '{{\"isDraft\":true,\"assets\":[]}}';;\n  'release upload') exit 0;;\n  *) exit 2;;\nesac\n",
-      release.source_commit
-    );
-    fs::write(&mock, &script).unwrap();
-    fs::set_permissions(&mock, fs::Permissions::from_mode(0o700)).unwrap();
-    github_upload(&release, &manifest, &asset, mock.to_str().unwrap()).unwrap();
-    let blocked = script.replace("\"assets\":[]", "\"assets\":[{\"name\":\"asset.tgz\"}]");
-    fs::write(&mock, blocked).unwrap();
-    assert!(
-      github_upload(&release, &manifest, &asset, mock.to_str().unwrap())
-        .unwrap_err()
-        .to_string()
-        .contains("refusing overwrite")
-    );
-    fs::remove_dir_all(root).unwrap();
-  }
 }
 
 #[cfg(test)]
@@ -3236,6 +3581,7 @@ mod adapter_library_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("runtime"),
+      qualification_projection: None,
     };
     let target = link_with_manifest(&paths, "vendor/devices", "2.0.0", &source, None).unwrap();
     assert!(target.join("receipt.json").is_file());
@@ -3263,6 +3609,7 @@ mod adapter_library_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("runtime"),
+      qualification_projection: None,
     };
     assert!(link_with_manifest(&paths, "vendor/devices", "2.0.0", &source, None).is_err());
     assert!(
@@ -3295,6 +3642,7 @@ mod verification_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let source = temp.path().join("bundle");
@@ -3324,6 +3672,47 @@ mod verification_tests {
       })
       .collect();
     serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":nodes}}}}}}})
+  }
+
+  #[test]
+  fn reviewed_uninstall_binds_exact_receipt_bytes_and_preserves_linked_payload() {
+    use removal::{UninstallError, preview_uninstall, uninstall_reviewed};
+
+    let (_temp, paths, source) = fixture();
+    let (id, version) = ("test/verified", "0.1.1");
+    let slot = link_with_manifest(&paths, id, version, &source, None).unwrap();
+    let first =
+      serde_json::to_value(preview_uninstall(&paths, id, version, None).unwrap()).unwrap();
+    assert!(first.get("package_uuid").is_none());
+    let approval = first["approval"].as_str().unwrap();
+
+    let receipt = slot.join("receipt.json");
+    let mut bytes = fs::read(&receipt).unwrap();
+    bytes.push(b'\n');
+    fs::write(receipt, bytes).unwrap();
+    assert!(matches!(
+      uninstall_reviewed(&paths, id, version, None, approval),
+      Err(UninstallError::StaleApproval)
+    ));
+    assert!(slot.is_dir());
+
+    let second =
+      serde_json::to_value(preview_uninstall(&paths, id, version, None).unwrap()).unwrap();
+    assert_ne!(first["receipt_sha256"], second["receipt_sha256"]);
+    uninstall_reviewed(
+      &paths,
+      id,
+      version,
+      None,
+      second["approval"].as_str().unwrap(),
+    )
+    .unwrap();
+    assert!(!slot.exists());
+    assert_eq!(fs::read(source.join("payload.bin")).unwrap(), b"original");
+    assert!(matches!(
+      preview_uninstall(&paths, id, version, None),
+      Err(UninstallError::NotInstalled)
+    ));
   }
 
   #[test]
@@ -3367,6 +3756,17 @@ mod verification_tests {
     assert_eq!(resolved.len(), 4);
     assert_eq!(calls.len(), 4);
     assert!(calls.values().all(|count| *count == 1));
+    drop(resolved);
+    let uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
+    verified[2].receipt.package_uuid = Some(uuid.into());
+    verified[1].release.dependencies[0].uuid = Some("17ed24c7-fa43-49d5-9de4-90a74915966b".into());
+    assert!(
+      selected_graph_packages(&graph, &verified)
+        .unwrap_err()
+        .to_string()
+        .contains("test/shared@0.1.1 requires UUID")
+    );
+    verified[1].release.dependencies[0].uuid = Some(uuid.into());
     // The handle selection is request-local: even missing payload files cause
     // no filesystem reads. A later verification must still reject tampering.
     drop(fixtures);
@@ -3542,7 +3942,7 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
     let (release, installed) =
-      install_source(&paths, &source, Some("test/verified"), Some("source")).unwrap();
+      install_source(&paths, &source, Some("test/verified"), Some("source"), None).unwrap();
     assert_eq!(release.version, "source");
     assert_eq!(installed.file_name().unwrap(), "source");
     let raw = read_manifest(&installed.join("release.json")).unwrap();
@@ -3555,13 +3955,36 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
     let graph = serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":{"one":{"package":{"id":"test/verified","version":"source"}}}}}}}}}});
     assert_eq!(collect_pins(&graph).unwrap()[0].version, "source");
     fs::write(source.join("payload.bin"), b"edited uncommitted bytes").unwrap();
-    install_source(&paths, &source, Some("test/verified"), Some("source")).unwrap();
+    install_source(&paths, &source, Some("test/verified"), Some("source"), None).unwrap();
     assert_eq!(
       fs::read(installed.join("payload.bin")).unwrap(),
       b"edited uncommitted bytes"
     );
+    let other = source.with_file_name("replacement-checkout");
+    fs::create_dir(&other).unwrap();
+    for name in ["build.sh", "release.json", "payload.bin"] {
+      fs::copy(source.join(name), other.join(name)).unwrap();
+    }
+    fs::write(other.join("payload.bin"), b"staged replacement").unwrap();
+    let blocked_write = paths
+      .config
+      .join(format!(".package-sources.json.{}.tmp", std::process::id()));
+    fs::write(&blocked_write, b"force source binding write failure").unwrap();
+    let before = fs::read(installed.join("receipt.json")).unwrap();
+    let error =
+      install_source(&paths, &other, Some("test/verified"), Some("source"), None).unwrap_err();
+    assert!(
+      error.to_string().contains("package-sources.json"),
+      "{error:#}"
+    );
+    assert_eq!(fs::read(installed.join("receipt.json")).unwrap(), before);
+    assert_eq!(
+      sync::source_path(&paths, "test/verified").unwrap(),
+      Some(source.clone())
+    );
+    fs::remove_file(blocked_write).unwrap();
     fs::write(&script, b"#!/bin/sh\nexit 7\n").unwrap();
-    assert!(install_source(&paths, &source, Some("test/verified"), Some("source")).is_err());
+    assert!(install_source(&paths, &source, Some("test/verified"), Some("source"), None).is_err());
     assert_eq!(
       fs::read(installed.join("payload.bin")).unwrap(),
       b"edited uncommitted bytes"
@@ -3649,7 +4072,7 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
   }
 
   #[test]
-  fn extension_schema_archive_installs_and_direct_publication_stays_blocked() {
+  fn legacy_extension_schema_archive_remains_locally_installable() {
     for schema in ["0.2.2", "0.2.3"] {
       let (temp, paths, source) = fixture();
       let manifest = source.join("release.json");
@@ -3681,18 +4104,6 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
           .release
           .schema_version,
         schema
-      );
-      assert!(
-        publish(&paths, &manifest)
-          .unwrap_err()
-          .to_string()
-          .contains("qualified")
-      );
-      assert!(
-        upload(&paths, &manifest, &archive)
-          .unwrap_err()
-          .to_string()
-          .contains("--checked")
       );
     }
   }

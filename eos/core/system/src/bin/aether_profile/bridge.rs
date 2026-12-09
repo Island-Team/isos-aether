@@ -202,7 +202,7 @@ fn serve_client(
   let hello =
     receive_frame_with_limit(&mut stream, INPUT_LIMIT)?.ok_or_else(|| invalid("missing hello"))?;
   let metadata: Value = serde_json::from_slice(&hello.metadata)?;
-  session::validate("hello", &metadata)?;
+  session::PeerPair::read("hello", &metadata)?;
   if hello.kind != Kind::Hello
     || hello.sequence != 0
     || !hello.payload.as_bytes().is_empty()
@@ -351,10 +351,41 @@ struct CachedChannel {
 /// One bounded owner pool. Cancellation controls do not share the request mutex.
 #[derive(Default)]
 pub struct Outgoing {
+  peer: Option<session::PeerPair>,
   channels: Mutex<BTreeMap<PathBuf, CachedChannel>>,
   controls: Mutex<BTreeMap<PathBuf, UnixStream>>,
 }
 impl Outgoing {
+  pub fn with_peer(peer: session::PeerPair) -> Self {
+    Self {
+      peer: Some(peer),
+      ..Self::default()
+    }
+  }
+
+  pub fn expected_inbound_peer(&self) -> Option<session::PeerPair> {
+    self.peer.as_ref().map(session::PeerPair::reverse)
+  }
+
+  pub fn requires_peer(&self) -> bool {
+    self.peer.is_some()
+  }
+
+  fn hello(&self, run_id: &str, revision: &str) -> Value {
+    let metadata = session::hello("eos", "ei", run_id, revision);
+    match &self.peer {
+      Some(peer) => peer.attach(metadata),
+      None => metadata,
+    }
+  }
+
+  fn expected_ack(&self, run_id: &str, revision: &str) -> Value {
+    let metadata = session::hello_ack("ei", run_id, revision);
+    match self.expected_inbound_peer() {
+      Some(peer) => peer.attach(metadata),
+      None => metadata,
+    }
+  }
   pub fn available(owner: &Path) -> io::Result<bool> {
     let mut path = owner.as_os_str().to_owned();
     path.push(".bridge");
@@ -400,16 +431,15 @@ impl Outgoing {
       if channels.len() >= contract::MAX_CONNECTIONS {
         return Err("ei_bridge_capacity_exhausted".into());
       }
-      let hello = serde_json::to_vec(&session::hello("eos", "ei", run_id, revision))
-        .map_err(|_| "ei_bridge_failed")?;
+      let hello =
+        serde_json::to_vec(&self.hello(run_id, revision)).map_err(|_| "ei_bridge_failed")?;
       let channel =
         isos_foundation::bridge::Channel::connect(&path, &hello, contract::EI_REPLY_LIMIT, TIMEOUT)
           .map_err(|_| "ei_bridge_unavailable")?;
       let hello: Value =
         serde_json::from_slice(channel.hello_metadata()).map_err(|_| "ei_bridge_failed")?;
-      session::validate("hello_ack", &hello).map_err(|_| "ei_bridge_incompatible")?;
-      if hello != session::hello_ack("ei", run_id, revision) || !generation.load(Ordering::Acquire)
-      {
+      session::PeerPair::read("hello_ack", &hello).map_err(|_| "ei_bridge_incompatible")?;
+      if hello != self.expected_ack(run_id, revision) || !generation.load(Ordering::Acquire) {
         return Err("ei_bridge_stopped".into());
       }
       let cancel = channel.control().map_err(|_| "ei_bridge_unavailable")?;

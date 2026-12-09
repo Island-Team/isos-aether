@@ -53,7 +53,7 @@ impl Node for Input {
 pub fn compiled() -> Result<CompiledNode> { isos_node_sdk::compile::<Input>() }
 
 pub fn routes() -> Vec<Value> {
-  ["ei.bridge.command.robot@v0.2", "ei.cognition.context.robot@v0.2"].into_iter().map(|target| json!({"source_type":TYPE,"output":"text","target_type":target,"input":"goal",
+  ["ei.bridge.command.robot@v0.2", "ei.cognition.context.robot@v0.2", "ei.cognition.context.robot_event@v0.2"].into_iter().map(|target| json!({"source_type":TYPE,"output":"text","target_type":target,"input":"goal",
     "transport":"unix_socket","delivery_mode":"event","data_type":TEXT_TYPE,
     "contract":{"owner":"shared","id":"text_message","version":"0.1"}})).collect()
 }

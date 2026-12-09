@@ -13,8 +13,10 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from isos_foundation import FoundationError
+from isos_foundation.identity import parse_id
 from isos_foundation.transport import Channel, Kind, ProtocolError
 from isos_foundation.transport import session as bridge_session
 from isos_foundation.transport._contract import (
@@ -27,13 +29,14 @@ from pydantic import ValidationError
 from ei.core.system.builtins import create, definitions
 from ei.core.system.extensions import validate_extensions
 from ei.core.system.node_debug import NodeDebug
-from ei.core.system.node_registry import BUILTIN_PLACEMENTS, load_registry
-from ei.core.system.owner_bridge import _BridgeListener
+from ei.core.system.node_registry import load_registry
 from ei.core.system.owner_logs import (
+  NodeLogWriter,
   _core_log,
   _read_core_logs,
   configure_owner_logging,
 )
+from ei.core.system.owner_processes import ProcessInventory
 from ei.core.system.owner_transport import (
   HTTP_TIMEOUT_SECONDS,
   MAX_CONTROL_CONNECTIONS,
@@ -53,8 +56,12 @@ from ei.core.system.setup import (
   _setup_reply,
   _validate_setup_request,
 )
-from ei.lib.node.connections import Connection, Connections
-from ei.lib.node.types import Node, NodeContext
+from ei.reader_features import product_version
+
+if TYPE_CHECKING:
+  from ei.core.system.owner_bridge import _BridgeListener
+  from ei.lib.node.connections import Connections
+  from ei.lib.node.types import Node
 
 BRIDGE_SHM_THRESHOLD = SHM_THRESHOLD
 
@@ -80,13 +87,17 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.control_clients: set[socket.socket] = set()
     self.control_closing = False
     super().__init__(socket_path, handler)
+    self.node_logs: NodeLogWriter | None = None
+    self.processes = ProcessInventory()
     self.worker: subprocess.Popen[bytes] | None = None
     self.run_id: str | None = None
+    self.session_id: str | None = None
     self.revision: str | None = None
     self.terminal: dict[str, Any] | None = None
     self.previous_runs: set[tuple[str, str]] = set()
     self.eos_owner_path: str | None = None
     self.eos_owner_paths: dict[str, str] = {}
+    self.eos_sessions: dict[str, str] = {}
     self.activation_graph: dict[str, Any] | None = None
     self.custom_nodes: dict[str, Node] = {}
     self.node_debug = NodeDebug()
@@ -106,11 +117,14 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.bridge_channels_lock = threading.Lock()
     self.bridge_channels: dict[tuple[str, str, str], Channel] = {}
     self.bridge_opening: dict[tuple[str, str, str], _BridgeOpening] = {}
-    try:
-      self.bridge = _BridgeListener(self, socket_path + ".bridge")
-    except BaseException:
-      super().server_close()
-      raise
+    self.bridge: _BridgeListener | None = None
+
+  def start_bridge(self) -> _BridgeListener:
+    from ei.core.system.owner_bridge import _BridgeListener
+
+    if self.bridge is None:
+      self.bridge = _BridgeListener(self, str(self.server_address) + ".bridge")
+    return self.bridge
 
   def process_request(self, request: Any, client_address: Any) -> None:
     # Partial requests cannot monopolize lifecycle dispatch or allocate an
@@ -179,12 +193,12 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     ):
       return 422, {"error": "node_input_route_unavailable"}
     node = server.custom_nodes[path]
-    if not node.ready():
-      return 503, {"error": "node_unready"}
-    server.node_outputs[path].clear()
     try:
+      if not node.ready():
+        return 503, {"error": "node_unready"}
+      server.node_outputs[path].clear()
       node.input({"port": port, "payload": payload})
-    except (OSError, TimeoutError, TypeError, ValueError):
+    except Exception:  # noqa: BLE001 -- untrusted node callbacks own only this request
       return 503, {"error": "node_input_failed"}
     outputs = []
     for output in server.node_outputs[path]:
@@ -240,6 +254,30 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       and not self.control_closing
     )
 
+  def post_eos_owner(
+    self,
+    path: str,
+    route: str,
+    request: dict[str, Any],
+    *,
+    timeout: float | None = None,
+  ) -> tuple[int, dict[str, Any]]:
+    destination = self.eos_sessions.get(path)
+    if destination is not None:
+      request = {**request, "core_session_id": destination}
+    status, reply = (
+      _post_owner(path, route, request)
+      if timeout is None
+      else _post_owner(path, route, request, timeout=timeout)
+    )
+    if (
+      destination is not None
+      and reply.get("ok") is True
+      and reply.pop("core_session_id", None) != destination
+    ):
+      raise ValueError("EOS returned a stale core session")
+    return status, reply
+
   def post_input(
     self, owner_path: str, request: dict[str, Any]
   ) -> tuple[int, dict[str, Any]]:
@@ -250,6 +288,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     payload = json.dumps(request, ensure_ascii=False, separators=(",", ":")).encode()
     if len(payload) > INPUT_LIMIT:
       raise ValueError("bridge owner input exceeds configured bounds")
+    pair = bridge_session.peer_pair(self.session_id, self.eos_sessions.get(owner_path))
     key = owner_path, run_id, revision
     with self.bridge_channels_lock:
       if not self._bridge_run_open(run_id, revision):
@@ -274,6 +313,8 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         try:
           channel.socket.connect(owner_path + ".bridge")
         except FileNotFoundError:
+          if pair is not None:
+            raise ProtocolError("session-fenced EOS bridge unavailable") from None
           assert opening is not None
           opening.legacy = True
           self._discard_bridge_channel(key, channel)
@@ -281,14 +322,20 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             raise ProtocolError("bridge run admission closed")
           return _post_owner(owner_path, "/v1/input", request)
         with channel.handshake(
-          bridge_session.hello("ei", "eos", run_id, revision)
+          bridge_session.with_peer_pair(
+            bridge_session.hello("ei", "eos", run_id, revision), pair
+          )
         ) as hello:
           metadata = hello.metadata_object()
-          bridge_session.validate("hello_ack", metadata)
+          ack_pair = bridge_session.read_peer_pair("hello_ack", metadata)
           if (
             hello.kind != Kind.ACK
             or len(hello.payload) != 0
-            or metadata != bridge_session.hello_ack("eos", run_id, revision)
+            or ack_pair != bridge_session.reverse_pair(pair)
+            or metadata
+            != bridge_session.with_peer_pair(
+              bridge_session.hello_ack("eos", run_id, revision), ack_pair
+            )
           ):
             raise ProtocolError("invalid EOS bridge hello")
         with self.bridge_channels_lock:
@@ -347,12 +394,22 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       return
     self.node_depth.value = depth + 1
     try:
+      delivery_error: ValueError | None = None
       connections = self.publication_connections
       if connections is not None and path in connections.nodes:
-        connections.deliver(path, output, data)
+        try:
+          connections.deliver(path, output, data)
+        except ValueError as error:
+          delivery_error = error
       for target, input_name, output_name in self.node_edges.get(path, []):
         if output == output_name:
-          self.custom_nodes[target].input({"port": input_name, "payload": data})
+          try:
+            self.custom_nodes[target].input({"port": input_name, "payload": data})
+          except Exception as error:  # noqa: BLE001 -- the destination owns its callback failure
+            delivery_error = ValueError("EI destination rejected node route")
+            delivery_error.__cause__ = error
+      if delivery_error is not None:
+        raise delivery_error
       for target, input_name, output_name in self.cross_outputs.get(path, []):
         if output != output_name:
           continue
@@ -415,10 +472,15 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     run_id: str,
     revision: str,
     cross_edges: list[dict[str, Any]] | None = None,
+    registry: dict[str, dict[str, Any]] | None = None,
   ) -> None:
+    from ei.lib.node.connections import Connection, Connections
     from ei.lib.node.runtime import Reject, Runtime
+    from ei.lib.node.types import NodeContext
 
-    registry = load_registry(packages)
+    if registry is None:
+      registry = load_registry(packages)
+    builtin_definitions = definitions()
     self.node_debug = NodeDebug()
     generation = object()
     with self.sdk_emission_lock:
@@ -457,8 +519,11 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       # its publisher/handler to leave; the fence rejects every later emit.
       try:
         self.emit_node(path, value)
-      except ValueError as error:
-        raise Reject(str(error)) from error
+      except (OSError, ValueError, ProtocolError) as error:
+        reason = (
+          str(error) if isinstance(error, ValueError) else "EOS owner route failed"
+        )
+        raise Reject(reason) from error
       finally:
         history = self.node_outputs.get(path)
         if history is not None and len(history) > 256:
@@ -470,7 +535,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         for node_id, instance in group["nodes"].items():
           spec = registry[instance["node_type"]]
           validate_extensions(spec, instance.get("settings", {}))
-          built_in = instance["node_type"] in BUILTIN_PLACEMENTS
+          built_in = instance["node_type"] in builtin_definitions
           implementation = spec.get("implementation", {})
           path = f"ei/{layer_id}/{group_id}/{node_id}"
           self.node_outputs[path] = []
@@ -492,10 +557,12 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             "revision": revision,
           }
           emit = lambda value, path=path: self.emit_node(path, value)
+          diagnostics = self.node_logs.bind(path, run_id) if self.node_logs else None
+          self.processes.mark(path, "starting")
           if built_in:
             self.custom_nodes[path] = create(
-              definitions()[instance["node_type"]],
-              NodeContext(configured_instance, run_id, revision),
+              builtin_definitions[instance["node_type"]],
+              NodeContext(configured_instance, run_id, revision, diagnostics),
               lambda value, path=path: sdk_emit(path, value),
               autostart=False,
             )
@@ -503,13 +570,25 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             from ei.core.system.node_runtime import NativeNode
 
             self.custom_nodes[path] = NativeNode(
-              spec["_package_root"], implementation, config, emit
+              spec["_package_root"],
+              implementation,
+              config,
+              emit,
+              diagnostics=diagnostics,
             )
           else:
             from ei.core.system.node_runtime import ExternalNode
 
             self.custom_nodes[path] = ExternalNode(
-              spec["_package_root"], spec["_entrypoint"], config, emit
+              spec["_package_root"],
+              spec["_entrypoint"],
+              config,
+              emit,
+              diagnostics=diagnostics,
+              adapter=implementation["lifecycle_adapter"],
+              on_spawn=lambda pid, path=path: self.processes.mark(
+                path, "starting", pid
+              ),
             )
     for layer_id, layer in graph["cores"]["ei"]["layers"].items():
       for group_id, group in layer["groups"].items():
@@ -533,7 +612,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
                   )
               elif (
                 source.startswith("eos/")
-                and instance["node_type"] not in BUILTIN_PLACEMENTS
+                and instance["node_type"] not in builtin_definitions
               ):
                 self.cross_inputs.setdefault((target, input_name), set()).add(
                   (source, link["output"])
@@ -571,7 +650,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           for port in registry[source_type].get("outputs", [])
         )
       )
-      if source_type in BUILTIN_PLACEMENTS and not sdk_delivery:
+      if source_type in builtin_definitions and not sdk_delivery:
         continue  # Legacy owner-managed delivery retains its existing boundary.
       self.cross_outputs.setdefault(source, []).append((target, input_name, output))
 
@@ -584,6 +663,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       publication_edges,
     )
     for path, node in self.custom_nodes.items():
+      self.processes.mark(path, "starting")
       if isinstance(node, Runtime):
         parts = path.split("/")
         instance = graph["cores"]["ei"]["layers"][parts[1]]["groups"][parts[2]][
@@ -594,7 +674,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           bind_owner(self, node, instance, path)
         node.start()
       if not node.ready():
+        self.processes.mark(path, "failed")
         raise ValueError("EI node is not ready")
+      self.processes.mark(path, "ready")
     while True:
       with self.sdk_emission_lock:
         if not pending_emissions:
@@ -626,7 +708,31 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         failed.append(path)
       else:
         self.custom_nodes.pop(path, None)
+        if self.run_id is not None:
+          self.processes.mark(path, "stopped")
     return failed
+
+  def node_health(self) -> dict[str, object]:
+    """Read cached node health without calling package code or worker RPC."""
+    from ei.lib.node.runtime import Runtime
+
+    unavailable = 0
+    paths: list[str] = []
+    for path, node in sorted(self.custom_nodes.items()):
+      if isinstance(node, Runtime):
+        ready = node.ready()
+      else:
+        status_ready = getattr(node, "status_ready", None)
+        ready = not callable(status_ready) or status_ready()
+      if not ready:
+        unavailable += 1
+        if len(paths) < 32:
+          paths.append(path)
+    return {
+      "total": len(self.custom_nodes),
+      "unavailable": unavailable,
+      "unavailable_paths": paths,
+    }
 
   def server_close(self) -> None:
     with self.control_guard:
@@ -636,11 +742,18 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           client.shutdown(socket.SHUT_RDWR)
         except OSError:
           pass
-    self.bridge.close()
     with self.lifecycle_lock:
-      self.close_bridge_channels()
-      self._close_nodes()
-    super().server_close()
+      bridge, self.bridge = self.bridge, None
+    try:
+      if bridge is not None:
+        bridge.close()
+      with self.lifecycle_lock:
+        self.close_bridge_channels()
+        self._close_nodes()
+    finally:
+      if self.node_logs is not None:
+        self.node_logs.close()
+      super().server_close()
 
   def _close_nodes(self) -> None:
     self.fence_sdk_emissions()
@@ -726,8 +839,25 @@ class _Handler(socketserver.StreamRequestHandler):
       headers[key] = value.strip()
     if "transfer-encoding" in headers:
       return self._reply(400, {"error": "transfer_encoding_unsupported"})
+    if method == "GET" and path == "/v1/setup-identity":
+      return self._reply(200, {"core": "ei", "version": product_version()})
+    if method == "GET" and path == "/v1/processes":
+      server: _OwnerServer = self.server  # type: ignore[assignment]
+      return self._reply(200, server.processes.snapshot())
     if method == "GET" and path == "/v1/health":
       server: _OwnerServer = self.server  # type: ignore[assignment]
+      inventory = server.processes.snapshot()
+      if inventory["launching"]:
+        return self._reply(
+          200,
+          {
+            **inventory,
+            "state": "starting",
+            "run_id": None,
+            "revision": None,
+            "setup_schema_version": SETUP_SCHEMA_VERSION,
+          },
+        )
       self._acquire_lifecycle(server)
       try:
         worker = server.worker
@@ -736,13 +866,18 @@ class _Handler(socketserver.StreamRequestHandler):
           if worker is None
           else ("running" if worker.poll() is None else "exited")
         )
+        if state == "running" and server.node_health()["unavailable"]:
+          state = "degraded"
         health = {
           "schema_version": 1,
           "core": "ei",
           "state": state,
           "run_id": server.run_id,
+          "session_id": server.session_id,
+          "data_session_version": bridge_session.PEER_SESSION_VERSION,
           "revision": server.revision,
           "setup_schema_version": SETUP_SCHEMA_VERSION,
+          "processes": inventory["processes"],
         }
       finally:
         server.lifecycle_lock.release()
@@ -793,6 +928,8 @@ class _Handler(socketserver.StreamRequestHandler):
       "/v1/activate",
       "/v1/result",
       "/v1/node-input",
+      "/v1/debug-endpoint",
+      "/v1/debug-capabilities",
       "/v1/debug-read",
       "/v1/debug-pub",
       "/v1/model-monitor",
@@ -817,11 +954,35 @@ class _Handler(socketserver.StreamRequestHandler):
     try:
       if server.control_closing:
         return
-      result = self._dispatch_runtime(op, request)
+      data_session = None
+      if op not in {
+        "identity",
+        "catalog",
+        "options",
+        "validate",
+        "render",
+        "run",
+        "status",
+        "stop",
+      }:
+        if "core_session_id" in request:
+          data_session = request.pop("core_session_id")
+          if not isinstance(data_session, str):
+            return self._reply(400, {"error": "invalid_core_session"})
+        if data_session != server.session_id:
+          return self._reply(409, {"error": "core_session_mismatch"})
+      result = (
+        server.node_debug.admit(server, request)
+        if op == "debug-endpoint"
+        else self._dispatch_runtime(op, request)
+      )
     finally:
       server.lifecycle_lock.release()
     if result is not None:
-      return self._reply(*result)
+      status, reply = result() if callable(result) else result
+      if data_session is not None and reply.get("ok") is True:
+        reply = {**reply, "core_session_id": data_session}
+      return self._reply(status, reply)
     request["schema_version"] = SETUP_SCHEMA_VERSION
     try:
       reply = _setup_reply(_validate_setup_request(request))
@@ -867,7 +1028,7 @@ class _Handler(socketserver.StreamRequestHandler):
       from ei.node.bridge.output.model_monitor import owner_snapshot
 
       return owner_snapshot(request, self.server)
-    if op in {"debug-read", "debug-pub"}:
+    if op in {"debug-capabilities", "debug-read", "debug-pub"}:
       server: _OwnerServer = self.server  # type: ignore[assignment]
       return server.node_debug.request(server, request)
     if op == "node-input":
@@ -887,6 +1048,18 @@ class _Handler(socketserver.StreamRequestHandler):
     ):
       return 400, {"error": "invalid_run_identity"}
     server: _OwnerServer = self.server  # type: ignore[assignment]
+    session_id = request.get("session_id")
+    session_field: dict[str, str] = {}
+    if "session_id" in request:
+      if not isinstance(session_id, str):
+        return 400, {"error": "invalid_core_session"}
+      try:
+        parse_id(session_id)
+      except FoundationError:
+        return 400, {"error": "invalid_core_session"}
+      session_field = {"session_id": session_id}
+    if op != "run" and session_id != server.session_id:
+      return 409, {"error": "core_session_mismatch"}
     if op == "run":
       if server.run_id is not None:
         _core_log(
@@ -955,6 +1128,19 @@ class _Handler(socketserver.StreamRequestHandler):
           ):
             return 400, {"error": "invalid_eos_owners_endpoint"}
           eos_paths[instance_id] = owner_path
+      eos_sessions: dict[str, str] = {}
+      if session_id is not None:
+        endpoint_values = [eos_owner] if isinstance(eos_owner, dict) else []
+        if isinstance(eos_owners, dict):
+          endpoint_values.extend(eos_owners.values())
+        for peer in endpoint_values:
+          peer_id = peer.get("session_id")
+          try:
+            pair = bridge_session.peer_pair(session_id, peer_id)
+          except ValueError:
+            return 400, {"error": "invalid_eos_owner_session"}
+          if pair and isinstance(peer.get("path"), str):
+            eos_sessions[peer["path"]] = pair[1]
       if eos_path is None and eos_paths and isinstance(endpoints, dict):
         from ei.node.bridge.input.trigger_owner import activation_eos_path
 
@@ -971,6 +1157,26 @@ class _Handler(socketserver.StreamRequestHandler):
         return 422, {"error": "worker_digest_mismatch"}
       if env.get("ISOS_RUN_ID", run_id) != run_id:
         return 422, {"error": "worker_run_identity_mismatch"}
+      graph = request["graph"]
+      # Use the same registry as node construction to classify actual subprocesses.
+      try:
+        registry = load_registry(request["packages"])
+      except (OSError, TypeError, ValueError):
+        return 422, {"error": "owner_graph_rejected"}
+      targets = [
+        (
+          f"ei/{layer_id}/{group_id}/{node_id}",
+          "process"
+          if registry[instance["node_type"]].get("implementation", {}).get("kind")
+          == "external"
+          else "node",
+        )
+        for layer_id, layer in graph["cores"]["ei"]["layers"].items()
+        for group_id, group in layer["groups"].items()
+        for node_id, instance in group["nodes"].items()
+      ]
+      server.processes.begin([("ei-runtime", "process"), *targets])
+      server.processes.mark("ei-runtime", "starting")
       try:
         worker = subprocess.Popen(
           [str(program), *args, "--managed", "--health-only"],
@@ -981,6 +1187,7 @@ class _Handler(socketserver.StreamRequestHandler):
           start_new_session=True,
         )
       except OSError:
+        server.processes.finish(False)
         _core_log("error", "Run failed: EI worker unavailable", run_id=run_id)
         return 503, {"error": "owner_worker_unavailable"}
       server.worker, server.run_id, server.revision, server.terminal = (
@@ -989,9 +1196,12 @@ class _Handler(socketserver.StreamRequestHandler):
         revision,
         None,
       )
+      server.session_id = session_id
+      server.processes.mark("ei-runtime", "ready", worker.pid)
       server.data_closed_run = None
       server.eos_owner_path = eos_path
       server.eos_owner_paths = eos_paths
+      server.eos_sessions = eos_sessions
       server.activation_graph = request["graph"]
       try:
         cross_edges = (
@@ -999,8 +1209,15 @@ class _Handler(socketserver.StreamRequestHandler):
         )
         if not isinstance(cross_edges, list):
           raise TypeError("invalid EI to EOS edge projection")
+        if server.node_logs is None:
+          try:
+            server.node_logs = NodeLogWriter()
+          except (OSError, ValueError, RuntimeError):
+            # Logging is observational and cannot veto deployment Run.
+            pass
+        server.start_bridge()
         server.start_nodes(
-          request["graph"], request["packages"], run_id, revision, cross_edges
+          request["graph"], request["packages"], run_id, revision, cross_edges, registry
         )
       except Exception:  # noqa: BLE001 -- author lifecycle callbacks can raise any Exception
         server.fence_sdk_emissions((run_id, revision))
@@ -1012,6 +1229,7 @@ class _Handler(socketserver.StreamRequestHandler):
           _signal_group(worker.pid, signal.SIGKILL)
           worker.wait(timeout=2)
         server.close_bridge_channels()
+        server.processes.finish(False)
         if failed:
           server.terminal = {
             "outcome": "unknown",
@@ -1027,11 +1245,14 @@ class _Handler(socketserver.StreamRequestHandler):
         server.cross_outputs.clear()
         server.worker = None
         server.run_id = None
+        server.session_id = None
         server.revision = None
         server.eos_owner_path = None
         server.eos_owner_paths = {}
+        server.eos_sessions = {}
         server.activation_graph = None
         return 422, {"error": "owner_node_start_failed"}
+      server.processes.finish(True)
       _core_log("info", "EI health worker started", run_id=run_id, pid=worker.pid)
       return 200, {
         "schema_version": 1,
@@ -1041,12 +1262,16 @@ class _Handler(socketserver.StreamRequestHandler):
         "revision": revision,
         "state": "starting",
         "pid": worker.pid,
+        **session_field,
       }
     if run_id != server.run_id or revision != server.revision:
       return 409, {"error": "run_identity_mismatch"}
     if op == "status":
       worker = server.worker
       state = "running" if worker is not None and worker.poll() is None else "exited"
+      node_health = server.node_health()
+      if state == "running" and node_health["unavailable"]:
+        state = "degraded"
       if state == "exited" and server.terminal is None:
         server.terminal = {
           "outcome": "unknown",
@@ -1063,11 +1288,14 @@ class _Handler(socketserver.StreamRequestHandler):
         "run_id": run_id,
         "revision": revision,
         "state": state,
+        "node_health": node_health,
         "terminal": server.terminal,
+        **session_field,
       }
     worker = server.worker
     server.fence_sdk_emissions((run_id, revision))
-    server.bridge.fence_connections()
+    if server.bridge is not None:
+      server.bridge.fence_connections()
     server.close_bridge_channels()
     if server.stop_nodes():
       return 503, {"error": "ei_node_stop_unproven"}
@@ -1096,21 +1324,28 @@ class _Handler(socketserver.StreamRequestHandler):
     }
     server.previous_runs.add((run_id, revision))
     server.run_id = None
+    server.session_id = None
     server.revision = None
     server.worker = None
     server.eos_owner_path = None
     server.eos_owner_paths = {}
+    server.eos_sessions = {}
     server.activation_graph = None
+    server.processes.stopped()
     _core_log("info", "EI health worker stopped", run_id=run_id)
     return 200, {
       "schema_version": 1,
       "core": "ei",
       "ok": True,
       "terminal": server.terminal,
+      **session_field,
     }
 
   def _input(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    return self.server.input_data(request)  # type: ignore[attr-defined]
+    server: _OwnerServer = self.server  # type: ignore[assignment]
+    if server.eos_sessions:
+      return 409, {"error": "session_fenced_bridge_required"}
+    return server.input_data(request)
 
   def _node_input(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     if set(request) != {
@@ -1138,12 +1373,12 @@ class _Handler(socketserver.StreamRequestHandler):
     ):
       return 422, {"error": "node_input_unavailable"}
     node = server.custom_nodes[path]
-    if not node.ready():
-      return 503, {"error": "node_unready"}
-    server.node_outputs[path].clear()
     try:
+      if not node.ready():
+        return 503, {"error": "node_unready"}
+      server.node_outputs[path].clear()
       node.input(request["data"])
-    except (OSError, TimeoutError, TypeError, ValueError):
+    except Exception:  # noqa: BLE001 -- untrusted node callbacks own only this request
       return 503, {"error": "node_input_failed"}
     return 200, {
       "schema_version": 1,
@@ -1158,13 +1393,13 @@ class _Handler(socketserver.StreamRequestHandler):
     from ei.node.bridge.input.trigger_owner import activate
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
-    return activate(request, server, post=_post_owner, log=_core_log)
+    return activate(request, server, post=server.post_eos_owner, log=_core_log)
 
   def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     from ei.node.bridge.input.trigger_owner import result
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
-    return result(request, server, post=_post_owner)
+    return result(request, server, post=server.post_eos_owner)
 
 
 def _type_at_path(graph: dict[str, Any], path: str) -> str | None:
@@ -1214,6 +1449,8 @@ def serve(socket_path: str) -> int:
     _core_log("info", "EI owner service stopping")
     for signum, handler in locals().get("previous_handlers", {}).items():
       signal.signal(signum, handler)
-    server.server_close()
-    path.unlink(missing_ok=True)
+    try:
+      server.server_close()
+    finally:
+      path.unlink(missing_ok=True)
   return 0

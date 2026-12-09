@@ -31,14 +31,7 @@ The compiler uses the explicit compile request identity as `context_id`; the res
   "status": {
     "moving": false,
     "frame_id": "base_link",
-    "joint_positions_rad": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-    ]
+    "joint_positions_rad": [0, 0, 0, 0, 0, 0]
   }
 }
 ```
@@ -113,9 +106,7 @@ A valid `grounded_goal@v0.2` payload, including the shared attribution fields, i
   "target_id": "arm-1",
   "resource_id": "joint-1",
   "horizon_ms": 100,
-  "delta_rad": [
-    0.1
-  ],
+  "delta_rad": [0.1],
   "expires_at": "2026-01-01T00:00:02+00:00",
   "model_version": "fixture-v1"
 }
@@ -159,7 +150,7 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 `gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], [health monitor][doc:nodes.ei.bridge], [Mission queue][doc:nodes.ei.mission] or [gated planner][doc:nodes.ei.mission] contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.
 
 <!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Shared data types][doc:types]
+**Read before this:** [Project README][doc:project] → [Datatype interfaces][doc:types]
 <!-- doc-reading:end -->
 
 <!-- doc-navigation:start -->
@@ -168,23 +159,27 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 Browse documents and subfolders here.
 
-- [Parent folder](../README.md)
+- [Parent folder](../)
 - Documents in this folder:
+  - [Built-in descriptor catalog](catalog.md)
+  - [Datatype descriptors and registration](descriptors.md)
   - [Shared hardware payloads](hardware.md)
   - [Scene data types](scene.md)
+- Subfolders:
+  - [hardware/](hardware/)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../../node/ei/README.md>
-[doc:nodes.ei.bridge]: <../../node/ei/bridge.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>
-[doc:nodes.ei.mission]: <../../node/ei/mission.md>
+[doc:nodes.ei]: <../../specs/node/ei.md>
+[doc:nodes.ei.bridge]: <../../specs/node/ei/bridge.md>
+[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
+[doc:nodes.ei.mission]: <../../specs/node/ei/mission.md>
 [doc:project]: <../../../README.md>
-[doc:sdk.ei.library.direct-call-memory]: <../sdk/ei/library.md#doc-sdk-ei-library-direct-call-memory>
-[doc:sdk.ei.library.direct-call-policies]: <../sdk/ei/library.md#doc-sdk-ei-library-direct-call-policies>
-[doc:sdk.ei.library.direct-call-prediction]: <../sdk/ei/library.md#doc-sdk-ei-library-direct-call-prediction>
+[doc:sdk.ei.library.direct-call-memory]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-memory>
+[doc:sdk.ei.library.direct-call-policies]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-policies>
+[doc:sdk.ei.library.direct-call-prediction]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-prediction>
 [doc:types]: <../type.md>
 [doc:types.cognition:zh]: <../../../docs_cn/api/type/cognition_cn.md>
 <!-- doc-links:end -->

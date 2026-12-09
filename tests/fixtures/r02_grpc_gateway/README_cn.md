@@ -13,7 +13,7 @@
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs_cn/contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../docs_cn/contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.gateway]: <../../../docs_cn/core/eos/gateway_cn.md>
+[doc:design.eos.gateway]: <../../../docs_cn/specs/core/eos/gateway_cn.md>
 [doc:interfaces.server.eos.grpc-r02-frozen-rust-subset]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-grpc-r02-frozen-rust-subset>
 [doc:project]: <../../../README_cn.md>
 [doc:tests.fixtures.r02-grpc-gateway:en]: <README.md>

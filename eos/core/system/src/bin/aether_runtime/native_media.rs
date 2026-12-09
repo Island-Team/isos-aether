@@ -18,6 +18,7 @@ pub(super) struct Lane {
   stop_result: Option<bool>,
 }
 struct Emissions {
+  diagnostics: Option<NodeDiagnostics>,
   packets: Vec<(Vec<u8>, Instant)>,
   bytes: usize,
   limit: usize,
@@ -60,7 +61,15 @@ unsafe extern "C" fn emit(
     _ => -1,
   }
 }
-unsafe extern "C" fn log(_: *mut c_void, _: u32, _: *const u8, _: usize) {}
+unsafe extern "C" fn log(context: *mut c_void, severity: u32, bytes: *const u8, len: usize) {
+  if context.is_null() || bytes.is_null() || len > 4096 {
+    return;
+  }
+  let diagnostics = unsafe { &(*context.cast::<Emissions>()).diagnostics };
+  if let Some(log) = diagnostics {
+    log.native(severity, unsafe { std::slice::from_raw_parts(bytes, len) });
+  }
+}
 impl Lane {
   pub fn open(path: PathBuf, config: Vec<u8>, limit: usize) -> Result<Self, String> {
     if !path.is_absolute()
@@ -114,7 +123,9 @@ impl Lane {
           {
             return Err("media_api_invalid".into());
           }
+          let config_value: Value = serde_json::from_slice(&config).map_err(|e| e.to_string())?;
           let mut state = Box::new(Emissions {
+            diagnostics: NodeDiagnostics::from_config(&config_value),
             packets: Vec::new(),
             bytes: 0,
             limit,
@@ -293,6 +304,7 @@ mod tests {
   #[test]
   fn emission_rejects_closed_null_malformed_and_exhausted_spans() {
     let mut state = Emissions {
+      diagnostics: None,
       packets: Vec::new(),
       bytes: 0,
       limit: 2048,

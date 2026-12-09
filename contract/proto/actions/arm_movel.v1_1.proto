@@ -2,45 +2,67 @@ syntax = "proto3";
 package island.eos.v1;
 
 import "options/schema.proto";
-import "google/protobuf/struct.proto";
 
-// Public actions contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message ArmMovelV1_1Contract {
   option (island.eos.v1.json_schema_path) = "actions/arm_movel.v1_1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.actions.arm_movel.v1_1\",\n"
-  "  \"x-island-primitive-version\": \"1.1.0\",\n"
-  "  \"description\": \"Release one complete absolute or relative Cartesian pose target to an arm.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"type\": {\"const\": \"arm.movel\", \"default\": \"arm.movel\", \"type\": \"string\"},\n"
-  "    \"command_id\": {\"type\": [\"string\", \"null\"], \"default\": null},\n"
-  "    \"reference\": {\"enum\": [\"relative\", \"absolute\"], \"type\": \"string\"},\n"
-  "    \"frame_id\": {\"description\": \"Required coordinate frame for an absolute target.\", \"type\": \"string\", \"minLength\": 1},\n"
-  "    \"position_m\": {\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"minItems\": 3, \"maxItems\": 3},\n"
-  "    \"orientation_quat_xyzw\": {\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"minItems\": 4, \"maxItems\": 4},\n"
-  "    \"speed_m_s\": {\"description\": \"Optional Cartesian speed in metres per second.\", \"type\": \"number\"},\n"
-  "    \"stream\": {\"description\": \"Return after publishing instead of waiting for terminal completion.\", \"type\": \"boolean\", \"default\": false}\n"
-  "  },\n"
-  "  \"required\": [\"reference\", \"position_m\", \"orientation_quat_xyzw\"],\n"
-  "  \"allOf\": [\n"
-  "    {\n"
-  "      \"if\": {\"properties\": {\"reference\": {\"const\": \"absolute\"}}, \"required\": [\"reference\"]},\n"
-  "      \"then\": {\"required\": [\"frame_id\"]},\n"
-  "      \"else\": {\"not\": {\"required\": [\"frame_id\"]}}\n"
-  "    }\n"
-  "  ],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  optional string type = 1 [json_name = "type"];
-  optional string command_id = 2 [json_name = "command_id"];
-  string reference = 3 [json_name = "reference"];
-  optional string frame_id = 4 [json_name = "frame_id"];
-  repeated google.protobuf.Value position_m = 5 [json_name = "position_m"];
-  repeated google.protobuf.Value orientation_quat_xyzw = 6 [json_name = "orientation_quat_xyzw"];
-  optional double speed_m_s = 7 [json_name = "speed_m_s"];
-  optional bool stream = 8 [json_name = "stream"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.actions.arm_movel.v1_1"
+    primitive_version: "1.1.0"
+    description: "Release one complete absolute or relative Cartesian pose target to an arm."
+    required: "reference"
+    required: "position_m"
+    required: "orientation_quat_xyzw"
+    all_of: {
+      condition: {
+        properties: { key: "reference" value: {
+          constant: { text: "absolute" }
+        } }
+        required: "reference"
+      }
+      consequent: {
+        required: "frame_id"
+      }
+      alternative: {
+        negated: {
+          required: "frame_id"
+        }
+      }
+    }
+    additional_properties: false
+  };
+  string type = 1 [json_name = "type", (island.eos.v1.field_rules) = {
+    constant: { text: "arm.movel" }
+    default_value: { text: "arm.movel" }
+  }];
+  string command_id = 2 [json_name = "command_id", (island.eos.v1.field_rules) = {
+    default_value: { null_value: true }
+    types: STRING
+    types: NULL
+    type_array: true
+  }];
+  string reference = 3 [json_name = "reference", (island.eos.v1.field_rules) = {
+    choices: { text: "relative" }
+    choices: { text: "absolute" }
+  }];
+  string frame_id = 4 [json_name = "frame_id", (island.eos.v1.field_rules) = {
+    description: "Required coordinate frame for an absolute target."
+    min_length: 1
+  }];
+  repeated double position_m = 5 [json_name = "position_m", (island.eos.v1.field_rules) = {
+    min_items: 3
+    max_items: 3
+  }];
+  repeated double orientation_quat_xyzw = 6 [json_name = "orientation_quat_xyzw", (island.eos.v1.field_rules) = {
+    min_items: 4
+    max_items: 4
+  }];
+  double speed_m_s = 7 [json_name = "speed_m_s", (island.eos.v1.field_rules) = {
+    description: "Optional Cartesian speed in metres per second."
+  }];
+  bool stream = 8 [json_name = "stream", (island.eos.v1.field_rules) = {
+    description: "Return after publishing instead of waiting for terminal completion."
+    default_value: { boolean: false }
+  }];
 }

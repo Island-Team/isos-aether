@@ -28,7 +28,7 @@ ei/.venv/bin/python tests/fixtures/ei_model_inference/graph_replay.py \
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:nodes.ei.cognition.model]: <../../../docs_cn/node/ei/cognition/model_cn.md>
+[doc:nodes.ei.cognition.model]: <../../../docs_cn/specs/node/ei/cognition/model_cn.md>
 [doc:project]: <../../../README_cn.md>
 [doc:tests.fixtures.ei-model-inference:en]: <README.md>
 <!-- doc-links:end -->

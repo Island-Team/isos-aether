@@ -1,6 +1,12 @@
 //! Persistent EOS setup and arm activation runtime owner endpoint.
+#[path = "dispatcher_wire.rs"]
+mod dispatcher_wire;
+use dispatcher_wire::{command_receipt, owner_command, validate_sdk_dispatcher_batch, DispatcherGrant};
+use aether_node::contracts::CommandWire;
 
+use crate::node_diagnostics::NodeDiagnostics;
 use std::{
+  borrow::Cow,
   collections::{BTreeMap, BTreeSet},
   error::Error,
   fs::{self, File},
@@ -19,7 +25,7 @@ use std::{
   time::{Duration, Instant},
 };
 
-use aether_hal::{NodeKind, NodeTypeRegistry, Profile};
+use aether_node_profile::{NodeKind, NodeTypeRegistry, Profile};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use crate::pool_runtime::OutputPools;
@@ -27,9 +33,14 @@ use crate::pool_runtime::OutputPools;
 mod camera;
 #[path = "owner_transport.rs"]
 mod transport;
+#[path = "process_inventory.rs"]
+mod process_inventory;
 
 // A declared node setting owns capture cadence; adapter frequency is legacy fallback.
-fn source_frequency(node: &aether_hal::NodeProfile, registry: &NodeTypeRegistry) -> Option<f64> {
+fn source_frequency(
+  node: &aether_node_profile::NodeProfile,
+  registry: &NodeTypeRegistry,
+) -> Option<f64> {
   let setting = registry
     .get(&node.node_type)?
     .settings
@@ -51,7 +62,7 @@ fn source_frequency(node: &aether_hal::NodeProfile, registry: &NodeTypeRegistry)
 const MAX_REQUEST: usize = 1024 * 1024;
 // Defaults for small control replies; admitted native data replies derive bounds from the graph.
 const MAX_REPLY: usize = 24 * 1024 * 1024;
-const MAX_NATIVE_REPLY: u64 = 24 * 1024 * 1024;
+use crate::native_worker_exchange::exchange as native_worker_exchange;
 const MAX_HEADER: usize = 8192;
 static SHUTDOWN_REQUESTED: AtomicBool = AtomicBool::new(false);
 
@@ -61,10 +72,12 @@ extern "C" fn request_shutdown(_: libc::c_int) {
 
 #[derive(Default)]
 struct State {
+  processes: process_inventory::Inventory,
+  debug_endpoints: BTreeMap<(String, String), String>,
   debug_inputs: BTreeMap<(String, String), String>,
   sdk_receipts: BTreeMap<String, Value>,
-  sdk_dispatcher_grants: BTreeMap<String, (String, String)>,
-  cpu_bridge: Option<super::bridge::Control>,
+  sdk_dispatcher_grants: BTreeMap<String, DispatcherGrant>,
+  cpu_bridge: Option<super::bridge::Server>,
   cpu_outgoing: Arc<super::bridge::Outgoing>,
   child: Option<Child>,
   demo_activation_enabled: bool,
@@ -79,11 +92,12 @@ struct State {
   observation_pools: Option<Arc<OutputPools>>,
   pool_sources: BTreeSet<(String, String)>,
   status_readers: BTreeMap<String, StatusReader>,
-  service_endpoints: Vec<(Value, aether_hal::NodeProfile)>,
+  service_endpoints: Vec<(Value, aether_node_profile::NodeProfile)>,
   package_child: Option<super::package_runtime::ProcessChild>,
   package_inputs: super::package_runtime::PackageInputs,
   package_socket: std::path::PathBuf,
   run_id: String,
+  session_id: Option<String>,
   robot_id: String,
   eos_instance: String,
   pool_domain: Option<crate::pool::PoolDomain>,
@@ -106,6 +120,7 @@ struct State {
   revision: String,
   worker_socket: std::path::PathBuf,
   worker_loss_reported: bool,
+  admitted_node_logs: Vec<NodeDiagnostics>,
   native: bool,
   mixed: bool,
   ei_socket: Option<std::path::PathBuf>,
@@ -120,7 +135,7 @@ struct State {
   vision_ports: BTreeMap<String, String>,
   vision_token: String,
   camera_sessions: BTreeMap<String, camera::Session>,
-  camera_controls: Vec<aether_hal::camera_control::Binding>,
+  camera_controls: Vec<aether_node_profile::camera_control::Binding>,
   external_dispatchers: BTreeMap<String, super::external_dispatcher::DispatcherClient>,
   external_part_owners: BTreeMap<(String, String), (String, String)>,
   external_ports: BTreeMap<(String, String), String>,
@@ -266,8 +281,8 @@ fn stop_cross_sampler(state: &mut State) {
 fn start_cross_sampler(state: &mut State, registry: &NodeTypeRegistry) -> Result<(), String> {
   let stop = Arc::new(AtomicBool::new(false));
   let snapshot = Arc::new(Mutex::new(CrossSnapshot::default()));
-  let ceiling =
-    aether_hal::pool::mock_compatibility_reservation().map_err(|error| error.to_string())? as usize;
+  let ceiling = aether_node_profile::pool::mock_compatibility_reservation()
+    .map_err(|error| error.to_string())? as usize;
   let domain = state
     .pool_domain
     .get_or_insert_with(|| crate::pool::PoolDomain::new(ceiling));
@@ -456,6 +471,9 @@ fn forward_ei_input(
     if super::bridge::Outgoing::available(socket).map_err(|error| error.to_string())? {
       return pool.request(socket, run_id, revision, &body, generation);
     }
+    if pool.requires_peer() {
+      return Err("ei_session_fenced_bridge_unavailable".into());
+    }
   }
   if body.len() > 64 * 1024 {
     return Err("EI input exceeds 64 KiB".into());
@@ -478,34 +496,6 @@ fn forward_ei_input(
     return Err("EI rejected forwarded input".into());
   }
   Ok(())
-}
-
-pub(super) fn native_worker_exchange(socket: &Path, body: &Value) -> Result<Value, String> {
-  let bytes = serde_json::to_vec(body).map_err(|e| e.to_string())?;
-  if bytes.len() > 64 * 1024 {
-    return Err("native command too large".into());
-  }
-  let mut worker = isos_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
-    .map_err(|e| e.to_string())?;
-  worker
-    .set_read_timeout(Some(Duration::from_secs(2)))
-    .map_err(|e| e.to_string())?;
-  worker
-    .set_write_timeout(Some(Duration::from_secs(2)))
-    .map_err(|e| e.to_string())?;
-  worker.write_all(&bytes).map_err(|e| e.to_string())?;
-  worker
-    .shutdown(std::net::Shutdown::Write)
-    .map_err(|e| e.to_string())?;
-  let mut reply = Vec::new();
-  worker
-    .take(MAX_NATIVE_REPLY + 1)
-    .read_to_end(&mut reply)
-    .map_err(|e| e.to_string())?;
-  if reply.len() as u64 > MAX_NATIVE_REPLY {
-    return Err("native reply too large".into());
-  }
-  serde_json::from_slice(&reply).map_err(|e| e.to_string())
 }
 
 fn route_mock_observation(state: &mut State, registry: &NodeTypeRegistry) -> Result<Value, String> {
@@ -711,35 +701,47 @@ fn check_selected_services(state: &mut State) {
     if !checked.insert(key) {
       return false;
     }
-    probe_service_handoff(handoff, node, &state.run_id, &state.revision, deadline).is_err()
+    let unavailable =
+      probe_service_handoff(handoff, node, &state.run_id, &state.revision, deadline).is_err();
+    let log = NodeDiagnostics::new(
+      node.path(),
+      &state.run_id,
+      &state.revision,
+      &state.eos_instance,
+    );
+    if let Some(log) = log.filter(|_| unavailable) {
+      log.record(
+        "error",
+        "node_service_lost",
+        "EOS node's verified package service failed its health check",
+        None,
+      );
+    }
+    unavailable
   });
   if failed {
     mark_native_observation_error(state, "service_unavailable");
   }
 }
 
-fn adapter_command_payload(
+fn adapter_command_payload<'a>(
   node_type: &str,
-  port: &aether_hal::Port,
-  payload: &Value,
-) -> Result<Value, &'static str> {
-  // Retain device-specific axis and mode checks for both adapter representations.
-  let legacy = translate_external_command(node_type, &port.name, payload)?;
-  if port.contract.as_ref().is_some_and(|contract| {
-    contract.owner == "isos" && contract.id == port.data_type.id() && contract.version == "1.0"
-  }) {
-    Ok(payload.clone())
-  } else {
-    Ok(legacy)
+  port: &aether_node_profile::Port,
+  payload: &'a Value,
+) -> Result<Cow<'a, Value>, &'static str> {
+  if port
+    .contract
+    .as_ref()
+    .is_some_and(|c| c.owner == "isos" && c.id == port.data_type.id() && c.version == "1.1")
+  {
+    // Registered 1.1 ports carry the exact bounded package payload. Dispatcher
+    // reservation, run fences and native Stop proof are unchanged.
+    return Ok(Cow::Borrowed(payload));
   }
-}
-
-fn translate_external_command(
-  node_type: &str,
-  port: &str,
-  payload: &Value,
-) -> Result<Value, &'static str> {
-  aether_node::hardware::translate_external_command(node_type, port, payload)
+  let standard = port.contract.as_ref().is_some_and(|contract| {
+    contract.owner == "isos" && contract.id == port.data_type.id() && contract.version == "1.0"
+  });
+  aether_node::hardware::command_for_adapter(node_type, &port.name, payload, standard)
 }
 
 fn worker_stop_proof(socket: &Path) -> Result<(), String> {
@@ -845,6 +847,7 @@ fn rollback_native_start(state: &mut State) -> bool {
     state.package_socket.clear();
   }
   state.run_id.clear();
+  state.session_id = None;
   state.revision.clear();
   state.worker_socket.clear();
   state.worker_loss_reported = false;
@@ -868,6 +871,7 @@ fn rollback_native_start(state: &mut State) -> bool {
   state.input_admission.store(false, Ordering::Release);
   state.native_outputs.clear();
   state.debug_inputs.clear();
+  state.debug_endpoints.clear();
   state.native_output_limits.clear();
   state.native_reply_limit = 0;
   state.native_reply_scratch = 0;
@@ -967,7 +971,7 @@ fn matches_dispatcher_part(request: &Value, dispatcher_id: &str, part_port: &str
 /// instance, but cannot supply an endpoint, generation, or configuration hash.
 fn service_handoff<'a>(
   request: &'a Value,
-  node: &aether_hal::NodeProfile,
+  node: &aether_node_profile::NodeProfile,
 ) -> Result<Option<&'a Value>, &'static str> {
   let Some(instance) = node.adapter.settings.get("service_instance") else {
     return Ok(None);
@@ -1012,7 +1016,7 @@ fn service_handoff<'a>(
 
 fn probe_service_handoff(
   handoff: &Value,
-  node: &aether_hal::NodeProfile,
+  node: &aether_node_profile::NodeProfile,
   run_id: &str,
   revision: &str,
   deadline: Instant,
@@ -1240,12 +1244,11 @@ fn aggregate_worker_state(
   }
 }
 
-pub fn serve_with_inputs(
+pub fn serve_with_loader(
   socket: &Path,
-  registry: &NodeTypeRegistry,
-  package_inputs: &super::package_runtime::PackageInputs,
+  load: impl FnOnce()
+    -> Result<(NodeTypeRegistry, super::package_runtime::PackageInputs), Box<dyn Error>>,
 ) -> Result<(), Box<dyn Error>> {
-  super::package_runtime::validate_inputs(package_inputs, registry)?;
   if !socket.is_absolute() {
     return Err("owner socket must be absolute".into());
   }
@@ -1279,19 +1282,28 @@ pub fn serve_with_inputs(
   }
   listener.set_nonblocking(true)?;
   fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
-  super::eos_log::append_with_run(
+  let _ = super::eos_log::append_with_run(
     "info",
     "eos.aether_profile.owner",
     "EOS owner service listening",
     None,
-  )?;
-  let bridge = super::bridge::Server::bind(socket)?;
+  );
+  let processes = process_inventory::Inventory::default();
+  let incoming = transport::Incoming::start(listener, processes.clone())?;
+  let (registry, package_inputs) = match load() {
+    Ok(inputs) => inputs,
+    Err(error) => {
+      let _ = fs::remove_file(socket);
+      return Err(error);
+    }
+  };
+  processes.setup_ready();
+  let registry = &registry;
   let mut state = State {
-    cpu_bridge: Some(bridge.control.clone()),
-    package_inputs: package_inputs.clone(),
+    processes,
+    package_inputs,
     ..State::default()
   };
-  let incoming = transport::Incoming::start(listener)?;
   while !SHUTDOWN_REQUESTED.load(Ordering::SeqCst) {
     flush_deferred_inputs(&mut state);
     flush_forward(&mut state);
@@ -1299,11 +1311,15 @@ pub fn serve_with_inputs(
     if let Some((mut stream, bytes)) = incoming.next()? {
       stream.set_nonblocking(false)?;
       stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-      let _ = respond_buffered(&mut stream, bytes, registry, &mut state, socket);
+      let _ = respond_buffered(&mut stream, bytes, registry, &mut state, socket, false);
     } else {
       std::thread::sleep(Duration::from_millis(1));
     }
-    if let Some(job) = bridge.next() {
+    if let Some(job) = state
+      .cpu_bridge
+      .as_ref()
+      .and_then(super::bridge::Server::next)
+    {
       match job {
         super::bridge::Job::Hello {
           metadata,
@@ -1314,14 +1330,24 @@ pub fn serve_with_inputs(
             .child
             .as_mut()
             .is_some_and(|child| child.try_wait().ok().flatten().is_none());
-          let accepted = bridge.control.current(epoch)
+          let accepted = state
+            .cpu_bridge
+            .as_ref()
+            .is_some_and(|bridge| bridge.control.current(epoch))
             && !state.stopping
             && live
             && !state.run_id.is_empty()
             && metadata["run_id"] == state.run_id
-            && metadata["revision"] == state.revision;
+            && metadata["revision"] == state.revision
+            && isos_foundation::session::PeerPair::read("hello", &metadata)
+              .is_ok_and(|received| received == state.cpu_outgoing.expected_inbound_peer());
           let value = if accepted {
-            isos_foundation::session::hello_ack("eos", &state.run_id, &state.revision)
+            let metadata =
+              isos_foundation::session::hello_ack("eos", &state.run_id, &state.revision);
+            match state.cpu_outgoing.expected_inbound_peer() {
+              Some(peer) => peer.reverse().attach(metadata),
+              None => metadata,
+            }
           } else {
             json!({"error":"bridge_run_unavailable"})
           };
@@ -1333,12 +1359,15 @@ pub fn serve_with_inputs(
           revision,
           epoch,
         } => {
-          if bridge.control.current(epoch)
+          if state
+            .cpu_bridge
+            .as_ref()
+            .is_some_and(|bridge| bridge.control.current(epoch))
             && !state.stopping
             && run_id == state.run_id
             && revision == state.revision
           {
-            let _ = respond(&mut stream, registry, &mut state, socket);
+            let _ = respond(&mut stream, registry, &mut state, socket, true);
           } else {
             let _ = write_json(&mut stream, 409, &json!({"error":"bridge_run_unavailable"}));
           }
@@ -1347,7 +1376,7 @@ pub fn serve_with_inputs(
     }
   }
   drop(incoming);
-  bridge.control.fence();
+  state.cpu_bridge.take();
   state.stopping = true;
   state.input_admission.store(false, Ordering::Release);
   retire_cpu_outgoing(&mut state);
@@ -1385,6 +1414,7 @@ fn respond(
   registry: &NodeTypeRegistry,
   state: &mut State,
   socket: &Path,
+  bridged: bool,
 ) -> Result<(), Box<dyn Error>> {
   let mut bytes = Vec::new();
   loop {
@@ -1401,7 +1431,7 @@ fn respond(
       break;
     }
   }
-  respond_buffered(stream, bytes, registry, state, socket)
+  respond_buffered(stream, bytes, registry, state, socket, bridged)
 }
 
 fn respond_buffered(
@@ -1410,6 +1440,7 @@ fn respond_buffered(
   registry: &NodeTypeRegistry,
   state: &mut State,
   socket: &Path,
+  bridged: bool,
 ) -> Result<(), Box<dyn Error>> {
   let header_end = bytes
     .windows(4)
@@ -1494,7 +1525,7 @@ fn respond_buffered(
     return write_json(
       stream,
       200,
-      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
+      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"session_id":state.session_id,"data_session_version":isos_foundation::contract::PEER_SESSION_VERSION,"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"processes":state.processes.snapshot()["processes"],"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
     );
   }
   if method == "GET" && path.starts_with("/v1/logs") {
@@ -1556,6 +1587,8 @@ fn respond_buffered(
       | "vision_frame"
       | "latest_output"
       | "vision_subscribe"
+      | "debug-capabilities"
+      | "debug-endpoint"
       | "debug-read"
       | "debug-pub"
       | "camera_control"
@@ -1568,6 +1601,50 @@ fn respond_buffered(
   };
   if request["schema_version"] != 1 || request["core"] != "eos" || request["op"] != op {
     return write_json(stream, 400, &json!({"error":"invalid_envelope"}));
+  }
+  let lifecycle_session = if matches!(op, "run" | "status" | "stop") {
+    let session = request.get("session_id");
+    if session.is_some_and(|value| {
+      value
+        .as_str()
+        .is_none_or(|id| isos_foundation::identity::Id::parse(id).is_err())
+    }) {
+      return write_json(stream, 400, &json!({"error":"invalid_core_session"}));
+    }
+    let session_id = session.and_then(Value::as_str);
+    if (op != "run" || !state.run_id.is_empty()) && session_id != state.session_id.as_deref() {
+      return write_json(stream, 409, &json!({"error":"core_session_mismatch"}));
+    }
+    session_id.map(str::to_owned)
+  } else {
+    None
+  };
+  let data_session = if !bridged
+    && !matches!(
+      op,
+      "identity" | "catalog" | "options" | "validate" | "render" | "run" | "status" | "stop"
+    ) {
+    // Camera control already has its own session_id for the operator lease.
+    let supplied = request
+      .as_object_mut()
+      .and_then(|body| body.remove("core_session_id"));
+    let received = supplied.as_ref().and_then(Value::as_str);
+    if supplied.is_some() && received.is_none() {
+      return write_json(stream, 400, &json!({"error":"invalid_core_session"}));
+    }
+    if received != state.session_id.as_deref() {
+      return write_json(stream, 409, &json!({"error":"core_session_mismatch"}));
+    }
+    received.map(str::to_owned)
+  } else {
+    None
+  };
+  if op == "input" && state.cpu_outgoing.requires_peer() && !bridged {
+    return write_json(
+      stream,
+      409,
+      &json!({"error":"session_fenced_bridge_required"}),
+    );
   }
   if op == "input" && isos_foundation::session::validate("owner_input", &request).is_err() {
     return write_json(stream, 400, &json!({"error":"invalid_envelope"}));
@@ -1601,11 +1678,112 @@ fn respond_buffered(
       | "vision_frame"
       | "latest_output"
       | "vision_subscribe"
+      | "debug-capabilities"
+      | "debug-endpoint"
       | "debug-read"
       | "debug-pub"
       | "camera_control"
   ) {
-    let reply = lifecycle(op, &request, registry, state, socket);
+    if op == "run" && state.run_id.is_empty() && state.cpu_bridge.is_none() {
+      match super::bridge::Server::bind(socket) {
+        Ok(bridge) => state.cpu_bridge = Some(bridge),
+        Err(error) => {
+          return write_json(
+            stream,
+            503,
+            &json!({"ok":false,"error":"owner_bridge_unavailable","diagnostic":error.to_string()}),
+          );
+        }
+      }
+    }
+    let starting = op == "run" && state.run_id.is_empty();
+    let mut peer = None;
+    if starting {
+      let endpoint = &request["endpoints"]["ei_owner_socket"];
+      let target = endpoint.get("session_id");
+      let has_edges = request["endpoints"]["eos_to_ei_edges"]
+        .as_array()
+        .is_some_and(|routes| !routes.is_empty());
+      if target.is_some() || (lifecycle_session.is_some() && (!endpoint.is_null() || has_edges)) {
+        peer = lifecycle_session
+          .as_deref()
+          .zip(target.and_then(Value::as_str))
+          .filter(|_| {
+            endpoint["path"]
+              .as_str()
+              .is_some_and(|path| Path::new(path).is_absolute())
+          })
+          .and_then(|(source, target)| {
+            isos_foundation::session::PeerPair::new(source, target).ok()
+          });
+        if peer.is_none() {
+          return write_json(stream, 400, &json!({"error":"invalid_ei_owner_session"}));
+        }
+      }
+      state.processes.begin();
+    }
+    let mut reply = lifecycle(op, &request, registry, state, socket);
+    if starting && !state.run_id.is_empty() {
+      state.session_id = lifecycle_session.clone();
+      if let Some(peer) = peer {
+        state.cpu_outgoing = Arc::new(super::bridge::Outgoing::with_peer(peer));
+      }
+    }
+    if matches!(op, "run" | "stop") && state.run_id.is_empty() {
+      state.session_id = None;
+    }
+    if let Some(session_id) = lifecycle_session.filter(|_| reply["ok"] == true) {
+      reply["session_id"] = json!(session_id);
+    }
+    if let Some(session_id) = data_session.filter(|_| reply["ok"] == true) {
+      reply["core_session_id"] = json!(session_id);
+    }
+    if starting {
+      state.processes.finish(reply["ok"] == true);
+    }
+    if op == "stop" && reply["ok"] == true {
+      state.processes.stopped();
+    }
+    if starting && reply["ok"] == true {
+      state.admitted_node_logs = serde_json::to_string(&request["graph"])
+        .ok()
+        .and_then(|graph| Profile::from_json_with_registry(&graph, registry).ok())
+        .map(|profile| {
+          profile
+            .all_nodes()
+            .filter_map(|node| {
+              NodeDiagnostics::new(
+                node.path(),
+                &state.run_id,
+                &state.revision,
+                &state.eos_instance,
+              )
+            })
+            .collect()
+        })
+        .unwrap_or_default();
+      for log in &state.admitted_node_logs {
+        log.record(
+          "info",
+          "node_admitted",
+          "EOS admitted this node into the active run",
+          None,
+        );
+      }
+    }
+    if op == "stop" && reply["ok"] == true {
+      for log in state.admitted_node_logs.drain(..) {
+        log.record(
+          "info",
+          "node_retired",
+          "EOS confirmed Stop for this node's run",
+          None,
+        );
+      }
+    }
+    if matches!(op, "run" | "stop") && state.run_id.is_empty() {
+      state.cpu_bridge.take();
+    }
     if matches!(op, "run" | "stop") {
       let source = "eos.aether_profile.owner";
       let (level, message) = match (op, reply["ok"] == true) {
@@ -1645,6 +1823,14 @@ fn respond_buffered(
 fn report_worker_loss(state: &mut State, live: bool) {
   if !live && !state.run_id.is_empty() && !state.worker_loss_reported {
     state.worker_loss_reported = true;
+    for log in &state.admitted_node_logs {
+      log.record(
+        "error",
+        "node_run_worker_lost",
+        "EOS run worker became unavailable",
+        None,
+      );
+    }
     let _ = super::eos_log::append_with_run(
       "error",
       "eos.aether_profile.owner",
@@ -1724,6 +1910,10 @@ fn run_native(
     BTreeSet::new()
   };
   let process = state.package_inputs.process.clone();
+  state.processes.queue("eos-runtime");
+  if process.is_some() {
+    state.processes.queue("package-worker");
+  }
   let process_socket = socket.with_file_name("eos-package.sock");
   if let Some(launch) = &process {
     if !profile.all_nodes().any(|node| {
@@ -1741,11 +1931,11 @@ fn run_native(
   }
   let mut nodes = Vec::new();
   let mut edges = Vec::new();
-  let output_limits = match aether_hal::pool::output_limits(profile, registry) {
+  let output_limits = match aether_node_profile::pool::output_limits(profile, registry) {
     Ok(limits) => limits,
     Err(error) => return json!({"ok":false,"error":error.to_string()}),
   };
-  let camera_controls = match aether_hal::camera_control::bindings(profile, registry) {
+  let camera_controls = match aether_node_profile::camera_control::bindings(profile, registry) {
     Ok(routes) => routes,
     Err(error) => return json!({"ok":false,"error":error.to_string()}),
   };
@@ -1763,18 +1953,18 @@ fn run_native(
   let mut external_bindings = Vec::new();
   let mut service_endpoints = Vec::new();
   for node in profile.all_nodes() {
-    let graph_dispatcher =
-      aether_hal::is_dispatcher_type(&node.node_type) && node.inputs.contains_key("request");
+    let graph_dispatcher = aether_node_profile::is_dispatcher_type(&node.node_type)
+      && node.inputs.contains_key("request");
     if demo_nodes.contains(node.path()) && !graph_dispatcher {
       continue;
     }
-    if aether_hal::is_dispatcher_type(&node.node_type) && !graph_dispatcher {
+    if aether_node_profile::is_dispatcher_type(&node.node_type) && !graph_dispatcher {
       continue;
     }
     let Some(definition) = registry.get(&node.node_type) else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"unknown_node_type"});
     };
-    if aether_hal::pool::is_image_snapshot(&node.node_type) {
+    if aether_node_profile::pool::is_image_snapshot(&node.node_type) {
       vision_transfers.insert(node.path().to_owned(), node.path().to_owned());
       vision_ports.insert(node.path().to_owned(), "frame".into());
     }
@@ -1790,7 +1980,7 @@ fn run_native(
       vision_ports.insert(node.path().to_owned(), source.output.clone());
       continue;
     }
-    if node.node_type == aether_hal::camera_control::TYPE_ID {
+    if node.node_type == aether_node_profile::camera_control::TYPE_ID {
       continue;
     }
     if process
@@ -1815,8 +2005,8 @@ fn run_native(
       }
       service_endpoints.push((handoff.clone(), node.clone()));
     }
-    let pool_export = aether_hal::pool::is_export(&node.node_type, registry);
-    let pool_ingest = aether_hal::pool::is_ingest(&node.node_type);
+    let pool_export = aether_node_profile::pool::is_export(&node.node_type, registry);
+    let pool_ingest = aether_node_profile::pool::is_ingest(&node.node_type);
     let sdk = aether_node::declarations::registry()
       .get(&node.node_type)
       .is_some_and(|node| node.executable());
@@ -1833,13 +2023,24 @@ fn run_native(
         };
         if profile
           .node(dispatcher)
-          .is_none_or(|node| !aether_hal::is_dispatcher_type(&node.node_type))
+          .is_none_or(|node| !aether_node_profile::is_dispatcher_type(&node.node_type))
         {
           return json!({"ok":false,"error":"sdk_dispatcher_grant_invalid"});
         }
+        let Some(wire) = compiled
+          .outputs()
+          .find(|port| port.name == receipt)
+          .and_then(|port| CommandWire::from_receipt(port.datatype.id.as_str()))
+        else {
+          return json!({"ok":false,"error":"dispatcher_receipt_port_invalid"});
+        };
         sdk_dispatcher_grants.insert(
           node.path().to_owned(),
-          (dispatcher.to_owned(), receipt.to_owned()),
+          DispatcherGrant {
+            dispatcher: dispatcher.into(),
+            receipt: receipt.into(),
+            wire,
+          },
         );
       }
     }
@@ -1883,7 +2084,7 @@ fn run_native(
       {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"camera_process_binding_missing"});
       }
-      let exact_pin = |pin: &aether_hal::PackageRef| {
+      let exact_pin = |pin: &aether_node_profile::PackageRef| {
         process.as_ref().is_some_and(|launch| {
           pin.id == launch.package_id() && pin.version == launch.package_version()
         })
@@ -1917,6 +2118,13 @@ fn run_native(
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_actuator_requires_dispatcher"});
     };
     let mut instance = json!({"path":node.path(),"library":library,"node":node});
+    if aether_node_profile::pool::is_snapshot(&node.node_type) {
+      match aether_node_profile::capability::resolve(profile, registry, node) {
+        Ok(Some(capabilities)) => instance["node"]["settings"]["capabilities"] = capabilities,
+        Ok(None) => {}
+        Err(error) => return json!({"ok":false,"error":error.to_string()}),
+      }
+    }
     if let Some(hz) = source_frequency(node, registry) {
       instance["node"]["adapter"]["settings"]["frequency_hz"] = json!(hz);
     }
@@ -1974,6 +2182,58 @@ fn run_native(
       instance["node"]["adapter"]["settings"]["service_generation"] =
         service["service_generation"].clone();
       instance["node"]["adapter"]["settings"]["config_digest"] = service["config_digest"].clone();
+      let joint_pool_source = definition.kind == NodeKind::Manipulator
+        && definition
+          .implementation
+          .as_ref()
+          .and_then(|implementation| implementation.abi.as_deref())
+          == Some("isos_node_v2")
+        && effective_outputs.iter().any(|port| {
+          port.name == "observation"
+            && port.data_type.id() == "joint_state@v0.2"
+            && port.data_class == Some(aether_node_profile::DataClass::Observation)
+            && port.transport == Some(aether_node_profile::PortTransport::InProcess)
+            && port.delivery_mode == aether_node_profile::DeliveryMode::Event
+        })
+        && profile.cores.get("eos").is_some_and(|core| {
+          core.pools.values().any(|pool| {
+            matches!(pool.kind, aether_node_profile::pool::PoolKind::Status)
+              && pool.source_node == node.path()
+              && pool.source_port == "observation"
+              && pool.type_id == "joint_state@v0.2"
+          })
+        });
+      let declared_pool_source = definition
+        .implementation
+        .as_ref()
+        .is_some_and(|implementation| implementation.abi.as_deref() == Some("isos_node_v2"))
+        && effective_inputs.iter().any(|port| {
+          port
+            .contract
+            .as_ref()
+            .is_some_and(|c| c.owner == "isos" && c.id == port.data_type.id() && c.version == "1.1")
+        })
+        && effective_outputs.iter().any(|port| {
+          port.data_class == Some(aether_node_profile::DataClass::Observation)
+            && port.transport == Some(aether_node_profile::PortTransport::InProcess)
+            && port.delivery_mode == aether_node_profile::DeliveryMode::Event
+            && profile.cores.get("eos").is_some_and(|core| {
+              core.pools.values().any(|pool| {
+                matches!(pool.kind, aether_node_profile::pool::PoolKind::Status)
+                  && pool.source_node == node.path()
+                  && pool.source_port == port.name
+                  && pool.type_id == port.data_type.id()
+              })
+            })
+        });
+      if let Some(observation) = node
+        .observation
+        .as_ref()
+        .filter(|_| joint_pool_source || declared_pool_source)
+      {
+        // The admitted hardware observation owns cadence for its routed status pool.
+        instance["periodic_observation_hz"] = json!(observation.max_rate_hz.min(1000.0));
+      }
       if !definition.outputs.is_empty() {
         native_observers.push(node.path().to_owned());
       }
@@ -2043,7 +2303,7 @@ fn run_native(
       for source in sources.values() {
         if profile
           .node(&source.node)
-          .is_some_and(|producer| aether_hal::is_dispatcher_type(&producer.node_type))
+          .is_some_and(|producer| aether_node_profile::is_dispatcher_type(&producer.node_type))
         {
           // Admission sends this command directly to the native adapter. The
           // graph edge is a typed ownership declaration, not a worker route.
@@ -2130,10 +2390,10 @@ fn run_native(
   }
   for link in &ei_links {
     if let Some(node) = profile.all_nodes().find(|node| {
-      node.path() == link.source && aether_hal::pool::is_export(&node.node_type, registry)
+      node.path() == link.source && aether_node_profile::pool::is_export(&node.node_type, registry)
     }) {
-      let qualified = aether_hal::pool::is_image_snapshot(&node.node_type)
-        || aether_hal::pool::is_snapshot(&node.node_type)
+      let qualified = aether_node_profile::pool::is_image_snapshot(&node.node_type)
+        || aether_node_profile::pool::is_snapshot(&node.node_type)
         || node
           .resources
           .get("data")
@@ -2144,7 +2404,7 @@ fn run_native(
               .and_then(|core| core.pools.get(&binding.pool))
               .map(|pool| {
                 pool.max_sample_bytes <= 32 * 1024
-                  && binding.selection != aether_hal::pool::PoolSelection::History
+                  && binding.selection != aether_node_profile::pool::PoolSelection::History
               })
           })
           .unwrap_or(false);
@@ -2183,8 +2443,14 @@ fn run_native(
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_arguments_invalid"})
       }
     };
+    state.processes.mark("package-worker", "starting", None);
     match super::package_runtime::ProcessChild::spawn(launch, &args) {
-      Ok(child) => state.package_child = Some(child),
+      Ok(child) => {
+        state
+          .processes
+          .mark("package-worker", "starting", Some(child.pid()));
+        state.package_child = Some(child);
+      }
       Err(_) => {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_start_failed"})
       }
@@ -2204,11 +2470,14 @@ fn run_native(
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"package_process_not_ready"});
     }
   }
+  if state.package_child.is_some() {
+    state.processes.mark("package-worker", "ready", None);
+  }
   if worker_socket.exists() {
     let _ = fs::remove_file(&worker_socket);
   }
   let has_mock_dispatcher = profile.all_nodes().any(|node| {
-    aether_hal::is_dispatcher_type(&node.node_type)
+    aether_node_profile::is_dispatcher_type(&node.node_type)
       && node.dispatcher_parts().iter().any(|part| {
         profile
           .node(part["hardware_node"].as_str().unwrap_or(""))
@@ -2239,7 +2508,7 @@ fn run_native(
   let mut claimed_hardware = BTreeSet::new();
   let explicit: Vec<_> = profile
     .all_nodes()
-    .filter(|node| aether_hal::is_dispatcher_type(&node.node_type))
+    .filter(|node| aether_node_profile::is_dispatcher_type(&node.node_type))
     .collect();
   if explicit.is_empty() {
     if !external_bindings.is_empty() {
@@ -2297,6 +2566,9 @@ fn run_native(
     }
   }
   let mut external_dispatchers = BTreeMap::new();
+  for id in grouped_bindings.keys() {
+    state.processes.queue(&format!("dispatcher:{id}"));
+  }
   for (dispatcher_id, bindings) in grouped_bindings {
     let path = if dispatcher_id == "default" {
       socket.with_file_name(format!("eos-external-commands-{run_id}.jsonl"))
@@ -2305,8 +2577,11 @@ fn run_native(
         "eos-external-commands-{run_id}-{dispatcher_id}.jsonl"
       ))
     };
+    let target = format!("dispatcher:{dispatcher_id}");
+    state.processes.mark(&target, "starting", None);
     match super::external_dispatcher::DispatcherClient::spawn(
       super::external_dispatcher::DispatcherWorkerConfig {
+        executable: &executable,
         path: &path,
         run_id,
         revision,
@@ -2327,6 +2602,9 @@ fn run_native(
       },
     ) {
       Ok(dispatcher) => {
+        state
+          .processes
+          .mark(&target, "ready", Some(dispatcher.pid()));
         external_dispatchers.insert(dispatcher_id, dispatcher);
       }
       Err(_) => {
@@ -2383,7 +2661,7 @@ fn run_native(
     data_types.push(descriptor);
   }
   let core = profile.cores.get("eos");
-  let budget = match aether_hal::pool::runtime_budget(profile, registry) {
+  let budget = match aether_node_profile::pool::runtime_budget(profile, registry) {
     Ok(budget) => budget,
     Err(error) => {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"pool_plan_invalid","diagnostic":error.to_string()})
@@ -2423,10 +2701,14 @@ fn run_native(
       Ok(())
     });
   }
+  state.processes.mark("eos-runtime", "starting", None);
   let Ok(mut child) = command.spawn() else {
     abort_package_child(state);
     return json!({"schema_version":1,"core":"eos","ok":false,"error":"runtime_start_failed"});
   };
+  state
+    .processes
+    .mark("eos-runtime", "starting", Some(child.id()));
   if child
     .stdin
     .take()
@@ -2456,8 +2738,8 @@ fn run_native(
   state.export_nodes = profile
     .all_nodes()
     .filter(|node| {
-      aether_hal::pool::is_export(&node.node_type, registry)
-        && !aether_hal::pool::is_image_snapshot(&node.node_type)
+      aether_node_profile::pool::is_export(&node.node_type, registry)
+        && !aether_node_profile::pool::is_image_snapshot(&node.node_type)
     })
     .map(|node| node.path().to_owned())
     .collect();
@@ -2470,6 +2752,25 @@ fn run_native(
     .filter(|node| node["builtin"] == "inference")
     .filter_map(|node| node["path"].as_str().map(str::to_owned))
     .collect();
+  state.debug_endpoints.clear();
+  for node in profile.all_nodes() {
+    if let Some(definition) = registry.get(&node.node_type) {
+      for endpoint in &definition.endpoints {
+        if node.debug_endpoints.contains(&endpoint.name)
+          && endpoint.role == eos_node_sdk::EndpointRole::Service
+          && definition.safety_adapter_type.is_some()
+          && definition.outputs.iter().any(|port| {
+            port.name == endpoint.output && port.data_type.id() == "command_receipt@v0.1"
+          })
+        {
+          state.debug_endpoints.insert(
+            (node.path().into(), endpoint.name.clone()),
+            endpoint.input.clone(),
+          );
+        }
+      }
+    }
+  }
   state.debug_inputs = profile
     .all_nodes()
     .flat_map(|node| {
@@ -2493,10 +2794,11 @@ fn run_native(
   state.native_inputs = native_inputs;
   state.sdk_dispatcher_grants = sdk_dispatcher_grants;
   state.native_outputs = native_outputs;
-  let (reply_limit, reply_scratch) = match aether_hal::pool::owner_reply_plan(&output_limits) {
-    Ok(plan) => plan,
-    Err(error) => return json!({"ok":false,"error":error.to_string()}),
-  };
+  let (reply_limit, reply_scratch) =
+    match aether_node_profile::pool::owner_reply_plan(&output_limits) {
+      Ok(plan) => plan,
+      Err(error) => return json!({"ok":false,"error":error.to_string()}),
+    };
   state.native_reply_limit = reply_limit as usize;
   state.native_reply_scratch = reply_scratch as usize;
   state.native_output_limits = output_limits;
@@ -2531,6 +2833,7 @@ fn run_native(
     let stopped = rollback_native_start(state);
     return json!({"schema_version":1,"core":"eos","ok":false,"state":if stopped {"failed"} else {"stop_uncertain"},"run_id":run_id,"revision":revision,"error":"runtime_start_failed"});
   }
+  state.processes.mark("eos-runtime", "ready", None);
   json!({"schema_version":1,"core":"eos","ok":true,"state":"ready","run_id":run_id,"revision":revision,"worker_pid":state.child.as_ref().map(Child::id),"error":null})
 }
 
@@ -2590,7 +2893,7 @@ fn run_demo(
   let joint_names_csv = joint_names.join(",");
   let arm_path = arm_node.path().to_owned();
   let mock_dispatcher = profile.all_nodes().find(|node| {
-    aether_hal::is_dispatcher_type(&node.node_type)
+    aether_node_profile::is_dispatcher_type(&node.node_type)
       && node
         .dispatcher_parts()
         .iter()
@@ -2687,12 +2990,15 @@ fn run_demo(
       Ok(())
     });
   }
+  let target = "mock-runtime";
+  state.processes.mark(target, "starting", None);
   let child = match command.spawn() {
     Ok(child) => child,
     Err(_) => {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"runtime_start_failed"});
     }
   };
+  state.processes.mark(target, "starting", Some(child.id()));
   state.child = Some(child);
   state.run_id = run_id.into();
   state.revision = revision.into();
@@ -2753,8 +3059,11 @@ fn run_demo(
         "eos-external-commands-{run_id}-{}.jsonl",
         dispatcher.id
       ));
+      let dispatcher_target = format!("dispatcher:{}", dispatcher.id);
+      state.processes.mark(&dispatcher_target, "starting", None);
       let client = super::external_dispatcher::DispatcherClient::spawn(
         super::external_dispatcher::DispatcherWorkerConfig {
+          executable: &executable,
           path: &journal,
           run_id,
           revision,
@@ -2787,9 +3096,15 @@ fn run_demo(
         (dispatcher.id.clone(), part_port.into()),
       );
       state
+        .processes
+        .mark(&dispatcher_target, "ready", Some(client.pid()));
+      state
         .external_dispatchers
         .insert(dispatcher.id.clone(), client);
     }
+  }
+  if ready {
+    state.processes.mark(target, "ready", None);
   }
   json!({"schema_version":1,"core":"eos","ok":ready,"state":if ready {"ready"} else {"failed"},"run_id":run_id,"revision":revision,"worker_pid":state.child.as_ref().map(Child::id),"error":if ready {Value::Null} else {json!("runtime_start_failed")}})
 }
@@ -2831,42 +3146,6 @@ fn validate_sdk_command_type(
   if let Some(actual) = intent.get("data_type") {
     if actual.as_str() != Some(expected.as_str()) {
       return Err("command_datatype_mismatch");
-    }
-  }
-  Ok(())
-}
-
-/// Validate the complete capability batch before admitting any effect. This
-/// single-intent lane has no replay queue and never reports queued as completed.
-fn validate_sdk_dispatcher_batch(
-  outputs: &[Value],
-  grants: &BTreeMap<String, (String, String)>,
-  registry: &NodeTypeRegistry,
-) -> Result<(), &'static str> {
-  let intents: Vec<_> = outputs
-    .iter()
-    .filter(|output| output.get("dispatcher_intent").is_some())
-    .collect();
-  if intents.len() > 1 {
-    return Err("sdk_dispatcher_batch_limit");
-  }
-  for emitted in intents {
-    let source = emitted["node"]
-      .as_str()
-      .ok_or("sdk_dispatcher_source_invalid")?;
-    let Some((dispatcher, receipt)) = grants.get(source) else {
-      return Err("sdk_dispatcher_capability_required");
-    };
-    if emitted["receipt_port"] != *receipt
-      || emitted["dispatcher_intent"]["dispatcher"] != *dispatcher
-    {
-      return Err("sdk_dispatcher_grant_mismatch");
-    }
-    if registry
-      .validate_data_payload("robot_command@v0.1", &emitted["dispatcher_intent"])
-      .is_err()
-    {
-      return Err("invalid_command_payload");
     }
   }
   Ok(())
@@ -2928,6 +3207,8 @@ fn lifecycle(
     op,
     "latest_output"
       | "vision_subscribe"
+      | "debug-capabilities"
+      | "debug-endpoint"
       | "debug-read"
       | "debug-pub"
       | "camera_control"
@@ -2953,6 +3234,8 @@ fn lifecycle(
             op,
             "latest_output"
               | "vision_subscribe"
+              | "debug-capabilities"
+              | "debug-endpoint"
               | "debug-read"
               | "debug-pub"
               | "camera_control"
@@ -3044,11 +3327,13 @@ fn lifecycle(
             return json!({"schema_version":1,"core":"eos","ok":false,
               "error":"unsupported_execution","diagnostic":"unsupported_mock_cross_worker_source"});
           }
+          state.processes.queue("mock-runtime");
           let native = run_native(request, registry, state, socket, profile, run_id, revision);
           if native["ok"] != true {
             return native;
           }
           let mut mock_state = State {
+            processes: state.processes.clone(),
             admission_token: state.admission_token.clone(),
             ..State::default()
           };
@@ -3112,7 +3397,7 @@ fn lifecycle(
           return json!({"schema_version":1,"core":"eos","ok":true,"state":"ready","run_id":run_id,"revision":revision,
             "worker_pid":state.child.as_ref().map(Child::id),"mock_worker_pid":state.mock_child.as_ref().map(Child::id),"error":null});
         }
-        Ok(super::setup::ExecutionMode::Demo) => {}
+        Ok(super::setup::ExecutionMode::Demo) => state.processes.queue("mock-runtime"),
         Err(reason) => {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"unsupported_execution","diagnostic":reason})
         }
@@ -3169,7 +3454,7 @@ fn lifecycle(
   }
   if op == "stop" {
     if let Some(bridge) = &state.cpu_bridge {
-      bridge.fence();
+      bridge.control.fence();
     }
     state.stopping = true;
     state.input_admission.store(false, Ordering::Release);
@@ -3189,6 +3474,8 @@ fn lifecycle(
         | "status_snapshot"
         | "vision_frame"
         | "vision_subscribe"
+        | "debug-capabilities"
+        | "debug-endpoint"
         | "debug-read"
         | "debug-pub"
         | "camera_control"
@@ -3340,7 +3627,7 @@ fn lifecycle(
     let Some(frame) = (frames.len() == 1).then(|| &frames[0]["output"]["payload"]) else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_frame_missing"});
     };
-    if aether_hal::camera_flow::validate_frame_with_limit(
+    if aether_node_profile::camera_flow::validate_frame_with_limit(
       frame,
       registry,
       admitted_output_limit(
@@ -3377,6 +3664,90 @@ fn lifecycle(
     return json!({"schema_version":1,"core":"eos","ok":true,"run_id":run_id,"revision":revision,
       "transfer_path":transfer,"source_path":source,"worker_socket":state.worker_socket,
       "vision_token":state.vision_token,"source_port":source_port,"max_payload_bytes":admitted_output_limit(registry,&state.native_output_limits,source,source_port,"image_frame@v0.2")});
+  }
+  if op == "debug-capabilities" {
+    let Some(node) = request["node"]
+      .as_str()
+      .filter(|n| !n.is_empty() && n.len() <= 196)
+    else {
+      return json!({"ok":false,"error":"invalid_debug_request"});
+    };
+    let mut operations = Vec::new();
+    if source_live && state.native {
+      operations.extend(
+        state
+          .native_outputs
+          .keys()
+          .filter(|(path, _)| path == node)
+          .map(|(_, port)| json!({"op":"echo","port":port})),
+      );
+    }
+    if source_live && state.cross_sampler.is_some() && state.mock_observer == node {
+      let observer = json!({"op":"echo","port":"observation"});
+      if !operations.contains(&observer) {
+        operations.push(observer);
+      }
+    }
+    if live && state.native {
+      operations.extend(
+        state
+          .debug_inputs
+          .keys()
+          .filter(|(path, _)| path == node)
+          .map(|(_, port)| json!({"op":"pub","port":port})),
+      );
+      for ((path, endpoint), input) in &state.debug_endpoints {
+        if path == node
+          && state
+            .external_part_owners
+            .contains_key(&(path.clone(), input.clone()))
+        {
+          operations.push(json!({"op":"call","port":endpoint}));
+        }
+      }
+    }
+    return json!({"ok":true,"schema_version":1,"core":"eos","run_id":run_id,"revision":revision,"operations":operations});
+  }
+  if op == "debug-endpoint" {
+    let node = request["node"].as_str().unwrap_or("");
+    let endpoint = request["port"].as_str().unwrap_or("");
+    let id = request["id"].as_str().unwrap_or("");
+    if request["operation"] != "call"
+      || id.is_empty()
+      || id.len() > 128
+      || !request["deadline_ms"]
+        .as_u64()
+        .is_some_and(|ms| (1..=60000).contains(&ms))
+      || serde_json::to_vec(&request["payload"]).map_or(true, |bytes| bytes.len() > 65536)
+    {
+      return json!({"ok":false,"error":"invalid_endpoint_request"});
+    }
+    let Some(deadline) = request["deadline_monotonic_ns"].as_u64() else {
+      return json!({"ok":false,"error":"missing_endpoint_deadline"});
+    };
+    if isos_foundation::time::monotonic_now_ns().map_or(true, |now| {
+      deadline <= now
+        || deadline.saturating_sub(now) > request["deadline_ms"].as_u64().unwrap_or(0) * 1_000_000
+    }) {
+      return json!({"ok":false,"error":"invalid_or_expired_deadline"});
+    }
+    let Some(input) = state.debug_endpoints.get(&(node.into(), endpoint.into())) else {
+      return json!({"ok":false,"error":"endpoint_not_admitted"});
+    };
+    let Some((dispatcher_id, part)) = state
+      .external_part_owners
+      .get(&(node.into(), input.clone()))
+    else {
+      return json!({"ok":false,"error":"dispatcher_binding_required"});
+    };
+    let dispatcher = format!("eos/dispatcher/parts/{dispatcher_id}");
+    let command = json!({"core":"eos","schema_version":1,"op":"command","node":node,
+      "port":input,"payload":request["payload"],"command_id":id,"run_id":run_id,"revision":revision,
+      "dispatcher":dispatcher,"part_port":part,"deadline_monotonic_ns":deadline});
+    let admission = lifecycle("command", &command, registry, state, socket);
+    let receipt = command_receipt(CommandWire::Legacy, &command, &admission);
+    return json!({"ok":true,"schema_version":1,"core":"eos","node":node,"port":endpoint,
+      "run_id":run_id,"revision":revision,"id":id,"status":if receipt["ok"] == true {"succeeded"} else if receipt["outcome"] == "unknown" {"outcome_unknown"} else {"failed"},"result":receipt});
   }
   if op == "debug-read" {
     let node = request["node"].as_str().unwrap_or("");
@@ -3447,7 +3818,7 @@ fn lifecycle(
       && (sample["node"] != source
         || sample["output"]["port"] != source_port
         || sample["sequence"].as_u64().is_none()
-        || aether_hal::camera_flow::validate_frame_with_limit(
+        || aether_node_profile::camera_flow::validate_frame_with_limit(
           &sample["output"]["payload"],
           registry,
           admitted_output_limit(
@@ -3569,7 +3940,11 @@ fn lifecycle(
         {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"invalid_command_payload"});
         }
-        if data_type == "base_twist_command@v0.2"
+        let base_twist = matches!(
+          data_type.as_str(),
+          "base_twist_command@v0.2" | "base_twist_hold_command@v0.2"
+        );
+        if base_twist
           && state
             .external_frames
             .get(node)
@@ -3578,7 +3953,8 @@ fn lifecycle(
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_frame_mismatch"});
         }
         let limits = state.external_limits.get(node).unwrap_or(&Value::Null);
-        if data_type == "base_twist_command@v0.2"
+        if base_twist
+          && request["payload"].get("lease_ms").is_some()
           && request["payload"]["lease_ms"]
             .as_u64()
             .zip(limits["max_velocity_lease_ms"].as_u64())
@@ -3586,7 +3962,8 @@ fn lifecycle(
         {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_lease_invalid"});
         }
-        if data_type == "normalized_axes_command@v0.2"
+        if (data_type == "normalized_axes_command@v0.2"
+          || (data_type == "base_motion_command@v0.1" && request["payload"].get("axes").is_some()))
           && request["payload"]["lease_ms"]
             .as_u64()
             .zip(limits["max_velocity_lease_ms"].as_u64())
@@ -3594,7 +3971,7 @@ fn lifecycle(
         {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_lease_invalid"});
         }
-        if data_type == "base_twist_command@v0.2"
+        if base_twist
           && [
             ("vx_m_s", "max_linear_m_s"),
             ("vy_m_s", "max_linear_m_s"),
@@ -3609,6 +3986,28 @@ fn lifecycle(
           })
         {
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_limit_exceeded"});
+        }
+        if data_type == "end_effector_pose_command@v0.1" {
+          if request["payload"]["reference"] == "absolute"
+            && state
+              .external_frames
+              .get(node)
+              .is_none_or(|frame| request["payload"]["frame_id"] != *frame)
+          {
+            return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_frame_mismatch"});
+          }
+          let bounded = request["payload"]["position_m"]
+            .as_array()
+            .and_then(|position| {
+              position.iter().try_fold(0.0_f64, |norm, value| {
+                value.as_f64().map(|coordinate| norm.hypot(coordinate))
+              })
+            })
+            .zip(limits["max_end_effector_translation_m"].as_f64())
+            .is_some_and(|(distance, limit)| distance.is_finite() && distance <= limit);
+          if !bounded {
+            return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_limit_exceeded"});
+          }
         }
         if data_type == "joint_position_command@v0.2" {
           let actual = request["payload"]["joint_names"].as_array();
@@ -3647,7 +4046,7 @@ fn lifecycle(
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"command_port_not_declared"});
         };
         let mapped = if delta {
-          Ok(request["payload"].clone())
+          Ok(Cow::Borrowed(&request["payload"]))
         } else {
           adapter_command_payload(node_type, command_port, &request["payload"])
         };
@@ -3671,7 +4070,10 @@ fn lifecycle(
           return json!({"schema_version":1,"core":"eos","ok":false,"error":"dispatcher_unavailable"});
         };
         let command_id = request["command_id"].as_str().unwrap_or("");
-        let body = json!({"op":"command","run_id":run_id,"revision":revision,"node":node,"port":port,"payload":payload,"conversion":conversion,"command_id":command_id,"dispatcher":format!("eos/dispatcher/parts/{dispatcher_id}"),"part_port":state.external_part_owners.get(&(node.to_owned(), port.to_owned())).map(|(_, part)| part),"stop_epoch":"0","admission_token":state.admission_token});
+        let mut body = json!({"op":"command","run_id":run_id,"revision":revision,"node":node,"port":port,"payload":payload,"conversion":conversion,"command_id":command_id,"dispatcher":format!("eos/dispatcher/parts/{dispatcher_id}"),"part_port":state.external_part_owners.get(&(node.to_owned(), port.to_owned())).map(|(_, part)| part),"stop_epoch":"0","admission_token":state.admission_token});
+        if let Some(deadline) = request.get("deadline_monotonic_ns") {
+          body["deadline_monotonic_ns"] = deadline.clone();
+        }
         let part_port = state
           .external_part_owners
           .get(&(node.to_owned(), port.to_owned()))
@@ -3765,19 +4167,17 @@ fn lifecycle(
       }
       let source = emitted["node"].as_str().unwrap_or("");
       let port = emitted["receipt_port"].as_str().unwrap_or("");
+      let Some(grant) = state.sdk_dispatcher_grants.get(source) else {
+        return json!({"ok":false,"error":"sdk_dispatcher_capability_required"});
+      };
+      let wire = grant.wire;
       if state
         .native_outputs
         .get(&(source.into(), port.into()))
         .map(String::as_str)
-        != Some("command_receipt@v0.1")
+        != Some(wire.receipt())
       {
         return json!({"ok":false,"error":"dispatcher_receipt_port_invalid"});
-      }
-      let Some((dispatcher_grant, receipt_grant)) = state.sdk_dispatcher_grants.get(source) else {
-        return json!({"ok":false,"error":"sdk_dispatcher_capability_required"});
-      };
-      if emitted["dispatcher_intent"]["dispatcher"] != *dispatcher_grant || port != receipt_grant {
-        return json!({"ok":false,"error":"sdk_dispatcher_grant_mismatch"});
       }
       let intent = &emitted["dispatcher_intent"];
       let operation = if intent["op"] == "stop" {
@@ -3785,45 +4185,12 @@ fn lifecycle(
       } else {
         "command"
       };
-      if let Err(error) = validate_sdk_command_type(intent, &state.external_ports) {
-        let receipt = json!({"command_id":intent["command_id"],"ok":false,"outcome":"rejected","dispatcher":intent["dispatcher"],"error":error});
-        let output = json!({"node":source,"output":{"port":port,"payload":receipt}});
-        state.sdk_receipts.insert(source.into(), output.clone());
-        outputs.push(output);
-        continue;
-      }
-      let mut command = intent.clone();
-      command["schema_version"] = json!(1);
-      command["core"] = json!("eos");
-      command["op"] = json!(operation);
-      command["run_id"] = json!(run_id);
-      command["revision"] = json!(revision);
-      let admission = lifecycle(operation, &command, registry, state, socket);
-      let outcome = admission["outcome"]
-        .as_str()
-        .unwrap_or(if operation == "stop_dispatcher" {
-          if admission["ok"] == true {
-            "stopped"
-          } else {
-            "stop_uncertain"
-          }
-        } else {
-          "rejected"
-        });
-      let outcome = if [
-        "completed",
-        "rejected",
-        "unknown",
-        "stopped",
-        "stop_uncertain",
-      ]
-      .contains(&outcome)
-      {
-        outcome
-      } else {
-        "unknown"
+      let command = owner_command(wire, intent, operation, run_id, revision);
+      let admission = match validate_sdk_command_type(intent, &state.external_ports) {
+        Ok(()) => lifecycle(operation, &command, registry, state, socket),
+        Err(error) => json!({"ok":false,"outcome":"rejected","error":error}),
       };
-      let receipt = json!({"command_id":intent["command_id"],"ok":admission["ok"]==true,"outcome":outcome,"dispatcher":intent["dispatcher"],"error":admission.get("error").cloned().unwrap_or(Value::Null)});
+      let receipt = command_receipt(wire, &command, &admission);
       let output = json!({"node":source,"output":{"port":port,"payload":receipt}});
       state.sdk_receipts.insert(source.into(), output.clone());
       outputs.push(output);
@@ -4037,7 +4404,7 @@ fn lifecycle(
     return json!({"schema_version":1,"core":"eos","ok":true,"state":if !live {"failed"} else if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or("failed")},"run_id":run_id,"revision":revision,"worker_pid":state.child.as_ref().map(Child::id),"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"data_admission_open":!state.stopping && !state.run_id.is_empty(),"mock_hardware":if state.mixed {json!(mock_worker.unwrap_or("failed"))} else if state.native {Value::Null} else {json!(worker.unwrap_or("failed"))}});
   }
   if let Some(bridge) = &state.cpu_bridge {
-    bridge.fence();
+    bridge.control.fence();
   }
   retire_cpu_outgoing(state);
   if state
@@ -4075,6 +4442,7 @@ fn lifecycle(
   state.package_socket.clear();
   state.child = None;
   state.run_id.clear();
+  state.session_id = None;
   state.revision.clear();
   state.worker_loss_reported = false;
   state.native = false;
@@ -4098,6 +4466,7 @@ fn lifecycle(
   state.input_admission.store(false, Ordering::Release);
   state.native_outputs.clear();
   state.debug_inputs.clear();
+  state.debug_endpoints.clear();
   state.native_output_limits.clear();
   state.native_reply_limit = 0;
   state.native_reply_scratch = 0;
@@ -4424,6 +4793,9 @@ impl PendingForward {
             .map_err(|_| "ei_bridge_failed")?;
           self.cpu_reply = Some(receiver);
           return Ok(false);
+        }
+        if pool.requires_peer() {
+          return Err("ei_session_fenced_bridge_unavailable".into());
         }
       }
       let body=serde_json::to_vec(&json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]})).map_err(|_|"ei_forward_failed")?;
@@ -4831,6 +5203,8 @@ fn write_json_limited(
 
 #[cfg(test)]
 mod tests {
+  use aether_node::hardware::translate_external_command;
+
   #[test]
   fn worker_stop_proof_requires_a_response_before_child_exit() {
     use std::{io::Read, os::unix::net::UnixListener};
@@ -4914,7 +5288,7 @@ mod tests {
 
   #[test]
   fn fenced_requests_reuse_runs_admitted_package_catalog() {
-    let fallback = aether_hal::NodeTypeRegistry::builtin();
+    let fallback = aether_node_profile::NodeTypeRegistry::builtin();
     let mut selected = fallback.clone();
     let mut marker = selected.get("eos.hardware.mock.arm@v0.2").unwrap().clone();
     marker.id = "eos.hardware.mock.marker@v0.2".into();
@@ -5495,7 +5869,7 @@ mod tests {
     client.shutdown(std::net::Shutdown::Write).unwrap();
     let registry = NodeTypeRegistry::builtin();
     let start = Instant::now();
-    respond(&mut server, &registry, &mut state, directory.path()).unwrap();
+    respond(&mut server, &registry, &mut state, directory.path(), false).unwrap();
     drop(server);
     assert!(start.elapsed() < Duration::from_millis(150));
     waiting.recv_timeout(Duration::from_secs(1)).unwrap();
@@ -5528,7 +5902,7 @@ mod tests {
 
   #[test]
   fn mock_pool_retained_generation_blocks_restart_until_owned_copy_released() {
-    let ceiling = aether_hal::pool::mock_compatibility_reservation().unwrap() as usize;
+    let ceiling = aether_node_profile::pool::mock_compatibility_reservation().unwrap() as usize;
     let domain = crate::pool::PoolDomain::new(ceiling);
     let source = "eos/hardware/mock/arm_observer";
     let revision = "a".repeat(64);
@@ -5963,6 +6337,33 @@ mod tests {
   }
 
   #[test]
+  fn protobuf_adapter_contract_preserves_new_package_commands_without_name_branches() {
+    let mut port: aether_node_profile::Port = serde_json::from_value(json!({
+      "name":"command", "data_type":"vendor.robot.posture@v0.1", "required":false,
+      "contract":{"owner":"isos", "id":"vendor.robot.posture@v0.1", "version":"1.1"}
+    }))
+    .unwrap();
+    for payload in [
+      json!({"posture":"stand"}),
+      json!({"posture":"prone"}),
+      json!({"gait":"trot"}),
+    ] {
+      let mapped =
+        adapter_command_payload("eos.hardware.base.new_device@v0.2", &port, &payload).unwrap();
+      assert!(matches!(mapped, Cow::Borrowed(value) if std::ptr::eq(value, &payload)));
+    }
+    // Selecting the new carrier is explicit; existing/unknown contracts never
+    // gain a catch-all mapping merely because the payload is a JSON object.
+    port.contract.as_mut().unwrap().version = "1.0".into();
+    assert!(adapter_command_payload(
+      "eos.hardware.base.new_device@v0.2",
+      &port,
+      &json!({"posture":"stand"})
+    )
+    .is_err());
+  }
+
+  #[test]
   fn standard_adapter_contract_preserves_typed_commands_and_legacy_mapping() {
     let cases = [
       (
@@ -5994,15 +6395,13 @@ mod tests {
       NodeTypeRegistry::builtin()
         .validate_data_payload(data_type, &payload)
         .unwrap();
-      let mut port: aether_hal::Port = serde_json::from_value(json!({
+      let mut port: aether_node_profile::Port = serde_json::from_value(json!({
         "name":name,"data_type":data_type,"required":false,
         "contract":{"owner":"isos","id":data_type,"version":"1.0"}
       }))
       .unwrap();
-      assert_eq!(
-        adapter_command_payload(node_type, &port, &payload).unwrap(),
-        payload
-      );
+      let standard = adapter_command_payload(node_type, &port, &payload).unwrap();
+      assert!(matches!(standard, Cow::Borrowed(value) if std::ptr::eq(value, &payload)));
       let legacy = translate_external_command(node_type, name, &payload).unwrap();
       assert_ne!(legacy, payload);
       for contract in [
@@ -6013,8 +6412,10 @@ mod tests {
       ] {
         port.contract = serde_json::from_value(contract).unwrap();
         assert_eq!(
-          adapter_command_payload(node_type, &port, &payload).unwrap(),
-          legacy
+          adapter_command_payload(node_type, &port, &payload)
+            .unwrap()
+            .as_ref(),
+          &legacy
         );
       }
     }
@@ -6022,7 +6423,7 @@ mod tests {
 
   #[test]
   fn standard_adapter_contract_rejects_invalid_control_modes_and_axes() {
-    let mode: aether_hal::Port = serde_json::from_value(json!({
+    let mode: aether_node_profile::Port = serde_json::from_value(json!({
       "name":"mode","data_type":"control_mode_command@v0.2","required":false,
       "contract":{"owner":"isos","id":"control_mode_command@v0.2","version":"1.0"}
     }))
@@ -6035,17 +6436,36 @@ mod tests {
       )
       .is_err());
     }
-    let axes: aether_hal::Port = serde_json::from_value(json!({
+    let axes: aether_node_profile::Port = serde_json::from_value(json!({
       "name":"command","data_type":"normalized_axes_command@v0.2","required":false,
       "contract":{"owner":"isos","id":"normalized_axes_command@v0.2","version":"1.0"}
     }))
     .unwrap();
-    assert!(adapter_command_payload(
-      "eos.hardware.base.normalized_axes@v0.2",
-      &axes,
-      &json!({"axes":{"roll":0.1},"lease_ms":50})
-    )
-    .is_err());
+    for (node_type, axis_values) in [
+      (
+        "eos.hardware.base.normalized_axes@v0.2",
+        json!({"x":0,"y":0,"yaw":0}),
+      ),
+      (
+        "eos.hardware.manipulator.normalized_cartesian@v0.2",
+        json!({"dx":0,"dy":0,"dz":0,"droll":0,"dpitch":0,"dyaw":0}),
+      ),
+      ("eos.hardware.torso.normalized_axes@v0.2", json!({"lift":0})),
+      (
+        "eos.hardware.gimbal.normalized_axes@v0.2",
+        json!({"pan":0,"tilt":0}),
+      ),
+    ] {
+      let payload = json!({"axes":axis_values,"lease_ms":50});
+      let adapted = adapter_command_payload(node_type, &axes, &payload).unwrap();
+      assert!(matches!(adapted, Cow::Borrowed(value) if std::ptr::eq(value, &payload)));
+      let mut bad = payload.clone();
+      let bad_axes = bad["axes"].as_object_mut().unwrap();
+      let missing = bad_axes.keys().next().unwrap().clone();
+      bad_axes.remove(&missing);
+      bad_axes.insert("unknown".into(), json!(0));
+      assert!(adapter_command_payload(node_type, &axes, &bad).is_err());
+    }
   }
 
   #[test]
@@ -6130,14 +6550,19 @@ mod tests {
   }
 
   fn exchange(request: &[u8]) -> String {
+    exchange_with_state(request, State::default())
+  }
+
+  fn exchange_with_state(request: &[u8], mut state: State) -> String {
     let registry = NodeTypeRegistry::with_contribution_files(&[]).unwrap();
     let (mut client, mut server) = UnixStream::pair().unwrap();
     let worker = std::thread::spawn(move || {
       respond(
         &mut server,
         &registry,
-        &mut State::default(),
+        &mut state,
         Path::new("/tmp/eos-owner-test.sock"),
+        false,
       )
       .unwrap()
     });
@@ -6147,6 +6572,58 @@ mod tests {
     client.read_to_string(&mut reply).unwrap();
     worker.join().unwrap();
     reply
+  }
+
+  #[test]
+  fn http_data_rejects_requests_for_a_foreign_core_session() {
+    let session = "id1_0123456789abcdef0123456789abcdef";
+    let revision = "a".repeat(64);
+    for supplied in [None, Some("id1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")] {
+      let state = State {
+        run_id: "run_test".into(),
+        revision: revision.clone(),
+        session_id: Some(session.into()),
+        ..State::default()
+      };
+      let mut body = json!({"schema_version":1,"core":"eos","op":"command","run_id":"run_test","revision":revision});
+      if let Some(id) = supplied {
+        body["core_session_id"] = json!(id);
+      }
+      let body = body.to_string();
+      let request = format!(
+        "POST /v1/command HTTP/1.1\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+      );
+      let reply = exchange_with_state(request.as_bytes(), state);
+      assert!(reply.starts_with("HTTP/1.1 409"), "{reply}");
+      assert!(reply.contains("core_session_mismatch"));
+    }
+  }
+
+  #[test]
+  fn lifecycle_rejects_unfenced_stop_on_a_session_bound_run() {
+    let session = "id1_0123456789abcdef0123456789abcdef";
+    let revision = "a".repeat(64);
+    for supplied in [None, Some("id1_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")] {
+      let state = State {
+        run_id: "run_test".into(),
+        revision: revision.clone(),
+        session_id: Some(session.into()),
+        ..State::default()
+      };
+      let mut body = json!({"schema_version":1,"core":"eos","op":"stop","run_id":"run_test","revision":revision});
+      if let Some(id) = supplied {
+        body["session_id"] = json!(id);
+      }
+      let body = body.to_string();
+      let request = format!(
+        "POST /v1/stop HTTP/1.1\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+      );
+      let reply = exchange_with_state(request.as_bytes(), state);
+      assert!(reply.starts_with("HTTP/1.1 409"), "{reply}");
+      assert!(reply.contains("core_session_mismatch"));
+    }
   }
 
   #[test]
@@ -6164,11 +6641,12 @@ mod tests {
     let started = Instant::now();
     assert!(worker_stop_proof(&socket).is_err());
     let registry = NodeTypeRegistry::with_contribution_files(&[]).unwrap();
-    assert!(serve_with_inputs(
-      &socket,
-      &registry,
-      &super::super::package_runtime::PackageInputs::default()
-    )
+    assert!(serve_with_loader(&socket, || {
+      Ok((
+        registry,
+        super::super::package_runtime::PackageInputs::default(),
+      ))
+    })
     .is_err());
     assert!(started.elapsed() < Duration::from_millis(500));
     assert!(socket.exists());
@@ -6270,6 +6748,7 @@ mod tests {
       &NodeTypeRegistry::builtin(),
       &mut state,
       Path::new("/tmp/eos-owner-test.sock"),
+      false,
     )
     .unwrap();
     drop(server);
@@ -6515,7 +6994,7 @@ mod tests {
       .unwrap(),
     );
     registry.register(definition).unwrap();
-    let mut node: aether_hal::NodeProfile = serde_json::from_value(json!({"id":"camera","label":"Camera","node_type":"eos.hardware.mock.cadence@v0.2","adapter":{"settings":{"frequency_hz":3}}})).unwrap();
+    let mut node: aether_node_profile::NodeProfile = serde_json::from_value(json!({"id":"camera","label":"Camera","node_type":"eos.hardware.mock.cadence@v0.2","adapter":{"settings":{"frequency_hz":3}}})).unwrap();
     assert_eq!(source_frequency(&node, &registry), Some(30.0));
     node.settings.insert(
       "capture_frequency_hz".into(),
@@ -6708,7 +7187,11 @@ mod tests {
     let source = "eos/interface/ingress/command";
     let grants = BTreeMap::from([(
       source.into(),
-      ("eos/dispatcher/parts/control".into(), "receipt".into()),
+      DispatcherGrant {
+        dispatcher: "eos/dispatcher/parts/control".into(),
+        receipt: "receipt".into(),
+        wire: CommandWire::Legacy,
+      },
     )]);
     let good = json!({"node":source,"receipt_port":"receipt","dispatcher_intent":{"op":"stop","command_id":"stop-1","dispatcher":"eos/dispatcher/parts/control"}});
     assert!(validate_sdk_dispatcher_batch(std::slice::from_ref(&good), &grants, &registry).is_ok());

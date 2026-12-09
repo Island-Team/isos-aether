@@ -153,6 +153,7 @@ fn client_disconnected(error: &anyhow::Error) -> bool {
 pub(crate) fn handle_client(
   paths: &config::Paths,
   service_manager: &mut services::ServiceManager,
+  owners: &SharedOwners,
   stream: UnixStream,
   line: &[u8],
 ) -> Result<()> {
@@ -186,18 +187,19 @@ pub(crate) fn handle_client(
   {
     let name = config::deployment_name(command.deployment().map(str::to_owned));
     if let Err(error) = process::validate_deployment_name(&name) {
-      return complete_client(paths, service_manager, stream, Err(error));
+      return complete_client(paths, service_manager, owners, stream, Err(error));
     }
     let mut startup_manager = match services::ServiceManager::new(paths, &name) {
       Ok(manager) => manager,
-      Err(error) => return complete_client(paths, service_manager, stream, Err(error)),
+      Err(error) => return complete_client(paths, service_manager, owners, stream, Err(error)),
     };
     if let Err(error) = owner_deployment::register_startup(&name) {
-      return complete_client(paths, service_manager, stream, Err(error));
+      return complete_client(paths, service_manager, owners, stream, Err(error));
     }
     let paths = paths.clone();
+    let owners = owners.clone();
     std::thread::spawn(move || {
-      if let Err(error) = complete_client(&paths, &mut startup_manager, stream, request) {
+      if let Err(error) = complete_client(&paths, &mut startup_manager, &owners, stream, request) {
         tracing::warn!(
           event_code = "manager_start_client_failed",
           "startup client: {error:#}"
@@ -207,12 +209,13 @@ pub(crate) fn handle_client(
     });
     return Ok(());
   }
-  complete_client(paths, service_manager, stream, request)
+  complete_client(paths, service_manager, owners, stream, request)
 }
 
 fn complete_client(
   paths: &config::Paths,
   service_manager: &mut services::ServiceManager,
+  owners: &SharedOwners,
   mut stream: UnixStream,
   request: Result<WireCommand>,
 ) -> Result<()> {
@@ -234,7 +237,7 @@ fn complete_client(
     .ok()
     .is_some_and(|request| matches!(request.op(), "deployment_start" | "deployment_restart"));
   let request_correlation = required_correlation_id();
-  let outcome = request.and_then(|request| api_call(paths, service_manager, request));
+  let outcome = request.and_then(|request| api_call(paths, service_manager, owners, request));
   if let Err(error) = &outcome {
     tracing::warn!(
       event_code = "manager_request_failed",
@@ -380,6 +383,7 @@ mod disconnect_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let listener = UnixListener::bind(paths.socket()).unwrap();

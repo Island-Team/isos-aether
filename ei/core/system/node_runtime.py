@@ -13,6 +13,7 @@ from typing import Any
 
 from ei.core.system.node_registry import _NodeApi, _safe_file, close_library
 from ei.lib.clock import SYSTEM_CLOCK
+from ei.lib.node.diagnostics import NodeLogger, NodeLogSink, NodeMonitor
 
 _Emit = ctypes.CFUNCTYPE(
   ctypes.c_int32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t
@@ -59,6 +60,23 @@ class NativeNode:
     implementation: dict[str, Any],
     config: dict[str, Any],
     emit: Callable[[dict[str, Any]], None],
+    *,
+    diagnostics: NodeLogSink | None = None,
+  ) -> None:
+    self.monitor = _monitor(config, diagnostics)
+    self.monitor.logger.info("node_starting")
+    try:
+      self._open(root, implementation, config, emit)
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+      self.monitor.logger.error("node_start_failed", error_type=type(error).__name__)
+      raise
+
+  def _open(
+    self,
+    root: str,
+    implementation: dict[str, Any],
+    config: dict[str, Any],
+    emit: Callable[[dict[str, Any]], None],
   ) -> None:
     self.library = ctypes.CDLL(
       str(_safe_file(__import__("pathlib").Path(root), implementation["library"])),
@@ -92,11 +110,16 @@ class NativeNode:
           return -1
         emit(value)
         return 0
-      except (ValueError, TypeError, OSError):
+      except Exception:  # noqa: BLE001 -- exceptions cannot cross the C callback boundary
         return -1
 
-    def _log(_context: int, _level: int, _message: Any, _length: int) -> None:
-      return
+    def _log(_context: int, level: int, message: Any, length: int) -> None:
+      if not message or not 0 < length <= 2048:
+        return
+      severity = {0: "trace", 1: "debug", 2: "info", 3: "warn", 4: "error"}.get(level)
+      if severity is not None:
+        value = ctypes.string_at(message, length).decode("utf-8", errors="replace")
+        self.monitor.logger.write(severity, "node_native_diagnostic", value, {})
 
     self._emit_callback = _Emit(_emit)
     self._log_callback = _Log(_log)
@@ -126,19 +149,38 @@ class NativeNode:
     if len(payload) > 1_048_576:
       raise ValueError("EI node input too large")
     buffer = (ctypes.c_uint8 * len(payload)).from_buffer_copy(payload)
-    if self._input(self._handle, buffer, len(payload)) != 0:
+    if not self._handle or self._input(self._handle, buffer, len(payload)) != 0:
+      self.monitor.issue("node_input_failed", operation="input")
       raise ValueError("EI node input failed")
+    self.monitor.success("input")
 
   def ready(self) -> bool:
-    return self._health(self._handle) == 1
+    return bool(self._handle) and self.monitor.observe_health(
+      self._health(self._handle) == 1
+    )
+
+  def status_ready(self) -> bool:
+    return bool(self._handle) and self.monitor.ready_snapshot()
 
   def stop(self) -> None:
     if self._handle:
       if self._stop(self._handle) != 0:
+        self.monitor.issue("node_stop_unconfirmed")
         raise ValueError("EI node stop did not prove quiescence")
       self._destroy(self._handle)
       self._handle = ctypes.c_void_p()
       close_library(self.library)
+      self.monitor.logger.info("node_stopped")
+
+
+def _monitor(config: dict[str, Any], diagnostics: NodeLogSink | None) -> NodeMonitor:
+  return NodeMonitor(
+    NodeLogger(
+      config.get("instance", {}).get("node_type", "ei.package"),
+      config.get("run_id", ""),
+      diagnostics,
+    )
+  )
 
 
 class ExternalNode:
@@ -150,17 +192,63 @@ class ExternalNode:
     entrypoint: str,
     config: dict[str, Any],
     emit: Callable[[dict[str, Any]], None],
+    *,
+    diagnostics: NodeLogSink | None = None,
+    on_spawn: Callable[[int], None] | None = None,
+    adapter: str | None = None,
+  ) -> None:
+    self.monitor = _monitor(config, diagnostics)
+    self.monitor.logger.info("node_starting")
+    try:
+      self._open(root, entrypoint, config, emit, on_spawn, adapter)
+    except (OSError, ValueError, TypeError) as error:
+      self.monitor.logger.error("node_start_failed", error_type=type(error).__name__)
+      raise
+
+  def _open(
+    self,
+    root: str,
+    entrypoint: str,
+    config: dict[str, Any],
+    emit: Callable[[dict[str, Any]], None],
+    on_spawn: Callable[[int], None] | None,
+    adapter: str | None,
   ) -> None:
     import os
     import subprocess
+    import sys
     import tempfile
     from pathlib import Path
+
+    from ei.lib.node.package import PYTHON_WORKER
+
+    entry = _safe_file(Path(root), entrypoint)
+    command = [str(entry)]
+    if adapter == PYTHON_WORKER:
+      if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
+        raise ValueError("EI Python package workers require the owner CPython 3.12+")
+      sdk_root = Path(__file__).resolve().parents[3]
+      command = [
+        sys.executable,
+        "-I",
+        "-B",
+        "-c",
+        (
+          "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); "
+          "runpy.run_module('ei.lib.node', run_name='__main__')"
+        ),
+        str(sdk_root),
+        "package-worker",
+        str(entry),
+        "--node",
+        config["instance"]["node_type"],
+      ]
 
     self._directory = tempfile.TemporaryDirectory(prefix="ei-node-")
     self._path = str(Path(self._directory.name) / "node.sock")
     self._emit = emit
     self._process = subprocess.Popen(
-      [str(_safe_file(Path(root), entrypoint))],
+      command,
       env={
         **os.environ,
         "ISOS_NODE_SOCKET": self._path,
@@ -172,6 +260,8 @@ class ExternalNode:
       stderr=subprocess.DEVNULL,
       start_new_session=True,
     )
+    if on_spawn is not None:
+      on_spawn(self._process.pid)
     deadline = SYSTEM_CLOCK.monotonic() + 5
     while not Path(self._path).is_socket():
       if self._process.poll() is not None or SYSTEM_CLOCK.monotonic() >= deadline:
@@ -196,12 +286,22 @@ class ExternalNode:
     body = json.dumps(request, separators=(",", ":")).encode() + b"\n"
     if len(body) > 1_048_576:
       raise ValueError("EI external request too large")
+    deadline = time.monotonic() + 5
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-      connection.settimeout(5)
+
+      def set_remaining() -> None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+          raise TimeoutError("EI external node exchange deadline exceeded")
+        connection.settimeout(remaining)
+
+      set_remaining()
       connection.connect(self._path)
+      set_remaining()
       connection.sendall(body)
       response = bytearray()
       while not response.endswith(b"\n"):
+        set_remaining()
         chunk = connection.recv(4096)
         if not chunk or len(response) + len(chunk) > 1_048_576:
           raise ValueError("EI external response is invalid")
@@ -209,35 +309,75 @@ class ExternalNode:
     value = json.loads(response)
     if not isinstance(value, dict) or value.get("version") != 1:
       raise ValueError("EI external response version is invalid")
+    records = value.get("logs")
+    if isinstance(records, list):
+      for record in records[:16]:
+        if not isinstance(record, dict):
+          continue
+        level, event, message, fields = (
+          record.get("level"),
+          record.get("event_code"),
+          record.get("message"),
+          record.get("fields"),
+        )
+        if (
+          isinstance(level, str)
+          and isinstance(event, str)
+          and isinstance(message, str)
+          and isinstance(fields, dict)
+        ):
+          self.monitor.logger.write(level, event, message, fields)
     return value
 
   def input(self, value: dict[str, Any]) -> None:
-    reply = self._exchange({"version": 1, "op": "input", "data": value})
-    if reply.get("ok") is not True or not isinstance(reply.get("outputs"), list):
-      raise ValueError("EI external node input failed")
-    for output in reply["outputs"]:
-      if not isinstance(output, dict):
+    try:
+      reply = self._exchange({"version": 1, "op": "input", "data": value})
+      outputs = reply.get("outputs")
+      if reply.get("ok") is not True or not isinstance(outputs, list):
+        raise ValueError("EI external node input failed")
+      if any(not isinstance(output, dict) for output in outputs):
         raise TypeError("EI external node output is invalid")
-      self._emit(output)
+      for output in outputs:
+        self._emit(output)
+    except (OSError, ValueError, TypeError) as error:
+      self.monitor.issue(
+        "node_input_failed", operation="input", error_type=type(error).__name__
+      )
+      raise
+    self.monitor.success("input")
 
   def ready(self) -> bool:
-    return (
-      self._process.poll() is None
-      and self._exchange({"version": 1, "op": "health"}).get("ready") is True
-    )
+    try:
+      ready = (
+        self._process.poll() is None
+        and self._exchange({"version": 1, "op": "health"}).get("ready") is True
+      )
+    except (OSError, ValueError):
+      ready = False
+    return self.monitor.observe_health(ready)
+
+  def status_ready(self) -> bool:
+    if self._process.poll() is not None:
+      return self.monitor.observe_health(False)
+    return self.monitor.ready_snapshot()
 
   def stop(self) -> None:
-    if self._process.poll() is not None:
-      raise ValueError("EI external node exited without stop proof")
-    reply = self._exchange({"version": 1, "op": "stop"})
-    if reply.get("ok") is not True or reply.get("quiesced") is not True:
-      raise ValueError("EI external node stop did not prove quiescence")
+    try:
+      if self._process.poll() is not None:
+        raise ValueError("EI external node exited without stop proof")
+      reply = self._exchange({"version": 1, "op": "stop"})
+      if reply.get("ok") is not True or reply.get("quiesced") is not True:
+        raise ValueError("EI external node stop did not prove quiescence")
+    except (OSError, ValueError):
+      self.monitor.issue("node_stop_unconfirmed")
+      raise
     try:
       self._process.wait(timeout=2)
     except __import__("subprocess").TimeoutExpired:
       self._process.terminate()
       self._process.wait(timeout=2)
     self._directory.cleanup()
+    self.monitor.logger.info("node_stopped")
 
 
 class GatewayStage:

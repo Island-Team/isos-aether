@@ -1,4 +1,4 @@
-"""Substitution-seam Protocol for vector recall (``docs/core/ei/mission/memory.md``).
+"""Substitution-seam Protocol for vector recall (``docs/specs/core/ei/memory.md``).
 
 ``core/mission/memory`` recalls past plans and documentation through this Protocol,
 never through a concrete index. The reference implementation lives in

@@ -1,6 +1,16 @@
 //! Verified package-owned form metadata and deployment-local TOML values.
-use super::{package_path, verify};
+mod migration;
+pub(crate) use migration::{CutoverConfig, cutover_config, migrate, require_matching_archives};
+
+use super::{package_check, package_path, verify};
+pub use package_check::{
+  Checker, InputDeclaration, PythonRuntime, Reply as CheckReply, Status as CheckStatus,
+};
+pub(crate) use package_check::{
+  CheckInputStamp, CheckInputs, MAX_ENTRYPOINT as CHECKER_ENTRYPOINT_LIMIT,
+};
 use crate::app::config::{self, Paths};
+use crate::domain::registry::release::{PackageConfigFiles, RuntimeService};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,6 +21,8 @@ use std::{
   os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
   path::{Path, PathBuf},
 };
+
+pub(crate) const MAX_CONFIG_FILE_BYTES: u64 = 1_048_576;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -63,6 +75,8 @@ pub struct Descriptor {
   pub schema_version: String,
   #[serde(default)]
   pub setup: Option<Setup>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub check: Option<Checker>,
   pub sections: Vec<Section>,
 }
 
@@ -79,6 +93,8 @@ pub struct Setup {
 pub struct Saved {
   pub id: String,
   pub version: String,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub package_uuid: Option<String>,
   pub deployment: String,
   pub revision: String,
   pub toml: String,
@@ -177,9 +193,27 @@ fn safe_deployment(value: &str) -> Result<()> {
   Ok(())
 }
 
-fn storage_path(paths: &Paths, deployment: &str, id: &str, version: &str) -> Result<PathBuf> {
+fn storage_path(
+  paths: &Paths,
+  deployment: &str,
+  package: &super::VerifiedPackage,
+) -> Result<PathBuf> {
   safe_deployment(deployment)?;
-  let package = package_path(paths, id, version)?;
+  let root = paths.data.join("state/package-config").join(deployment);
+  if package.receipt.is_uuid_store() {
+    let uuid = package
+      .store_uuid()
+      .context("UUID package receipt lacks lineage")?;
+    super::lineage::validate_uuid(uuid)?;
+    return Ok(
+      root
+        .join(".identity-v1")
+        .join(uuid)
+        .join(&package.release.version)
+        .join("package.toml"),
+    );
+  }
+  let package = package_path(paths, &package.release.id, &package.release.version)?;
   let name = package.file_name().context("invalid package version")?;
   let package_name = package
     .parent()
@@ -191,10 +225,7 @@ fn storage_path(paths: &Paths, deployment: &str, id: &str, version: &str) -> Res
     .and_then(Path::file_name)
     .context("invalid namespace")?;
   Ok(
-    paths
-      .data
-      .join("state/package-config")
-      .join(deployment)
+    root
       .join(namespace)
       .join(package_name)
       .join(name)
@@ -228,49 +259,83 @@ pub(super) fn validate_package_files(
   release: &crate::domain::registry::release::Release,
 ) -> Result<()> {
   if let Some(files) = &release.package_config {
-    let descriptor =
-      checked_package_file(root, &files.descriptor, &files.descriptor_sha256, 1_048_576)?;
-    let template = checked_package_file(root, &files.template, &files.template_sha256, 1_048_576)?;
-    let descriptor: Descriptor = serde_json::from_slice(&descriptor)?;
-    ensure!(
-      descriptor.contract == "isos.package-config@v1" && descriptor.schema_version == "0.1.0",
-      "unsupported package config descriptor"
-    );
-    if let Some(contributions) = &release.node_contributions {
-      for service in &contributions.runtime_services {
-        ensure!(
-          descriptor
-            .sections
-            .iter()
-            .any(|section| section.id == format!("services.{}", service.config_service_type)),
-          "runtime service config section missing"
-        );
-      }
-    }
-    validate_descriptor(&descriptor)?;
-    if let Some(setup) = &descriptor.setup {
-      let path = root.join(&setup.entrypoint);
-      let metadata = fs::symlink_metadata(&path)?;
-      ensure!(
-        metadata.file_type().is_file()
-          && metadata.len() <= 1_048_576
-          && metadata.permissions().mode() & 0o111 != 0,
-        "invalid package setup helper"
-      );
-      ensure!(
-        path.canonicalize()?.starts_with(root.canonicalize()?),
-        "unsafe package setup helper"
-      );
-    }
-    let template = std::str::from_utf8(&template)?;
-    validate(&descriptor, template, &[])?;
+    let services = release
+      .node_contributions
+      .as_ref()
+      .map_or(&[][..], |contributions| {
+        contributions.runtime_services.as_slice()
+      });
+    validate_files(root, files, services)?;
   }
   Ok(())
 }
 
+pub(crate) fn validate_authored_files(
+  root: &Path,
+  files: &PackageConfigFiles,
+  id: &str,
+) -> Result<()> {
+  check_identity(&validate_files(root, files, &[])?, id)
+}
+
+fn validate_files(
+  root: &Path,
+  files: &PackageConfigFiles,
+  services: &[RuntimeService],
+) -> Result<toml::Value> {
+  let descriptor = read_descriptor(root, files)?;
+  let template = checked_package_file(
+    root,
+    &files.template,
+    &files.template_sha256,
+    MAX_CONFIG_FILE_BYTES,
+  )?;
+  for service in services {
+    ensure!(
+      descriptor
+        .sections
+        .iter()
+        .any(|section| section.id == format!("services.{}", service.config_service_type)),
+      "runtime service config section missing"
+    );
+  }
+  validate_descriptor(&descriptor)?;
+  if let Some(check) = &descriptor.check {
+    check.verify_assets(root)?;
+  }
+  if let Some(setup) = &descriptor.setup {
+    let path = root.join(&setup.entrypoint);
+    let metadata = fs::symlink_metadata(&path)?;
+    ensure!(
+      metadata.file_type().is_file()
+        && metadata.len() <= MAX_CONFIG_FILE_BYTES
+        && metadata.permissions().mode() & 0o111 != 0,
+      "invalid package setup helper"
+    );
+    ensure!(
+      path.canonicalize()?.starts_with(root.canonicalize()?),
+      "unsafe package setup helper"
+    );
+  }
+  validate_template(&descriptor, std::str::from_utf8(&template)?)
+}
+
 fn validate_descriptor(descriptor: &Descriptor) -> Result<()> {
   ensure!(
-    descriptor.contract == "isos.package-config@v1" && descriptor.schema_version == "0.1.0",
+    descriptor.contract == "isos.package-config@v1"
+      && matches!(
+        (
+          descriptor.schema_version.as_str(),
+          descriptor
+            .check
+            .as_ref()
+            .map(|check| (check.python.is_some(), check.inputs.is_empty()))
+        ),
+        ("0.1.0", None)
+          | ("0.2.0", Some((false, true)))
+          | ("0.3.0", Some((false, false)))
+          | ("0.4.0", Some((true, _)))
+      ),
     "unsupported package config descriptor"
   );
   let mut sections = BTreeSet::new();
@@ -397,34 +462,90 @@ fn validate_descriptor(descriptor: &Descriptor) -> Result<()> {
       );
     }
   }
+  if let Some(check) = &descriptor.check {
+    check.validate_runtime()?;
+    ensure!(
+      check.inputs.len() <= package_check::MAX_INPUTS,
+      "too many package checker inputs"
+    );
+    let mut ids = BTreeSet::new();
+    let mut fields = BTreeSet::new();
+    for input in &check.inputs {
+      ensure!(
+        package_check::valid_input_id(&input.id) && ids.insert(&input.id),
+        "invalid or duplicate package checker input ID"
+      );
+      ensure!(
+        fields.insert((&input.section, &input.field))
+          && (input.section == "host" || input.section.starts_with("services."))
+          && descriptor.sections.iter().any(|section| {
+            section.id == input.section
+              && section.fields.iter().any(|field| {
+                field.name == input.field
+                  && field.field_type == "file"
+                  && field
+                    .default
+                    .as_ref()
+                    .is_none_or(|value| value.as_str() == Some(""))
+              })
+          }),
+        "package checker input must name a distinct host or service file field without a default path"
+      );
+    }
+  }
   Ok(())
 }
 
-fn descriptor_and_template(paths: &Paths, id: &str, version: &str) -> Result<(Descriptor, String)> {
-  let verified = verify(paths, id, version)?;
+fn validate_template(descriptor: &Descriptor, template: &str) -> Result<toml::Value> {
+  let values = validate_values(descriptor, template, &[])?;
+  if let Some(check) = &descriptor.check {
+    for input in &check.inputs {
+      ensure!(
+        table_at(&values, &input.section)
+          .and_then(|table| table.get(&input.field))
+          .is_none_or(|value| value.as_str() == Some("")),
+        "package config template cannot select a local checker input"
+      );
+    }
+  }
+  Ok(values)
+}
+
+pub(crate) fn checker_declared(package: &super::VerifiedPackage) -> Result<bool> {
+  let Some(files) = &package.release.package_config else {
+    return Ok(false);
+  };
+  Ok(read_descriptor(&package.root, files)?.check.is_some())
+}
+
+fn read_descriptor(
+  root: &Path,
+  files: &crate::domain::registry::release::PackageConfigFiles,
+) -> Result<Descriptor> {
+  let bytes = checked_package_file(
+    root,
+    &files.descriptor,
+    &files.descriptor_sha256,
+    MAX_CONFIG_FILE_BYTES,
+  )?;
+  Ok(serde_json::from_slice(&bytes)?)
+}
+
+fn descriptor_and_template(verified: &super::VerifiedPackage) -> Result<(Descriptor, String)> {
   let files = verified
     .release
     .package_config
+    .as_ref()
     .context("package has no config descriptor")?;
-  let descriptor_bytes = checked_package_file(
-    &verified.root,
-    &files.descriptor,
-    &files.descriptor_sha256,
-    1_048_576,
-  )?;
-  let descriptor: Descriptor = serde_json::from_slice(&descriptor_bytes)?;
-  ensure!(
-    descriptor.contract == "isos.package-config@v1" && descriptor.schema_version == "0.1.0",
-    "unsupported package config descriptor"
-  );
+  let descriptor = read_descriptor(&verified.root, files)?;
   validate_descriptor(&descriptor)?;
   let template = String::from_utf8(checked_package_file(
     &verified.root,
     &files.template,
     &files.template_sha256,
-    1_048_576,
+    MAX_CONFIG_FILE_BYTES,
   )?)?;
-  validate(&descriptor, &template, &[])?;
+  validate_template(&descriptor, &template)?;
   Ok((descriptor, template))
 }
 
@@ -436,8 +557,50 @@ fn table_at<'a>(value: &'a toml::Value, section: &str) -> Option<&'a toml::value
   current.as_table()
 }
 
+#[derive(Debug)]
+pub(crate) struct DraftIssue {
+  pub path: String,
+  message: String,
+}
+
+impl std::fmt::Display for DraftIssue {
+  fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    formatter.write_str(&self.message)
+  }
+}
+
+impl std::error::Error for DraftIssue {}
+
+fn at<T>(result: Result<T>, path: impl FnOnce() -> String) -> Result<T> {
+  result.map_err(|error| {
+    DraftIssue {
+      path: path(),
+      message: error.to_string(),
+    }
+    .into()
+  })
+}
+
+pub(crate) fn validate_draft(descriptor: &Descriptor, source: &str, id: &str) -> Result<()> {
+  draft_values(descriptor, source, id).map(drop)
+}
+
+fn draft_values(descriptor: &Descriptor, source: &str, id: &str) -> Result<toml::Value> {
+  let values = validate_values(descriptor, source, &[])?;
+  at(check_identity(&values, id), || "/package/id".into())?;
+  Ok(values)
+}
+
 /// `selected` contains service instance IDs required by the applied graph.
 pub fn validate(descriptor: &Descriptor, source: &str, selected: &[String]) -> Result<()> {
+  validate_values(descriptor, source, selected).map(drop)
+}
+
+fn validate_values(
+  descriptor: &Descriptor,
+  source: &str,
+  selected: &[String],
+) -> Result<toml::Value> {
   ensure!(source.len() <= 1_048_576, "package config exceeds 1 MiB");
   let document: toml::Value = toml::from_str(source).context("invalid package config TOML")?;
   let root = document
@@ -448,8 +611,14 @@ pub fn validate(descriptor: &Descriptor, source: &str, selected: &[String]) -> R
       matches!(key.as_str(), "package" | "host" | "services"),
       "unknown package config section {key}"
     );
+    let table = at(
+      value
+        .as_table()
+        .with_context(|| format!("{key} must be a table")),
+      || format!("/{key}"),
+    )?;
     if key == "services" {
-      for instance in value.as_table().context("services must be a table")?.keys() {
+      for (instance, settings) in table {
         ensure!(
           descriptor
             .sections
@@ -457,6 +626,12 @@ pub fn validate(descriptor: &Descriptor, source: &str, selected: &[String]) -> R
             .any(|section| section.id == format!("services.{instance}")),
           "undeclared service instance {instance}"
         );
+        at(
+          settings
+            .as_table()
+            .context("service settings must be a table"),
+          || format!("/services/{instance}"),
+        )?;
       }
     } else {
       ensure!(
@@ -498,76 +673,91 @@ pub fn validate(descriptor: &Descriptor, source: &str, selected: &[String]) -> R
         );
       }
       for field in &section.fields {
-        let value = table.get(&field.name);
-        if active && field.required {
+        at(
+          validate_field(field, table.get(&field.name), &section.id, active),
+          || format!("/{}/{}", section.id.replace('.', "/"), field.name),
+        )?;
+      }
+    }
+  }
+  Ok(document)
+}
+
+fn validate_field(
+  field: &Field,
+  value: Option<&toml::Value>,
+  section: &str,
+  active: bool,
+) -> Result<()> {
+  if active && field.required {
+    ensure!(
+      value.is_some_and(|value| value.as_str().is_none_or(|text| !text.is_empty())),
+      "required config field {}.{} missing",
+      section,
+      field.name
+    );
+  }
+  if let Some(value) = value {
+    match field.field_type.as_str() {
+      "string" => ensure!(value.is_str(), "{}.{} must be text", section, field.name),
+      "enum" => ensure!(
+        value
+          .as_str()
+          .is_some_and(|text| field.options.iter().any(|option| option.value == text)),
+        "{}.{} must be a declared option",
+        section,
+        field.name
+      ),
+      "directory" | "file" => {
+        let path = value.as_str().context("path config field must be text")?;
+        if !path.is_empty() {
           ensure!(
-            value.is_some_and(|value| value.as_str().is_none_or(|text| !text.is_empty())),
-            "required config field {}.{} missing",
-            section.id,
+            Path::new(path).is_absolute(),
+            "{}.{} must be absolute",
+            section,
             field.name
           );
-        }
-        if let Some(value) = value {
-          match field.field_type.as_str() {
-            "string" => ensure!(value.is_str(), "{}.{} must be text", section.id, field.name),
-            "enum" => ensure!(
-              value
-                .as_str()
-                .is_some_and(|text| field.options.iter().any(|option| option.value == text)),
-              "{}.{} must be a declared option",
-              section.id,
-              field.name
-            ),
-            "directory" | "file" => {
-              let path = value.as_str().context("path config field must be text")?;
-              if !path.is_empty() {
-                ensure!(
-                  Path::new(path).is_absolute(),
-                  "{}.{} must be absolute",
-                  section.id,
-                  field.name
-                );
-                if active {
-                  let actual = Path::new(path)
-                    .canonicalize()
-                    .context("configured path missing")?;
-                  ensure!(
-                    if field.field_type == "directory" {
-                      actual.is_dir()
-                    } else {
-                      actual.is_file()
-                    },
-                    "configured path has wrong kind"
-                  );
-                }
-              }
-            }
-            "integer" => {
-              let number = value
-                .as_integer()
-                .context("integer config field expected")? as f64;
-              ensure!(
-                field.min.is_none_or(|min| number >= min)
-                  && field.max.is_none_or(|max| number <= max),
-                "config integer out of bounds"
-              );
-            }
-            "boolean" => ensure!(
-              value.is_bool(),
-              "{}.{} must be boolean",
-              section.id,
-              field.name
-            ),
-            _ => unreachable!(),
+          if active {
+            let actual = Path::new(path)
+              .canonicalize()
+              .context("configured path missing")?;
+            ensure!(
+              if field.field_type == "directory" {
+                actual.is_dir()
+              } else {
+                actual.is_file()
+              },
+              "configured path has wrong kind"
+            );
           }
         }
       }
+      "integer" => {
+        let number = value
+          .as_integer()
+          .context("integer config field expected")? as f64;
+        ensure!(
+          field.min.is_none_or(|min| number >= min) && field.max.is_none_or(|max| number <= max),
+          "config integer out of bounds"
+        );
+      }
+      "boolean" => ensure!(
+        value.is_bool(),
+        "{}.{} must be boolean",
+        section,
+        field.name
+      ),
+      _ => unreachable!(),
     }
   }
   Ok(())
 }
 
 fn read_config_file(path: &Path, template: String) -> Result<String> {
+  Ok(read_saved_config(path)?.unwrap_or(template))
+}
+
+fn read_saved_config(path: &Path) -> Result<Option<String>> {
   Ok(match fs::symlink_metadata(path) {
     Ok(metadata) => {
       ensure!(
@@ -590,18 +780,14 @@ fn read_config_file(path: &Path, template: String) -> Result<String> {
       let mut bytes = Vec::new();
       file.take(1_048_577).read_to_end(&mut bytes)?;
       ensure!(bytes.len() <= 1_048_576, "package config is too large");
-      String::from_utf8(bytes)?
+      Some(String::from_utf8(bytes)?)
     }
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => template,
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
     Err(error) => return Err(error.into()),
   })
 }
 
-pub fn show(paths: &Paths, deployment: &str, id: &str, version: &str) -> Result<Saved> {
-  let (descriptor, template) = descriptor_and_template(paths, id, version)?;
-  let path = storage_path(paths, deployment, id, version)?;
-  let toml = read_config_file(&path, template)?;
-  let values: toml::Value = toml::from_str(&toml)?;
+fn check_identity(values: &toml::Value, id: &str) -> Result<()> {
   ensure!(
     values
       .get("package")
@@ -610,15 +796,226 @@ pub fn show(paths: &Paths, deployment: &str, id: &str, version: &str) -> Result<
       == Some(id),
     "package config identity differs from exact package pin"
   );
+  Ok(())
+}
+
+pub fn show(paths: &Paths, deployment: &str, id: &str, version: &str) -> Result<Saved> {
+  show_verified(paths, deployment, &config_package(paths, id, version)?)
+}
+
+fn config_package(paths: &Paths, id: &str, version: &str) -> Result<super::VerifiedPackage> {
+  if super::lineage::validate_uuid(id).is_ok() {
+    return super::identity_store::verify(paths, id, version);
+  }
+  verify(paths, id, version)
+}
+
+pub(crate) fn show_verified(
+  paths: &Paths,
+  deployment: &str,
+  package: &super::VerifiedPackage,
+) -> Result<Saved> {
+  let id = &package.release.id;
+  let version = &package.release.version;
+  let (descriptor, template) = descriptor_and_template(package)?;
+  let path = storage_path(paths, deployment, package)?;
+  let toml = read_config_file(&path, template)?;
+  let values: toml::Value = toml::from_str(&toml)?;
+  check_identity(&values, id)?;
   Ok(Saved {
     id: id.into(),
     version: version.into(),
+    package_uuid: package.store_uuid().map(str::to_owned),
     deployment: deployment.into(),
     revision: digest(toml.as_bytes()),
     toml,
     descriptor,
     values,
   })
+}
+
+pub(crate) fn draft_diagnostic(error: &anyhow::Error) -> serde_json::Value {
+  let mut diagnostic =
+    serde_json::json!({"code":"package_config_invalid","message":error.to_string()});
+  if let Some(issue) = error.downcast_ref::<DraftIssue>() {
+    diagnostic["path"] = serde_json::json!(issue.path);
+  }
+  diagnostic
+}
+
+pub(crate) enum DraftCheck {
+  Invalid(anyhow::Error),
+  NotDeclared,
+  Completed(CheckReply),
+}
+
+const CHECK_FAILED: (&str, &str) = (
+  "package_check_failed",
+  "Package configuration could not be checked",
+);
+
+pub(crate) fn check_failure(error: &anyhow::Error) -> (&'static str, &'static str) {
+  error
+    .downcast_ref::<package_check::Failure>()
+    .map_or(CHECK_FAILED, |failure| (failure.code(), failure.message()))
+}
+
+pub(super) fn check_failure_message(code: &str) -> Option<&'static str> {
+  if code == CHECK_FAILED.0 {
+    return Some(CHECK_FAILED.1);
+  }
+  package_check::Failure::from_code(code).map(|failure| failure.message())
+}
+
+pub(crate) fn draft_check_response(result: Result<DraftCheck>) -> serde_json::Value {
+  use serde_json::json;
+  match result {
+    Ok(DraftCheck::Completed(reply)) => {
+      let valid = reply.status == CheckStatus::Ok;
+      let diagnostics = if valid {
+        Vec::new()
+      } else {
+        vec![json!({"code":"package_check_rejected","message":reply.message,"path":reply.path})]
+      };
+      json!({"valid":valid,"diagnostics":diagnostics,"package_check":{
+        "state":if valid { "passed" } else { "rejected" },"message":reply.message,"path":reply.path
+      }})
+    }
+    Ok(DraftCheck::NotDeclared) => {
+      json!({"valid":true,"diagnostics":[],"package_check":{"state":"skipped","reason":"not_declared"}})
+    }
+    Ok(DraftCheck::Invalid(error)) => {
+      json!({"valid":false,"diagnostics":[draft_diagnostic(&error)],"package_check":{"state":"skipped","reason":"static_invalid"}})
+    }
+    Err(error) => {
+      let (code, message) = check_failure(&error);
+      json!({"valid":false,"diagnostics":[{"code":code,"message":message}],"package_check":{
+        "state":"failed","reason":code,"message":message
+      }})
+    }
+  }
+}
+
+/// Validate a draft and run its verified optional package checker.
+pub(crate) fn check_draft(
+  paths: &Paths,
+  deployment: &str,
+  id: &str,
+  version: &str,
+  draft: &str,
+  arrival: &super::check_reuse::Arrival,
+) -> serde_json::Value {
+  let _store = match crate::domain::profiles::StoreLock::take(paths) {
+    Ok(store) => store,
+    Err(error) => return draft_check_response(Err(error)),
+  };
+  let package = match config_package(paths, id, version) {
+    Ok(package) => package,
+    Err(error) => return draft_check_response(Err(error)),
+  };
+  let response = draft_check_response(check_verified_draft(
+    paths, deployment, &package, draft, arrival,
+  ));
+  super::check_history::record(paths, deployment, &package, "draft", &response);
+  response
+}
+
+fn check_verified_draft(
+  paths: &Paths,
+  deployment: &str,
+  package: &super::VerifiedPackage,
+  draft: &str,
+  arrival: &super::check_reuse::Arrival,
+) -> Result<DraftCheck> {
+  let saved = show_verified(paths, deployment, package)?;
+  let config = match draft_values(&saved.descriptor, draft, &saved.id) {
+    Ok(config) => config,
+    Err(error) => return Ok(DraftCheck::Invalid(error)),
+  };
+  let Some(check) = saved.descriptor.check else {
+    return Ok(DraftCheck::NotDeclared);
+  };
+  let inputs = match checker_inputs(Some(&check), &config, None) {
+    Ok(inputs) => inputs,
+    Err(error) => return Ok(DraftCheck::Invalid(error)),
+  };
+  let fingerprint = digest(&serde_json::to_vec(&(
+    "isos.package-check-overlap@v1/draft",
+    &package.release.id,
+    &package.release.version,
+    package.store_uuid(),
+    package.receipt_digest()?,
+    super::check_reuse::canonical_values(&config)?,
+    inputs.stamps(),
+  ))?);
+  super::check_reuse::run(paths, deployment, &fingerprint, arrival, || {
+    execute_check(&check, package, None, &config, &inputs)
+  })
+  .map(DraftCheck::Completed)
+}
+
+pub(crate) fn selection_draft(
+  deployment: &str,
+  package: &super::VerifiedPackage,
+  source: &str,
+  instances: &[String],
+) -> Result<Saved> {
+  let (descriptor, _) = descriptor_and_template(package)?;
+  let id = &package.release.id;
+  let values = validate_values(&descriptor, source, instances)?;
+  at(check_identity(&values, id), || "/package/id".into())?;
+  Ok(Saved {
+    id: id.clone(),
+    version: package.release.version.clone(),
+    package_uuid: package.store_uuid().map(str::to_owned),
+    deployment: deployment.to_owned(),
+    revision: digest(source.as_bytes()),
+    toml: source.to_owned(),
+    descriptor,
+    values,
+  })
+}
+
+pub(crate) fn checker_inputs(
+  checker: Option<&Checker>,
+  config: &toml::Value,
+  selected: Option<&[String]>,
+) -> Result<CheckInputs> {
+  let Some(checker) = checker else {
+    return Ok(CheckInputs::default());
+  };
+  checker.snapshot_inputs(config, selected).map_err(|error| {
+    if let Some(input) = error.downcast_ref::<package_check::CheckInputError>() {
+      DraftIssue {
+        path: format!("/{}/{}", input.section.replace('.', "/"), input.field),
+        message: input.to_string(),
+      }
+      .into()
+    } else {
+      error
+    }
+  })
+}
+
+pub(crate) fn execute_check(
+  check: &Checker,
+  package: &super::VerifiedPackage,
+  selected: Option<&[String]>,
+  config: &toml::Value,
+  inputs: &CheckInputs,
+) -> Result<CheckReply> {
+  let config = serde_json::to_value(config)?;
+  let request = package_check::request(
+    &package.release.id,
+    &package.release.version,
+    package.receipt.package_uuid.as_deref(),
+    selected,
+    &config,
+    (check.python.is_some() || !check.inputs.is_empty()).then_some(inputs),
+  )?;
+  let mut reply = package_check::execute_package(check, &package.root, &request, &config, inputs)?;
+  reply.message = super::check_history::sanitize_reply(&reply.message, &config);
+  Ok(reply)
 }
 
 pub fn setup_needed(saved: &Saved) -> bool {
@@ -656,7 +1053,8 @@ pub fn run_setup(paths: &Paths, saved: &Saved) -> Result<String> {
     .setup
     .as_ref()
     .context("package has no setup helper")?;
-  let package = verify(paths, &saved.id, &saved.version)?.root;
+  let address = saved.package_uuid.as_deref().unwrap_or(&saved.id);
+  let package = config_package(paths, address, &saved.version)?.root;
   let entrypoint = package
     .join(&setup.entrypoint)
     .canonicalize()
@@ -670,11 +1068,13 @@ pub fn run_setup(paths: &Paths, saved: &Saved) -> Result<String> {
     fs::metadata(&entrypoint)?.permissions().mode() & 0o111 != 0,
     "package setup helper is not executable"
   );
-  let destination = paths
-    .data
-    .join("package-setup")
-    .join(&saved.id)
-    .join(&saved.version);
+  let base = paths.data.join("package-setup");
+  let base = if saved.package_uuid.is_some() {
+    base.join(".identity-v1")
+  } else {
+    base
+  };
+  let destination = base.join(address).join(&saved.version);
   fs::create_dir_all(&destination)?;
   let output = tempfile::NamedTempFile::new()?;
   let status = std::process::Command::new(&entrypoint)
@@ -726,14 +1126,13 @@ pub fn run_setup(paths: &Paths, saved: &Saved) -> Result<String> {
 
 /// Read and validate only the service instances selected by one graph revision.
 /// The returned revision is the exact TOML SHA-256 for Apply/Run fencing.
-pub fn selected(
+pub(crate) fn selected_verified(
   paths: &Paths,
   deployment: &str,
-  id: &str,
-  version: &str,
+  package: &super::VerifiedPackage,
   instances: &[String],
 ) -> Result<Saved> {
-  let saved = show(paths, deployment, id, version)?;
+  let saved = show_verified(paths, deployment, package)?;
   validate(&saved.descriptor, &saved.toml, instances)?;
   Ok(saved)
 }
@@ -746,24 +1145,21 @@ pub fn save(
   expected_revision: &str,
   source: &str,
 ) -> Result<Saved> {
-  let current = show(paths, deployment, id, version)?;
+  let _manager = crate::runtime::lock::Lock::take(paths)?;
+  let _store = crate::domain::profiles::StoreLock::take(paths)?;
+  let package = config_package(paths, id, version)?;
+  let current = show_verified(paths, deployment, &package)?;
   ensure!(
     expected_revision == current.revision,
     "package config revision mismatch"
   );
-  validate(&current.descriptor, source, &[])?;
-  let values: toml::Value = toml::from_str(source)?;
-  ensure!(
-    values
-      .get("package")
-      .and_then(|package| package.get("id"))
-      .and_then(toml::Value::as_str)
-      == Some(id),
-    "package config identity differs from exact package pin"
-  );
-  let path = storage_path(paths, deployment, id, version)?;
+  validate_draft(&current.descriptor, source, &current.id)?;
+  if current.toml == source {
+    return Ok(current);
+  }
+  let path = storage_path(paths, deployment, &package)?;
   config::atomic_write(&path, source.as_bytes())?;
-  show(paths, deployment, id, version)
+  show_verified(paths, deployment, &package)
 }
 
 #[cfg(test)]
@@ -832,6 +1228,7 @@ mod tests {
     let saved = Saved {
       id: "vendor/sim".into(),
       version: "0.2.1".into(),
+      package_uuid: None,
       deployment: "default".into(),
       revision: String::new(),
       toml: String::new(),
@@ -839,6 +1236,7 @@ mod tests {
         contract: "isos.package-config@v1".into(),
         schema_version: "0.1.0".into(),
         setup: None,
+        check: None,
         sections: Vec::new(),
       },
       values,
@@ -855,6 +1253,7 @@ mod tests {
       contract: "isos.package-config@v1".into(),
       schema_version: "0.1.0".into(),
       setup: None,
+      check: None,
       sections: vec![Section {
         id: "services.native".into(),
         label: Text {

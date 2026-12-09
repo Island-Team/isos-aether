@@ -152,6 +152,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let router = super::super::router(Arc::new(App {
       paths,
@@ -195,6 +196,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let log_root = LogStore::new(&paths, "default")

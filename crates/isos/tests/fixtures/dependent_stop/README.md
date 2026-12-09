@@ -19,7 +19,7 @@ Reason precedence is frozen: a wrong run ID on the selected EOS pipe is `eos_rec
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.dependent-stop:zh]: <README_cn.md>
-[doc:design.isos]: <../../../../../docs/core/isos/README.md>
+[doc:design.isos]: <../../../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

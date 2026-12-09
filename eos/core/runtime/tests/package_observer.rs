@@ -11,7 +11,7 @@ use std::{
   thread,
   time::Duration,
 };
-use aether_hal::NodeTypeRegistry;
+use aether_node_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -210,7 +210,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   }}}});
   let packages = json!([{"id":"vendor/mock","version":"0.2.0","path":store,"payload_root":root}]);
   let registry = NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
-  aether_hal::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
   let missing_frequency = exchange(
     &owner_socket,
     "run",
@@ -325,7 +325,8 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     {"id":"vendor/vision","version":"0.2.0","path":second_store,"payload_root":second_store}]);
   let mixed_registry =
     NodeTypeRegistry::with_contribution_files(&[sidecar.clone(), second_sidecar.clone()]).unwrap();
-  aether_hal::Profile::from_json_with_registry(&mixed.to_string(), &mixed_registry).unwrap();
+  aether_node_profile::Profile::from_json_with_registry(&mixed.to_string(), &mixed_registry)
+    .unwrap();
   let mixed_run = exchange(
     &owner_socket,
     "run",
@@ -553,7 +554,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   let registry =
     NodeTypeRegistry::with_contribution_files(&[source_sidecar.clone(), sink_sidecar.clone()])
       .unwrap();
-  aether_hal::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
   let packages = json!([{"id":"vendor/service-camera","version":"0.2.1","path":source_store,"payload_root":source_store},
     {"id":"vendor/software-sink","version":"0.2.1","path":sink_store,"payload_root":sink_store}]);
   let generation = format!(
@@ -594,7 +595,8 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
     "id":"front","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Front vision",
     "description":"Camera transfer","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}
   }}}}});
-  aether_hal::Profile::from_json_with_registry(&vision_graph.to_string(), &registry).unwrap();
+  aether_node_profile::Profile::from_json_with_registry(&vision_graph.to_string(), &registry)
+    .unwrap();
   let missing_frequency = exchange(
     &owner_socket,
     "run",

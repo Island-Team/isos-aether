@@ -29,8 +29,8 @@ assert next(case for case in cases if case["id"] == "log_no_owner_correlation")[
 for path in [
     root / "docs/api/server/isos.md",
     root / "docs_cn/api/server/isos_cn.md",
-    root / "docs/start/isos.md",
-    root / "docs_cn/start/isos_cn.md",
+    root / "docs/start.md",
+    root / "docs_cn/start_cn.md",
 ]:
     assert path.is_file(), path
     source = path.read_text()
@@ -39,7 +39,7 @@ for path in [
     assert "Stop" in source, path
     if path.parent.name == "server":
         assert "active_revision" in source, path
-for path in [root / "docs/start/isos.md", root / "docs_cn/start/isos_cn.md"]:
+for path in [root / "docs/start.md", root / "docs_cn/start_cn.md"]:
     source = path.read_text()
     assert "Failed" in source and "InProgress" in source, path
     if "usage" in path.name:

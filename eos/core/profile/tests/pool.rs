@@ -138,6 +138,25 @@ fn export_catalog_advertises_real_typed_routes_and_point_cloud_payload() {
     assert!(pool::is_export(id, &registry));
     assert!(pool::bound_resource_type(id, "data", &registry).is_some());
   }
+  let joint_export = "eos.pool.status.joint_export@v0.2";
+  assert_eq!(
+    pool::bound_resource_type(joint_export, "data", &registry),
+    Some("joint_state@v0.2")
+  );
+  let joint_export = &registry.get(joint_export).unwrap().outputs[0];
+  assert_eq!(joint_export.data_type.id(), "joint_state@v0.2");
+  assert_eq!(
+    joint_export.data_class,
+    Some(aether_node_profile::DataClass::Observation)
+  );
+  assert_eq!(
+    joint_export.transport,
+    Some(aether_node_profile::PortTransport::InProcess)
+  );
+  assert_eq!(
+    joint_export.delivery_mode,
+    aether_node_profile::DeliveryMode::Event
+  );
   assert!(registry
     .catalog_port_routes()
     .iter()

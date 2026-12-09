@@ -1,4 +1,4 @@
-//! Create robot-control drafts without installing packages or overwriting saved graphs.
+//! Create deployment drafts without installing packages or overwriting saved graphs.
 
 use crate::app::config::Paths;
 use anyhow::{Context, Result};
@@ -10,7 +10,8 @@ use std::{
 };
 
 fn template(bytes: &str, name: &str) -> Result<Value> {
-  let flat: Value = serde_json::from_str(bytes)?;
+  let mut flat: Value = serde_json::from_str(bytes)?;
+  super::hardware_bindings::allocate_draft(&mut flat)?;
   let mut graph = super::graph_contract::to_internal(&flat)?;
   let mut robot = graph["robots"]
     .as_object_mut()
@@ -18,12 +19,34 @@ fn template(bytes: &str, name: &str) -> Result<Value> {
     .context("preset lacks default robot")?;
   robot["id"] = json!(name);
   graph["robots"][name] = robot;
-  graph["eos_instances"]["primary"]["robot_id"] = json!(name);
+  for (_, instance) in graph["eos_instances"].as_object_mut().into_iter().flatten() {
+    if instance["robot_id"] == "default" {
+      instance["robot_id"] = json!(name);
+    }
+  }
   Ok(graph)
 }
 
 pub fn draft(paths: &Paths, name: &str) -> Result<Value> {
-  let path = paths.graph_pool_path("demo");
+  draft_from(
+    paths,
+    name,
+    "demo",
+    include_str!("../../../../../config/graph-pool/demo.nodes.json"),
+  )
+}
+
+pub fn mujoco_draft(paths: &Paths, name: &str) -> Result<Value> {
+  draft_from(
+    paths,
+    name,
+    "demo-mujoco",
+    include_str!("../../../../../config/graph-pool/demo-mujoco.nodes.json"),
+  )
+}
+
+fn draft_from(paths: &Paths, name: &str, pool_name: &str, fallback: &str) -> Result<Value> {
+  let path = paths.graph_pool_path(pool_name);
   if let Ok(metadata) = fs::symlink_metadata(path.parent().expect("pool path has parent")) {
     anyhow::ensure!(
       metadata.file_type().is_dir(),
@@ -41,17 +64,14 @@ pub fn draft(paths: &Paths, name: &str) -> Result<Value> {
         fs::read_to_string(&path).with_context(|| format!("read demo graph {}", path.display()))?;
       template(&bytes, name).with_context(|| format!("invalid demo graph {}", path.display()))
     }
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => template(
-      include_str!("../../../../../config/graph-pool/demo.nodes.json"),
-      name,
-    ),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => template(fallback, name),
     Err(error) => Err(error).with_context(|| format!("inspect demo graph {}", path.display())),
   }
 }
 
-pub fn mock_draft(_paths: &Paths, name: &str) -> Result<Value> {
+pub fn mock_draft(name: &str) -> Result<Value> {
   template(
-    include_str!("../../../../../examples/mock-control.nodes.json"),
+    include_str!("../../../../../tests/fixtures/graph/mock-control.nodes.json"),
     name,
   )
 }
@@ -91,20 +111,24 @@ pub fn draft_flat(paths: &Paths, name: &str) -> Result<Value> {
 }
 
 pub fn init(paths: &Paths, name: &str) -> Result<PathBuf> {
-  init_template(paths, name, false)
+  init_template(paths, name, "demo")
 }
 
-pub fn init_template(paths: &Paths, name: &str, mock: bool) -> Result<PathBuf> {
-  let path = paths.node_graph_path(name);
+pub fn init_template(paths: &Paths, name: &str, selected: &str) -> Result<PathBuf> {
+  let path = if selected == "demo-mujoco" {
+    paths.graph_pool_path(selected)
+  } else {
+    paths.node_graph_path(name)
+  };
   if !path.exists() {
     anyhow::ensure!(
-      !paths.graph_binding_path(name).exists(),
+      selected == "demo-mujoco" || !paths.graph_binding_path(name).exists(),
       "bound graph pool file is missing; choose a new pool file before saving"
     );
-    let draft = if mock {
-      mock_draft(paths, name)?
-    } else {
-      draft(paths, name)?
+    let draft = match selected {
+      "mock" => mock_draft(name)?,
+      "demo-mujoco" => mujoco_draft(paths, name)?,
+      _ => draft(paths, name)?,
     };
     let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
     crate::app::config::atomic_write(&path, &bytes)?;
@@ -126,7 +150,22 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     }
+  }
+
+  #[test]
+  fn dangling_software_demo_does_not_fall_back_to_mujoco() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(&temp);
+    crate::app::config::atomic_write(
+      &paths.graph_pool_path("demo-mujoco"),
+      include_bytes!("../../../../../config/graph-pool/demo-mujoco.nodes.json"),
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("missing.nodes.json", paths.graph_pool_path("demo")).unwrap();
+    assert_eq!(paths.default_graph_name(), "demo");
+    assert!(draft(&paths, "default").is_err());
   }
 
   #[test]
@@ -134,13 +173,13 @@ mod tests {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(&temp);
     let mut demo = draft_flat(&paths, "default").unwrap();
-    let path = paths.graph_pool_path("demo");
+    let path = paths.graph_pool_path(paths.default_graph_name());
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    demo["nodes"]["ei/cognition/model/llama"]["settings"]["model_port"] = json!(18022);
+    demo["nodes"]["isos/ui/button/trigger"]["label"] = json!("Edited");
     fs::write(&path, serde_json::to_vec(&demo).unwrap()).unwrap();
     let loaded = draft_flat(&paths, "robot-a").unwrap();
     assert_eq!(loaded["nodes"], demo["nodes"]);
-    demo["nodes"]["ei/cognition/model/llama"]["settings"]["model_port"] = json!(18033);
+    demo["nodes"]["isos/ui/button/trigger"]["label"] = json!("Edited again");
     fs::write(&path, serde_json::to_vec(&demo).unwrap()).unwrap();
     assert_eq!(
       draft_flat(&paths, "robot-a").unwrap()["nodes"],
@@ -163,15 +202,16 @@ mod tests {
   }
 
   #[test]
-  fn current_demo_routes_agent_pool_and_free_view_without_mock_fallback() {
+  fn mujoco_demo_routes_agent_pool_and_free_view() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(&temp);
-    let graph = draft_flat(&paths, "robot-a").unwrap();
+    let graph =
+      super::super::graph_contract::to_flat(&mujoco_draft(&paths, "robot-a").unwrap()).unwrap();
     assert_eq!(graph["robots"]["robot-a"]["id"], "robot-a");
     assert_eq!(graph["eos_instances"]["primary"]["robot_id"], "robot-a");
     let nodes = graph["nodes"].as_object().unwrap();
     let canonical: Value = serde_json::from_str(include_str!(
-      "../../../../../config/graph-pool/demo.nodes.json"
+      "../../../../../config/graph-pool/demo-mujoco.nodes.json"
     ))
     .unwrap();
     assert_eq!(graph["nodes"], canonical["nodes"]);
@@ -364,7 +404,7 @@ mod tests {
     let expected = test_draft(&paths(&temp), "default").unwrap();
     let saved_flat: Value = serde_json::from_str(include_str!(concat!(
       env!("CARGO_MANIFEST_DIR"),
-      "/../../examples/mock-control.nodes.json"
+      "/../../tests/fixtures/graph/mock-control.nodes.json"
     )))
     .unwrap();
     let saved = crate::domain::graph::graph_contract::to_internal(&saved_flat).unwrap();

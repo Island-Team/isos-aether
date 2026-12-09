@@ -13,9 +13,9 @@
 | 2026-11-29 | `8937d08c2`，内置默认值与注释式设置参考 | 完整 EI：1,363 通过，一项已有预期失败。定向 EI 配置：66 通过。Rust 配置／UI／安装：26 通过；打包／策略／缓存：41 通过及 73 个子测试。严格 Clippy、Ruff、Pyright、九个导入契约及完整格式化／检查通过。 | 两份设置 TOML 均解析为空文档。默认值由代码提供，显式覆盖仍生效，无效 profile 被拒绝。与不可变旧源码比较，live／fleet、模型绑定及 Unix socket 设置保持一致。TCP 默认字段不会渗入显式 Unix socket 端点。提示／资源数据仍生效，私有文件仍被排除。 |
 | 2026-11-29 | `47eab8066`，源码开发 `.env` 覆盖 | 引导加载器：三项通过；EI dotenv：六项通过。打包／安装器：41 通过及 73 个子测试；EI 暂存：23 通过。Ruff、实现 Pyright 与完整格式化／检查通过。 | 源码脚本将仓库根目录 `.env` 作为后备来源，不执行 shell 展开。已导出的变量（包括空值）不会被文件替换。开发准备保留其他条目，仅写入 `ISOS_MODE=dev`；安装启动器不发现工作目录中的 `.env`。受版本管理的 TOML 值保持不变。 |
 | 2026-11-29 | `c3927515a`，直接可用的 IsOS 配置 | Rust 配置／UI／安装：26 通过。打包／策略／缓存：39 通过及 65 个子测试。EI 后端／暂存：23 通过。机器人图组合器：12 通过；脚本运行时：五项通过。 | 一个生效且带注释的 `isos.toml` 供源码和安装版管理器／UI／安装器使用，无需复制示例。共享及消费者专属选择器优先级、未知节拒绝、私有文件排除及包内精确内容通过。Git 检查未发现任何符合忽略规则的受跟踪文件。 |
-| 2026-11-28 | `9fbbef134`，标准配置（PR 595） | 完整 EI 套件：1,348 通过，一项预期失败。Rust 配置／UI／安装：26 通过。打包／策略／缓存：37 通过及 54 个子测试。脚本运行时：五项通过。 | 合并默认值、部分覆盖、旧覆盖优先级与畸形来源拒绝。干净检出可加载两个 EI 模式与安装默认值；带标记的私有文件不会进入包，安装往返通过。七个已有私有配置文件保持原样且被忽略。 |
-| 2026-11-28 | `57d627559`，统一身份（PR 594） | Foundation：51 通过；管理器身份：三项；日志收集器：15 项；定向 EI：194 项。原生绑定冒烟检查通过。 | 规范语法／索引处理、所有者范围、收集器查询与机器人请求／命令关联。关联不代表实体任务成功。 |
-| 2026-11-27 | Foundation 集成（PR 588，合并 `0aa70f249`） | 构建平台 wheel 并安装到隔离目标；检出目录外的隔离 Python 加载原生库并验证 ABI 1、宿主时钟及精确 JSONL 追加。C 客户端及整数／深度／边界夹具通过。 | 打包原生加载与共享原语兼容。仿真对齐仍是库 API；未进行仿真器或硬件资格验证。 |
+| 2026-11-28 | 标准配置 | 完整 EI 套件：1,348 通过，一项预期失败。Rust 配置／UI／安装：26 通过。打包／策略／缓存：37 通过及 54 个子测试。脚本运行时：五项通过。 | 合并默认值、部分覆盖、旧覆盖优先级与畸形来源拒绝。干净检出可加载两个 EI 模式与安装默认值；带标记的私有文件不会进入包，安装往返通过。七个已有私有配置文件保持原样且被忽略。 |
+| 2026-11-28 | 统一身份 | Foundation：51 通过；管理器身份：三项；日志收集器：15 项；定向 EI：194 项。原生绑定冒烟检查通过。 | 规范语法／索引处理、所有者范围、收集器查询与机器人请求／命令关联。关联不代表实体任务成功。 |
+| 2026-11-27 | Foundation 集成 | 构建平台 wheel 并安装到隔离目标；检出目录外的隔离 Python 加载原生库并验证 ABI 1、宿主时钟及精确 JSONL 追加。C 客户端及整数／深度／边界夹具通过。 | 打包原生加载与共享原语兼容。仿真对齐仍是库 API；未进行仿真器或硬件资格验证。 |
 
 配置运行还通过严格 Clippy、Ruff、Pyright、全部九个导入契约及完整格式化／检查，包括 211 个文档页面，无过时引用或失效链接。预期失败是已声明的密集 JSON 规范宿主复制配额基准，不计作通过。测试套件耗时不是运行时性能基准。
 
@@ -51,7 +51,7 @@ ei/.venv/bin/python -m pytest -q ei/tests/ei/test_foundation_identity.py ei/test
 
 ## 图检查耗时样本
 
-2026-11-29，`fix/graph-check-performance` 变更将本机 demo 的 Check 中位耗时从 8.512 秒降至 3.557 秒，减少 58.2%。测量在 Linux x86-64、Intel Core i5-12490F、Rust 1.98.1 上比较原有开发二进制与重新构建的管理器，使用一个 EOS 实例、EI 及约 37 MB 的已安装模拟器载荷。每个二进制执行三次成功的热态试验，在同一检出目录、相同图、软件包和所属进程服务下测量只读命令 `target/debug/isos config validate config/graph-pool/demo.nodes.json`。基线为 8.807、8.512、8.499 秒；优化后为 3.551、3.566、3.557 秒。另一次成功的 `strace -f -e trace=openat` 试验显示，同一未变更载荷文件的重复打开次数从 38 降至 2。剩余读取分别覆盖所选图和单独检查的已应用图。这些本机样本证明重复验证减少，不代表尾延迟、跨机器目标或硬件执行证明。[运行时设计][doc:design.isos.runtime]定义请求内复用机制。
+2026-11-29，`fix/graph-check-performance` 变更将本机 demo 的 Check 中位耗时从 8.512 秒降至 3.557 秒，减少 58.2%。测量在 Linux x86-64、Intel Core i5-12490F、Rust 1.98.1 上比较原有开发二进制与重新构建的管理器，使用一个 EOS 实例、EI 及约 37 MB 的已安装模拟器载荷。每个二进制执行三次成功的热态试验，在同一检出目录、相同图、软件包和所属进程服务下测量只读命令 `target/debug/isos config validate config/graph-pool/demo-mujoco.nodes.json`。基线为 8.807、8.512、8.499 秒；优化后为 3.551、3.566、3.557 秒。另一次成功的 `strace -f -e trace=openat` 试验显示，同一未变更载荷文件的重复打开次数从 38 降至 2。剩余读取分别覆盖所选图和单独检查的已应用图。这些本机样本证明重复验证减少，不代表尾延迟、跨机器目标或硬件执行证明。[运行时设计][doc:design.isos.runtime]定义请求内复用机制。
 
 **验证：** 使用配套所属进程二进制的串行管理器测试通过 531 项单元测试和 41 项集成测试，另有 3 项现有忽略测试。严格 Clippy 及 Rust、文档格式检查通过。初次测试使用旧所属进程二进制而未通过目录身份匹配；并行运行还触发现有队列测试的一秒期限，因此最终运行采用仓库规定的串行设置。
 
@@ -86,16 +86,18 @@ ei/.venv/bin/python -m pytest -q ei/tests/ei/test_foundation_identity.py ei/test
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
+  - [API 阅读入口](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
   - [共享契约与源码资源](contract_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.1_cn.md)
-  - [IsOS 软件包管理器](package_cn.md)
+  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [IsOS 统一发布](release_cn.md)
+  - [运行时实现规格](specs_cn.md)
+  - [IsOS 首次使用](start_cn.md)
 - 下级目录：
-  - [api/](api/README_cn.md)
-  - [core/](core/README_cn.md)
-  - [node/](node/README_cn.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
@@ -104,14 +106,14 @@ ei/.venv/bin/python -m pytest -q ei/tests/ei/test_foundation_identity.py ei/test
 <!-- doc-links:start -->
 [doc:contributing]: <contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.eos.pools]: <core/eos/pools_cn.md>
-[doc:design.isos.runtime]: <core/isos/runtime_cn.md>
+[doc:design.eos.pools]: <specs/core/eos/pools_cn.md>
+[doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
 [doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README_cn.md>
 [doc:interfaces.server.isos]: <api/server/isos_cn.md>
-[doc:isos.first-deployment]: <start/isos_cn.md#doc-isos-first-deployment>
+[doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:project]: <../README_cn.md>
-[doc:sdk.foundation]: <api/sdk/foundation_cn.md>
-[doc:sdk.infra]: <api/sdk/infra_cn.md>
+[doc:sdk.foundation]: <api/node/foundation_cn.md>
+[doc:sdk.infra]: <api/node/infra_cn.md>
 [doc:testing:en]: <../docs/testing.md>
 [doc:types]: <api/type_cn.md>
 <!-- doc-links:end -->

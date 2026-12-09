@@ -5,6 +5,7 @@ use crate::domain::{
 };
 use crate::runtime::{logs as log_store, owners::core_setup, process};
 use crate::interfaces::manager::*;
+use crate::runtime::owners::owner_services::SharedOwners;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -15,10 +16,7 @@ use std::{
     fs::PermissionsExt,
     net::{UnixListener, UnixStream},
   },
-  sync::{
-    OnceLock,
-    atomic::{AtomicU64, Ordering},
-  },
+  sync::{OnceLock, atomic::Ordering},
   time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -89,13 +87,13 @@ pub(crate) fn required_correlation_id() -> String {
   next_correlation_id().unwrap_or_else(|| CORRELATION_UNAVAILABLE.to_owned())
 }
 
-pub(crate) fn next_run_id() -> String {
-  static NEXT_RUN: AtomicU64 = AtomicU64::new(1);
-  format!(
-    "r{}-{}",
-    manager_session_id().trim_start_matches('m'),
-    NEXT_RUN.fetch_add(1, Ordering::Relaxed)
-  )
+pub(crate) fn next_run_id() -> Result<String> {
+  let id = isos_foundation::identity::Id::random()
+    .map_err(|error| anyhow::anyhow!("allocate deployment identity: {error}"))?;
+  Ok(format!(
+    "r{}-{id}",
+    chrono::Utc::now().format("%Y%m%dT%H%M%S%3fZ")
+  ))
 }
 
 pub(crate) fn manager_identity(paths: &config::Paths) -> Result<Value> {
@@ -215,6 +213,7 @@ mod identity_tests {
       config: directory.path().join("config"),
       data: directory.path().join("data"),
       runtime: directory.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let logs = log_store::LogStore::new(&paths, "default").unwrap();
@@ -263,9 +262,27 @@ mod identity_tests {
         .iter()
         .any(|record| record["correlation_id"] == correlation)
     );
-    // Existing run prefixes remain their separate, unchanged admission contract.
-    assert!(next_run_id().starts_with('r'));
     assert!(manager_session_id().starts_with('m'));
+  }
+
+  #[test]
+  fn deployment_identity_retains_run_token_grammar_and_embeds_utc_start() {
+    let run = next_run_id().unwrap();
+    let (timestamp, random) = run.strip_prefix('r').unwrap().split_once('-').unwrap();
+    chrono::NaiveDateTime::parse_from_str(timestamp, "%Y%m%dT%H%M%S%3fZ").unwrap();
+    assert!(
+      isos_foundation::identity::Id::parse(random)
+        .unwrap()
+        .indices()
+        .is_empty()
+    );
+    assert!(run.len() <= 64);
+    assert!(
+      run
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    );
+    assert_ne!(run, next_run_id().unwrap());
   }
 
   #[test]
@@ -275,6 +292,7 @@ mod identity_tests {
       config: directory.path().join("config"),
       data: directory.path().join("data"),
       runtime: directory.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let expected = hex::encode(Sha256::digest(fs::read("/proc/self/exe").unwrap()));

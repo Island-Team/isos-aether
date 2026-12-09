@@ -1,7 +1,7 @@
 """Mission table — the sole admission gate for missions, operator or autonomy.
 
 Every order enters the decision layer through this bounded table
-(``docs/core/ei/mission/missions.md``), regardless of whether it came from
+(``docs/specs/core/ei/mission-queue.md``), regardless of whether it came from
 an operator or autonomy. Pending missions execute strictly one at a time.
 Serial execution is the safety property — two orders never interleave primitive calls on one robot — and the
 bound is the backpressure: a full table rejects new submissions instead of

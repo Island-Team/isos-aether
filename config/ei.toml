@@ -1,52 +1,23 @@
-# EI configuration reference. Built-in defaults work without uncommenting anything.
-# Uncomment only intentional overrides; values below document the built-in preset.
-# Prompt templates in prompt.toml and resource declarations remain active data.
-# Local config/ei.toml overlays this file; legacy local module/profile files
-# still override matching local fields. Arrays replace complete arrays.
-# Secrets belong in the environment. Examples are recipes, not active settings.
-# Do not uncomment the same table or key twice.
+# EI configuration. Comments document the built-in settings. The shipped
+# prompt.toml and eos.toml contain active template and resource definitions.
+# Standalone EI can read overrides from a directory selected by EI_ETC.
+# From the checkout, use an ignored directory such as config/ei/custom:
+#   EI_ETC="$PWD/config/ei/custom" ei/bin/ei
+# Put only the edited tables and keys in that directory's ei.toml. Arrays
+# replace complete arrays. Separate legacy module/profile files take
+# precedence over matching keys in ei.toml.
+# Managed EI reads the deployment projection verified at Apply. Configure its
+# selected program and node settings through the saved graph and manager.
+# For model credentials, set only api_key_env in TOML, then supply the named
+# variable through the process environment or optional source .env.
 #
-# Example: choose the inline fleet mode (external EOS instances must exist).
-# default = "fleet"
-#
-# Example: change the EI listener without changing model or mode defaults.
-# [server]
-# port = 17060
-#
-# Example: point the existing fast binding to a selected compatible model service.
-# [models.gemma4-fast]
-# endpoint = "http://127.0.0.1:18011/v1"
-# model = "your-model-alias"
-# api_key_env = "EI_MODEL_API_KEY"
-#
-# Example: choose a local external EOS endpoint for live mode.
-# [modes.live.gateway]
-# host = "127.0.0.1"
-# grpc_port = 17003
-#
-# Example: replace the fleet with one explicit external robot.
-# [[modes.fleet.backends]]
-# id = "robot-1"
-# name = "local robot"
-# gateway = { host = "127.0.0.1", grpc_port = 17013 }
+# The model endpoint below is loopback. A compatible model service must be
+# running for model-dependent workflows.
 #
 # Built-in defaults reference:
-# Canonical portable EI settings, models and external EOS modes.
-# Private config/ei.toml overlays these values; *.example.toml is notes only.
-# legacy local models.toml/modes.toml/profile files override matching combined fields.
-# Prompt bodies are authored in prompt.toml.
+# Preferred external EOS mode when EI is run standalone. Choose "fleet" only
+# after configuring the external endpoints below.
 # default = "live"
-
-# Canonical portable EI defaults; local config/ei.toml overlays these values.
-# EI northbound server binding — the WebUI-facing WebSocket interface (core/io).
-# Loopback default; deployments override via EI_ETC pointing at their own root.
-#
-# Port registry — every port EI binds is declared in etc/:
-#   ei.toml  [server].port            16060  operator WebSocket
-#   ei.toml [modes.<mode>.gateway].grpc_port  external EOS gRPC listener
-# ei.toml [models.<name>] names the external decision-model endpoint. The shipped selection
-# uses the Island-models Gemma4 router on :18011, which EI consumes but does
-# not bind. EOS owns speech recognition and synthesis.
 
 # Process/backend activation. These are the only master switches; the detailed
 # sections below configure enabled modules but do not activate them.
@@ -94,7 +65,7 @@
 # load_mission_templates = false
 # Prior plans recalled into the prompt before decomposition (0 disables).
 # recall_limit = 3
-# Model invocation policy (docs/core/ei/mission/decision.md) — total model tokens per
+# Model invocation policy (docs/specs/core/ei/decision.md) — total model tokens per
 # mission before further calls are denied; 0 = unlimited.
 # mission_token_budget = 0
 # Cooldown between ordinary model calls; fault interrupts bypass it. 0 = none.
@@ -113,7 +84,7 @@
 # max_tokens = 8192
 # reasoning_effort = "high"
 
-# Mission-table scoring (docs/core/ei/mission/missions.md). Origin is a class, not a
+# Mission-table scoring (docs/specs/core/ei/mission-queue.md). Origin is a class, not a
 # term: operator missions always outrank self-proposed ones regardless of
 # score; the margin is the same-class preemption hysteresis at step
 # boundaries.
@@ -130,7 +101,7 @@
 # preempt_margin = 0.5
 # max_preemptions = 2
 
-# Autonomous mission origination (docs/core/ei/mission/decision.md): the proposer
+# Autonomous mission origination (docs/specs/core/ei/decision.md): the proposer
 # turns perception (hearing, scene) into missions. enabled=false launches
 # without the proposer subsystem — operator missions only.
 # [decision.proposer]
@@ -166,7 +137,7 @@
 # in flight is not a stall (the detector also floors at mission start).
 # stall_timeout_s = 150.0
 
-# Logging — three sinks share one processor chain (see docs/api/sdk/ei/library.md).
+# Logging — three sinks share one processor chain (see docs/specs/core/ei/library.md).
 # `level` is the minimum severity for every sink. `--log-level` overrides the
 # standalone level; managed owners use the resolved IsOS logging handoff. The console is colorized on a TTY and follows the
 # launch lifecycle: at least INFO during setup/shutdown, the `console.level`
@@ -187,10 +158,10 @@
 
 
 # Decision-model service bindings in this same ei.toml.
-# The sole packaged decision entry follows the sibling Island-models Gemma4
-# interface. Secrets never live here: api_key_env names the variable.
+# The default lanes use a compatible local Gemma 4 model service.
+# To point a lane at a different service, copy its table and override endpoint,
+# model, and api_key_env as required. Keep credential values in the environment.
 
-# Island-models llama.cpp router — Gemma 4 26B A4B instruction model in Q8_0.
 # EI records the service's 262144-token context window and bounds each
 # completion request while leaving ample room for its prompt and mission state.
 # [models.gemma4-fast]

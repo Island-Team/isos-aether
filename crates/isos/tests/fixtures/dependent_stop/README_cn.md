@@ -19,7 +19,7 @@
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.dependent-stop:en]: <README.md>
-[doc:design.isos]: <../../../../../docs_cn/core/isos/README_cn.md>
+[doc:design.isos]: <../../../../../docs_cn/specs/core/isos_cn.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

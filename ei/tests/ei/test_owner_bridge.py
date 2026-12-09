@@ -38,7 +38,7 @@ def test_bridge_recovers_socket_after_owner_process_exits(tmp_path: Path) -> Non
       (
         "import os, sys; "
         "from ei.core.system.owner_service import _Handler, _OwnerServer; "
-        "server = _OwnerServer(sys.argv[1], _Handler); os._exit(0)"
+        "server = _OwnerServer(sys.argv[1], _Handler); server.start_bridge(); os._exit(0)"
       ),
       str(path),
     ],
@@ -53,6 +53,7 @@ def test_bridge_recovers_socket_after_owner_process_exits(tmp_path: Path) -> Non
   path.unlink()
   server = _OwnerServer(str(path), _Handler)
   server.run_id, server.revision = RUN["run_id"], RUN["revision"]
+  server.start_bridge()
   try:
     with _connect(path) as channel:
       _hello(channel)
@@ -163,6 +164,7 @@ def owner(tmp_path: Path, monkeypatch) -> Iterator[tuple[_OwnerServer, _Node, Pa
   path = tmp_path / "owner.sock"
   server = _OwnerServer(str(path), _Handler)
   server.run_id, server.revision = RUN["run_id"], RUN["revision"]
+  server.start_bridge()
   node = _Node()
   server.custom_nodes[NODE] = node  # type: ignore[assignment]
   server.node_outputs[NODE] = []
@@ -316,6 +318,27 @@ def test_incomplete_data_frame_does_not_block_control(owner) -> None:
     assert status == 200
 
 
+def test_launch_health_does_not_wait_for_lifecycle_lock(owner) -> None:
+  server, _, path = owner
+  with server.lifecycle_lock:
+    server.processes.begin([("ei-runtime", "process"), (NODE, "node")])
+    server.processes.mark("ei-runtime", "starting")
+    status, identity = _http(path, "/v1/setup-identity")
+    assert status == 200
+    assert identity["core"] == "ei"
+    assert identity["version"]
+    status, health = _http(path, "/v1/health")
+    assert status == 200
+    assert health["state"] == "starting"
+    assert health["current_process"] == "ei-runtime"
+    assert [item["state"] for item in health["processes"]] == [
+      "ready",
+      "starting",
+      "queued",
+    ]
+    server.processes.finish(False)
+
+
 def test_unsealed_shared_payload_never_reaches_node(owner) -> None:
   _, node, path = owner
   with _connect(path) as channel:
@@ -345,9 +368,10 @@ def test_close_removes_data_socket_and_idle_clients(owner) -> None:
   channel = _connect(path)
   try:
     _hello(channel)
+    bridge = server.start_bridge()
     server.server_close()
     assert not Path(str(path) + ".bridge").exists()
-    assert not server.bridge.thread.is_alive()
+    assert not bridge.thread.is_alive()
     with pytest.raises((EOFError, OSError, ProtocolError)):
       recv_frame(channel.socket)
   finally:
@@ -719,6 +743,7 @@ def test_stop_reclaims_all_idle_sessions_for_next_run(owner) -> None:
   try:
     for channel in channels:
       _hello(channel)
+    assert server.bridge is not None
     with server.bridge.guard:
       assert len(server.bridge.clients) == 4
     status, _ = _http(
@@ -837,3 +862,37 @@ def test_unconfirmed_stop_keeps_activation_admission_closed(owner, monkeypatch):
   )
   assert status == 409 and reply["error"] == "run_identity_mismatch"
   assert node.values == []
+
+
+def test_core_session_handshake_fences_http_fallback_and_wrong_peer(owner) -> None:
+  from isos_foundation.transport import session
+
+  server, node, path = owner
+  local = "id1_11111111111111111111111111111111"
+  peer = "id1_22222222222222222222222222222222"
+  stale = "id1_33333333333333333333333333333333"
+  server.session_id = local
+  server.eos_sessions = {"/tmp/selected-eos.sock": peer}
+  hello = session.hello("eos", "ei", RUN["run_id"], RUN["revision"])
+  for invalid in (hello, session.with_peer_pair(dict(hello), (stale, local))):
+    with (
+      _connect(path) as channel,
+      pytest.raises((EOFError, OSError, ProtocolError)),
+      channel.handshake(invalid),
+    ):
+      pytest.fail("stale peer reached an active bridge")
+  request = json.loads(_request())
+  assert _http(path, "/v1/input", request) == (409, {"error": "core_session_mismatch"})
+  request["core_session_id"] = local
+  assert _http(path, "/v1/input", request) == (
+    409,
+    {"error": "session_fenced_bridge_required"},
+  )
+  with (
+    _connect(path) as channel,
+    channel.handshake(session.with_peer_pair(hello, (peer, local))) as ack,
+  ):
+    assert session.read_peer_pair("hello_ack", ack.metadata_object()) == (local, peer)
+    with channel.request(RUN, _request()) as reply:
+      assert reply.metadata_object() == {"status": 200}
+  assert len(node.values) == 1

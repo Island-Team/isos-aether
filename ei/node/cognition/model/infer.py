@@ -16,7 +16,7 @@ def _contract(name: str) -> dict[str, str]:
 
 @node(
   NODE_TYPE,
-  documentation="cognition/model.md",
+  documentation="ei/cognition/model.md",
   stop_timeout="stop_timeout_seconds",
 )
 class ModelInference(Node[InferenceSettings]):
@@ -76,6 +76,8 @@ class ModelInference(Node[InferenceSettings]):
 
   def _emit_result(self, value: dict[str, Any]) -> None:
     payload = value["payload"]
+    if payload.get("status") in {"failed", "timeout"}:
+      self.logger.warning("model_inference_failed", status=payload["status"])
     self.result.publish(payload)
     self.info.publish({key: item for key, item in payload.items() if key != "text"})
 

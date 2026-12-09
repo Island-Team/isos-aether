@@ -15,14 +15,16 @@ fn main() {
   }
   // Clap exits while rendering help/version/completions. Keep those read-only
   // commands from creating a portable home just to record an invocation.
-  let informational = matches!(cli.command, Some(app::cli::CommandLine::Profile { .. }))
-    || std::env::args_os().skip(1).any(|arg| {
-      let arg = arg.to_string_lossy();
-      matches!(
-        arg.as_ref(),
-        "--help" | "-h" | "--version" | "-V" | "-v" | "--generate-completion"
-      ) || arg.starts_with("--generate-completion=")
-    });
+  let informational = matches!(
+    cli.command,
+    Some(app::cli::CommandLine::Profile { .. } | app::cli::CommandLine::Status { .. })
+  ) || std::env::args_os().skip(1).any(|arg| {
+    let arg = arg.to_string_lossy();
+    matches!(
+      arg.as_ref(),
+      "--help" | "-h" | "--version" | "-V" | "-v" | "--generate-completion"
+    ) || arg.starts_with("--generate-completion=")
+  });
   let early = matches!(
     cli.command,
     Some(
@@ -31,24 +33,28 @@ fn main() {
         | app::cli::CommandLine::Update
         | app::cli::CommandLine::Upgrade { .. }
         | app::cli::CommandLine::Profile { .. }
+        | app::cli::CommandLine::Packages {
+          command: app::cli::PackageCommand::New { .. }
+            | app::cli::PackageCommand::Build { .. }
+            | app::cli::PackageCommand::PrepareCheckerRuntime { .. }
+            | app::cli::PackageCommand::Bindings { .. },
+        }
     )
   );
+  let deployment = cli.deployment.clone();
   let configured = informational || early || app::config::load_runtime_config().is_ok();
   let mut command_logs = (!informational && configured && !early)
     .then(|| app::config::Paths::discover().ok())
     .flatten()
-    .and_then(|paths| {
-      let deployment = app::cli::Cli::try_parse()
-        .map(|cli| cli.deployment)
-        .unwrap_or_else(|_| std::env::var("ISOS_DEPLOYMENT").unwrap_or_else(|_| "default".into()));
-      match runtime::logs::LogStore::new(&paths, &deployment) {
+    .and_then(
+      |paths| match runtime::logs::LogStore::new(&paths, &deployment) {
         Ok(logs) => Some(logs),
         Err(error) => {
           eprintln!("isos log sink unavailable: {error:#}");
           None
         }
-      }
-    });
+      },
+    );
   if let Some(logs) = &command_logs
     && let Err(error) =
       logs.append_event("isos", "debug", "command_starting", "IsOS command starting")
@@ -58,10 +64,9 @@ fn main() {
   let result = app::entry::run(cli);
   // A foreground manager may have selected a new archived directory.
   if command_logs.is_some() {
-    command_logs = app::config::Paths::discover().ok().and_then(|paths| {
-      let deployment = std::env::var("ISOS_DEPLOYMENT").unwrap_or_else(|_| "default".into());
-      runtime::logs::LogStore::new(&paths, &deployment).ok()
-    });
+    command_logs = app::config::Paths::discover()
+      .ok()
+      .and_then(|paths| runtime::logs::LogStore::new(&paths, &deployment).ok());
   }
   if let Err(error) = result {
     if let Some(logs) = &command_logs {

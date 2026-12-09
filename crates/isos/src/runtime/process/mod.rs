@@ -446,8 +446,11 @@ fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>
             .as_ref()
             .context("package process requires exact package identity")?;
           let (package_id, version) = (package.id.as_str(), package.version.as_str());
+          let verified = crate::domain::graph::requirements::verify_graph_pin(
+            paths, &value, package_id, version,
+          )?;
           let resolved =
-            package_process::resolve(paths, package, &node.node_type, &path, &node.settings)?
+            package_process::resolve_verified(&verified, &node.node_type, &path, &node.settings)?
               .context("package process lacks a verified launch declaration")
               .map_err(|source| PackageLoadFailure {
                 id: package_id.to_owned(),
@@ -514,14 +517,14 @@ fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>
           // declared resources are verified separately during graph admission.
           continue;
         }
-        let (library, digest) = packages::verified_adapter_library(
-          paths, package.0, package.1, family,
-        )
-        .map_err(|source| PackageLoadFailure {
-          id: package.0.to_owned(),
-          version: package.1.to_owned(),
-          source,
-        })?;
+        let (library, digest) =
+          crate::domain::graph::requirements::verify_graph_pin(paths, &value, package.0, package.1)
+            .and_then(|verified| verified.adapter_library(family))
+            .map_err(|source| PackageLoadFailure {
+              id: package.0.to_owned(),
+              version: package.1.to_owned(),
+              source,
+            })?;
         let argument = format!("{family}={}@{digest}", library.display());
         if let Some(previous) = adapter_libraries.insert(family.to_owned(), argument.clone()) {
           ensure!(

@@ -88,6 +88,14 @@ describe('current node graph edits', () => {
     expect(nextNodeId(graph, camera)).toBe('camera_2');
     expect(graphNodes(addNode(graph, camera, 'camera_2'), [camera])).toHaveLength(2);
   });
+  it('chooses separate arm IDs for hardware from different packages', () => {
+    const arm: NodeTypeDefinition = { ...camera, id: 'eos.hardware.manipulator.arm@v0.2', core: 'eos', layer: 'hardware', group: 'manipulator', kind: 'manipulator', lifecycle: 'adapter', package: { id: 'vendor/first', version: '1.0.0' } };
+    const first = nextNodeId(empty(), arm);
+    expect(first).toBe('arm-0');
+    const graph = addNode(empty(), arm, first);
+    expect(nextNodeId(graph, { ...arm, package: { id: 'vendor/second', version: '1.0.0' } })).toBe('arm-1');
+    expect(graphNodes(graph, [arm])[0].node.adapter).toBeUndefined();
+  });
   it('places an instance under its registered core, layer and group', () => {
     const graph = addNode(empty(), camera, 'front');
     const entry = graphNodes(graph, [camera])[0];

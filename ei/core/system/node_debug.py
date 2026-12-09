@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import threading
 import time
+from collections.abc import Callable
 from typing import Any
 
 from ei.lib.node.models import json_bytes
@@ -19,9 +20,18 @@ class NodeDebug:
     self._latest: dict[tuple[str, str], dict[str, Any]] = {}
     self._types: dict[tuple[str, str], str] = {}
     self._inputs: dict[tuple[str, str], str] = {}
+    self._endpoints: set[tuple[str, str]] = set()
     self._invalid: set[tuple[str, str]] = set()
 
   def register(self, path: str, instance: dict[str, Any], spec: dict[str, Any]) -> None:
+    if (
+      spec.get("kind") == "software"
+      and spec.get("layer") != "dispatcher"
+      and not spec.get("safety_adapter_type")
+    ):
+      for descriptor in spec.get("endpoints", []):
+        if descriptor["name"] in instance.get("debug_endpoints", []):
+          self._endpoints.add((path, descriptor["name"]))
     for port in spec.get("outputs", []):
       if isinstance(port.get("name"), str) and isinstance(port.get("data_type"), str):
         self._types[path, port["name"]] = port["data_type"]
@@ -60,7 +70,13 @@ class NodeDebug:
       }
 
   def request(self, server: Any, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    if set(request) != {
+    result = self.admit(server, request)
+    return result() if callable(result) else result
+
+  def admit(
+    self, server: Any, request: dict[str, Any]
+  ) -> tuple[int, dict[str, Any]] | Callable[[], tuple[int, dict[str, Any]]]:
+    keys = {
       "schema_version",
       "core",
       "op",
@@ -70,7 +86,20 @@ class NodeDebug:
       "port",
       "after_sequence",
       "payload",
-    } or request.get("op") not in {"debug-read", "debug-pub"}:
+    }
+    endpoint = request.get("op") == "debug-endpoint"
+    if endpoint:
+      keys.remove("after_sequence")
+      keys.update(("operation", "id", "deadline_ms", "deadline_monotonic_ns"))
+    capabilities = request.get("op") == "debug-capabilities"
+    if capabilities:
+      keys -= {"port", "after_sequence", "payload"}
+    if keys != set(request) or request.get("op") not in {
+      "debug-capabilities",
+      "debug-endpoint",
+      "debug-read",
+      "debug-pub",
+    }:
       return 400, {"ok": False, "error": "invalid_debug_request"}
     if (
       server.run_id is None
@@ -81,8 +110,8 @@ class NodeDebug:
       or server.worker.poll() is not None
     ):
       return 409, {"ok": False, "error": "stale_debug_run"}
-    path, port = request["node"], request["port"]
-    after = request["after_sequence"]
+    path, port = request["node"], request.get("port", "")
+    after = request.get("after_sequence", 0)
     if (
       not isinstance(path, str)
       or not isinstance(port, str)
@@ -97,6 +126,53 @@ class NodeDebug:
       "run_id": server.run_id,
       "revision": server.revision,
     }
+    if capabilities:
+      operations = []
+      node = server.custom_nodes.get(path)
+      if node is not None and node.ready():
+        operations.extend(
+          {"op": "echo", "port": p} for n, p in self._types if n == path
+        )
+        if isinstance(node, Runtime):
+          operations.extend(
+            {"op": "pub", "port": p} for n, p in self._inputs if n == path
+          )
+          for n, p in self._endpoints:
+            spec = node.compiled.signature["endpoints"].get(p)
+            if n == path and spec:
+              ops = (
+                ["call"]
+                if spec["role"] == "service"
+                else ["action_send", "action_status", "action_cancel"]
+              )
+              operations.extend({"op": op, "port": p} for op in ops)
+      return 200, {
+        **reply,
+        "operations": sorted(operations, key=lambda op: (op["port"], op["op"])),
+      }
+    if endpoint:
+      if (path, port) not in self._endpoints:
+        return 422, {"ok": False, "error": "debug_endpoint_not_admitted"}
+      node = server.custom_nodes.get(path)
+      if not isinstance(node, Runtime) or (
+        node.context.run_id,
+        node.context.revision,
+      ) != (request["run_id"], request["revision"]):
+        return 422, {"ok": False, "error": "endpoint_host_unavailable"}
+      try:
+        if len(json_bytes(request["payload"])) > 65536:
+          raise ValueError("endpoint payload exceeds 64 KiB")
+        complete = node.endpoints.admit(
+          request["operation"],
+          port,
+          request["id"],
+          request["payload"],
+          request["deadline_ms"],
+          request["deadline_monotonic_ns"],
+        )
+      except (TypeError, RuntimeError, ValueError) as exc:
+        return 422, {"ok": False, "error": str(exc)}
+      return lambda: (200, {**reply, **complete()})
     if request["op"] == "debug-read":
       if request["payload"] is not None or (path, port) not in self._types:
         return 422, {"ok": False, "error": "debug_output_unavailable"}

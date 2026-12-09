@@ -261,7 +261,14 @@ def test_goal_replacement_and_stop_fence_later_old_target_steps(interrupt):
 
 
 def test_bridge_motion_requires_active_target_and_fresh_prerequisite_snapshot():
-  plant = Plant()
+  plant = Plant(
+    target={
+      "translation_m": [0.1, 0.0],
+      "yaw_rad": 0.1,
+      "effort": 0.2,
+      "timeout_seconds": 5.0,
+    }
+  )
   try:
     plant.relay_feedback = False
     bridge = plant.nodes["bridge"]
@@ -270,7 +277,7 @@ def test_bridge_motion_requires_active_target_and_fresh_prerequisite_snapshot():
     request = {**goal(), "message_id": "target"}
     bridge.input({"port": "context", "payload": request})
 
-    def step():
+    def step(payload=None):
       bridge.input(
         {
           "port": "motion",
@@ -282,10 +289,7 @@ def test_bridge_motion_requires_active_target_and_fresh_prerequisite_snapshot():
                 "request_id": "target-step-0",
                 "snapshot_id": observed["snapshot_id"],
                 "control_id": "lift",
-                "payload": {
-                  "axes": {"x": 0.2, "y": 0, "yaw": 0},
-                  "lease_ms": 50,
-                },
+                "payload": {} if payload is None else payload,
               }
             ),
           },
@@ -321,11 +325,22 @@ def test_bridge_motion_requires_active_target_and_fresh_prerequisite_snapshot():
       "prerequisites unavailable"
       in json.loads(plant.events[-1]["payload"]["text"])["error"]
     )
+    observed["members"][0]["received_age_ms"] = 0
+    bridge.input({"port": "snapshot", "payload": observed})
+    step({"axes": {"x": 1, "y": 0, "yaw": 0}, "lease_ms": 50})
+    assert not plant.commands
+    assert "empty payload" in json.loads(plant.events[-1]["payload"]["text"])["error"]
+    step()
+    assert len(plant.commands) == 1
+    assert plant.commands[0]["payload"] == {
+      "axes": {"x": 0.2, "y": 0, "yaw": 0.2},
+      "lease_ms": 50,
+    }
     bridge.input(
       {"port": "intent", "payload": {**goal("replacement"), "message_id": "g2"}}
     )
     step()
-    assert not plant.commands
+    assert len(plant.commands) == 1
   finally:
     plant.close()
 

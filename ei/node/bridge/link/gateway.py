@@ -9,7 +9,7 @@ from typing import Any
 from ei.lib.node import Node, Reject, Setup, node, shared_payload
 
 
-@node("ei.bridge.link.gateway@v0.2", documentation="bridge.md")
+@node("ei.bridge.link.gateway@v0.2", documentation="ei/bridge/link.md")
 class Gateway(Node):
   """Connects a stable backend alias to verified EOS discovery and operation results."""
 

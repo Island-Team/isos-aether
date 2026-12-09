@@ -7,7 +7,7 @@ use std::{
   path::{Path, PathBuf},
   process::{Command, Stdio},
   thread,
-  time::Duration,
+  time::{Duration, Instant},
 };
 use isos_foundation::bridge::Channel;
 use serde_json::{json, Value};
@@ -72,7 +72,8 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
   )
   .unwrap();
   let sidecar = stage.join("node-types.json");
-  aether_hal::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
+  aether_node_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar))
+    .unwrap();
   let sidecar_digest = format!("{:x}", Sha256::digest(fs::read(&sidecar).unwrap()));
   fs::write(
     stage.join("receipt.json"),
@@ -152,6 +153,27 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
     "revision":revision,"graph":graph,"packages":packages,"endpoints":{},"launch":{"sha256":worker_digest,"args":[],"env":{}}}),
   );
   assert_eq!(run["ok"], true, "{run}");
+  let response = isos_foundation::http::request(
+    &socket,
+    "GET",
+    "/v1/processes",
+    b"",
+    8192,
+    Duration::from_secs(1),
+  )
+  .unwrap();
+  let inventory: Value = serde_json::from_slice(&response.body).unwrap();
+  assert_eq!(inventory["launching"], false);
+  let processes = inventory["processes"].as_array().unwrap();
+  assert!(
+    processes.iter().any(|process| {
+      process["id"] == "eos-runtime"
+        && process["state"] == "ready"
+        && process["pid"] == run["worker_pid"]
+    }),
+    "{inventory}"
+  );
+
   assert_eq!(
     exchange(
       &socket,
@@ -210,15 +232,56 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
   assert!(stale_channel
     .request(&metadata, &serde_json::to_vec(&stale).unwrap(), None)
     .is_err());
+  let mut incomplete = UnixStream::connect(root.join("eos-run.sock")).unwrap();
+  incomplete.write_all(b"{").unwrap();
+  let start = Instant::now();
   let stopped = exchange(
     &socket,
     "stop",
     json!({"schema_version":1,"core":"eos","op":"stop","run_id":"sdk_1","revision":revision}),
   );
   assert_eq!(stopped["ok"], true, "{stopped}");
+  assert!(
+    start.elapsed() < Duration::from_secs(2),
+    "partial worker request delayed Stop"
+  );
+  drop(incomplete);
   assert!(channel
     .request(&metadata, &serde_json::to_vec(&request).unwrap(), None)
     .is_err());
-  assert!(!root.join("eos-native.sock").exists());
+  assert!(!root.join("eos-run.sock").exists());
+  let deadline = Instant::now() + Duration::from_secs(2);
+  loop {
+    let records = fs::read_to_string(root.join("eos.jsonl")).unwrap();
+    let records = records
+      .lines()
+      .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+      .collect::<Vec<_>>();
+    let missing = ["scale", "second"].into_iter().find_map(|node| {
+      let path = format!("/cores/eos/layers/software/groups/example/nodes/{node}");
+      [
+        "node_admitted",
+        "node_started",
+        "node_message",
+        "node_stopped",
+        "node_retired",
+      ]
+      .into_iter()
+      .find(|event| {
+        !records.iter().any(|record| {
+          record["node_path"] == path
+            && record["event_code"] == *event
+            && record["run_id"] == "sdk_1"
+            && record["fields"]["revision"] == revision
+            && (*event != "node_message"
+              || record["message"] == "Scale is ready to accept numeric samples")
+        })
+      })
+      .map(|event| (path, event))
+    });
+    let Some((path, event)) = missing else { break };
+    assert!(Instant::now() < deadline, "missing {event} for {path}");
+    thread::sleep(Duration::from_millis(10));
+  }
   drop(owner);
 }

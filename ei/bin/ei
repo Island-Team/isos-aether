@@ -9,24 +9,31 @@ ROOT="${ISLAND_PREFIX:-$DEFAULT_ROOT}"
 CLI_NAME=ei
 MODULE_ROOT=ei
 
-# A reader probe must never bootstrap the checkout or import the decision
-# pipeline. IsOS inventories the interpreter and effective module tree used
-# by this exact launcher before it admits a managed child.
-CAPABILITY_PROBE=0
-for arg in "$@"; do
-  if [[ "$arg" == "--capabilities" ]]; then
-    if [[ "$#" -ne 1 ]]; then
-      echo "$CLI_NAME: --capabilities does not accept launch arguments" >&2
-      exit 2
-    fi
-    CAPABILITY_PROBE=1
+# Owner probes and package inspection use the selected SDK without
+# bootstrapping a checkout or starting the decision pipeline.
+EI_COMMAND_MODE=run
+if [[ "${1:-}" == "package-inspect" ]]; then
+  if [[ "$#" -ne 2 || "${2:-}" != /* ]]; then
+    echo "$CLI_NAME: package-inspect requires exactly one absolute module path" >&2
+    exit 2
   fi
-done
+  EI_COMMAND_MODE=package-inspect
+else
+  for arg in "$@"; do
+    if [[ "$arg" == "--capabilities" ]]; then
+      if [[ "$#" -ne 1 ]]; then
+        echo "$CLI_NAME: --capabilities does not accept launch arguments" >&2
+        exit 2
+      fi
+      EI_COMMAND_MODE=capabilities
+    fi
+  done
+fi
 
 if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
   VENV="$ROOT/.venv"
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-$VENV/bin/python}}"
-  if [[ "$CAPABILITY_PROBE" -eq 0 && -z "${EI_PYTHON:-}${ISLAND_PYTHON:-}" && ! -x "$PYTHON" ]]; then
+  if [[ "$EI_COMMAND_MODE" == run && -z "${EI_PYTHON:-}${ISLAND_PYTHON:-}" && ! -x "$PYTHON" ]]; then
     if command -v uv >/dev/null 2>&1; then
       uv sync --project "$ROOT" --python "${EI_PYTHON_VERSION:-3.12}"
     else
@@ -61,8 +68,14 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
   exit 127
 fi
 
-if [[ "$CAPABILITY_PROBE" -eq 1 ]]; then
-  exec "$PYTHON" -B -m "$MODULE_ROOT.reader_features"
-fi
-
-exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"
+case "$EI_COMMAND_MODE" in
+  capabilities)
+    exec "$PYTHON" -B -m "$MODULE_ROOT.reader_features"
+    ;;
+  package-inspect)
+    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node" package-inspect "$2"
+    ;;
+  run)
+    exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"
+    ;;
+esac

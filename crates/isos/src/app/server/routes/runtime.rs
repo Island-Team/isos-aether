@@ -152,6 +152,7 @@ fn control_error(error: anyhow::Error) -> (StatusCode, Json<Value>) {
         StatusCode::INTERNAL_SERVER_ERROR
       }
       "run_conflict" => StatusCode::CONFLICT,
+      crate::domain::graph::eos_topology::NOT_IMPLEMENTED => StatusCode::NOT_IMPLEMENTED,
       _ => StatusCode::UNPROCESSABLE_ENTITY,
     };
     if code == "run_conflict" {
@@ -348,9 +349,24 @@ pub(crate) async fn core_setup_route(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
   UrlPath((role, op)): UrlPath<(String, String)>,
+  method: Method,
   body: Option<Json<CoreSetupEdit>>,
 ) -> ApiResult {
   authorized(&app, &headers)?;
+  if matches!(role.as_str(), "eos" | "ei") && op == "identity" && method == Method::GET {
+    let paths = app.paths.clone();
+    let deployment = app.deployment.clone();
+    let info = tokio::task::spawn_blocking(move || {
+      let path = readiness::setup_path(&paths, &role).ok();
+      match crate::runtime::owners::owner_services::setup_version(&paths, &deployment, &role) {
+        Ok(version) => json!({"path":path,"version":version}),
+        Err(error) => json!({"path":path,"version":null,"reason":error.to_string()}),
+      }
+    })
+    .await
+    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+    return ok(info);
+  }
   if !matches!(role.as_str(), "eos" | "ei")
     || !matches!(op.as_str(), "catalog" | "options" | "validate" | "render")
   {
@@ -405,6 +421,7 @@ mod log_scope_tests {
       config: temp.path().join("config"),
       data: temp.path().join("data/isos"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let store = LogStore::new(&paths, "demo").unwrap();

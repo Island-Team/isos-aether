@@ -102,8 +102,20 @@ class Connections:
       if len(links) == 1:
         self._admit(links[0], payload, deadline, cancellation)
         return
-      for edge in links:
-        self._admit(edge, payload, deadline, cancellation)
+      failure: Reject | None = None
+      for index, edge in enumerate(links):
+        now = time.monotonic()
+        # Share the remaining publication budget so a full queue cannot
+        # consume the time reserved for following destinations.
+        remaining = max(0, deadline - now)
+        target_deadline = now + remaining / (len(links) - index)
+        try:
+          self._admit(edge, payload, target_deadline, cancellation)
+        except Reject as error:
+          # A failed destination must not prevent admission to a later peer.
+          failure = failure or error
+      if failure is not None:
+        raise failure
     finally:
       lock.release()
 

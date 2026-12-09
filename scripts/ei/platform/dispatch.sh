@@ -25,5 +25,4 @@ case "$(uname -m)" in
     ;;
 esac
 
-export EI_ROOT="$ROOT/ei"
 exec "$ROOT/scripts/ei/build.sh" "$@"

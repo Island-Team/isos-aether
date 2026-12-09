@@ -1,0 +1,106 @@
+//! Build and package a Linux EOS native software node.
+use anyhow::{Context, Result, ensure};
+use serde_json::{Value, json};
+use std::{
+  fs,
+  path::{Path, PathBuf},
+  process::Command,
+};
+
+const FACADE: &[u8] = include_bytes!("../../../../../../eos/lib/node/include/isos_node_v1.hpp");
+const JSON_READER: &[u8] =
+  include_bytes!("../../../../../../eos/lib/node/include/isos_node_json.hpp");
+const PACKAGE_CHECK: &[u8] =
+  include_bytes!("../../../../../../eos/lib/node/include/isos_package_check.hpp");
+const C_ABI: &[u8] = include_bytes!("../../../../../../contract/node/isos_node_v1.h");
+const CMAKE: &[u8] = include_bytes!("../../../../../../eos/lib/node/cmake/IsosNode.cmake");
+pub(super) const TARGET: &str = "eos-node";
+
+pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> {
+  let sdk = path.join("sdk");
+  fs::create_dir(&sdk)?;
+  for (file, bytes) in [
+    ("isos_node_v1.hpp", FACADE),
+    ("isos_node_json.hpp", JSON_READER),
+    ("isos_package_check.hpp", PACKAGE_CHECK),
+    ("isos_node_v1.h", C_ABI),
+    ("IsosNode.cmake", CMAKE),
+  ] {
+    fs::write(sdk.join(file), bytes)?;
+  }
+  fs::write(
+    path.join("CMakeLists.txt"),
+    "cmake_minimum_required(VERSION 3.18)\nproject(isos_cpp_node LANGUAGES CXX)\ninclude(sdk/IsosNode.cmake)\nisos_add_eos_node(eos-node node.cpp)\n",
+  )?;
+  fs::write(
+    path.join("node.cpp"),
+    include_str!("node.cpp.in")
+      .replace("__NAMESPACE__", namespace)
+      .replace("__GROUP__", group),
+  )?;
+  super::qualification::write_scaffold_probe(
+    path,
+    crate::domain::packages::EOS_SOFTWARE_PROBE_PATH,
+    json!({
+      "node_type": format!("eos.software.{group}.count@v0.2"),
+      "input_port": "sample",
+      "input": {"value": 0},
+      "output_port": "count",
+      "expected_output": {"value": 1},
+      "invalid_input": {"value": -1},
+    }),
+  )?;
+  Ok(())
+}
+
+pub(super) fn build(source: &Path, target: &str, output: &Path) -> Result<(PathBuf, Value)> {
+  let build = output.join("cmake");
+  let mut configure = Command::new("cmake");
+  configure
+    .arg("-S")
+    .arg(source)
+    .arg("-B")
+    .arg(&build)
+    .arg("-DCMAKE_BUILD_TYPE=Release");
+  require_success(&mut configure, "configure C++ package")?;
+  let exporter = format!("{target}_inventory");
+  let mut compile = Command::new("cmake");
+  compile
+    .arg("--build")
+    .arg(&build)
+    .args(["--config", "Release", "--target", target, &exporter]);
+  require_success(&mut compile, "build C++ node and inventory exporter")?;
+  let artifact = build.join("artifacts");
+  let artifact = if artifact.join("Release").is_dir() {
+    artifact.join("Release")
+  } else {
+    artifact
+  };
+  let library = artifact.join(format!("{target}.so"));
+  ensure!(
+    library.is_file(),
+    "C++ target {target} did not produce its .so"
+  );
+  let result = Command::new(artifact.join(exporter))
+    .current_dir(source)
+    .output()
+    .context("run C++ SDK inventory exporter")?;
+  ensure!(
+    result.status.success(),
+    "{target}: C++ SDK export failed: {}",
+    String::from_utf8_lossy(&result.stderr)
+  );
+  let inventory = serde_json::from_slice(&result.stdout).context("parse C++ SDK inventory")?;
+  Ok((library, inventory))
+}
+
+fn require_success(command: &mut Command, stage: &str) -> Result<()> {
+  let result = command.output().with_context(|| stage.to_owned())?;
+  ensure!(
+    result.status.success(),
+    "{stage}: {}\n{}",
+    String::from_utf8_lossy(&result.stdout),
+    String::from_utf8_lossy(&result.stderr)
+  );
+  Ok(())
+}

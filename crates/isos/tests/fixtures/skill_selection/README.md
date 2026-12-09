@@ -21,6 +21,6 @@ The owner tests cover revision-bound generation, package mutation rejection, EOS
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.skill-selection:zh]: <README_cn.md>
 [doc:project]: <../../../../../README.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <../../../../../docs/api/sdk/eos.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.package.generic-process-contribution]: <../../../../../docs/api/sdk/package.md#doc-sdk-package-generic-process-contribution>
+[doc:sdk.eos.rust-skill-executable-contract]: <../../../../../docs/specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
+[doc:sdk.package.generic-process-contribution]: <../../../../../docs/api/package/contributions.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

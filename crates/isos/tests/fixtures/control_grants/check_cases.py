@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[5]
 HERE = Path(__file__).resolve().parent
 PAIRS = [
     ("docs/api/server/isos.md", "docs_cn/api/server/isos_cn.md"),
-    ("docs/core/isos/runtime.md", "docs_cn/core/isos/runtime_cn.md"),
+    ("docs/specs/core/isos/deployment.md", "docs_cn/specs/core/isos/deployment_cn.md"),
     ("crates/isos/tests/fixtures/control_grants/README.md", "crates/isos/tests/fixtures/control_grants/README_cn.md"),
 ]
 SHARED = (

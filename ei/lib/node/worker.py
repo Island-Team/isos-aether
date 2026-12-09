@@ -17,6 +17,7 @@ from ei.lib.node.runtime import Runtime
 from ei.lib.node.types import NodeContext
 
 LIMIT = 1_048_576
+LOG_BUDGET = 8192
 
 
 def validate_worker_node(compiled: CompiledNode) -> None:
@@ -25,6 +26,10 @@ def validate_worker_node(compiled: CompiledNode) -> None:
   if any(port.owner_only for port in compiled.inputs.values()):
     raise ValueError(
       "external worker cannot preserve owner-only input admission; use the local owner runtime"
+    )
+  if compiled.signature["endpoints"]:
+    raise ValueError(
+      "external worker v1 cannot execute correlated endpoints; use the EI owner runtime"
     )
   if compiled.timers or any(
     port.delivery != "direct" for port in compiled.inputs.values()
@@ -46,6 +51,8 @@ class Worker:
     self._in_input = False
     self._outputs: list[dict[str, Any]] = []
     self._output_bytes = 0
+    self._logs: list[dict[str, object]] = []
+    self._log_bytes = 0
 
   def _emit(self, value: dict[str, Any]) -> None:
     if not self._in_input:
@@ -53,10 +60,32 @@ class Worker:
         "external worker can publish only during a direct input callback"
       )
     size = len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode())
-    if self._output_bytes + size + 1 > LIMIT - 1024:
+    if self._output_bytes + size + 1 > LIMIT - LOG_BUDGET - 1024:
       raise ValueError("external worker response exceeds its byte budget")
     self._output_bytes += size + 1
     self._outputs.append(value)
+
+  def _log(
+    self, level: str, event_code: str, message: str, fields: dict[str, object]
+  ) -> None:
+    # The external owner already records these lifecycle transitions.
+    if event_code in {"node_starting", "node_ready", "node_stopped"}:
+      return
+    record = {
+      "level": level,
+      "event_code": event_code,
+      "message": message,
+      "fields": fields,
+    }
+    size = len(json.dumps(record, separators=(",", ":"), allow_nan=False).encode()) + 1
+    if len(self._logs) < 16 and self._log_bytes + size <= LOG_BUDGET:
+      self._logs.append(record)
+      self._log_bytes += size
+
+  def take_logs(self) -> list[dict[str, object]]:
+    logs, self._logs = self._logs, []
+    self._log_bytes = 0
+    return logs
 
   def exchange(self, request: Any) -> dict[str, Any]:
     if (
@@ -92,7 +121,7 @@ class Worker:
       self.runtime = Runtime(
         self.compiled.cls,
         self.compiled,
-        NodeContext(instance, self.run_id, self.revision),
+        NodeContext(instance, self.run_id, self.revision, self._log),
         self._emit,
         allow_background=False,
       )
@@ -178,6 +207,8 @@ def serve(compiled: CompiledNode) -> None:
               "outputs": [],
               "error": "node_request_rejected",
             }
+          if logs := worker.take_logs():
+            reply["logs"] = logs
           encoded = (
             json.dumps(reply, separators=(",", ":"), allow_nan=False).encode() + b"\n"
           )
@@ -188,9 +219,7 @@ def serve(compiled: CompiledNode) -> None:
           except (OSError, TimeoutError):
             # A disconnected supervisor cannot receive late/replayed output.
             pass
-        if operation == "stop":
-          if not reply["quiesced"]:
-            raise RuntimeError("external worker Stop unconfirmed")
+        if operation == "stop" and reply["quiesced"]:
           break
   finally:
     try:

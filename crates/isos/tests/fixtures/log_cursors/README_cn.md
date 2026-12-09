@@ -10,8 +10,8 @@ cases.json 固定显式启用的端点、响应键、范围和锚点字段、筛
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.log-cursors:en]: <README.md>
-[doc:design.isos]: <../../../../../docs_cn/core/isos/README_cn.md>
-[doc:design.isos.logger]: <../../../../../docs_cn/core/isos/logger_cn.md>
+[doc:design.isos]: <../../../../../docs_cn/specs/core/isos_cn.md>
+[doc:design.isos.logger]: <../../../../../docs_cn/specs/core/isos/logs_cn.md>
 [doc:interfaces.server.isos.managerlogcursors]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-managerlogcursors>
 [doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

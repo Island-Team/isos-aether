@@ -9,6 +9,8 @@ const MAX_SOURCE_BYTES: u64 = 1_048_576;
 #[serde(deny_unknown_fields)]
 struct Sources {
   sources: BTreeMap<String, PathBuf>,
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  lineages: BTreeMap<String, String>,
 }
 
 fn source_file(paths: &Paths) -> PathBuf {
@@ -32,17 +34,121 @@ fn sources(paths: &Paths) -> Result<Sources> {
       "package source must be an absolute checkout path"
     );
   }
+  let mut uuids = BTreeSet::new();
+  for (id, uuid) in &sources.lineages {
+    lineage::validate_uuid(uuid)?;
+    ensure!(
+      sources.sources.contains_key(id) && uuids.insert(uuid),
+      "package source lineages require one registered package ID per UUID"
+    );
+  }
   Ok(sources)
 }
 
-/// Remember package-level build authority only after an explicitly approved source install.
-/// The file is deployment-local configuration, never a graph or publisher-controlled input.
-pub(super) fn register_source(paths: &Paths, id: &str, source: &Path) -> Result<()> {
-  validate_identity(id, "0.2.0")?;
-  let source = checked_root(source)?;
-  let _lock = Lock::take(paths)?;
+pub(super) enum Authorization<'a> {
+  Explicit { rebind_from: Option<&'a Path> },
+  Registered,
+}
+
+pub(super) fn ensure_registered_source(paths: &Paths, id: &str, source: &Path) -> Result<()> {
+  ensure!(
+    source_path(paths, id)?.as_deref() == Some(source),
+    "registered source for {id} changed; prepare a new install plan"
+  );
+  Ok(())
+}
+
+fn verified_legacy_lineage(
+  paths: &Paths,
+  id: &str,
+  checkout: &Path,
+  expected: Option<&str>,
+) -> Option<String> {
+  let receipt = read_receipt(paths, id, "source").ok()?;
+  let uuid = receipt.package_uuid.as_deref()?;
+  if receipt.source_checkout.as_deref() != Some(checkout)
+    || expected.is_some_and(|expected| expected != uuid)
+  {
+    return None;
+  }
+  verify(paths, id, "source").ok()?.receipt.package_uuid
+}
+
+/// Check the verified claim against deployment-local build authority before publishing.
+/// Callers hold the manager and package-store locks until payload and binding are committed.
+pub(super) fn prepare_source_binding(
+  paths: &Paths,
+  receipt: &Receipt,
+  source: &Path,
+  previous: Option<&Receipt>,
+  authorization: Authorization<'_>,
+) -> Result<Option<Vec<u8>>> {
+  let id = &receipt.id;
   let mut values = sources(paths)?;
-  values.sources.insert(id.to_owned(), source);
+  let registered = values.sources.get(id).map(PathBuf::as_path);
+  let registered_uuid = values.lineages.get(id).map(String::as_str);
+  let previous = previous.filter(|receipt| receipt.source_kind.as_deref() == Some("local_source"));
+  let previous_uuid = previous.and_then(|receipt| receipt.package_uuid.as_deref());
+  let uuid = receipt.package_uuid.as_deref();
+  let legacy_uuid = registered
+    .filter(|_| registered_uuid.or(previous_uuid).is_none())
+    .and_then(|checkout| verified_legacy_lineage(paths, id, checkout, None));
+  let known_uuid = registered_uuid.or(previous_uuid).or(legacy_uuid.as_deref());
+  if let Some(known_uuid) = known_uuid {
+    ensure!(
+      uuid == Some(known_uuid),
+      "source package lineage changed; choose a different package ID"
+    );
+  }
+  if let Some(uuid) = uuid
+    && let Some((owner, _)) = values.sources.iter().find(|(owner, checkout)| {
+      *owner != id
+        && match values.lineages.get(*owner) {
+          Some(known_uuid) => known_uuid == uuid,
+          None => {
+            verified_legacy_lineage(paths, owner, checkout, Some(uuid)).as_deref() == Some(uuid)
+          }
+        }
+    })
+  {
+    anyhow::bail!(
+      "package UUID {uuid} is already bound to {owner}; use a distinct UUID for a fork"
+    );
+  }
+  let previous_path = registered.or_else(|| {
+    previous
+      .filter(|receipt| receipt.package_uuid.is_some())
+      .and_then(|receipt| receipt.source_checkout.as_deref())
+  });
+  match authorization {
+    Authorization::Registered => ensure!(
+      registered == Some(source),
+      "registered source for {id} changed; prepare a new install plan"
+    ),
+    Authorization::Explicit {
+      rebind_from: Some(old),
+    } => ensure!(
+      known_uuid.is_some() && old.is_absolute() && previous_path == Some(old) && old != source,
+      "--rebind-from must match the previous absolute checkout path of a lineaged package"
+    ),
+    Authorization::Explicit { rebind_from: None } => {
+      if let Some(old) = previous_path.filter(|old| *old != source)
+        && uuid.is_some()
+      {
+        anyhow::bail!(
+          "source package {id} is bound to {}; use --rebind-from to move it",
+          old.display()
+        );
+      }
+    }
+  }
+  if registered == Some(source) && registered_uuid == uuid {
+    return Ok(None);
+  }
+  values.sources.insert(id.clone(), source.to_owned());
+  if let Some(uuid) = uuid {
+    values.lineages.insert(id.clone(), uuid.to_owned());
+  }
   ensure!(
     values.sources.len() <= MAX_SOURCES,
     "too many package sources"
@@ -52,7 +158,19 @@ pub(super) fn register_source(paths: &Paths, id: &str, source: &Path) -> Result<
     bytes.len() as u64 <= MAX_SOURCE_BYTES,
     "package source configuration is too large"
   );
-  config::atomic_write(&source_file(paths), &bytes)
+  Ok(Some(bytes))
+}
+
+pub(super) fn commit_source_binding(paths: &Paths, bytes: &[u8]) -> Result<()> {
+  config::atomic_write(&source_file(paths), bytes)
+}
+
+#[cfg(test)]
+pub(super) fn register_source(paths: &Paths, id: &str, source: &Path) -> Result<()> {
+  let source = checked_root(source)?;
+  let mut values = sources(paths)?;
+  values.sources.insert(id.to_owned(), source);
+  commit_source_binding(paths, &serde_json::to_vec_pretty(&values)?)
 }
 
 /// Synchronize selected exact pins without editing the graph, applying it, or starting workers.
@@ -79,7 +197,7 @@ fn graph_packages(
         pin.id,
         pin.version
       );
-      install_source_with_cancel(paths, source, Some(&pin.id), Some(&pin.version), None)?;
+      install_registered_source(paths, source, &pin.id, &pin.version, |_| Ok(()))?;
     } else {
       tracing::info!(
         event_code = "package_sync_resolve",
@@ -110,6 +228,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime: root.join("run"),
+      qualification_projection: None,
     }
   }
 
@@ -240,7 +359,7 @@ release={'contract':'isos.package@v1','schema_version':'0.2.2','id':'vendor/came
     let home = tempfile::tempdir().unwrap();
     let paths = paths(home.path());
     let source = source_fixture(home.path());
-    install_source(&paths, &source, Some("vendor/camera"), Some("0.2.7")).unwrap();
+    install_source(&paths, &source, Some("vendor/camera"), Some("0.2.7"), None).unwrap();
     let graph = graph();
     let original = graph.clone();
     graph_packages(&paths, &graph, |_, _| {

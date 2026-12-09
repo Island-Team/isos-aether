@@ -1,5 +1,7 @@
 use super::{
-  ConfigCommand, InstallArgs, LibraryCommand, PackageCommand, PackageConfigCommand, ServiceCommand,
+  ConfigCommand, InstallArgs, LibraryCommand, PackageCommand, PackageConfigCommand,
+  PackageDependencyCommand, PackageIdentityCommand, PackageIndexCommand, PackageSourceCommand,
+  ServiceCommand,
 };
 use crate::runtime::manager::{manager_session_id, next_correlation_id, service_call};
 use crate::{
@@ -20,13 +22,15 @@ use std::{
 pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigCommand) -> Result<()> {
   match cmd {
     ConfigCommand::Init { output, template } => {
-      let default = starter::init_template(paths, name, template == "mock")?;
+      let default = starter::init_template(paths, name, &template)?;
       if let Some(output) = output {
         ensure!(!output.exists(), "{} already exists", output.display());
         config::atomic_write(&output, &fs::read(default)?)?;
         println!("created {}", output.display());
       } else {
-        if let Some(revision) = core_setup::refresh_after_init(paths, name)? {
+        if default == paths.node_graph_path(name)
+          && let Some(revision) = core_setup::refresh_after_init(paths, name)?
+        {
           println!(
             "refreshed core launch inputs for graph {revision}; Run or Restart to use the configured build"
           );
@@ -58,26 +62,8 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
       }
     }
     ConfigCommand::Apply { file, revision } => {
-      apply_graph_file(paths, name, &file, revision.as_deref()).inspect_err(|_| {
-        if let Ok(logs) = log_store::LogStore::new(paths, name) {
-          let correlation = next_correlation_id();
-          let manager = logs
-            .manager_scope_id()
-            .unwrap_or_else(|| manager_session_id().to_owned());
-          let _ = logs.append_event_context(
-            "isos",
-            "error",
-            "deployment_preflight_failed",
-            "Graph Apply failed; inspect the command diagnostic",
-            log_store::LogContext {
-              run_id: Some(&manager),
-              correlation_id: correlation.as_deref(),
-              node_path: None,
-              fields: json!({}),
-            },
-          );
-        }
-      })?;
+      apply_graph_file(paths, name, &file, revision.as_deref())
+        .inspect_err(|_| log_apply_failure(paths, name))?;
       println!("applied node graph");
     }
     ConfigCommand::Show => {
@@ -85,6 +71,27 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
     }
   }
   Ok(())
+}
+
+pub(super) fn log_apply_failure(paths: &config::Paths, name: &str) {
+  if let Ok(logs) = log_store::LogStore::new(paths, name) {
+    let correlation = next_correlation_id();
+    let manager = logs
+      .manager_scope_id()
+      .unwrap_or_else(|| manager_session_id().to_owned());
+    let _ = logs.append_event_context(
+      "isos",
+      "error",
+      "deployment_preflight_failed",
+      "Graph Apply failed; inspect the command diagnostic",
+      log_store::LogContext {
+        run_id: Some(&manager),
+        correlation_id: correlation.as_deref(),
+        node_path: None,
+        fields: json!({}),
+      },
+    );
+  }
 }
 
 pub(crate) fn apply_graph_file(
@@ -122,8 +129,9 @@ pub(crate) fn clear_saved_setup_error(paths: &config::Paths, name: &str) -> Resu
   }
 }
 
-pub(crate) fn install_package(
+fn install_package(
   paths: &config::Paths,
+  deployment: &str,
   mut args: InstallArgs,
   kind: Option<&str>,
 ) -> Result<()> {
@@ -134,6 +142,7 @@ pub(crate) fn install_package(
     );
     return sync_graph_packages(
       paths,
+      deployment,
       file,
       &args.approve_download,
       args.approve_plan.as_deref(),
@@ -144,7 +153,7 @@ pub(crate) fn install_package(
   {
     ensure!(
       !id.is_empty() && !version.is_empty() && !version.contains('@'),
-      "package must be namespace/name@version"
+      "package must be namespace/name@version or UUID@version with --center"
     );
     ensure!(
       args.version == "latest" || args.version == version,
@@ -152,6 +161,47 @@ pub(crate) fn install_package(
     );
     args.id = Some(id.to_owned());
     args.version = version.to_owned();
+  }
+  if let Some(center) = args.center.as_deref() {
+    let id = args
+      .id
+      .as_deref()
+      .context("--center requires an exact package pin")?;
+    let plan = packages::plan::plan_center_store(
+      paths,
+      id,
+      &args.version,
+      center,
+      args.asset.is_some(),
+      args.uuid_store,
+    )?;
+    let release = plan
+      .packages
+      .last()
+      .and_then(|p| p.release.as_ref())
+      .context("signed plan release missing")?;
+    if let Some(kind) = kind {
+      ensure!(
+        release.kind == kind,
+        "{} is a {} package, expected {kind}",
+        release.id,
+        release.kind
+      );
+    }
+    print_plan_space(paths, &plan)?;
+    approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
+    packages::plan::execute_center(
+      paths,
+      id,
+      &plan,
+      args.approve_plan.as_deref().unwrap_or(&plan.approval),
+      args.asset.as_deref(),
+    )?;
+    println!(
+      "installed {} {} (Package Center {center})",
+      release.id, args.version
+    );
+    return Ok(());
   }
   if args.source.is_none() && args.version == "source" {
     ensure!(
@@ -226,8 +276,13 @@ pub(crate) fn install_package(
       return Ok(());
     }
     let expected_version = (args.version != "latest").then_some(args.version.as_str());
-    let (release, path) =
-      packages::install_source(paths, source, args.id.as_deref(), expected_version)?;
+    let (release, path) = packages::install_source(
+      paths,
+      source,
+      args.id.as_deref(),
+      expected_version,
+      args.rebind_from.as_deref(),
+    )?;
     println!(
       "installed {} {} (source) at {}",
       release.id,
@@ -249,7 +304,7 @@ pub(crate) fn install_package(
       approve_install_plan(&plan, args.approve_plan.as_deref(), &[])?;
       packages::plan::execute(paths, &plan, &plan.approval)?;
     }
-    println!("Add the package to a deployment graph and run isos config apply");
+
     return Ok(());
   }
   ensure!(
@@ -349,19 +404,40 @@ pub(crate) fn install_package(
     release.version,
     path.display()
   );
-  println!("Add the package to a deployment graph and run isos config apply");
+
   Ok(())
 }
 
 fn sync_graph_packages(
   paths: &config::Paths,
+  deployment: &str,
   file: &Path,
   approvals: &[String],
   approval: Option<&str>,
 ) -> Result<()> {
   let source = fs::read_to_string(file).context("cannot read package sync graph")?;
   let graph = process::normalize_source(&source)?;
-  prepare_graph_packages(paths, &graph, approvals, approval, true)
+  prepare_graph_packages(paths, &graph, approvals, approval, true)?;
+  println!("Prepared graph packages for {}", file.display());
+  if let Ok(file) = file.canonicalize()
+    && let Some(path) = file.to_str()
+  {
+    let pool = paths.config.join("graph-pool").canonicalize().ok();
+    let name = file
+      .file_name()
+      .and_then(|name| name.to_str())
+      .and_then(|name| name.strip_suffix(".nodes.json"));
+    let args = match name {
+      Some(name)
+        if pool.as_deref() == file.parent() && process::validate_deployment_name(name).is_ok() =>
+      {
+        ["graph", "check", name]
+      }
+      _ => ["config", "validate", path],
+    };
+    eprintln!("Check the graph: {}", super::invocation(deployment, &args)?);
+  }
+  Ok(())
 }
 
 fn prepare_graph_packages(
@@ -375,14 +451,13 @@ fn prepare_graph_packages(
   let plan = packages::plan::plan_graph(paths, graph, packages::catalog_release)?;
   print_plan_space(paths, &plan)?;
   approve_install_plan(&plan, approval, approvals)?;
-  packages::plan::execute(paths, &plan, &plan.approval)?;
+  packages::plan::execute_graph(paths, graph, &plan, &plan.approval)?;
   if commit_selection {
     crate::domain::profiles::commit(paths, graph)?;
   }
   for package in &plan.packages {
     println!("verified {}@{}", package.id, package.version);
   }
-  println!("graph packages synchronized; validate and Apply the graph to use them");
   Ok(())
 }
 
@@ -419,7 +494,8 @@ fn approve_install_plan(
     return Ok(());
   }
   // Preserve exact-asset scripting only for an independent single release.
-  if plan.packages.len() == 1
+  if plan.center.is_none()
+    && plan.packages.len() == 1
     && !legacy.is_empty()
     && let Some(release) = &plan.packages[0].release
   {
@@ -466,25 +542,339 @@ fn save_graph_requirements(paths: &config::Paths, file: &Path) -> Result<()> {
   Ok(())
 }
 
+fn bind_graph_lineage(
+  paths: &config::Paths,
+  file: &Path,
+  expected: Option<&str>,
+  center: Option<&str>,
+  from_draft: Option<&Path>,
+  expected_draft: Option<&str>,
+) -> Result<()> {
+  let _manager = crate::runtime::lock::Lock::take(paths)?;
+  let _store = crate::domain::profiles::StoreLock::take(paths)?;
+  ensure!(
+    fs::symlink_metadata(file)?.is_file(),
+    "expected a regular graph file"
+  );
+  let before = fs::read(file)?;
+  ensure!(
+    before.len() <= graph_contract::MAX_GRAPH_BYTES,
+    "node graph exceeds 1 MiB"
+  );
+  let revision = graph_contract::revision(&before);
+  ensure!(
+    expected.is_none_or(|value| value == revision),
+    "graph revision changed; reload before binding"
+  );
+  let mut graph: Value = serde_json::from_slice(&before)?;
+  ensure!(
+    graph_contract::is_saved(&graph),
+    "expected a flat saved graph"
+  );
+  let draft_revision = if let Some(draft) = from_draft {
+    ensure!(
+      fs::symlink_metadata(draft)?.is_file(),
+      "expected a regular draft graph file"
+    );
+    let bytes = fs::read(draft)?;
+    ensure!(
+      bytes.len() <= graph_contract::MAX_GRAPH_BYTES,
+      "draft node graph exceeds 1 MiB"
+    );
+    let revision = graph_contract::revision(&bytes);
+    ensure!(
+      expected.is_none() || expected_draft == Some(revision.as_str()),
+      "draft graph revision changed or missing; review the upgrade preview"
+    );
+    let candidate = serde_json::from_slice(&bytes)?;
+    graph = crate::domain::graph::requirements::upgrade_lineage(
+      paths,
+      &graph,
+      candidate,
+      center.context("signed Center required for a UUID graph upgrade")?,
+    )?;
+    Some(revision)
+  } else {
+    crate::domain::graph::requirements::bind_lineage(paths, &mut graph, center)?;
+    None
+  };
+  if expected.is_some() {
+    ensure!(
+      fs::read(file)? == before,
+      "graph revision changed; reload before binding"
+    );
+    let mut bytes = serde_json::to_vec_pretty(&graph)?;
+    bytes.push(b'\n');
+    config::atomic_write(file, &bytes)?;
+  }
+  let mut result = json!({
+    "previous_revision": revision,
+    "written": expected.is_some(),
+    "package_lineage": graph["requirements"]["package_lineage"]
+  });
+  if let Some(revision) = draft_revision {
+    result["draft_revision"] = json!(revision);
+  }
+  println!("{}", serde_json::to_string_pretty(&result)?);
+  Ok(())
+}
+
 pub(crate) fn package_command(
   paths: &config::Paths,
   deployment: &str,
   cmd: PackageCommand,
 ) -> Result<()> {
   match cmd {
+    PackageCommand::New { .. }
+    | PackageCommand::Build { .. }
+    | PackageCommand::PrepareCheckerRuntime { .. }
+    | PackageCommand::Sdk { .. }
+    | PackageCommand::Bindings { .. } => {
+      unreachable!("authoring commands run before home discovery")
+    }
+    PackageCommand::Identity { command } => {
+      let result = match command {
+        PackageIdentityCommand::List => {
+          serde_json::to_value(packages::identity_store::list(paths)?)?
+        }
+        PackageIdentityCommand::Verify { uuid, version } => {
+          serde_json::to_value(packages::identity_store::verify(paths, &uuid, &version)?.receipt)?
+        }
+        PackageIdentityCommand::Authority { uuid } => {
+          packages::identity_store::inspect_authority(paths, &uuid)?
+        }
+        PackageIdentityCommand::Transfer {
+          uuid,
+          proof,
+          from_center,
+          sequence,
+          approve_plan,
+        } => {
+          let approval = approve_plan.as_deref();
+          let plan = match (proof, from_center, sequence) {
+            (Some(proof), None, None) => {
+              packages::identity_store::transfer(paths, &uuid, &proof, approval)?
+            }
+            (None, Some(source), Some(sequence)) => packages::identity_store::transfer_from_center(
+              paths, &uuid, &source, sequence, approval,
+            )?,
+            _ => anyhow::bail!("provide a proof file or a Center and its exact proof sequence"),
+          };
+          serde_json::to_value(plan)?
+        }
+        PackageIdentityCommand::Adopt {
+          id,
+          version,
+          center,
+          statement,
+          asset,
+          approve_plan,
+        } => packages::historical_adoption::adopt(
+          paths,
+          &packages::catalog_index::historical::load(
+            paths,
+            &center,
+            &id,
+            &version,
+            statement.as_deref(),
+          )?,
+          asset.as_deref(),
+          approve_plan.as_deref(),
+        )?,
+        PackageIdentityCommand::HistoricalEvidence { uuid, version } => {
+          let package = packages::identity_store::verify(paths, &uuid, &version)?;
+          packages::catalog_index::historical::stored_handoff(&package)?
+        }
+        PackageIdentityCommand::Remove { uuid, version } => {
+          packages::identity_store::remove(paths, &uuid, &version)?;
+          json!({"uuid": uuid, "version": version, "removed": true})
+        }
+      };
+      println!("{}", serde_json::to_string_pretty(&result)?);
+    }
+    PackageCommand::Dep {
+      command:
+        PackageDependencyCommand::Add {
+          id,
+          version,
+          center,
+          source,
+        },
+    } => {
+      let index = packages::catalog_index::for_install(paths, &center)?;
+      let dependency = index.resolve_dependency(&id, &version)?;
+      super::authoring::add_dependency(&source, &dependency, &index)?;
+      println!("{}", serde_json::to_string_pretty(&dependency)?);
+    }
+    PackageCommand::Sources { command } => {
+      use packages::catalog_index;
+      let data = match command {
+        PackageSourceCommand::List => catalog_index::list_sources(paths)?,
+        PackageSourceCommand::Add {
+          id,
+          url,
+          public_key,
+          namespaces,
+          mirror,
+          rotation_proof_file,
+          index_schema,
+          refresh_interval_seconds,
+          disabled,
+        } => catalog_index::add_source(
+          paths,
+          catalog_index::SourceInput {
+            id,
+            url,
+            public_key,
+            namespaces,
+            mirror,
+            rotation_proof_file,
+            index_schema,
+            enabled: !disabled,
+            refresh_interval_seconds,
+          },
+        )?,
+        PackageSourceCommand::Remove { id } => catalog_index::remove_source(paths, &id)?,
+      };
+      println!("{}", serde_json::to_string_pretty(&data)?);
+    }
+    PackageCommand::Index { command } => {
+      let data = match command {
+        PackageIndexCommand::Update { source, via } => match (source, via) {
+          (Some(source), Some(mirror)) => {
+            packages::catalog_index::refresh_via(paths, &source, &mirror)?
+          }
+          (Some(source), None) => packages::catalog_index::refresh(paths, &source)?,
+          (None, None) => {
+            let result = packages::catalog_index::refresh_all(paths)?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
+            ensure!(
+              !result.failed(),
+              "at least one Package Center refresh failed"
+            );
+            return Ok(());
+          }
+          (None, Some(_)) => bail!("--via requires an explicit Package Center source"),
+        },
+        PackageIndexCommand::Import { source, file } => {
+          packages::catalog_index::import(paths, &source, &file)?
+        }
+        PackageIndexCommand::List { source } => packages::catalog_index::list(paths, &source)?,
+        PackageIndexCommand::Search {
+          source,
+          query,
+          offset,
+          limit,
+          owner,
+          contribution,
+          compatible_only,
+        } => packages::catalog_index::search(
+          paths,
+          &source,
+          &query,
+          offset,
+          limit,
+          &packages::catalog_index::CatalogFilters {
+            owner,
+            contribution,
+            compatible_only,
+          },
+        )?,
+        PackageIndexCommand::Lineage {
+          source,
+          id,
+          version,
+        } => packages::catalog_index::inspect_lineage(paths, &source, &id, &version)?,
+        PackageIndexCommand::HistoricalProof {
+          source,
+          id,
+          version,
+          statement,
+          handoff,
+        } => {
+          let proof = packages::catalog_index::historical::load(
+            paths,
+            &source,
+            &id,
+            &version,
+            statement.as_deref(),
+          )?;
+          if handoff {
+            proof.handoff()?
+          } else {
+            println!("{}", std::str::from_utf8(proof.envelope_bytes())?);
+            return Ok(());
+          }
+        }
+        PackageIndexCommand::Transfer {
+          source,
+          uuid,
+          revision,
+          statement,
+        } => packages::catalog_index::inspect_transfer(
+          paths,
+          &source,
+          &uuid,
+          revision,
+          statement.as_deref(),
+        )?,
+        PackageIndexCommand::OriginProof {
+          source,
+          uuid,
+          sequence,
+        } => packages::catalog_index::export_origin_proof(paths, &source, &uuid, sequence)?,
+        PackageIndexCommand::Info {
+          source,
+          id,
+          version,
+        } => packages::catalog_index::inspect(paths, &source, &id, &version)?
+          .context("package release not found in cached index")?,
+      };
+      println!("{}", serde_json::to_string_pretty(&data)?);
+    }
+    PackageCommand::AddPath {
+      path,
+      id,
+      allow_source_build,
+      rebind_from,
+      approve_plan,
+    } => {
+      if let Some(id) = &id {
+        packages::validate_identity(id, "source")?;
+      }
+      let source = fs::canonicalize(&path)
+        .with_context(|| format!("locate package checkout {}", path.display()))?;
+      install_package(
+        paths,
+        deployment,
+        InstallArgs {
+          id,
+          source: Some(source),
+          rebind_from,
+          version: "source".into(),
+          allow_source_build,
+          approve_plan,
+          ..InstallArgs::default()
+        },
+        None,
+      )?;
+    }
     PackageCommand::Check {
       source,
       version,
       output,
       graph,
       package_config,
+      center,
     } => {
       let result = packages::check_source(
+        paths,
         &source,
         &version,
         &output,
         &graph,
         package_config.as_deref(),
+        center.as_deref(),
       )?;
       println!("{}", serde_json::to_string_pretty(&result)?);
       ensure!(
@@ -493,15 +883,36 @@ pub(crate) fn package_command(
       );
     }
     PackageCommand::Release { checked } => packages::release_checked(paths, &checked)?,
-    PackageCommand::Upload { manifest, asset } => packages::upload(paths, &manifest, &asset)?,
-    PackageCommand::Search { query } => println!(
+    PackageCommand::Search {
+      query,
+      offset,
+      limit,
+    } => println!(
       "{}",
-      serde_json::to_string_pretty(&packages::search(&query)?)?
+      serde_json::to_string_pretty(&packages::catalog::search(&query, offset, limit)?)?
     ),
     PackageCommand::Info { id, version } => println!(
       "{}",
       serde_json::to_string_pretty(&packages::catalog_release(&id, &version)?)?
     ),
+    PackageCommand::BindLineage {
+      graph,
+      revision,
+      uuid_store,
+      center,
+      from_draft,
+      draft_revision,
+    } => {
+      debug_assert_eq!(uuid_store, center.is_some());
+      bind_graph_lineage(
+        paths,
+        &graph,
+        revision.as_deref(),
+        center.as_deref(),
+        from_draft.as_deref(),
+        draft_revision.as_deref(),
+      )?;
+    }
     PackageCommand::Requirements { graph } => save_graph_requirements(paths, &graph)?,
     PackageCommand::Sync {
       graph,
@@ -509,12 +920,25 @@ pub(crate) fn package_command(
       approve_plan,
     } => {
       let file = graph.unwrap_or_else(|| paths.node_graph_path(deployment));
-      sync_graph_packages(paths, &file, &approve_download, approve_plan.as_deref())?;
+      sync_graph_packages(
+        paths,
+        deployment,
+        &file,
+        &approve_download,
+        approve_plan.as_deref(),
+      )?;
     }
-    PackageCommand::Update => {
+    PackageCommand::Update { signed } => {
+      if signed {
+        println!(
+          "{}",
+          serde_json::to_string_pretty(&packages::updates::signed(paths)?)?
+        );
+        return Ok(());
+      }
       let snapshot = packages::updates::refresh(paths)?;
       if snapshot.rows.is_empty() {
-        println!("no verified packages installed locally");
+        println!("no installed packages eligible for live catalog updates");
       }
       for row in snapshot.rows {
         if let Some(version) = row.update_version {
@@ -558,12 +982,16 @@ pub(crate) fn package_command(
         );
         install_package(
           paths,
+          deployment,
           InstallArgs {
             id: Some(row.id),
             version,
             manifest: None,
+            center: None,
+            uuid_store: false,
             asset: None,
             source: None,
+            rebind_from: None,
             allow_source_build: false,
             allow_unapproved: false,
             graph: None,
@@ -575,7 +1003,7 @@ pub(crate) fn package_command(
         )?;
       }
     }
-    PackageCommand::Install(args) => install_package(paths, args, None)?,
+    PackageCommand::Install(args) => install_package(paths, deployment, args, None)?,
     PackageCommand::Configure { pin, service } => {
       let (id, version) = package_pin(&pin)?;
       let saved = packages::package_config::show(paths, deployment, id, version)?;
@@ -677,8 +1105,85 @@ pub(crate) fn package_command(
       PackageConfigCommand::Validate { pin, file } => {
         let (id, version) = package_pin(&pin)?;
         let saved = packages::package_config::show(paths, deployment, id, version)?;
-        packages::package_config::validate(&saved.descriptor, &fs::read_to_string(file)?, &[])?;
+        packages::package_config::validate_draft(
+          &saved.descriptor,
+          &fs::read_to_string(file)?,
+          &saved.id,
+        )?;
         println!("valid package config for {id}@{version}");
+      }
+      PackageConfigCommand::Check {
+        pin,
+        file,
+        graph,
+        graph_revision,
+      } => {
+        let arrival = packages::check_reuse::Arrival::now();
+        let (id, version) = package_pin(&pin)?;
+        let file = file.map(fs::read_to_string).transpose()?;
+        let result = if let Some(revision) = graph_revision {
+          let _manager = crate::runtime::lock::Lock::take(paths)?;
+          let name = graph.unwrap_or_else(|| paths.bound_graph_name(deployment));
+          let proposal = graph_apply::pool_proposal(paths, &name, Some(&revision))
+            .map_err(|error| anyhow::anyhow!(error.to_string()))?;
+          let _store = crate::domain::profiles::StoreLock::take(paths)?;
+          let source = match file {
+            Some(source) => source,
+            None => crate::domain::graph::generated::selected_config_source(
+              paths,
+              deployment,
+              &proposal.graph,
+              id,
+              version,
+            )?,
+          };
+          crate::domain::graph::generated::check_package_selection(
+            paths,
+            deployment,
+            &proposal.graph,
+            id,
+            version,
+            &source,
+            &arrival,
+          )
+        } else {
+          let source = match file {
+            Some(source) => source,
+            None => packages::package_config::show(paths, deployment, id, version)?.toml,
+          };
+          packages::package_config::check_draft(paths, deployment, id, version, &source, &arrival)
+        };
+        println!("{}", serde_json::to_string_pretty(&result)?);
+        ensure!(
+          result["valid"] == true,
+          "package configuration check did not pass"
+        );
+      }
+      PackageConfigCommand::History { pin } => {
+        let (id, version) = package_pin(&pin)?;
+        let history = packages::check_history::recent(paths, deployment, id, version)?;
+        println!("{}", serde_json::to_string_pretty(&history)?);
+      }
+      PackageConfigCommand::Migrate {
+        source,
+        target,
+        approve_plan,
+      } => {
+        let (id, version) = package_pin(&source)?;
+        let (uuid, target_version) = package_pin(&target)?;
+        ensure!(
+          version == target_version,
+          "package config migration requires the same exact version"
+        );
+        let plan = packages::package_config::migrate(
+          paths,
+          deployment,
+          id,
+          uuid,
+          version,
+          approve_plan.as_deref(),
+        )?;
+        println!("{}", serde_json::to_string_pretty(&plan)?);
       }
       PackageConfigCommand::Import {
         pin,
@@ -799,7 +1304,6 @@ pub(crate) fn package_command(
         release.id, release.version
       );
     }
-    PackageCommand::Publish { manifest } => packages::publish(paths, &manifest)?,
     PackageCommand::Remove { id, version } => {
       packages::remove(paths, &id, &version)?;
       println!("removed {id} {version}");
@@ -865,7 +1369,9 @@ pub(crate) fn library(
     _ => unreachable!(),
   };
   match command {
-    LibraryCommand::Install(args) => return install_package(paths, args, Some(expected_kind)),
+    LibraryCommand::Install(args) => {
+      return install_package(paths, name, args, Some(expected_kind));
+    }
     LibraryCommand::Remove { id, version } => {
       let path = packages::package_path(paths, &id, &version)?;
       let release = packages::read_manifest(&path.join("release.json"))?;
@@ -1002,14 +1508,10 @@ pub(crate) fn services_command(
   Ok(())
 }
 
-pub(crate) fn print_init_next_steps(mode: &str) {
-  println!("\nNext steps:");
-  println!("  Build EOS, EI, and IsosUI in this workspace ({mode} mode).");
-  println!("  Configure ISOS_AETHER_BIN_DIR, ISOS_EI_BIN_DIR, and ISOSUI_DIST_DIR.");
-  println!("  isos doctor                       # inspect build and launch readiness");
-  println!("  isos                               # open the workbench; cores stay stopped");
-  println!("  Prepare the robot demo package and model settings, then Check graph, Apply and Run.");
-  println!("  Run `isos --help` for mode rules or `isos doctor` to check readiness.");
+pub(crate) fn print_init_summary(mode: &str) {
+  println!("Launch mode: {mode}");
+  println!("Configured build paths: ISOS_AETHER_BIN_DIR, ISOS_EI_BIN_DIR, ISOSUI_DIST_DIR.");
+  println!("Use isos doctor to inspect local readiness.");
 }
 
 #[cfg(test)]
@@ -1023,6 +1525,7 @@ mod package_update_cli_tests {
       config: home.path().join("config"),
       data: home.path().join("data"),
       runtime: home.path().join("run"),
+      qualification_projection: None,
     };
     let error = package_command(
       &paths,

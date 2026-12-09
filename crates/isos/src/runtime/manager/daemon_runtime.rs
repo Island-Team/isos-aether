@@ -4,6 +4,7 @@ pub(crate) fn daemon(
   paths: &config::Paths,
   deployment: &str,
   listener: UnixListener,
+  owners: SharedOwners,
 ) -> Result<()> {
   // A manager session boundary is explicit; one-shot CLI reads must not
   // silently rotate the pre-run scope between commands.
@@ -11,8 +12,16 @@ pub(crate) fn daemon(
   let _owner_logs = crate::runtime::owners::owner_services::OwnerLogPump::start(paths, deployment)?;
   let mut service_manager = services::ServiceManager::new(paths, deployment)?;
   let intake = super::socket::RequestIntake::start(listener)?;
+  if !INTERRUPTED.load(Ordering::SeqCst)
+    && let Ok(mut services) = owners.lock()
+  {
+    services.start_initial(deployment);
+  }
   println!("IsOS API listening on {}", paths.socket().display());
   while !INTERRUPTED.load(Ordering::SeqCst) {
+    if let Ok(mut services) = owners.try_lock() {
+      services.poll();
+    }
     if let Err(error) = service_manager.poll() {
       tracing::error!(
         event_code = "service_supervisor_failed",
@@ -21,7 +30,7 @@ pub(crate) fn daemon(
       eprintln!("service supervisor: {error:#}");
     }
     if let Some((stream, line)) = intake.next()
-      && let Err(error) = handle_client(paths, &mut service_manager, stream, &line)
+      && let Err(error) = handle_client(paths, &mut service_manager, &owners, stream, &line)
     {
       tracing::warn!(
         event_code = "manager_client_failed",

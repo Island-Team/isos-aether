@@ -10,7 +10,8 @@ crate-type = ["rlib", "cdylib"]
 [dependencies]
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Preserve f64 values across owner and manager JSON transport hops.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 jsonschema = { version = "0.34", default-features = false }
 
 [dev-dependencies]

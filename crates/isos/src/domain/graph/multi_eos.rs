@@ -7,7 +7,7 @@
 use super::graph_contract::{Diagnostic, pointer_segment};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use super::edge_admission::Edge;
+use super::edge_admission::{Edge, EdgeReference, PortDirection, PortReference};
 
 pub const MULTI_VERSION: &str = "0.3.1";
 pub const MIGRATED_INSTANCE: &str = "primary";
@@ -22,9 +22,13 @@ fn problem(path: impl Into<String>, code: &'static str, message: impl Into<Strin
 }
 
 pub fn is_parts_dispatcher(node: &Value) -> bool {
+  is_multi_parts_dispatcher(node) || node["node_type"] == "eos.dispatcher.parts.part@v0.2"
+}
+
+pub(crate) fn is_multi_parts_dispatcher(node: &Value) -> bool {
   matches!(
     node["node_type"].as_str(),
-    Some("eos.dispatcher.parts.control@v0.2" | "eos.dispatcher.parts.part@v0.2")
+    Some("eos.dispatcher.parts.control@v0.2" | "eos.dispatcher.parts.control_event@v0.2")
   )
 }
 
@@ -41,7 +45,7 @@ fn dispatcher_parts(node: &Value) -> Vec<Value> {
   }
 }
 
-fn segment(value: &str) -> bool {
+pub(super) fn segment(value: &str) -> bool {
   !value.is_empty()
     && value.len() <= 48
     && value
@@ -288,16 +292,13 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
       ));
     }
   }
-  let instances = graph["eos_instances"]
-    .as_object()
-    .filter(|map| !map.is_empty())
-    .ok_or_else(|| {
-      problem(
-        "/eos_instances",
-        "invalid_eos_instances",
-        "eos_instances must be a nonempty map",
-      )
-    })?;
+  let instances = graph["eos_instances"].as_object().ok_or_else(|| {
+    problem(
+      "/eos_instances",
+      "invalid_eos_instances",
+      "eos_instances must be a map",
+    )
+  })?;
   for (id, instance) in instances {
     let robot_id = instance["robot_id"].as_str().unwrap_or("");
     if !segment(id) || !robots.contains_key(robot_id) {
@@ -520,9 +521,7 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
         let port = part["port"].as_str().unwrap_or("");
         let hardware = part["hardware_node"].as_str().unwrap_or("");
         let input = part["hardware_input"].as_str().unwrap_or("");
-        if node["node_type"] == "eos.dispatcher.parts.control@v0.2"
-          && matches!(port, "request" | "receipt")
-        {
+        if is_multi_parts_dispatcher(node) && matches!(port, "request" | "receipt") {
           return Err(problem(
             &at,
             "invalid_part_port",
@@ -592,7 +591,7 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
         })?;
         if inputs.keys().any(|port| {
           !port_names.contains(port.as_str())
-            && !(node["node_type"] == "eos.dispatcher.parts.control@v0.2" && port == "request")
+            && !(is_multi_parts_dispatcher(node) && port == "request")
         }) {
           return Err(problem(
             format!("{pointer}/inputs"),
@@ -630,6 +629,8 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
       }
     }
   }
+  let hardware_inventory = super::hardware_bindings::inventory(graph)?;
+  super::hardware_bindings::verify_command_owners(graph, &claimed, &hardware_inventory)?;
   let mut internal = json!({"version":MULTI_VERSION,"robots":graph["robots"],"eos_instances":{},"cores":{"isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}}});
   if let Some(requirements) = graph.get("requirements") {
     internal["requirements"] = requirements.clone();
@@ -663,21 +664,35 @@ pub fn to_multi_internal(graph: &Value) -> Result<Value, Diagnostic> {
 /// Render a single EOS instance for existing owner readers. EOS node paths in
 /// inputs and part settings become four-part paths local to this owner.
 pub fn eos_owner_projection(graph: &Value, instance_id: &str) -> Result<Value, Diagnostic> {
-  eos_projection(graph, instance_id)
+  eos_projection(graph, instance_id, false)
 }
 
 /// Keep authored identities when IsOS inspects the graph rather than calling EOS.
 pub(crate) fn eos_graph_projection(graph: &Value, instance_id: &str) -> Result<Value, Diagnostic> {
-  eos_projection(graph, instance_id)
+  eos_projection(graph, instance_id, false)
 }
 
-fn eos_projection(graph: &Value, instance_id: &str) -> Result<Value, Diagnostic> {
+/// IsOS's package launcher needs the logical reference to admit shared device
+/// configuration. EOS receives the separate owner projection.
+pub(crate) fn eos_service_projection(
+  graph: &Value,
+  instance_id: &str,
+) -> Result<Value, Diagnostic> {
+  eos_projection(graph, instance_id, true)
+}
+
+fn eos_projection(
+  graph: &Value,
+  instance_id: &str,
+  include_hardware_id: bool,
+) -> Result<Value, Diagnostic> {
   let saved = if graph.get("nodes").is_some() {
     graph.clone()
   } else {
     to_multi_flat(graph)?
   };
   to_multi_internal(&saved)?;
+  let hardware = super::hardware_bindings::inventory(&saved)?;
   let robot_id = saved["eos_instances"][instance_id]["robot_id"]
     .as_str()
     .ok_or_else(|| {
@@ -717,6 +732,17 @@ fn eos_projection(graph: &Value, instance_id: &str) -> Result<Value, Diagnostic>
     };
     let pieces: Vec<_> = local.split('/').collect();
     let mut node = original.clone();
+    if let Some(id) = node["hardware_id"].as_str()
+      && let Some(binding) = hardware.get(&format!("{robot_id}/{id}"))
+    {
+      super::hardware_bindings::materialize_device(&mut node, binding);
+    }
+    if !include_hardware_id {
+      node
+        .as_object_mut()
+        .expect("validated node")
+        .remove("hardware_id");
+    }
     node["id"] = json!(pieces[3]);
     if let Some(inputs) = node.get_mut("inputs").and_then(Value::as_object_mut) {
       for binding in inputs.values_mut() {
@@ -1038,20 +1064,20 @@ fn selected_port(
     })
 }
 
-/// Admit each saved edge against the same catalog identities used by the
-/// single-owner graph. Dynamic dispatcher ports are derived from the exact
-/// selected hardware command input; no graph-authored payload is trusted.
-fn media_export(node: &Value, catalog: &Value) -> bool {
-  matches!(
-    node["node_type"].as_str(),
-    Some(
-      "eos.pool.vision.export@v0.2"
-        | "eos.pool.status.export@v0.2"
-        | "eos.pool.point_cloud.export@v0.2"
-    )
-  ) || definition(node, catalog).is_some_and(|entry| {
-    entry["implementation"]["kind"] == "host_pool"
-      && entry["implementation"]["interface"] == "pool_export"
+fn pool_export_definition<'a>(node: &Value, catalog: &'a Value) -> Option<&'a Value> {
+  definition(node, catalog).filter(|entry| {
+    let implementation = &entry["implementation"];
+    if implementation["kind"] == "built_in" {
+      return entry.get("package").is_none()
+        && entry["core"] == "eos"
+        && entry["layer"] == "pool"
+        && entry["capabilities"]
+          .as_array()
+          .is_some_and(|capabilities| {
+            capabilities.iter().any(|capability| capability == "export")
+          });
+    }
+    implementation["kind"] == "host_pool" && implementation["interface"] == "pool_export"
   })
 }
 
@@ -1080,7 +1106,7 @@ fn binary_media_ancestry(graph: &Value, source: &str, catalog: &Value) -> bool {
           }
         }
       }
-    } else if media_export(node, catalog) {
+    } else if pool_export_definition(node, catalog).is_some() {
       let owner = path.split('/').nth(1).unwrap_or("");
       for binding in node["resources"]
         .as_object()
@@ -1099,6 +1125,9 @@ fn binary_media_ancestry(graph: &Value, source: &str, catalog: &Value) -> bool {
   false
 }
 
+/// Admit each saved edge against the same catalog identities used by the
+/// single-owner graph. Dynamic dispatcher ports are derived from the exact
+/// selected hardware command input; no graph-authored payload is trusted.
 pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Diagnostic> {
   let saved = if graph.get("nodes").is_some() {
     graph.clone()
@@ -1124,7 +1153,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
         "v3 nodes accept pool resources only and cannot advertise movement",
       ));
     }
-    if media_export(node, catalog) {
+    if pool_export_definition(node, catalog).is_some() {
       let owner = path.split('/').nth(1).unwrap_or("");
       for binding in node["resources"]
         .as_object()
@@ -1154,6 +1183,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
       continue;
     };
     for (input_name, binding) in inputs {
+      let mut sources = BTreeSet::new();
       for source_binding in source_bindings(binding) {
         let source_path = source_binding["node"].as_str().ok_or_else(|| {
           problem(
@@ -1195,6 +1225,13 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
           pointer_segment(target_path),
           pointer_segment(input_name)
         );
+        if !sources.insert((source_path, output_name)) {
+          return Err(problem(
+            &pointer,
+            "edge_duplicate_source",
+            "input repeats the same source port",
+          ));
+        }
         for field in ["data_type", "transport", "delivery_mode"] {
           if output[field] != input[field] || output.get(field).is_none() {
             return Err(problem(
@@ -1251,18 +1288,10 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
         let pool_export = source["node_type"] == "eos.interface.egress.image_snapshot@v0.2"
           || source_parts.first() == Some(&"eos")
             && source_parts.get(2) == Some(&"pool")
-            && (matches!(
-              source["node_type"].as_str(),
-              Some(
-                "eos.pool.vision.export@v0.2"
-                  | "eos.pool.status.export@v0.2"
-                  | "eos.pool.point_cloud.export@v0.2"
-              )
-            ) || definition(source, catalog).is_some_and(|kind| {
-              kind["implementation"]["kind"] == "host_pool"
-                && kind["implementation"]["interface"] == "pool_export"
-                && kind["implementation"]["version"] == "1"
-            }));
+            && pool_export_definition(source, catalog).is_some_and(|entry| {
+              entry["implementation"]["kind"] == "built_in"
+                || entry["implementation"]["version"] == "1"
+            });
         if source["node_type"] == "eos.interface.egress.status_snapshot@v0.2"
           && target_path.starts_with("ei/")
         {
@@ -1317,8 +1346,7 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
         let writer_edge = source["node_type"] == POOL_WRITER || target["node_type"] == POOL_WRITER;
         // Static Dispatcher ports still require their declared owner route. Only
         // selected movement ports and the local request input derive routing.
-        let dispatcher_request =
-          target["node_type"] == "eos.dispatcher.parts.control@v0.2" && input_name == "request";
+        let dispatcher_request = is_multi_parts_dispatcher(target) && input_name == "request";
         let source_part = is_parts_dispatcher(source)
           && dispatcher_parts(source)
             .iter()
@@ -1429,6 +1457,22 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
         let transport = output["transport"].as_str().unwrap_or("");
         let delivery_mode = output["delivery_mode"].as_str().unwrap_or("");
         result.push(Edge {
+          reference: EdgeReference {
+            output: PortReference::new(
+              source,
+              source_path,
+              PortDirection::Output,
+              output["data_type"].as_str().unwrap_or(""),
+              output_name,
+            ),
+            input: PortReference::new(
+              target,
+              target_path,
+              PortDirection::Input,
+              input["data_type"].as_str().unwrap_or(""),
+              input_name,
+            ),
+          },
           path: pointer,
           source: source_path.into(),
           output: output_name.into(),
@@ -1470,6 +1514,19 @@ mod tests {
     assert_eq!(edges.len(), 4);
     assert!(edges.iter().all(|edge| edge.route_class == "ei_local"));
     let input = "/nodes/ei~1mission~1example~1c/inputs/data";
+    let mut duplicate = fixture["saved_graph"].clone();
+    let sources = duplicate
+      .pointer_mut(input)
+      .unwrap()
+      .as_array_mut()
+      .unwrap();
+    sources.push(sources[0].clone());
+    assert_eq!(
+      admit_multi_edges(&duplicate, &fixture["catalog"])
+        .unwrap_err()
+        .code,
+      "edge_duplicate_source"
+    );
     let mut priority = fixture["saved_graph"].clone();
     priority.pointer_mut(input).unwrap()[0]["priority"] = json!(1);
     assert_eq!(
@@ -1518,7 +1575,8 @@ mod tests {
       "nodes":{source:{"node_type":"eos.vision.media.source@v0.2"},
         export:{"node_type":"eos.pool.vision.export@v0.2","resources":{"data":{"pool":"frames","selection":"history"}}}}});
     let mut catalog = json!({"types":[{"id":"eos.vision.media.source@v0.2","implementation":{"abi":"isos_node_v3"}},
-      {"id":"eos.pool.vision.export@v0.2"}]});
+      {"id":"eos.pool.vision.export@v0.2","core":"eos","layer":"pool","capabilities":["pool","export"],
+        "implementation":{"kind":"built_in"}}]});
     assert_eq!(
       admit_multi_edges(&saved, &catalog).unwrap_err().code,
       "unsupported_native_media_history"
@@ -1616,7 +1674,8 @@ mod tests {
     let mut input = port.clone();
     input["name"] = json!("frame");
     let mut catalog = json!({"types":[
-      {"id":"eos.pool.vision.export@v0.2","implementation":{"kind":"built_in"},"outputs":[port.clone()]},
+      {"id":"eos.pool.vision.export@v0.2","core":"eos","layer":"pool","capabilities":["pool","export"],
+        "implementation":{"kind":"built_in"},"outputs":[port.clone()]},
       {"id":"ei.cognition.test.reader@v0.2","inputs":[input]}
     ],"port_routes":[{"source_type":"eos.pool.vision.export@v0.2","output":"data","target_type":"ei.cognition.test.reader@v0.2","input":"frame","data_type":port["data_type"],"transport":port["transport"],"delivery_mode":port["delivery_mode"],"contract":port["contract"]}]});
     assert_eq!(admit_multi_edges(&saved, &catalog).unwrap().len(), 1);

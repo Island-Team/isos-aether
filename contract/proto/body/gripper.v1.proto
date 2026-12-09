@@ -2,78 +2,57 @@ syntax = "proto3";
 package island.eos.v1;
 
 import "options/schema.proto";
-import "google/protobuf/struct.proto";
 
-// Public body contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message GripperV1Contract {
   option (island.eos.v1.json_schema_path) = "body/gripper.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.perception.body.gripper.v1\",\n"
-  "  \"title\": \"GripperDevice\",\n"
-  "  \"description\": \"Northbound discovery, configuration, and operational status for a gripper. Held-object identity is an EOS perception association, not a gripper hardware claim.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"device_class\": {\n"
-  "      \"const\": \"gripper\"\n"
-  "    },\n"
-  "    \"configuration\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"supported_actions\": {\n"
-  "          \"type\": \"array\",\n"
-  "          \"items\": {\n"
-  "            \"enum\": [\n"
-  "              \"open\",\n"
-  "              \"close\"\n"
-  "            ]\n"
-  "          },\n"
-  "          \"minItems\": 1,\n"
-  "          \"uniqueItems\": true\n"
-  "        },\n"
-  "        \"supports_force_control\": {\n"
-  "          \"type\": \"boolean\"\n"
-  "        },\n"
-  "        \"supports_position_control\": {\n"
-  "          \"type\": \"boolean\"\n"
-  "        }\n"
-  "      },\n"
-  "      \"required\": [\n"
-  "        \"supported_actions\",\n"
-  "        \"supports_force_control\",\n"
-  "        \"supports_position_control\"\n"
-  "      ],\n"
-  "      \"additionalProperties\": false\n"
-  "    },\n"
-  "    \"operational_state\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"jaw_state\": {\n"
-  "          \"enum\": [\n"
-  "            \"unknown\",\n"
-  "            \"open\",\n"
-  "            \"closed\",\n"
-  "            \"moving\",\n"
-  "            \"fault\"\n"
-  "          ]\n"
-  "        }\n"
-  "      },\n"
-  "      \"required\": [\n"
-  "        \"jaw_state\"\n"
-  "      ],\n"
-  "      \"additionalProperties\": false\n"
-  "    }\n"
-  "  },\n"
-  "  \"required\": [\n"
-  "    \"device_class\",\n"
-  "    \"configuration\",\n"
-  "    \"operational_state\"\n"
-  "  ],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  string device_class = 1 [json_name = "device_class"];
-  google.protobuf.Struct configuration = 2 [json_name = "configuration"];
-  google.protobuf.Struct operational_state = 3 [json_name = "operational_state"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.perception.body.gripper.v1"
+    title: "GripperDevice"
+    description: "Northbound discovery, configuration, and operational status for a gripper. Held-object identity is an EOS perception association, not a gripper hardware claim."
+    required: "device_class"
+    required: "configuration"
+    required: "operational_state"
+    additional_properties: false
+  };
+  string device_class = 1 [json_name = "device_class", (island.eos.v1.field_rules) = {
+    constant: { text: "gripper" }
+    omit_type: true
+  }];
+  ConfigurationValue configuration = 2 [json_name = "configuration"];
+  OperationalStateValue operational_state = 3 [json_name = "operational_state"];
+  message ConfigurationValue {
+    option (island.eos.v1.object_rules) = {
+      required: "supported_actions"
+      required: "supports_force_control"
+      required: "supports_position_control"
+      additional_properties: false
+    };
+    repeated string supported_actions = 1 [json_name = "supported_actions", (island.eos.v1.field_rules) = {
+      items: {
+        choices: { text: "open" }
+        choices: { text: "close" }
+        omit_type: true
+      }
+      min_items: 1
+      unique_items: true
+    }];
+    bool supports_force_control = 2 [json_name = "supports_force_control"];
+    bool supports_position_control = 3 [json_name = "supports_position_control"];
+  }
+  message OperationalStateValue {
+    option (island.eos.v1.object_rules) = {
+      required: "jaw_state"
+      additional_properties: false
+    };
+    string jaw_state = 1 [json_name = "jaw_state", (island.eos.v1.field_rules) = {
+      choices: { text: "unknown" }
+      choices: { text: "open" }
+      choices: { text: "closed" }
+      choices: { text: "moving" }
+      choices: { text: "fault" }
+      omit_type: true
+    }];
+  }
 }

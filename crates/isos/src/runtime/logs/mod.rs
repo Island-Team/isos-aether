@@ -6,8 +6,10 @@ use crate::app::config::Paths;
 use crate::runtime::owners::{dependent_stop, event_policy};
 mod cursor;
 mod layout;
+pub(crate) mod node;
 pub(crate) use layout::{selected as directory, launch_guard};
 mod core_files;
+mod retained;
 use anyhow::{Context, Result, ensure};
 pub use cursor::{CurrentError, CurrentQuery};
 use serde_json::{Value, json};
@@ -152,16 +154,7 @@ fn shared_losses(root: &Path) -> Arc<AtomicU64> {
     .clone()
 }
 
-pub fn level_rank(level: &str) -> Option<u8> {
-  match level {
-    "trace" => Some(0),
-    "debug" => Some(1),
-    "info" => Some(2),
-    "warn" => Some(3),
-    "error" => Some(4),
-    _ => None,
-  }
-}
+pub use isos_foundation::logging::level_rank;
 
 #[cfg(test)]
 fn private_dir(path: &Path) -> Result<()> {
@@ -207,12 +200,61 @@ fn readable_line(value: &Value) -> Result<String> {
   isos_foundation::logging::render_readable(value).map_err(anyhow::Error::msg)
 }
 
+fn owner_pool_line(
+  core: &str,
+  record: &Value,
+  run_id: impl FnOnce() -> String,
+) -> Result<Option<Vec<u8>>> {
+  let source = record["source"]
+    .as_str()
+    .context("owner log source missing")?;
+  ensure!(
+    source
+      .strip_prefix(core)
+      .is_some_and(|suffix| suffix.starts_with('.'))
+      && source.ends_with("@aether-v0.2.3"),
+    "owner log source mismatch"
+  );
+  ensure!(
+    core_files::has_event_code(record),
+    "invalid owner log event code"
+  );
+  ensure!(
+    matches!(record["level"].as_str(), Some("info" | "warn" | "error")),
+    "invalid owner log level"
+  );
+  let timestamp = record["timestamp"]
+    .as_str()
+    .context("owner log timestamp missing")?;
+  chrono::DateTime::parse_from_rfc3339(timestamp)?;
+  ensure!(
+    record["message"]
+      .as_str()
+      .is_some_and(|message| message.len() <= 4096),
+    "invalid owner log message"
+  );
+  if matches!(
+    record["fields"]["log_kind"].as_str(),
+    Some("flow" | "detail")
+  ) {
+    return Ok(None);
+  }
+  let mut value = record.clone();
+  if value["run_id"].is_null() {
+    value["run_id"] = json!(run_id());
+  }
+  let mut line = serde_json::to_vec(&value)?;
+  line.push(b'\n');
+  ensure!(line.len() <= 8192, "owner log entry exceeds bound");
+  Ok(Some(line))
+}
+
 impl LogStore {
   pub fn new(paths: &Paths, deployment: &str) -> Result<Self> {
-    Self::try_new(paths, deployment).inspect_err(|_| saturating_increment(&WRITE_FAILED))
+    Self::try_new(paths, deployment, true).inspect_err(|_| saturating_increment(&WRITE_FAILED))
   }
 
-  fn try_new(paths: &Paths, deployment: &str) -> Result<Self> {
+  fn try_new(paths: &Paths, deployment: &str, initialize: bool) -> Result<Self> {
     ensure!(source_valid(deployment), "invalid deployment for logs");
     let max_bytes = std::env::var("ISOS_LOG_MAX_BYTES")
       .ok()
@@ -245,30 +287,37 @@ impl LogStore {
         .unwrap_or(1000),
     };
     policy.validate().map_err(anyhow::Error::msg)?;
-    let root = directory(paths, deployment)?;
+    let root = layout::selected_path(paths, deployment)?;
     let state = paths.log_state(deployment);
+    if !initialize {
+      layout::inspect_directory(&root)?;
+      layout::inspect_directory(&state)?;
+    }
     let fresh_root = !state.exists()
       && !root.join("isos.jsonl").exists()
       && !paths
         .runtime
         .join(format!("{deployment}.owner-run.json"))
         .try_exists()?;
-    layout::directory(&state)?;
-    layout::directory(&state.join("owner-pool"))?;
-    for core in ["eos", "ei"] {
+    if initialize {
+      layout::directory(&root)?;
+      layout::directory(&state)?;
+      layout::directory(&state.join("owner-pool"))?;
+      for core in ["eos", "ei"] {
+        let file = OpenOptions::new()
+          .create(true)
+          .append(true)
+          .mode(0o600)
+          .open(state.join("owner-pool").join(format!("{core}.jsonl")))?;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+      }
       let file = OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
-        .open(state.join("owner-pool").join(format!("{core}.jsonl")))?;
+        .open(root.join("isos.jsonl"))?;
       file.set_permissions(fs::Permissions::from_mode(0o600))?;
     }
-    let file = OpenOptions::new()
-      .create(true)
-      .append(true)
-      .mode(0o600)
-      .open(root.join("isos.jsonl"))?;
-    file.set_permissions(fs::Permissions::from_mode(0o600))?;
     let store = Self {
       root: root.clone(),
       state,
@@ -284,7 +333,7 @@ impl LogStore {
       suppression: Arc::new(Mutex::new(BTreeMap::new())),
       losses: shared_losses(&root),
     };
-    if let Err(error) = cursor::initialize(&store, fresh_root) {
+    if initialize && let Err(error) = cursor::initialize(&store, fresh_root) {
       saturating_increment(&WRITE_FAILED);
       saturating_increment(&store.losses);
       eprintln!("isos cursor initialization failed: {error:#}");
@@ -390,50 +439,26 @@ impl LogStore {
   pub fn append_owner_pool(&self, core: &str, records: &[Value]) -> Result<()> {
     ensure!(matches!(core, "eos" | "ei"), "invalid owner log core");
     let path = self.state.join("owner-pool").join(format!("{core}.jsonl"));
-    let _guard = self.lock.lock().unwrap();
-    for record in records {
-      let source = record["source"]
-        .as_str()
-        .context("owner log source missing")?;
-      ensure!(
-        source.starts_with(&format!("{core}.")) && source.ends_with("@aether-v0.2.3"),
-        "owner log source mismatch"
-      );
-      ensure!(
-        core_files::has_event_code(record),
-        "invalid owner log event code"
-      );
-      let level = record["level"]
-        .as_str()
-        .context("owner log level missing")?;
-      ensure!(
-        matches!(level, "info" | "warn" | "error"),
-        "invalid owner log level"
-      );
-      let timestamp = record["timestamp"]
-        .as_str()
-        .context("owner log timestamp missing")?;
-      chrono::DateTime::parse_from_rfc3339(timestamp)?;
-      ensure!(
-        record["message"]
-          .as_str()
-          .is_some_and(|message| message.len() <= 4096),
-        "invalid owner log message"
-      );
-      if matches!(
-        record["fields"]["log_kind"].as_str(),
-        Some("flow" | "detail")
-      ) {
-        continue;
+    let mut mismatches = 0;
+    let run_id = std::cell::OnceCell::new();
+    {
+      let _guard = self.lock.lock().unwrap();
+      for record in records {
+        match owner_pool_line(core, record, || {
+          run_id.get_or_init(|| self.current_run_id()).clone()
+        }) {
+          Ok(Some(line)) => self.append_file(&path, &line)?,
+          Ok(None) => {}
+          Err(_) => mismatches += 1,
+        }
       }
-      let mut value = record.clone();
-      if value["run_id"].is_null() {
-        value["run_id"] = json!(self.current_run_id());
-      }
-      let mut line = serde_json::to_vec(&value)?;
-      line.push(b'\n');
-      ensure!(line.len() <= 8192, "owner log entry exceeds bound");
-      self.append_file(&path, &line)?;
+    }
+    if mismatches != 0 {
+      let _ = self.append_diagnostic(
+        "warn",
+        "owner_log_records_skipped",
+        &format!("Skipped {mismatches} invalid {core} owner log records"),
+      );
     }
     Ok(())
   }
@@ -474,6 +499,27 @@ impl LogStore {
   #[cfg(test)]
   pub fn publish_run(&self, run_id: &str) -> Result<()> {
     cursor::publish_run(self, run_id)
+  }
+
+  pub fn inspect_run_identity(paths: &Paths, deployment: &str) -> (Option<String>, &'static str) {
+    let Ok(store) = Self::try_new(paths, deployment, false) else {
+      return (None, "unavailable");
+    };
+    if store.state.try_exists().is_ok_and(|exists| !exists)
+      && store
+        .root
+        .join("isos.jsonl")
+        .try_exists()
+        .is_ok_and(|exists| !exists)
+      && paths
+        .runtime
+        .join(format!("{deployment}.owner-run.json"))
+        .try_exists()
+        .is_ok_and(|exists| !exists)
+    {
+      return (None, "none");
+    }
+    store.run_identity()
   }
 
   pub fn run_identity(&self) -> (Option<String>, &'static str) {
@@ -601,6 +647,29 @@ impl LogStore {
     message: &str,
     context: LogContext<'_>,
   ) -> Result<()> {
+    self.append_context(source, level, event_code, message, context, false)
+  }
+
+  pub(crate) fn append_retained_event_context(
+    &self,
+    source: &str,
+    level: &str,
+    event_code: &str,
+    message: &str,
+    context: LogContext<'_>,
+  ) -> Result<()> {
+    self.append_context(source, level, event_code, message, context, true)
+  }
+
+  fn append_context(
+    &self,
+    source: &str,
+    level: &str,
+    event_code: &str,
+    message: &str,
+    context: LogContext<'_>,
+    retain: bool,
+  ) -> Result<()> {
     let LogContext {
       run_id,
       correlation_id,
@@ -638,7 +707,7 @@ impl LogStore {
       );
     }
     let rank = level_rank(level).context("invalid log level")?;
-    if rank < self.level.min(2)
+    let skip_standard = rank < self.level.min(2)
       && !matches!(
         event_code,
         "deployment_starting"
@@ -651,8 +720,8 @@ impl LogStore {
           | "package_load_failed"
           | "package_verified"
           | "events_suppressed"
-      )
-    {
+      );
+    if skip_standard && !retain {
       return Ok(());
     }
     let _guard = self.lock.lock().unwrap();
@@ -677,7 +746,13 @@ impl LogStore {
       );
       safe_message.pop();
     };
-    self.append_record(&path, &value)
+    let journal = retain
+      .then(|| self.append_retained_record(event_code, &value))
+      .transpose();
+    if !skip_standard {
+      self.append_record(&path, &value)?;
+    }
+    journal.map(|_| ())
   }
 
   fn append_record(&self, path: &Path, value: &Value) -> Result<()> {
@@ -1031,6 +1106,17 @@ fn capture_stream<R: std::io::Read>(
   _pid: u32,
   _admission: Option<&ChildAdmission>,
 ) {
+  read_bounded_lines(reader, |message| {
+    let _ = store.append_process(
+      &source,
+      if stream == "stderr" { "warn" } else { "info" },
+      stream,
+      message,
+    );
+  });
+}
+
+fn read_bounded_lines(reader: impl Read, mut record: impl FnMut(&str)) {
   let mut reader = BufReader::new(reader);
   let mut discarding = false;
   loop {
@@ -1056,12 +1142,7 @@ fn capture_stream<R: std::io::Read>(
       continue;
     }
     let message = String::from_utf8_lossy(&raw);
-    let _ = store.append_process(
-      &source,
-      if stream == "stderr" { "warn" } else { "info" },
-      stream,
-      message.trim_end(),
-    );
+    record(message.trim_end());
   }
 }
 

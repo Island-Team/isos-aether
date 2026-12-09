@@ -13,7 +13,7 @@ function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage 
 
 describe('app preferences', () => {
   it('defaults a first launch to the 2D node graph with the system theme', () => {
-    expect(defaultPreferences()).toEqual({ version: 1, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null });
+    expect(defaultPreferences()).toEqual({ version: 1, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorLogs: false, monitorModel: true, monitorOpacity: 80 });
   });
 
   it('reads defaults when nothing is stored', () => {
@@ -35,7 +35,7 @@ describe('app preferences', () => {
 
   it('falls back to defaults for corrupt JSON and unknown values', () => {
     expect(readPreferences(memoryStorage({ [PREFERENCES_KEY]: '{not json' }))).toEqual(defaultPreferences());
-    const odd = normalizePreferences({ theme: 'sepia', accent: 'chartreuse', startPage: 'eos', rememberLastPage: 'yes', lastPage: 'settings', language: 'fr' });
+    const odd = normalizePreferences({ theme: 'sepia', accent: 'chartreuse', monitorOpacity: 101, monitorLogs: 'yes', monitorModel: null, startPage: 'eos', rememberLastPage: 'yes', lastPage: 'settings', language: 'fr' });
     expect(odd).toEqual({ ...defaultPreferences(), version: 1 });
   });
 

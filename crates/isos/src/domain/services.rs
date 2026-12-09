@@ -862,6 +862,7 @@ mod tests {
       config: dir.path().join("config"),
       data: dir.path().join("data"),
       runtime: dir.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(service_dir(&paths)).unwrap();
     let executable = PathBuf::from("/bin/sh");

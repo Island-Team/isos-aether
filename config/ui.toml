@@ -1,7 +1,10 @@
-# UI configuration reference; leave defaults commented.
-# Uncomment only intentional overrides. ISOSUI_CONFIG selects a private file.
-# Explicit process variables override source .env, TOML and built-in defaults.
-# Example: locale = "cn" and default_interface = "tui".
+# Browser and terminal configuration. The commented values document defaults
+# and can stay commented for quick start.
+# Copy only intended overrides to an ignored file, then set ISOSUI_CONFIG to
+# its absolute path. For an explicit shared ISOS_CONFIG with UI settings,
+# ISOSUI_CONFIG selects a different file for the clients.
+# Exported variables override source .env, which overrides selected TOML
+# values. Remove an override to restore the built-in setting.
 
 # Non-secret defaults for browser and terminal clients, served by IsOS.
 # Process environment may override each field with ISOSUI_DEFAULT_INTERFACE,

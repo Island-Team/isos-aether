@@ -1,25 +1,28 @@
-# IsOS configuration reference. All settings below are commented built-in defaults.
-# Leave them commented to use the implementations' defaults; no copy is needed.
-# Uncomment a table and only the values you want to override. Each table/key may
-# appear once. To restore a default, comment out or remove the override.
+# IsOS manager and installation configuration. The owning code supplies the
+# commented defaults below. A prepared source checkout or installed IsOS runs
+# with this file unchanged and no .env.
 #
-# Most users need no overrides. Source development normally uses only
-# ISOS_MODE=dev in ignored .env. Exported process values win over .env and TOML.
-# ISOS_CONFIG selects a private manager/install file; UI uses config/ui.toml.
-# ISOS_INSTALL_CONFIG can select another installation file. Keep credentials,
-# private endpoints and machine paths out of this tracked reference.
+# To override a setting, copy its table header and only the chosen keys to an
+# ignored file such as config/custom/isos.toml. From the checkout root run:
+#   ISOS_CONFIG="$PWD/config/custom/isos.toml" ./isos
+# A selected TOML overrides built-in values. The source launchers load optional
+# .env before TOML, and exported variables take precedence over .env.
+# Use .env.example for literal environment and file-selector examples.
+# Keep credentials, real endpoints, and machine paths in ignored local files.
+# ISOS_INSTALL_CONFIG can select a different install/update file. ISOSUI_CONFIG
+# can select a different UI file. Both selectors take absolute paths.
 #
-# Examples: for a second development manager use http_port = 17000 and
-# ui_port = 17001 under [server]. Operational logging defaults to info.
-# For a candidate installation set channel = "prerelease" under [install].
-# Runtime paths use the repository layout described in docs/start/isos.md.
+# Source paths in [paths] are relative to crates/isos unless absolute. Installed
+# launchers supply the paths to their bundled owners and clients.
+# Demo source checkout from the repository root: ../isos-mujoco-sim.
+# Register it explicitly with pkg install --source; the CLI records its absolute path.
 
 # [server]
 # http_port = 16000
 # ui_port = 16001
 
 # [paths]
-# aether_bin_dir = "../../target/debug"
+# aether_bin_dir = "../../target/debug" # beside the manager for a custom Cargo target
 # ei_bin_dir = "../../ei/bin"
 # ei_defaults_dir = "../../config"
 # ei_factory_defaults_dir = "../../config"
@@ -57,6 +60,7 @@
 # channel = "stable"
 
 
-# Persistent launch selection; source development normally uses .env instead.
+# Source launch selection defaults to dev after install_dev.sh and to product
+# before preparation. Set mode here or use ISOS_MODE to override it.
 # [launch]
-# mode = "product" # dev or product; ISOS_MODE overrides
+# mode = "product" # dev or product

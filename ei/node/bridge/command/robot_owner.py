@@ -40,6 +40,7 @@ def bind_robot(
     raise ValueError("robot snapshot owner is unavailable")
   run_id, revision = owner.run_id, owner.revision
   timeout = min(robot.settings.stop_timeout_seconds / 2, 2.0)
+  post = getattr(owner, "post_eos_owner", _post_owner)
 
   def envelope(op: str) -> dict[str, Any]:
     if (
@@ -57,7 +58,7 @@ def bind_robot(
     }
 
   def read() -> dict[str, Any]:
-    status, reply = _post_owner(
+    status, reply = post(
       path, "/v1/observe", {**envelope("observe"), "node": source}, timeout=timeout
     )
     if (
@@ -99,7 +100,7 @@ def bind_robot(
       or len(dispatcher.split("/")) != 4
     ):
       raise ValueError("robot command requires explicit owner-local dispatcher")
-    status, reply = _post_owner(
+    status, reply = post(
       path,
       "/v1/command",
       {
@@ -134,7 +135,7 @@ def bind_robot(
       image_source = "/".join(["eos", *image_pieces[2:]])
     elif len(image_pieces) != 4 or len(pieces) != 4:
       raise ValueError("robot image must belong to the snapshot EOS owner")
-    status, reply = _post_owner(
+    status, reply = post(
       path,
       "/v1/vision_subscribe",
       {
@@ -156,7 +157,7 @@ def bind_robot(
     )
 
   def stop(control: dict[str, Any]) -> dict[str, Any]:
-    status, reply = _post_owner(
+    status, reply = post(
       path,
       "/v1/stop_dispatcher",
       {**envelope("stop_dispatcher"), "dispatcher": control["dispatcher"]},
@@ -180,7 +181,7 @@ def bind_robot(
       raise ValueError("robot receipt must belong to the snapshot EOS owner")
 
     def read_receipt() -> dict[str, Any] | None:
-      status, reply = _post_owner(
+      status, reply = post(
         path,
         "/v1/observe",
         {**envelope("observe"), "node": receipt_source},
@@ -247,8 +248,8 @@ def robot_input(
       return 422, {"error": "robot_input_unavailable"}
     try:
       runtime.input({"port": request["port"], "payload": request["payload"]})
-    except (ValueError, TypeError, OSError):
-      return 422, {"error": "robot_input_rejected"}
+    except (ValueError, TypeError, OSError) as error:
+      return 422, {"error": "robot_input_rejected", "reason": str(error)[:512]}
   return 200, {
     "schema_version": 1,
     "core": "ei",

@@ -8,7 +8,7 @@ from ei.node.node import DirectDeclaration
 @node(
   "ei.cognition.policy.system1_native@v0.2",
   settings=PolicySettings,
-  documentation="../../api/sdk/ei/library.md",
+  documentation="../core/ei/library.md",
   graph_error="isolated_node_only",
   availability="requires_verified_model",
   package_required=True,

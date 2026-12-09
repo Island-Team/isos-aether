@@ -2,10 +2,6 @@ import type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from
 export type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/client/isos.v0.1.1';
 import { request } from './api-client';
 
-export function newButtonEventId(): string {
-  return `click-${crypto.randomUUID()}`;
-}
-
 function decodeButtonResult(value: unknown, eventId: string): ButtonActivationResult {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('IsOS returned an invalid button result.');
   const result = value as Record<string, unknown>;

@@ -18,9 +18,10 @@ from typing import TYPE_CHECKING, Any, Protocol, Self, cast
 from pydantic import BaseModel
 
 from ei.lib.clock import SYSTEM_CLOCK, Clock
+from ei.lib.node.diagnostics import NodeLogger, NodeMonitor
+from ei.lib.node.endpoints import Endpoints
 from ei.lib.node.models import ExecutionSettings, json_bytes
 from ei.lib.node.types import Emit, NodeContext
-from ei.lib.observability.logging import get_logger
 
 if TYPE_CHECKING:
   from ei.lib.node.definition import CompiledNode, Setup
@@ -41,6 +42,13 @@ class Cancellation(Protocol):
 
 class Reject(ValueError):
   """Recoverable input rejection; owner remains ready for subsequent input."""
+
+
+class Retry(RuntimeError):
+  """Explicitly request safe replay of an owned task before any side effect."""
+
+
+_TASK_RETRY_DELAYS_S = (0.1, 0.2, 0.4)
 
 
 @dataclass
@@ -105,10 +113,10 @@ class Node[S: BaseModel]:
     return self._sdk_clock
 
   @property
-  def logger(self) -> Any:
+  def logger(self) -> NodeLogger:
     if self._sdk_runtime is None:
       raise RuntimeError("logger is unavailable during descriptor discovery")
-    return get_logger(f"ei.sdk.{self._sdk_runtime.compiled.id}")
+    return self._sdk_runtime.monitor.logger
 
   def setup(self, setup: Setup) -> None:
     """Declare static inputs/outputs/timers; override without starting resources."""
@@ -157,6 +165,9 @@ class Runtime:
       raise ValueError("this host supports only direct synchronous SDK delivery")
     self._allow_background = allow_background
     self.compiled, self.context = compiled, context
+    self.monitor = NodeMonitor(
+      NodeLogger(compiled.id, context.run_id, context.diagnostics)
+    )
     self._emit = emit
     self._condition = threading.Condition(threading.RLock())
     self._callback_lock = threading.RLock()
@@ -169,6 +180,7 @@ class Runtime:
     self._pending: deque[tuple[str, str, Any]] = deque()
     self._graph_ports: set[str] = set()
     self._graph_cancellation: dict[str, Cancellation] = {}
+    self.endpoints = Endpoints(self)
     self._tasks: dict[str, TaskHandle] = {}
     self._worker: threading.Thread | None = None
     self._scheduler: threading.Thread | None = None
@@ -258,23 +270,28 @@ class Runtime:
     with self._condition:
       return self._state == "running" and self._failure is None
 
-  def _fail(self, error: BaseException) -> None:
+  def _fail(
+    self, error: BaseException, *, operation: str, task: str | None = None
+  ) -> None:
     with self._condition:
-      if self._failure is None:
+      first = self._failure is None
+      if first:
         self._failure = error
         self._statistics["failures"] += 1
       if self._state not in {"stopping", "stopped"}:
         self._state = "failed"
       self._pending.clear()
       self._stop_requested.set()
-      for task in self._tasks.values():
-        task.cancel()
+      for handle in self._tasks.values():
+        handle.cancel()
       self._condition.notify_all()
-    get_logger("ei.sdk.runtime").error(
-      "node_callback_failed",
-      node_type=self.compiled.id,
-      error_type=type(error).__name__,
-    )
+    if first:
+      self.monitor.logger.error(
+        "node_callback_failed",
+        error_type=type(error).__name__,
+        operation=operation,
+        task=task,
+      )
 
   def _call(self, callback: Callable[..., Any], *args: Any) -> None:
     with self._condition:
@@ -284,22 +301,30 @@ class Runtime:
       self._active += 1
       ident = threading.get_ident()
       self._callback_threads[ident] = self._callback_threads.get(ident, 0) + 1
+    operation = getattr(callback, "__name__", "callback")
     try:
       result = callback(*args)
       if inspect.isawaitable(result) or inspect.isasyncgen(result):
         if inspect.iscoroutine(result):
           result.close()
         raise TypeError("SDK callback returned unsupported asynchronous work")
+      with self._condition:
+        outer = self._callback_threads.get(ident, 0) == 1
+      if outer:
+        self.monitor.success(operation)
     except Reject as exc:
       if recoverable:
         with self._condition:
-          if self._callback_threads.get(ident, 0) == 1:
+          outer = self._callback_threads.get(ident, 0) == 1
+          if outer:
             self._statistics["rejected"] += 1
+        if outer:
+          self.monitor.issue("node_input_rejected", operation=operation)
       else:
-        self._fail(exc)
+        self._fail(exc, operation=operation)
       raise
     except BaseException as exc:
-      self._fail(exc)
+      self._fail(exc, operation=operation)
       raise
     finally:
       with self._condition:
@@ -315,6 +340,7 @@ class Runtime:
         raise RuntimeError("node can only start once")
       self._state = "starting"
       self.node._sdk_phase = "starting"
+    self.monitor.logger.info("node_starting")
     try:
       self._call(self.node.on_start)
       with self._condition:
@@ -336,6 +362,7 @@ class Runtime:
             target=self._schedule, name=f"ei-timer:{self.compiled.id}", daemon=True
           )
           self._scheduler.start()
+      self.monitor.observe_health(True)
       return self
     except BaseException:
       self.stop()
@@ -349,19 +376,36 @@ class Runtime:
     finally:
       self._feedback_callback.active = previous
 
+  def _input_name(self, value: dict[str, Any]) -> str:
+    try:
+      if not isinstance(value, dict) or set(value) != {"port", "payload"}:
+        raise ValueError("SDK input requires exactly port and payload")
+      name = value["port"]
+      if not isinstance(name, str) or name not in self.compiled.inputs:
+        raise ValueError("undeclared node input")
+    except ValueError:
+      self.monitor.issue("node_input_invalid", operation="validation")
+      raise
+    return name
+
+  def _input_payload(self, name: str, value: object) -> Any:
+    try:
+      payload = self.compiled.inputs[name].codec.validate(value)
+    except (TypeError, ValueError):
+      self.monitor.issue("node_input_invalid", operation="validation", port=name)
+      raise
+    self.monitor.success("validation")
+    return payload
+
   def input(self, value: dict[str, Any]) -> None:
-    if not isinstance(value, dict) or set(value) != {"port", "payload"}:
-      raise ValueError("SDK input requires exactly port and payload")
-    name = value["port"]
-    if not isinstance(name, str) or name not in self.compiled.inputs:
-      raise ValueError("undeclared node input")
+    name = self._input_name(value)
     with self._condition:
       graph_bound = name in self._graph_ports
     if graph_bound:
       self.admit(value)
       return
     port = self.compiled.inputs[name]
-    payload = port.codec.validate(value["payload"])
+    payload = self._input_payload(name, value["payload"])
     if port.delivery == "direct":
       with self._callback_lock:
         with self._condition:
@@ -381,11 +425,15 @@ class Runtime:
         self._statistics["replaced"] += 1
       elif len(positions) >= port.capacity:
         self._statistics["rejected"] += 1
+        self.monitor.issue(
+          "node_queue_capacity_reached", operation="admission", port=name
+        )
         raise Reject("node input queue capacity exceeded")
       else:
         self._pending.append(("input", name, payload))
       self._statistics["accepted"] += 1
       self._condition.notify_all()
+    self.monitor.success("admission")
 
   def bind_input(self, name: str, *, cancel: Cancellation | None = None) -> None:
     """Select FIFO graph admission before startup, independent of local policy."""
@@ -416,13 +464,9 @@ class Runtime:
     return confirms queue admission, not handler completion. Deadlines use the
     host monotonic clock; Stop/failure wakes blocked publishers.
     """
-    if not isinstance(value, dict) or set(value) != {"port", "payload"}:
-      raise ValueError("SDK input requires exactly port and payload")
-    name = value["port"]
-    if not isinstance(name, str) or name not in self.compiled.inputs:
-      raise ValueError("undeclared node input")
+    name = self._input_name(value)
     self.bind_input(name)
-    payload = self.compiled.inputs[name].codec.validate(value["payload"])
+    payload = self._input_payload(name, value["payload"])
     size = len(json_bytes(payload))
     override = self.execution.inputs.get(name)
     capacity = (
@@ -459,6 +503,9 @@ class Runtime:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
           self._statistics["rejected"] += 1
+          self.monitor.issue(
+            "node_queue_capacity_reached", operation="admission", port=name
+          )
           raise Reject("node input admission deadline exceeded")
         pending = [item[2] for item in self._pending if item[:2] == ("input", name)]
         if (
@@ -468,6 +515,7 @@ class Runtime:
           self._pending.append(("input", name, payload))
           self._statistics["accepted"] += 1
           self._condition.notify_all()
+          self.monitor.success("admission")
           return
         # An external source cancellation token cannot notify this condition.
         self._condition.wait(min(remaining, 0.05))
@@ -537,13 +585,30 @@ class Runtime:
 
       def run() -> None:
         try:
-          result = callback(handle.stop_event)
-          if inspect.isawaitable(result) or inspect.isasyncgen(result):
-            if inspect.iscoroutine(result):
-              result.close()
-            raise TypeError("SDK task returned unsupported asynchronous work")
+          for attempt in range(len(_TASK_RETRY_DELAYS_S) + 1):
+            if handle.stop_event.is_set():
+              return
+            try:
+              result = callback(handle.stop_event)
+              if inspect.isawaitable(result) or inspect.isasyncgen(result):
+                if inspect.iscoroutine(result):
+                  result.close()
+                raise TypeError("SDK task returned unsupported asynchronous work")
+            except Retry:
+              if attempt == len(_TASK_RETRY_DELAYS_S):
+                raise
+              if attempt == 0:
+                self.monitor.logger.warning("node_task_retry", task=name)
+              if handle.stop_event.wait(_TASK_RETRY_DELAYS_S[attempt]):
+                return
+            else:
+              if attempt:
+                self.monitor.logger.info(
+                  "node_operation_recovered", operation="task", task=name
+                )
+              return
         except BaseException as exc:  # noqa: BLE001 -- supervised task failures cannot escape their thread
-          self._fail(exc)
+          self._fail(exc, operation="task", task=name)
         finally:
           with self._condition:
             self._tasks.pop(name, None)
@@ -634,6 +699,10 @@ class Runtime:
           raise RuntimeError("node Stop unconfirmed: cooperative work has not quiesced")
         self._state = "stopped"
         self.node._sdk_phase = "stopped"
+      self.monitor.logger.info("node_stopped")
+    except RuntimeError:
+      self.monitor.issue("node_stop_unconfirmed")
+      raise
     finally:
       self._stop_lock.release()
 

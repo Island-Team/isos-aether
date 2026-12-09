@@ -11,8 +11,8 @@ Implementation should replay every named case with fake clocks, stub EOS receipt
 <!-- doc-reading:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime.event-mapping-and-durable-recovery]: <../../../../docs/core/ei/runtime/runtime.md#doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery>
-[doc:design.isos.logger]: <../../../../docs/core/isos/logger.md>
+[doc:design.ei.runtime.runtime.event-mapping-and-durable-recovery]: <../../../../docs/specs/core/ei/supervision.md#doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery>
+[doc:design.isos.logger]: <../../../../docs/specs/core/isos/logs.md>
 [doc:ei.tests.fixtures.jsonl-events:zh]: <README_cn.md>
 [doc:interfaces.server.ei.ei-local-diagnostics]: <../../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:project]: <../../../../README.md>

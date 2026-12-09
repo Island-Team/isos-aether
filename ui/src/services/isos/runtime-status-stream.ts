@@ -1,5 +1,5 @@
-import type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.1';
-export type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.1';
+import type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.6';
+export type { RuntimeStatusSnapshot } from '../../../../contract/client/isos.v0.1.6';
 import type { ProcessStatus, SystemHealth } from './node-graph';
 import { resolveIsosApiOrigin } from './api-client';
 export type RuntimeStatusListener = (snapshot: RuntimeStatusSnapshot | null) => void;

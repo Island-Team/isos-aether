@@ -29,6 +29,13 @@ pub(crate) enum NodeCommand {
   Echo(EchoArgs),
   /// Deliver one typed payload to an explicitly admitted debug input.
   Pub(PubArgs),
+  /// Call a typed service once and wait for its correlated reply.
+  Call(CallArgs),
+  /// Submit, inspect or cancel a scoped action goal.
+  Action {
+    #[command(subcommand)]
+    command: ActionCommand,
+  },
 }
 
 #[derive(Args)]
@@ -56,6 +63,59 @@ pub(crate) struct PubArgs {
   file: PathBuf,
 }
 
+#[derive(Args)]
+pub(crate) struct EndpointArgs {
+  node: String,
+  endpoint: String,
+  /// Caller-supplied request or goal identity.
+  #[arg(long)]
+  id: String,
+  /// Pin this request to the run returned by an earlier submission.
+  #[arg(long, requires = "revision")]
+  run_id: Option<String>,
+  /// Pin the exact active graph revision together with --run-id.
+  #[arg(long, requires = "run_id")]
+  revision: Option<String>,
+}
+
+#[derive(Args)]
+pub(crate) struct SubmitArgs {
+  #[command(flatten)]
+  endpoint: EndpointArgs,
+  /// JSON file or '-' for standard input.
+  #[arg(long)]
+  file: PathBuf,
+}
+
+#[derive(Args)]
+pub(crate) struct CallArgs {
+  #[command(flatten)]
+  submit: SubmitArgs,
+  /// Maximum owner execution time in milliseconds.
+  #[arg(long, default_value_t = 1000, value_parser = clap::value_parser!(u64).range(1..=60000))]
+  deadline_ms: u64,
+}
+
+#[derive(Subcommand)]
+pub(crate) enum ActionCommand {
+  Send(SubmitArgs),
+  Status(EndpointArgs),
+  Cancel(EndpointArgs),
+}
+
+fn read_payload(file: PathBuf) -> Result<Value> {
+  let mut bytes = Vec::new();
+  if file.as_os_str() == "-" {
+    std::io::stdin().take(65537).read_to_end(&mut bytes)?;
+  } else {
+    std::fs::File::open(file)?
+      .take(65537)
+      .read_to_end(&mut bytes)?;
+  }
+  ensure!(bytes.len() <= 65536, "debug payload exceeds 64 KiB");
+  Ok(serde_json::from_slice(&bytes)?)
+}
+
 pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Result<()> {
   let origin = server::local_origin()?;
   let identity = manager_call(paths, deployment, "manager_identity")?;
@@ -70,7 +130,11 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
     let response = client
       .post(format!("{origin}/api/isos/v1/nodes/debug"))
       .json(body)
-      .send()?;
+      .timeout(Duration::from_millis(
+        body["deadline_ms"].as_u64().unwrap_or(0) + 12000,
+      ))
+      .send()
+      .context("debug exchange failed; a submitted operation may have executed")?;
     let status = response.status();
     let mut bytes = Vec::new();
     let bound = if matches!(body["op"].as_str(), Some("list" | "info")) {
@@ -93,6 +157,20 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
       "invalid node debug API envelope"
     );
     Ok(reply["data"].clone())
+  };
+  let fenced = |mut body: Value| -> Result<Value> {
+    body["schema_version"] = json!(1);
+    if body["run_id"].is_string() && body["active_revision"].is_string() {
+      return Ok(body);
+    }
+    let status = manager_call(paths, deployment, "deployment_status")?;
+    body["run_id"] = json!(status["run_id"].as_str().context("no active run")?);
+    body["active_revision"] = json!(
+      status["active_revision"]
+        .as_str()
+        .context("no active revision")?
+    );
+    Ok(body)
   };
   match command {
     NodeCommand::List {
@@ -120,42 +198,47 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: NodeCommand) -> Resu
       );
     }
     NodeCommand::Pub(args) => {
-      let mut bytes = Vec::new();
-      if args.file.as_os_str() == "-" {
-        std::io::stdin().take(65537).read_to_end(&mut bytes)?;
-      } else {
-        std::fs::File::open(args.file)?
-          .take(65537)
-          .read_to_end(&mut bytes)?;
-      }
-      ensure!(bytes.len() <= 65536, "debug payload exceeds 64 KiB");
-      let payload: Value = serde_json::from_slice(&bytes)?;
-      let status = manager_call(paths, deployment, "deployment_status")?;
-      let run = status["run_id"].as_str().context("no active run")?;
-      let revision = status["active_revision"]
-        .as_str()
-        .context("no active revision")?;
-      let reply = call(
-        &json!({"schema_version":1,"op":"pub","node":args.node,"port":args.port,"run_id":run,"active_revision":revision,"payload":payload}),
+      let body = fenced(
+        json!({"op":"pub","node":args.node,"port":args.port,"payload":read_payload(args.file)?}),
       )?;
-      println!("{}", serde_json::to_string_pretty(&reply)?);
+      println!("{}", serde_json::to_string_pretty(&call(&body)?)?);
+    }
+    NodeCommand::Call(_) | NodeCommand::Action { .. } => {
+      let (op, args, file, deadline) = match command {
+        NodeCommand::Call(call) => (
+          "call",
+          call.submit.endpoint,
+          Some(call.submit.file),
+          Some(call.deadline_ms),
+        ),
+        NodeCommand::Action {
+          command: ActionCommand::Send(args),
+        } => ("action_send", args.endpoint, Some(args.file), None),
+        NodeCommand::Action {
+          command: ActionCommand::Status(args),
+        } => ("action_status", args, None, None),
+        NodeCommand::Action {
+          command: ActionCommand::Cancel(args),
+        } => ("action_cancel", args, None, None),
+        _ => unreachable!(),
+      };
+      let body = fenced(
+        json!({"op":op,"node":args.node,"port":args.endpoint,"id":args.id,"run_id":args.run_id,"active_revision":args.revision,
+        "payload":file.map(read_payload).transpose()?,"deadline_ms":deadline}),
+      )?;
+      println!("{}", serde_json::to_string_pretty(&call(&body)?)?);
     }
     NodeCommand::Echo(args) => {
       foreground::catch_interrupts()?;
-      let status = manager_call(paths, deployment, "deployment_status")?;
-      let run = status["run_id"].as_str().context("no active run")?;
-      let revision = status["active_revision"]
-        .as_str()
-        .context("no active revision")?;
+      let mut request = fenced(json!({"op":"echo","node":args.node,"port":args.port}))?;
       let deadline = Instant::now() + Duration::from_secs(args.timeout);
       let limit = if args.once { Some(1) } else { args.count };
       let mut emitted = 0;
       let mut previous = Value::Null;
       let mut cursor = 0;
       while Instant::now() < deadline && !foreground::INTERRUPTED.load(Ordering::SeqCst) {
-        let reply = call(
-          &json!({"schema_version":1,"op":"echo","node":args.node,"port":args.port,"run_id":run,"active_revision":revision,"after_sequence":cursor}),
-        )?;
+        request["after_sequence"] = json!(cursor);
+        let reply = call(&request)?;
         let sample = &reply["sample"];
         if !sample.is_null() && *sample != previous {
           cursor = sample["sequence"].as_u64().unwrap_or(0);

@@ -17,7 +17,7 @@
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.control-grants:en]: <README.md>
-[doc:design.isos]: <../../../../../docs_cn/core/isos/README_cn.md>
+[doc:design.isos]: <../../../../../docs_cn/specs/core/isos_cn.md>
 [doc:interfaces.server.isos.control-grant-boundary]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-control-grant-boundary>
 [doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

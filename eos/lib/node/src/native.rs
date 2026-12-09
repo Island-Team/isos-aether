@@ -36,6 +36,7 @@ struct Handle {
   host: Host,
   runtime: Runtime,
   active: Arc<AtomicBool>,
+  log_active: Arc<AtomicBool>,
   starting: Arc<AtomicBool>,
   startup_attempted: Arc<AtomicBool>,
   thread: ThreadId,
@@ -47,7 +48,9 @@ impl Handle {
       return -1;
     }
     self.active.store(true, Ordering::Release);
+    self.log_active.store(true, Ordering::Release);
     let result = catch_unwind(AssertUnwindSafe(|| action(&mut self.host)));
+    self.log_active.store(false, Ordering::Release);
     self.active.store(false, Ordering::Release);
     match result {
       Ok(Ok(())) => 0,
@@ -128,7 +131,7 @@ pub unsafe extern "C" fn create<N: Node>(
     let starting_emit = starting.clone();
     let attempted_emit = startup_attempted.clone();
     let context = host.context as usize;
-    let runtime = Runtime::new(&definition, Router::new(1), "native")?.with_emitter(Arc::new(
+    let mut runtime = Runtime::new(&definition, Router::new(1), "native")?.with_emitter(Arc::new(
       move |source, payload| {
         if starting_emit.load(Ordering::Acquire) {
           attempted_emit.store(true, Ordering::Release);
@@ -147,12 +150,43 @@ pub unsafe extern "C" fn create<N: Node>(
         Ok(())
       },
     ));
-    let local = definition.instantiate(settings, runtime.clone())?;
+    let log_active = Arc::new(AtomicBool::new(true));
+    if let Some(log) = host.log {
+      let active = log_active.clone();
+      let attempted = startup_attempted.clone();
+      runtime = runtime.with_logger(Arc::new(move |record| {
+        if thread::current().id() != owner_thread
+          || !active.load(Ordering::Acquire)
+          || (record.event == "node_ready" && attempted.load(Ordering::Acquire))
+        {
+          return;
+        }
+        let message = if record.event == "node_message" {
+          record.message.to_owned()
+        } else {
+          format!("{}: {}", record.event, record.message)
+        };
+        unsafe {
+          log(
+            context as *mut c_void,
+            record.level as u32,
+            message.as_ptr(),
+            message.len(),
+          )
+        };
+      }));
+    }
+    let local = catch_unwind(AssertUnwindSafe(|| {
+      definition.instantiate(settings, runtime.clone())
+    }));
+    log_active.store(false, Ordering::Release);
+    let local = local.map_err(|_| SdkError("native construction panicked".into()))??;
     Ok(
       Box::into_raw(Box::new(Handle {
         host: local,
         runtime,
         active,
+        log_active,
         starting,
         startup_attempted,
         thread: owner_thread,
@@ -230,7 +264,9 @@ unsafe extern "C" fn stop(handle: *mut c_void) -> i32 {
     return -1;
   }
   // Cleanup is retried after a callback panic; readiness is already fenced.
+  handle.log_active.store(true, Ordering::Release);
   let result = catch_unwind(AssertUnwindSafe(|| handle.host.stop()));
+  handle.log_active.store(false, Ordering::Release);
   match result {
     Ok(Ok(())) => 0,
     _ => -1,

@@ -17,7 +17,7 @@ fn exchange(
 }
 
 fn start(journal: &std::path::Path, node: &str) -> (Child, BufReader<std::process::ChildStdout>) {
-  let mut child = Command::new(env!("CARGO_BIN_EXE_aether-profile"))
+  let mut child = Command::new(env!("CARGO_BIN_EXE_aether-runtime"))
     .arg("dispatcher-worker")
     .stdin(Stdio::piped())
     .stdout(Stdio::piped())
@@ -111,7 +111,7 @@ fn one_dispatcher_routes_mock_and_native_parts_through_one_journal() {
   };
   let mock_request = serve_once(mock_listener);
   let native_request = serve_once(native_listener);
-  let mut child = Command::new(env!("CARGO_BIN_EXE_aether-profile"))
+  let mut child = Command::new(env!("CARGO_BIN_EXE_aether-runtime"))
     .arg("dispatcher-worker")
     .stdin(Stdio::piped())
     .stdout(Stdio::piped())
@@ -171,7 +171,7 @@ fn package_mock_group_cannot_claim_trusted_mock_rejection() {
         .unwrap();
     });
     let node = "eos/hardware/mock/vendor";
-    let mut child = Command::new(env!("CARGO_BIN_EXE_aether-profile"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_aether-runtime"))
       .arg("dispatcher-worker")
       .stdin(Stdio::piped())
       .stdout(Stdio::piped())

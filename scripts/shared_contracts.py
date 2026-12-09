@@ -368,6 +368,44 @@ class SchemaIndex:
             )
 
 
+HARDWARE_FIELDS_SCHEMA = "schemas/node/hardware_fields.v0.2.schema.json"
+HARDWARE_FIELD_EMBEDDINGS = {
+    "base_state.v0.2": {"sample": "sample"},
+    "gripper_state.v0.2": {"sample": "sample"},
+    "image_frame.v0.2": {"sample": "sample"},
+    "joint_channels.v0.1": {"sample": "sample"},
+    "joint_state.v0.2": {"sample": "sample"},
+    "pose_state.v0.2": {
+        "sample": "sample",
+        "position_m": "position_m",
+        "orientation_xyzw": "orientation_xyzw",
+    },
+    "end_effector_pose_command.v0.1": {
+        "position_m": "position_m",
+        "orientation_quat_xyzw": "orientation_xyzw",
+    },
+}
+
+
+def check_hardware_fields(schemas: dict[str, Any]) -> None:
+    """Check frozen inline embeddings against the shared field definitions."""
+    if HARDWARE_FIELDS_SCHEMA not in schemas:
+        return
+    shared = schemas[HARDWARE_FIELDS_SCHEMA].get("$defs", {})
+    for name, fields in HARDWARE_FIELD_EMBEDDINGS.items():
+        path = f"schemas/node/{name}.schema.json"
+        properties = schemas.get(path, {}).get("properties", {})
+        for property_name, definition in fields.items():
+            if definition not in shared or fingerprint(
+                properties.get(property_name)
+            ) != fingerprint(shared[definition]):
+                raise ValueError(
+                    f"{path}: properties.{property_name} differs from "
+                    f"{HARDWARE_FIELDS_SCHEMA}#/$defs/{definition}; "
+                    "preserve the published schema and use a new identity for changed fields"
+                )
+
+
 def build_lock(
     root: Path, assigned: dict[str, str], catalogs: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -409,6 +447,7 @@ def build_lock(
         schema_documents[path] = value
     origins = {path: by_catalog[assigned[path]]["origin"] for path in schema_documents}
     schemas = SchemaIndex(root, schema_documents, origins)
+    check_hardware_fields(schema_documents)
     artifacts = []
     for path, catalog in sorted(assigned.items()):
         if path == LOCK_NAME:

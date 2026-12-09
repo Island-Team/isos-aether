@@ -442,7 +442,9 @@ def test_demo_model_node_consumes_compiled_context_with_generic_settings():
   from pathlib import Path
 
   root = Path(__file__).resolve().parents[3]
-  graph = json.loads((root / "examples/mock-control.nodes.json").read_bytes())
+  graph = json.loads(
+    (root / "tests/fixtures/graph/mock-control.nodes.json").read_bytes()
+  )
   path = "ei/cognition/model/infer"
   node = graph["nodes"][path]
   assert node["node_type"] == NODE_TYPE

@@ -260,7 +260,9 @@ def prepare_graph(
 
 def prepare_consumer(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
   # Derive the temporary workload from the single existing authored demo.
-  graph = json.loads((REPO / "examples/mock-control.nodes.json").read_text())
+  graph = json.loads(
+    (REPO / "tests/fixtures/graph/mock-control.nodes.json").read_text()
+  )
   packages = add_context_consumers(graph, [(SOURCE, "data")], root)
   package = Path(packages[0]["path"])
   release_path = package / "release.json"
@@ -321,7 +323,9 @@ def run(
       for key, value in details.items()
       if key.endswith("sha256") or key == "package"
     }
-    report["demo_sha256"] = digest(REPO / "examples/mock-control.nodes.json")
+    report["demo_sha256"] = digest(
+      REPO / "tests/fixtures/graph/mock-control.nodes.json"
+    )
     report["owner_sha256"] = digest(binary_dir / "aether-profile")
     report["runtime_sha256"] = digest(binary_dir / "aether-runtime")
     temporary = tempfile.TemporaryDirectory(prefix="mujoco-ei-")

@@ -12,7 +12,7 @@ Run `python3 tests/fixtures/browser_results/check.py` from the repository root. 
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../docs/contributing.md>
-[doc:design.isos.ui.webui]: <../../../../docs/core/isos/ui/webui.md>
+[doc:design.isos.ui.webui]: <../../../../docs/specs/core/isos/workbench.md>
 [doc:interfaces.server.isos.browser-command-forwarding]: <../../../../docs/api/server/isos.md#doc-interfaces-server-isos-browser-command-forwarding>
 [doc:project]: <../../../../README.md>
 [doc:ui.tests.fixtures.browser-results:zh]: <README_cn.md>

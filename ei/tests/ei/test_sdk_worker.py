@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from ei.core.system.node_runtime import ExternalNode
 from ei.lib.node import Node, Payload, compile_node, node
+from ei.lib.node.diagnostics import NodeLogSink
 from ei.lib.node.worker import Worker
 
 
@@ -68,6 +69,7 @@ class Echo(Node[Settings]):
     setup.input("text", Text, self.receive)
   def on_start(self):
     Path(os.environ["SDK_START_MARKER"]).write_text("started")
+    self.logger.info("worker_developer_started")
   def receive(self, value):
     self.result.publish(Text(text=value.text.upper()))
 
@@ -106,6 +108,13 @@ class StartupPublish(Echo):
 class StopFailure(Echo):
   def on_stop(self):
     raise RuntimeError("simulated cleanup failure")
+
+@node("ei.cognition.sdk_worker.stop_retry@v0.2")
+class StopRetry(Echo):
+  def on_stop(self):
+    if not getattr(self, "stop_attempted", False):
+      self.stop_attempted = True
+      raise RuntimeError("simulated recoverable cleanup failure")
 """
 
 
@@ -120,7 +129,12 @@ def sdk_module(tmp_path: Path, monkeypatch):
 
 
 def _external(
-  root: Path, suffix: str, outputs: list, *, wrong_run: bool = False
+  root: Path,
+  suffix: str,
+  outputs: list,
+  *,
+  wrong_run: bool = False,
+  diagnostics: NodeLogSink | None = None,
 ) -> ExternalNode:
   entry = root / "worker"
   override = "export ISOS_RUN_ID=wrong-run\n" if wrong_run else ""
@@ -140,6 +154,7 @@ def _external(
       "revision": "a" * 64,
     },
     outputs.append,
+    diagnostics=diagnostics,
   )
 
 
@@ -167,7 +182,7 @@ def test_sdk_inspect_and_export_never_start_runtime(sdk_module):
     check=True,
   )
   assert first.stdout == second.stdout
-  assert len(json.loads(first.stdout)["nodes"]) == 7
+  assert len(json.loads(first.stdout)["nodes"]) == 8
   assert not marker.exists()
   output = root / "exported"
   command = [
@@ -198,9 +213,13 @@ def test_sdk_actual_external_host_input_rejection_health_and_stop(sdk_module):
   root, marker = sdk_module
   outputs = []
   worker = None
+  logs = []
   try:
-    worker = _external(root, "echo", outputs)
+    worker = _external(
+      root, "echo", outputs, diagnostics=lambda *record: logs.append(record)
+    )
     assert marker.read_text() == "started"
+    assert any(record[1] == "worker_developer_started" for record in logs)
     assert worker.ready()
     malformed_stop = worker._exchange({"version": True, "op": "stop"})
     assert malformed_stop["ok"] is False
@@ -253,3 +272,20 @@ def test_sdk_worker_rejects_launch_identity_mismatch_before_start(sdk_module):
   with pytest.raises(ValueError, match="start failed"):
     _external(root, "echo", [], wrong_run=True)
   assert not marker.exists()
+
+
+def test_sdk_external_worker_retries_only_explicit_stop(sdk_module):
+  root, _ = sdk_module
+  worker = None
+  try:
+    worker = _external(root, "stop_retry", [])
+    with pytest.raises(ValueError, match="did not prove quiescence"):
+      worker.stop()
+    assert worker._process.poll() is None
+    assert not worker.ready()
+    with pytest.raises(ValueError, match="input failed"):
+      worker.input({"port": "text", "payload": {"text": "fenced"}})
+    worker.stop()
+    assert worker._process.poll() == 0
+  finally:
+    _cleanup(worker)

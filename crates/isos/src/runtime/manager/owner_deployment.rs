@@ -2,18 +2,24 @@
 use super::*;
 use crate::domain::graph::multi_eos::source_bindings;
 use sha2::{Digest, Sha256};
-use std::os::{
-  fd::AsRawFd,
-  unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+use std::{
+  os::{
+    fd::AsRawFd,
+    unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+  },
+  path::{Path, PathBuf},
 };
 use std::sync::{
   Arc, Mutex, OnceLock,
   atomic::{AtomicBool, Ordering},
 };
 
+// Owner lifecycle fields plus up to the package manager's 256 exact receipts.
+const MAX_OWNER_RECEIPT_BYTES: u64 = 128 * 1024;
+
 struct StartupControl {
   cancel: AtomicBool,
-  phase: Mutex<&'static str>,
+  phase: Mutex<String>,
 }
 
 fn startups() -> &'static Mutex<std::collections::BTreeMap<String, Arc<StartupControl>>> {
@@ -34,7 +40,7 @@ pub(super) fn register_startup(name: &str) -> Result<()> {
     name.into(),
     Arc::new(StartupControl {
       cancel: AtomicBool::new(false),
-      phase: Mutex::new("checking_source"),
+      phase: Mutex::new("checking_source".into()),
     }),
   );
   Ok(())
@@ -84,11 +90,11 @@ fn startup_control(name: &str) -> Option<Arc<StartupControl>> {
   startups().lock().ok()?.get(name).cloned()
 }
 
-fn startup_phase(name: &str, phase: &'static str) {
+fn startup_phase(name: &str, phase: impl Into<String>) {
   if let Some(control) = startup_control(name)
     && let Ok(mut current) = control.phase.lock()
   {
-    *current = phase;
+    *current = phase.into();
   }
 }
 
@@ -122,6 +128,10 @@ impl Drop for ReceiptLock {
 
 fn state_path(paths: &config::Paths, name: &str) -> std::path::PathBuf {
   paths.runtime.join(format!("{name}.owner-run.json"))
+}
+
+fn last_stop_path(paths: &config::Paths, name: &str) -> std::path::PathBuf {
+  paths.runtime.join(format!("{name}.last-owner-stop.json"))
 }
 
 fn emergency_marker_path(paths: &config::Paths, name: &str) -> std::path::PathBuf {
@@ -219,7 +229,7 @@ fn multi_cross_owner_edges(
   edges
 }
 
-fn selected_owner_cores(graph: &Value) -> Vec<String> {
+pub(crate) fn selected_owner_cores(graph: &Value) -> Vec<String> {
   let mut cores = if graph["version"] == "0.3.1" {
     graph["eos_instances"]
       .as_object()
@@ -229,7 +239,7 @@ fn selected_owner_cores(graph: &Value) -> Vec<String> {
   } else {
     vec!["eos".into()]
   };
-  if core_setup::ei_owner_selected(graph) {
+  if crate::domain::graph::graph_contract::ei_owner_selected(graph) {
     cores.push("ei".into());
   }
   cores
@@ -275,9 +285,16 @@ pub(super) fn is_current(source: &str) -> bool {
   })
 }
 
-fn selected(paths: &config::Paths, name: &str) -> Result<Option<Value>> {
+pub(crate) fn selected(paths: &config::Paths, name: &str) -> Result<Option<Value>> {
   match fs::read(state_path(paths, name)) {
-    Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+    Ok(bytes) => {
+      let receipt = serde_json::from_slice(&bytes)?;
+      ensure!(
+        valid_core_sessions(&receipt),
+        "invalid owner-run core sessions"
+      );
+      Ok(Some(receipt))
+    }
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
     Err(error) => Err(error.into()),
   }
@@ -303,7 +320,10 @@ pub(crate) fn data_admitted(
 }
 
 fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u8>>> {
-  let path = state_path(paths, name);
+  read_owner_receipt(state_path(paths, name))
+}
+
+fn read_owner_receipt(path: std::path::PathBuf) -> Result<Option<Vec<u8>>> {
   let metadata = match fs::symlink_metadata(&path) {
     Ok(metadata) => metadata,
     Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -314,7 +334,7 @@ fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u
       && metadata.uid() == unsafe { libc::geteuid() }
       && metadata.nlink() == 1
       && metadata.permissions().mode() & 0o7777 == 0o600
-      && metadata.len() <= 4096,
+      && metadata.len() <= MAX_OWNER_RECEIPT_BYTES,
     "unsafe owner-run receipt"
   );
   let file = fs::OpenOptions::new()
@@ -327,12 +347,25 @@ fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u
     "owner-run receipt changed while opening"
   );
   let mut bytes = Vec::new();
-  file.take(4097).read_to_end(&mut bytes)?;
-  ensure!(bytes.len() <= 4096, "owner-run receipt changed while read");
+  file
+    .take(MAX_OWNER_RECEIPT_BYTES + 1)
+    .read_to_end(&mut bytes)?;
+  ensure!(
+    bytes.len() as u64 <= MAX_OWNER_RECEIPT_BYTES,
+    "owner-run receipt changed while read"
+  );
   let value: Value = serde_json::from_slice(&bytes)?;
   ensure!(
     value.as_object().is_some_and(|fields| {
-      (fields.len() == 5 || (fields.len() == 6 && fields.contains_key("eos_instances")))
+      fields.len()
+        == 5
+          + usize::from(fields.contains_key("eos_instances"))
+          + usize::from(fields.contains_key("stop_requested"))
+          + usize::from(fields.contains_key("core_sessions"))
+          + usize::from(fields.contains_key("package_inventory"))
+        && fields
+          .get("stop_requested")
+          .is_none_or(|value| value == true)
         && fields.contains_key("run_id")
         && fields.contains_key("revision")
         && fields.contains_key("pending")
@@ -350,6 +383,7 @@ fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u
         && revision
           .bytes()
           .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+      && valid_core_sessions(&value)
       && value["pending"].is_boolean()
       && value["attempted"].as_array().is_some_and(|items| items
         .iter()
@@ -357,6 +391,9 @@ fn interrupted_receipt(paths: &config::Paths, name: &str) -> Result<Option<Vec<u
       && value["stopped"].as_array().is_some_and(|items| items
         .iter()
         .all(|item| item.as_str().is_some_and(valid_owner_key)))
+      && value
+        .get("package_inventory")
+        .is_none_or(crate::domain::graph::generated::valid_package_inventory)
       && value
         .get("eos_instances")
         .is_none_or(|instances| instances.is_null()
@@ -459,6 +496,57 @@ pub(crate) fn publish_emergency_recovery(paths: &config::Paths, name: &str) -> R
   Ok(())
 }
 
+fn valid_core_sessions(receipt: &Value) -> bool {
+  let Some(sessions) = receipt.get("core_sessions") else {
+    return true;
+  };
+  let Some(sessions) = sessions.as_object() else {
+    return false;
+  };
+  let Some(attempted) = receipt["attempted"].as_array() else {
+    return false;
+  };
+  let mut configured = std::collections::BTreeSet::from(["isos".to_owned()]);
+  if let Some(instances) = receipt["eos_instances"].as_array() {
+    for instance in instances {
+      let Some(instance) = instance.as_str().filter(|id| valid_instance_id(id)) else {
+        return false;
+      };
+      configured.insert(format!("eos-{instance}"));
+    }
+  } else {
+    configured.insert("eos".to_owned());
+  }
+  if sessions.contains_key("ei") {
+    configured.insert("ei".to_owned());
+  }
+  let mut unique = std::collections::BTreeSet::new();
+  configured.len() == sessions.len()
+    && sessions.iter().all(|(core, id)| {
+      configured.contains(core)
+        && id
+          .as_str()
+          .is_some_and(|id| isos_foundation::identity::Id::parse(id).is_ok() && unique.insert(id))
+    })
+    && attempted.iter().all(|core| {
+      core
+        .as_str()
+        .is_some_and(|core| valid_owner_key(core) && sessions.contains_key(core))
+    })
+    && (receipt["pending"] == true
+      || sessions
+        .keys()
+        .all(|core| core == "isos" || attempted.iter().any(|owner| owner == core)))
+}
+
+fn new_core_session() -> Result<String> {
+  Ok(
+    isos_foundation::identity::Id::random()
+      .map_err(|error| anyhow::anyhow!("allocate core session identity: {error}"))?
+      .to_string(),
+  )
+}
+
 fn call(paths: &config::Paths, core: &str, request: Value) -> Result<Value> {
   let reply = crate::runtime::owners::owner_services::setup(paths, core, &request)?;
   let expected_core = if core.starts_with("eos-") {
@@ -472,11 +560,21 @@ fn call(paths: &config::Paths, core: &str, request: Value) -> Result<Value> {
     request["op"],
     reply
   );
+  ensure!(
+    request
+      .get("session_id")
+      .is_none_or(|id| reply["session_id"] == *id),
+    "{core} owner replied with a mismatched core session"
+  );
   Ok(reply)
 }
 
 fn identity_request(core: &str, op: &str, state: &Value) -> Value {
-  json!({"core":if core.starts_with("eos-") {"eos"} else {core},"op":op,"run_id":state["run_id"],"revision":state["revision"]})
+  let mut request = json!({"core":if core.starts_with("eos-") {"eos"} else {core},"op":op,"run_id":state["run_id"],"revision":state["revision"]});
+  if let Some(session_id) = state["core_sessions"].get(core) {
+    request["session_id"] = session_id.clone();
+  }
+  request
 }
 
 #[derive(Debug)]
@@ -514,6 +612,11 @@ fn ensure_selected_owners_idle(paths: &config::Paths, graph: &Value) -> Result<(
     let health = crate::runtime::owners::owner_services::selected_identity(paths, &core)
       .with_context(|| format!("{core} owner health unavailable before Run"))?;
     ensure_idle_owner(&core, &health)?;
+    ensure!(
+      health.get("session_id").is_some()
+        && health["data_session_version"] == isos_foundation::contract::PEER_SESSION_VERSION,
+      "{core} owner does not support session-fenced data; stop the old owner and restart with the matching build"
+    );
   }
   Ok(())
 }
@@ -522,8 +625,9 @@ fn read_run_graph(
   paths: &config::Paths,
   name: &str,
   expected: Option<&str>,
-) -> Result<(String, String, Value)> {
-  let source = fs::read_to_string(paths.node_graph_path(name))?;
+) -> Result<(PathBuf, String, Value)> {
+  let graph_path = paths.node_graph_path(name);
+  let source = fs::read_to_string(&graph_path)?;
   ensure!(is_current(&source), "saved graph is not a three-core graph");
   let revision = graph_contract::revision(source.as_bytes());
   if let Some(expected) = expected {
@@ -533,12 +637,30 @@ fn read_run_graph(
     );
   }
   let graph = graph_contract::parse(source.as_bytes())?.value;
-  Ok((source, revision, graph))
+  Ok((graph_path, revision, graph))
+}
+
+fn verify_run_graph(
+  paths: &config::Paths,
+  name: &str,
+  expected_path: &Path,
+  expected_revision: &str,
+) -> Result<()> {
+  let current = paths.node_graph_path(name);
+  ensure!(
+    current == expected_path,
+    "saved graph binding changed; reload before run"
+  );
+  ensure!(
+    starter::revision(&current)? == expected_revision,
+    "saved graph revision changed; reload before run"
+  );
+  Ok(())
 }
 
 fn preflight_available_owners(paths: &config::Paths, graph: &Value) -> Result<()> {
-  // serve attaches owners concurrently. A missing health reply here can be a
-  // normal startup race; the mandatory check after admission handles it.
+  // An owner can still be offline before explicit launch. Its health is
+  // mandatory at the Run boundary following validation.
   for core in selected_owner_cores(graph) {
     if let Ok(health) = crate::runtime::owners::owner_services::selected_identity(paths, &core) {
       ensure_idle_owner(&core, &health)?;
@@ -550,6 +672,7 @@ fn preflight_available_owners(paths: &config::Paths, graph: &Value) -> Result<()
 fn prepare_run_graph(
   paths: &config::Paths,
   name: &str,
+  graph_path: &Path,
   revision: &str,
   control: Option<&Arc<StartupControl>>,
 ) -> Result<()> {
@@ -566,19 +689,75 @@ fn prepare_run_graph(
   // Repeating graph Apply preparation here doubles owner and package reads.
   core_setup::prepare_run(paths, name, revision)?;
   ensure!(
-    starter::revision(&paths.node_graph_path(name))? == revision,
+    paths.node_graph_path(name) == graph_path,
+    "saved graph binding changed; reload before run"
+  );
+  ensure!(
+    starter::revision(graph_path)? == revision,
     "saved graph revision changed during core setup"
   );
   Ok(())
 }
 
-pub(super) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
+fn owner_stop_terminal(receipt: &Value, complete: bool) -> Value {
+  if receipt["pending"] != true
+    || (receipt["stop_requested"] != true
+      && !receipt["stopped"]
+        .as_array()
+        .is_some_and(|ids| !ids.is_empty()))
+  {
+    return Value::Null;
+  }
+  let stopped = receipt["stopped"].as_array();
+  let acknowledged = |id: &Value| stopped.is_some_and(|list| list.contains(id));
+  let attempted = receipt["attempted"].as_array();
+  let confirmed = complete && attempted.is_some_and(|ids| ids.iter().all(acknowledged));
+  // Preserve the acknowledgment order of a completed Stop receipt.
+  let processes = (if confirmed { stopped } else { attempted })
+    .into_iter()
+    .flatten()
+    .map(|id| {
+      let ok = acknowledged(id);
+      json!({"id":id, "outcome":if ok { "confirmed" } else { "unknown" },
+      "reason_code":if ok { None } else { Some("stop_interrupted") }})
+    })
+    .collect::<Vec<_>>();
+  json!({"outcome":if confirmed { "confirmed" } else { "unknown" },
+    "run_id":receipt["run_id"], "reason_code":if confirmed { None } else { Some("stop_interrupted") },
+    "processes":processes})
+}
+
+fn completed_owner_stop(paths: &config::Paths, name: &str) -> Result<Value> {
+  if emergency_stopped(paths, name) {
+    return Ok(Value::Null);
+  }
+  let Some(bytes) = read_owner_receipt(last_stop_path(paths, name))? else {
+    return Ok(Value::Null);
+  };
+  Ok(owner_stop_terminal(&serde_json::from_slice(&bytes)?, true))
+}
+
+/// An active receipt without a Stop request returns Some(null); legacy recovery
+/// applies only when neither an active nor completed owner receipt exists.
+pub(crate) fn offline_owner_stop(paths: &config::Paths, name: &str) -> Result<Option<Value>> {
+  if let Some(bytes) = interrupted_receipt(paths, name)? {
+    return Ok(Some(owner_stop_terminal(
+      &serde_json::from_slice(&bytes)?,
+      false,
+    )));
+  }
+  let terminal = completed_owner_stop(paths, name)?;
+  Ok((!terminal.is_null()).then_some(terminal))
+}
+
+pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
   let saved_revision = starter::revision(&paths.node_graph_path(name)).ok();
   if let Some(control) = startup_control(name) {
-    let phase = *control
+    let phase = control
       .phase
       .lock()
-      .map_err(|_| anyhow::anyhow!("startup phase poisoned"))?;
+      .map_err(|_| anyhow::anyhow!("startup phase poisoned"))?
+      .clone();
     return Ok(
       json!({"schema_version":"0.1.0","saved_revision":saved_revision,
       "active_revision":null,"state":if control.cancel.load(Ordering::SeqCst) {"stopping"} else {"starting"},
@@ -587,8 +766,9 @@ pub(super) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
     );
   }
   let Some(state) = selected(paths, name)? else {
+    let terminal = completed_owner_stop(paths, name)?;
     return Ok(
-      json!({"schema_version":"0.1.0","saved_revision":saved_revision,"active_revision":null,"state":"stopped","last_error":null,"packages":[],"processes":[],"run_id":null,"run_id_state":"unknown","terminal":null}),
+      json!({"schema_version":"0.1.0","saved_revision":saved_revision,"active_revision":null,"state":"stopped","last_error":null,"packages":[],"processes":[],"run_id":null,"run_id_state":"unknown","terminal":terminal}),
     );
   };
   let mut processes = Vec::new();
@@ -661,6 +841,14 @@ pub(super) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
     Ok(external) => {
       healthy &= external["ready"] == true;
       if let Some(children) = external["children"].as_array() {
+        failures.extend(children.iter().filter_map(|child| {
+          if child["ready"] == true {
+            return None;
+          }
+          child["node_path"]
+            .as_str()
+            .map(|path| format!("{path}: node unavailable"))
+        }));
         processes.extend(children.iter().cloned());
       }
     }
@@ -710,7 +898,7 @@ pub(super) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
     }
   }
   Ok(
-    json!({"schema_version":"0.1.0","saved_revision":saved_revision,"active_revision":state["revision"],"state":if healthy {"running"} else {"degraded"},"last_error":if healthy {Value::Null} else if failures.is_empty() {json!("deployment startup or owner Stop is incomplete")} else {json!(failures.join("; "))},"data_admission_open":state["pending"] == false && state["stopped"].as_array().is_some_and(Vec::is_empty),"packages":[],"processes":processes,"run_id":state["run_id"],"run_id_state":"known","terminal":null}),
+    json!({"schema_version":"0.1.0","saved_revision":saved_revision,"active_revision":state["revision"],"state":if healthy {"running"} else {"degraded"},"last_error":if healthy {Value::Null} else if failures.is_empty() {json!("deployment startup or owner Stop is incomplete")} else {json!(failures.join("; "))},"data_admission_open":state["pending"] == false && state["stopped"].as_array().is_some_and(Vec::is_empty),"packages":[],"processes":processes,"run_id":state["run_id"],"core_sessions":state["core_sessions"],"run_id_state":"known","terminal":owner_stop_terminal(&state, false)}),
   )
 }
 
@@ -761,12 +949,18 @@ pub(crate) fn stop_dispatcher(
     "selected dispatcher is not in active graph"
   );
   let local = format!("eos/dispatcher/parts/{dispatcher_id}");
-  call(
+  let reply = crate::runtime::owners::owner_services::setup_active(
     paths,
+    name,
     &owner_key,
-    json!({"core":"eos","op":"stop_dispatcher",
+    &json!({"core":"eos","op":"stop_dispatcher",
     "run_id":state["run_id"],"revision":state["revision"],"dispatcher":local}),
-  )
+  )?;
+  ensure!(
+    reply["ok"] == true && reply["core"] == "eos",
+    "{owner_key} owner rejected stop_dispatcher: {reply}"
+  );
+  Ok(reply)
 }
 
 fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
@@ -775,6 +969,7 @@ fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
   };
   // Persist the admission fence before contacting any owner; failed Stop stays closed.
   state["pending"] = json!(true);
+  state["stop_requested"] = json!(true);
   config::atomic_write(&state_path(paths, name), &serde_json::to_vec(&state)?)?;
   let mut stopped: Vec<String> = state["stopped"]
     .as_array()
@@ -847,16 +1042,9 @@ fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
     "owner Stop unconfirmed: {}",
     failures.join("; ")
   );
-  fs::remove_file(state_path(paths, name))?;
-  // These owners have each acknowledged Stop above; publish the same explicit
-  // child evidence expected by every workbench Stop surface.
-  let processes = stopped
-    .iter()
-    .map(|id| json!({"id":id,"outcome":"confirmed","reason_code":null}))
-    .collect::<Vec<_>>();
-  Ok(
-    json!({"stopped":stopped,"terminal":{"outcome":"confirmed","run_id":state["run_id"],"reason_code":null,"processes":processes}}),
-  )
+  // Retire the run and publish its acknowledged Stop in one atomic rename.
+  fs::rename(state_path(paths, name), last_stop_path(paths, name))?;
+  Ok(json!({"stopped":stopped, "terminal":owner_stop_terminal(&state, true)}))
 }
 
 fn run_stage(paths: &config::Paths, name: &str, stage: &str, started: Instant, ok: bool) {
@@ -884,8 +1072,10 @@ pub(crate) fn run(
   name: &str,
   expected: Option<&str>,
   restart: bool,
+  owners: &SharedOwners,
 ) -> Result<Value> {
   let _lock = ReceiptLock::take(paths, name)?;
+  crate::domain::profiles::ensure_no_cutover(paths)?;
   let control = startup_control(name);
   ensure!(
     !control
@@ -893,15 +1083,23 @@ pub(crate) fn run(
       .is_some_and(|control| control.cancel.load(Ordering::SeqCst)),
     "deployment startup cancelled"
   );
-  let (_, revision, graph) = read_run_graph(paths, name, expected)?;
-  // Reject a surviving, fenced owner before source refresh and graph admission.
-  // Restart must first complete Stop for the selected run, so its preflight stays
-  // at the final check below. An owner service can still be attaching while
-  // serve opens its API, so a missing health reply is deferred to that check.
-  // Recheck there to fence races during validation.
+  let (graph_path, revision, graph) = read_run_graph(paths, name, expected)?;
+  crate::domain::graph::eos_topology::check_supported(&graph)?;
+  startup_phase(name, "waiting_for_setup");
+  // Preserve a surviving owner's run conflict and Stop diagnostics before
+  // attempting to attach. Check again after graph preparation to fence races.
   if selected(paths, name)?.is_none() {
     preflight_available_owners(paths, &graph)?;
   }
+  owners
+    .lock()
+    .map_err(|_| anyhow::anyhow!("owner supervisor unavailable"))?
+    .ensure(name, &selected_owner_cores(&graph), || {
+      INTERRUPTED.load(Ordering::SeqCst)
+        || control
+          .as_ref()
+          .is_some_and(|control| control.cancel.load(Ordering::SeqCst))
+    })?;
   let progress = crate::runtime::logs::progress::Progress::start(
     paths,
     name,
@@ -910,7 +1108,7 @@ pub(crate) fn run(
     None,
   );
   let started_at = Instant::now();
-  let prepared = prepare_run_graph(paths, name, &revision, control.as_ref());
+  let prepared = prepare_run_graph(paths, name, &graph_path, &revision, control.as_ref());
   run_stage(
     paths,
     name,
@@ -922,8 +1120,10 @@ pub(crate) fn run(
   prepared?;
   if selected(paths, name)?.is_some() {
     ensure!(restart, "deployment is already running; use Restart");
+    startup_phase(name, "stopping_previous_run");
     stop_unlocked(paths, name)?;
   }
+  startup_phase(name, "verifying_launch_inputs");
   // Serialize final selection verification and the durable startup receipt with
   // shared-store removal and profile changes. The receipt protects live bytes
   // after these locks are released.
@@ -936,6 +1136,9 @@ pub(crate) fn run(
   );
   let selection_started = Instant::now();
   let store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  // A failed cutover can leave a journal after preflight. Recheck while
+  // holding the store lock that protects both activation and the Run receipt.
+  crate::domain::profiles::ensure_no_cutover(paths)?;
   crate::domain::graph::requirements::check_isos(&graph, env!("CARGO_PKG_VERSION"))?;
   if crate::domain::profiles::metadata(paths)?.is_some() {
     ensure!(
@@ -944,6 +1147,7 @@ pub(crate) fn run(
     );
   }
   let verified = crate::domain::packages::verify_graph_packages(paths, &graph)?;
+  let package_inventory = crate::domain::graph::generated::package_inventory(&verified)?;
   super::isos_external::supports(&graph, &verified)?;
   // A surviving owner may still fence an older run after IsOS lost its receipt.
   // Catch that conflict before writing a new receipt or starting sidecars.
@@ -955,20 +1159,27 @@ pub(crate) fn run(
       "path":package.store,"payload_root":package.root})
     })
     .collect();
-  let run_id = next_run_id();
+  let run_id = next_run_id()?;
   ensure!(
     !control
       .as_ref()
       .is_some_and(|control| control.cancel.load(Ordering::SeqCst)),
     "deployment startup cancelled"
   );
-  startup_phase(name, "starting_owners");
+  startup_phase(name, "preparing_owner_requests");
   tracing::info!(
     event_code = "deployment_owners_starting",
     "Starting deployment owners"
   );
   let mut requests = Vec::new();
-  for core in selected_owner_cores(&graph) {
+  let mut core_sessions = serde_json::Map::new();
+  core_sessions.insert("isos".into(), json!(new_core_session()?));
+  let selected_cores = selected_owner_cores(&graph);
+  for core in &selected_cores {
+    core_sessions.insert(core.clone(), json!(new_core_session()?));
+  }
+  for core in selected_cores {
+    let session_id = &core_sessions[&core];
     let eos_instance = core.strip_prefix("eos-");
     let executable = if core == "eos" || eos_instance.is_some() {
       crate::runtime::process::core_bins::resolve("aether-runtime")?
@@ -993,9 +1204,10 @@ pub(crate) fn run(
     } else {
       core_setup::endpoints(paths, name, &projection)?
     };
-    if core == "eos" || eos_instance.is_some() {
-      endpoints["ei_owner_socket"] =
-        json!({"path":crate::runtime::owners::owner_services::socket(paths, "ei")});
+    if (core == "eos" || eos_instance.is_some())
+      && let Some(peer_session) = core_sessions.get("ei")
+    {
+      endpoints["ei_owner_socket"] = json!({"path":crate::runtime::owners::owner_services::socket(paths, "ei"),"session_id":peer_session});
       endpoints["eos_to_ei_edges"] = Value::Array(if let Some(id) = eos_instance {
         multi_cross_owner_edges(&graph, "eos", "ei", id)
       } else {
@@ -1003,12 +1215,16 @@ pub(crate) fn run(
       });
     }
     if core == "ei" {
-      if graph["version"] == "0.3.1" {
+      if graph["version"] == "0.3.1"
+        && graph["eos_instances"]
+          .as_object()
+          .is_some_and(|instances| !instances.is_empty())
+      {
         endpoints["eos_owners"] = Value::Object(graph["eos_instances"].as_object().into_iter().flatten().map(|(id, instance)| {
-          (id.clone(), json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, &format!("eos-{id}")),"robot_id":instance["robot_id"]}))
+          (id.clone(), json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, &format!("eos-{id}")),"robot_id":instance["robot_id"],"session_id":core_sessions.get(&format!("eos-{id}"))}))
         }).collect());
-      } else {
-        endpoints["eos_owner"] = json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, "eos")});
+      } else if graph["version"] != "0.3.1" {
+        endpoints["eos_owner"] = json!({"transport":"uds","path":crate::runtime::owners::owner_services::socket(paths, "eos"),"session_id":core_sessions.get("eos")});
       }
       endpoints["ei_to_eos_edges"] = Value::Array(if graph["version"] == "0.3.1" {
         selected_eos_ids(&graph)
@@ -1019,7 +1235,7 @@ pub(crate) fn run(
         cross_owner_edges(&graph, "ei", "eos")
       });
     }
-    let request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
+    let request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
     let environment = if core == "ei" {
       Some(crate::domain::graph::generated::ei_launch_env(&graph)?)
     } else {
@@ -1028,10 +1244,20 @@ pub(crate) fn run(
     core_setup::check_extension_support(paths, &core, &verified, environment.as_ref(), false)?;
     requests.push((core, request));
   }
+  // Apply and cutover publish under the same store lock. Verify the pool path
+  // as well as its bytes before making this proposal durable.
+  crate::domain::graph::graph_apply::check_service_dependencies(&graph, &verified)?;
+  verify_run_graph(paths, name, &graph_path, &revision)?;
   run_stage(paths, name, "launch_selection", selection_started, true);
   progress.finish(true);
+  // An admitted run supersedes any previous deployment Stop evidence.
+  match fs::remove_file(last_stop_path(paths, name)) {
+    Ok(()) => {}
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error.into()),
+  }
   let mut state = json!({"run_id":run_id,"revision":revision,"pending":true,"attempted":[],"stopped":[],
-    "eos_instances":if graph["version"] == "0.3.1" {json!(selected_eos_ids(&graph))} else {Value::Null}});
+    "package_inventory":package_inventory,"core_sessions":core_sessions,"eos_instances":if graph["version"] == "0.3.1" {json!(selected_eos_ids(&graph))} else {Value::Null}});
   config::atomic_write(&state_path(paths, name), &serde_json::to_vec(&state)?)?;
   drop(store_lock);
   match fs::remove_file(emergency_marker_path(paths, name)) {
@@ -1040,6 +1266,7 @@ pub(crate) fn run(
     Err(error) => return Err(error.into()),
   }
   let mut started = Vec::new();
+  startup_phase(name, "starting_package_services");
   let mut package_handoffs = std::collections::BTreeMap::new();
   let progress = crate::runtime::logs::progress::Progress::start(
     paths,
@@ -1051,7 +1278,7 @@ pub(crate) fn run(
   let services_started = Instant::now();
   if graph["version"] == "0.3.1" {
     for id in selected_eos_ids(&graph) {
-      let projection = crate::domain::graph::multi_eos::eos_owner_projection(&graph, &id)?;
+      let projection = crate::domain::graph::multi_eos::eos_service_projection(&graph, &id)?;
       let service_name = package_service_name(name, &id);
       match super::package_services::start_candidate_services(
         paths,
@@ -1066,6 +1293,7 @@ pub(crate) fn run(
           package_handoffs.insert(format!("eos-{id}"), handoff);
         }
         Err(error) => {
+          startup_phase(name, "rolling_back_startup");
           let _ = stop_unlocked(paths, name);
           return Err(error);
         }
@@ -1079,6 +1307,7 @@ pub(crate) fn run(
         package_handoffs.insert("eos".to_owned(), handoff);
       }
       Err(error) => {
+        startup_phase(name, "rolling_back_startup");
         let _ = stop_unlocked(paths, name);
         return Err(error);
       }
@@ -1087,6 +1316,7 @@ pub(crate) fn run(
   run_stage(paths, name, "package_services", services_started, true);
   progress.finish(true);
   for (core, request) in requests {
+    startup_phase(name, format!("starting_owner:{core}"));
     let mut request = request;
     if core == "eos" || core.starts_with("eos-") {
       request["endpoints"]["package_services"] = package_handoffs
@@ -1112,11 +1342,13 @@ pub(crate) fn run(
       Err(error) => {
         // The failed owner may have accepted Run before its reply was lost.
         // The durable attempted list lets Stop fence that owner as well.
+        startup_phase(name, "rolling_back_startup");
         let _ = stop_unlocked(paths, name);
         return Err(error);
       }
     }
   }
+  startup_phase(name, "starting_isos_workers");
   let progress = crate::runtime::logs::progress::Progress::start(
     paths,
     name,
@@ -1127,10 +1359,12 @@ pub(crate) fn run(
   if let Err(error) =
     super::isos_external::start(paths, name, &graph, &run_id, &revision, &verified)
   {
+    startup_phase(name, "rolling_back_startup");
     let _ = stop_unlocked(paths, name);
     return Err(error);
   }
   progress.finish(true);
+  startup_phase(name, "confirming_run");
   state["pending"] = json!(false);
   config::atomic_write(&state_path(paths, name), &serde_json::to_vec(&state)?)?;
   if let Ok(store) = crate::runtime::logs::LogStore::new(paths, name)
@@ -1143,12 +1377,103 @@ pub(crate) fn run(
   {
     tracing::warn!("cannot record deployment readiness: {error}");
   }
-  Ok(json!({"started":started,"active_revision":revision,"run_id":run_id}))
+  Ok(
+    json!({"started":started,"active_revision":revision,"run_id":run_id,"core_sessions":state["core_sessions"]}),
+  )
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn run_checks_bound_path_even_when_another_graph_has_the_same_revision() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = config::Paths {
+      config: dir.path().join("config"),
+      data: dir.path().join("data"),
+      runtime: dir.path().join("run"),
+      qualification_projection: None,
+    };
+    let name = "default";
+    // Use the existing unbound demo fallback for the original snapshot.
+    let saved = paths.graph_pool_path("demo");
+    let candidate = paths.graph_pool_path("candidate");
+    config::atomic_write(&saved, b"original").unwrap();
+    config::atomic_write(&candidate, b"original").unwrap();
+    let revision = starter::revision(&saved).unwrap();
+    verify_run_graph(&paths, name, &saved, &revision).unwrap();
+
+    paths.bind_graph(name, "candidate").unwrap();
+    assert_eq!(starter::revision(&candidate).unwrap(), revision);
+    let error = verify_run_graph(&paths, name, &saved, &revision).unwrap_err();
+    assert!(error.to_string().contains("saved graph binding changed"));
+
+    config::atomic_write(&candidate, b"edited").unwrap();
+    let error = verify_run_graph(&paths, name, &candidate, &revision).unwrap_err();
+    assert!(error.to_string().contains("saved graph revision changed"));
+  }
+
+  #[test]
+  fn owner_receipt_accepts_a_bounded_exact_inventory_and_legacy_receipts() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("last-owner-stop.json");
+    let mut receipt = json!({
+      "run_id":"r-example","revision":"a".repeat(64),"pending":false,"attempted":[],"stopped":[]
+    });
+    let write = |receipt: &Value| {
+      config::atomic_write(&file, &serde_json::to_vec(receipt).unwrap()).unwrap();
+    };
+    write(&receipt);
+    assert!(read_owner_receipt(file.clone()).unwrap().is_some());
+    let mut packages = vec![json!({
+      "id":"vendor/uuid","version":"1.0.0","receipt_sha256":"c".repeat(64),
+      "package_uuid":"16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+    })];
+    packages.extend((0..64).map(|index| {
+      json!({
+        "id":format!("vendor/dep-{index}"),"version":"1.0.0","receipt_sha256":"b".repeat(64)
+      })
+    }));
+    receipt["package_inventory"] = json!(packages);
+    write(&receipt);
+    assert!(fs::metadata(&file).unwrap().len() > 4096);
+    assert!(read_owner_receipt(file.clone()).unwrap().is_some());
+    receipt["package_inventory"][0]["receipt_sha256"] = json!("bad-digest");
+    write(&receipt);
+    assert!(read_owner_receipt(file).is_err());
+  }
+
+  #[test]
+  fn session_receipt_requires_all_selected_and_attempted_owner_sessions() {
+    let mut receipt = json!({
+      "pending":false,
+      "attempted":["eos-primary","ei"],
+      "eos_instances":["primary"],
+      "core_sessions":{
+        "isos":"id1_00000000000000000000000000000001",
+        "eos-primary":"id1_00000000000000000000000000000002",
+        "ei":"id1_00000000000000000000000000000003"
+      }
+    });
+    assert!(valid_core_sessions(&receipt));
+    assert_eq!(
+      identity_request("eos-primary", "stop", &receipt)["session_id"],
+      receipt["core_sessions"]["eos-primary"]
+    );
+    let sessions = receipt["core_sessions"].as_object_mut().unwrap();
+    sessions.remove("ei");
+    assert!(!valid_core_sessions(&receipt));
+    receipt["core_sessions"]
+      .as_object_mut()
+      .unwrap()
+      .remove("eos-primary");
+    receipt["attempted"] = json!([]);
+    receipt["pending"] = json!(true);
+    assert!(!valid_core_sessions(&receipt));
+    receipt.as_object_mut().unwrap().remove("core_sessions");
+    assert!(valid_core_sessions(&receipt));
+  }
 
   #[test]
   fn new_run_preflight_rejects_owner_holding_prior_run() {
@@ -1172,6 +1497,7 @@ mod tests {
       config: dir.path().join("config"),
       data: dir.path().join("data"),
       runtime: dir.path().join("run"),
+      qualification_projection: None,
     };
     let name = "startup-status-test";
     fs::create_dir_all(&paths.runtime).unwrap();
@@ -1189,6 +1515,17 @@ mod tests {
     assert_eq!(pending["state"], "starting");
     assert_eq!(pending["startup_phase"], "validating_graph");
     assert!(pending["run_id"].is_null());
+    for phase in [
+      "starting_package_services",
+      "starting_owner:eos-primary",
+      "starting_owner:ei",
+      "starting_isos_workers",
+    ] {
+      startup_phase(name, phase);
+      let pending = status(&paths, name).unwrap();
+      assert_eq!(pending["startup_phase"], phase);
+      assert!(pending["run_id"].is_null());
+    }
     cancel_startup(name);
     let stopping = status(&paths, name).unwrap();
     assert_eq!(stopping["state"], "stopping");
@@ -1209,6 +1546,34 @@ mod tests {
   }
 
   #[test]
+  fn run_rejects_multi_eos_topology_before_starting_owners() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = config::Paths {
+      config: dir.path().join("config"),
+      data: dir.path().join("data"),
+      runtime: dir.path().join("run"),
+      qualification_projection: None,
+    };
+    paths.prepare().unwrap();
+    let name = "default";
+    let mut graph = crate::domain::graph::starter::test_draft_flat(&paths, name).unwrap();
+    graph["eos_instances"]["secondary"] = graph["eos_instances"]["primary"].clone();
+    config::atomic_write(
+      &paths.node_graph_path(name),
+      &serde_json::to_vec(&graph).unwrap(),
+    )
+    .unwrap();
+    let owners = crate::runtime::owners::owner_services::supervisor(&paths);
+    let error = run(&paths, name, None, false, &owners).unwrap_err();
+    let diagnostic = error.downcast_ref::<graph_contract::Diagnostic>().unwrap();
+    assert_eq!(
+      diagnostic.code,
+      crate::domain::graph::eos_topology::NOT_IMPLEMENTED
+    );
+    assert!(!state_path(&paths, name).exists());
+  }
+
+  #[test]
   fn fleet_owner_selection_and_receipt_keep_instance_identity() {
     let graph = json!({"version":"0.3.1","eos_instances":{
       "arm_a":{"robot_id":"robot_a","layers":{}},
@@ -1220,6 +1585,7 @@ mod tests {
       config: dir.path().join("config"),
       data: dir.path().join("data"),
       runtime: dir.path().join("run"),
+      qualification_projection: None,
     };
     fs::create_dir_all(&paths.runtime).unwrap();
     let receipt = json!({"run_id":"r42","revision":"a".repeat(64),"pending":false,
@@ -1395,6 +1761,7 @@ mod tests {
       config: root.join("config"),
       data: root.join("data"),
       runtime,
+      qualification_projection: None,
     }
   }
 
@@ -1583,13 +1950,67 @@ mod tests {
   }
 
   #[test]
+  fn pending_profile_cutover_blocks_start_and_restart_before_owner_setup() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(temp.path());
+    let profile = crate::domain::profiles::Profile {
+      name: "fixture".into(),
+      home: temp.path().into(),
+      store: temp.path().join("store"),
+    };
+    config::atomic_write(
+      &paths.config.join("profile.json"),
+      &serde_json::to_vec(&profile).unwrap(),
+    )
+    .unwrap();
+    config::atomic_write(
+      &crate::domain::profiles::cutover_journal::path(&paths),
+      b"incomplete journal",
+    )
+    .unwrap();
+    let completed = json!({
+      "run_id":"r42","revision":"a".repeat(64),"pending":true,
+      "stop_requested":true,"attempted":["eos"],"stopped":["eos"]
+    });
+    config::atomic_write(
+      &last_stop_path(&paths, "test"),
+      &serde_json::to_vec(&completed).unwrap(),
+    )
+    .unwrap();
+
+    let blocked = crate::domain::profiles::ensure_no_cutover(&paths)
+      .unwrap_err()
+      .to_string();
+    let owners = crate::runtime::owners::owner_services::supervisor(&paths);
+    for restart in [false, true] {
+      let error = run(&paths, "test", None, restart, &owners).unwrap_err();
+      assert_eq!(error.to_string(), blocked);
+      assert!(!state_path(&paths, "test").exists());
+    }
+    assert_eq!(
+      status(&paths, "test").unwrap()["terminal"]["outcome"],
+      "confirmed"
+    );
+    assert!(stop(&paths, "test").is_ok());
+  }
+
+  #[test]
   fn rejected_new_run_preserves_emergency_stop_marker() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     config::atomic_write(&emergency_marker_path(&paths, "test"), b"emergency_stop_v1").unwrap();
     let graph = paths.node_graph_path("test");
     config::atomic_write(&graph, b"{}").unwrap();
-    assert!(run(&paths, "test", None, false).is_err());
+    assert!(
+      run(
+        &paths,
+        "test",
+        None,
+        false,
+        &crate::runtime::owners::owner_services::supervisor(&paths)
+      )
+      .is_err()
+    );
     assert!(emergency_stopped(&paths, "test"));
   }
 
@@ -1644,19 +2065,26 @@ mod tests {
     let dir = tempfile::tempdir().unwrap();
     let paths = paths(dir.path());
     let name = "test";
-    let state = json!({"run_id":"run-1","revision":"rev-1","pending":false,"attempted":["ei","eos"],"stopped":[]});
+    let ei_session = "id1_00000000000000000000000000000002";
+    let eos_session = "id1_00000000000000000000000000000003";
+    let state = json!({"run_id":"run-1","revision":"a".repeat(64),"pending":false,"attempted":["ei","eos"],"stopped":[],
+      "core_sessions":{"isos":"id1_00000000000000000000000000000001","ei":ei_session,"eos":eos_session}});
     config::atomic_write(
       &state_path(&paths, name),
       &serde_json::to_vec(&state).unwrap(),
     )
     .unwrap();
-    let ei = owner(&paths, "ei", vec![json!({"ok":true,"core":"ei"})]);
+    let ei = owner(
+      &paths,
+      "ei",
+      vec![json!({"ok":true,"core":"ei","session_id":ei_session})],
+    );
     let eos = owner(
       &paths,
       "eos",
       vec![
-        json!({"ok":false,"core":"eos"}),
-        json!({"ok":true,"core":"eos"}),
+        json!({"ok":true,"core":"eos","session_id":ei_session}),
+        json!({"ok":true,"core":"eos","session_id":eos_session}),
       ],
     );
 
@@ -1664,9 +2092,26 @@ mod tests {
     let persisted: Value =
       serde_json::from_slice(&fs::read(state_path(&paths, name)).unwrap()).unwrap();
     assert_eq!(persisted["stopped"], json!(["ei"]));
+    let partial = offline_owner_stop(&paths, name).unwrap().unwrap();
+    assert_eq!(partial["outcome"], "unknown");
+    assert_eq!(partial["processes"][0]["outcome"], "confirmed");
+    assert_eq!(partial["processes"][1]["outcome"], "unknown");
     let result = stop(&paths, name).unwrap();
     assert_eq!(result["stopped"], json!(["ei", "eos"]));
     assert!(!state_path(&paths, name).exists());
+    let complete = status(&paths, name).unwrap()["terminal"].clone();
+    assert_eq!(complete["run_id"], "run-1");
+    assert_eq!(complete["outcome"], "confirmed");
+    assert_eq!(offline_owner_stop(&paths, name).unwrap().unwrap(), complete);
+    // A pending start for another run must mask the old Stop confirmation.
+    let newer = json!({"run_id":"run-2","revision":"b".repeat(64),"pending":true,"attempted":[],"stopped":[]});
+    config::atomic_write(
+      &state_path(&paths, name),
+      &serde_json::to_vec(&newer).unwrap(),
+    )
+    .unwrap();
+    assert!(status(&paths, name).unwrap()["terminal"].is_null());
+    assert!(offline_owner_stop(&paths, name).unwrap().unwrap().is_null());
     ei.join().unwrap();
     eos.join().unwrap();
   }

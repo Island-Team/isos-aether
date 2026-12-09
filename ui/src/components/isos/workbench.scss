@@ -1,6 +1,6 @@
 @use '../../styles/variables' as *;
 
-.isos-workbench { display: flex; flex-direction: column; height: 100vh; min-height: 520px; color: var(--text); background: var(--bg-secondary); }
+.isos-workbench { display: flex; flex-direction: column; height: 100vh; height: 100dvh; color: var(--text); background: var(--bg-secondary); }
 .isos-workbench__graph-view { flex: 1; min-height: 0; display: flex; }
 .isos-workbench__graph-view[hidden] { display: none; }
 .isos-workbench__nav { display: flex; align-items: center; gap: $space-3; min-height: 42px; padding: 3px $space-3; background: var(--bg-elevated); border-bottom: 1px solid var(--border); z-index: 10; }
@@ -43,6 +43,8 @@
 .isos-home h2 { margin: 0 0 14px; font-size: 1.04rem; }
 .isos-home h3 { margin: 0 0 8px; font-size: .9rem; }
 .isos-home__columns p, .isos-home__processes p { color: var(--text-secondary); }
+.isos-home__package-views { display: flex; flex-wrap: wrap; gap: $space-2; margin-bottom: $space-3; }
+.isos-home__package-views button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
 .isos-home__cards { list-style: none; padding: 0; }
 .isos-home__cards > li { position: relative; display: flex; flex-direction: column; gap: 4px; margin-bottom: $space-2; padding: $space-3; border: 1px solid var(--border); border-radius: $radius-sm; cursor: help; }
 .isos-home__cards > li:hover, .isos-home__cards > li:focus-visible { border-color: var(--primary); background: var(--primary-subtle); z-index: 2; }
@@ -55,9 +57,16 @@
 .isos-home__package-required code { overflow-wrap: anywhere; }
 .isos-home__package-install { display: grid; gap: 8px; margin-top: 12px; }
 .isos-home__package-install label { font-size: .82rem; }
-.isos-home__package-install input { width: 100%; min-height: $control-height; padding: 6px 9px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--bg-elevated); }
+.isos-home__package-install input, .isos-home__package-install select { width: 100%; min-height: $control-height; padding: 6px 9px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--bg-elevated); }
+.isos-home__package-install :is(.isos-home__uuid-option, .isos-discovery__host-option) { display: inline-flex; align-items: center; gap: 7px; min-height: $control-height; cursor: pointer; }
+.isos-home__package-install :is(.isos-home__uuid-option, .isos-discovery__host-option) input { width: auto; min-height: 0; padding: 0; accent-color: var(--primary); }
 .isos-home__package-install > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .isos-home__package-install button:first-child { border-color: var(--primary); }
+.isos-discovery__filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0; padding: 8px; border: 1px solid var(--border); border-radius: 4px; }
+.isos-discovery__filters legend { font-size: .82rem; }
+.isos-discovery__filters select { display: block; margin-top: 4px; }
+.isos-discovery__history { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.isos-discovery__history select { min-height: $control-height; max-width: 100%; color: var(--text); background: var(--bg-elevated); }
 .isos-home__installed { display: grid; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
 .isos-home__installed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: .78rem; overflow-wrap: anywhere; }
 .isos-home__installed li span { color: var(--text-secondary); }
@@ -79,6 +88,9 @@
 .isos-package-config__tabs { justify-content: flex-start; margin-top: 12px; }
 .isos-package-config__tabs button[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); }
 .isos-package-config__actions { justify-content: flex-start; margin-top: 12px; }
+.isos-package-config__history { max-height: 18rem; overflow: auto; overflow-wrap: anywhere; }
+.isos-package-config__history li + li { margin-top: 8px; }
+.isos-package-config__history li p { margin: 4px 0; }
 .isos-ready { color: var(--success); } .isos-attention { color: var(--warning); }
 .isos-home__processes > ul { padding: 0; list-style: none; }
 .isos-home__processes > ul li { padding: 10px 0; border-top: 1px solid var(--border); }
@@ -93,9 +105,33 @@
 .isos-home__link-preview p, .isos-home__readiness p { margin: 4px 0; }
 .isos-home__readiness { display: grid; gap: 8px; padding: 0; list-style: none; }
 
-.isos-workbench__safety { position: relative; z-index: 1000; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 3px 12px; background: var(--bg-elevated); border-bottom: 2px solid var(--warning); font-size: .76rem; }
-.isos-workbench__safety code { overflow-wrap: anywhere; }
-.isos-workbench__safety button { min-height: 30px; padding: 4px 12px; border: 1px solid var(--warning); border-radius: 4px; color: var(--text); background: var(--bg-elevated); font-weight: 700; }
+.isos-workbench__safety {
+  position: relative;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 28px;
+  box-sizing: border-box;
+  height: 28px;
+  margin-top: auto;
+  padding: 0 12px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  font-size: .76rem;
+}
+.isos-workbench__notice {
+  --notice-accent: var(--success);
+  flex: none;
+  padding-left: 8px;
+  border-left: 3px solid var(--notice-accent);
+  color: color-mix(in srgb, var(--notice-accent) 55%, var(--text));
+}
+.isos-workbench__notice[data-level='warn'] { --notice-accent: var(--warning); }
+.isos-workbench__notice[data-level='error'] { --notice-accent: var(--error); }
 .isos-workbench__panel-menu { position: relative; z-index: 20; display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 12px; border-bottom: 1px solid var(--border); }
 .isos-workbench__panel-menu button { min-height: 30px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--bg-elevated); }
 .isos-workbench__panel-menu button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-subtle); }

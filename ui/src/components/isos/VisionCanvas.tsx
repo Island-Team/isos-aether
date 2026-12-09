@@ -46,8 +46,9 @@ export function VisionCanvas({ lang, views, storageKey, children, overlays, onSt
   };
   const fullscreen = async (): Promise<void> => {
     try {
-      if (document.fullscreenElement === shell.current) await document.exitFullscreen();
-      else if (shell.current?.requestFullscreen) await shell.current.requestFullscreen();
+      const target = shell.current?.closest('.isos-workbench') || shell.current;
+      if (target && document.fullscreenElement === target) await document.exitFullscreen();
+      else if (target?.requestFullscreen) await target.requestFullscreen();
       else throw new Error(lang === 'cn' ? '浏览器不支持全屏；可使用填满窗口。' : 'Browser fullscreen is unavailable; use Fill window.');
       setError('');
     } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }

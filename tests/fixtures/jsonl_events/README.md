@@ -15,8 +15,8 @@ Run `python3 tests/fixtures/jsonl_events/check_events.py` from the repository ro
 <!-- doc-reading:end -->
 
 <!-- doc-links:start -->
-[doc:design.eos.dispatcher.eos-local-logs]: <../../../docs/core/eos/dispatcher.md#doc-design-eos-dispatcher-eos-local-logs>
-[doc:design.isos.logger]: <../../../docs/core/isos/logger.md>
+[doc:design.eos.dispatcher.eos-local-logs]: <../../../docs/specs/core/eos/dispatcher.md#doc-design-eos-dispatcher-eos-local-logs>
+[doc:design.isos.logger]: <../../../docs/specs/core/isos/logs.md>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
 [doc:project]: <../../../README.md>
 [doc:tests.fixtures.jsonl-events:zh]: <README_cn.md>

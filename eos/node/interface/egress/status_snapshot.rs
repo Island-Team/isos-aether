@@ -32,6 +32,7 @@ pub fn declaration() -> serde_json::Value { serde_json::json!({
     }
   ],
   "settings": [
+    {"name":"capability_bindings","data_type":"object","required":false,"description":"Select verified Protobuf command ports by logical ID mapped to dispatcher, part_port and prerequisite resource names. Schemas and targets are resolved from the applied registry; cannot combine with authored capabilities."},
     {"name":"warmup","data_type":"object","required":false,"default":{},"description":"Optional required_members array and timeout_ms (0–60000); suppress partial exports until ready or deadline, then permit degraded available members."},
     {
       "name": "capabilities",
@@ -55,10 +56,27 @@ pub fn declaration() -> serde_json::Value { serde_json::json!({
 }) }
 pub const HOST: crate::runtime::Binding = crate::runtime::Binding::new(crate::runtime::Host::Pool);
 
+/// Observation eligibility is distinct from live Dispatcher admission and Stop.
+/// Retain every selected contract and attach reasons instead of dropping rules.
+pub fn capability_availability(capabilities: &mut serde_json::Value, members: &[serde_json::Value]) {
+  use serde_json::json;
+  if capabilities["format"] != "protobuf_capabilities/1" {
+    return;
+  }
+  let controls = capabilities["controls"].as_array().cloned().unwrap_or_default();
+  capabilities["availability"] = json!(controls.iter().map(|control| {
+    let missing: Vec<_> = control["prerequisites"].as_array().into_iter().flatten()
+      .filter(|id| !members.iter().any(|member| member["id"] == **id)).cloned().collect();
+    json!({"control_id":control["id"], "state":if missing.is_empty() {"eligible"} else {"unavailable"},
+      "reason_code":if missing.is_empty() {serde_json::Value::Null} else {json!("observation_unavailable")},
+      "missing_members":missing})
+  }).collect::<Vec<_>>());
+}
+
 /// Explicitly qualified EOS-to-EI observation route; grants no actuator authority.
 pub fn routes() -> Vec<serde_json::Value> {
-  let legacy = vec![serde_json::json!({"source_type":TYPE_ID,"output":"snapshot","target_type":"ei.bridge.command.robot@v0.2","input":"snapshot","transport":"unix_socket","delivery_mode":"event","data_type":"robot_snapshot@v0.1","contract":{"owner":"eos","id":"robot_snapshot@v0.1","version":"0.1"}})];
- let mut routes=legacy.clone();
- for mut route in legacy { route["target_type"] = serde_json::json!("ei.cognition.context.robot@v0.2"); route["input"] = serde_json::json!("snapshot"); routes.push(route); }
- routes
+  ["ei.bridge.command.robot@v0.2", "ei.cognition.context.robot@v0.2", "ei.cognition.context.robot_event@v0.2"]
+    .into_iter()
+    .map(|target| serde_json::json!({"source_type":TYPE_ID,"output":"snapshot","target_type":target,"input":"snapshot","transport":"unix_socket","delivery_mode":"event","data_type":"robot_snapshot@v0.1","contract":{"owner":"eos","id":"robot_snapshot@v0.1","version":"0.1"}}))
+    .collect()
 }

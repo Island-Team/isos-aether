@@ -4,7 +4,7 @@ MVP: an append-only ``records`` table holding every observation the
 consolidation loop drains from the state queue, so nothing admitted to the
 pipeline is lost to queue eviction, plus a ``plans`` table holding the
 versioned, outcome-judged plan records the planner persists at every mission
-end (``docs/core/ei/mission/memory.md``). The working and reference stores are their
+end (``docs/specs/core/ei/memory.md``). The working and reference stores are their
 own modules (``working.py``, ``reference.py``); the sqlite-vec index (§3.2)
 arrives in ``core/memory``.
 """

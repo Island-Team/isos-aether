@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.base_motion_command.v0.1",
+  "oneOf": [
+    {"$ref": "normalized_axes_command.v0.2.schema.json"},
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"posture": {"enum": ["stand"]}},
+      "required": ["posture"]
+    }
+  ]
+}

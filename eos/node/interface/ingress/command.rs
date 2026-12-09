@@ -1,8 +1,9 @@
 //! SDK command ingress; all actuation remains subject to owner Dispatcher admission.
 use eos_node_sdk::{
-  CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, SdkError,
+  CompiledNode, Datatype, Node, Payload, Result, Runtime, SdkError,
   Settings, Setup,
 };
+use crate::contracts::{command_datatype, CommandWire};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -22,45 +23,29 @@ impl Settings for Config {
     json!({"type":"object","additionalProperties":false,"properties":{"dispatcher":{"type":"string","description":"Expected owner-local Dispatcher target; the graph edge carries commands to its request input."},"max_command_bytes":{"type":"integer","default":32768,"minimum":256,"maximum":32768,"description":"Maximum serialized command intent bytes."}},"required":["dispatcher"]})
   }
 }
-fn datatype(id: &str) -> Datatype {
-  Datatype::from_shared_descriptor(
-    crate::contracts::all_data_types()
-      .into_iter()
-      .find(|v| v["id"] == id)
-      .expect("canonical command payload"),
-  )
-  .expect("shared descriptor")
-}
 #[derive(Serialize, Deserialize)]
-struct Command(Value);
-impl Payload for Command {
+struct Command<const EVENT: bool>(Value);
+pub(super) const fn wire<const EVENT: bool>() -> CommandWire {
+  if EVENT { CommandWire::Event } else { CommandWire::Legacy }
+}
+impl<const EVENT: bool> Payload for Command<EVENT> {
   fn datatype() -> Datatype {
-    datatype("robot_command@v0.1")
+    command_datatype(wire::<EVENT>().command())
   }
 }
-struct Ingress {
+struct Ingress<const EVENT: bool> {
   settings: Config,
   runtime: Runtime,
 }
-impl Node for Ingress {
+impl<const EVENT: bool> Node for Ingress<EVENT> {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":TYPE_ID,"core":"eos","layer":"interface","group":"ingress","kind":"software","lifecycle":"internal","description":"Validate received command envelopes and publish them to the connected Dispatcher request input."})
+    json!({"id":if EVENT {super::command_event::TYPE_ID} else {TYPE_ID},"core":"eos","layer":"interface","group":"ingress","kind":"software","lifecycle":"internal","description":"Validate received command envelopes and publish them to the connected Dispatcher request input."})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
-    let options = |id: &str| PortOptions {
-      transport: "unix_socket".into(),
-      contract: Some(PortContract {
-        owner: "eos".into(),
-        id: id.into(),
-        version: "0.1".into(),
-      }),
-      ..PortOptions::default()
-    };
-    setup.input_with::<Command>("command", options("robot_command@v0.1"))?;
-    let mut output = options("robot_command@v0.1");
-    output.transport = "in_process".into();
-    setup.output_with::<Command>("command", output)
+    let wire = wire::<EVENT>();
+    setup.input_with::<Command<EVENT>>("command", wire.port(wire.command(), "unix_socket"))?;
+    setup.output_with::<Command<EVENT>>("command", wire.port(wire.command(), "in_process"))
   }
   fn create(settings: Config, runtime: Runtime) -> Result<Self> {
     if !settings.dispatcher.starts_with("eos/dispatcher/parts/") {
@@ -81,8 +66,11 @@ impl Node for Ingress {
       .publish_value(value, Duration::ZERO)
   }
 }
+pub(super) fn compile_event() -> Result<CompiledNode> {
+  CompiledNode::compile::<Ingress<true>>()
+}
 pub fn compiled() -> Result<CompiledNode> {
-  CompiledNode::compile::<Ingress>()
+  CompiledNode::compile::<Ingress<false>>()
 }
 pub fn declaration() -> Value {
   compiled().expect("command ingress").metadata().clone()

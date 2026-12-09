@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.bridge.monitor.health@v0.2", documentation="bridge.md")
+@node("ei.bridge.monitor.health@v0.2", documentation="ei/bridge/monitor.md")
 class HealthMonitor(Node):
   """Reports backend health without action policy."""
 

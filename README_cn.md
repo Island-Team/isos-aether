@@ -14,43 +14,95 @@
 
 ## 什么是 IsOS
 
-**IsOS = Island OS**，由 **Island Team** 自 **2026 年 7 月 6 日**起开发的具身系统平台：**IsOS 管理器**是其中的部署组件，与 EI、EOS 协作：
+**IsOS（Island OS）** 是 由 **Island Team** 自 **2026 年 7 月 6 日**起开发的开源平台，面向具身系统执行框架（harness），帮助开发者快速实现并部署可跨机器人、模型和运行环境复用的构想。**IsOS 管理器**准备并监督部署。**EI（具身智能）**主要使用 Python，负责较慢、计算量较大的模型推理与任务规划（System 2）。**EOS（具身操作系统）**主要使用 Rust，负责低延迟观测、轻量设备技能和执行器控制（System 1），并负责执行器命令准入。
+
+### 图、节点与命名
+
+**图（graph）**是保存的部署定义，选择节点实例、实例设置以及端口之间的连接。**节点类型（node type）**声明可复用的行为及其接口。**节点（node）**是图中该类型的一个实例，拥有自己的标识和设置。**端口（port）**是节点上有名称的输入或输出，并声明数据类型。图中的连接分别指明源节点及输出端口、目标节点及输入端口。[节点编写概览][doc:sdk.node]
+
+节点类型 ID 的格式为 `<core>.<layer>.<group>.<type>@<version>`。以 `isos.ui.button.trigger@v0.2` 为例：
+
+| 部分 | 示例 | 含义 |
+| --- | --- | --- |
+| **核心（core）** | `isos` | 执行归属方。`isos` 是管理器侧核心，`ei` 负责认知与执行流程，`eos` 负责硬件集成与执行器命令准入。 |
+| **层（layer）** | `ui` | 核心内的功能领域，例如 IsOS 的用户界面、EI 的认知层或 EOS 的硬件层。 |
+| **组（group）** | `button` | 同一层内的一组相关节点类型。 |
+| **类型与版本** | `trigger@v0.2` | 本地类型名及其接口版本。 |
+
+示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/mock/arm`。[命名空间规则与示例][doc:sdk.node.namespaces]
+
+### 部署准备与初始化
+
+源码开发者先构建产品，生成所需可执行文件与内置注册产物。已安装发行版自带这些产物。下面从图配置开始。
+
+1. **准备。** 选择或创建图，安装图引用的精确软件包版本，配置所需服务并保存图。
+2. **Check。** 验证保存的图并记录其精确修订。若检查失败，按诊断修改后重新保存并检查。
+3. **Apply。** 准入已检查的修订，准备供归属方读取的只读部署配置。修改保存的图后须重新 Check。
+4. **Run。** 复查已应用的输入，分配运行 ID，并启动已配置的归属方和软件包服务。启动成功后进入运行时。
 
 ```mermaid
 flowchart LR
-  UI[CLI / Web / TUI] --> M[IsOS 管理器：图、软件包、Apply 与运行]
-  M --> EI[EI：具身智能、模型与认知]
-  M --> EOS[EOS：具身操作系统、硬件与运行时]
-  EI -->|已准入命令| EOS
-  EOS --> H[机器人或仿真器]
-  H -->|采样| EOS
-  EOS -->|观测| EI
+  P["选择图、安装软件包并保存配置"] --> C{"Check：保存的修订有效？"}
+  C -->|"失败，修正后重试"| P
+  C -->|"通过"| A["Apply：准备已准入的部署"]
+  A -->|"应用成功"| L["Run：复查输入并启动"]
+  L -->|"启动成功"| R["运行时"]
 ```
 
-EOS 与传统 ROS 并立，聚焦低层规划与运行进程；EI 聚焦高层神经网络模型。[系统架构][doc:system.overview]定义已准入的执行路径。
+CLI 对应命令为 `isos graph check <name>`、`isos graph apply <name>` 和 `isos deployment start`。声明配置检查器的软件包还可通过 `isos pkg config check <pin>` 单独检查。 操作步骤见[首次部署][doc:isos.first-deployment]。
+
+### 运行时
+
+EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
+
+```mermaid
+flowchart LR
+  M["IsOS 管理器"] -->|"Run 与 Stop"| EI["EI：上下文与决策"]
+  M -->|"Run 与 Stop"| EOS["EOS：观测与 Dispatcher"]
+  H["机器人或仿真器"] -->|"采样"| EOS
+  EOS -->|"观测"| EI
+  EI -->|"命令请求"| EOS
+  EOS -->|"已准入命令"| H
+```
 
 <a id="当前聚焦"></a><a id="当前基础"></a>
 
-## 当前工作
+## 版本
 
-当前聚焦跨场景、跨机器人的快速部署与适配。当前支持的组合能力见[节点可用范围][doc:nodes]。
+IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产品、保存图格式、选中的软件包和所用接口。
 
-> **状态：** 源码 `0.2.3` 正在进行发布资格验证，图格式为 `0.2.1`。[版本身份][doc:versions.current-version-identities]独立演进。
+| 版本身份 | 示例 | 含义 |
+| --- | --- | --- |
+| 产品与源码 | `0.2.3` | 管理器、EI、EOS 与客户端共同发布的版本。当前源码仍在进行发行资格验证。 |
+| 保存图格式 | `0.2.1` | 磁盘上部署图的结构。 |
+| 软件包发行版与清单 | `{id,version}`、清单模式 `0.2.4` | 精确软件包锁定选择发行版；清单模式定义如何读取其元数据。 |
+| 节点、载荷及运行接口 | 节点类型 `@v0.2`、IsOS HTTP `0.1.0` | 节点、载荷、协议和原生 ABI 分别使用各自的接口版本。 |
+
+图修订标识精确的保存字节，源码提交标识精确的构建源码。参见[当前版本身份][doc:versions.current-version-identities]和 [SDK 兼容性规则][doc:sdk.compatibility]。
 
 ## 开始使用
 
+先运行 `demo` 体验 IsOS，无需准备硬件或仿真环境。
+
+1. 安装 IsOS，选择[发布版安装](#setup-from-release)或[源码安装](#setup-from-source)。
+2. [运行演示](#run-the-demo)。
+3. 如需使用仿真机器人，请先[安装 MuJoCo 及其 IsOS 软件包](#setup-simulator)，然后打开 `demo-mujoco`。
+
+<a id="setup-from-release"></a>
+
 ### 生产模式：使用发布版
 
-按[发布版安装指南][doc:isos.production]下载并验证平台归档及其 `.sha256` 文件。在匹配的源码工作区运行：
+按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后启动 IsOS。
 
 ```sh
-./install.sh --bundle /absolute/path/isos-release.tar.gz --prefix "$HOME/.local/isos"
 export PATH="$HOME/.local/isos/bin:$PATH"
 isos doctor
-isos web
+isos
 ```
 
 归档包含管理器、EI、EOS 和客户端。部署使用已取得资格的发布版；见[安装与升级][doc:isos.installation]。
+
+<a id="setup-from-source"></a>
 
 ### 开发模式：从源码运行
 
@@ -59,38 +111,34 @@ isos web
 ```sh
 ./install_dev.sh
 ./isos doctor
-./isos web
+./isos
 ```
 
 > **说明：** 开发模式下，后续命令使用 `./isos`。修改组件后先重新构建，再重启管理器。
 
-### 打开、配置与运行
+<a id="run-the-demo"></a>
 
-默认[演示图](config/graph-pool/demo.nodes.json)需要 [MuJoCo 仿真器源码包](https://github.com/Island-Team/isos-mujoco-sim)：
+### 配置并运行演示
 
-```sh
-isos pkg install --source /absolute/path/to/isos-mujoco-sim --version source --allow-source-build
-```
+**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见[首次使用][doc:isos.first-deployment]。
 
-审查安装计划，再按[演示设置][doc:isos.first-use.vision-model-robot-graph]配置 RoboCasa 资源、Python 与外部模型端点。节点、适配器及需求中的软件包引用均使用 `source`。
-
-**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。准确修订与无需软件包的 mock 路径见[首次使用][doc:isos.first-deployment]。
-
-```sh
-DEMO_GRAPH=/absolute/path/to/saved/demo.nodes.json # 设为所选主目录中已保存图的路径。
-isos pkg install --graph "$DEMO_GRAPH"
-isos config validate "$DEMO_GRAPH"
-DEMO_REVISION="$(sha256sum "$DEMO_GRAPH" | cut -d ' ' -f 1)"
-isos config apply "$DEMO_GRAPH" --revision "$DEMO_REVISION"
-isos run
-isos status --json
+```bash
+isos graph check demo && isos graph apply demo
+isos deployment start
+isos status
 isos logs --current
 isos deployment stop
 ```
 
-Apply 使用保存文件的 SHA-256。打开 UI 不会启动工作进程。`isos tui` 打开终端客户端，`isos stop` 用于紧急关闭；见 [CLI 选项][doc:isos.cli]。
+快速开始使用随附设置，无需创建 `.env`。覆盖方式见[首次使用][doc:isos.first-use]。
 
-> **提示：** 软件包准备或 Apply 失败时，检查[图需求][doc:sdk.node.requirements]，并全程使用同一主目录或 [profile][doc:packages.profiles]。
+运行 `isos` 打开 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。[命令行参考][doc:isos.cli]
+
+<a id="setup-simulator"></a>
+
+### 安装 MuJoCo 软件包
+
+安装 **MuJoCo 3.3.1** 和兼容的 `island/mujoco-sim` IsOS 软件包。发布版与源码安装方式见[仿真器设置][doc:isos.first-use.vision-model-robot-graph]。软件包可用后打开 `demo-mujoco`，保存图，再执行 Check 和 Apply。
 
 ## 接入自己的硬件
 
@@ -108,7 +156,7 @@ Apply 使用保存文件的 SHA-256。打开 UI 不会启动工作进程。`isos
 
 ## 理解与扩展
 
-[系统架构][doc:system.overview] → [运行设计][doc:design] · [SDK][doc:sdk] · [服务端接口][doc:interfaces.servers] · [内置节点][doc:nodes] · [示例][doc:examples]。源码位置与深入阅读见[文档地图][doc:docs]。
+[架构][doc:system.overview] · [操作指南][doc:isos.first-use] · [公开接口][doc:interfaces] · [运行时实现规格][doc:design] · [示例][doc:examples]。源码位置和延伸阅读见[文档地图][doc:docs]。
 
 ## 参与贡献
 
@@ -116,30 +164,30 @@ Apply 使用保存文件的 SHA-256。打开 UI 不会启动工作进程。`isos
 
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
-[doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.1_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:design]: <docs_cn/core/README_cn.md>
+[doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.2_cn.md#doc-conventions-documentation-structure-and-writing>
+[doc:design]: <docs_cn/specs_cn.md>
 [doc:docs]: <docs_cn/README_cn.md>
-[doc:eos.first-use]: <docs_cn/start/eos_cn.md>
+[doc:eos.first-use]: <docs_cn/start/cli/eos_cn.md>
 [doc:examples]: <examples/README_cn.md>
-[doc:interfaces.servers]: <docs_cn/api/server_cn.md>
-[doc:isos.cli]: <docs_cn/start/isos_cn.md#doc-isos-cli>
-[doc:isos.development]: <docs_cn/start/isos_cn.md#doc-isos-development>
-[doc:isos.first-deployment]: <docs_cn/start/isos_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use.vision-model-robot-graph]: <docs_cn/start/isos_cn.md#doc-isos-first-use-vision-model-robot-graph>
-[doc:isos.installation]: <docs_cn/start/isos_cn.md#doc-isos-installation>
-[doc:isos.production]: <docs_cn/start/isos_cn.md#doc-isos-production>
-[doc:nodes]: <docs_cn/node/README_cn.md>
-[doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs_cn/node/ei/mission_cn.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
-[doc:packages.configure-and-compose]: <docs_cn/package_cn.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <docs_cn/package_cn.md#doc-packages-profiles>
+[doc:interfaces]: <docs_cn/api_cn.md>
+[doc:isos.cli]: <docs_cn/start/cli/commands_cn.md#doc-isos-cli>
+[doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
+[doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <docs_cn/start_cn.md>
+[doc:isos.first-use.vision-model-robot-graph]: <docs_cn/start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
+[doc:isos.installation]: <docs_cn/start_cn.md#doc-isos-installation>
+[doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
+[doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs_cn/specs/node/ei/mission/decision_cn.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
+[doc:packages.configure-and-compose]: <docs_cn/start/cli/packages_cn.md#doc-packages-configure-and-compose>
 [doc:project:en]: <README.md>
-[doc:sdk]: <docs_cn/api/sdk_cn.md>
-[doc:sdk.ei.authoring]: <docs_cn/api/sdk/ei/authoring_cn.md>
-[doc:sdk.ei.library]: <docs_cn/api/sdk/ei/library_cn.md>
-[doc:sdk.eos.hardware]: <docs_cn/api/sdk/eos/hardware_cn.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <docs_cn/api/sdk/eos_cn.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.eos.start-with-one-file]: <docs_cn/api/sdk/eos_cn.md#doc-sdk-eos-start-with-one-file>
-[doc:sdk.node.requirements]: <docs_cn/api/sdk/node_cn.md#doc-sdk-node-requirements>
+[doc:sdk.compatibility]: <docs_cn/api/node/authoring_cn.md#doc-sdk-compatibility>
+[doc:sdk.ei.authoring]: <docs_cn/specs/core/ei/node-sdk_cn.md>
+[doc:sdk.ei.library]: <docs_cn/specs/core/ei/library_cn.md>
+[doc:sdk.eos.hardware]: <docs_cn/specs/core/eos/adapters_cn.md>
+[doc:sdk.eos.rust-skill-executable-contract]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
+[doc:sdk.eos.start-with-one-file]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-start-with-one-file>
+[doc:sdk.node]: <docs_cn/api/node_cn.md>
+[doc:sdk.node.namespaces]: <docs_cn/api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 [doc:versions.current-version-identities]: <docs_cn/changelog_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

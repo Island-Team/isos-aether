@@ -1,11 +1,22 @@
 //! Versioned release metadata; downloading is deliberately separate from validation.
 
+pub const EI_PYTHON_WORKER: &str = "ei-python-worker-v1";
+pub(crate) const ISOS_UI_WORKER: &str = "unix-socket-v1";
+pub(crate) const UUID_DEPENDENCY_SCHEMA: &str = "0.2.4";
+
 use anyhow::{Context, Result, ensure};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::{fs::File, io::Read, path::Path};
+
+pub(crate) fn is_isos_ui_worker(implementation: &Value) -> bool {
+  *implementation
+    == serde_json::json!({
+      "kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":ISOS_UI_WORKER
+    })
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +61,66 @@ pub struct Release {
 pub struct PackageDependency {
   pub id: String,
   pub version: String,
+  #[serde(
+    default,
+    deserialize_with = "deserialize_dependency_uuid",
+    skip_serializing_if = "Option::is_none"
+  )]
+  pub uuid: Option<String>,
+}
+
+fn deserialize_dependency_uuid<'de, D: serde::Deserializer<'de>>(
+  deserializer: D,
+) -> std::result::Result<Option<String>, D::Error> {
+  String::deserialize(deserializer).map(Some)
+}
+
+pub(crate) fn validate_dependencies(
+  id: &str,
+  own_uuid: Option<&str>,
+  schema: &str,
+  dependencies: &[PackageDependency],
+) -> Result<()> {
+  let uuid_schema = schema == UUID_DEPENDENCY_SCHEMA;
+  ensure!(
+    uuid_schema || schema == "0.2.3" || dependencies.is_empty(),
+    "dependencies require package schema 0.2.3 or 0.2.4"
+  );
+  ensure!(
+    !uuid_schema || own_uuid.is_some(),
+    "package schema 0.2.4 requires an advertised package UUID"
+  );
+  ensure!(dependencies.len() <= 256, "too many package dependencies");
+  let mut ids = std::collections::BTreeSet::new();
+  let mut uuids = std::collections::BTreeSet::new();
+  for dependency in dependencies {
+    crate::domain::packages::validate_identity(&dependency.id, &dependency.version)?;
+    ensure!(
+      dependency.version != "source",
+      "published dependencies require exact release versions"
+    );
+    ensure!(dependency.id != id, "package cannot depend on itself");
+    ensure!(
+      ids.insert(&dependency.id),
+      "duplicate package dependency ID"
+    );
+    match (uuid_schema, dependency.uuid.as_deref()) {
+      (true, Some(uuid)) => {
+        crate::domain::packages::lineage::validate_uuid(uuid)?;
+        semver::Version::parse(&dependency.version)
+          .context("UUID dependency requires an exact SemVer release version")?;
+        ensure!(
+          Some(uuid) != own_uuid,
+          "package cannot depend on its own UUID"
+        );
+        ensure!(uuids.insert(uuid), "duplicate package dependency UUID");
+      }
+      (true, None) => anyhow::bail!("package schema 0.2.4 requires a UUID on each dependency"),
+      (false, Some(_)) => anyhow::bail!("dependency UUIDs require package schema 0.2.4"),
+      (false, None) => {}
+    }
+  }
+  Ok(())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,6 +190,12 @@ pub struct RuntimeService {
   pub args: Vec<String>,
   pub config_service_type: String,
   pub node_types: Vec<String>,
+  #[serde(
+    default,
+    deserialize_with = "decode_service_dependencies",
+    skip_serializing_if = "Option::is_none"
+  )]
+  depends_on: Option<Vec<String>>,
   #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
   pub required_node_settings: std::collections::BTreeMap<String, Vec<String>>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -129,7 +206,106 @@ pub struct RuntimeService {
   pub requirements: Vec<ServiceRequirement>,
 }
 
+fn decode_service_dependencies<'de, D: Deserializer<'de>>(
+  decoder: D,
+) -> Result<Option<Vec<String>>, D::Error> {
+  Vec::deserialize(decoder).map(Some)
+}
+
+pub(crate) fn runtime_service_order<K: Ord + Copy>(
+  pending: &BTreeMap<K, BTreeSet<K>>,
+) -> Option<Vec<K>> {
+  let mut remaining = BTreeMap::new();
+  let mut dependents = BTreeMap::<K, Vec<K>>::new();
+  let mut ready = BTreeSet::new();
+  for (id, providers) in pending {
+    remaining.insert(*id, providers.len());
+    if providers.is_empty() {
+      ready.insert(*id);
+    }
+    for provider in providers {
+      dependents.entry(*provider).or_default().push(*id);
+    }
+  }
+  let mut ordered = Vec::with_capacity(pending.len());
+  while let Some(id) = ready.pop_first() {
+    ordered.push(id);
+    for dependent in dependents.remove(&id).into_iter().flatten() {
+      let count = remaining.get_mut(&dependent)?;
+      *count -= 1;
+      if *count == 0 {
+        ready.insert(dependent);
+      }
+    }
+  }
+  (ordered.len() == pending.len()).then_some(ordered)
+}
+
+fn validate_runtime_service_dependencies(services: &[RuntimeService]) -> Result<()> {
+  if services
+    .iter()
+    .all(|service| service.dependencies().is_empty())
+  {
+    return Ok(());
+  }
+  let by_id: BTreeMap<_, _> = services
+    .iter()
+    .map(|service| (service.id.as_str(), service))
+    .collect();
+  let mut config_types = BTreeMap::<&str, usize>::new();
+  for service in services {
+    *config_types
+      .entry(&service.config_service_type)
+      .or_default() += 1;
+  }
+  let mut pending = BTreeMap::new();
+  for service in services {
+    let mut providers = BTreeSet::new();
+    ensure!(
+      service.dependencies().len() <= 32,
+      "too many runtime service dependencies for {}",
+      service.id
+    );
+    for dependency in service.dependencies() {
+      ensure!(
+        dependency.len() <= 64 && valid_slug(dependency),
+        "invalid runtime service dependency ID"
+      );
+      ensure!(
+        dependency != &service.id,
+        "runtime service {} cannot depend on itself",
+        service.id
+      );
+      ensure!(
+        providers.insert(dependency.as_str()),
+        "duplicate runtime service dependency {dependency} for {}",
+        service.id
+      );
+      let provider = by_id.get(dependency.as_str()).with_context(|| {
+        format!(
+          "runtime service {} depends on undeclared service {dependency}",
+          service.id
+        )
+      })?;
+      ensure!(
+        config_types[provider.config_service_type.as_str()] == 1,
+        "runtime service dependency {dependency} has an ambiguous config service type"
+      );
+    }
+    pending.insert(service.id.as_str(), providers);
+  }
+  ensure!(
+    runtime_service_order(&pending).is_some(),
+    "runtime service dependencies contain a cycle"
+  );
+  Ok(())
+}
+
 impl RuntimeService {
+  pub(crate) fn dependencies(&self) -> &[String] {
+    self.depends_on.as_deref().unwrap_or_default()
+  }
+
   pub fn check_selected_node_settings(&self, node: &Value) -> Result<()> {
     let Some(node_type) = node["node_type"].as_str() else {
       return Ok(());
@@ -320,6 +496,7 @@ fn numeric_version(s: &str) -> Option<Vec<u32>> {
 
 impl Release {
   pub fn validate(&self) -> Result<()> {
+    let uuid = crate::domain::packages::lineage::declared_uuid(self)?;
     crate::domain::packages::graphs::validate_registry(&self.graphs)?;
     let support = crate::domain::version::bundled()?;
     ensure!(
@@ -357,30 +534,14 @@ impl Release {
       "source_commit must be a full Git commit SHA"
     );
     ensure!(
-      self.graphs.is_empty() || self.schema_version == "0.2.3",
-      "graphs require package schema 0.2.3"
+      self.graphs.is_empty()
+        || matches!(
+          self.schema_version.as_str(),
+          "0.2.3" | UUID_DEPENDENCY_SCHEMA
+        ),
+      "graphs require package schema 0.2.3 or 0.2.4"
     );
-    ensure!(
-      self.dependencies.is_empty() || self.schema_version == "0.2.3",
-      "dependencies require package schema 0.2.3"
-    );
-    ensure!(
-      self.dependencies.len() <= 256,
-      "too many package dependencies"
-    );
-    let mut dependency_ids = std::collections::BTreeSet::new();
-    for dependency in &self.dependencies {
-      crate::domain::packages::validate_identity(&dependency.id, &dependency.version)?;
-      ensure!(
-        dependency.version != "source",
-        "published dependencies require exact release versions"
-      );
-      ensure!(dependency.id != self.id, "package cannot depend on itself");
-      ensure!(
-        dependency_ids.insert(&dependency.id),
-        "duplicate package dependency"
-      );
-    }
+    validate_dependencies(&self.id, uuid, &self.schema_version, &self.dependencies)?;
     if let Some(compatibility) = &self.compatibility {
       ensure!(
         self.schema_version == support.package_schema
@@ -420,8 +581,11 @@ impl Release {
     }
     if let Some(config) = &self.package_config {
       ensure!(
-        matches!(self.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3"),
-        "package_config requires schema 0.2.1 or 0.2.2"
+        matches!(
+          self.schema_version.as_str(),
+          "0.2.1" | "0.2.2" | "0.2.3" | UUID_DEPENDENCY_SCHEMA
+        ),
+        "package_config requires schema 0.2.1 through 0.2.4"
       );
       for (path, hash, suffix) in [
         (&config.descriptor, &config.descriptor_sha256, ".json"),
@@ -491,9 +655,11 @@ impl Release {
       let mut service_ids = std::collections::BTreeSet::new();
       for service in &contributions.runtime_services {
         ensure!(
-          matches!(self.schema_version.as_str(), "0.2.1" | "0.2.2" | "0.2.3")
-            && self.package_config.is_some(),
-          "runtime services require package config schema 0.2.1 or 0.2.2"
+          matches!(
+            self.schema_version.as_str(),
+            "0.2.1" | "0.2.2" | "0.2.3" | UUID_DEPENDENCY_SCHEMA
+          ) && self.package_config.is_some(),
+          "runtime services require package config schema 0.2.1 through 0.2.4"
         );
         ensure!(
           valid_slug(&service.id) && service_ids.insert(&service.id),
@@ -613,6 +779,7 @@ impl Release {
           }
         }
       }
+      validate_runtime_service_dependencies(&contributions.runtime_services)?;
       let mut libraries = std::collections::BTreeSet::<String>::new();
       for library in &contributions.libraries {
         ensure!(
@@ -676,7 +843,10 @@ impl Release {
           .is_some_and(|items| !items.is_empty())
         {
           ensure!(
-            matches!(self.schema_version.as_str(), "0.2.2" | "0.2.3"),
+            matches!(
+              self.schema_version.as_str(),
+              "0.2.2" | "0.2.3" | UUID_DEPENDENCY_SCHEMA
+            ),
             "node extensions require schema 0.2.2; older manifests cannot require new readers"
           );
           let owner = node_type["core"].as_str().unwrap_or_default();
@@ -803,12 +973,34 @@ impl Release {
           && process.node_type.starts_with("isos.ui.")
           && process.node_type.ends_with("@v0.2")
           && node_type["lifecycle"] == "internal"
-          && node_type["implementation"]
-            == serde_json::json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"})
-          && process.lifecycle_adapter == "unix-socket-v1"
+          && is_isos_ui_worker(&node_type["implementation"])
+          && process.lifecycle_adapter == ISOS_UI_WORKER
           && process.args.is_empty()
           && process.resources.is_empty()
           && process.host_inputs.is_empty();
+        let python_ei = process.lifecycle_adapter == EI_PYTHON_WORKER
+          && node_type["core"] == "ei"
+          && node_type["lifecycle"] == "internal"
+          && node_type["implementation"]
+            == serde_json::json!({"kind":"external","interface":"ei.owner.stage.v1","version":"1","lifecycle_adapter":EI_PYTHON_WORKER})
+          && process.args.is_empty()
+          && process.resources.is_empty()
+          && process.host_inputs.is_empty()
+          && process
+            .entrypoint
+            .rsplit('/')
+            .next()
+            .is_some_and(valid_python_filename)
+          && self.compatibility.as_ref().is_some_and(|compatibility| {
+            compatibility
+              .required_owner_capabilities
+              .iter()
+              .any(|required| required.owner == "ei" && required.capability == EI_PYTHON_WORKER)
+          });
+        ensure!(
+          process.lifecycle_adapter != EI_PYTHON_WORKER || python_ei,
+          "EI Python worker requires a matching, capability-gated owner declaration"
+        );
         let historical = (self.schema_version == "0.1.0"
           && (node_type["implementation"].is_null()
             || node_type["implementation"]["kind"] == "external"))
@@ -818,7 +1010,9 @@ impl Release {
             && node_type["layer"] == "eos_process");
         ensure!(
           process_types.insert(&process.node_type)
-            && (external_ui || (current || historical) && node_type["lifecycle"] == "process"),
+            && (external_ui
+              || python_ei
+              || (current || historical) && node_type["lifecycle"] == "process"),
           "process declaration requires a unique registered process node type and owner"
         );
         ensure!(
@@ -1016,6 +1210,13 @@ impl Release {
 
   pub fn select_asset<'a>(&'a self, host: &Platform) -> Result<&'a Asset> {
     self.validate()?;
+    self.select_asset_from_validated_manifest(host)
+  }
+
+  pub(crate) fn select_asset_from_validated_manifest<'a>(
+    &'a self,
+    host: &Platform,
+  ) -> Result<&'a Asset> {
     self
       .assets
       .iter()
@@ -1106,9 +1307,116 @@ pub fn verify_file(asset: &Asset, path: &Path) -> Result<()> {
   Ok(())
 }
 
+pub(crate) fn valid_python_module(name: &str) -> bool {
+  !name.is_empty()
+    && name.len() <= 128
+    && name
+      .bytes()
+      .next()
+      .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+    && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn valid_python_filename(name: &str) -> bool {
+  name.strip_suffix(".py").is_some_and(valid_python_module)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn uuid_dependency_schema_requires_unique_verified_lineage_claims() {
+    let own = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
+    let first = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
+    let second = "f4c5a9d1-b56e-4877-8802-216d69476dec";
+    let release = serde_json::json!({
+      "contract":"isos.package@v1","schema_version":"0.2.4","id":"vendor/root",
+      "kind":"component","version":"1.0.0","source_commit":"a".repeat(40),
+      "contracts":["isos.package-lineage.v1",format!("isos.package-uuid.{own}")],
+      "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/vendor/root/releases/download/v1.0.0/root.tar.gz",
+        "size_bytes":1,"sha256":"b".repeat(64)}],
+      "node_contributions":{},
+      "dependencies":[{"id":"vendor/first","version":"2.0.0","uuid":first},
+        {"id":"vendor/second","version":"3.0.0","uuid":second}]
+    });
+    let validate = |value: &Value| -> Result<Release> {
+      let release: Release = serde_json::from_value(value.clone())?;
+      release.validate()?;
+      Ok(release)
+    };
+    assert_eq!(
+      validate(&release).unwrap().dependencies[0].uuid.as_deref(),
+      Some(first)
+    );
+
+    for (pointer, value, expected) in [
+      (
+        "/contracts",
+        serde_json::json!(["isos.package-lineage.v1"]),
+        "advertised package UUID",
+      ),
+      ("/dependencies/0/uuid", serde_json::json!(own), "own UUID"),
+      (
+        "/dependencies/0/uuid",
+        serde_json::json!(second),
+        "duplicate package dependency UUID",
+      ),
+      (
+        "/dependencies/0/id",
+        serde_json::json!("vendor/second"),
+        "duplicate package dependency ID",
+      ),
+      (
+        "/dependencies/0/uuid",
+        serde_json::json!(first.to_uppercase()),
+        "canonical UUIDv4",
+      ),
+      (
+        "/dependencies/0/version",
+        serde_json::json!("2"),
+        "exact SemVer release version",
+      ),
+      (
+        "/dependencies/0/version",
+        serde_json::json!("source"),
+        "exact release versions",
+      ),
+      (
+        "/schema_version",
+        serde_json::json!("0.2.3"),
+        "UUIDs require package schema 0.2.4",
+      ),
+    ] {
+      let mut invalid = release.clone();
+      *invalid.pointer_mut(pointer).unwrap() = value;
+      let error = validate(&invalid).unwrap_err();
+      assert!(error.to_string().contains(expected), "{pointer}: {error:#}");
+    }
+    let mut legacy = release;
+    legacy["dependencies"][0]
+      .as_object_mut()
+      .unwrap()
+      .remove("uuid");
+    assert!(
+      validate(&legacy)
+        .unwrap_err()
+        .to_string()
+        .contains("UUID on each dependency")
+    );
+    legacy["dependencies"][1]
+      .as_object_mut()
+      .unwrap()
+      .remove("uuid");
+    legacy["schema_version"] = serde_json::json!("0.2.3");
+    let verified = validate(&legacy).unwrap();
+    assert_eq!(
+      serde_json::to_value(verified).unwrap()["dependencies"],
+      legacy["dependencies"]
+    );
+    legacy["dependencies"][0]["uuid"] = Value::Null;
+    assert!(validate(&legacy).is_err());
+  }
 
   #[test]
   fn managed_process_admission_is_general_across_owners() {
@@ -1550,6 +1858,22 @@ mod tests {
       .unwrap()
       .validate()
       .unwrap();
+    let legacy = serde_json::from_value::<Release>(value.clone()).unwrap();
+    assert!(
+      serde_json::to_value(legacy).unwrap()["node_contributions"]["runtime_services"][0]
+        .get("depends_on")
+        .is_none()
+    );
+    let path = "/node_contributions/runtime_services/0";
+    let mut explicit_empty = value.clone();
+    explicit_empty.pointer_mut(path).unwrap()["depends_on"] = serde_json::json!([]);
+    let read = serde_json::from_value::<Release>(explicit_empty.clone()).unwrap();
+    assert_eq!(
+      serde_json::to_value(read).unwrap().pointer(path).unwrap()["depends_on"],
+      serde_json::json!([])
+    );
+    explicit_empty.pointer_mut(path).unwrap()["depends_on"] = Value::Null;
+    assert!(serde_json::from_value::<Release>(explicit_empty).is_err());
     value["node_contributions"]["libraries"] = serde_json::json!([
       {"path":"lib/camera.so","sha256":"e".repeat(64)}
     ]);
@@ -1600,6 +1924,54 @@ mod tests {
         .unwrap()
         .validate()
         .is_err()
+    );
+  }
+
+  #[test]
+  fn runtime_service_dependencies_check_local_edges_and_cycles() {
+    let service = |id: &str, config_type: &str, depends_on: &[&str]| {
+      serde_json::from_value::<RuntimeService>(serde_json::json!({
+        "id": id, "config_service_type": config_type, "entrypoint":"bin/service",
+        "node_types": ["eos.hardware.camera.device@v0.2"], "depends_on": depends_on,
+      }))
+      .unwrap()
+    };
+    let head = || service("head", "head-config", &[]);
+    let tail = |deps: &[&str]| service("tail", "tail-config", deps);
+    assert!(validate_runtime_service_dependencies(&[tail(&["head"]), head()]).is_ok());
+    for (services, message) in [
+      (
+        vec![tail(&["missing"]), head()],
+        "undeclared service missing",
+      ),
+      (vec![tail(&["tail"]), head()], "cannot depend on itself"),
+      (
+        vec![tail(&["head", "head"]), head()],
+        "duplicate runtime service dependency head",
+      ),
+      (
+        vec![tail(&["head"]), service("head", "head-config", &["tail"])],
+        "contain a cycle",
+      ),
+      (
+        vec![
+          tail(&["head"]),
+          head(),
+          service("other", "head-config", &[]),
+        ],
+        "ambiguous config service type",
+      ),
+    ] {
+      assert!(
+        validate_runtime_service_dependencies(&services)
+          .unwrap_err()
+          .to_string()
+          .contains(message)
+      );
+    }
+    assert!(
+      validate_runtime_service_dependencies(&[head(), service("other", "head-config", &[])])
+        .is_ok()
     );
   }
 }

@@ -43,8 +43,12 @@ fn server_healthy() -> Result<bool> {
   Ok(true)
 }
 
-/// Start only the control plane; UI clients and deployment workers are separate.
+/// Start the control plane and idle owner services. Deployment workers start through Run.
 pub(crate) fn ensure_server(paths: &config::Paths, name: &str) -> Result<()> {
+  ensure_server_mode(paths, name, false)
+}
+
+fn ensure_server_mode(paths: &config::Paths, name: &str, no_ui: bool) -> Result<()> {
   if server_healthy()? {
     let origin = http::local_origin()?;
     let identity = manager_call(paths, name, "manager_identity").with_context(|| {
@@ -96,6 +100,9 @@ pub(crate) fn ensure_server(paths: &config::Paths, name: &str) -> Result<()> {
     .stdin(Stdio::null())
     .stdout(Stdio::null())
     .stderr(Stdio::null());
+  if no_ui {
+    command.arg("--no-ui");
+  }
   unsafe {
     command.pre_exec(|| {
       if libc::setsid() < 0 {
@@ -330,9 +337,34 @@ impl Drop for Frontend {
   }
 }
 
-pub(crate) fn open_browser() -> Result<()> {
-  let locale = crate::app::isosui::ui_settings()?.locale;
-  let url = http::ui_url_for(&locale)?;
+pub(crate) fn open_browser() -> Result<String> {
+  let settings = isosui::ui_settings()?;
+  let url = http::ui_url_for(&settings.locale)?;
+  let runtime_url = format!("http://127.0.0.1:{}/isosui-runtime.json", http::ui_port()?);
+  let origin = http::local_origin()?;
+  let client = reqwest::blocking::Client::builder()
+    .no_proxy()
+    .redirect(reqwest::redirect::Policy::none())
+    .timeout(Duration::from_secs(2))
+    .build()?;
+  let deadline = Instant::now() + Duration::from_millis(settings.connection.startup_timeout_ms);
+  loop {
+    match client.get(&runtime_url).send() {
+      Ok(reply) => {
+        use std::io::Read;
+        let runtime: Value = serde_json::from_reader(reply.error_for_status()?.take(4096))
+          .context("listener on the configured UI port did not identify the IsOS workbench")?;
+        ensure!(runtime["api_origin"] == origin, "Web UI does not belong to the selected IsOS API at {origin}");
+        break;
+      }
+      Err(error) if error.is_connect() && Instant::now() < deadline => {
+        std::thread::sleep(Duration::from_millis(50));
+      }
+      Err(error) => return Err(error).with_context(|| format!(
+        "Web UI unavailable at {url}; ensure the UI bundle is installed and restart the manager with UI enabled"
+      )),
+    }
+  }
   Command::new("xdg-open")
     .arg(&url)
     .stdin(Stdio::null())
@@ -340,7 +372,7 @@ pub(crate) fn open_browser() -> Result<()> {
     .stderr(Stdio::null())
     .spawn()
     .context("open IsosUI in browser")?;
-  Ok(())
+  Ok(url)
 }
 
 pub(crate) fn ensure_setup(paths: &config::Paths, name: &str) -> Result<()> {
@@ -388,6 +420,17 @@ fn ensure_setup_inner(
   if !paths.config.join("isos.toml").exists() && std::env::var_os("ISOS_MODE").is_none() {
     paths.set_mode("product")?;
   }
+  if paths.has_missing_graph_binding(name) {
+    if let Some(logs) = logs {
+      let _ = logs.append_event(
+        "isos",
+        "warn",
+        "setup_graph_missing",
+        "The bound graph is missing. Select an available graph in the workbench.",
+      );
+    }
+    return Ok(());
+  }
   starter::init(paths, name)?;
   if let Some(logs) = logs {
     let _ = logs.append_event("isos", "debug", "setup_graph_ready", "IsOS graph prepared");
@@ -430,8 +473,8 @@ pub(crate) fn serve_foreground(
     "IsOS workbench starting",
   )?;
   ensure_setup(&paths, &name)?;
-  let mut owner_services =
-    crate::runtime::owners::owner_services::OwnerServices::start(&paths, &name);
+  let owners = crate::runtime::owners::owner_services::supervisor(&paths);
+  let manager_owners = owners.clone();
   let main_log = logs.root().join("isos.jsonl");
   let mut frontend = None;
   let mut ui_issue = None;
@@ -470,10 +513,11 @@ pub(crate) fn serve_foreground(
   let listener = bind_daemon(&paths)?;
   let api_paths = paths.clone();
   let manager_name = name.clone();
-  let manager = std::thread::spawn(move || daemon(&api_paths, &manager_name, listener));
+  let manager =
+    std::thread::spawn(move || daemon(&api_paths, &manager_name, listener, manager_owners));
   let http_paths = paths.clone();
   let http_name = name.clone();
-  let http_server = std::thread::spawn(move || http::serve(http_paths, http_name));
+  let http_server = std::thread::spawn(move || http::serve(http_paths, http_name, owners));
   let mut result = if let Some(frontend) = frontend.as_mut() {
     frontend.ready(port)
   } else if static_ui.is_some() {
@@ -562,10 +606,7 @@ pub(crate) fn serve_foreground(
       );
     }
     if run_graph {
-      match owner_services
-        .wait_ready(|| INTERRUPTED.load(Ordering::SeqCst))
-        .and_then(|()| manager_call(&paths, &name, "deployment_start"))
-      {
+      match manager_call(&paths, &name, "deployment_start") {
         Ok(started) => {
           if let Err(error) = print_run_startup(&paths, &name, &started, !no_ui) {
             eprintln!("Could not display graph status: {error}");
@@ -589,7 +630,6 @@ pub(crate) fn serve_foreground(
       }
     }
     while !INTERRUPTED.load(Ordering::SeqCst) {
-      owner_services.poll();
       if let Some(frontend) = frontend.as_mut()
         && let Some(status) = frontend.0.try_wait()?
       {
@@ -633,6 +673,50 @@ pub(crate) fn serve_foreground(
     "IsOS workbench stopped",
   );
   result
+}
+
+pub(crate) fn start_detached(paths: &config::Paths, name: &str) -> Result<()> {
+  use crate::runtime::manager::manager_call_revision;
+
+  crate::runtime::process::validate_deployment_name(name)?;
+  let status_cmd = crate::app::cli::invocation(name, &["status"])?;
+  let logs_cmd = crate::app::cli::invocation(name, &["logs", "--current"])?;
+  let graph = crate::domain::graph::graph_contract::read(&paths.node_graph_path(name))
+    .context("no readable saved graph; check and apply a graph before starting")?;
+  ensure_server_mode(paths, name, true)?;
+  let status = manager_call(paths, name, "deployment_status")?;
+  let state = status["state"]
+    .as_str()
+    .context("deployment status lacks state")?;
+  ensure!(
+    state == "stopped",
+    "deployment {name} is {state} (run {}); inspect it with `{status_cmd}`",
+    status["run_id"].as_str().unwrap_or("unavailable")
+  );
+  let started = manager_call_revision(paths, name, "deployment_start", Some(graph.revision))
+    .with_context(|| {
+      format!("could not start deployment {name}; inspect `{status_cmd}` and `{logs_cmd}`")
+    })?;
+  let run = started["run_id"]
+    .as_str()
+    .context("start result lacks run ID")?;
+  let active = started["active_revision"]
+    .as_str()
+    .context("start result lacks revision")?;
+  let owners = started["started"]
+    .as_array()
+    .context("start result lacks owner acknowledgements")?;
+  println!(
+    "Deployment       {name}\nGraph revision   {active}\nRun ID           {run}\nOutcome          started"
+  );
+  for owner in owners {
+    println!(
+      "Owner readiness  {} acknowledged Run",
+      owner.as_str().context("invalid owner identity")?
+    );
+  }
+  println!("Tip: Inspect this deployment with `{status_cmd}`.");
+  Ok(())
 }
 
 pub(crate) fn print_run_startup(

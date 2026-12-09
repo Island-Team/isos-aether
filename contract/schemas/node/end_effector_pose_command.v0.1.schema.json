@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.end_effector_pose_command.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reference": {
+      "enum": [
+        "absolute",
+        "relative"
+      ]
+    },
+    "frame_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "position_m": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "x-unit": "m"
+    },
+    "orientation_quat_xyzw": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "reference",
+    "position_m",
+    "orientation_quat_xyzw"
+  ],
+  "if": {
+    "properties": {
+      "reference": {
+        "const": "absolute"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "frame_id"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "frame_id"
+      ]
+    }
+  }
+}

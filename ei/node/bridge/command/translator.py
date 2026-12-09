@@ -15,7 +15,7 @@ def _contract(name: str) -> dict[str, str]:
   return {"owner": "ei", "id": name + "-local", "version": "1"}
 
 
-@node(NODE_TYPE, documentation="bridge/command.md")
+@node(NODE_TYPE, documentation="ei/bridge/command.md")
 class ActionTranslator(Node[ActionSettings]):
   """Translate a request-fenced semantic action into one configured primitive proposal."""
 

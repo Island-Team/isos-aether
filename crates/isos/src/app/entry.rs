@@ -3,7 +3,7 @@ use crate::{
   domain::packages,
   app::cli::{
     AuthCommand, Cli, CommandLine, ProfileCommand, DemoCommand, DeploymentCommand, config_command,
-    library, package_command, print_init_next_steps, services_command,
+    library, package_command, print_init_summary, services_command,
   },
   app::config,
   runtime::owners::core_setup,
@@ -13,7 +13,7 @@ use crate::{
   },
   app::server as http,
   runtime::logs as log_store,
-  runtime::manager::{bind_daemon, daemon, manager_call, service_call},
+  runtime::manager::{bind_daemon, daemon, manager_call},
   runtime::logs::manager_log,
   app::physical_stop,
   domain::graph::starter,
@@ -51,7 +51,21 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
       println!("{}", serde_json::to_string_pretty(&result)?);
       return Ok(());
     }
+    Some(CommandLine::Packages {
+      command:
+        crate::app::cli::PackageCommand::Bindings {
+          descriptor,
+          output,
+          check,
+        },
+    }) => return crate::app::cli::bindings::generate(descriptor, output, *check),
+    Some(CommandLine::Packages { command }) if crate::app::cli::authoring::run(command)? => {
+      return Ok(());
+    }
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
+    Some(CommandLine::BuildOfficialBindings { output }) => {
+      return crate::app::cli::bindings::generate_official(output);
+    }
     Some(CommandLine::Update) => return crate::app::cli::update(),
     Some(CommandLine::Upgrade { version }) => return crate::app::cli::upgrade(version.as_deref()),
     Some(CommandLine::Stop { code_stdin }) => {
@@ -62,18 +76,13 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
   config::load_runtime_config()?;
   let paths = config::Paths::discover()?;
   let name = cli.deployment;
-  let Some(command) = cli.command else {
-    ensure_setup(&paths, &name)?;
-    ensure_server(&paths, &name)?;
-    if crate::app::isosui::ui_settings()?.default_interface == "tui" {
-      open_tui()?;
-    } else {
-      open_browser()?;
-      println!("{}", http::ui_url()?);
-    }
-    return Ok(());
+  let command = match cli.command {
+    Some(command) => command,
+    None if crate::app::isosui::ui_settings()?.default_interface == "tui" => CommandLine::Tui,
+    None => CommandLine::Web,
   };
   match command {
+    CommandLine::Graph { command } => crate::app::cli::graph::run(&paths, &name, command)?,
     CommandLine::Node { command } => crate::app::cli::node::run(&paths, &name, command)?,
     CommandLine::Echo(args) => crate::app::cli::node::run(
       &paths,
@@ -86,8 +95,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     CommandLine::Web => {
       ensure_setup(&paths, &name)?;
       ensure_server(&paths, &name)?;
-      open_browser()?;
-      println!("{}", http::ui_url()?);
+      println!("{}", open_browser()?);
     }
     CommandLine::Tui => {
       ensure_setup(&paths, &name)?;
@@ -96,6 +104,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     }
     CommandLine::Profile { .. }
     | CommandLine::Install { .. }
+    | CommandLine::BuildOfficialBindings { .. }
     | CommandLine::Update
     | CommandLine::Upgrade { .. } => {
       unreachable!()
@@ -124,7 +133,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
             "No package release is installed; install or link an exact release before selecting package-contributed nodes."
           );
         }
-        print_init_next_steps(paths.mode()?);
+        print_init_summary(paths.mode()?);
       }
     }
     CommandLine::Open => {
@@ -183,6 +192,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
       physical_stop::run(&paths, &name, command)?;
     }
     CommandLine::Deployment { command } => match command {
+      DeploymentCommand::Start => crate::app::foreground::start_detached(&paths, &name)?,
       DeploymentCommand::Stop => {
         let result = manager_call(&paths, &name, "deployment_stop")?;
         println!("{}", serde_json::to_string_pretty(&result)?);
@@ -207,31 +217,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
           .context("start result lacks run ID")?,
       )?;
     }
-    CommandLine::Status { json: _ } => {
-      let mut status = if UnixStream::connect(paths.socket()).is_ok() {
-        manager_call(&paths, &name, "deployment_status")?
-      } else {
-        physical_stop::offline_status(&paths, &name)
-      };
-      if status.get("run_id_state").is_none() {
-        let (run_id, run_id_state) = log_store::LogStore::new(&paths, &name)
-          .map(|store| store.run_identity())
-          .unwrap_or((None, "unavailable"));
-        status["run_id"] = json!(run_id);
-        status["run_id_state"] = json!(run_id_state);
-      }
-      status["manager"] = if UnixStream::connect(paths.socket()).is_ok() {
-        manager_call(&paths, &name, "manager_identity")?
-      } else {
-        json!({"state":"stopped"})
-      };
-      status["services"] = if UnixStream::connect(paths.socket()).is_ok() {
-        service_call(&paths, &name, "services_status", None, None)?["services"].clone()
-      } else {
-        json!([])
-      };
-      println!("{}", serde_json::to_string_pretty(&status)?);
-    }
+    CommandLine::Status { json } => crate::app::status::show(&paths, &name, json)?,
     CommandLine::Demo { command } => {
       let origin = http::local_origin()?;
       let identity = manager_call(&paths, &name, "manager_identity")?;
@@ -340,6 +326,16 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
         for diagnostic in page["diagnostics"].as_array().into_iter().flatten() {
           eprintln!("{}", serde_json::to_string(diagnostic)?);
         }
+        if format == "log"
+          && status
+            .as_ref()
+            .is_some_and(|reply| reply["state"] == "running")
+        {
+          eprintln!(
+            "To stop this deployment: {}",
+            crate::app::cli::invocation(&name, &["deployment", "stop"])?
+          );
+        }
         return Ok(());
       }
       if format == "log" {
@@ -415,7 +411,12 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
       let _log_launch = log_store::launch_guard(&paths)?;
       let listener = bind_daemon(&paths)?;
       manager_log::install(log_store::LogStore::begin_launch(&paths, &name)?)?;
-      daemon(&paths, &name, listener)?;
+      daemon(
+        &paths,
+        &name,
+        listener,
+        crate::runtime::owners::owner_services::supervisor(&paths),
+      )?;
     }
   }
   Ok(())

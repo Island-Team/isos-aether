@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.gimbal_orientation_command.v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "frame_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "pan_rad": {
+      "type": "number",
+      "x-unit": "rad"
+    },
+    "tilt_rad": {
+      "type": "number",
+      "x-unit": "rad"
+    }
+  },
+  "required": [
+    "frame_id",
+    "pan_rad",
+    "tilt_rad"
+  ]
+}

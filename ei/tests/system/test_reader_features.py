@@ -61,6 +61,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   assert identity["supported_node_type_versions"] == ["0.2"]
   assert identity["supported_node_types"] == [
     "ei.bridge.command.dispatch@v0.2",
+    "ei.bridge.command.dispatch_event@v0.2",
     "ei.bridge.command.robot@v0.2",
     "ei.bridge.command.translator@v0.2",
     "ei.bridge.input.arm_status@v0.2",
@@ -73,8 +74,11 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "ei.cognition.context.compiler@v0.2",
     "ei.cognition.context.part@v0.2",
     "ei.cognition.context.robot@v0.2",
+    "ei.cognition.context.robot_event@v0.2",
+    "ei.cognition.model.anthropic@v0.2",
     "ei.cognition.model.infer@v0.2",
     "ei.cognition.model.llama@v0.2",
+    "ei.cognition.model.openai@v0.2",
     "ei.mission.decision.planner@v0.2",
     "ei.mission.queue.priority@v0.2",
   ]
@@ -84,6 +88,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "features": [
       "managed-config-v1",
       "node-extensions-v1",
+      "ei-python-worker-v1",
       "eos-gateway-client-v2",
       "ei-evidence-scheduler-v1",
     ],
@@ -91,6 +96,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   assert setup_reply["identity"]["features"] == [
     "setup-v3",
     "node-extensions-v1",
+    "ei-python-worker-v1",
     "catalog",
     "custom-node-v1",
     "graph-0.2-ei-projection",

@@ -2,7 +2,7 @@
 
 One client per backend endpoint, never more than one session for the same
 endpoint (see the "One session per endpoint" section in
-``docs/core/ei/runtime/bridge.md``). The registry is the composition root's
+``docs/specs/core/ei/bridge.md``). The registry is the composition root's
 one-stop surface for routing resources and primitive calls by backend:
 resolve by ``backend_id``, or iterate all clients for status aggregation.
 Pure in-memory state; performs no I/O.

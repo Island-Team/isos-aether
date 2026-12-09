@@ -220,7 +220,9 @@ class GraphInference(Node[GraphSettings]):
             if parsed is not None and "messages" in parsed
             else [{"role": "user", "content": value["text"]}]
           )
-          if image is not None:
+          if image is not None and (
+            parsed is None or parsed.get("use_image") is not False
+          ):
             messages[-1]["content"] = [
               {"type": "text", "text": messages[-1]["content"]},
               {
@@ -260,11 +262,17 @@ class GraphInference(Node[GraphSettings]):
             }
           )
       except (OSError, ValueError, TypeError, KeyError) as error:
+        if not stopped.is_set() and not self._closed:
+          self.logger.warning("model_inference_failed", error_type=type(error).__name__)
         if (
           not stopped.is_set()
           and not self._closed
           and self.settings.input_protocol == "legacy"
         ):
+          with self._lock:
+            if self._pending is value:
+              self._pending = None
+              self._prepared = None
           self.text.publish(
             {
               **value,
@@ -294,7 +302,7 @@ class GraphInference(Node[GraphSettings]):
 @node(
   "ei.cognition.model.llama@v0.2",
   settings=GraphInferenceSettings,
-  documentation="cognition/model.md",
+  documentation="ei/cognition/model.md",
   stop_timeout="stop_timeout_seconds",
 )
 class LlamaInference(GraphInference[GraphInferenceSettings]):

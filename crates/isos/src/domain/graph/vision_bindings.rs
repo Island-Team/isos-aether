@@ -28,11 +28,27 @@ pub fn bindings(
 #[cfg(test)]
 pub(crate) mod tests {
   use super::*;
-  use super::edge_admission::Edge;
+  use super::edge_admission::{Edge, EdgeReference, PortDirection, PortReference};
   use serde_json::json;
 
   fn edge(source: &str, target: &str) -> Edge {
     Edge {
+      reference: EdgeReference {
+        output: PortReference::new(
+          &json!({"node_type":"eos.hardware.camera.device@v0.2"}),
+          source,
+          PortDirection::Output,
+          "image_frame@v0.2",
+          "frame",
+        ),
+        input: PortReference::new(
+          &json!({"node_type":"isos.ui.monitor.camera@v0.2"}),
+          target,
+          PortDirection::Input,
+          "image_frame@v0.2",
+          "frame",
+        ),
+      },
       path: String::new(),
       source: source.into(),
       output: "frame".into(),

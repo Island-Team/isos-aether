@@ -383,34 +383,37 @@ fn record_package(
   code: &str,
   id: &str,
   version: &str,
-  _source_kind: &str,
-  path: Option<&std::path::Path>,
+  receipt: Option<&packages::Receipt>,
 ) {
   if let Ok(logs) = LogStore::new(&app.paths, &app.deployment) {
-    let receipt = if path.is_some() {
-      match packages::verify(&app.paths, id, version) {
-        Ok(verified) => Some(verified.receipt),
-        Err(error) => {
-          tracing::warn!(%error, "package receipt unavailable while recording event");
-          None
-        }
-      }
-    } else {
-      None
-    };
     let correlation = crate::runtime::manager::next_correlation_id();
     let manager_scope = logs
       .manager_scope_id()
       .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
-    let _ = logs.append_event_context("packages", level, code,
-            if level == "error" { "Package verification or installation failed" } else if code == "package_verified" { "Verified package release recorded" } else { "Local package link recorded without a release manifest" },
-            crate::runtime::logs::LogContext { run_id: Some(&manager_scope), correlation_id: correlation.as_deref(), node_path: None,
-            fields: json!({"package_id":id,"package_version":version,
-                "source_commit":receipt.as_ref().and_then(|receipt| receipt.source_commit.as_deref()),
-                "asset_sha256":receipt.as_ref().and_then(|receipt| receipt.asset_sha256.as_deref()),
-                "release_sha256":receipt.as_ref().and_then(|receipt| receipt.release_sha256.as_deref()),
-                "payload_sha256":receipt.as_ref().and_then(|receipt| receipt.payload_sha256.as_deref()),
-                "source_kind":receipt.as_ref().and_then(|receipt| receipt.source_kind.as_deref())}) });
+    let _ = logs.append_event_context(
+      "packages",
+      level,
+      code,
+      if level == "error" {
+        "Package verification or installation failed"
+      } else if code == "package_verified" {
+        "Verified package release recorded"
+      } else {
+        "Local package link recorded without a release manifest"
+      },
+      crate::runtime::logs::LogContext {
+        run_id: Some(&manager_scope),
+        correlation_id: correlation.as_deref(),
+        node_path: None,
+        fields: json!({"package_id":id,"package_version":version,
+                "package_uuid":receipt.and_then(|receipt| receipt.package_uuid.as_deref()),
+                "source_commit":receipt.and_then(|receipt| receipt.source_commit.as_deref()),
+                "asset_sha256":receipt.and_then(|receipt| receipt.asset_sha256.as_deref()),
+                "release_sha256":receipt.and_then(|receipt| receipt.release_sha256.as_deref()),
+                "payload_sha256":receipt.and_then(|receipt| receipt.payload_sha256.as_deref()),
+                "source_kind":receipt.and_then(|receipt| receipt.source_kind.as_deref())}),
+      },
+    );
   }
 }
 fn revision(bytes: &[u8]) -> String {
@@ -427,14 +430,20 @@ use routes::package_handlers::*;
 
 use routes::runtime::*;
 
-pub fn serve(paths: Paths, deployment: String) -> Result<()> {
+pub fn serve(
+  paths: Paths,
+  deployment: String,
+  owners: crate::runtime::owners::owner_services::SharedOwners,
+) -> Result<()> {
   paths.prepare()?;
   let logs = LogStore::new(&paths, &deployment)?;
   let app = Arc::new(App { paths, deployment });
-  let router = router(app).layer(middleware::from_fn_with_state(
-    (logs.clone(), "http_request"),
-    log_request,
-  ));
+  let router = router(app)
+    .layer(axum::Extension(owners))
+    .layer(middleware::from_fn_with_state(
+      (logs.clone(), "http_request"),
+      log_request,
+    ));
   let runtime = tokio::runtime::Builder::new_multi_thread()
     .enable_all()
     .build()?;
@@ -549,6 +558,7 @@ pub fn serve_ui(directory: PathBuf, logs: LogStore) -> Result<()> {
   })
 }
 mod routes;
+pub(crate) use routes::{replay_debug_endpoint, replay_external_node};
 use routes::router;
 
 #[cfg(test)]
@@ -568,6 +578,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     for key in ["ei", "eos-primary"] {
@@ -604,6 +615,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let logs =
@@ -646,6 +658,7 @@ mod tests {
         config: PathBuf::from("/tmp/isos-presentation-test/config"),
         data: PathBuf::from("/tmp/isos-presentation-test/data"),
         runtime: PathBuf::from("/tmp/isos-presentation-test/run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -676,6 +689,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let listener = UnixListener::bind(paths.socket()).unwrap();
@@ -722,6 +736,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let graph = crate::domain::graph::starter::test_draft(&paths, "default").unwrap();
@@ -749,6 +764,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     paths.prepare().unwrap();
     let app = Arc::new(App {
@@ -792,6 +808,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -830,6 +847,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     };
@@ -940,6 +958,7 @@ mod tests {
         config: home.join("config"),
         data: home.join("data"),
         runtime: home.join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -991,6 +1010,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1061,6 +1081,7 @@ mod tests {
         config: PathBuf::from("/tmp/isos-test/config"),
         data: PathBuf::from("/tmp/isos-test/data"),
         runtime: PathBuf::from("/tmp/isos-test/run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     }))
@@ -1094,6 +1115,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1141,6 +1163,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1211,6 +1234,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1272,6 +1296,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1297,6 +1322,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1322,6 +1348,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });
@@ -1346,6 +1373,503 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn package_catalog_routes_validate_requests_before_network_access() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = Arc::new(App {
+      paths: Paths {
+        config: temp.path().join("config"),
+        data: temp.path().join("data"),
+        runtime: temp.path().join("run"),
+        qualification_projection: None,
+      },
+      deployment: "default".into(),
+    });
+    for (route, admitted_status) in [
+      (
+        "/api/isos/v1/packages?include_uuid_store=true",
+        StatusCode::OK,
+      ),
+      (
+        "/api/isos/v1/packages/catalog?q=camera&limit=51",
+        StatusCode::BAD_REQUEST,
+      ),
+      (
+        "/api/isos/v1/packages/catalog/release?id=vendor%2Fcamera&version=source",
+        StatusCode::BAD_REQUEST,
+      ),
+      (
+        "/api/isos/v1/packages/index?source=unknown",
+        StatusCode::SERVICE_UNAVAILABLE,
+      ),
+      (
+        "/api/isos/v1/packages/index/release?source=lab&id=vendor%2Fcamera&version=latest",
+        StatusCode::BAD_REQUEST,
+      ),
+    ] {
+      for (origin, expected) in [
+        ("https://example.org", StatusCode::FORBIDDEN),
+        ("https://www.os-island.com", admitted_status),
+      ] {
+        let request = Request::builder()
+          .uri(route)
+          .header(header::HOST, "127.0.0.1:16000")
+          .header(header::ORIGIN, origin)
+          .body(Body::empty())
+          .unwrap();
+        let response = router(app.clone()).oneshot(request).await.unwrap();
+        assert_eq!(response.status(), expected);
+      }
+    }
+    assert!(!app.paths.data.exists());
+  }
+
+  #[tokio::test]
+  async fn signed_center_routes_fence_alias_install_and_inventory_to_approved_storage() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use ring::{
+      rand::SystemRandom,
+      signature::{Ed25519KeyPair, KeyPair},
+    };
+
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    fs::create_dir(&paths.config).unwrap();
+    fs::create_dir_all(paths.data.join("package-indices")).unwrap();
+    let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
+    let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
+    fs::write(
+      paths.config.join("package-centers.toml"),
+      format!(
+        "[[sources]]
+id = \"lab\"
+url = \"https://registry.invalid\"
+public_key = \"{}\"
+namespaces = [\"lab\"]
+index_schema = 2
+",
+        hex::encode(key.public_key())
+      ),
+    )
+    .unwrap();
+    let now = chrono::Utc::now().timestamp();
+    let platform = crate::domain::registry::release::Platform::current();
+    let archive = temp.path().join("tool.tar.gz");
+    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
+      fs::File::create(&archive).unwrap(),
+      flate2::Compression::fast(),
+    ));
+    let uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
+    let lineage =
+      json!({"contract":"isos.package-lineage.v1","id":"lab/tool","version":"1.0.0","uuid":uuid})
+        .to_string();
+    let text = json!({"en":"ID","cn":"编号"});
+    let descriptor =
+      json!({"contract":"isos.package-config@v1","schema_version":"0.1.0","sections":[
+        {"id":"package","label":text,"description":text,"fields":[
+          {"name":"id","type":"string","label":text,"description":text,"required":true}
+        ]}
+      ]})
+      .to_string();
+    let template = "[package]\nid = 'lab/tool'\n";
+    for (path, bytes) in [
+      ("package-lineage.json", lineage.as_bytes()),
+      ("config.json", descriptor.as_bytes()),
+      ("defaults.toml", template.as_bytes()),
+    ] {
+      let mut header = tar::Header::new_gnu();
+      header.set_size(bytes.len() as u64);
+      header.set_mode(0o600);
+      header.set_cksum();
+      tar.append_data(&mut header, path, bytes).unwrap();
+    }
+    tar.into_inner().unwrap().finish().unwrap();
+    let archive_bytes = fs::read(&archive).unwrap();
+    let manifest = json!({
+      "contract":"isos.package@v1","schema_version":"0.2.3","id":"lab/tool","version":"1.0.0","kind":"component",
+      "source_commit":"a".repeat(40),"node_contributions":{},
+      "contracts":["isos.package-lineage.v1",format!("isos.package-uuid.{uuid}")],
+      "package_config":{
+        "descriptor":"config.json","descriptor_sha256":hex::encode(Sha256::digest(descriptor.as_bytes())),
+        "template":"defaults.toml","template_sha256":hex::encode(Sha256::digest(template.as_bytes()))
+      },"assets":[{
+        "os":platform.os,"arch":platform.arch,"size_bytes":archive_bytes.len(),"sha256":hex::encode(Sha256::digest(archive_bytes)),
+        "url":"https://github.com/lab/tool/releases/download/v1.0.0/tool.tar.gz"
+      }]
+    });
+    let payload = serde_json::to_vec(&json!({
+      "schema_version":2,"source_id":"lab","revision":3,"generated_at":now,"expires_at":now+3600,
+      "package_names":[{"uuid":uuid,"current_id":"lab/tool",
+        "names":["lab/previous","lab/tool"],"releases":[{"id":"lab/tool","version":"1.0.0"}]}],
+      "releases":[manifest]
+    }))
+    .unwrap();
+    fs::write(
+      paths.data.join("package-indices/lab.v2.json"),
+      serde_json::to_vec(&json!({"success":true,"data":{
+        "algorithm":"ed25519","key_id":hex::encode(Sha256::digest(key.public_key())),
+        "payload":STANDARD.encode(&payload),"signature":STANDARD.encode(key.sign(&payload))
+      }}))
+      .unwrap(),
+    )
+    .unwrap();
+    let app = Arc::new(App {
+      paths,
+      deployment: "default".into(),
+    });
+    let post = |route: &str, body: Value| {
+      Request::builder()
+        .method(Method::POST)
+        .uri(route)
+        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+    };
+    let preview = router(app.clone())
+      .oneshot(post(
+        "/api/isos/v1/packages/preview-download",
+        json!({"id":"lab/previous","version":"1.0.0","center":"lab"}),
+      ))
+      .await
+      .unwrap();
+    assert_eq!(preview.status(), StatusCode::OK);
+    let bytes = to_bytes(preview.into_body(), 1_000_000).await.unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["data"]["preview"]["plan"]["center"]["source"], "lab");
+    assert_eq!(body["data"]["preview"]["plan"]["center"]["revision"], 3);
+    assert_eq!(
+      body["data"]["preview"]["plan"]["packages"][0]["id"],
+      "lab/tool"
+    );
+    let install = router(app.clone())
+      .oneshot(post(
+        "/api/isos/v1/packages/install",
+        json!({"id":"lab/previous","version":"1.0.0","center":"lab","approval":"old"}),
+      ))
+      .await
+      .unwrap();
+    assert_eq!(install.status(), StatusCode::BAD_REQUEST);
+    assert!(
+      !packages::package_path(&app.paths, "lab/tool", "1.0.0")
+        .unwrap()
+        .exists()
+    );
+    let release = serde_json::from_value(manifest).unwrap();
+    let canonical = packages::install_local(&app.paths, &release, &archive).unwrap();
+    let preview = router(app.clone())
+      .oneshot(post(
+        "/api/isos/v1/packages/preview-download",
+        json!({"id":"lab/previous","version":"1.0.0","center":"lab"}),
+      ))
+      .await
+      .unwrap();
+    assert_eq!(preview.status(), StatusCode::OK);
+    let body: Value =
+      serde_json::from_slice(&to_bytes(preview.into_body(), 1_000_000).await.unwrap()).unwrap();
+    let named_approval = body["data"]["preview"]["approval"].as_str().unwrap();
+    let installed = router(app.clone()).oneshot(post(
+      "/api/isos/v1/packages/install",
+      json!({"id":"lab/previous","version":"1.0.0","center":"lab","approval":body["data"]["preview"]["approval"]}),
+    )).await.unwrap();
+    assert_eq!(installed.status(), StatusCode::OK);
+    let body: Value =
+      serde_json::from_slice(&to_bytes(installed.into_body(), 1_000_000).await.unwrap()).unwrap();
+    assert_eq!(body["data"]["path"], canonical.to_str().unwrap());
+    assert!(body["data"].get("uuid_receipt").is_none());
+    assert!(
+      !packages::package_path(&app.paths, "lab/previous", "1.0.0")
+        .unwrap()
+        .exists()
+    );
+
+    let preview_route = "/api/isos/v1/packages/preview-download";
+    let install_route = "/api/isos/v1/packages/install";
+    for route in [preview_route, install_route] {
+      let mut body = json!({"id":"lab/previous","version":"1.0.0","uuid_store":true});
+      if route == install_route {
+        body["approval"] = json!(named_approval);
+      }
+      let response = router(app.clone())
+        .oneshot(post(route, body))
+        .await
+        .unwrap();
+      assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+    let selection = json!({"id":"lab/previous","version":"1.0.0","center":"lab","uuid_store":true});
+    let preview = router(app.clone())
+      .oneshot(post(preview_route, selection.clone()))
+      .await
+      .unwrap();
+    assert_eq!(preview.status(), StatusCode::OK);
+    let body: Value =
+      serde_json::from_slice(&to_bytes(preview.into_body(), 1_000_000).await.unwrap()).unwrap();
+    assert_eq!(body["data"]["preview"]["package_uuid"], uuid);
+    assert_eq!(body["data"]["preview"]["plan"]["uuid_store"], true);
+    assert_ne!(body["data"]["preview"]["approval"], named_approval);
+    let mut request = selection.clone();
+    request["approval"] = json!(named_approval);
+    let wrong_storage = router(app.clone())
+      .oneshot(post(install_route, request))
+      .await
+      .unwrap();
+    assert_eq!(wrong_storage.status(), StatusCode::BAD_REQUEST);
+    let slot = packages::identity_store::path(&app.paths, uuid, "1.0.0").unwrap();
+    assert!(!slot.exists());
+
+    // Supply the checked archive locally so the assigned slot can be reverified
+    // through the public route without a fixture downloader or network access.
+    let plan =
+      packages::plan::plan_center_store(&app.paths, "lab/previous", "1.0.0", "lab", true, true)
+        .unwrap();
+    packages::plan::execute_center(
+      &app.paths,
+      "lab/previous",
+      &plan,
+      &plan.approval,
+      Some(&archive),
+    )
+    .unwrap();
+    let plan =
+      packages::plan::plan_center_store(&app.paths, "lab/previous", "1.0.0", "lab", false, true)
+        .unwrap();
+    let mut request = selection;
+    request["approval"] = json!(plan.approval);
+    let response = router(app.clone())
+      .oneshot(post(install_route, request))
+      .await
+      .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body: Value =
+      serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
+    assert_eq!(body["data"]["path"], slot.to_str().unwrap());
+    assert_eq!(body["data"]["uuid_receipt"]["package_uuid"], uuid);
+    assert_eq!(body["data"]["uuid_receipt"]["configurable"], true);
+
+    let get = |route: &str| {
+      Request::builder()
+        .uri(route)
+        .header(header::HOST, "127.0.0.1:16000")
+        .body(Body::empty())
+        .unwrap()
+    };
+    let list_route = "/api/isos/v1/packages?include_uuid_store=true";
+    let config_route = format!("/api/isos/v1/packages/config?id={uuid}&version=1.0.0");
+    for (route, listed) in [
+      ("/api/isos/v1/packages", false),
+      (list_route, true),
+      (&config_route, false),
+    ] {
+      let response = router(app.clone()).oneshot(get(route)).await.unwrap();
+      assert_eq!(response.status(), StatusCode::OK);
+      let data: Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
+      assert_eq!(data["data"].get("uuid_installed").is_some(), listed);
+      if route == config_route {
+        assert_eq!(data["data"]["package_uuid"], uuid);
+        assert_eq!(data["data"]["values"]["package"]["id"], "lab/tool");
+      } else {
+        assert_eq!(data["data"]["installed"][0]["schema_version"], 2);
+      }
+      if listed {
+        assert_eq!(
+          data["data"]["uuid_installed"][0],
+          body["data"]["uuid_receipt"]
+        );
+      }
+    }
+    fs::write(slot.join("defaults.toml"), "unexpected change").unwrap();
+    let response = router(app.clone()).oneshot(get(list_route)).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let data: Value =
+      serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
+    assert_eq!(data["data"]["uuid_installed"], json!([]));
+    assert_eq!(data["data"]["installed"].as_array().unwrap().len(), 1);
+  }
+
+  #[tokio::test]
+  async fn package_check_rejects_stale_saved_graph_before_loading_package() {
+    let temp = tempfile::tempdir().unwrap();
+    let app = Arc::new(App {
+      paths: Paths {
+        config: temp.path().join("config"),
+        data: temp.path().join("data"),
+        runtime: temp.path().join("run"),
+        qualification_projection: None,
+      },
+      deployment: "default".into(),
+    });
+    app.paths.prepare().unwrap();
+    config::atomic_write(
+      &app.paths.graph_pool_path("camera-lab"),
+      br#"{"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{}}}}"#,
+    )
+    .unwrap();
+    let request = Request::builder()
+      .method(Method::POST)
+      .uri(format!("/api/isos/v1/packages/config/check?graph=camera-lab&graph_revision={}", "a".repeat(64)))
+      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::CONTENT_TYPE, "application/json")
+      .body(Body::from(json!({"schema_version":"0.1.0","id":"vendor/camera","version":"0.2.3","toml":"[package]\nid = 'vendor/camera'"}).to_string()))
+      .unwrap();
+    let response = router(app).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+  }
+
+  #[tokio::test]
+  async fn package_config_draft_validation_is_local_and_field_addressed() {
+    let temp = tempfile::tempdir().unwrap();
+    let bundle = temp.path().join("bundle");
+    fs::create_dir(&bundle).unwrap();
+    let app = Arc::new(App {
+      paths: Paths {
+        config: temp.path().join("config"),
+        data: temp.path().join("data"),
+        runtime: temp.path().join("run"),
+        qualification_projection: None,
+      },
+      deployment: "default".into(),
+    });
+    app.paths.prepare().unwrap();
+    let label = json!({"en":"Configuration","cn":"配置"});
+    let descriptor = json!({
+      "contract":"isos.package-config@v1","schema_version":"0.1.0",
+      "sections":[
+        {"id":"package","label":label,"description":label,"fields":[
+          {"name":"id","type":"string","required":true,"label":label,"description":label}
+        ]},
+        {"id":"services.camera","label":label,"description":label,"fields":[
+          {"name":"width","type":"integer","required":true,"min":64,"max":2048,"label":label,"description":label}
+        ]}
+      ]
+    }).to_string();
+    let template = "[package]\nid = 'test/camera'\n[services.camera]\nwidth = 1280\n";
+    fs::write(bundle.join("descriptor.json"), &descriptor).unwrap();
+    fs::write(bundle.join("package.toml"), template).unwrap();
+    let platform = crate::domain::registry::release::Platform::current();
+    let manifest = json!({
+      "contract":"isos.package@v1","schema_version":"0.2.3","id":"test/camera",
+      "kind":"component","version":"0.2.3","source_commit":"a".repeat(40),
+      "assets":[{"os":platform.os,"arch":platform.arch,
+        "url":"https://github.com/test/camera/releases/download/v0.2.3/payload.tar.gz",
+        "size_bytes":1,"sha256":"b".repeat(64)}],
+      "package_config":{"descriptor":"descriptor.json","template":"package.toml",
+        "descriptor_sha256":hex::encode(Sha256::digest(descriptor.as_bytes())),
+        "template_sha256":hex::encode(Sha256::digest(template.as_bytes()))},
+      "node_contributions":{}
+    });
+    fs::write(bundle.join("release.json"), manifest.to_string()).unwrap();
+    packages::link_with_manifest(&app.paths, "test/camera", "0.2.3", &bundle, None).unwrap();
+
+    for (values, expected_path) in [
+      (
+        json!({"package":{"id":"test/camera"},"services":{"camera":{"width":4096}}}),
+        Some("/services/camera/width"),
+      ),
+      (
+        json!({"package":{"id":"test/camera"},"services":{"camera":true}}),
+        Some("/services/camera"),
+      ),
+      (
+        json!({"package":{"id":"test/other"},"services":{"camera":{"width":1280}}}),
+        Some("/package/id"),
+      ),
+      (
+        json!({"package":{"id":"test/camera"},"services":{"camera":{"width":1024}}}),
+        None,
+      ),
+    ] {
+      let request = Request::builder()
+        .method(Method::POST)
+        .uri("/api/isos/v1/packages/config/validate")
+        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(
+          json!({
+            "schema_version":"0.1.0","id":"test/camera","version":"0.2.3","values":values
+          })
+          .to_string(),
+        ))
+        .unwrap();
+      let response = router(app.clone()).oneshot(request).await.unwrap();
+      assert_eq!(response.status(), StatusCode::OK);
+      let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+      let body: Value = serde_json::from_slice(&bytes).unwrap();
+      assert_eq!(body["data"]["valid"], expected_path.is_none());
+      if let Some(path) = expected_path {
+        let issue = &body["data"]["diagnostics"][0];
+        assert_eq!(issue["code"], "package_config_invalid");
+        assert_eq!(issue["path"], path);
+      }
+    }
+    let request = Request::builder()
+      .method(Method::POST)
+      .uri("/api/isos/v1/packages/config/check")
+      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::CONTENT_TYPE, "application/json")
+      .body(Body::from(
+        json!({
+          "schema_version":"0.1.0","id":"test/camera","version":"0.2.3",
+          "values":{"package":{"id":"test/camera"},"services":{"camera":{"width":4096}}}
+        })
+        .to_string(),
+      ))
+      .unwrap();
+    let response = router(app.clone()).oneshot(request).await.unwrap();
+    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["data"]["package_check"]["reason"], "static_invalid");
+    let log = crate::runtime::logs::LogStore::new(&app.paths, &app.deployment).unwrap();
+    let events = fs::read_to_string(log.root().join("isos.jsonl")).unwrap();
+    assert!(events.contains("package_config_checked"));
+    assert!(!events.contains("4096"));
+    let request = Request::builder()
+      .uri("/api/isos/v1/packages/config/check-history?id=test%2Fcamera&version=0.2.3")
+      .header(header::HOST, "127.0.0.1:16000")
+      .body(Body::empty())
+      .unwrap();
+    let response = router(app.clone()).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    let entries = body["data"]["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["scope"], "draft");
+    assert_eq!(entries[0]["reason"], "static_invalid");
+    assert!(entries[0]["message"].is_null());
+    assert!(!body.to_string().contains("4096"));
+    let stored =
+      packages::package_config::show(&app.paths, "default", "test/camera", "0.2.3").unwrap();
+    assert_eq!(stored.toml, template);
+    let graph = json!({"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{"ui":{"groups":{
+      "test":{"nodes":{"camera":{"node_type":"isos.ui.test.camera@v0.2",
+        "package":{"id":"test/camera","version":"0.2.3"}}}
+    }}}}}}})
+    .to_string();
+    config::atomic_write(&app.paths.graph_pool_path("camera-lab"), graph.as_bytes()).unwrap();
+    let graph_revision = crate::domain::graph::graph_contract::revision(graph.as_bytes());
+    let request = Request::builder()
+      .uri(format!("/api/isos/v1/packages/config/check-status?id=test%2Fcamera&version=0.2.3&graph=camera-lab&graph_revision={graph_revision}"))
+      .header(header::HOST, "127.0.0.1:16000")
+      .body(Body::empty())
+      .unwrap();
+    let response = router(app).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+      body["data"],
+      json!({
+        "state":"not_declared","graph_revision":graph_revision,"config_revision":stored.revision
+      })
+    );
+  }
+
+  #[tokio::test]
   async fn unverifiable_bundle_link_is_rejected_without_store_change() {
     let temp = tempfile::tempdir().unwrap();
     let bundle = temp.path().join("bundle");
@@ -1355,6 +1879,7 @@ mod tests {
         config: temp.path().join("config"),
         data: temp.path().join("data"),
         runtime: temp.path().join("run"),
+        qualification_projection: None,
       },
       deployment: "default".into(),
     });

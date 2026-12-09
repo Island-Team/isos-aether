@@ -259,9 +259,13 @@ def compose(
     dispatcher_node = nodes.get(dispatcher)
     if (
         dispatcher_node is None
-        or dispatcher_node["node_type"] != "eos.dispatcher.parts.control@v0.2"
+        or dispatcher_node["node_type"] not in (
+            "eos.dispatcher.parts.control@v0.2",
+            "eos.dispatcher.parts.control_event@v0.2",
+        )
     ):
         raise ValueError("discovered Dispatcher must exist in the hardware fragment")
+    dispatcher_node["node_type"] = "eos.dispatcher.parts.control_event@v0.2"
     dispatcher_node.setdefault("inputs", {})["request"] = {
         "node": ingress,
         "output": "command",
@@ -309,7 +313,7 @@ def compose(
     }
     nodes[goal] = {"node_type": "isos.ui.text.input@v0.2", "label": "Robot goal"}
     nodes[context] = {
-        "node_type": "ei.cognition.context.robot@v0.2",
+        "node_type": "ei.cognition.context.robot_event@v0.2",
         "label": "Robot context and session",
         "settings": {"target_control": True},
         "inputs": {
@@ -346,7 +350,7 @@ def compose(
         },
     }
     nodes[bridge] = {
-        "node_type": "ei.bridge.command.dispatch@v0.2",
+        "node_type": "ei.bridge.command.dispatch_event@v0.2",
         "label": "Text to typed robot command",
         "settings": {"target_control": True, "retained_commands": 4096},
         "inputs": {
@@ -359,7 +363,7 @@ def compose(
         },
     }
     nodes[ingress] = {
-        "node_type": "eos.interface.ingress.command@v0.2",
+        "node_type": "eos.interface.ingress.command_event@v0.2",
         "label": "Dispatcher command ingress",
         "settings": {"dispatcher": dispatcher_local},
         "inputs": {"command": {"node": bridge, "output": "command"}},

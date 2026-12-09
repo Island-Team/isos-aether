@@ -15,6 +15,9 @@ use std::{
 use serde_json::{json, Value};
 #[path = "aether_runtime/native_node.rs"]
 mod native_node;
+use crate::node_diagnostics;
+#[path = "aether_runtime/dispatcher.rs"]
+mod dispatcher;
 use crate::eos_log;
 use aether_node::hardware::mock::{Arm, ArmObserver, MAX_EVENTS_PER_RUN, STOP, valid_id};
 struct SamplingConfig {
@@ -329,18 +332,28 @@ fn serve(
   let listener = UnixListener::bind(socket)?;
   let _guard = SocketGuard(socket.to_path_buf());
   fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
-  eos_log::append_with_run(
+  let _flush = node_diagnostics::FlushOnExit;
+  let _ = eos_log::append_with_run(
     "info",
     "eos.aether_runtime.worker",
     "EOS arm worker started",
     Some(run_id),
-  )?;
-  eos_log::append_with_run(
-    "info",
-    "eos.hardware.mock.arm",
-    "Mock arm ready",
-    Some(run_id),
-  )?;
+  );
+  let instance = env::var("EOS_LOG_STEM")
+    .ok()
+    .and_then(|stem| stem.strip_prefix("eos-").map(str::to_owned))
+    .unwrap_or_else(|| "eos".into());
+  let arm_log = node_diagnostics::NodeDiagnostics::new(source_nodes.0, run_id, revision, &instance);
+  let observer_log =
+    node_diagnostics::NodeDiagnostics::new(source_nodes.1, run_id, revision, &instance);
+  for log in [&arm_log, &observer_log].into_iter().flatten() {
+    log.record(
+      "info",
+      "node_started",
+      "EOS mock hardware node started",
+      None,
+    );
+  }
   listener.set_nonblocking(true)?;
   let arm = Arc::new(Mutex::new(Arm {
     joint_limit_rad,
@@ -390,10 +403,35 @@ fn serve(
   });
   let sampler = Arc::clone(&arm);
   let admission_token = sampling.admission_token.clone();
+  let sample_log = arm_log.clone();
   let sampling = std::thread::spawn(move || {
+    let mut previous = "ready";
     while !STOP.load(Ordering::SeqCst) {
       if let Ok(mut arm) = sampler.lock() {
         arm.sample();
+        let (state, reason) = arm.monitor_state();
+        drop(arm);
+        if let Some(log) = sample_log
+          .as_ref()
+          .filter(|_| state != previous && state != "stopped")
+        {
+          if state == "ready" {
+            log.record(
+              "info",
+              "node_health_recovered",
+              "Mock arm sampling recovered",
+              None,
+            );
+          } else {
+            log.record(
+              "warn",
+              "node_health_degraded",
+              reason.unwrap_or("Mock arm sampling degraded"),
+              None,
+            );
+          }
+        }
+        previous = state;
       } else {
         break;
       }
@@ -429,17 +467,28 @@ fn serve(
   drop(command_tx);
   let _ = executor.join();
   let _ = sampling.join();
-  eos_log::append_with_run(
+  for log in [&arm_log, &observer_log].into_iter().flatten() {
+    log.record(
+      "info",
+      "node_stopped",
+      "EOS mock hardware node stopped",
+      None,
+    );
+  }
+  let _ = eos_log::append_with_run(
     "info",
     "eos.aether_runtime.worker",
     "EOS arm worker stopped",
     Some(run_id),
-  )?;
+  );
   Ok(())
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
   aether_lib::diagnostics::initialize()?;
   let args: Vec<_> = env::args().collect();
+  if args.get(1).is_some_and(|arg| arg == "dispatcher-worker") {
+    return dispatcher::serve_worker().map_err(Into::into);
+  }
   if args.get(1).is_some_and(|arg| arg == "--probe-adapter") {
     if args.len() != 3 {
       return Err("usage: aether-runtime --probe-adapter <absolute .so>".into());

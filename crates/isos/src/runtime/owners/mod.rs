@@ -5,3 +5,5 @@ pub(crate) mod owner_services;
 pub(crate) mod dependent_stop;
 pub(crate) mod ei_state;
 pub(crate) mod event_policy;
+
+mod startup;

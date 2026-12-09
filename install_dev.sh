@@ -53,6 +53,9 @@ finally:
   temporary.unlink(missing_ok=True)
 PYTHON
 ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
+# Prepare ignored EOS schema resources explicitly during Build, never at Run.
+"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"
+"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/check_contract_catalog.py" >/dev/null
 UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
 if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
   ( cd "$ROOT/ui" && npm ci )
@@ -64,36 +67,7 @@ else
   ( cd "$ROOT/ui" && npm run build:local && npm run build:tui )
   python3 "$ROOT/scripts/ui_build_cache.py" dev write
 fi
-# Development is the one local override; all owner settings retain TOML defaults.
-python3 - "$ROOT/.env" <<'PYENV'
-import os
-from pathlib import Path
-import re
-import sys
-import tempfile
-
-path = Path(sys.argv[1])
-lines = path.read_text().splitlines(keepends=True) if path.exists() else []
-result = []
-written = False
-for line in lines:
-  if re.match(r"^\s*(?:export\s+)?ISOS_MODE\s*=", line):
-    if not written:
-      result.append("ISOS_MODE=dev\n")
-      written = True
-  else:
-    result.append(line)
-if not written:
-  if result and not result[-1].endswith("\n"):
-    result.append("\n")
-  result.extend(["# Local development; other settings use committed TOML defaults.\n", "ISOS_MODE=dev\n"])
-with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=".env.", delete=False) as output:
-  temporary = Path(output.name)
-  output.write("".join(result))
-try:
-  temporary.chmod(0o600)
-  os.replace(temporary, path)
-finally:
-  temporary.unlink(missing_ok=True)
-PYENV
-printf 'Development build ready. Run ./isos web; restart an existing manager to use rebuilt binaries.\n'
+# Mark a prepared checkout without changing any operator settings.
+mkdir -p "$ROOT/data/isos"
+touch "$ROOT/data/isos/dev-build-ready"
+printf 'Development build ready. Run ./isos; restart an existing manager to use rebuilt binaries.\n'

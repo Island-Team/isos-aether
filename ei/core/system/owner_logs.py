@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any
+import queue
+import threading
+from typing import TYPE_CHECKING, Any
 
 from isos_foundation import FoundationError
 from isos_foundation.logging import append_event
@@ -16,6 +18,9 @@ from ei.lib.observability.paths import (
   diagnostic_settings,
   prepare_log_files,
 )
+
+if TYPE_CHECKING:
+  from ei.lib.node.diagnostics import NodeLogSink
 
 MAX_LOG_PAGE_BYTES = 64 * 1024
 _settings: DiagnosticSettings | None = None
@@ -96,3 +101,65 @@ def _read_core_logs(after: int) -> dict[str, Any]:
     "next_cursor": start + complete,
     "entries": entries,
   }
+
+
+class NodeLogWriter:
+  """Best-effort owner file writes isolated from node execution."""
+
+  def __init__(self) -> None:
+    self._directory = diagnostic_directory()
+    self._settings = _settings or diagnostic_settings()
+    self._records: queue.Queue[dict[str, object]] = queue.Queue(maxsize=1024)
+    self._closing = threading.Event()
+    self._thread = threading.Thread(
+      target=self._write, name="ei-node-logs", daemon=True
+    )
+    self._thread.start()
+
+  def bind(self, path: str, run_id: str) -> NodeLogSink:
+    core, layer, group, node = path.split("/")
+    node_path = f"/cores/{core}/layers/{layer}/groups/{group}/nodes/{node}"
+
+    def submit(
+      level: str, event_code: str, message: str, fields: dict[str, object]
+    ) -> None:
+      if not self._closing.is_set():
+        try:
+          self._records.put_nowait(
+            {
+              "timestamp": utc_timestamp(),
+              "level": level,
+              "source": "ei.node.runtime@aether-v0.2.3",
+              "event_code": event_code,
+              "message": message,
+              "run_id": run_id,
+              "node_path": node_path,
+              "fields": fields,
+            }
+          )
+        except queue.Full:
+          return
+
+    return submit
+
+  def _write(self) -> None:
+    while not self._closing.is_set() or not self._records.empty():
+      try:
+        record = self._records.get(timeout=0.1)
+      except queue.Empty:
+        continue
+      try:
+        append_event(
+          self._directory,
+          self._settings.stem,
+          record,
+          max_bytes=self._settings.max_bytes,
+          backups=self._settings.backups,
+          policy=self._settings.policy,
+        )
+      except (FoundationError, OSError, ValueError, TypeError, OverflowError):
+        continue
+
+  def close(self) -> None:
+    self._closing.set()
+    self._thread.join(timeout=1)

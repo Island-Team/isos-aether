@@ -1,17 +1,22 @@
 //! Local package update snapshot. The catalog is queried only for installed IDs.
 
-use super::{CATALOG, listing};
+mod signed;
+pub use signed::signed;
+
+use super::{catalog, listing};
 use crate::app::config::{self, Paths};
-use crate::domain::registry::release::Release;
 use anyhow::{Context, Result, ensure};
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, fs, io::Read, path::PathBuf, time::Duration};
+use std::{
+  collections::{BTreeMap, BTreeSet},
+  fs,
+  path::PathBuf,
+};
 
 const MAX_SNAPSHOT_BYTES: usize = 1024 * 1024;
 const MAX_PACKAGE_IDS: usize = 256;
 const MAX_PATCH_PROBES: usize = 32;
-const MAX_CATALOG_BYTES: u64 = 4 * 1024 * 1024;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct UpdateRow {
@@ -34,6 +39,7 @@ fn snapshot_path(paths: &Paths) -> PathBuf {
 
 fn inventory(paths: &Paths) -> Result<BTreeMap<String, Vec<String>>> {
   let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
+  let mut signed_ids = BTreeSet::new();
   for row in listing(paths)? {
     if row["status"] != "verified" {
       continue;
@@ -41,11 +47,17 @@ fn inventory(paths: &Paths) -> Result<BTreeMap<String, Vec<String>>> {
     let (Some(id), Some(version)) = (row["id"].as_str(), row["version"].as_str()) else {
       continue;
     };
+    if !row["center"].is_null() {
+      signed_ids.insert(id.to_owned());
+      continue;
+    }
     found
       .entry(id.to_owned())
       .or_default()
       .push(version.to_owned());
   }
+  // The live updater has no signed Center approval or per-version source selector.
+  found.retain(|id, _| !signed_ids.contains(id));
   ensure!(
     found.len() <= MAX_PACKAGE_IDS,
     "too many installed package IDs for update"
@@ -68,57 +80,8 @@ fn newer_than_installed(latest: &str, installed: &[String]) -> Result<bool> {
   Ok(highest.is_some_and(|version| latest > version))
 }
 
-fn checked_catalog_version(requested_id: &str, actual_id: &str, version: String) -> Result<String> {
-  ensure!(
-    actual_id == requested_id,
-    "catalog returned a different package ID"
-  );
-  Ok(version)
-}
-
 fn exact_catalog_release(id: &str, version: &str) -> Result<Option<String>> {
-  let (namespace, name) = id.split_once('/').context("invalid installed package ID")?;
-  let url = format!("{CATALOG}/api/packages/v1/packages/{namespace}/{name}/releases/{version}");
-  let response = reqwest::blocking::Client::builder()
-    .timeout(Duration::from_secs(10))
-    .redirect(reqwest::redirect::Policy::none())
-    .build()?
-    .get(url)
-    .send()
-    .context("query exact package release")?;
-  if response.status().as_u16() == 404 {
-    return Ok(None);
-  }
-  ensure!(
-    response.status().is_success(),
-    "catalog returned HTTP {}",
-    response.status()
-  );
-  let mut bytes = Vec::new();
-  response
-    .take(MAX_CATALOG_BYTES + 1)
-    .read_to_end(&mut bytes)?;
-  ensure!(
-    bytes.len() as u64 <= MAX_CATALOG_BYTES,
-    "catalog release response too large"
-  );
-  let envelope: serde_json::Value = serde_json::from_slice(&bytes)?;
-  ensure!(
-    envelope["success"] == true,
-    "catalog release was not approved"
-  );
-  let release: Release = serde_json::from_value(envelope["data"].clone())
-    .context("catalog release lacks the current IsOS package contract")?;
-  release.validate()?;
-  ensure!(
-    release.version == version,
-    "catalog returned a different package version"
-  );
-  Ok(Some(checked_catalog_version(
-    id,
-    &release.id,
-    release.version,
-  )?))
+  Ok(catalog::find_release(id, version)?.map(|release| release.version))
 }
 
 fn next_patch_releases<F>(id: &str, installed: &[String], mut fetch: F) -> Result<Option<String>>
@@ -280,7 +243,6 @@ mod tests {
     assert!(!newer_than_installed("0.2.10", &installed).unwrap());
     assert!(newer_than_installed("0.2.11", &installed).unwrap());
     assert!(newer_than_installed("not-a-version", &installed).is_err());
-    assert!(checked_catalog_version("vendor/a", "vendor/b", "1.0.1".into()).is_err());
   }
 
   #[test]
@@ -365,6 +327,7 @@ mod tests {
       config: home.path().join("config"),
       data: home.path().join("data"),
       runtime: home.path().join("run"),
+      qualification_projection: None,
     };
     let snapshot = refresh(&paths).unwrap();
     assert!(snapshot.rows.is_empty());

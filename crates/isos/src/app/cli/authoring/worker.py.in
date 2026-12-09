@@ -1,0 +1,22 @@
+"""A direct EI worker using the SDK supplied by the selected owner."""
+
+from ei.lib.node import Field, Node, Payload, Settings, Setup, node, payload
+
+
+@payload("__NAMESPACE__.echo_text@v0.1")
+class Text(Payload):
+  text: str
+
+
+class Config(Settings):
+  prefix: str = Field(default="", description="Text prepended to each input.")
+
+
+@node("ei.cognition.__GROUP__.echo@v0.2")
+class Echo(Node[Config]):
+  def setup(self, setup: Setup) -> None:
+    self.result = setup.output("result", Text)
+    setup.input("text", Text, self.receive)
+
+  def receive(self, value: Text) -> None:
+    self.result.publish(Text(text=self.settings.prefix + value.text))

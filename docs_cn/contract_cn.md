@@ -10,12 +10,14 @@ IsOS 管理仓库根目录的 [`contract/`](../contract)；EI 和 EOS 只读使�
 | [`contract/node/`][doc:contract.node:en] | IsOS 节点类型和实例 JSON Schema | 手写契约 |
 | [`contract/proto/`][doc:contract.proto:en] | IsOS 管理的共享 Protobuf 服务和类型化载荷源码 | 手写契约 |
 | [`contract/proto/google/api/`](../contract/proto/google/api/annotations.proto) | 为标准 Google API HTTP 注解导入路径提供最小兼容声明 | 手写依赖声明 |
-| [`contract/schemas/actions/`](../contract/schemas/actions)、[`body/`](../contract/schemas/body)、[`world/`](../contract/schemas/world) | 共享 EOS 运行时 JSON Schema；[`eos.manifest.json`](../contract/schemas/eos.manifest.json)记录身份和校验和 | 从共享 Protobuf 契约生成 |
+| `contract/schemas/actions/`、`body/`、`world/` | 共享 EOS 运行时 JSON Schema；`schemas/eos.manifest.json` 记录身份和校验和 | 忽略的 Build 产物；从 Proto 生成并随安装包交付 |
 | [`contract/schemas/models/`](../contract/schemas/models) | 私有、提供方无关的模型请求与响应校验 | 手写契约 |
 | [`contract/schemas/northbound/`](../contract/schemas/northbound) | 共享 EI 北向 JSON Schema | 与 EI 线模型核对 |
 | [`contract/schemas/north-http.openapi.json`](../contract/schemas/north-http.openapi.json) | 共享 North HTTP 适配器描述 | 从共享 EOS HTTP 注解生成 |
 
 IsOS 维护此源码目录、共享契约源码和生成的 schema。EI 和 EOS 只读使用这些资源；执行职责仍由各组件承担。操作默认值归类型化实现与具名预设。`config/ei.toml` 保存注释设置，`config/prompt.toml` 拥有生效提示数据，显式私有覆盖目录保持分离。出厂资源不链接到可变部署文件。源码仓库不再有 `share/` 目录。构建和安装规则保留已安装的 `share/isos/` 路径。教学示例位于 [`examples/`][doc:examples:en]；公共字段含义由各组件的 `interfaces/` 页面定义。
+
+**生成物存储：** action、body、world 的 40 份 JSON Schema 及 EOS 清单不再提交到 Git。Build 在上述忽略路径生成运行资源；开发构建、EI 构建和产品打包准备这些文件，`--no-build` 安装只校验已有产物。全新检出需先 Build，再运行目录、指纹及生成物检查。Check、Apply、Run 和 Runtime 不会补生成缺失文件。已安装版本保留这些固定资源，无需编译器。
 
 <a id="contract-catalog"></a>
 
@@ -39,6 +41,9 @@ IsOS 维护 [`contract/catalog.json`](../contract/catalog.json)。这是共享�
 **检查目录：** 在仓库根目录运行以下命令：
 
 ```sh
+# 先构建被忽略的 EOS payload 资源，再检查目录。
+ei/.venv/bin/python scripts/generate_eos_contracts.py
+ei/.venv/bin/python scripts/generate_eos_contracts.py --check
 # 检查元数据、覆盖率与重复归类，输出用途和数量摘要。
 python3 scripts/check_contract_catalog.py
 # 解释文件用途及生成它的 Protobuf 源码。
@@ -55,7 +60,7 @@ python3 -m unittest tests/test_contract_catalog.py
 
 ## 统一契约校验
 
-`contract/schemas/node/` 是 Rust 和 Python 共用的 84 个内置载荷描述符与 schema 的来源。`schemas/northbound/` 校验全部 50 个公开 EI operator 模型。`client/isos.v0.1.1.ts` 定义 UI 共用类型；软件包来源及合并准备预览使用独立的 `client/packages.v0.1.0.ts` 契约和生成的 `schemas/isos/packages-models.v0.1.0.json` 投影；`schemas/isos/client-models.v0.1.1.json` 是生成的运行时投影。旧 `0.1.0` 客户端身份保持不可变；HTTP 信封模式仍为 `0.1.0`。IsOS 控制信封及 manager/setup 消息位于 `schemas/isos/`；`transport/aib1.json`、`schemas/transport/` 与共用 fixtures 定义 CPU bridge。
+`contract/schemas/node/` 是 Rust 和 Python 共用的 84 个内置载荷描述符与 schema 的来源。`schemas/northbound/` 校验全部 50 个公开 EI operator 模型。`client/isos.v0.1.6.ts` 定义 UI 共用类型；软件包来源及合并准备预览使用独立的 `client/packages.v0.1.4.ts` 契约和生成的 `schemas/isos/packages-models.v0.1.4.json` 投影；`schemas/isos/client-models.v0.1.6.json` 是生成的运行时投影。旧 `0.1.0` 客户端身份保持不可变；HTTP 信封模式仍为 `0.1.0`。IsOS 控制信封及 manager/setup 消息位于 `schemas/isos/`；`transport/aib1.json`、`schemas/transport/` 与共用 fixtures 定义 CPU bridge。
 
 `manifest.lock.json` 固定目录覆盖、资源摘要与 schema 身份。相同身份的不同定义、未分类资源、未解析或远程引用，以及已固定身份的内容变更都会被拒绝。修改 schema 应使用新身份；这一保守检查不能证明语义向后兼容。
 
@@ -93,16 +98,18 @@ EI 上下文链的 `text_message@v0.1`、`part_status@v0.1`、`context_section@v
 - [仓库](../README_cn.md)
 - 同级文档：
   - [文档地图](README_cn.md)
+  - [API 阅读入口](api_cn.md)
   - [系统架构](architecture_cn.md)
   - [仓库变更记录](changelog_cn.md)
   - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.1_cn.md)
-  - [IsOS 软件包管理器](package_cn.md)
+  - [代码与文档规范](conventions.v2.0.2_cn.md)
+  - [IsOS 统一发布](release_cn.md)
+  - [运行时实现规格](specs_cn.md)
+  - [IsOS 首次使用](start_cn.md)
   - [测试与基准结果](testing_cn.md)
 - 下级目录：
-  - [api/](api/README_cn.md)
-  - [core/](core/README_cn.md)
-  - [node/](node/README_cn.md)
+  - [api/](api/)
+  - [specs/](specs/)
   - [start/](start/)
 
 </details>
@@ -116,6 +123,6 @@ EI 上下文链的 `text_message@v0.1`、`part_status@v0.1`、`context_section@v
 [doc:docs]: <README_cn.md>
 [doc:examples:en]: <../examples/README.md>
 [doc:project]: <../README_cn.md>
-[doc:sdk]: <api/sdk_cn.md>
+[doc:sdk]: <api/node/authoring_cn.md>
 [doc:types.cognition.context-and-semantic-action-values]: <api/type/cognition_cn.md#doc-types-cognition-context-and-semantic-action-values>
 <!-- doc-links:end -->

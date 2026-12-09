@@ -13,14 +13,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ei.core.system.builtins import claims, definitions
 from ei.core.system.extensions import validate_extensions
 from ei.core.system.node_registry import (
-  BUILTIN_PLACEMENTS,
   NodeRegistryError,
   load_claims,
   load_registry,
 )
 from ei.lib.config import GatewayConfig, ServerConfig
 from ei.lib.node import input_sources
-from ei.node.node import PORTS
 from ei.reader_features import SETUP_FEATURES, product_version
 
 SCHEMA_VERSION = 1
@@ -85,9 +83,6 @@ def _validate_ei_graph(
     registry=registry or load_registry([]),
     routes=routes,
   )
-
-
-EI_NODE_TYPES = BUILTIN_PLACEMENTS
 
 
 def _valid_custom_settings(settings: Any, fields: Any) -> bool:
@@ -354,7 +349,7 @@ def _validate_ei_projection(
             definition.graph_error,
             f"EI node is unavailable for graph execution: {definition.graph_error}",
           )
-        custom = node_type not in EI_NODE_TYPES
+        custom = definition is None
         if custom:
           pin = node.get("package")
           if not isinstance(pin, dict) or pin != {
@@ -386,7 +381,17 @@ def _validate_ei_projection(
             valid_settings = False
         if (
           set(node)
-          - {"id", "label", "description", "node_type", "settings", "inputs", "package", "debug_inputs"}
+          - {
+            "id",
+            "label",
+            "description",
+            "node_type",
+            "settings",
+            "inputs",
+            "package",
+            "debug_inputs",
+            "debug_endpoints",
+          }
           or not valid_settings
         ):
           raise SetupDiagnostic(
@@ -397,19 +402,32 @@ def _validate_ei_projection(
           allowed_ports = definition.input_names()
         else:
           allowed_ports = {item["name"] for item in spec.get("inputs", [])}
-        debug_inputs = node.get("debug_inputs", [])
-        if (
-          not isinstance(debug_inputs, list)
-          or len(debug_inputs) > 64
-          or any(not isinstance(port, str) or port not in allowed_ports for port in debug_inputs)
-          or len(set(debug_inputs)) != len(debug_inputs)
-          or (bool(debug_inputs) and (
-            spec.get("kind") != "software"
-            or spec.get("layer") == "dispatcher"
-            or spec.get("safety_adapter_type") is not None
-          ))
+        for field, allowed in (
+          ("debug_inputs", allowed_ports),
+          ("debug_endpoints", {item["name"] for item in spec.get("endpoints", [])}),
         ):
-          raise SetupDiagnostic(node_path, "invalid_debug_inputs", "debug_inputs must name distinct registered inputs")
+          selected = node.get(field, [])
+          if (
+            not isinstance(selected, list)
+            or len(selected) > 64
+            or any(
+              not isinstance(port, str) or port not in allowed for port in selected
+            )
+            or len(set(selected)) != len(selected)
+            or (
+              selected
+              and (
+                spec.get("kind") != "software"
+                or spec.get("layer") == "dispatcher"
+                or spec.get("safety_adapter_type") is not None
+              )
+            )
+          ):
+            raise SetupDiagnostic(
+              node_path,
+              "invalid_" + field,
+              f"{field} must name distinct admitted declarations",
+            )
         if not isinstance(inputs, dict) or set(inputs) - allowed_ports:
           raise SetupDiagnostic(
             f"{node_path}/inputs",
@@ -551,6 +569,8 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
 def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
   op = request["op"]
   if op == "identity":
+    from ei.node.node import PORTS
+
     return {
       "schema_version": SETUP_SCHEMA_VERSION,
       "ok": True,
@@ -564,13 +584,14 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
         "supported_graph_versions": list(SUPPORTED_GRAPH_VERSIONS),
         "supported_node_type_versions": list(SUPPORTED_NODE_TYPE_VERSIONS),
         "supported_node_types": sorted(
-          node_id for node_id in EI_NODE_TYPES if node_id not in PORTS
+          node_id for node_id in definitions() if node_id not in PORTS
         ),
         "features": list(SETUP_FEATURES),
         "setup_schema_version": SETUP_SCHEMA_VERSION,
       },
     }
   if op == "catalog":
+    builtin_definitions = definitions()
     registry = load_registry(request["packages"])
     package_routes, package_bridges = load_claims(request["packages"], registry)
     builtin_routes, builtin_data_types = claims()
@@ -581,17 +602,19 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
       "files": [],
       "catalog": {
         "profiles": [_profile()],
-        "stage_types": [definition.catalog() for definition in definitions().values()]
+        "stage_types": [
+          definition.catalog() for definition in builtin_definitions.values()
+        ]
         + [
           {key: value for key, value in spec.items() if not key.startswith("_")}
           for node_id, spec in registry.items()
-          if node_id not in EI_NODE_TYPES
+          if node_id not in builtin_definitions
         ],
         "routed_edges": [],
         "port_routes": builtin_routes + package_routes,
         "bridge_adapters": [
           {"core": "ei", "adapter": "unix_socket", "node_type": definition.id}
-          for definition in definitions().values()
+          for definition in builtin_definitions.values()
           if definition.bridge
         ]
         + package_bridges,

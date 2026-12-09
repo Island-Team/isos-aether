@@ -115,7 +115,7 @@ def render_registry(path: Path, root: Path, nodes: Any) -> str:
     )
     rows = []
     for definition in nodes.values():
-        target = (root / "docs/node/ei" / definition.documentation).resolve()
+        target = (root / "docs/specs/node" / definition.documentation).resolve()
         if chinese:
             relative = target.relative_to(root / "docs")
             target = root / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
@@ -157,6 +157,19 @@ def tables(source: str, path: Path, root: Path, nodes: Any) -> str:
             source, "ei-builtins", render_registry(path, root, nodes)
         )
     return source
+
+
+def format_json_example(value: object, depth: int = 0) -> str:
+    if not isinstance(value, dict) or not value:
+        return json.dumps(value, ensure_ascii=False)
+
+    indent = "  " * (depth + 1)
+    members = [
+        f"{indent}{json.dumps(key, ensure_ascii=False)}: "
+        f"{format_json_example(member, depth + 1)}"
+        for key, member in value.items()
+    ]
+    return "{\n" + ",\n".join(members) + "\n" + "  " * depth + "}"
 
 
 def markdown_source(source: str) -> str:
@@ -229,9 +242,7 @@ def markdown_source(source: str) -> str:
                     value = json.loads("\n".join(body))
                     body = [
                         indent + part
-                        for part in json.dumps(
-                            value, ensure_ascii=False, indent=2
-                        ).splitlines()
+                        for part in format_json_example(value).splitlines()
                     ]
                 except json.JSONDecodeError:
                     pass  # The documentation checker reports invalid authored JSON.

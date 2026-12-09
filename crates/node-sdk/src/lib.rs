@@ -7,10 +7,12 @@
 #[path = "../contract_data.rs"]
 mod contract_data;
 pub mod contracts;
+pub mod package_check;
 mod datatype;
 pub use datatype::{
-  DataTypeDescriptor, DataTypeOrigin, DataTypeRegistry, compiled_data_schema,
-  valid_data_type_identity, validate_data_type_descriptor, validate_data_payload,
+  CompletionCheck, command_metadata, CommandMetadata, DataTypeDescriptor, DataTypeOrigin,
+  DataTypeRegistry, compiled_data_schema, valid_data_type_identity, validate_data_type_descriptor,
+  validate_data_payload,
 };
 mod definition;
 mod models;
@@ -19,6 +21,11 @@ pub use models::JsonType;
 pub use serde as __serde;
 #[doc(hidden)]
 pub use serde_json as __serde_json;
+mod endpoint;
+pub use endpoint::{
+  declared_operations, validate_endpoints, EndpointDescriptor, EndpointContext, EndpointRole,
+  EndpointTask, EndpointReceipt,
+};
 mod runtime;
 mod export;
 
@@ -26,7 +33,9 @@ pub use definition::{
   CompiledNode, Datatype, DeliveryMode, Node, Payload, PoolAccess, PoolRequirement, Port,
   PortOptions, PortContract, Owner, Registry, Settings, Setup,
 };
-pub use runtime::{Dispatch, Emit, Host, Inbox, Publisher, Router, Runtime};
+pub use runtime::{
+  Dispatch, Emit, Host, Inbox, NodeLogLevel, NodeLogRecord, NodeLogSink, Publisher, Router, Runtime,
+};
 pub use export::{export, export_for};
 
 #[derive(Debug, thiserror::Error)]

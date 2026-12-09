@@ -32,6 +32,7 @@ impl std::fmt::Display for Diagnostic {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Edge {
+  pub reference: EdgeReference,
   pub path: String,
   pub source: String,
   pub output: String,
@@ -47,6 +48,57 @@ pub struct Edge {
   pub data_type: String,
   pub transport: String,
   pub delivery_mode: String,
+}
+
+/// The ordered pair of admitted ports is the connection's reference.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct EdgeReference {
+  pub output: PortReference,
+  pub input: PortReference,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct NodeReference {
+  pub node_type: String,
+  pub path: String,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PortDirection {
+  Input,
+  Output,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct PortReference {
+  pub node: NodeReference,
+  pub direction: PortDirection,
+  pub data_type: String,
+  pub port: String,
+}
+
+impl PortReference {
+  pub(super) fn new(
+    node: &Value,
+    path: &str,
+    direction: PortDirection,
+    data_type: &str,
+    port: &str,
+  ) -> Self {
+    Self {
+      node: NodeReference {
+        node_type: node["node_type"]
+          .as_str()
+          .expect("admitted node type")
+          .into(),
+        path: path.into(),
+      },
+      direction,
+      data_type: data_type.into(),
+      port: port.into(),
+    }
+  }
 }
 
 struct Node<'a> {
@@ -1151,6 +1203,22 @@ fn admit_with_mode(
           .or_default()
           .push((target.path.clone(), pointer.clone()));
         edges.push(Edge {
+          reference: EdgeReference {
+            output: PortReference::new(
+              source.value,
+              source_path,
+              PortDirection::Output,
+              output_type,
+              output_name,
+            ),
+            input: PortReference::new(
+              target.value,
+              &target.path,
+              PortDirection::Input,
+              input_type,
+              input_name,
+            ),
+          },
           path: pointer,
           source: source_path.into(),
           output: output_name.into(),

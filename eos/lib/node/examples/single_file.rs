@@ -1,6 +1,8 @@
 //! cargo run -p eos-node-sdk --example single_file -- [inspect|export DIR|export-native LIBRARY DIR]
 use std::{path::Path, time::Duration};
-use eos_node_sdk::{CompiledNode, Node, Payload, Registry, Result, Router, Runtime, Setup, export};
+use eos_node_sdk::{
+  CompiledNode, Node, NodeLogLevel, Payload, Registry, Result, Router, Runtime, Setup, export,
+};
 use serde_json::{json, Value};
 
 eos_node_sdk::settings! {struct Config { scale:u32 }}
@@ -21,6 +23,13 @@ impl Node for Scale {
   }
   fn create(config: Config, runtime: Runtime) -> Result<Self> {
     Ok(Self { config, runtime })
+  }
+  fn start(&mut self) -> Result<()> {
+    self.runtime.log(
+      NodeLogLevel::Info,
+      "Scale is ready to accept numeric samples",
+    );
+    Ok(())
   }
   fn input(&mut self, _port: &str, value: Value) -> Result<()> {
     let sample: Sample = serde_json::from_value(value)?;

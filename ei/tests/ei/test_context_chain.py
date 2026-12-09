@@ -82,7 +82,9 @@ def chain_backend():
 
 def graph(port, translator_first=False):
   demo = json.loads(
-    (Path(__file__).parents[3] / "examples/mock-control.nodes.json").read_text()
+    (
+      Path(__file__).parents[3] / "tests/fixtures/graph/mock-control.nodes.json"
+    ).read_text()
   )
   layers = {}
   for path, node in demo["nodes"].items():

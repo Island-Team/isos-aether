@@ -5,7 +5,7 @@ from __future__ import annotations
 from importlib import import_module
 
 import pytest
-from ei.core.system.node_registry import BUILTIN_PLACEMENTS
+from ei.core.system.builtins import definitions
 
 
 @pytest.mark.parametrize(
@@ -27,9 +27,9 @@ def test_planned_component_creation_is_explicitly_unavailable(
 
 
 def test_unimplemented_neural_components_are_not_builtin_nodes() -> None:
-  assert "ei.cognition.model.infer@v0.2" in BUILTIN_PLACEMENTS
-  assert "ei.cognition.model.manager@v0.2" not in BUILTIN_PLACEMENTS
+  assert "ei.cognition.model.infer@v0.2" in definitions()
+  assert "ei.cognition.model.manager@v0.2" not in definitions()
   for component in ("tools", "skills", "evaluation"):
     assert not any(
-      type_id.startswith(f"ei.mission.{component}.") for type_id in BUILTIN_PLACEMENTS
+      type_id.startswith(f"ei.mission.{component}.") for type_id in definitions()
     )

@@ -623,7 +623,7 @@ pub fn compose_with_paths(
         node["node_type"].as_str(),
         node["package"]["id"].as_str(),
         node["package"]["version"].as_str(),
-      ) && let Ok(verified) = packages::verify(paths, id, version)
+      ) && let Ok(verified) = super::requirements::verify_graph_pin(paths, graph, id, version)
         && let Some(process) = declared_process(&verified, node_type)
       {
         let resources = resource_rows(&verified, process)?;
@@ -807,7 +807,7 @@ pub fn compose_with_paths(
     };
     let Some(verified) = camera_packages
       .entry((id.to_owned(), version.to_owned()))
-      .or_insert_with(|| packages::verify(paths, id, version).ok())
+      .or_insert_with(|| super::requirements::verify_graph_pin(paths, graph, id, version).ok())
       .as_ref()
     else {
       continue;
@@ -837,11 +837,10 @@ pub fn compose_with_paths(
               &contributions.runtime_services,
               service,
               |deployment, service| {
-                packages::package_config::selected(
+                packages::package_config::selected_verified(
                   paths,
                   deployment,
-                  id,
-                  version,
+                  verified,
                   &[service.to_owned()],
                 )
               },
@@ -888,9 +887,7 @@ pub fn compose_with_paths(
         group(
           &path,
           "adapter.settings.device_id",
-          node["adapter"]["settings"]["device_id"]
-            .as_str()
-            .map(str::to_owned),
+          super::hardware_bindings::effective_device(graph, &path, node).map(str::to_owned),
           devices,
           "package_camera_unavailable",
         ),
@@ -953,6 +950,7 @@ mod tests {
 
   fn saved_config(values: toml::Value) -> packages::package_config::Saved {
     packages::package_config::Saved {
+      package_uuid: None,
       id: "vendor/camera".into(),
       version: "1.0.0".into(),
       deployment: "robot-a".into(),
@@ -1038,6 +1036,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let graph = super::super::starter::test_draft(&paths, "demo").unwrap();
     let catalog = json!({"adapter_families":[],"primitive_specs":[],"types":[]});
@@ -1053,6 +1052,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut graph = super::super::starter::test_draft(&paths, "demo").unwrap();
     let arm = &mut graph["eos_instances"]["primary"]["layers"]["hardware"]["groups"]["mock"]["nodes"]

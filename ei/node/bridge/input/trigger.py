@@ -7,7 +7,7 @@ from typing import Any
 from ei.lib.node import Node, Setup, node, shared_payload
 
 
-@node("ei.bridge.input.trigger@v0.2", documentation="bridge.md")
+@node("ei.bridge.input.trigger@v0.2", documentation="ei/bridge/input.md")
 class Trigger(Node):
   """Pass one activation through the EI input and intent path."""
 

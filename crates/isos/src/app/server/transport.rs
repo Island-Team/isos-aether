@@ -93,7 +93,7 @@ pub(super) async fn cors(request: Request<Body>, next: Next) -> Response {
     let method = headers
       .get(header::ACCESS_CONTROL_REQUEST_METHOD)
       .and_then(|h| h.to_str().ok());
-    if !matches!(method, Some("GET" | "POST" | "PUT")) {
+    if !matches!(method, Some("GET" | "POST" | "PUT" | "DELETE")) {
       return err(StatusCode::FORBIDDEN, "invalid preflight method").into_response();
     }
     if let Some(names) = headers
@@ -123,7 +123,7 @@ pub(super) async fn cors(request: Request<Body>, next: Next) -> Response {
   if preflight {
     response.headers_mut().insert(
       header::ACCESS_CONTROL_ALLOW_METHODS,
-      HeaderValue::from_static("GET, POST, PUT"),
+      HeaderValue::from_static("GET, POST, PUT, DELETE"),
     );
     response.headers_mut().insert(
       header::ACCESS_CONTROL_ALLOW_HEADERS,

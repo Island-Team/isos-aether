@@ -2,91 +2,64 @@ syntax = "proto3";
 package island.eos.v1;
 
 import "options/schema.proto";
-import "google/protobuf/struct.proto";
 
-// Public body contract. JSON-specific constraints live in the annotated
-// schema until protobuf field options can express them without loss.
+// Typed source for the existing EOS JSON carrier; generated schemas are read-only.
 message GimbalV1Contract {
   option (island.eos.v1.json_schema_path) = "body/gimbal.v1.json";
-  option (island.eos.v1.json_schema) =
-  "{\n"
-  "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n"
-  "  \"$id\": \"egia.contracts.perception.body.gimbal.v1\",\n"
-  "  \"title\": \"GimbalDevice\",\n"
-  "  \"description\": \"Northbound discovery, configuration, and operational status for a gimbal. EOS may use measured orientation internally when producing world resources.\",\n"
-  "  \"type\": \"object\",\n"
-  "  \"properties\": {\n"
-  "    \"device_class\": {\n"
-  "      \"const\": \"gimbal\"\n"
-  "    },\n"
-  "    \"configuration\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"pan_min_rad\": {\n"
-  "          \"type\": \"number\"\n"
-  "        },\n"
-  "        \"pan_max_rad\": {\n"
-  "          \"type\": \"number\"\n"
-  "        },\n"
-  "        \"tilt_min_rad\": {\n"
-  "          \"type\": \"number\"\n"
-  "        },\n"
-  "        \"tilt_max_rad\": {\n"
-  "          \"type\": \"number\"\n"
-  "        },\n"
-  "        \"fov_rad\": {\n"
-  "          \"type\": \"number\",\n"
-  "          \"exclusiveMinimum\": 0,\n"
-  "          \"maximum\": 6.283185307179586\n"
-  "        },\n"
-  "        \"range_m\": {\n"
-  "          \"type\": [\n"
-  "            \"number\",\n"
-  "            \"null\"\n"
-  "          ],\n"
-  "          \"exclusiveMinimum\": 0\n"
-  "        }\n"
-  "      },\n"
-  "      \"required\": [\n"
-  "        \"pan_min_rad\",\n"
-  "        \"pan_max_rad\",\n"
-  "        \"tilt_min_rad\",\n"
-  "        \"tilt_max_rad\",\n"
-  "        \"fov_rad\",\n"
-  "        \"range_m\"\n"
-  "      ],\n"
-  "      \"additionalProperties\": false\n"
-  "    },\n"
-  "    \"operational_state\": {\n"
-  "      \"type\": \"object\",\n"
-  "      \"properties\": {\n"
-  "        \"enabled\": {\n"
-  "          \"type\": \"boolean\"\n"
-  "        },\n"
-  "        \"controller_state\": {\n"
-  "          \"enum\": [\n"
-  "            \"disabled\",\n"
-  "            \"idle\",\n"
-  "            \"active\",\n"
-  "            \"fault\"\n"
-  "          ]\n"
-  "        }\n"
-  "      },\n"
-  "      \"required\": [\n"
-  "        \"enabled\",\n"
-  "        \"controller_state\"\n"
-  "      ],\n"
-  "      \"additionalProperties\": false\n"
-  "    }\n"
-  "  },\n"
-  "  \"required\": [\n"
-  "    \"device_class\",\n"
-  "    \"configuration\",\n"
-  "    \"operational_state\"\n"
-  "  ],\n"
-  "  \"additionalProperties\": false\n"
-  "}\n";
-  string device_class = 1 [json_name = "device_class"];
-  google.protobuf.Struct configuration = 2 [json_name = "configuration"];
-  google.protobuf.Struct operational_state = 3 [json_name = "operational_state"];
+  option (island.eos.v1.object_rules) = {
+    dialect: "https://json-schema.org/draft/2020-12/schema"
+    id: "egia.contracts.perception.body.gimbal.v1"
+    title: "GimbalDevice"
+    description: "Northbound discovery, configuration, and operational status for a gimbal. EOS may use measured orientation internally when producing world resources."
+    required: "device_class"
+    required: "configuration"
+    required: "operational_state"
+    additional_properties: false
+  };
+  string device_class = 1 [json_name = "device_class", (island.eos.v1.field_rules) = {
+    constant: { text: "gimbal" }
+    omit_type: true
+  }];
+  ConfigurationValue configuration = 2 [json_name = "configuration"];
+  OperationalStateValue operational_state = 3 [json_name = "operational_state"];
+  message ConfigurationValue {
+    option (island.eos.v1.object_rules) = {
+      required: "pan_min_rad"
+      required: "pan_max_rad"
+      required: "tilt_min_rad"
+      required: "tilt_max_rad"
+      required: "fov_rad"
+      required: "range_m"
+      additional_properties: false
+    };
+    double pan_min_rad = 1 [json_name = "pan_min_rad"];
+    double pan_max_rad = 2 [json_name = "pan_max_rad"];
+    double tilt_min_rad = 3 [json_name = "tilt_min_rad"];
+    double tilt_max_rad = 4 [json_name = "tilt_max_rad"];
+    double fov_rad = 5 [json_name = "fov_rad", (island.eos.v1.field_rules) = {
+      exclusive_minimum: 0
+      maximum: 6.283185307179586
+    }];
+    double range_m = 6 [json_name = "range_m", (island.eos.v1.field_rules) = {
+      exclusive_minimum: 0
+      types: NUMBER
+      types: NULL
+      type_array: true
+    }];
+  }
+  message OperationalStateValue {
+    option (island.eos.v1.object_rules) = {
+      required: "enabled"
+      required: "controller_state"
+      additional_properties: false
+    };
+    bool enabled = 1 [json_name = "enabled"];
+    string controller_state = 2 [json_name = "controller_state", (island.eos.v1.field_rules) = {
+      choices: { text: "disabled" }
+      choices: { text: "idle" }
+      choices: { text: "active" }
+      choices: { text: "fault" }
+      omit_type: true
+    }];
+  }
 }

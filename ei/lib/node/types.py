@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel
 
 from ei.lib.node.models import ExecutionSettings
+
+if TYPE_CHECKING:
+  from ei.lib.node.diagnostics import NodeLogSink
 
 Emit = Callable[[dict[str, Any]], None]
 
@@ -24,6 +27,7 @@ class NodeContext:
   instance: dict[str, Any]
   run_id: str
   revision: str
+  diagnostics: NodeLogSink | None = None
 
 
 @dataclass(frozen=True)

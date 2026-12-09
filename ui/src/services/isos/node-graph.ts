@@ -1,10 +1,15 @@
-import type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.0';
-export type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.0';
+import type { InstalledPackage, PackageDownloadPreview, PackageInventory, PackageUninstallPreview, PackageUninstallResult, UuidInstalledPackage } from '../../../../contract/client/packages.v0.1.5';
+export type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.5';
 import type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
 export type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
 import { request } from './api-client';
 import type {
-  NodeTypeDefinition,
+  GraphCatalogSnapshot as ClientCatalogSnapshot,
+  NodeTypeCatalog as ClientNodeTypeCatalog,
+  NodeTypeDefinition as ClientNodeTypeDefinition,
+} from '../../../../contract/client/isos.v0.1.6';
+
+import type {
   NodeExtension,
   ServiceDefinition,
   ServiceBinding,
@@ -54,18 +59,16 @@ import type {
   NodeOptions,
   PrimitiveSpec,
   GraphPoolEntry,
-  NodeTypeCatalog,
-  GraphCatalogSnapshot,
   PackageConfigField,
   PackageConfigSection,
   PackageConfigDescriptor,
   PackageConfigDocument,
   PackageConfigValidation,
+  UuidGraphPackageLineageBinding,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/client/isos.v0.1.1';
+} from '../../../../contract/client/isos.v0.1.6';
 export type {
-  NodeTypeDefinition,
   NodeExtension,
   ServiceDefinition,
   ServiceBinding,
@@ -114,8 +117,6 @@ export type {
   NodeOptions,
   PrimitiveSpec,
   GraphPoolEntry,
-  NodeTypeCatalog,
-  GraphCatalogSnapshot,
   PackageConfigField,
   PackageConfigSection,
   PackageConfigDescriptor,
@@ -123,7 +124,35 @@ export type {
   PackageConfigValidation,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/client/isos.v0.1.1';
+} from '../../../../contract/client/isos.v0.1.6';
+/** The endpoint metadata published by the owner catalog alongside the base client model. */
+export type NodeEndpointDefinition = {
+  name: string;
+  role: 'service' | 'action';
+  input: string;
+  output: string;
+  feedback?: string;
+};
+export type NodeTypeDefinition = ClientNodeTypeDefinition & { endpoints?: NodeEndpointDefinition[] };
+export type NodeTypeCatalog = Omit<ClientNodeTypeCatalog, 'types'> & { types: NodeTypeDefinition[] };
+export type GraphCatalogSnapshot = Omit<ClientCatalogSnapshot, 'selected' | 'global'> & {
+  selected: NodeTypeCatalog | null;
+  global: NodeTypeCatalog | null;
+};
+
+type NodeDebugCapability = { name: string; role: string; op: string; available: boolean; reason: string | null };
+
+export async function getNodeDebugCapabilities(node: string, runId: string, revision: string, signal: AbortSignal): Promise<NodeDebugCapability[]> {
+  const reply = await request<{ node: string; run_id: string; revision: string; active_revision: string; debug_capabilities: NodeDebugCapability[] }>(
+    '/nodes/debug', 'POST', { schema_version: 1, op: 'info', node }, signal,
+  );
+  if (reply.node !== node || reply.run_id !== runId || reply.revision !== revision || reply.active_revision !== revision ||
+      !Array.isArray(reply.debug_capabilities)) {
+    throw new Error('Node debug information is unavailable for this run and revision.');
+  }
+  return reply.debug_capabilities;
+}
+
 export function catalogTypeKey(type: Pick<NodeTypeDefinition, 'core' | 'layer' | 'group' | 'id' | 'package'>): string {
   return JSON.stringify([type.core, type.layer, type.group, type.id, type.package?.id ?? null, type.package?.version ?? null]);
 }
@@ -299,6 +328,42 @@ export function graphPackagePins(graph: NodeGraph): { id: string; version: strin
   return [...pins.values()];
 }
 
+export interface GraphPackageSlot { id: string; version: string; binding?: UuidGraphPackageLineageBinding }
+
+/** A UUID-bound graph owns the exact slots for its complete dependency closure. */
+export function graphPackageSlots(graph: NodeGraph): GraphPackageSlot[] {
+  const lineage = graph.requirements?.package_lineage;
+  return lineage?.schema_version === '0.1.2'
+    ? Object.entries(lineage.packages).map(([id, binding]) => ({ id, version: binding.version, binding }))
+    : graphPackagePins(graph);
+}
+
+export function isUuidInstalledPackage(entry: InstalledPackage): entry is UuidInstalledPackage {
+  return entry.schema_version === 3 || entry.schema_version === 4;
+}
+
+export function installedPackageMatches(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
+  if (entry.id !== slot.id || entry.version !== slot.version) return false;
+  const { binding } = slot;
+  if (!binding) return !isUuidInstalledPackage(entry);
+  return isUuidInstalledPackage(entry)
+    && entry.package_uuid === binding.uuid
+    && entry.center.source === binding.center.source
+    && entry.center.key_id === binding.center.key_id
+    && entry.asset_sha256 === binding.asset_sha256
+    && entry.release_sha256 === binding.release_sha256
+    && entry.payload_sha256 === binding.payload_sha256;
+}
+
+export function installedPackageKey(entry: InstalledPackage): string {
+  return `${isUuidInstalledPackage(entry) ? entry.package_uuid : entry.id}@${entry.version}`;
+}
+
+export function installedPackageLabel(entry: InstalledPackage): string {
+  const pin = `${entry.id}@${entry.version}`;
+  return isUuidInstalledPackage(entry) ? `${pin} · ${entry.center.source} · ${entry.package_uuid}` : pin;
+}
+
 export async function getNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph')); }
 /** A fresh draft fenced by the current saved revision, including an obsolete graph. */
 export async function getNewNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph/new')); }
@@ -357,17 +422,180 @@ export function combineNodeTypeCatalogs(selected: NodeTypeCatalog | null, global
   return { types: [...types.values()], data_types: [...dataTypes.values()], primitive_specs: selected?.primitive_specs || global?.primitive_specs || [], adapter_families: [...families.values()] };
 }
 export function getNodeSets(): Promise<{ sets: NodeSetDefinition[] }> { return request('/catalog/node-sets'); }
-export function getInstalledPackages(): Promise<{ installed: InstalledPackage[] }> { return request('/packages'); }
+export async function getInstalledPackages(includeUuidStore = false): Promise<{ installed: InstalledPackage[] }> {
+  const inventory = await request<PackageInventory>(includeUuidStore ? '/packages?include_uuid_store=true&include_historical=true' : '/packages');
+  return { installed: [...inventory.installed, ...(includeUuidStore ? inventory.uuid_installed || [] : [])] };
+}
+export type CatalogOwner = 'isos' | 'ei' | 'eos';
+export type CatalogContribution = 'node' | 'type' | 'service' | 'adapter' | 'graph';
+export interface CatalogFilters {
+  owner?: CatalogOwner;
+  contribution?: CatalogContribution;
+  compatible_only?: boolean;
+}
+export interface CatalogHostAvailability {
+  state: 'compatible' | 'incompatible' | 'unknown';
+  reason?: string;
+}
+export interface CatalogPin {
+  id: string;
+  version: string;
+}
+export interface SignedPackageUpdateCandidate extends CatalogPin {
+  release_sha256: string;
+}
+export interface SignedPackageUpdate extends CatalogPin {
+  source: string;
+  key_id: string;
+  package_uuid?: string;
+  uuid_store: boolean;
+  status: 'available' | 'current' | 'index_unavailable' | 'authority_changed' | 'unsupported';
+  candidate?: SignedPackageUpdateCandidate;
+  profiles: string[];
+}
+export function getSignedPackageUpdates(signal?: AbortSignal): Promise<{ rows: SignedPackageUpdate[] }> {
+  return request('/packages/updates/signed', 'GET', undefined, signal);
+}
+export interface CatalogRelease extends CatalogPin {
+  description?: string | null;
+  publisher?: string;
+  owners?: CatalogOwner[];
+  contributions?: CatalogContribution[];
+  availability?: CatalogHostAvailability;
+  assets?: { os: string; arch: string; libc?: string; gpu?: string; ros?: string }[];
+  dependencies?: (CatalogPin & { uuid?: string })[];
+  source_url?: string;
+  release_url?: string;
+  compatibility?: { required_owner_capabilities?: { owner: string; capability: string }[] };
+  node_contributions?: {
+    node_types?: { id: string }[];
+    data_types?: { id: string; version?: string }[];
+  };
+}
+export interface CatalogReleaseDetails {
+  release: CatalogRelease;
+  index?: PackageCatalogIndex;
+  discovery?: CatalogRelease;
+  versions?: CatalogPin[];
+}
+export interface PackageCatalogIndex {
+  source: string;
+  revision: number;
+  generated_at: number;
+  expires_at: number;
+  expired: boolean;
+  stale: boolean;
+  last_attempt_succeeded?: boolean | null;
+  last_success_at?: number | null;
+  age_seconds?: number;
+}
+export interface PackageIndexRefreshOutcome {
+  source: string;
+  status: 'refreshed' | 'failed';
+  index: PackageCatalogIndex | null;
+  error?: { code: string; message: string };
+}
+export interface PackageCatalogPage {
+  items: CatalogRelease[];
+  next_offset: number | null;
+  index?: PackageCatalogIndex;
+}
+export function searchPackageCatalog(query: string, offset: number, signal?: AbortSignal): Promise<PackageCatalogPage> {
+  const params = new URLSearchParams({ q: query, offset: String(offset), limit: '20' });
+  return request(`/packages/catalog?${params}`, 'GET', undefined, signal);
+}
+export function getCatalogRelease(id: string, version: string, signal?: AbortSignal): Promise<CatalogRelease> {
+  const params = new URLSearchParams({ id, version });
+  return request(`/packages/catalog/release?${params}`, 'GET', undefined, signal);
+}
+export interface PackageCenterSource {
+  id: string;
+  url: string;
+  public_key: string;
+  namespaces: string[];
+  enabled: boolean;
+  index_schema: number;
+  refresh_interval_seconds: number;
+  mirror?: string;
+  rotation_proof_file?: string;
+}
+export function getPackageCenterSourceSettings(signal?: AbortSignal): Promise<{ sources: PackageCenterSource[] }> {
+  return request('/packages/sources', 'GET', undefined, signal);
+}
+export function addPackageCenterSource(source: Pick<PackageCenterSource, 'id' | 'url' | 'public_key' | 'namespaces' | 'index_schema'>): Promise<PackageCenterSource> {
+  return request('/packages/sources', 'POST', source);
+}
+export function removePackageCenterSource(id: string): Promise<PackageCenterSource> {
+  return request(`/packages/sources/${encodeURIComponent(id)}`, 'DELETE');
+}
+export function getPackageCatalogSources(signal?: AbortSignal): Promise<{ sources: string[] }> {
+  return request('/packages/index/sources', 'GET', undefined, signal);
+}
+export function searchPackageCatalogIndex(source: string, query: string, offset: number, signal?: AbortSignal, revalidate = true, filters?: CatalogFilters): Promise<PackageCatalogPage> {
+  const params = new URLSearchParams({ source, q: query, offset: String(offset), limit: '20' });
+  if (revalidate) params.set('revalidate', 'true');
+  if (filters?.owner) params.set('owner', filters.owner);
+  if (filters?.contribution) params.set('contribution', filters.contribution);
+  if (filters?.compatible_only) params.set('compatible_only', 'true');
+  return request(`/packages/index?${params}`, 'GET', undefined, signal);
+}
+export function getCatalogIndexRelease(source: string, id: string, version: string, signal?: AbortSignal): Promise<CatalogReleaseDetails> {
+  const params = new URLSearchParams({ source, id, version });
+  return request(`/packages/index/release?${params}`, 'GET', undefined, signal);
+}
+export function refreshPackageCatalogIndex(source: string, signal?: AbortSignal): Promise<unknown> {
+  return request('/packages/index/refresh', 'POST', { source }, signal);
+}
+export function refreshAllPackageCatalogIndices(signal?: AbortSignal): Promise<{ sources: PackageIndexRefreshOutcome[] }> {
+  return request('/packages/index/refresh', 'POST', {}, signal);
+}
 function packageConfigQuery(id: string, version: string): string {
   return `/packages/config?${new URLSearchParams({ id, version }).toString()}`;
 }
 export function getPackageConfig(id: string, version: string): Promise<PackageConfigDocument> {
   return request(packageConfigQuery(id, version));
 }
-export function validatePackageConfig(id: string, version: string, update: { toml: string } | { values: Record<string, unknown> }): Promise<PackageConfigValidation> {
+export type PackageConfigUpdate = { toml: string } | { values: Record<string, unknown> };
+export interface PackageConfigCheck extends PackageConfigValidation {
+  package_check: { state: string; message?: string; path?: string; reason?: string };
+}
+export interface PackageCheckSelection { revision: string; graph?: string }
+export interface PackageConfigCheckStatus {
+  state: 'checked' | 'unchecked' | 'not_declared';
+  graph_revision: string;
+  config_revision: string;
+}
+export interface PackageCheckHistoryEntry {
+  timestamp: string;
+  scope: 'draft' | 'selection';
+  state: 'passed' | 'rejected' | 'failed' | 'skipped';
+  message?: string;
+  reason?: string;
+  correlation_id?: string;
+}
+export function getPackageCheckHistory(id: string, version: string, signal?: AbortSignal): Promise<{ entries: PackageCheckHistoryEntry[] }> {
+  const query = new URLSearchParams({ id, version });
+  return request(`/packages/config/check-history?${query}`, 'GET', undefined, signal);
+}
+function packageCheckQuery(selection: PackageCheckSelection): URLSearchParams {
+  const query = new URLSearchParams({ graph_revision: selection.revision });
+  if (selection.graph) query.set('graph', selection.graph);
+  return query;
+}
+export function getPackageCheckStatus(id: string, version: string, selection: PackageCheckSelection): Promise<PackageConfigCheckStatus> {
+  const query = packageCheckQuery(selection);
+  query.set('id', id);
+  query.set('version', version);
+  return request(`/packages/config/check-status?${query}`);
+}
+export function checkPackageConfig(id: string, version: string, update: PackageConfigUpdate, selection?: PackageCheckSelection): Promise<PackageConfigCheck> {
+  const path = selection ? `/packages/config/check?${packageCheckQuery(selection)}` : '/packages/config/check';
+  return request(path, 'POST', { schema_version: '0.1.0', id, version, ...update });
+}
+export function validatePackageConfig(id: string, version: string, update: PackageConfigUpdate): Promise<PackageConfigValidation> {
   return request('/packages/config/validate', 'POST', { schema_version: '0.1.0', id, version, ...update });
 }
-export function putPackageConfig(id: string, version: string, revision: string, update: { toml: string } | { values: Record<string, unknown> }): Promise<{ revision: string; toml: string }> {
+export function putPackageConfig(id: string, version: string, revision: string, update: PackageConfigUpdate): Promise<{ revision: string; toml: string }> {
   return request(packageConfigQuery(id, version), 'PUT', { schema_version: '0.1.0', id, version, revision, ...update });
 }
 export async function previewNodeSet(set: NodeSetDefinition, graph: NodeGraph, values: Record<string, string>): Promise<NodeSetPreview> {
@@ -376,11 +604,44 @@ export async function previewNodeSet(set: NodeSetDefinition, graph: NodeGraph, v
 }
 export function getProcessStatus(signal?: AbortSignal): Promise<ProcessStatus> { return request('/runtime/process-status', 'GET', undefined, signal); }
 export function getSystemHealth(signal?: AbortSignal): Promise<SystemHealth> { return request('/system/health', 'GET', undefined, signal); }
-export function previewPackageDownload(id: string, version: string): Promise<{ preview: PackageDownloadPreview }> {
-  return request('/packages/preview-download', 'POST', { id, version });
+export interface PackagePreviewIdentity {
+  manifestId: string;
+  keyId: string;
+  releaseSha256: string;
+  uuid?: string;
 }
-export function installBackend(id: string, version: string, approval: string): Promise<unknown> {
-  return request('/packages/install', 'POST', { id, version, approval });
+export async function previewPackageDownload(id: string, version: string, center?: string, uuidStore = false, expected?: PackagePreviewIdentity): Promise<{ preview: PackageDownloadPreview }> {
+  const result = await request<{ preview: PackageDownloadPreview & { release_sha256?: string } }>('/packages/preview-download', 'POST', { id, version, ...(center ? { center } : {}), ...(uuidStore ? { uuid_store: true } : {}) });
+  const preview = result?.preview;
+  const source = preview?.plan?.center?.source;
+  if (!preview || preview.id !== (expected?.manifestId ?? id) || preview.version !== version || source !== center
+      || Boolean(preview.plan?.uuid_store) !== uuidStore || (uuidStore && !preview.package_uuid)
+      || (expected && (preview.plan?.center?.key_id !== expected.keyId
+        || !/^[a-f0-9]{64}$/.test(expected.releaseSha256) || preview.release_sha256 !== expected.releaseSha256))
+      || (expected?.uuid && preview.package_uuid !== expected.uuid)) {
+    throw new Error('The package preview does not match the selected release and source.');
+  }
+  return result;
+}
+export function installBackend(id: string, version: string, approval: string, center?: string, uuidStore = false): Promise<unknown> {
+  return request('/packages/install', 'POST', { id, version, approval, ...(center ? { center } : {}), ...(uuidStore ? { uuid_store: true } : {}) });
+}
+export async function previewPackageUninstall(entry: InstalledPackage): Promise<PackageUninstallPreview> {
+  const { id, version } = entry;
+  const uuidStore = isUuidInstalledPackage(entry);
+  const package_uuid = uuidStore ? entry.package_uuid : undefined;
+  if (uuidStore && !package_uuid) throw new Error('The selected UUID installation has no package UUID.');
+  const selection = { id, version, ...(uuidStore ? { package_uuid } : {}) };
+  const preview = await request<PackageUninstallPreview>('/packages/uninstall-preview', 'POST', selection);
+  if (preview?.id !== id || preview.version !== version || preview.package_uuid !== package_uuid
+      || typeof preview.receipt_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(preview.receipt_sha256)
+      || typeof preview.approval !== 'string' || !preview.approval) {
+    throw new Error('The uninstall preview does not match the selected installed package.');
+  }
+  return preview;
+}
+export function uninstallBackend({ id, version, package_uuid, approval }: PackageUninstallPreview): Promise<PackageUninstallResult> {
+  return request('/packages/uninstall', 'POST', { id, version, approval, ...(package_uuid ? { package_uuid } : {}) });
 }
 export function linkBackend(id: string, version: string, path: string, manifest?: string): Promise<unknown> {
   return request('/packages/link', 'POST', { id, version, path, ...(manifest ? { manifest } : {}) });
@@ -391,6 +652,10 @@ export function controlProcesses(operation: 'run' | 'restart', revision?: string
 }
 export function stopProcesses(): Promise<StopControlReply> {
   return request<StopControlReply>('/runtime/control', 'POST', { schema_version: '0.1.0', operation: 'stop' });
+}
+export interface CoreSetupIdentity { path: string | null; version: string | null; reason?: string }
+export function getCoreSetupIdentity(core: 'ei' | 'eos'): Promise<CoreSetupIdentity> {
+  return request(`/cores/setup/${core}/identity`);
 }
 export function getCoreReadiness(): Promise<CoreReadiness> { return request('/cores/readiness'); }
 export function previewBackendLink(path: string, manifest?: string): Promise<LinkPreview> {

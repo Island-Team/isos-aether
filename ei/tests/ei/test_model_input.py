@@ -9,15 +9,29 @@ import time
 from contextlib import contextmanager
 
 import pytest
-
 from ei.core.system.setup import SetupDiagnostic, _validate_ei_graph
 from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
+from ei.node.cognition.model.anthropic import AnthropicSettings
 from ei.node.cognition.model.llama import GraphInference, LlamaInference
 from ei.node.cognition.model.openai import OpenAIInference
 
 SOURCE = "ei/cognition/context/robot"
+
+
+def test_anthropic_settings_default_to_c2_and_accept_explicit_c2():
+  assert AnthropicSettings().input_protocol == "model_input/1"
+  assert (
+    AnthropicSettings.model_validate({"input_protocol": "model_input/1"}).input_protocol
+    == "model_input/1"
+  )
+
+
+@pytest.mark.parametrize("protocol", ["legacy", "unsupported", None])
+def test_anthropic_settings_reject_protocols_outside_c2(protocol):
+  with pytest.raises(ValueError):
+    AnthropicSettings.model_validate({"input_protocol": protocol})
 
 
 def frame(sequence):

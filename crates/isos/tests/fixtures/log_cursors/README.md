@@ -10,8 +10,8 @@
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.log-cursors:zh]: <README_cn.md>
-[doc:design.isos]: <../../../../../docs/core/isos/README.md>
-[doc:design.isos.logger]: <../../../../../docs/core/isos/logger.md>
+[doc:design.isos]: <../../../../../docs/specs/core/isos.md>
+[doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.md>
 [doc:interfaces.server.isos.managerlogcursors]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-managerlogcursors>
 [doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

@@ -1,14 +1,18 @@
 //! Run-fenced operator intent and explicit session controls, delivered to EI.
 use super::*;
 use axum::body::Bytes;
-use crate::runtime::owners::owner_services;
+use crate::runtime::{logs::node::NodeLog, owners::owner_services};
 use isos_node::ui::text::input::{TextMessage, validate_text};
 use std::os::fd::AsRawFd;
 
 fn robot_controller(node: &Value) -> bool {
   matches!(
     node["node_type"].as_str(),
-    Some("ei.cognition.context.robot@v0.2" | "ei.bridge.command.robot@v0.2")
+    Some(
+      "ei.cognition.context.robot_event@v0.2"
+        | "ei.cognition.context.robot@v0.2"
+        | "ei.bridge.command.robot@v0.2"
+    )
   )
 }
 
@@ -24,6 +28,27 @@ fn goal_source(binding: &Value, source: &str) -> bool {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct WireRequest {
+  schema_version: u32,
+  run_id: String,
+  active_revision: String,
+  node: String,
+  op: String,
+  #[serde(default, deserialize_with = "present_string")]
+  request_id: Option<String>,
+  #[serde(default, deserialize_with = "present_string")]
+  event_id: Option<String>,
+  #[serde(default)]
+  text: Option<String>,
+}
+
+fn present_string<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+  D: serde::Deserializer<'de>,
+{
+  String::deserialize(deserializer).map(Some)
+}
+
 struct Request {
   schema_version: u32,
   run_id: String,
@@ -31,8 +56,26 @@ struct Request {
   node: String,
   op: String,
   request_id: String,
-  #[serde(default)]
   text: Option<String>,
+}
+
+impl WireRequest {
+  fn normalize(self) -> Option<Request> {
+    let request_id = match (self.schema_version, self.request_id, self.event_id) {
+      (1, Some(id), None) if valid_token(&id) => id,
+      (2, None, Some(id)) if isos_foundation::identity::Id::parse(&id).is_ok() => id,
+      _ => return None,
+    };
+    Some(Request {
+      schema_version: self.schema_version,
+      run_id: self.run_id,
+      active_revision: self.active_revision,
+      node: self.node,
+      op: self.op,
+      request_id,
+      text: self.text,
+    })
+  }
 }
 
 pub(crate) async fn input(
@@ -47,8 +90,10 @@ pub(crate) async fn input(
       "robot input exceeds 64 KiB",
     ));
   }
-  let request: Request = serde_json::from_slice(&body)
-    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid robot input"))?;
+  let request = serde_json::from_slice::<WireRequest>(&body)
+    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid robot input"))?
+    .normalize()
+    .ok_or_else(|| err(StatusCode::BAD_REQUEST, "invalid robot input identity"))?;
   let paths = app.paths.clone();
   let deployment = app.deployment.clone();
   tokio::task::spawn_blocking(move || dispatch(paths, deployment, request))
@@ -154,9 +199,7 @@ fn attributed(paths: &Paths, deployment: &str, request: &Request) -> anyhow::Res
 }
 
 fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
-  if request.schema_version != 1
-    || !valid_token(&request.request_id)
-    || !matches!(request.op.as_str(), "goal" | "start" | "stop" | "status")
+  if !matches!(request.op.as_str(), "goal" | "start" | "stop" | "status")
     || request.node.len() > 196
     || !request.node.is_ascii()
     || (request.op == "goal" && validate_text(request.text.as_deref().unwrap_or_default()).is_err())
@@ -214,9 +257,30 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
     message["port"] = json!(request.op);
     message["payload"] = payload;
   }
-  let reply = owner_services::setup(&paths, "ei", &message)
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
+  let node_log = (request.op == "goal")
+    .then(|| NodeLog::open(&paths, &deployment, &request.run_id, &request.node))
+    .flatten();
+  let record = |level, code, message| {
+    if let Some(log) = &node_log {
+      log.record(
+        level,
+        code,
+        message,
+        json!({"request_id":request.request_id}),
+      );
+    }
+  };
+  let mut reply =
+    owner_services::setup_active(&paths, &deployment, "ei", &message).map_err(|error| {
+      record(
+        "warn",
+        "text_delivery_unknown",
+        "EI did not confirm text delivery",
+      );
+      internal_err(StatusCode::SERVICE_UNAVAILABLE, &error)
+    })?;
   if reply["ok"] != true {
+    record("warn", "text_input_rejected", "EI rejected the text input");
     return Err(fail(
       StatusCode::UNPROCESSABLE_ENTITY,
       "robot_input_rejected",
@@ -225,10 +289,19 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
     ));
   }
   if reply["run_id"] != request.run_id || reply["revision"] != request.active_revision {
+    record(
+      "warn",
+      "text_delivery_unknown",
+      "EI replied outside the text input run",
+    );
     return Err(err(
       StatusCode::SERVICE_UNAVAILABLE,
       "robot input reply fence is invalid",
     ));
+  }
+  record("info", "text_input_accepted", "EI accepted the text input");
+  if request.schema_version == 2 {
+    reply["event_id"] = json!(request.request_id);
   }
   ok(reply)
 }
@@ -236,6 +309,31 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn operator_versions_normalize_only_their_own_identity_field() {
+    let event_id = "id1_0123456789abcdef0123456789abcdef_1";
+    for (version, field, id, valid) in [
+      (1, "request_id", "ui-old", true),
+      (1, "event_id", event_id, false),
+      (2, "event_id", event_id, true),
+      (2, "event_id", "ui-old", false),
+      (2, "request_id", event_id, false),
+      (3, "event_id", event_id, false),
+    ] {
+      let mut body = json!({"schema_version":version,"run_id":"run","active_revision":"rev","node":"node","op":"status"});
+      body[field] = json!(id);
+      let request = serde_json::from_value::<WireRequest>(body.clone())
+        .unwrap()
+        .normalize();
+      assert_eq!(
+        request.as_ref().map(|request| request.request_id.as_str()),
+        valid.then_some(id)
+      );
+      body["event_id"] = Value::Null;
+      assert!(serde_json::from_value::<WireRequest>(body).is_err());
+    }
+  }
+
   #[test]
   fn goal_targets_support_explicit_and_legacy_controllers_without_ambiguous_delivery() {
     let mut graph = json!({"cores": {}});
@@ -272,6 +370,7 @@ mod tests {
       config: temp.path().join("config"),
       data: temp.path().join("data"),
       runtime: temp.path().join("run"),
+      qualification_projection: None,
     };
     let mut request = Request {
       schema_version: 1,
@@ -279,10 +378,11 @@ mod tests {
       active_revision: "revision".into(),
       node: "isos/ui/text/goal".into(),
       op: "goal".into(),
-      request_id: "message-1".into(),
+      request_id: "id1_0123456789abcdef0123456789abcdef".into(),
       text: Some("打开冰箱 🦾".into()),
     };
     let first = attributed(&paths, "demo", &request).unwrap();
+    request.schema_version = 2;
     assert_eq!(
       serde_json::to_value(&first).unwrap(),
       serde_json::to_value(attributed(&paths, "demo", &request).unwrap()).unwrap()

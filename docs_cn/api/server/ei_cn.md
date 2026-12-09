@@ -4,6 +4,8 @@ EI 有两个独立的服务边界：私有 Unix 套接字上的所有者 HTTP �
 
 <a id="runtime_cn"></a><a id="runtime_cn--北向-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
 
+EI 受管交换通过 `run_id` 携带[部署标识][doc:design.isos.runtime.deployment-id]及其绑定的图修订。EI 会话、请求和执行引用保留各自的作用域。
+
 ## 北向 WebSocket API
 
 <a id="runtime_cn--路由"></a>
@@ -44,38 +46,7 @@ Snapshot route 在连接时发送当前值，并在 store version 变化时发�
 
 ```json
 {
-  "backends": [
-    {
-      "backend": "robot-a",
-      "connection": "up",
-      "endpoint": "127.0.0.1:16003",
-      "eos_robot_id": "01a...",
-      "robot_name": "charlie",
-      "eos_started_at": "2026-09-23T00:00:00Z",
-      "eos_version": "3.0.0",
-      "robot_model": "charlie-v2",
-      "robot_description": "mobile manipulator",
-      "robot_state": "idle",
-      "robot_health": "ready",
-      "estop": false,
-      "power_pct": 82.0,
-      "devices": [
-        {
-          "device_id": "gripper-0",
-          "device_class": "gripper",
-          "part_id": "left",
-          "description": "left gripper",
-          "state": "idle",
-          "health": "ready",
-          "primitives": [
-            "gripper.motion"
-          ]
-        }
-      ],
-      "last_heartbeat_at": "2026-09-23T00:00:02Z",
-      "consecutive_failures": 0
-    }
-  ]
+  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:16003", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
 }
 ```
 
@@ -89,34 +60,7 @@ Snapshot route 在连接时发送当前值，并在 store version 变化时发�
 
 ```json
 {
-  "primitives": [
-    {
-      "name": "gripper.motion",
-      "description": "Release one open or close motion",
-      "device_description": "left workcell gripper",
-      "version": "1.0.0",
-      "robot_id": "robot-a",
-      "device_id": "gripper-0",
-      "eos_robot_id": "01a...",
-      "operator": false,
-      "scope": "device",
-      "binding_kind": "direct",
-      "health": "ready",
-      "references": [],
-      "absolute_frame": null,
-      "dependencies": [],
-      "accepted_media_types": [],
-      "limits": {
-        "force_n": {
-          "minimum": 0.0,
-          "maximum": 10.0
-        }
-      },
-      "arguments_schema": {
-        "type": "object"
-      }
-    }
-  ],
+  "primitives": [{"name": "gripper.motion", "description": "Release one open or close motion", "device_description": "left workcell gripper", "version": "1.0.0", "robot_id": "robot-a", "device_id": "gripper-0", "eos_robot_id": "01a...", "operator": false, "scope": "device", "binding_kind": "direct", "health": "ready", "references": [], "absolute_frame": null, "dependencies": [], "accepted_media_types": [], "limits": {"force_n": {"minimum": 0.0, "maximum": 10.0}}, "arguments_schema": {"type": "object"}}],
   "count": 1
 }
 ```
@@ -317,11 +261,17 @@ EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `e
 
 `options` 返回空的 `setting_options` 列表，因为目前节点设置是静态的。`validate` 和 `render` 验证 EI 激活节点声明与解析后的端点输入。
 
-`ei-config owner --socket <绝对路径>` 在 Unix 套接字上运行持久的 EI 所有者服务。套接字文件权限为 `0600`，父目录必须预先存在。`GET /v1/health` 不需要运行请求体，返回 `schema_version:1`、`core:"ei"`、`setup_schema_version:3`、工作进程状态 `idle`、`running` 或 `exited`，以及可为 null 的 `run_id` 和 `revision`。空闲时两个身份字段均为 null；选定运行后，即使工作进程退出，仍保留精确的有界 ASCII 运行 ID 和已应用图的小写 64 位十六进制修订。IsOS 先读取这一简短状态快照，再请求目录或其他内部配置。只有所选身份与保留的运行回执匹配，IsOS 才重新附着；不匹配属于冲突，且 Health 本身并非 Stop 证明。`POST /v1/identity`、`/v1/catalog`、`/v1/options`、`/v1/validate` 和 `/v1/render` 使用 JSON 信封：`schema_version:1`、`core:"ei"`，且 `op` 与路径一致。其他字段沿用上述设置交换，响应仍使用设置 schema 版本 3。请求、头部和响应的上限分别为 1 MiB、8 KiB 和 4 MiB。最多并发处理八个 HTTP 连接；未完成请求不占用生命周期锁，运行状态变更仍串行执行。读取请求、等待该锁及写入响应共用十秒传输期限。期限到达后关闭连接；已经准入的操作不会因此取消或重放。关闭服务时先唤醒未完成读取，再等待处理线程退出。私有 HTTP 客户端要求一个有效的 `Content-Length`，拒绝重复头部和 `Transfer-Encoding`，读取精确的有界响应体后立即完成，无需等待 EOF。配置的超时覆盖连接、写入及响应读取的全过程。
+`ei-config owner --socket <绝对路径>` 在 Unix 套接字上运行持久的 EI 所有者服务。套接字文件权限为 `0600`，父目录必须预先存在。`GET /v1/health` 不需要运行请求体，返回 `schema_version:1`、`core:"ei"`、`setup_schema_version:3`、工作进程状态 `idle`、`running`、`degraded` 或 `exited`，以及可为 null 的 `run_id` 和 `revision`。空闲时两个身份字段均为 null；选定运行后，即使工作进程退出，仍保留精确的有界 ASCII 运行 ID 和已应用图的小写 64 位十六进制修订。IsOS 先读取这一简短状态快照，再请求目录或其他内部配置。只有所选身份与保留的运行回执匹配，IsOS 才重新附着；不匹配属于冲突，且 Health 本身并非 Stop 证明。`POST /v1/identity`、`/v1/catalog`、`/v1/options`、`/v1/validate` 和 `/v1/render` 使用 JSON 信封：`schema_version:1`、`core:"ei"`，且 `op` 与路径一致。其他字段沿用上述设置交换，响应仍使用设置 schema 版本 3。请求、头部和响应的上限分别为 1 MiB、8 KiB 和 4 MiB。最多并发处理八个 HTTP 连接；未完成请求不占用生命周期锁，运行状态变更仍串行执行。读取请求、等待该锁及写入响应共用十秒传输期限。期限到达后关闭连接；已经准入的操作不会因此取消或重放。关闭服务时先唤醒未完成读取，再等待处理线程退出。私有 HTTP 客户端要求一个有效的 `Content-Length`，拒绝重复头部和 `Transfer-Encoding`，读取精确的有界响应体后立即完成，无需等待 EOF。配置的超时覆盖连接、写入及响应读取的全过程。
+
+**核心会话隔离。** 支持核心会话的归属方在 `GET /v1/health` 中提供可空的 `session_id`。新的受管运行在 `POST /v1/run` 中携带规范的基础库 ID 作为 `session_id`。生命周期 Status 和 Stop 必须同时提交相同的会话 ID、运行和修订，成功响应原样返回该会话 ID。格式无效时返回 HTTP 400 `invalid_core_session`。已绑定会话的 Status 或 Stop 缺少会话 ID 或会话 ID 不匹配时，返回 HTTP 409 `core_session_mismatch`。已保留的无会话运行仍使用原有生命周期交互。私有运行绑定 HTTP 数据请求在现有运行和修订字段之外，以 `core_session_id` 携带接收核心的会话标识。成功响应原样返回该标识，调用方核对返回值。在绑定会话的归属方，缺失会话或会话过期时返回 HTTP 409 `core_session_mismatch`。CPU 桥接使用[带核心会话的握手][doc:sdk.infra]传递图输入。
+
+私有 HTTP 接口 `GET /v1/setup-identity` 返回配置服务的 `core` 和产品 `version`，无需等待运行时生命周期操作。
+
+私有 HTTP 接口 `GET /v1/processes` 在所选运行时启动期间仍可返回归属方的启动目标清单。IsOS 通过[系统健康与状态流][doc:interfaces.server.isos]提供该清单。
 
 `GET /v1/logs?after=<十进制字节偏移>` 使用同一个私有套接字。响应为 `{schema_version:1,core:"ei",next_cursor,entries}`；`entries` 包含原始本地 `ei.jsonl` 记录，`next_cursor` 是非负源字节偏移。每次最多读取 64 KiB，游标仅越过完整且以换行结尾的记录。文件不存在时返回游标为 `0` 的空页；偏移超过文件长度时从 `0` 重新开始。无效偏移返回 HTTP 400 `invalid_log_cursor`；文件读取失败返回 HTTP 503 `owner_logs_unavailable`。页面包含全部警告、错误，以及选定的所有者和健康工作进程概况信息，不包含常规低层信息。IsOS 保存有界且持久的副本，供后来连接的工作台读取，并在重新附着后从此所有者游标继续读取。日志是诊断数据，不能作为工作进程健康或 Stop 证明。
 
-生产环境的 `POST /v1/run` 接受传输版本 1 的信封，包含 `core:"ei"`、`op:"run"`、有界 `run_id`、小写 64 位十六进制 `revision`、所有者投影后的 `graph`、`endpoints`、已验证的 `packages`，以及 `launch:{sha256,args,env}`。EI 重新验证图并核对 `ei` 工作程序的 `sha256`，随后每个所有者在独立进程组中最多启动一个工作进程。仅报告健康状态的工作进程不占用完整运行时的状态锁；所有者仍约束选定运行和 Stop。`POST /v1/status` 和 `/v1/stop` 要求精确匹配运行身份。Stop 向受管工作进程发信号并回收，然后返回 `outcome:"stopped"` 与 `worker_exited:true`。IsOS 客户端退出不会终止所有者服务；Stop 后可接受新运行，同时拒绝旧运行身份。`/v1/apply` 返回 501。EI 将诊断写入本地 JSONL 文件。
+生产环境的 `POST /v1/run` 接受传输版本 1 的信封，包含 `core:"ei"`、`op:"run"`、有界 `run_id`、小写 64 位十六进制 `revision`、所有者投影后的 `graph`、`endpoints`、已验证的 `packages`，以及 `launch:{sha256,args,env}`。EI 重新验证图并核对 `ei` 工作程序的 `sha256`，随后每个所有者在独立进程组中最多启动一个工作进程。仅报告健康状态的工作进程不占用完整运行时的状态锁；所有者仍约束选定运行和 Stop。`POST /v1/status` 和 `/v1/stop` 要求精确匹配运行身份。`/v1/status` 还返回有界的 `node_health`，包括 `total`、`unavailable` 和最多 32 条已排序的 `unavailable_paths`。运行中的 EI 有不可用节点时，状态为 `degraded`。查询读取缓存的健康状态和工作进程存活状态，无需调用包回调或等待工作进程 RPC。Stop 向受管工作进程发信号并回收，然后返回 `outcome:"stopped"` 与 `worker_exited:true`。IsOS 客户端退出不会终止所有者服务；Stop 后可接受新运行，同时拒绝旧运行身份。`/v1/apply` 返回 501。EI 将诊断写入本地 JSONL 文件。
 
 EI 所有者从信封注入 `ISOS_RUN_ID`，并拒绝 `launch.env` 中冲突的值。已完成的运行身份在服务整个生命周期内不可重复使用。工作进程意外退出时，Stop 回收它后才可启动另一运行。
 
@@ -335,9 +285,9 @@ Run 中的 `ei_to_eos_edges` 端点投影包含由 IsOS 接纳的 `{source,outpu
 
 ## 节点交付边界
 
-Linux 上所有者之间的输入还使用 `<owner-socket>.bridge` 持久 CPU 数据通道。[共享基础设施契约][doc:sdk.infra]定义分帧、凭据检查、上限、SHM 所有权及回退。此通道调用相同输入准入，保留运行／修订与路由检查，不增加通用二进制图端口。
+Linux 上首次 Run 打开 `<owner-socket>.bridge` 持久 CPU 数据通道。[共享基础设施契约][doc:sdk.infra]定义分帧、凭据检查、上限、SHM 所有权及回退。此通道调用相同输入准入，保留运行／修订与路由检查，不增加通用二进制图端口。
 
-启动时，EI 仅在桥接套接字属于当前用户、非阻塞连接探测返回连接被拒绝且文件系统条目未改变时，回收已退出所有者遗留的套接字。活动或连接队列已满的监听器、符号链接、非套接字条目及不确定的探测结果都会使启动失败，并保留原路径。
+打开数据通道时，EI 仅在桥接套接字属于当前用户、非阻塞连接探测返回连接被拒绝且文件系统条目未改变时，回收已退出所有者遗留的套接字。活动或连接队列已满的监听器、符号链接、非套接字条目及不确定的探测结果都会阻止数据通道打开，并保留原路径。
 
 [节点库][doc:sdk.ei.worker.ei-activation-nodes]定义节点的端口和宿主协议。
 
@@ -390,13 +340,7 @@ IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作�
 {
   "schema_version": 3,
   "ok": false,
-  "diagnostics": [
-    {
-      "path": "/graph/cores/ei/layers/cognition/groups/context/nodes/bad/node_type",
-      "code": "unsupported_node_type_version",
-      "message": "unsupported EI type 'ei.cognition.context.retired@v0.2'"
-    }
-  ],
+  "diagnostics": [{"path": "/graph/cores/ei/layers/cognition/groups/context/nodes/bad/node_type", "code": "unsupported_node_type_version", "message": "unsupported EI type 'ei.cognition.context.retired@v0.2'"}],
   "files": []
 }
 ```
@@ -435,30 +379,33 @@ EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debuggi
 
 浏览本目录的文档及下级目录。
 
-- [上级目录](../README_cn.md)
+- [上级目录](../)
 - 同级文档：
   - [EOS 服务端接口](eos_cn.md)
   - [IsOS 服务端接口](isos_cn.md)
+  - [已验证软件包准入](package-admission_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <../../core/ei/runtime/runtime.md>
-[doc:design.ei.runtime.sdk]: <../../core/ei/runtime/sdk_cn.md>
-[doc:design.isos.logger]: <../../core/isos/logger_cn.md>
+[doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision_cn.md>
+[doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host_cn.md>
+[doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
+[doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.ei.ei-local-diagnostics:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-reader-identity>
 [doc:interfaces.server.ei.ei-setup-exchange:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces.server.isos]: <isos_cn.md>
 [doc:interfaces.servers]: <../server_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:isos.first-use]: <../../start/isos_cn.md>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
-[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
-[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model_cn.md>
+[doc:isos.first-use]: <../../start_cn.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
+[doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
+[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:project]: <../../../README_cn.md>
-[doc:sdk.ei.worker.ei-activation-nodes]: <../sdk/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
-[doc:sdk.infra]: <../sdk/infra_cn.md>
+[doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
+[doc:sdk.infra]: <../node/infra_cn.md>
 [doc:types.cognition.model-inference-values]: <../type/cognition_cn.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

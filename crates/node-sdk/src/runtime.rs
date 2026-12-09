@@ -298,10 +298,42 @@ impl Inbox {
 }
 /// Deferred admission callback. Success only queues an intent; it never means execution completed.
 pub type Dispatch = Arc<dyn Fn(serde_json::Value, &str) -> Result<()> + Send + Sync>;
+
+/// Severity shared with the native ABI log callback.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum NodeLogLevel {
+  Debug = 1,
+  Info = 2,
+  Warn = 3,
+  Error = 4,
+}
+impl NodeLogLevel {
+  pub const fn as_str(self) -> &'static str {
+    match self {
+      Self::Debug => "debug",
+      Self::Info => "info",
+      Self::Warn => "warn",
+      Self::Error => "error",
+    }
+  }
+}
+/// A compact node diagnostic. The receiving owner attaches run and revision.
+pub struct NodeLogRecord<'a> {
+  pub instance: &'a str,
+  pub level: NodeLogLevel,
+  pub event: &'static str,
+  pub message: &'a str,
+  pub port: Option<&'a str>,
+}
+/// Trusted host sink. Keep delivery bounded and independent of node readiness.
+pub type NodeLogSink = Arc<dyn Fn(&NodeLogRecord<'_>) + Send + Sync>;
+
 #[derive(Clone)]
 pub struct Runtime {
   instance: Arc<str>,
   dispatcher: Option<Dispatch>,
+  logger: Option<NodeLogSink>,
   router: Router,
   outputs: Arc<BTreeMap<String, Publisher>>,
   cancelled: Arc<AtomicBool>,
@@ -322,6 +354,7 @@ impl Runtime {
     Ok(Self {
       instance: Arc::from(instance),
       dispatcher: None,
+      logger: None,
       router,
       outputs: Arc::new(outputs),
       cancelled,
@@ -333,6 +366,40 @@ impl Runtime {
   /// Owner-assigned instance identity for validating node-local bindings.
   pub fn instance(&self) -> &str {
     &self.instance
+  }
+  /// Bind the owner's diagnostic sink before constructing the node.
+  pub fn with_logger(mut self, logger: NodeLogSink) -> Self {
+    self.logger = Some(logger);
+    self
+  }
+  /// Record author-supplied operational context. Omit raw data and secrets.
+  /// A cancelled generation or an unbound sink silently discards the message.
+  pub fn log(&self, level: NodeLogLevel, message: &str) {
+    if self.logger.is_some() && !self.cancelled() {
+      let end = (0..=message.len().min(2048))
+        .rev()
+        .find(|index| message.is_char_boundary(*index))
+        .expect("zero is a UTF-8 boundary");
+      let message = isos_foundation::logging::sanitize_text(&message[..end], 1024);
+      self.diagnostic(level, "node_message", &message, None);
+    }
+  }
+  pub(crate) fn diagnostic(
+    &self,
+    level: NodeLogLevel,
+    event: &'static str,
+    message: &str,
+    port: Option<&str>,
+  ) {
+    if let Some(logger) = &self.logger {
+      logger(&NodeLogRecord {
+        instance: &self.instance,
+        level,
+        event,
+        message,
+        port,
+      });
+    }
   }
   /// Bind an owner-provided Dispatcher capability; declaration and generation remain mandatory.
   pub fn with_dispatcher(mut self, dispatch: Dispatch) -> Result<Self> {
@@ -440,16 +507,24 @@ impl Runtime {
   }
 }
 trait Instance: Send {
+  fn endpoint(&mut self, name: &str, value: Value) -> Result<crate::EndpointTask>;
   fn start(&mut self) -> Result<()>;
   fn input(&mut self, port: &str, value: Value) -> Result<()>;
+  fn recover_input(&mut self, port: &str) -> bool;
   fn stop(&mut self) -> Result<()>;
 }
 impl<N: Node> Instance for N {
+  fn endpoint(&mut self, name: &str, value: Value) -> Result<crate::EndpointTask> {
+    Node::endpoint(self, name, value)
+  }
   fn start(&mut self) -> Result<()> {
     Node::start(self)
   }
   fn input(&mut self, port: &str, value: Value) -> Result<()> {
     Node::input(self, port, value)
+  }
+  fn recover_input(&mut self, port: &str) -> bool {
+    Node::recover_input(self, port)
   }
   fn stop(&mut self) -> Result<()> {
     Node::stop(self)
@@ -466,6 +541,7 @@ impl Drop for CallbackFence {
 /// Serial caller-driven host. No unmanaged callback threads or implicit timers.
 /// A failed cleanup remains unconfirmed and a later stop retries the hook.
 pub struct Host {
+  endpoints: crate::endpoint::Endpoints,
   node: Box<dyn Instance>,
   runtime: Runtime,
   inputs: BTreeMap<String, (Datatype, Arc<jsonschema::Validator>)>,
@@ -489,6 +565,7 @@ impl Host {
       })
       .collect();
     Self {
+      endpoints: crate::endpoint::Endpoints::new(setup, runtime.clone()),
       node: Box::new(node),
       runtime,
       inputs,
@@ -496,6 +573,40 @@ impl Host {
       started: false,
       stopped: false,
     }
+  }
+  pub fn begin_endpoint(
+    &mut self,
+    name: &str,
+    role: crate::EndpointRole,
+    id: &str,
+    value: Value,
+    deadline_ms: u64,
+  ) -> Result<crate::EndpointReceipt> {
+    if !self.ready() {
+      return Err(SdkError("host is not ready".into()));
+    }
+    self
+      .endpoints
+      .begin(name, role, id, value, deadline_ms, |value| {
+        let mut fence = CallbackFence(self.runtime.clone(), false);
+        let task = self.node.endpoint(name, value);
+        fence.1 = true;
+        if task.is_err() {
+          self.runtime.diagnostic(
+            NodeLogLevel::Warn,
+            "node_endpoint_rejected",
+            "Endpoint callback rejected work",
+            Some(name),
+          );
+        }
+        task
+      })
+  }
+  pub fn action_state(&self, name: &str, id: &str, cancel: bool) -> Result<Value> {
+    if !self.ready() {
+      return Err(SdkError("host is not ready".into()));
+    }
+    self.endpoints.action_state(name, id, cancel)
   }
   pub fn ready(&self) -> bool {
     self.ready && !self.runtime.cancelled()
@@ -510,10 +621,19 @@ impl Host {
       Ok(()) => {
         self.ready = true;
         fence.1 = true;
+        self
+          .runtime
+          .diagnostic(NodeLogLevel::Info, "node_ready", "Node started", None);
         Ok(())
       }
       Err(e) => {
         self.runtime.stop();
+        self.runtime.diagnostic(
+          NodeLogLevel::Error,
+          "node_start_failed",
+          "Node start callback failed",
+          None,
+        );
         Err(e)
       }
     }
@@ -539,8 +659,24 @@ impl Host {
         Ok(())
       }
       Err(e) => {
-        self.ready = false;
-        self.runtime.stop();
+        if !self.runtime.cancelled() && self.node.recover_input(port) && !self.runtime.cancelled() {
+          fence.1 = true;
+          self.runtime.diagnostic(
+            NodeLogLevel::Warn,
+            "node_input_recovered",
+            "Input failed. Node remains available for new input",
+            Some(port),
+          );
+        } else {
+          self.ready = false;
+          self.runtime.stop();
+          self.runtime.diagnostic(
+            NodeLogLevel::Error,
+            "node_input_failed",
+            "Input failed. Node admission closed",
+            Some(port),
+          );
+        }
         Err(e)
       }
     }
@@ -548,10 +684,25 @@ impl Host {
   pub fn stop(&mut self) -> Result<()> {
     self.ready = false;
     self.runtime.stop();
-    if !self.stopped {
-      self.node.stop()?;
-      self.stopped = true;
+    if self.stopped {
+      return Ok(());
     }
+    if let Err(error) = self.endpoints.stop().and_then(|()| self.node.stop()) {
+      self.runtime.diagnostic(
+        NodeLogLevel::Error,
+        "node_stop_unconfirmed",
+        "Node Stop did not confirm cleanup",
+        None,
+      );
+      return Err(error);
+    }
+    self.stopped = true;
+    self.runtime.diagnostic(
+      NodeLogLevel::Info,
+      "node_stopped",
+      "Node Stop confirmed",
+      None,
+    );
     Ok(())
   }
 }

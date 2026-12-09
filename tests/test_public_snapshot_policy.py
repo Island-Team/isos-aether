@@ -56,11 +56,10 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         paths = [
             "release.md",
             "release_cn.md",
-            "docs/release.md",
-            "docs_cn/release_cn.md",
+            ".venv/bin/activate",
             "type.md",
-            "docs/core/roadmap.md",
-            "docs_cn/core/roadmap_cn.md",
+            "docs/specs/roadmap.md",
+            "docs_cn/specs/roadmap_cn.md",
             ".vscode/settings.json",
             "data/state.json",
             ".worktrees/feature/README.md",
@@ -115,6 +114,8 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
         self.assertFalse(policy_excludes("scripts/verify_product_release.py"))
         self.assertFalse(policy_excludes("AGENTS.md"))
         self.assertFalse(policy_excludes("docs/roadmapping.md"))
+        self.assertFalse(policy_excludes("docs/release.md"))
+        self.assertFalse(policy_excludes("docs_cn/release_cn.md"))
         self.assertTrue(policy_excludes("scripts/ros2_adapter/"))
 
     def test_rejects_private_defaults_in_any_text_and_other_team_repositories(self):
@@ -292,8 +293,8 @@ class PublicSnapshotPolicyTests(unittest.TestCase):
 
     def test_registry_roadmap_destinations_reject_in_either_language(self):
         for language, destination in (
-            ("en", "docs/core/roadmap.md"),
-            ("zh", "docs_cn/core/roadmap_cn.md"),
+            ("en", "docs/specs/roadmap.md"),
+            ("zh", "docs_cn/specs/roadmap_cn.md"),
         ):
             with self.subTest(language=language):
                 en = destination if language == "en" else "README.md"
