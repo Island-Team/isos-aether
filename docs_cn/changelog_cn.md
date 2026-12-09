@@ -22,6 +22,8 @@
 
 ## 2026-12-09
 
+IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `17001`，其 Live 配置使用 `17002` 上的外部 EOS gRPC 端点。仍支持已有的显式端口覆盖。参见[默认端口][doc:isos.cli.default-ports]。
+
 默认图 `demo` 无需 EOS 实例或仿真器即可运行。`demo-mujoco` 是硬件演示，使用经验证的仿真软件包。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
 
 ## 2026-12-08
@@ -270,6 +272,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api/server_cn.md#doc-interfaces-servers-versions-and-compatibility>
+[doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>

@@ -1339,6 +1339,10 @@ anchor = "doc-isos-first-deployment"
 page = "start.cli.commands"
 anchor = "doc-isos-cli-packages"
 
+[topics."isos.cli.default-ports"]
+page = "start.cli.configuration"
+anchor = "doc-isos-cli-default-ports"
+
 [topics."isos.cli.settings"]
 page = "start.cli.configuration"
 anchor = "doc-isos-cli-settings"

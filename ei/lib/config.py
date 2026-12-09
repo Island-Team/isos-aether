@@ -19,7 +19,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ei.lib.layout import Layout
 
+DEFAULT_EI_PORT = 17001
+DEFAULT_EOS_GRPC_PORT = 17002
+
 __all__ = [
+  "DEFAULT_EI_PORT",
+  "DEFAULT_EOS_GRPC_PORT",
   "AgentPromptConfig",
   "BackendEndpointConfig",
   "ConsoleLogConfig",
@@ -59,7 +64,7 @@ class ServerConfig(BaseModel):
   """Northbound bind address for the EI server (``config/ei.toml``)."""
 
   host: str = "127.0.0.1"
-  port: int = Field(default=16060, ge=1, le=65535)
+  port: int = Field(default=DEFAULT_EI_PORT, ge=1, le=65535)
   status_frequency_hz: float = Field(
     default=0.5,
     gt=0,
@@ -75,7 +80,7 @@ class GatewayConfig(BaseModel):
   transport: Literal["tcp", "uds"] = "tcp"
   host: str | None = None
   grpc_port: int = Field(
-    default=16200,
+    default=DEFAULT_EOS_GRPC_PORT,
     ge=1,
     le=65535,
   )
@@ -776,7 +781,7 @@ def _builtin_settings() -> dict[str, Any]:
   modes = {
     name: ModeConfig(
       mode=name,
-      gateway=GatewayConfig(host="127.0.0.1", grpc_port=16003),
+      gateway=GatewayConfig(host="127.0.0.1"),
       admission=AdmissionConfig(),
       backends=backends,
     ).model_dump(exclude={"mode"}, exclude_none=True)

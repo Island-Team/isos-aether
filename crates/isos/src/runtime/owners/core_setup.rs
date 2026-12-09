@@ -24,7 +24,7 @@ const MAX_FILES: usize = 32;
 const MAX_FILE: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 const SETUP_SCHEMA_VERSION: u32 = 3;
-pub(crate) const EI_NORTHBOUND_PORT: u16 = 16060;
+pub(crate) const EI_NORTHBOUND_PORT: u16 = 17001;
 
 fn revision(bytes: &[u8]) -> String {
   hex::encode(Sha256::digest(bytes))
@@ -180,7 +180,7 @@ fn listener(value: Option<String>, default: u16) -> Result<Value> {
 
 fn eos_gateway_port(graph: &Value) -> Result<u16> {
   if graph["cores"].get("eos").is_some() || graph["version"] == "0.3.1" {
-    return Ok(16200);
+    return Ok(17002);
   }
   let pointer = "/cores/isos/layers/process/groups/component/nodes/eos/settings/args";
   let args = graph
@@ -209,7 +209,7 @@ fn eos_gateway_port(graph: &Value) -> Result<u16> {
     }
     index += 1;
   }
-  Ok(port.unwrap_or(16200))
+  Ok(port.unwrap_or(17002))
 }
 
 pub(crate) fn endpoints(paths: &Paths, name: &str, graph: &Value) -> Result<Value> {
@@ -1685,7 +1685,7 @@ mod tests {
     let resolved = endpoints(&paths, "default", &graph).unwrap();
     assert_eq!(
       resolved["eos_gateway"],
-      json!({"transport":"tcp","host":"127.0.0.1","port":16200})
+      json!({"transport":"tcp","host":"127.0.0.1","port":17002})
     );
     assert_eq!(resolved["ei_northbound"]["port"], EI_NORTHBOUND_PORT);
     let mut absent = graph.clone();
@@ -1781,7 +1781,7 @@ mod tests {
     assert_eq!(resolved["eos_control"]["port"], 16020);
     assert_eq!(
       resolved["eos_gateway"],
-      json!({"transport":"tcp","host":"127.0.0.1","port":16200})
+      json!({"transport":"tcp","host":"127.0.0.1","port":17002})
     );
     assert_eq!(resolved["ei_northbound"]["port"], EI_NORTHBOUND_PORT);
     let eos_args = &mut graph["cores"]["isos"]["layers"]["process"]["groups"]["component"]["nodes"]

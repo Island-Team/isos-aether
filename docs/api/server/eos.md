@@ -26,7 +26,7 @@ The current saved graph `0.2.1` has `isos`, `ei`, and robot-bound EOS instances 
 
 ### Loopback API
 
-The HTTP bridge listens at `127.0.0.1:16020` and forwards bounded JSON to EOS over its private Unix socket. Requests use `POST /api/eos/v2/control` with `Content-Type: application/json`; bodies are limited to 64 KiB. Browser calls require an approved `Origin`: `http://127.0.0.1:<ISOSUI_PORT>` and `http://localhost:<ISOSUI_PORT>` (default 16001), `http://127.0.0.1:<ISOS_HTTP_PORT>` (default 16000), `https://www.os-island.com`, or `https://os-island.com`. The bridge answers approved CORS/private-network preflights.
+The HTTP bridge listens at `127.0.0.1:16020` and forwards bounded JSON to EOS over its private Unix socket. Requests use `POST /api/eos/v2/control` with `Content-Type: application/json`; bodies are limited to 64 KiB. Browser calls require an approved `Origin`: `http://127.0.0.1:<ISOSUI_PORT>` and `http://localhost:<ISOSUI_PORT>` (the UI port follows the API port unless configured separately), `http://127.0.0.1:<ISOS_HTTP_PORT>` (default 17000), `https://www.os-island.com`, or `https://os-island.com`. The bridge answers approved CORS/private-network preflights.
 
 Each complete loopback HTTP request and each response write has a two-second monotonic transport deadline. Sending bytes in small fragments does not extend that deadline. The bridge allowlist excludes raw actuator, result and shutdown routes for browser and local HTTP callers. The EOS R03 private socket also rejects raw `manual`, `primitive`, `skill_execute`, `skill_result`, `dispatch`, `stop`, `manual_stop`, `cancel`, `result` and `skill_cancel` routes; internal owner-only `shutdown` remains. Every request must use the loopback bridge address.
 

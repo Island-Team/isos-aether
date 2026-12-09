@@ -73,7 +73,7 @@ isos --version
 
 ## 可选设置
 
-IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[EI 设置](../config/ei.toml)、[EOS 资源](../config/eos.toml)和 [UI 设置](../config/ui.toml)中的注释说明了可覆盖的值以及相对路径的基准。将所需 TOML 复制到本地文件，然后使用其中注明的选择器。源码开发可通过被忽略的可选 `.env` 指定配置文件并覆盖支持的设置。已导出的环境变量优先于 `.env`，所选 TOML 中的值覆盖随附默认值。支持的变量见[环境变量示例](../.env.example)。
+IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[EI 设置](../config/ei.toml)、[EOS 资源](../config/eos.toml)和 [UI 设置](../config/ui.toml)中的注释说明了可覆盖的值以及相对路径的基准。将所需 TOML 复制到本地文件，然后使用其中注明的选择器。源码开发可通过被忽略的可选 `.env` 指定配置文件并覆盖支持的设置。已导出的环境变量优先于 `.env`，所选 TOML 中的值覆盖随附默认值。API 与随附 Web 工作台共用 `127.0.0.1:17000`。参见[默认端口与覆盖][doc:isos.cli.default-ports]和[环境变量示例](../.env.example)。
 
 ## 深入使用 IsOS
 
@@ -119,6 +119,7 @@ IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[E
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
+[doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.commands]: <start/cli_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>

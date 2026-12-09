@@ -17,9 +17,14 @@
 # Demo source checkout from the repository root: ../isos-mujoco-sim.
 # Register it explicitly with pkg install --source; the CLI records its absolute path.
 
+# The manager API and bundled workbench share 127.0.0.1:17000 by default.
+# Ports must be in 1024..65535. To run a second manager, use a separate home
+# and set only http_port to a free port. Restore a default by removing its
+# override. Define each table and key at most once.
 # [server]
-# http_port = 16000
-# ui_port = 16001
+# http_port = 17000 # API and bundled Web; override with ISOS_HTTP_PORT.
+# ui_port = 17100   # Optional example: split Web onto its own listener.
+#                   # Leave unset to share http_port. ISOSUI_PORT also sets it.
 
 # [paths]
 # aether_bin_dir = "../../target/debug" # beside the manager for a custom Cargo target
@@ -52,6 +57,7 @@
 # backups = 5 # rotated files per source
 
 # Product installation settings. Paths are absolute when set.
+# For a candidate installation, set channel = "prerelease".
 # Environment overrides: ISOS_INSTALL_ROOT, ISOS_RELEASE_REPOSITORY,
 # ISOS_RELEASE_CHANNEL. ISOS_INSTALL_CONFIG selects another TOML file for updates.
 # [install]

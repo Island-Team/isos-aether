@@ -1,4 +1,4 @@
-"""Exercise the documented CLI path against real EI and EOS mock owners on Linux."""
+"""Exercise the documented software demo and bundled Web launcher on Linux."""
 
 import json
 import os
@@ -23,7 +23,7 @@ def free_port():
 
 
 def stop_test_processes(home):
-    """Terminate only the listeners on this mock home's private sockets."""
+    """Terminate only the listeners on this test home's private sockets."""
     for name in ("manager.sock", "ei-owner.sock", "eos-primary-owner.sock"):
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as peer:
@@ -62,13 +62,13 @@ class FirstDeployment(unittest.TestCase):
                 ISOS_HOME=str(home),
                 ISOS_MODE="dev",
                 ISOS_HTTP_PORT=free_port(),
-                ISOSUI_PORT=free_port(),
                 ISOSUI_DEFAULT_INTERFACE="web",
                 ISOSUI_LOCALE="cn",
                 TEST_BROWSER_URLS=str(opened),
                 PATH=str(root) + os.pathsep + os.environ["PATH"],
             )
             env.pop("ISOS_PROFILE", None)
+            env.pop("ISOSUI_PORT", None)
             try:
                 runtime = home / "data/isos/run"
                 for count in (1, 2):
@@ -92,12 +92,17 @@ class FirstDeployment(unittest.TestCase):
                         )
                         time.sleep(0.02)
                     url = opened.read_text().splitlines()[-1]
-                    self.assertEqual(
-                        url, f"http://127.0.0.1:{env['ISOSUI_PORT']}/cn/isos"
-                    )
+                    origin = f"http://127.0.0.1:{env['ISOS_HTTP_PORT']}"
+                    self.assertEqual(url, f"{origin}/cn/isos")
                     self.assertEqual(result.stdout.strip(), url)
                     with urlopen(url, timeout=5) as page:
                         self.assertEqual(page.headers.get_content_type(), "text/html")
+                    with urlopen(f"{origin}/isosui-runtime.json", timeout=5) as info:
+                        self.assertEqual(json.load(info), {"api_origin": origin})
+                    with urlopen(f"{origin}/api/isos/v1/graph", timeout=5) as graph:
+                        self.assertEqual(
+                            graph.headers.get_content_type(), "application/json"
+                        )
                     status = subprocess.run(
                         [ROOT / "isos", "status", "--json"],
                         cwd=ROOT,
@@ -124,9 +129,9 @@ class FirstDeployment(unittest.TestCase):
                 ISOS_HOME=str(home),
                 ISOS_MODE="dev",
                 ISOS_HTTP_PORT=free_port(),
-                ISOSUI_PORT=free_port(),
             )
             env.pop("ISOS_PROFILE", None)
+            env.pop("ISOSUI_PORT", None)
 
             def run(*args, success=True):
                 result = subprocess.run(

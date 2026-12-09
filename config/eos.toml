@@ -3,6 +3,9 @@
 # This resource map does not create routes or actuator authority.
 # This is authored resource data, not an operational-default reference.
 # Consumers reject missing roots and duplicate logical resource paths.
+# Managed EOS uses local Unix sockets. For an external EOS gRPC server, see
+# [modes.live.gateway] in ei.toml; standalone EI expects port 17002 by default.
+# Optional EOS HTTP bridge listeners use explicitly configured addresses.
 share = ["../contract"]
 
 # Optional private resource-map example:

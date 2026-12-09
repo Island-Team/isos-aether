@@ -351,7 +351,7 @@ enabled = false
     });
     let request = |origin| {
       Request::get("/api/isos/v1/packages/index/sources")
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .header(header::ORIGIN, origin)
         .body(Body::empty())
         .unwrap()
@@ -418,7 +418,7 @@ enabled = false
       let response = super::super::router(app.clone())
         .oneshot(
           Request::post("/api/isos/v1/packages/index/refresh")
-            .header(header::HOST, "127.0.0.1:16000")
+            .header(header::HOST, "127.0.0.1:17000")
             .header(header::ORIGIN, origin)
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(input))

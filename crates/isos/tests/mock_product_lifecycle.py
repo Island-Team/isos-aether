@@ -430,14 +430,13 @@ def run(
                 XDG_DATA_HOME=str(home / "xdg-data"),
             )
         else:
-            for name in ("ISOS_PROFILE", "ISOS_CONFIG", "ISOS_MODE"):
+            for name in ("ISOS_PROFILE", "ISOS_CONFIG", "ISOS_MODE", "ISOSUI_PORT"):
                 env.pop(name, None)
             env.update(local_overrides)
         env.update(
             ISOS_HOME=directory,
             XDG_CONFIG_HOME=str(home / "xdg"),
             ISOS_HTTP_PORT=free_port(),
-            ISOSUI_PORT=free_port(),
         )
 
         def command(

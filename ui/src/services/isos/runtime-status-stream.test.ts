@@ -19,7 +19,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); MockSocket.all = []
 
 describe('runtime status stream', () => {
   it('uses the current API origin for the socket', () => {
-    expect(runtimeStatusSocketUrl('http://127.0.0.1:16002')).toBe('ws://127.0.0.1:16002/api/isos/v1/runtime/status/ws');
+    expect(runtimeStatusSocketUrl('http://127.0.0.1:17011')).toBe('ws://127.0.0.1:17011/api/isos/v1/runtime/status/ws');
   });
 
   it('accepts complete snapshots and rejects malformed or partial events', () => {
@@ -34,7 +34,7 @@ describe('runtime status stream', () => {
   it('shares one socket and falls back on disconnect before reconnecting', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('WebSocket', MockSocket);
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:16002' }) })));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:17011' }) })));
     const first = vi.fn();
     const second = vi.fn();
     const stopFirst = subscribeRuntimeStatus(first);
@@ -59,7 +59,7 @@ describe('runtime status stream', () => {
 
   it('closes the socket while hidden and reconnects when visible', async () => {
     vi.stubGlobal('WebSocket', MockSocket);
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:16002' }) })));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:17011' }) })));
     let visible = true;
     vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visible ? 'visible' : 'hidden');
     const stop = subscribeRuntimeStatus(vi.fn());

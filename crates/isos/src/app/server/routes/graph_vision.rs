@@ -849,7 +849,7 @@ mod tests {
     let router = super::super::router(app);
     let request = Request::builder()
       .uri("/api/isos/v1/vision/bindings")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router.oneshot(request).await.unwrap();

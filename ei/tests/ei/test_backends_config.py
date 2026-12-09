@@ -20,8 +20,8 @@ from ei.lib.config import (
 
 
 def test_default_listener_ports_use_product_registry() -> None:
-  assert ServerConfig().port == 16060
-  assert GatewayConfig(host="127.0.0.1").grpc_port == 16200
+  assert ServerConfig().port == 17001
+  assert GatewayConfig(host="127.0.0.1").grpc_port == 17002
 
 
 _TWO_ENDPOINTS = """

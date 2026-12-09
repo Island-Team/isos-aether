@@ -64,8 +64,8 @@ const DEFAULT_EOS_STOP_GRACE_MS: u64 = 20_000;
 impl Default for ServerConfig {
   fn default() -> Self {
     Self {
-      http_port: Some(16000),
-      ui_port: Some(16001),
+      http_port: Some(crate::app::server::DEFAULT_HTTP_PORT),
+      ui_port: None,
     }
   }
 }
@@ -1385,8 +1385,8 @@ mod tests {
     let root = Path::new("/tmp/isos-source");
     let from_note = config_values(note, root).unwrap();
     assert_eq!(from_note, config_values("", root).unwrap());
-    assert_eq!(from_note["ISOS_HTTP_PORT"], "16000");
-    assert_eq!(from_note["ISOSUI_PORT"], "16001");
+    assert_eq!(from_note["ISOS_HTTP_PORT"], "17000");
+    assert!(!from_note.contains_key("ISOSUI_PORT"));
     assert_eq!(from_note["ISOS_LOG_LEVEL"], "info");
     assert_eq!(from_note["ISOS_LOG_MAX_BYTES"], "8388608");
     assert_eq!(from_note["ISOS_STOP_TIMEOUT_MS"], "30000");
@@ -1400,7 +1400,7 @@ mod tests {
     let merged = merged_config_source(&selected, true).unwrap();
     let values = config_values(&merged, dir.path()).unwrap();
     assert_eq!(values["ISOS_HTTP_PORT"], "17123");
-    assert_eq!(values["ISOSUI_PORT"], "16001");
+    assert!(!values.contains_key("ISOSUI_PORT"));
     assert_eq!(values["ISOS_LOG_LEVEL"], "info");
     assert!(!merged.contains("local note"));
     fs::remove_file(&selected).unwrap();
@@ -1436,8 +1436,8 @@ mod tests {
     fs::write(&selected, include_str!("../../../../config/isos.toml")).unwrap();
     let merged = merged_config_source(&selected, true).unwrap();
     let values = config_values(&merged, dir.path()).unwrap();
-    assert_eq!(values["ISOS_HTTP_PORT"], "16000");
-    assert_eq!(values["ISOSUI_PORT"], "16001");
+    assert_eq!(values["ISOS_HTTP_PORT"], "17000");
+    assert!(!values.contains_key("ISOSUI_PORT"));
     assert!(!values.contains_key("RESOURCE_ROOT"));
     let parsed: toml::Table = toml::from_str(&merged).unwrap();
     assert!(!parsed.contains_key("ui"));

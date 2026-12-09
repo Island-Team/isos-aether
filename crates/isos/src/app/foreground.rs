@@ -53,13 +53,13 @@ fn ensure_server_mode(paths: &config::Paths, name: &str, no_ui: bool) -> Result<
     let origin = http::local_origin()?;
     let identity = manager_call(paths, name, "manager_identity").with_context(|| {
       format!(
-        "IsOS HTTP is ready at {origin}, but the selected manager IPC at {} is unavailable; stop the server using this API port or select unused ISOS_HTTP_PORT and ISOSUI_PORT values",
+        "IsOS HTTP is ready at {origin}, but the selected manager IPC at {} is unavailable; stop the server using this API port or select an unused ISOS_HTTP_PORT",
         paths.socket().display()
       )
     })?;
     ensure!(
       identity["api_origin"] == origin,
-      "IsOS HTTP at {origin} belongs to a different manager than the selected IPC at {} (manager API: {}); stop the conflicting server or select unused ISOS_HTTP_PORT and ISOSUI_PORT values",
+      "IsOS HTTP at {origin} belongs to a different manager than the selected IPC at {} (manager API: {}); stop the conflicting server or select an unused ISOS_HTTP_PORT",
       paths.socket().display(),
       identity["api_origin"]
     );
@@ -456,9 +456,14 @@ pub(crate) fn serve_foreground(
     let identity = manager_call(&paths, &name, "manager_identity")?;
     bail!("IsOS manager is already running: {identity}");
   }
+  let api_port = http::local_port()?;
   let port = http::ui_port()?;
   ensure!(
-    TcpStream::connect(("127.0.0.1", http::local_port()?)).is_err(),
+    !ui_live || port != api_port,
+    "--ui-live requires a distinct [server].ui_port or ISOSUI_PORT"
+  );
+  ensure!(
+    TcpStream::connect(("127.0.0.1", api_port)).is_err(),
     "IsOS API port belongs to another listener; stop it or configure a different port"
   );
   catch_interrupts()?;
@@ -478,6 +483,7 @@ pub(crate) fn serve_foreground(
   let main_log = logs.root().join("isos.jsonl");
   let mut frontend = None;
   let mut ui_issue = None;
+  let mut bundled_ui = None;
   let static_ui = if no_ui {
     None
   } else if ui_live {
@@ -492,6 +498,10 @@ pub(crate) fn serve_foreground(
     None
   } else {
     match isosui::bundle_for_serve(&paths) {
+      Ok(directory) if port == api_port => {
+        bundled_ui = Some(directory);
+        None
+      }
       Ok(directory) => {
         ensure!(
           TcpStream::connect(("127.0.0.1", port)).is_err(),
@@ -517,7 +527,9 @@ pub(crate) fn serve_foreground(
     std::thread::spawn(move || daemon(&api_paths, &manager_name, listener, manager_owners));
   let http_paths = paths.clone();
   let http_name = name.clone();
-  let http_server = std::thread::spawn(move || http::serve(http_paths, http_name, owners));
+  let workbench_available = bundled_ui.is_some() || static_ui.is_some() || frontend.is_some();
+  let http_server =
+    std::thread::spawn(move || http::serve(http_paths, http_name, owners, bundled_ui));
   let mut result = if let Some(frontend) = frontend.as_mut() {
     frontend.ready(port)
   } else if static_ui.is_some() {
@@ -584,7 +596,7 @@ pub(crate) fn serve_foreground(
   }
   if result.is_ok() && !INTERRUPTED.load(Ordering::SeqCst) {
     let _ = logs.append_event("isos", "info", "workbench_ready", "IsOS workbench ready");
-    if static_ui.is_some() || frontend.is_some() {
+    if workbench_available {
       println!("{}", http::ui_url()?);
     } else if let Some(issue) = &ui_issue {
       eprintln!("{issue}; IsOS API and manager are available");
@@ -597,7 +609,7 @@ pub(crate) fn serve_foreground(
       println!("IsOS workbench is running; press Ctrl+C to stop it.");
     }
     if browser
-      && (static_ui.is_some() || frontend.is_some())
+      && workbench_available
       && let Err(error) = open_browser()
     {
       eprintln!(

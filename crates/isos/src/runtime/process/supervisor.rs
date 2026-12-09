@@ -1790,7 +1790,7 @@ command = ["/bin/sleep", "1"]
     assert!(validate_listener_ports(&specs).is_err());
 
     specs.remove("bridge");
-    spec.settings.ready_tcp = Some("127.0.0.1:16000".into());
+    spec.settings.ready_tcp = Some("127.0.0.1:17000".into());
     specs.insert(spec.id.clone(), spec);
     assert!(validate_listener_ports(&specs).is_err());
   }

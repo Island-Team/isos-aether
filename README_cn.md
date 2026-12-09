@@ -100,6 +100,8 @@ isos doctor
 isos
 ```
 
+工作台和 API 共用 `127.0.0.1:17000`。
+
 归档包含管理器、EI、EOS 和客户端。部署使用已取得资格的发布版；见[安装与升级][doc:isos.installation]。
 
 <a id="setup-from-source"></a>

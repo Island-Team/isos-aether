@@ -2,7 +2,7 @@
 import { createIsosClient, isLoopbackOrigin } from './transport';
 export { IsosApiError } from './transport';
 
-const builtOrigin = typeof ISOSUI_API_ORIGIN === 'undefined' ? 'http://127.0.0.1:16000' : ISOSUI_API_ORIGIN;
+const builtOrigin = typeof ISOSUI_API_ORIGIN === 'undefined' ? 'http://127.0.0.1:17000' : ISOSUI_API_ORIGIN;
 let localOrigin: Promise<string> | undefined;
 
 async function origin(): Promise<string> {

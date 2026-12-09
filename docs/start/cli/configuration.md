@@ -16,7 +16,7 @@ Choose the correct configuration file, launch mode and local data directory.
 
 Rebuild changed components before restarting the manager. Repeated builds use incremental Cargo and `uv sync`; Web/TUI outputs are reused when UI source, lockfile, build scripts, source commit, tool versions and API origin match. Changed UI inputs rebuild local Web/TUI only. `install.sh` also reuses matching npm dependencies/UI outputs but still builds Rust and EI. Its `--no-build` stages existing product outputs: build and check them for the intended source first.
 
-To switch from an installed manager to a checkout, stop the active deployment before terminating the manager PID. Separate managers require distinct `ISOS_HTTP_PORT` and `ISOSUI_PORT` values.
+To switch from an installed manager to a checkout, stop the active deployment before terminating the manager PID. Give each manager a distinct API port and its own IsOS home.
 
 ```sh
 # Outside the checkout: inspect, stop any active deployment, then terminate its PID.
@@ -39,6 +39,25 @@ Durable events: `data/log/isos.jsonl`.
 ```
 
 The installer builds Rust, EI's platform recipe and Web/TUI, stages the manager, EOS programs, EI files/wheel/dependencies and clients under `releases/`, verifies `MANIFEST.sha256`, then atomically switches `current`. Run needs no Python package build. Add `bin/isos`'s directory to `PATH`; restart existing servers/deployments explicitly. Root CMake is a development convenience with no product install target. Bundle export and publication belong in the [release guide][doc:release].
+
+<a id="doc-isos-cli-default-ports"></a>
+
+### Default ports
+
+| Component | Loopback default | Where to change it |
+| --- | --- | --- |
+| IsOS HTTP API and bundled Web workbench | `127.0.0.1:17000` | `[server].http_port` in `isos.toml`, or `ISOS_HTTP_PORT` |
+| Standalone EI operator WebSocket | `127.0.0.1:17001` | `[server].host` and `[server].port` in `ei.toml` |
+| External EOS gRPC endpoint for standalone EI in live mode | `127.0.0.1:17002` | `[modes.live.gateway]` in `ei.toml` must match the external server |
+
+The TUI connects to IsOS. Managed EI and EOS use local Unix sockets. The software demo needs only the IsOS TCP listener. Fleet mode needs an endpoint per external EOS instance. Model-driven workflows may connect to a separate model service, such as the MuJoCo demo’s llama endpoint on `18011`. For live UI development, reserve a separate port for hot reload, for example `ISOSUI_PORT=17003 isos serve --ui-live`.
+
+To run a second manager, use a separate IsOS home and put the following in an ignored file such as `config/custom/isos.toml`. From the source checkout, select it with `ISOS_CONFIG="$PWD/config/custom/isos.toml"`. The bundled workbench follows the API port. For an explicit split listener, set `[server].ui_port` or `ISOSUI_PORT` to a distinct port. IsOS listener ports must be in `1024..65535`.
+
+```toml
+[server]
+http_port = 17100
+```
 
 ### Launch selection and shared settings
 
@@ -163,7 +182,7 @@ Configuration errors identify the file, line or field. Correct the TOML or its e
 
 ```sh
 isos doctor
-curl -fsS http://127.0.0.1:16000/api/isos/v1/graph
+curl -fsS http://127.0.0.1:17000/api/isos/v1/graph
 isos logs all --level debug --lines 200
 # IsOS events: data/log/isos.jsonl
 # EI events: data/log/ei.jsonl

@@ -16,7 +16,7 @@ it('receives live arm observations over WebSocket without polling HTTP', async (
     close(): void { this.onclose?.(); }
   }
   vi.stubGlobal('WebSocket', Socket);
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:16000' }) })));
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ api_origin: 'http://127.0.0.1:17000' }) })));
   const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
   const Probe = (): React.ReactElement => { const reading = useArmMonitor(true, 5); return <div>{reading.snapshot?.state ?? reading.error}</div>; };
   await act(async () => root.render(<Probe />));

@@ -24,23 +24,23 @@ Prepare EI and diagnose its external EOS connection. Use [IsOS][doc:isos.first-u
 
 ```toml
 [server]
-port = 17060
+port = 17101
 ```
 
 Other limits, model bindings and live/fleet settings remain built in. The commented reference shows their exact default values, model endpoint/credential-variable bindings and gateway/fleet recipes. Comment out or remove a setting to restore its default. Malformed explicit sources/values reject. Prompt changes instead use the [prompt note](../../../config/ei.toml), which explains complete array replacement. Source bundles contain references and authored data, excluding private local files and profiles.
 
 IsOS selects the EI programs, sends a bounded setup request to `ei-config`, and supervises the runtime. The managed setup accepts only the isolated EI projection; setup health alone does not prove EI or EOS readiness. `--managed` is reserved for IsOS. The [EI setup][doc:interfaces.server.ei.ei-setup-exchange] and [runtime][doc:interfaces.server.ei.northbound-websocket-api] contracts own wire details.
 
-EI connects to external EOS endpoints only. The default `live` profile selects the external listener at `127.0.0.1:16003`; to change it in a source checkout, add only the needed gateway override to ignored `config/ei.toml`. An example gateway section is:
+EI connects to external EOS endpoints only. The default `live` profile selects the external listener at `127.0.0.1:17002`; to change it in a source checkout, add only the needed gateway override to an ignored local `ei.toml` selected through `EI_ETC`. An example gateway section is:
 
 ```toml
 # config/ei.toml
 [modes.live.gateway]
 host = "127.0.0.1" # External EOS listener
-grpc_port = 16003
+grpc_port = 17102
 ```
 
-> **Note:** Built-in live/fleet modes remain available when operational entries remain commented. Uncomment only the example settings you need. `live` expects EOS at `127.0.0.1:16003`; `fleet` expects external EOS instances at `127.0.0.1:16013` and `127.0.0.1:16023`. Start those listeners separately. The decision-model service at `127.0.0.1:18011/v1` is another prerequisite; configure its actual model and endpoint under `[models.<alias>]` in `ei.toml`. Example addresses do not launch services. Source bundles include shipped configuration and annotated examples; ignored local launch selections and copied profile overrides are excluded. Configure a separate installed root explicitly with `EI_ETC` or `--etc` when needed.
+> **Note:** Built-in live/fleet modes remain available when operational entries remain commented. Uncomment only the example settings you need. `live` expects EOS at `127.0.0.1:17002`; `fleet` expects external EOS instances at `127.0.0.1:16013` and `127.0.0.1:16023`. Start those listeners separately. The decision-model service at `127.0.0.1:18011/v1` is another prerequisite; configure its actual model and endpoint under `[models.<alias>]` in `ei.toml`. Example addresses do not launch services. Source bundles include shipped configuration and annotated examples; ignored local launch selections and copied profile overrides are excluded. Configure a separate installed root explicitly with `EI_ETC` or `--etc` when needed.
 
 Start EOS using its [first-use guide][doc:eos.first-use], selecting EOS mock hardware for development when appropriate. Run standalone diagnostics from the repository root:
 

@@ -1,6 +1,6 @@
 # EI 服务端接口
 
-EI 有两个独立的服务边界：私有 Unix 套接字上的所有者 HTTP 控制服务，以及运行时 TCP 监听器上的北向 WebSocket。北向默认 `127.0.0.1:16060`；所有者使用本地文件权限（套接字 `0600`）控制访问。当前北向监听器没有令牌认证，应由部署限制可达性。版本按每种协议独立解释，目录中的类型匹配不会自动建立路由。
+EI 有两个独立的服务边界：私有 Unix 套接字上的所有者 HTTP 控制服务，以及运行时 TCP 监听器上的北向 WebSocket。北向默认 `127.0.0.1:17001`；所有者使用本地文件权限（套接字 `0600`）控制访问。当前北向监听器没有令牌认证，应由部署限制可达性。版本按每种协议独立解释，目录中的类型匹配不会自动建立路由。
 
 <a id="runtime_cn"></a><a id="runtime_cn--北向-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
 
@@ -46,7 +46,7 @@ Snapshot route 在连接时发送当前值，并在 store version 变化时发�
 
 ```json
 {
-  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:16003", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
+  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:17002", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
 }
 ```
 

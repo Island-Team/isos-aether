@@ -203,7 +203,7 @@ where
 }
 
 mod transport;
-pub(crate) use transport::{local_origin, local_port, ui_port, ui_url, ui_url_for};
+pub(crate) use transport::{DEFAULT_HTTP_PORT, local_origin, local_port, ui_port, ui_url, ui_url_for};
 use transport::{authorized, cors, preflight};
 mod response;
 use response::*;
@@ -434,16 +434,26 @@ pub fn serve(
   paths: Paths,
   deployment: String,
   owners: crate::runtime::owners::owner_services::SharedOwners,
+  bundled_ui: Option<PathBuf>,
 ) -> Result<()> {
   paths.prepare()?;
   let logs = LogStore::new(&paths, &deployment)?;
   let app = Arc::new(App { paths, deployment });
-  let router = router(app)
-    .layer(axum::Extension(owners))
-    .layer(middleware::from_fn_with_state(
-      (logs.clone(), "http_request"),
+  let mut router =
+    router(app)
+      .layer(axum::Extension(owners))
+      .layer(middleware::from_fn_with_state(
+        (logs.clone(), "http_request"),
+        log_request,
+      ));
+  let has_bundled_ui = bundled_ui.is_some();
+  if let Some(directory) = bundled_ui {
+    let workbench = workbench_router(directory)?.layer(middleware::from_fn_with_state(
+      (logs.clone(), "ui_request"),
       log_request,
     ));
+    router = mount_workbench(router, workbench);
+  }
   let runtime = tokio::runtime::Builder::new_multi_thread()
     .enable_all()
     .build()?;
@@ -453,6 +463,9 @@ pub fn serve(
       .await
       .context("bind IsOS loopback API")?;
     logs.append_event("isos", "info", "http_listening", "IsOS API listening")?;
+    if has_bundled_ui {
+      logs.append_event("isos", "info", "ui_listening", "IsOS workbench listening")?;
+    }
     axum::serve(listener, router)
       .with_graceful_shutdown(async {
         while !crate::app::foreground::INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
@@ -520,32 +533,44 @@ async fn log_request(
   response
 }
 
-pub fn serve_ui(directory: PathBuf, logs: LogStore) -> Result<()> {
+fn mount_workbench(api: Router, workbench: Router) -> Router {
+  api.merge(workbench).route(
+    "/api/{*unmatched}",
+    axum::routing::any(|| async { StatusCode::NOT_FOUND }),
+  )
+}
+
+fn workbench_router(directory: PathBuf) -> Result<Router> {
   let index = directory.join("index.html");
   anyhow::ensure!(index.is_file(), "selected IsosUI index.html is missing");
-  let runtime = tokio::runtime::Builder::new_multi_thread()
-    .enable_all()
-    .build()?;
-  runtime.block_on(async {
-    let api_origin = local_origin()?;
-    let address: SocketAddr = format!("127.0.0.1:{}", ui_port()?).parse()?;
-    let listener = tokio::net::TcpListener::bind(address)
-      .await
-      .context("bind IsosUI loopback server")?;
-    let files = ServeDir::new(directory).fallback(ServeFile::new(index));
-    let router = Router::new()
+  let api_origin = local_origin()?;
+  let files = ServeDir::new(directory).fallback(ServeFile::new(index));
+  Ok(
+    Router::new()
       .route(
         "/isosui-runtime.json",
-        axum::routing::get(move || {
+        get(move || {
           let api_origin = api_origin.clone();
           async move { Json(json!({"api_origin": api_origin})) }
         }),
       )
-      .fallback_service(files)
-      .layer(middleware::from_fn_with_state(
-        (logs.clone(), "ui_request"),
-        log_request,
-      ));
+      .fallback_service(files),
+  )
+}
+
+pub fn serve_ui(directory: PathBuf, logs: LogStore) -> Result<()> {
+  let router = workbench_router(directory)?.layer(middleware::from_fn_with_state(
+    (logs.clone(), "ui_request"),
+    log_request,
+  ));
+  let runtime = tokio::runtime::Builder::new_multi_thread()
+    .enable_all()
+    .build()?;
+  runtime.block_on(async {
+    let address: SocketAddr = format!("127.0.0.1:{}", ui_port()?).parse()?;
+    let listener = tokio::net::TcpListener::bind(address)
+      .await
+      .context("bind IsosUI loopback server")?;
     logs.append_event("isos", "info", "ui_listening", "IsOS workbench listening")?;
     axum::serve(listener, router)
       .with_graceful_shutdown(async {
@@ -591,7 +616,7 @@ mod tests {
     });
     let request = Request::builder()
       .uri("/api/isos/v1/system/health")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app).oneshot(request).await.unwrap();
@@ -632,7 +657,7 @@ mod tests {
     });
     let request = Request::builder()
       .uri("/api/isos/v1/system/health?secret=never-log-this")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app)
@@ -665,7 +690,7 @@ mod tests {
     let request = Request::builder()
       .method(Method::POST)
       .uri("/api/isos/v1/presentations/select")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         json!({"schema_version":"0.1.0","node_path":"eos/interface/camera/front",
@@ -707,7 +732,7 @@ mod tests {
     });
     let request = Request::builder()
       .uri("/api/isos/v1/runtime/process-status")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let started = Instant::now();
@@ -776,7 +801,7 @@ mod tests {
     for route in ["node-types", "node-sets"] {
       let request = Request::builder()
         .uri(format!("/api/isos/v1/catalog/{route}"))
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = router(app.clone()).oneshot(request);
@@ -792,7 +817,7 @@ mod tests {
     for route in ["node-types", "node-sets"] {
       let request = Request::builder()
         .uri(format!("/api/isos/v1/catalog/{route}"))
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = router(app.clone()).oneshot(request).await.unwrap();
@@ -817,7 +842,7 @@ mod tests {
     config::atomic_write(&path, bytes).unwrap();
     let request = Request::builder()
       .uri("/api/isos/v1/catalog/node-types/selected")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app).oneshot(request).await.unwrap();
@@ -939,7 +964,7 @@ mod tests {
     ] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = test_router().oneshot(request).await.unwrap();
@@ -972,7 +997,7 @@ mod tests {
     let request = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         serde_json::to_vec(&json!({"schema_version":"0.2.1","revision":"","graph":graph})).unwrap(),
@@ -994,7 +1019,7 @@ mod tests {
       .is_ok()
     );
     let request = Request::builder().method(Method::PUT).uri("/api/isos/v1/graph")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(serde_json::to_vec(&json!({"schema_version":"0.2.1","revision":"","graph":serde_json::from_slice::<Value>(&published).unwrap()})).unwrap())).unwrap();
     let response = router(app).oneshot(request).await.unwrap();
@@ -1032,7 +1057,7 @@ mod tests {
     let validate = Request::builder()
       .method(Method::POST)
       .uri("/api/isos/v1/graph/validate")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         serde_json::to_vec(&json!({"schema_version":"0.1.0","graph":graph})).unwrap(),
@@ -1063,7 +1088,7 @@ mod tests {
     let apply = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         serde_json::to_vec(&json!({"schema_version":"0.1.0","revision":revision,"graph":graph}))
@@ -1088,6 +1113,50 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn bundled_workbench_and_fenced_api_share_the_loopback_listener() {
+    let directory = tempfile::tempdir().unwrap();
+    fs::write(
+      directory.path().join("index.html"),
+      "<title>Workbench</title>",
+    )
+    .unwrap();
+    let workbench = workbench_router(directory.path().to_path_buf()).unwrap();
+    let router = mount_workbench(test_router(), workbench);
+    let host = format!("127.0.0.1:{}", local_port().unwrap());
+    for (path, origin, expected) in [
+      ("/en/isos", None, StatusCode::OK),
+      ("/isosui-runtime.json", None, StatusCode::OK),
+      (
+        "/api/isos/v1/system/version",
+        Some(format!("http://{host}")),
+        StatusCode::OK,
+      ),
+      (
+        "/api/isos/v1/system/version",
+        Some("https://example.invalid".into()),
+        StatusCode::FORBIDDEN,
+      ),
+      ("/api/isos/v1/missing", None, StatusCode::NOT_FOUND),
+    ] {
+      let mut request = Request::builder().uri(path).header(header::HOST, &host);
+      if let Some(origin) = origin {
+        request = request.header(header::ORIGIN, origin);
+      }
+      let response = router
+        .clone()
+        .oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+      assert_eq!(response.status(), expected, "{path}");
+      if path == "/isosui-runtime.json" {
+        let payload = to_bytes(response.into_body(), 4096).await.unwrap();
+        let runtime: Value = serde_json::from_slice(&payload).unwrap();
+        assert_eq!(runtime["api_origin"], format!("http://{host}"));
+      }
+    }
+  }
+
+  #[tokio::test]
   async fn obsolete_component_and_build_routes_are_absent() {
     for route in [
       "/api/isos/v2/graph",
@@ -1099,7 +1168,7 @@ mod tests {
     ] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = test_router().oneshot(request).await.unwrap();
@@ -1137,7 +1206,7 @@ mod tests {
     ] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = router(app.clone()).oneshot(request).await.unwrap();
@@ -1205,7 +1274,7 @@ mod tests {
     ] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = router(app.clone()).oneshot(request).await.unwrap();
@@ -1260,7 +1329,7 @@ mod tests {
     ] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap();
       let response = router(app.clone()).oneshot(request).await.unwrap();
@@ -1278,7 +1347,7 @@ mod tests {
     }
     let request = Request::builder()
       .uri("/api/isos/v1/runtime/logs?limit=2")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app).oneshot(request).await.unwrap();
@@ -1302,7 +1371,7 @@ mod tests {
     });
     let request = Request::builder()
       .uri("/api/isos/v1/graph")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::ORIGIN, "https://www.os-island.com")
       .body(Body::empty())
       .unwrap();
@@ -1331,7 +1400,7 @@ mod tests {
     config::atomic_write(&path, old).unwrap();
     let request = Request::builder()
       .uri("/api/isos/v1/graph/new")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::ORIGIN, "https://www.os-island.com")
       .body(Body::empty())
       .unwrap();
@@ -1355,7 +1424,7 @@ mod tests {
     for route in ["/api/isos/v1/packages", "/api/isos/v1/cores/setup-status"] {
       let request = Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .header(header::ORIGIN, "https://www.os-island.com")
         .body(Body::empty())
         .unwrap();
@@ -1412,7 +1481,7 @@ mod tests {
       ] {
         let request = Request::builder()
           .uri(route)
-          .header(header::HOST, "127.0.0.1:16000")
+          .header(header::HOST, "127.0.0.1:17000")
           .header(header::ORIGIN, origin)
           .body(Body::empty())
           .unwrap();
@@ -1525,7 +1594,7 @@ index_schema = 2
       Request::builder()
         .method(Method::POST)
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(body.to_string()))
         .unwrap()
@@ -1653,7 +1722,7 @@ index_schema = 2
     let get = |route: &str| {
       Request::builder()
         .uri(route)
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .body(Body::empty())
         .unwrap()
     };
@@ -1712,7 +1781,7 @@ index_schema = 2
     let request = Request::builder()
       .method(Method::POST)
       .uri(format!("/api/isos/v1/packages/config/check?graph=camera-lab&graph_revision={}", "a".repeat(64)))
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(json!({"schema_version":"0.1.0","id":"vendor/camera","version":"0.2.3","toml":"[package]\nid = 'vendor/camera'"}).to_string()))
       .unwrap();
@@ -1786,7 +1855,7 @@ index_schema = 2
       let request = Request::builder()
         .method(Method::POST)
         .uri("/api/isos/v1/packages/config/validate")
-        .header(header::HOST, "127.0.0.1:16000")
+        .header(header::HOST, "127.0.0.1:17000")
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(
           json!({
@@ -1809,7 +1878,7 @@ index_schema = 2
     let request = Request::builder()
       .method(Method::POST)
       .uri("/api/isos/v1/packages/config/check")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         json!({
@@ -1829,7 +1898,7 @@ index_schema = 2
     assert!(!events.contains("4096"));
     let request = Request::builder()
       .uri("/api/isos/v1/packages/config/check-history?id=test%2Fcamera&version=0.2.3")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app.clone()).oneshot(request).await.unwrap();
@@ -1854,7 +1923,7 @@ index_schema = 2
     let graph_revision = crate::domain::graph::graph_contract::revision(graph.as_bytes());
     let request = Request::builder()
       .uri(format!("/api/isos/v1/packages/config/check-status?id=test%2Fcamera&version=0.2.3&graph=camera-lab&graph_revision={graph_revision}"))
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     let response = router(app).oneshot(request).await.unwrap();
@@ -1887,7 +1956,7 @@ index_schema = 2
     let request = Request::builder()
       .method(Method::POST)
       .uri("/api/isos/v1/packages/link")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
         json!({"id":"test/sample","version":"1.0.0","path":bundle}).to_string(),
@@ -1911,7 +1980,7 @@ index_schema = 2
     let request = Request::builder()
       .method(Method::OPTIONS)
       .uri("/api/isos/v1/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::ORIGIN, "https://www.os-island.com")
       .header(header::ACCESS_CONTROL_REQUEST_METHOD, "GET")
       .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "content-type")
@@ -1926,7 +1995,7 @@ index_schema = 2
 
     let request = Request::builder()
       .uri("/api/isos/v1/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::ORIGIN, "https://www.os-island.com")
       .body(Body::empty())
       .unwrap();
@@ -1939,7 +2008,7 @@ index_schema = 2
 
     let request = Request::builder()
       .uri("/api/isos/v1/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::ORIGIN, "https://www.os-island.com")
       .body(Body::empty())
       .unwrap();
@@ -1951,13 +2020,12 @@ index_schema = 2
     );
 
     for headers in [
-      [("origin", "http://127.0.0.1:16000")],
-      [("origin", "http://127.0.0.1:16001")],
+      [("origin", "http://127.0.0.1:17000")],
       [("sec-fetch-site", "same-origin")],
     ] {
       let mut request = Request::builder()
         .uri("/api/isos/v1/system/version")
-        .header(header::HOST, "127.0.0.1:16000");
+        .header(header::HOST, "127.0.0.1:17000");
       for (name, value) in headers {
         request = request.header(name, value);
       }
@@ -1970,7 +2038,7 @@ index_schema = 2
 
     let request = Request::builder()
       .uri("/api/isos/v1/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     assert_eq!(
@@ -1979,7 +2047,7 @@ index_schema = 2
     );
     let request = Request::builder()
       .uri("/api/isos/v1/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header("sec-fetch-site", "cross-site")
       .body(Body::empty())
       .unwrap();
@@ -1993,7 +2061,7 @@ index_schema = 2
   async fn old_route_is_absent_and_numeric_schema_is_typed_error() {
     let old = Request::builder()
       .uri("/api/isos/v2/system/version")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .body(Body::empty())
       .unwrap();
     assert_eq!(
@@ -2004,7 +2072,7 @@ index_schema = 2
     let request = Request::builder()
       .method(Method::POST)
       .uri("/api/isos/v1/presentations/select")
-      .header(header::HOST, "127.0.0.1:16000")
+      .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(r#"{"schema_version":2,"node_path":"eos/interface/camera/front","port":"frame","accept":[],"run_id":"run","graph_revision":"rev"}"#))
       .unwrap();
@@ -2021,8 +2089,8 @@ index_schema = 2
   #[tokio::test]
   async fn rejects_other_origins_and_hosts() {
     for (host, origin) in [
-      ("127.0.0.1:16000", "https://evil.example"),
-      ("127.0.0.1:16000", "http://127.0.0.1:16002"),
+      ("127.0.0.1:17000", "https://evil.example"),
+      ("127.0.0.1:17000", "http://127.0.0.1:16002"),
       ("localhost:16000", "https://www.os-island.com"),
     ] {
       let request = Request::builder()
@@ -2042,7 +2110,7 @@ index_schema = 2
         .oneshot(
           Request::builder()
             .uri(route)
-            .header(header::HOST, "127.0.0.1:16000")
+            .header(header::HOST, "127.0.0.1:17000")
             .body(Body::empty())
             .unwrap(),
         )

@@ -73,7 +73,7 @@ Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22 and np
 
 ## Optional settings
 
-IsOS starts with its bundled defaults. The comments in [IsOS settings](../config/isos.toml), [EI settings](../config/ei.toml), [EOS resources](../config/eos.toml) and [UI settings](../config/ui.toml) document the available overrides and their path bases. Copy the relevant TOML to a local file and use the selector named in its comments. For source development, the optional ignored `.env` can set selectors and override supported settings. Exported variables take precedence over `.env`. Selected TOML values override bundled defaults. See [the environment example](../.env.example) for supported variable names.
+IsOS starts with its bundled defaults. The comments in [IsOS settings](../config/isos.toml), [EI settings](../config/ei.toml), [EOS resources](../config/eos.toml) and [UI settings](../config/ui.toml) document the available overrides and their path bases. Copy the relevant TOML to a local file and use the selector named in its comments. For source development, the optional ignored `.env` can set selectors and override supported settings. Exported variables take precedence over `.env`. Selected TOML values override bundled defaults. The API and bundled workbench share `127.0.0.1:17000`. See [default ports and overrides][doc:isos.cli.default-ports] and [the environment example](../.env.example) for supported variable names.
 
 ## More ways to use IsOS
 
@@ -119,6 +119,7 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.commands]: <start/cli.md>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>

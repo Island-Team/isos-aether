@@ -21,7 +21,7 @@ def fingerprint() -> str:
   digest.update(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT))
   digest.update(subprocess.check_output(["node", "--version"]))
   digest.update(subprocess.check_output(["npm", "--version"]))
-  digest.update(os.environ.get("ISOSUI_API_ORIGIN", "http://127.0.0.1:16000").encode())
+  digest.update(os.environ.get("ISOSUI_API_ORIGIN", "http://127.0.0.1:17000").encode())
   files = [UI / name for name in INPUTS]
   files += sorted(path for directory in (UI / "src", UI / "public") for path in directory.rglob("*") if path.is_file())
   for path in files:

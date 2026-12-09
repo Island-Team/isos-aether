@@ -1,6 +1,6 @@
 # EI server interfaces
 
-EI exposes two independent service boundaries: private owner HTTP over a Unix socket and runtime northbound WebSockets over TCP. Northbound defaults to `127.0.0.1:16060`; owner access is controlled by local filesystem permissions (socket `0600`). The current northbound listener has no token authentication; deployment controls its reachability. Interpret each protocol version independently; matching catalog types does not establish a route.
+EI exposes two independent service boundaries: private owner HTTP over a Unix socket and runtime northbound WebSockets over TCP. Northbound defaults to `127.0.0.1:17001`; owner access is controlled by local filesystem permissions (socket `0600`). The current northbound listener has no token authentication; deployment controls its reachability. Interpret each protocol version independently; matching catalog types does not establish a route.
 
 <a id="runtime"></a><a id="runtime--northbound-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a>
 
@@ -46,7 +46,7 @@ Snapshot routes send the current value on connection and then replacements when 
 
 ```json
 {
-  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:16003", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
+  "backends": [{"backend": "robot-a", "connection": "up", "endpoint": "127.0.0.1:17002", "eos_robot_id": "01a...", "robot_name": "charlie", "eos_started_at": "2026-09-23T00:00:00Z", "eos_version": "3.0.0", "robot_model": "charlie-v2", "robot_description": "mobile manipulator", "robot_state": "idle", "robot_health": "ready", "estop": false, "power_pct": 82.0, "devices": [{"device_id": "gripper-0", "device_class": "gripper", "part_id": "left", "description": "left gripper", "state": "idle", "health": "ready", "primitives": ["gripper.motion"]}], "last_heartbeat_at": "2026-09-23T00:00:02Z", "consecutive_failures": 0}]
 }
 ```
 

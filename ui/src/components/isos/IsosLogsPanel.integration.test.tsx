@@ -16,7 +16,7 @@ let root: Root;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
-  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:16000');
+  vi.stubGlobal('ISOSUI_API_ORIGIN', 'http://127.0.0.1:17000');
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // These legacy cursor tests exercise the HTTP fallback when WebSocket is unavailable.
   vi.stubGlobal('WebSocket', undefined);

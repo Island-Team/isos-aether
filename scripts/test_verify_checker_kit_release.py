@@ -230,8 +230,8 @@ def write_lifecycle(folder, arch, label, identity, manager_sha, revision, invent
         owner: f"session-{arch}-{label}-{owner}" for owner in (*RUN_OWNERS, "isos")
     }
     manager = {
-        "api_origin": "http://127.0.0.1:16001",
-        "ui_url": "http://127.0.0.1:16002/en/isos",
+        "api_origin": "http://127.0.0.1:17000",
+        "ui_url": "http://127.0.0.1:17000/en/isos",
         "executable": f"/tmp/product/releases/{VERSION}/libexec/isos",
         "executable_sha256": manager_sha,
         "isos_version": VERSION,

@@ -98,6 +98,8 @@ isos doctor
 isos
 ```
 
+The workbench and API share `127.0.0.1:17000`.
+
 The bundle includes the manager, EI, EOS and clients. Use a qualified published release; see [installation and upgrades][doc:isos.installation].
 
 <a id="setup-from-source"></a>

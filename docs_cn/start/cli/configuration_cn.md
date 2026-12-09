@@ -16,7 +16,7 @@
 
 修改组件后先重建再重启管理器。重复构建使用 Cargo 增量和 `uv sync`；UI 源码、锁文件、构建脚本、源码提交、工具版本及 API 地址匹配时复用 Web/TUI 输出。UI 输入变化仅重建本地 Web/TUI。`install.sh` 也复用匹配的 npm 依赖和 UI 输出，但仍构建 Rust、EI。其 `--no-build` 暂存已有产品输出，使用前先针对预期源码构建并检查。
 
-从已安装的管理器切换到源码版前，先停止活动部署，再终止管理器进程。同时运行多个管理器时，分别设置不同的 `ISOS_HTTP_PORT` 和 `ISOSUI_PORT`。
+从已安装的管理器切换到源码版前，先停止活动部署，再终止管理器进程。同时运行多个管理器时，为它们分别设置不同的 API 端口和 IsOS 主目录。
 
 ```sh
 # 在源码目录外检查；先停止活动部署，再终止状态中的 PID。
@@ -39,6 +39,25 @@ kill -TERM "$MANAGER_PID"
 ```
 
 安装脚本构建 Rust、EI 平台配方和 Web/TUI，将管理器、EOS 程序、EI 文件／wheel／依赖与客户端暂存到 `releases/`，验证 `MANIFEST.sha256` 后原子切换 `current`。Run 无需构建 Python 包。将 `bin/isos` 所在目录加入 `PATH`；明确重启现有服务／部署。根 CMake 仅供开发，不提供产品安装目标。归档导出与发布见[发布指南][doc:release]。
+
+<a id="doc-isos-cli-default-ports"></a>
+
+### 默认端口
+
+| 组件 | 默认环回地址 | 配置位置 |
+| --- | --- | --- |
+| IsOS HTTP API 和随附 Web 工作台 | `127.0.0.1:17000` | `isos.toml` 的 `[server].http_port`，或 `ISOS_HTTP_PORT` |
+| 独立 EI 操作员 WebSocket | `127.0.0.1:17001` | `ei.toml` 的 `[server].host` 和 `[server].port` |
+| 独立 EI Live 模式使用的外部 EOS gRPC 端点 | `127.0.0.1:17002` | `ei.toml` 的 `[modes.live.gateway]` 须与外部服务一致 |
+
+TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。Fleet 模式为每个外部 EOS 实例配置端点。模型工作流可连接独立模型服务，例如 MuJoCo 演示使用的 `18011` llama 端点。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
+
+如需启动第二个管理器，使用独立的 IsOS 主目录，将下列配置写入被忽略的文件（例如 `config/custom/isos.toml`）。在源码目录通过 `ISOS_CONFIG="$PWD/config/custom/isos.toml"` 选择该文件。随附工作台使用同一个 API 端口。若需分开监听，可用 `[server].ui_port` 或 `ISOSUI_PORT` 指定另一个端口。IsOS 监听端口须在 `1024..65535` 范围内。
+
+```toml
+[server]
+http_port = 17100
+```
 
 ### 启动选择与通用设置
 
@@ -163,7 +182,7 @@ Apply 报 `generated_invalid_default` 时，将 EI 出厂设置路径改为源�
 
 ```sh
 isos doctor
-curl -fsS http://127.0.0.1:16000/api/isos/v1/graph
+curl -fsS http://127.0.0.1:17000/api/isos/v1/graph
 isos logs all --level debug --lines 200
 # IsOS 事件：data/log/isos.jsonl
 # EI 事件：data/log/ei.jsonl

@@ -90,6 +90,8 @@ impl Bridge {
       .arg("--listen")
       .arg(&address)
       .env("ISOS_LOG_DIR", &log_dir)
+      .env_remove("ISOS_HTTP_PORT")
+      .env_remove("ISOSUI_PORT")
       .stderr(Stdio::null());
     if let Some(port) = ui_port {
       command.env("ISOSUI_PORT", port.to_string());
@@ -252,7 +254,7 @@ fn browser_origins_get_scoped_cors_and_cannot_dispatch_raw_hardware() {
 
   let body = r#"{"op":"dispatch"}"#;
   let denied = bridge.request(&format!(
-        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:16001\r\nContent-Length: {}\r\n\r\n{body}",
+        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:17000\r\nContent-Length: {}\r\n\r\n{body}",
         bridge.address,
         body.len()
     ));
@@ -278,7 +280,7 @@ fn browser_origins_get_scoped_cors_and_cannot_dispatch_raw_hardware() {
 
   let legacy_body = r#"{"op":"skill_result","execution_id":"demo-1"}"#;
   let legacy = bridge.request(&format!(
-        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:16001\r\nContent-Length: {}\r\n\r\n{legacy_body}",
+        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:17000\r\nContent-Length: {}\r\n\r\n{legacy_body}",
         bridge.address,
         legacy_body.len()
     ));
@@ -293,12 +295,12 @@ fn browser_origins_get_scoped_cors_and_cannot_dispatch_raw_hardware() {
   });
   let body = r#"{"op":"discover"}"#;
   let allowed = bridge.request(&format!(
-        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:16001\r\nContent-Length: {}\r\n\r\n{body}",
+        "POST /api/eos/v2/control HTTP/1.1\r\nHost: {}\r\nOrigin: http://127.0.0.1:17000\r\nContent-Length: {}\r\n\r\n{body}",
         bridge.address,
         body.len()
     ));
   assert!(allowed.starts_with("HTTP/1.1 200 OK\r\n"));
-  assert!(allowed.contains("Access-Control-Allow-Origin: http://127.0.0.1:16001"));
+  assert!(allowed.contains("Access-Control-Allow-Origin: http://127.0.0.1:17000"));
   server.join().unwrap();
 }
 
@@ -320,7 +322,9 @@ fn ui_port_override_changes_only_the_approved_local_origin() {
         ))
   };
   assert!(request("http://127.0.0.1:18001").starts_with("HTTP/1.1 204"));
+  assert!(request("http://127.0.0.1:17000").starts_with("HTTP/1.1 204"));
   assert!(request("http://127.0.0.1:16001").starts_with("HTTP/1.1 403"));
+  assert!(request("http://localhost:17000").starts_with("HTTP/1.1 403"));
 }
 
 #[test]
@@ -381,7 +385,7 @@ fn browser_result_rewrites_only_exact_public_request_and_keeps_grant_private() {
   let revision = "a".repeat(64);
   let post = |body: &str| {
     bridge.request(&format!(
-      "POST /api/eos/v2/control HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:16001\r\nContent-Length: {}\r\n\r\n{body}",
+      "POST /api/eos/v2/control HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:17000\r\nContent-Length: {}\r\n\r\n{body}",
       body.len()
     ))
   };

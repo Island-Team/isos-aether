@@ -17,7 +17,12 @@ from ei.core.system.node_registry import (
   load_claims,
   load_registry,
 )
-from ei.lib.config import GatewayConfig, ServerConfig
+from ei.lib.config import (
+  DEFAULT_EI_PORT,
+  DEFAULT_EOS_GRPC_PORT,
+  GatewayConfig,
+  ServerConfig,
+)
 from ei.lib.node import input_sources
 from ei.reader_features import SETUP_FEATURES, product_version
 
@@ -545,7 +550,8 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
   endpoints = request["endpoints"]
   northbound = endpoints.get("ei_northbound", {})
   gateway = endpoints.get(
-    "eos_gateway", {"transport": "tcp", "host": "127.0.0.1", "port": 16200}
+    "eos_gateway",
+    {"transport": "tcp", "host": "127.0.0.1", "port": DEFAULT_EOS_GRPC_PORT},
   )
   if not isinstance(northbound, dict) or not isinstance(gateway, dict):
     raise TypeError("ei_northbound and eos_gateway endpoints must be objects")
@@ -553,7 +559,7 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
     raise ValueError("endpoints.eos_gateway.transport must be tcp or uds")
   server = {
     "host": northbound.get("host", "127.0.0.1"),
-    "port": northbound.get("port", 16060),
+    "port": northbound.get("port", DEFAULT_EI_PORT),
   }
   if gateway.get("transport", "tcp") == "uds":
     gateway_values = {"transport": "uds", "path": gateway.get("path")}
@@ -561,7 +567,7 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
     gateway_values = {
       "transport": "tcp",
       "host": gateway.get("host", "127.0.0.1"),
-      "grpc_port": gateway.get("port", 16200),
+      "grpc_port": gateway.get("port", DEFAULT_EOS_GRPC_PORT),
     }
   return ManagedValues.model_validate({"server": server, "gateway": gateway_values})
 
@@ -686,7 +692,7 @@ def _profile() -> dict[str, Any]:
       "type": "integer",
       "label": "Listener port",
       "description": "Port for the EI northbound WebSocket listener.",
-      "default": 16060,
+      "default": DEFAULT_EI_PORT,
       "min": 1,
       "max": 65535,
       "required": True,
@@ -721,7 +727,7 @@ def _profile() -> dict[str, Any]:
       "type": "integer",
       "label": "EOS gRPC port",
       "description": "EOS gateway port when using TCP.",
-      "default": 16200,
+      "default": DEFAULT_EOS_GRPC_PORT,
       "min": 1,
       "max": 65535,
     },
@@ -749,7 +755,7 @@ def _profile() -> dict[str, Any]:
     "settings_fields": settings_fields,
     "fields": {
       "server.host": {"type": "string", "default": "127.0.0.1"},
-      "server.port": {"type": "integer", "default": 16060},
+      "server.port": {"type": "integer", "default": DEFAULT_EI_PORT},
       "gateway.transport": {"type": "enum", "values": ["uds", "tcp"]},
       "gateway.path": {"type": "absolute_path"},
     },

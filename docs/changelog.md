@@ -22,6 +22,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 ## 2026-12-09
 
+The IsOS API and bundled workbench share loopback port `17000` by default. Standalone EI listens on `17001` and its live profile expects an external EOS gRPC endpoint on `17002`. Existing explicit port overrides remain supported. See [default ports][doc:isos.cli.default-ports].
+
 The default `demo` graph runs without EOS instances or a simulator. `demo-mujoco` remains the hardware demonstration and uses the verified simulator package. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
 
 ## 2026-12-08
@@ -270,6 +272,7 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api/server.md#doc-interfaces-servers-versions-and-compatibility>
+[doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>

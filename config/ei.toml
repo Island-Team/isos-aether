@@ -11,8 +11,17 @@
 # For model credentials, set only api_key_env in TOML, then supply the named
 # variable through the process environment or optional source .env.
 #
-# The model endpoint below is loopback. A compatible model service must be
-# running for model-dependent workflows.
+# Default ports and endpoints:
+#   [server].port                          17001  standalone EI WebSocket listener
+#   [modes.live.gateway].grpc_port         17002  external EOS endpoint
+#   [[modes.fleet.backends]].gateway      16013 and 16023  external EOS endpoints
+#   [models.gemma4-fast].endpoint          18011  external HTTP model service
+#   [models.gemma4-reasoning].endpoint      18011  external HTTP model service
+# These defaults use loopback. EOS and model ports are outgoing connections;
+# start the corresponding external service before using the mode or model.
+# To override, copy the relevant table below to local ei.toml. For example,
+# set port = 17101 under [server] to change the standalone listener, or set
+# grpc_port = 17102 under [modes.live.gateway] to select another EOS listener.
 #
 # Built-in defaults reference:
 # Preferred external EOS mode when EI is run standalone. Choose "fleet" only
@@ -26,8 +35,8 @@
 # memory = false
 
 # [server]
-# host = "127.0.0.1"
-# port = 16060
+# host = "127.0.0.1" # Standalone operator WebSocket bind address.
+# port = 17001       # 1..65535.
 # Real-time health stream — status push frequency in Hz (2 = one frame every 0.5s).
 # status_frequency_hz = 2
 
@@ -199,7 +208,7 @@
 
 # [modes.live.gateway]
 # host = "127.0.0.1"
-# grpc_port = 16003
+# grpc_port = 17002
 
 # [modes.live.admission]
 # parts_poll_frequency_hz = 10.0
@@ -215,7 +224,7 @@
 
 # [modes.fleet.gateway]
 # host = "127.0.0.1"
-# grpc_port = 16003
+# grpc_port = 17002
 
 # [modes.fleet.primitives]
 # expose_operator = false
