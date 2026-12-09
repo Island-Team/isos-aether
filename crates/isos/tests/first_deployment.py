@@ -146,7 +146,7 @@ class FirstDeployment(unittest.TestCase):
                 self.assertEqual(
                     result.returncode == 0,
                     success,
-                    (args, result.stdout, result.stderr),
+                    (args, result.returncode, result.stdout, result.stderr),
                 )
                 return result.stdout
 
