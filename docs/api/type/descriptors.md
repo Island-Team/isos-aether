@@ -185,9 +185,9 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <descriptors.md#doc-contract-sources>
+[doc:contracts]: <#contract-sources>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.catalog-types]: <descriptors.md#doc-built-in-descriptors>
+[doc:design.catalog-types]: <#built-in-descriptors>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
@@ -201,7 +201,7 @@ Browse documents and subfolders here.
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
-[doc:types.button-activation]: <descriptors.md#doc-types-button-activation>
+[doc:types.button-activation]: <#activation-event>
 [doc:types.descriptors:zh]: <../../../docs_cn/api/type/descriptors_cn.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene.md#doc-types-scene-eos-physical-scene-data>

@@ -138,7 +138,7 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.requirements]: <saved-instances_cn.md#doc-sdk-node-requirements>
+[doc:sdk.node.requirements]: <#图需求>
 [doc:sdk.node.robot-bound-graph-031:en]: <../../../docs/api/node/saved-instances.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:en]: <../../../docs/api/node/saved-instances.md>
 [doc:sdk.node.saved-node-instance:en]: <../../../docs/api/node/saved-instances.md#doc-sdk-node-saved-node-instance>

@@ -46,8 +46,10 @@ class DocumentationTopicTests(unittest.TestCase):
     def test_bilingual_default_and_explicit_language_relative_destinations(self):
         registry = self.registry()
         source = "# Guide\n\n[CLI][doc:guide.cli] [English][doc:guide:en] [Home][doc:project]\n"
-        rendered = registry.render(self.root / "docs_cn/guide.md", source)
-        self.assertIn("[doc:guide.cli]: <guide.md#doc-cli>", rendered)
+        path = self.root / "docs_cn/guide.md"
+        source += '\n<a id="doc-cli"></a>\n\n## 命令行\n'
+        rendered = registry.render(path, source)
+        self.assertIn("[doc:guide.cli]: <#命令行>", rendered)
         self.assertIn("[doc:guide:en]: <../docs/guide.md>", rendered)
         self.assertIn("[doc:project]: <../README_cn.md>", rendered)
         english = registry.render(self.root / "README.md", "[CLI][doc:guide.cli]")
@@ -173,7 +175,7 @@ class DocumentationTopicTests(unittest.TestCase):
                 source = page.read_text() + "\n[CLI][doc:guide.cli]\n"
                 rendered = registry.render(page, source)
                 self.assertIn("Human introduction.", rendered)
-                self.assertIn("[doc:guide.cli]: <guide.md#doc-cli>", rendered)
+                self.assertIn("[doc:guide.cli]: <#cli>", rendered)
                 self.assertNotIn("[doc:project]", rendered)
                 self.assertEqual(registry.render(page, rendered), rendered)
 

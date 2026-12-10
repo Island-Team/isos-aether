@@ -104,7 +104,13 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
 2. In Graph, open a pool file, configure its nodes, Check, and save. Unsaved changes remain a draft. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
 3. Apply the saved graph and Run.
-4. Inspect the run in [Monitor][doc:start.gui.monitor], then Stop.
+4. Inspect the run in [Monitor](#monitor-a-run), then Stop.
+
+<a id="doc-start-gui-monitor"></a>
+
+### Monitor a run
+
+After Run, open Monitor and select the configured camera. Monitor shows the camera feed, model output, and logs for the active deployment. Use the deployment Stop control when finished. See the [Workbench guide][doc:design.isos.ui.webui] for panel and virtual camera controls.
 
 <a id="doc-start-cli"></a><a id="isos-cli-guide"></a>
 
@@ -112,7 +118,7 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 
 Use the CLI to prepare a saved graph, manage its deployment, and inspect status and logs from the terminal.
 
-**Run a graph.** Check and Apply the saved revision, then start and stop the deployment. [Run a saved graph](#cli-guided)
+**Run a graph.** Check and Apply the saved revision, then start and stop the deployment. [Run a saved graph](#run-a-saved-graph)
 
 **Commands.** Look up options for the manager, graphs, and packages. [Command reference][doc:isos.cli]
 
@@ -168,7 +174,17 @@ Use the [GUI][doc:start.gui] for the Workbench or the [TUI][doc:start.tui] for t
 
 ## TUI
 
-The terminal client displays the deployment and owner status. After installing IsOS, run `isos tui` to open the client. Check and Apply a graph through the [CLI][doc:isos.commands], then use the [runtime controls][doc:start.tui.controls] to inspect, start, or stop the deployment.
+The terminal client displays deployment and owner status. Run `isos tui` to open it. The built client also accepts `--origin` and `--locale en|cn`. Check and Apply the graph through the [CLI][doc:isos.commands].
+
+<a id="doc-start-tui-controls"></a>
+
+### Runtime controls
+
+**Navigate.** Press `1`–`4` for Home, EOS, EI, and Logs, or `f` to refresh.
+
+**Run and Stop.** Press `r` twice to Run or `s` twice to Stop. Press `x` to cancel confirmation.
+
+**Quit.** Press `q` to exit the client. The manager keeps running.
 
 <!-- doc-navigation:start -->
 <details>
@@ -196,23 +212,22 @@ Browse documents and subfolders here.
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/cli/commands.md#doc-isos-cli>
 [doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/cli/configuration.md#doc-isos-cli-settings>
-[doc:isos.commands]: <start.md#doc-start-cli>
-[doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
+[doc:isos.commands]: <#cli>
+[doc:isos.first-deployment]: <#run-the-software-demo>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
-[doc:isos.installation]: <start.md#doc-isos-installation>
+[doc:isos.installation]: <#install-and-upgrade-isos>
 [doc:packages]: <start/cli/packages.md>
 [doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:start.graph-pool]: <../config/graph-pool/README.md>
-[doc:start.gui]: <start.md#doc-start-gui>
-[doc:start.gui.monitor]: <start/gui/monitor.md>
-[doc:start.tui]: <start.md#doc-start-tui>
-[doc:start.tui.controls]: <start/tui/controls.md>
+[doc:start.gui]: <#gui>
+[doc:start.tui]: <#tui>
 <!-- doc-links:end -->

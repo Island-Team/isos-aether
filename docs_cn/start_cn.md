@@ -104,7 +104,13 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，在 Home 检查配置及归属方就绪状态。
 2. 在 Graph 打开图库文件、配置节点，执行 Check 并保存。未保存修改仍是草稿。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
 3. Apply 已保存的图并 Run。
-4. 打开 [Monitor][doc:start.gui.monitor] 检查运行结果，然后 Stop。
+4. 打开 [Monitor](#监控运行) 检查运行结果，然后 Stop。
+
+<a id="doc-start-gui-monitor"></a>
+
+### 监控运行
+
+Run 后打开 Monitor，选择已配置的相机，查看相机画面、模型输出和日志。结束时使用当前部署的 Stop 控件。更多面板和虚拟相机操作见[工作台指南][doc:design.isos.ui.webui]。
 
 <a id="doc-start-cli"></a><a id="isos-命令行指南"></a>
 
@@ -112,7 +118,7 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 
 通过命令行准备已保存的图、管理部署，并在终端查看状态和日志。
 
-**运行图。** 先对保存的修订执行 Check 和 Apply，再启动及停止部署。 [运行已保存的图](#cli-guided)
+**运行图。** 先对保存的修订执行 Check 和 Apply，再启动及停止部署。 [运行已保存的图](#运行已保存的图)
 
 **命令。** 查找管理器、图和软件包的命令选项。 [命令参考][doc:isos.cli]
 
@@ -168,7 +174,17 @@ isos deployment stop
 
 ## 终端界面
 
-TUI 是用于在终端查看 IsOS 部署及其归属方状态的客户端。先按[首次运行][doc:isos.first-use]准备部署，然后执行 `isos tui` 打开客户端。通过 [CLI][doc:isos.commands] 检查及 Apply 图，再使用[运行与监控按键][doc:start.tui.controls]查看状态或运行和停止部署。
+终端客户端显示部署及归属方状态。执行 `isos tui` 打开客户端。构建后的客户端也接受 `--origin` 和 `--locale en|cn`。通过 [CLI][doc:isos.commands] 检查并 Apply 图。
+
+<a id="doc-start-tui-controls"></a>
+
+### 运行与监控按键
+
+**导航。** 按 `1`–`4` 切换 Home、EOS、EI 和日志，按 `f` 刷新。
+
+**Run 和 Stop。** 连续按两次 `r` 运行，按两次 `s` 停止。按 `x` 取消确认。
+
+**退出。** 按 `q` 退出客户端，管理器继续运行。
 
 <!-- doc-navigation:start -->
 <details>
@@ -196,24 +212,23 @@ TUI 是用于在终端查看 IsOS 部署及其归属方状态的客户端。先�
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
+[doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos_cn.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/cli/commands_cn.md#doc-isos-cli>
 [doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/cli/configuration_cn.md#doc-isos-cli-settings>
-[doc:isos.commands]: <start_cn.md#doc-start-cli>
-[doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
+[doc:isos.commands]: <#命令行>
+[doc:isos.first-deployment]: <#运行软件演示>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:en]: <../docs/start.md>
-[doc:isos.installation]: <start_cn.md#doc-isos-installation>
+[doc:isos.installation]: <#安装和升级-isos>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:packages.configure-and-compose]: <start/cli/packages_cn.md#doc-packages-configure-and-compose>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
-[doc:start.gui]: <start_cn.md#doc-start-gui>
-[doc:start.gui.monitor]: <start/gui/monitor_cn.md>
-[doc:start.tui]: <start_cn.md#doc-start-tui>
-[doc:start.tui.controls]: <start/tui/controls_cn.md>
+[doc:start.gui]: <#图形界面>
+[doc:start.tui]: <#终端界面>
 <!-- doc-links:end -->

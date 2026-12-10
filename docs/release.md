@@ -176,7 +176,7 @@ Browse documents and subfolders here.
 [doc:isos.first-use]: <start.md>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:release.install-and-verify-a-published-bundle]: <release.md#doc-release-install-and-verify-a-published-bundle>
+[doc:release.install-and-verify-a-published-bundle]: <#install-and-verify-a-published-bundle>
 [doc:release:zh]: <../docs_cn/release_cn.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

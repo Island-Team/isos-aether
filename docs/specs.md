@@ -117,7 +117,7 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.core]: <specs.md#doc-specs-core>
+[doc:design.core]: <#core-modules>
 [doc:design.ei]: <specs/core/ei.md>
 [doc:design.eos]: <specs/core/eos.md>
 [doc:design.isos]: <specs/core/isos.md>
@@ -125,21 +125,21 @@ Browse documents and subfolders here.
 [doc:isos.first-use]: <start.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition.md>
 [doc:node.isos-ui]: <specs/node/isos/ui.md>
-[doc:nodes]: <specs.md#doc-specs-nodes>
-[doc:nodes.ei]: <specs.md#doc-specs-nodes-ei>
+[doc:nodes]: <#built-in-nodes>
+[doc:nodes.ei]: <#ei-nodes>
 [doc:nodes.ei.bridge]: <specs/node/ei/bridge.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission.md>
-[doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <#eos-nodes>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface.md>
 [doc:nodes.eos.pool]: <specs/node/eos/pool.md>
 [doc:nodes.eos.skill]: <specs/node/eos/skill.md>
-[doc:nodes.isos]: <specs.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <#isos-nodes>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor.md>
 [doc:sdk]: <api/node/authoring.md>

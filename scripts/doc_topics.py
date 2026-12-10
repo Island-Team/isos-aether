@@ -9,7 +9,10 @@ from urllib.parse import unquote, urlsplit
 
 import tomllib
 from check_doc_links import (
+    HEADING,
+    HTML_ANCHOR,
     anchors,
+    slug,
     link_destinations,
     visible_lines,
     without_inline_code,
@@ -67,6 +70,24 @@ def block(source: str, name: str, body: str) -> str:
         raise ValueError(f"Unbalanced or duplicate generated block: {name}")
     first, last = ranges[0]
     return source[:first] + f"{start}\n{body}\n{end}" + source[last:]
+
+
+def local_heading_fragments(source: str) -> dict[str, str]:
+    """Map anchors immediately before a heading to its Markdown fragment."""
+    fragments = {}
+    counts: dict[str, int] = {}
+    pending: set[str] = set()
+    for _, line in visible_lines(source):
+        heading = HEADING.match(line)
+        if heading:
+            base = slug(heading[1])
+            count = counts.get(base, 0)
+            counts[base] = count + 1
+            fragment = f"{base}-{count}" if count else base
+            fragments.update(dict.fromkeys(pending, fragment))
+        if line.strip():
+            pending = set(HTML_ANCHOR.findall(line))
+    return fragments
 
 
 class Registry:
@@ -202,12 +223,15 @@ class Registry:
         language = entry[1] if entry else "en"
         uses = reference_uses(source)
         definitions = []
+        local_fragments = local_heading_fragments(source)
         for reference in sorted(uses):
             identity, selected, fragment = self.resolve(reference, language)
-            relative = Path(
-                os.path.relpath(self.root / self.pages[identity][selected], path.parent)
-            ).as_posix()
-            destination = relative + (f"#{fragment}" if fragment else "")
+            target = self.root / self.pages[identity][selected]
+            if fragment and target == path:
+                destination = f"#{local_fragments.get(fragment, fragment)}"
+            else:
+                relative = Path(os.path.relpath(target, path.parent)).as_posix()
+                destination = relative + (f"#{fragment}" if fragment else "")
             definitions.append(f"[{reference}]: <{destination}>")
         if definitions or "<!-- doc-links:start -->" in source:
             source = block(source, "doc-links", "\n".join(definitions))

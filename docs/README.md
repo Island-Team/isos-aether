@@ -10,34 +10,31 @@ Start at the [repository README][doc:project] for the project introduction and f
 
 The major branches below follow the reader’s path from the repository introduction to operating instructions, contracts, and implementation details.
 
-- **[Project README][doc:project].** Start with the platform overview and the shipped demo.
-  - **[Architecture][doc:system.overview].** Follow owner boundaries, data flow, and implementation status.
-  - **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
-    - [GUI][doc:start.gui], [CLI][doc:isos.commands], and [TUI][doc:start.tui] cover the three operator clients. [Package operations][doc:packages] covers installation and updates.
-  - **[API][doc:interfaces].** Read the public contracts.
-    - [Nodes][doc:sdk.node] covers declarations, instances, connections, and inspection.
-    - [Packages][doc:sdk.package] covers manifests, contributions, verification, and qualification.
-    - [Datatypes][doc:types] covers descriptors, payload meanings, registration, and the shared contract sources.
-    - [Servers][doc:interfaces.servers] covers the IsOS, EI, and EOS service interfaces.
-  - **[Runtime specifications][doc:design].** Look up implementation details by owner.
-    - [Core modules][doc:design.core] covers IsOS deployment, EI cognition and execution, and EOS hardware and admission.
-    - [Built-in nodes][doc:nodes] covers shipped behavior by core, layer, and group.
-  - **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
-  - **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the [changelog][doc:versions.current-version-identities] records versions and completed changes.
+- **[Architecture][doc:system.overview].** Follow owner boundaries, data flow, and implementation status.
+- **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
+  - [GUI][doc:start.gui], [CLI][doc:isos.commands], and [TUI][doc:start.tui] cover the three operator clients. [Package operations][doc:packages] covers installation and updates.
+- **[API][doc:interfaces].** Read the public contracts.
+  - [Nodes][doc:sdk.node] covers declarations, instances, connections, and inspection.
+  - [Packages][doc:sdk.package] covers manifests, contributions, verification, and qualification.
+  - [Datatypes][doc:types] covers descriptors, payload meanings, registration, and the shared contract sources.
+  - [Servers][doc:interfaces.servers] covers the IsOS, EI, and EOS service interfaces.
+- **[Runtime specifications][doc:design].** Look up implementation details by owner.
+  - [Core modules][doc:design.core] covers IsOS deployment, EI cognition and execution, and EOS hardware and admission.
+  - [Built-in nodes][doc:nodes] covers shipped behavior by core, layer, and group.
+- **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
+- **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the [changelog][doc:versions.current-version-identities] records versions and completed changes.
 
 **Ownership:** Architecture explains system design and implementation status. API guides define public interfaces. Node specs document built-ins, Core specs explain runtime mechanisms, and start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
 
 **Names:** Graph paths, node types, package identities, ports and source modules have different scopes. See the [naming contract][doc:sdk.node.namespaces].
 
-**Navigation:** The [repository README][doc:project] is the project entry point; this page is its supporting documentation map. Folder navigation is generated, and both languages follow the same reading paths. Asset locations are preserved.
-
 ## Repository layout
 
-The directories below separate deployment management, cognition, hardware execution, user interfaces and shared contracts. Each entry explains what belongs there and links to its detailed guide.
+The directories below separate deployment management, cognition, hardware execution, user interfaces and shared contracts.
 
 **`crates/isos/`:** The Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. Start here for deployment lifecycle or server changes; see [Graph deployment and process supervision][doc:design.isos].
 
-**`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node's ports and settings belong with its declaration; common authoring mechanisms come from the [IsOS SDK][doc:sdk.isos].
+**`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node’s ports and settings belong with its declaration.
 
 **`crates/isos-node-sdk/`:** The authoring and external-worker SDK for IsOS nodes. It connects shared node declarations to IsOS-owned worker hosting so package authors can use the same interfaces as built-ins; see [IsOS SDK][doc:sdk.isos].
 
@@ -51,13 +48,13 @@ The directories below separate deployment management, cognition, hardware execut
 
 **`contract/`:** Shared machine-readable interfaces: payload schemas, protocols, native headers, conformance fixtures and generated bindings. Repository-owned reusable public datatypes are defined here and exposed through SDKs; external packages supply their own namespaced descriptors through the same registry. Types private to one node or Core module stay beside their owner. The [contract source map][doc:contracts] identifies authored sources and generated consumers.
 
-**`config/`:** Shipped configuration defaults and graph templates, including the demo graph and its UI composition. Use these as the supported starting points for configuration; the [first-use guide][doc:isos.first-use] explains how configuration reaches a deployment.
+**`config/`:** Shipped configuration defaults and graph templates, including the demo graph and its UI composition. Use these as the supported starting points for configuration.
 
-**`examples/`:** Focused examples for graph composition and node/package authoring. Each example explains its setup and supported scope, and links to the interfaces it demonstrates; see [Examples][doc:examples].
+**`examples/`:** Focused examples for graph composition and node/package authoring. Each example explains its setup and supported scope and links to the interfaces it demonstrates.
 
 **`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the [development checks][doc:contributing.verify-the-changed-boundary] to choose validation for the boundary you change.
 
-**`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts, node specs document built-ins, Core specs explain implementation, and start guides cover operation; the [documentation ownership rules][doc:contributing.documentation-ownership] explain where to make a change.
+**`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts, node specs document built-ins, Core specs explain implementation, and start guides cover operation.
 
 **`docs/assets/`:** Images and other assets shared by documentation pages. Both languages reference these resources; preserve their paths when reorganizing prose.
 

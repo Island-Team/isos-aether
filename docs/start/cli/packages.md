@@ -450,9 +450,9 @@ Browse documents and subfolders here.
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
+[doc:packages.configure-and-compose]: <#configure-and-compose>
 [doc:packages.qualification-and-publication]: <../../api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:packages.sync-exact-graph-pins]: <packages.md#doc-packages-sync-exact-graph-pins>
+[doc:packages.sync-exact-graph-pins]: <#sync-exact-graph-pins>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
 [doc:release]: <../../release.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration.md#doc-sdk-node-namespaces>

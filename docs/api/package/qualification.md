@@ -184,7 +184,7 @@ Browse documents and subfolders here.
 [doc:contributing]: <../../contributing.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:packages]: <../../start/cli/packages.md>
-[doc:packages.qualification-and-publication]: <qualification.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <#develop-and-release-a-package>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification.md>

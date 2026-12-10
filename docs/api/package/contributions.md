@@ -134,6 +134,6 @@ Browse documents and subfolders here.
 [doc:sdk.node.type]: <../node/declaration.md#doc-sdk-node-type>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions:zh]: <../../../docs_cn/api/package/contributions_cn.md>
-[doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>
-[doc:sdk.package.runtime-service-fields]: <contributions.md#doc-sdk-package-runtime-service-fields>
+[doc:sdk.package.generic-process-contribution]: <#generic-process-contribution>
+[doc:sdk.package.runtime-service-fields]: <#runtime-service-fields-021>
 <!-- doc-links:end -->

@@ -452,9 +452,9 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
+[doc:packages.configure-and-compose]: <#配置与组合>
 [doc:packages.qualification-and-publication]: <../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
-[doc:packages.sync-exact-graph-pins]: <packages_cn.md#doc-packages-sync-exact-graph-pins>
+[doc:packages.sync-exact-graph-pins]: <#同步图的精确版本>
 [doc:packages:en]: <../../../docs/start/cli/packages.md>
 [doc:release]: <../../release_cn.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration_cn.md#doc-sdk-node-namespaces>

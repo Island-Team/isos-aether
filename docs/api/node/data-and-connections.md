@@ -62,7 +62,7 @@ Browse documents and subfolders here.
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
-[doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
+[doc:sdk.node.graph-edges]: <#graph-edges>
 [doc:sdk.node.graph-edges:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.node.protobuf]: <protobuf.md>

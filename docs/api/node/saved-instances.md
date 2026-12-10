@@ -138,7 +138,7 @@ Browse documents and subfolders here.
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.requirements]: <saved-instances.md#doc-sdk-node-requirements>
+[doc:sdk.node.requirements]: <#graph-requirements>
 [doc:sdk.node.robot-bound-graph-031:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:zh]: <../../../docs_cn/api/node/saved-instances_cn.md>
 [doc:sdk.node.saved-node-instance:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>

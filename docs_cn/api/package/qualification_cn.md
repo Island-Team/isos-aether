@@ -183,7 +183,7 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
-[doc:packages.qualification-and-publication]: <qualification_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <#开发与发布软件包>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification_cn.md>

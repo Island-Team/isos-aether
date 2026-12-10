@@ -185,9 +185,9 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contracts]: <descriptors_cn.md#doc-contract-sources>
+[doc:contracts]: <#契约源码>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.catalog-types]: <descriptors_cn.md#doc-built-in-descriptors>
+[doc:design.catalog-types]: <#内置描述符>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
@@ -201,7 +201,7 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:types.button-activation]: <descriptors_cn.md#doc-types-button-activation>
+[doc:types.button-activation]: <#激活事件>
 [doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene_cn.md#doc-types-scene-eos-physical-scene-data>

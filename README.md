@@ -213,5 +213,5 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs/api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs/architecture.md>
-[doc:versions.current-version-identities]: <README.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

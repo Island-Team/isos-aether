@@ -117,7 +117,7 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:design.core]: <specs_cn.md#doc-specs-core>
+[doc:design.core]: <#核心模块>
 [doc:design.ei]: <specs/core/ei_cn.md>
 [doc:design.eos]: <specs/core/eos_cn.md>
 [doc:design.isos]: <specs/core/isos_cn.md>
@@ -125,21 +125,21 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:isos.first-use]: <start_cn.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>
 [doc:node.isos-ui]: <specs/node/isos/ui_cn.md>
-[doc:nodes]: <specs_cn.md#doc-specs-nodes>
-[doc:nodes.ei]: <specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes]: <#内置节点>
+[doc:nodes.ei]: <#ei-节点>
 [doc:nodes.ei.bridge]: <specs/node/ei/bridge_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission_cn.md>
-[doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <#eos-节点>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware_cn.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference_cn.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface_cn.md>
 [doc:nodes.eos.pool]: <specs/node/eos/pool_cn.md>
 [doc:nodes.eos.skill]: <specs/node/eos/skill_cn.md>
-[doc:nodes.isos]: <specs_cn.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <#isos-节点>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button_cn.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>

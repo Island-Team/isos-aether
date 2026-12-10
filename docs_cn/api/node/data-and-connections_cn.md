@@ -62,7 +62,7 @@ EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 �
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
-[doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
+[doc:sdk.node.graph-edges]: <#图连接>
 [doc:sdk.node.graph-edges:en]: <../../../docs/api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-ports]: <declaration_cn.md#doc-sdk-node-node-ports>
 [doc:sdk.node.protobuf]: <protobuf_cn.md>

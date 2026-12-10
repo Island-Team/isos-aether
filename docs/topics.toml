@@ -567,16 +567,6 @@ en = "ui/tests/fixtures/log_cursors/README.md"
 zh = "ui/tests/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
-[pages."start.gui.monitor"]
-en = "docs/start/gui/monitor.md"
-zh = "docs_cn/start/gui/monitor_cn.md"
-parent = "isos.first-use"
-
-[pages."start.tui.controls"]
-en = "docs/start/tui/controls.md"
-zh = "docs_cn/start/tui/controls_cn.md"
-parent = "isos.first-use"
-
 [pages."start.cli.commands"]
 en = "docs/start/cli/commands.md"
 zh = "docs_cn/start/cli/commands_cn.md"
@@ -1550,3 +1540,11 @@ anchor = "doc-sdk-package-initialization"
 [topics."sdk.package.authoring"]
 page = "interfaces"
 anchor = "doc-sdk-package-authoring"
+
+[topics."start.gui.monitor"]
+page = "isos.first-use"
+anchor = "doc-start-gui-monitor"
+
+[topics."start.tui.controls"]
+page = "isos.first-use"
+anchor = "doc-start-tui-controls"

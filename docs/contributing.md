@@ -20,6 +20,8 @@ Update a public contract, its implementation, callers, examples and both documen
 
 **Stable topic references:** `docs/topics.toml` centrally maintains page and topic identities, English/Chinese destinations and primary reading parents. Use references such as `[CLI guide][doc:isos.cli]` in prose; the formatter generates ordinary relative Markdown definitions in marked blocks that work on GitHub. Do not hand-edit generated blocks. Register both language targets and a parent before adding a topic, then link it from its parent overview; every primary reading path ultimately leads to the root README. When a path or section changes, edit its language destination once in the registry and regenerate references, keeping its topic ID stable. Preserve existing anchors and add stable explicit anchors where needed. Source files, assets and external URLs retain ordinary links; generated navigation and node tables retain their own generation mechanisms.
 
+Use direct fragments for jumps within a page. Link across guides where the reader needs a next step or an owning reference, and reuse the first link when the same destination serves the same task. Fold short procedures into their owning guide when readers use them in the same workflow.
+
 | Owner | Content |
 | --- | --- |
 | `architecture.md` | System boundaries, cross-core flow, implementation status, and global target |

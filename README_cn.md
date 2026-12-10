@@ -213,5 +213,5 @@ isos pkg install island/mujoco-sim
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs_cn/api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
-[doc:versions.current-version-identities]: <README_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <#版本>
 <!-- doc-links:end -->

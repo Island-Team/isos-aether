@@ -134,6 +134,6 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 [doc:sdk.node.type]: <../node/declaration_cn.md#doc-sdk-node-type>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions:en]: <../../../docs/api/package/contributions.md>
-[doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
-[doc:sdk.package.runtime-service-fields]: <contributions_cn.md#doc-sdk-package-runtime-service-fields>
+[doc:sdk.package.generic-process-contribution]: <#通用进程贡献>
+[doc:sdk.package.runtime-service-fields]: <#运行服务字段021>
 <!-- doc-links:end -->
