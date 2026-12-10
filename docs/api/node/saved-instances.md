@@ -105,9 +105,9 @@ Package migration is independent: publish a new exact release when implementatio
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:packages]: <../../start/cli/packages.md>
-[doc:packages.configure-and-compose]: <../../start/cli/packages.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../start/cli/packages.md#doc-packages-profiles>
+[doc:packages]: <../../start/packages.md>
+[doc:packages.configure-and-compose]: <../../start/packages.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../start/packages.md#doc-packages-profiles>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.choose-the-abi]: <native.md#doc-sdk-native-choose-the-abi>

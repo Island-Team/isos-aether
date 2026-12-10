@@ -140,7 +140,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 
 ### Demo templates
 
-IsOS ships two maintained demo templates. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) uses the MuJoCo simulator as its hardware.
+The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) uses the MuJoCo simulator as its hardware.
 
 Install the simulator package from the Package Center:
 

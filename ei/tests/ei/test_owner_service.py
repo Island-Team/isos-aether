@@ -554,7 +554,7 @@ def test_run_is_fenced_and_stop_reaps_worker(tmp_path: Path, monkeypatch) -> Non
     "revision": "a" * 64,
     "graph": {"version": "0.2.1", "robot": {}, "cores": {"ei": {"layers": {}}}},
     "endpoints": {
-      "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 16200}
+      "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 17002}
     },
     "packages": [],
     "launch": {

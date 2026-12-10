@@ -48,9 +48,9 @@
                       "--socket",
                       "/tmp/eos.sock",
                       "--listen",
-                      "127.0.0.1:16020"
+                      "127.0.0.1:17004"
                     ],
-                    "ready_tcp": "127.0.0.1:16020",
+                    "ready_tcp": "127.0.0.1:17004",
                     "depends_on": [
                       "cores/isos/layers/process/groups/component/nodes/eos"
                     ],
@@ -72,9 +72,9 @@
                       "--profile",
                       "/absolute/path/to/graph.json",
                       "--listen",
-                      "127.0.0.1:16021"
+                      "127.0.0.1:17005"
                     ],
-                    "ready_tcp": "127.0.0.1:16021",
+                    "ready_tcp": "127.0.0.1:17005",
                     "depends_on": [
                       "cores/isos/layers/process/groups/component/nodes/eos"
                     ],

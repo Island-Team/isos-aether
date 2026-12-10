@@ -117,7 +117,7 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 **状态与完成：** status 增加 `task_control`、`task_verify_effects`、有界 `queued_tasks` 预览、最近 `task_history`、追问时的 `question`／`clarification_request_id`、当前建议计划、动作和有界 `last_action`，以及开启验证时的 `last_verification`。状态为 `planning`、`observing`、`waiting`、`awaiting_clarification`、`executing`、`model_done`、`verifying`、`task_completed`、`unsupported`、`failed`、`cancelled`。命令模式在匹配成功 EOS 回执后累计增加 `accepted_actions` 并继续同一目标，Bridge 提交通知不能单独推动轮次；`effect_verified` 和 `verified_success` 始终为 false。`command_outcome` 为 `awaiting_receipt`、`accepted`、`rejected` 或 `unknown`，最新值也保存在任务历史中。回执缺失、丢失或投递不确定均保留为 unknown，阻止推进且不重放。显式效果验证模式仅在所选条件匹配新证据后保留 `task_completed`、`effect_verified:true`，仍不独立证明整个自然语言目标。不从条件或命令回执推断硬件静止。Stop 的确认／不确定语义不变，在 Run 内终态并关闭任务／回答准入。
 
-当前默认仿真图保留已有直接／目标会话；任务模式须按上述方式显式连线并 Apply，不会仅因更新 UI 就自动开启。硬件适配未暴露姿态控制时，不能因为 TeamHardware 独立原生 HTTP API 支持就执行站立／趴下。完整图、真实模型及硬件的资格验证仍与 SDK 桩测试分开。
+外部仿真器集成图保留已有直接／目标会话；任务模式须按上述方式显式连线并 Apply，不会仅因更新 UI 就自动开启。硬件适配未暴露姿态控制时，不能因为 TeamHardware 独立原生 HTTP API 支持就执行站立／趴下。完整图、真实模型及硬件的资格验证仍与 SDK 桩测试分开。
 
 **任务验证：** 在 `ei/` 运行 `.venv/bin/python -m pytest -q tests/ei/test_robot_commands.py tests/ei/test_robot_tasks.py tests/ei/test_proto_capabilities.py tests/ei/test_robot_context_budget.py`。SDK／模拟测试覆盖组合目标多轮推进、原生操作观测、有界等待及 Stop 中断、真实回执／payload 反馈、无需动作的模型结束、缺少新观测、参数拒绝、回执丢失／未知、投递失败且不伪造回执，以及保留的显式效果验证路径。测试不访问设备；完整真实模型及实体设备验收仍待执行。
 

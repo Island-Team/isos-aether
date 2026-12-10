@@ -37,7 +37,7 @@
                     "backend_alias": "robot-a",
                     "gateway": {
                       "host": "127.0.0.1",
-                      "port": 16200,
+                      "port": 17002,
                       "transport": "tcp"
                     }
                   }

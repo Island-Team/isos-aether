@@ -64,7 +64,7 @@ The executor is a context-owned implementation helper, not an additional graph n
 [doc:design.ei.runtime.runtime]: <ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host.md>
 [doc:design.ei:zh]: <../../../docs_cn/specs/core/ei_cn.md>
-[doc:ei.first-use]: <../../start/cli/ei.md>
+[doc:ei.first-use]: <../../start/ei.md>
 [doc:nodes.ei]: <../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>

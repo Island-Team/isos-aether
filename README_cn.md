@@ -140,7 +140,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ### 演示模板
 
-IsOS 维护两个随附演示模板。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 使用 MuJoCo 仿真器作为硬件。
+图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 使用 MuJoCo 仿真器作为硬件。
 
 通过软件包中心安装仿真软件包：
 

@@ -1775,7 +1775,7 @@ command = ["/bin/sleep", "1"]
   #[test]
   fn rejects_workbench_and_duplicate_listener_ports() {
     let mut spec = project(&graph(
-      r#"{"command":["/bin/sleep","1"],"ready_tcp":"127.0.0.1:16020"}"#,
+      r#"{"command":["/bin/sleep","1"],"ready_tcp":"127.0.0.1:17004"}"#,
     ))
     .unwrap()
     .remove(0);

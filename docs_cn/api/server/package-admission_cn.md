@@ -60,6 +60,6 @@ IsOS 根据精确的已安装字节及其验证收据准入软件包。读取方
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.package.verification:en]: <../../../docs/api/server/package-admission.md>
 <!-- doc-links:end -->

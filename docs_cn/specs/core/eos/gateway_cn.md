@@ -42,7 +42,7 @@ bridge 在收到有效私有响应后，把脱敏结果事件写入当前运行�
 
 ### 组合与发布
 
-在 `aether-runtime` 增加有界 `tonic`/`prost` 服务模块，从现有 protobuf 文件生成 Rust stub。锁定生成器版本并验证 Google API 导入；以 descriptor set 对比既有 wire 身份，防止构建悄然修改字段号。私有 `aether-runtime` 进程仍由 IsOS 选择。CLI 增加默认 16200 的回环 gRPC 端口及可选、受所有者权限保护的 Unix 路径，两者均区别于现有私有 JSON 控制 socket。没有明确部署策略时拒绝通配绑定；重复或不安全 socket 路径在就绪前失败。
+在 `aether-runtime` 增加有界 `tonic`/`prost` 服务模块，从现有 protobuf 文件生成 Rust stub。锁定生成器版本并验证 Google API 导入；以 descriptor set 对比既有 wire 身份，防止构建悄然修改字段号。私有 `aether-runtime` 进程仍由 IsOS 选择。CLI 增加默认 17002 的回环 gRPC 端口及可选、受所有者权限保护的 Unix 路径，两者均区别于现有私有 JSON 控制 socket。没有明确部署策略时拒绝通配绑定；重复或不安全 socket 路径在就绪前失败。
 
 本进程只读已 Apply 图；新图代际需要进程重启，因此四个启动发现调用不会跨越进程内图替换。实时健康和能力可用性可改变，但 binding 身份不变。若以后支持热刷新，必须完整发布代际并提供客户端重试边界，不能在多个独立 RPC 间返回混合目录。
 

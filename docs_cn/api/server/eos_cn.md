@@ -38,7 +38,7 @@ IsOS 仅向 EOS 提供已保存图中选定的 `cores.eos` 投影及精确的已
 
 ### 回环 API
 
-HTTP bridge 在 `127.0.0.1:16020` 监听，并通过私有 Unix 套接字把有界 JSON 转发给 EOS。请求使用 `POST /api/eos/v2/control` 和 `Content-Type: application/json`；请求体上限 64 KiB。浏览器 `Origin` 只允许 `http://127.0.0.1:<ISOSUI_PORT>` 和 `http://localhost:<ISOSUI_PORT>`（UI 未单独配置时使用 API 端口）、`http://127.0.0.1:<ISOS_HTTP_PORT>`（默认 17000）、`https://www.os-island.com` 或 `https://os-island.com`；bridge 回应获准的 CORS/私有网络预检。
+HTTP bridge 在 `127.0.0.1:17004` 监听，并通过私有 Unix 套接字把有界 JSON 转发给 EOS。请求使用 `POST /api/eos/v2/control` 和 `Content-Type: application/json`；请求体上限 64 KiB。浏览器 `Origin` 只允许 `http://127.0.0.1:<ISOSUI_PORT>` 和 `http://localhost:<ISOSUI_PORT>`（UI 未单独配置时使用 API 端口）、`http://127.0.0.1:<ISOS_HTTP_PORT>`（默认 17000）、`https://www.os-island.com` 或 `https://os-island.com`；bridge 回应获准的 CORS/私有网络预检。
 
 每个完整回环 HTTP 请求和每次响应写入各有两秒单调时钟传输期限，缓慢分片发送不会延长期限。bridge 的允许列表对浏览器及本地 HTTP 调用方均排除原始执行器、结果和 shutdown 路径；EOS R03 私有 socket 也拒绝原始 `manual`、`primitive`、`skill_execute`、`skill_result`、`dispatch`、`stop`、`manual_stop`、`cancel`、`result` 和 `skill_cancel` 路径，仅所有者可用的内部 `shutdown` 仍保留。请求必须访问回环 bridge 地址。
 

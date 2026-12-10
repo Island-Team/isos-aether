@@ -71,7 +71,7 @@ def test_adapter_round_trips_nested_fields_and_rejects_unknown_settings(
 ) -> None:
   values = {
     "server": {"host": "127.0.0.1", "port": 16101, "status_frequency_hz": 2.5},
-    "gateway": {"transport": "tcp", "host": "localhost", "grpc_port": 16201},
+    "gateway": {"transport": "tcp", "host": "localhost", "grpc_port": 17006},
   }
   payload = {"schema_version": 1, "values": values}
   status, validated = _invoke(monkeypatch, capsys, "validate", payload)
@@ -86,7 +86,7 @@ def test_adapter_round_trips_nested_fields_and_rejects_unknown_settings(
   assert tomllib.loads(server["content"])["server"]["port"] == 16101
   assert tomllib.loads(server["content"])["server"]["status_frequency_hz"] == 2.5
   assert (
-    tomllib.loads(gateway["content"])["modes"]["isos"]["gateway"]["grpc_port"] == 16201
+    tomllib.loads(gateway["content"])["modes"]["isos"]["gateway"]["grpc_port"] == 17006
   )
 
   values["server"]["unused"] = True

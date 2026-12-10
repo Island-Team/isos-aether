@@ -96,5 +96,5 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
 <!-- doc-links:end -->

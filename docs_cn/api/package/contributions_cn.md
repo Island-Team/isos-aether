@@ -108,7 +108,7 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>

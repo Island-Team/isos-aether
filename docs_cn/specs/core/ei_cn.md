@@ -64,7 +64,7 @@ flowchart TB
 [doc:design.ei.runtime.runtime]: <ei/supervision_cn.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host_cn.md>
 [doc:design.ei:en]: <../../../docs/specs/core/ei.md>
-[doc:ei.first-use]: <../../start/cli/ei_cn.md>
+[doc:ei.first-use]: <../../start/ei_cn.md>
 [doc:nodes.ei]: <../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>

@@ -171,5 +171,5 @@ The card and the inspector edit the same graph draft through one `onChange({ set
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control.md#doc-nodes-isos-ui-monitor-camera-control-source>
-[doc:packages]: <../../../start/cli/packages.md>
+[doc:packages]: <../../../start/packages.md>
 <!-- doc-links:end -->

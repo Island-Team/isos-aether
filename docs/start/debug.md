@@ -67,9 +67,9 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 Each command sends one message; the two examples are alternative invocations. Publication is never automatically retried. A successful reply reports input acceptance, not task or actuator completion. Direct hardware/Dispatcher publication and undeclared debug inputs reject. Restore the graph's empty/absent debug allowlist after testing and Apply/Run again.
 
 <!-- doc-links:start -->
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.first-use]: <../../start.md>
-[doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-run-the-single-file-example>
-[doc:sdk.node.debug-input-admission]: <../../api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
-[doc:start.cli.debug:zh]: <../../../docs_cn/start/cli/debug_cn.md>
+[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
+[doc:isos.first-use]: <../start.md>
+[doc:sdk.isos.run-the-single-file-example]: <../specs/core/isos/node-sdk.md#doc-sdk-isos-run-the-single-file-example>
+[doc:sdk.node.debug-input-admission]: <../api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
+[doc:start.cli.debug:zh]: <../../docs_cn/start/debug_cn.md>
 <!-- doc-links:end -->

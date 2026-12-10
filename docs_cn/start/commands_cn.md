@@ -211,11 +211,11 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos services remove <id> <version>` | 检查已安装包的类别，再卸载精确版本。 |
 
 <!-- doc-links:start -->
-[doc:isos.commands]: <../../start_cn.md#doc-start-cli>
-[doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <../../start_cn.md>
+[doc:isos.commands]: <../start_cn.md#doc-start-cli>
+[doc:isos.first-deployment]: <../start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../start_cn.md>
 [doc:packages]: <packages_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
-[doc:sdk.node.inspection]: <../../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
-[doc:start.cli.commands:en]: <../../../docs/start/cli/commands.md>
+[doc:sdk.node.inspection]: <../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
+[doc:start.cli.commands:en]: <../../docs/start/commands.md>
 <!-- doc-links:end -->

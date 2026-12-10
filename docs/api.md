@@ -308,7 +308,7 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
 [doc:nodes]: <architecture.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
-[doc:packages]: <start/cli/packages.md>
+[doc:packages]: <start/packages.md>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>

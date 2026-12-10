@@ -53,6 +53,8 @@ kill -TERM "$MANAGER_PID"
 | 组件 | 默认环回地址 | 配置位置 |
 | --- | --- | --- |
 | IsOS HTTP API 和随附 Web 工作台 | `127.0.0.1:17000` | `isos.toml` 的 `[server].http_port`，或 `ISOS_HTTP_PORT` |
+| 独立 EI API | `127.0.0.1:17001` | `ei.toml` 的 `[server].port` |
+| 外部 EOS gRPC | `127.0.0.1:17002` | EOS 的 `grpc_port` 和所选 EI 配置的 gateway `grpc_port` |
 
 TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。模型工作流可连接独立模型服务，端点值由该工作流配置。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
 
@@ -76,7 +78,7 @@ ISOS_MODE=product ./isos web
 
 安装启动器继承进程环境，不发现工作目录中的 `.env`。显式 `ISOS_MODE` 优先于所选 IsOS TOML 中的 `[launch] mode`。从源码运行时，可用 `ISOS_CONFIG` 选择此文件。`isos init --mode` 仅更新该字段，保留其他设置与注释，不使用独立启动文件。
 
-**选择安装位置。** 直接编辑[可用 IsOS 配置](../../../config/isos.toml)中的 `[install]`。所有默认条目均为注释参考。保留注释即使用内置默认值，仅取消有意覆盖项的注释，无需复制示例。安装脚本暂存产品，不改变源码工作区的启动模式。
+**选择安装位置。** 直接编辑[可用 IsOS 配置](../../config/isos.toml)中的 `[install]`。所有默认条目均为注释参考。保留注释即使用内置默认值，仅取消有意覆盖项的注释，无需复制示例。安装脚本暂存产品，不改变源码工作区的启动模式。
 
 ```toml
 # config/isos.toml
@@ -87,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL 可覆盖
 # ISOS_INSTALL_CONFIG 选择其他 update/upgrade TOML 文件。
 ```
 
-**选择客户端。** 在 [ui.toml](../../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端读取 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
+**选择客户端。** 在 [ui.toml](../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端读取 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
 
 ```toml
 # config/ui.toml
@@ -110,15 +112,15 @@ IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/i
 
 | 文件 | 所有者与用途 |
 | --- | --- |
-| [isos.toml](../../../config/isos.toml) | 管理器、安装／更新与启动选择 |
-| [ui.toml](../../../config/ui.toml) | Web/TUI 偏好与连接设置 |
-| [ei.toml](../../../config/ei.toml) | EI 操作设置、模型绑定与模式 |
-| [prompt.toml](../../../config/prompt.toml) | 作者定义的提示模板与预算 |
-| [eos.toml](../../../config/eos.toml) | EI/SDK 客户端使用的 EOS 契约／资源根；执行器设置仍归已验证图／软件包 |
+| [isos.toml](../../config/isos.toml) | 管理器、安装／更新与启动选择 |
+| [ui.toml](../../config/ui.toml) | Web/TUI 偏好与连接设置 |
+| [ei.toml](../../config/ei.toml) | EI 操作设置、模型绑定与模式 |
+| [prompt.toml](../../config/prompt.toml) | 作者定义的提示模板与预算 |
+| [eos.toml](../../config/eos.toml) | EI/SDK 客户端使用的 EOS 契约／资源根；执行器设置仍归已验证图／软件包 |
 
 构建清单保留在所属包，版本元数据位于 `contract/version-support.toml`。
 
-**开发覆盖。** 除非机器需要不同值，否则保留默认设置。持久设置放入本地 TOML；源码开发的变量覆盖可使用被忽略的 `.env`。[`.env.example`](../../../.env.example)展示模式、端口和语言示例。不要在 `.env` 中重复全部 TOML 值。优先级是显式进程环境 → 源码 `.env` → 已取消注释的 TOML 覆盖 → 内置默认值。
+**开发覆盖。** 除非机器需要不同值，否则保留默认设置。持久设置放入本地 TOML；源码开发的变量覆盖可使用被忽略的 `.env`。[`.env.example`](../../.env.example)展示模式、端口和语言示例。不要在 `.env` 中重复全部 TOML 值。优先级是显式进程环境 → 源码 `.env` → 已取消注释的 TOML 覆盖 → 内置默认值。
 
 **私有覆盖。** 私有设置放入被忽略的 `config/custom/` 或检出目录外，并以 `ISOS_CONFIG` 选择绝对路径文件。缺失字段使用内置默认值。`ISOS_INSTALL_CONFIG` 与 `ISOSUI_CONFIG` 优先于各自消费者的共享选择器；字段环境变量优先，安装器 `--prefix` 拥有最高前缀优先级。选择器要求存在的绝对路径文件；畸形来源和未知节被拒绝。每个消费者验证共享文件中自己拥有的节。
 
@@ -237,16 +239,16 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 迁移中断后，检查并移除 `.migration-pending` 再重试。启动所有者并核实迁移后的记录与路径，再清理旧文件。
 
 <!-- doc-links:start -->
-[doc:contributing.evidence-retention]: <../../contributing_cn.md#doc-contributing-evidence-retention>
-[doc:design.eos.providers]: <../../specs/core/eos/providers_cn.md>
+[doc:contributing.evidence-retention]: <../contributing_cn.md#doc-contributing-evidence-retention>
+[doc:design.eos.providers]: <../specs/core/eos/providers_cn.md>
 [doc:ei.first-use]: <ei_cn.md>
-[doc:isos.development]: <../../start_cn.md#doc-isos-development>
-[doc:isos.first-use]: <../../start_cn.md>
-[doc:isos.production]: <../../start_cn.md#doc-isos-production>
-[doc:nodes.eos.inference]: <../../specs/node/eos/inference_cn.md>
+[doc:isos.development]: <../start_cn.md#doc-isos-development>
+[doc:isos.first-use]: <../start_cn.md>
+[doc:isos.production]: <../start_cn.md#doc-isos-production>
+[doc:nodes.eos.inference]: <../specs/node/eos/inference_cn.md>
 [doc:packages.profiles]: <packages_cn.md#doc-packages-profiles>
-[doc:release]: <../../release_cn.md>
-[doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
-[doc:sdk.foundation]: <../../api/node/foundation_cn.md>
-[doc:start.cli.configuration:en]: <../../../docs/start/cli/configuration.md>
+[doc:release]: <../release_cn.md>
+[doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
+[doc:sdk.foundation]: <../api/node/foundation_cn.md>
+[doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->

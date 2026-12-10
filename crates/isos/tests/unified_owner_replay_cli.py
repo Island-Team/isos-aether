@@ -63,7 +63,7 @@ class UnifiedOwnerReplay(unittest.TestCase):
                           if name.startswith("eos_" if role == "eos" else "ei_")}}}}
             request = {"schema_version": 2, "op": "render", "core": role,
                        "revision": revision, "graph": projection, "packages": [],
-                       "endpoints": {"eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 16200},
+                       "endpoints": {"eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 17002},
                                      "ei_northbound": {"host": "127.0.0.1", "port": 16060}}}
             env = self.case.env.copy()
             validate = dict(request, op="validate")

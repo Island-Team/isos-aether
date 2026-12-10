@@ -302,7 +302,7 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
-[doc:ei.first-use]: <../../../start/cli/ei_cn.md>
+[doc:ei.first-use]: <../../../start/ei_cn.md>
 [doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring:en]: <../../../../docs/specs/core/ei/node-sdk.md>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>

@@ -232,7 +232,7 @@ isos pkg add-path ./counter --allow-source-build
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>

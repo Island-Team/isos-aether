@@ -127,7 +127,7 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.node.requirements]: <../node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package.configuration]: <configuration_cn.md>

@@ -199,10 +199,10 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:nodes.isos]: <../../../architecture_cn.md#doc-specs-nodes-isos>
-[doc:packages.configure-and-compose]: <../../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../../start/cli/packages_cn.md#doc-packages-profiles>
+[doc:packages.configure-and-compose]: <../../../start/packages_cn.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../../start/packages_cn.md#doc-packages-profiles>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.native]: <../../../api/node/native_cn.md>
@@ -214,5 +214,5 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:sdk.package.bindings]: <../../../api/package/bindings_cn.md>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
-[doc:start.cli.configuration]: <../../../start/cli/configuration_cn.md>
+[doc:start.cli.configuration]: <../../../start/configuration_cn.md>
 <!-- doc-links:end -->

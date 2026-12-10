@@ -2,7 +2,7 @@
 
 Start at the [repository README][doc:project], the sole top-level documentation entry, and follow the [IslandTeam conventions][doc:conventions]. The [documentation map][doc:docs] is a subordinate guide. This file is a short map of the current repository, not a second source for product contracts. Before changing behavior, read the relevant first-use, SDK/server, built-in node, package-manager, and runtime-design pages for the owning component. The owning interface defines public behavior. Keep English `docs/` and Chinese `docs_cn/` pages, examples, and links aligned.
 
-`docs/architecture.md` owns system architecture. `docs/start.md` introduces first deployment and links to the GUI, CLI and TUI guides. Package operations live in `docs/start/cli/packages.md`. `docs/api.md` introduces nodes, packages, datatypes and servers and links to their owning interfaces. Implementation detail belongs in `docs/specs/core/` and `docs/specs/node/`. The Chinese tree mirrors the reading structure.
+`docs/architecture.md` owns system architecture. `docs/start.md` introduces first deployment and links to the GUI, CLI and TUI guides. Package operations live in `docs/start/packages.md`. `docs/api.md` introduces nodes, packages, datatypes and servers and links to their owning interfaces. Implementation detail belongs in `docs/specs/core/` and `docs/specs/node/`. The Chinese tree mirrors the reading structure.
 
 The standalone root roadmap and its Chinese mirror own remaining work, dependencies and milestone gates. Keep links outbound from these plans. Evolve the existing `config/graph-pool/demo-mujoco.nodes.json` for integration.
 

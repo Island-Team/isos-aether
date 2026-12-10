@@ -127,7 +127,7 @@ The package ID is a stable `namespace/name`; the version is an exact pin. A new 
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package.configuration]: <configuration.md>

@@ -53,6 +53,8 @@ The installer builds Rust, EI's platform recipe and Web/TUI, stages the manager,
 | Component | Loopback default | Where to change it |
 | --- | --- | --- |
 | IsOS HTTP API and bundled Web workbench | `127.0.0.1:17000` | `[server].http_port` in `isos.toml`, or `ISOS_HTTP_PORT` |
+| Standalone EI API | `127.0.0.1:17001` | `[server].port` in `ei.toml` |
+| External EOS gRPC | `127.0.0.1:17002` | EOS `grpc_port` and the selected EI profile’s gateway `grpc_port` |
 
 The TUI connects to IsOS. Managed EI and EOS use local Unix sockets. The software demo needs only the IsOS TCP listener. Model-driven workflows may connect to a separate model service, using its configured endpoint. For live UI development, reserve a separate port for hot reload, for example `ISOSUI_PORT=17003 isos serve --ui-live`.
 
@@ -76,7 +78,7 @@ ISOS_MODE=product ./isos web
 
 Installed launchers inherit the process environment and do not discover a working-directory `.env`. An explicit `ISOS_MODE` takes precedence over `[launch] mode` in the selected IsOS TOML. In a source checkout, `ISOS_CONFIG` can select that file. `isos init --mode` updates that field while preserving other settings and comments. No separate launch file is used.
 
-**Choose an installation.** Edit `[install]` directly in the [usable IsOS configuration](../../../config/isos.toml). All default entries are commented reference notes. Leave them commented to use built-in defaults; uncomment only an intentional override. No example-file copy is needed. The installer stages a product without changing the checkout's launch mode.
+**Choose an installation.** Edit `[install]` directly in the [usable IsOS configuration](../../config/isos.toml). All default entries are commented reference notes. Leave them commented to use built-in defaults; uncomment only an intentional override. No example-file copy is needed. The installer stages a product without changing the checkout's launch mode.
 
 ```toml
 # config/isos.toml
@@ -87,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL overrides this
 # ISOS_INSTALL_CONFIG selects another update/upgrade TOML file.
 ```
 
-**Choose the client.** Uncomment `[ui]` and `[connection]` settings in [ui.toml](../../../config/ui.toml). Installed clients read `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
+**Choose the client.** Uncomment `[ui]` and `[connection]` settings in [ui.toml](../../config/ui.toml). Installed clients read `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
 
 ```toml
 # config/ui.toml
@@ -110,15 +112,15 @@ IsOS validates these settings and serves non-secret values at `/api/isos/v1/syst
 
 | File | Owner and purpose |
 | --- | --- |
-| [isos.toml](../../../config/isos.toml) | Manager, installation/update and launch selection |
-| [ui.toml](../../../config/ui.toml) | Web/TUI preferences and connection settings |
-| [ei.toml](../../../config/ei.toml) | EI operational settings, model bindings and modes |
-| [prompt.toml](../../../config/prompt.toml) | Authored prompt templates and budgets |
-| [eos.toml](../../../config/eos.toml) | EOS contract/resource roots used by EI/SDK clients; actuator settings remain in verified graphs/packages |
+| [isos.toml](../../config/isos.toml) | Manager, installation/update and launch selection |
+| [ui.toml](../../config/ui.toml) | Web/TUI preferences and connection settings |
+| [ei.toml](../../config/ei.toml) | EI operational settings, model bindings and modes |
+| [prompt.toml](../../config/prompt.toml) | Authored prompt templates and budgets |
+| [eos.toml](../../config/eos.toml) | EOS contract/resource roots used by EI/SDK clients; actuator settings remain in verified graphs/packages |
 
 Build manifests remain with their packages; version metadata lives in `contract/version-support.toml`.
 
-**Development overrides.** Leave settings at their defaults unless the machine needs a different value. Put persistent changes in local TOML. Source-specific variable overrides can use ignored `.env`; [`.env.example`](../../../.env.example) shows mode, port and locale examples. Do not repeat all TOML values in `.env`. The precedence is explicit process environment → source `.env` → uncommented TOML overrides → built-in defaults.
+**Development overrides.** Leave settings at their defaults unless the machine needs a different value. Put persistent changes in local TOML. Source-specific variable overrides can use ignored `.env`; [`.env.example`](../../.env.example) shows mode, port and locale examples. Do not repeat all TOML values in `.env`. The precedence is explicit process environment → source `.env` → uncommented TOML overrides → built-in defaults.
 
 **Private overrides.** Keep private settings under ignored `config/custom/`, or outside the checkout, and select the absolute file with `ISOS_CONFIG`. Missing fields use built-in defaults. `ISOS_INSTALL_CONFIG` and `ISOSUI_CONFIG` override the shared selector for their respective consumers; field-specific environment values win, and installer `--prefix` has highest prefix precedence. Selectors require existing absolute files; malformed sources and unknown sections reject. Each consumer validates its owned sections of the shared file.
 
@@ -237,16 +239,16 @@ The utility checks symlinks/special files, copies durable files through temporar
 After an interrupted migration, inspect `.migration-pending` and remove it before retrying. Verify the migrated records and paths with the owners running before retiring old files.
 
 <!-- doc-links:start -->
-[doc:contributing.evidence-retention]: <../../contributing.md#doc-contributing-evidence-retention>
-[doc:design.eos.providers]: <../../specs/core/eos/providers.md>
+[doc:contributing.evidence-retention]: <../contributing.md#doc-contributing-evidence-retention>
+[doc:design.eos.providers]: <../specs/core/eos/providers.md>
 [doc:ei.first-use]: <ei.md>
-[doc:isos.development]: <../../start.md#doc-isos-development>
-[doc:isos.first-use]: <../../start.md>
-[doc:isos.production]: <../../start.md#doc-isos-production>
-[doc:nodes.eos.inference]: <../../specs/node/eos/inference.md>
+[doc:isos.development]: <../start.md#doc-isos-development>
+[doc:isos.first-use]: <../start.md>
+[doc:isos.production]: <../start.md#doc-isos-production>
+[doc:nodes.eos.inference]: <../specs/node/eos/inference.md>
 [doc:packages.profiles]: <packages.md#doc-packages-profiles>
-[doc:release]: <../../release.md>
-[doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
-[doc:sdk.foundation]: <../../api/node/foundation.md>
-[doc:start.cli.configuration:zh]: <../../../docs_cn/start/cli/configuration_cn.md>
+[doc:release]: <../release.md>
+[doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk.md>
+[doc:sdk.foundation]: <../api/node/foundation.md>
+[doc:start.cli.configuration:zh]: <../../docs_cn/start/configuration_cn.md>
 <!-- doc-links:end -->

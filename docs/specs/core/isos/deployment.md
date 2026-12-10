@@ -199,10 +199,10 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:nodes.isos]: <../../../architecture.md#doc-specs-nodes-isos>
-[doc:packages.configure-and-compose]: <../../../start/cli/packages.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../../start/cli/packages.md#doc-packages-profiles>
+[doc:packages.configure-and-compose]: <../../../start/packages.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../../start/packages.md#doc-packages-profiles>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.native]: <../../../api/node/native.md>
@@ -214,5 +214,5 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:sdk.package.bindings]: <../../../api/package/bindings.md>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions.md>
-[doc:start.cli.configuration]: <../../../start/cli/configuration.md>
+[doc:start.cli.configuration]: <../../../start/configuration.md>
 <!-- doc-links:end -->

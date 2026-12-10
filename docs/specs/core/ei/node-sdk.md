@@ -300,7 +300,7 @@ For an SDK output whose cross-owner delivery should be driven directly by author
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
-[doc:ei.first-use]: <../../../start/cli/ei.md>
+[doc:ei.first-use]: <../../../start/ei.md>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring:zh]: <../../../../docs_cn/specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>

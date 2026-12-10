@@ -59,7 +59,7 @@ Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权�
 [doc:design.eos.runtime]: <eos/hardware-runtime_cn.md>
 [doc:design.eos.sdk]: <eos/node-host_cn.md>
 [doc:design.eos:en]: <../../../docs/specs/core/eos.md>
-[doc:eos.first-use]: <../../start/cli/eos_cn.md>
+[doc:eos.first-use]: <../../start/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
 [doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk_cn.md>

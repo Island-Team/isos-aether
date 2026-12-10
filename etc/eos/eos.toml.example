@@ -4,7 +4,7 @@
 
 [gateway]
 host = "127.0.0.1"
-grpc_port = 16200
+grpc_port = 17002
 
 [workflow]
 journal_enabled = true

@@ -235,7 +235,7 @@ class ContextOwner:
   ) -> dict[str, Any]:
     self.run_id, self.revision = run_id, revision
     endpoints: dict[str, Any] = {
-      "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 16200}
+      "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 17002}
     }
     if eos_endpoint:
       endpoints["eos_owner"] = {"transport": "uds", "path": str(eos_endpoint)}

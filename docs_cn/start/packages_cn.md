@@ -432,19 +432,19 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 </details>
 
 <!-- doc-links:start -->
-[doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
-[doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <../../start_cn.md>
+[doc:design.isos.pkg]: <../specs/core/isos/packages_cn.md>
+[doc:isos.first-deployment]: <../start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../start_cn.md>
 [doc:packages.configure-and-compose]: <#配置与组合>
-[doc:packages.qualification-and-publication]: <../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <#同步图的精确版本>
-[doc:packages:en]: <../../../docs/start/cli/packages.md>
-[doc:release]: <../../release_cn.md>
-[doc:sdk.node.requirements]: <../../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
-[doc:sdk.package.configuration]: <../../api/package/configuration_cn.md>
-[doc:sdk.package.initialization]: <../../api/package/configuration_cn.md#doc-sdk-package-initialization>
-[doc:sdk.package.package-release-contract]: <../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.scaffolds]: <../../api/package/scaffolds_cn.md>
-[doc:versions]: <../../changelog_cn.md>
+[doc:packages:en]: <../../docs/start/packages.md>
+[doc:release]: <../release_cn.md>
+[doc:sdk.node.requirements]: <../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
+[doc:sdk.package]: <../api_cn.md#doc-api-packages>
+[doc:sdk.package.configuration]: <../api/package/configuration_cn.md>
+[doc:sdk.package.initialization]: <../api/package/configuration_cn.md#doc-sdk-package-initialization>
+[doc:sdk.package.package-release-contract]: <../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
+[doc:sdk.package.scaffolds]: <../api/package/scaffolds_cn.md>
+[doc:versions]: <../changelog_cn.md>
 <!-- doc-links:end -->

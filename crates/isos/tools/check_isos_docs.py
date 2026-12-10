@@ -42,7 +42,10 @@ def layout_errors(tree: str) -> list[str]:
         "api/server/ei",
         "api/server/eos",
         "start",
-        "start/cli/packages",
+        *(
+            f"start/{name}"
+            for name in ("commands", "configuration", "debug", "ei", "eos", "packages")
+        ),
         "specs/core/ei",
         "specs/core/eos",
         "specs/core/isos",
@@ -71,7 +74,6 @@ def layout_errors(tree: str) -> list[str]:
 
     for section, children in (
         ("api", {"node", "package", "type", "server"}),
-        ("start", {"cli", "gui", "tui"}),
         ("specs", {"core", "node"}),
     ):
         directory = base / section

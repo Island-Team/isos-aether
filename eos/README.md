@@ -23,7 +23,7 @@ Existing test media assets retain their original paths; source modules resolve t
 
 <!-- doc-links:start -->
 [doc:design.eos.sdk]: <../docs/specs/core/eos/node-host.md>
-[doc:eos.first-use]: <../docs/start/cli/eos.md>
+[doc:eos.first-use]: <../docs/start/eos.md>
 [doc:eos:zh]: <README_cn.md>
 [doc:sdk.eos]: <../docs/specs/core/eos/node-sdk.md>
 [doc:sdk.eos.pools]: <../docs/specs/core/eos/pool-sdk.md>

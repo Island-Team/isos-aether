@@ -62,7 +62,7 @@ sha256sum payload/lib/custom.so
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.package.native-example:en]: <../../../docs/api/package/native-example.md>
 <!-- doc-links:end -->

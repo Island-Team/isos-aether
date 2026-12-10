@@ -96,5 +96,5 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 <!-- doc-links:end -->

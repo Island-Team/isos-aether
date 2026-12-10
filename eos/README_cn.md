@@ -23,7 +23,7 @@ Cargo 包名、二进制名、公开图 ID 与 ABI 身份保留各自的兼容�
 
 <!-- doc-links:start -->
 [doc:design.eos.sdk]: <../docs_cn/specs/core/eos/node-host_cn.md>
-[doc:eos.first-use]: <../docs_cn/start/cli/eos_cn.md>
+[doc:eos.first-use]: <../docs_cn/start/eos_cn.md>
 [doc:eos:en]: <README.md>
 [doc:sdk.eos]: <../docs_cn/specs/core/eos/node-sdk_cn.md>
 [doc:sdk.eos.pools]: <../docs_cn/specs/core/eos/pool-sdk_cn.md>

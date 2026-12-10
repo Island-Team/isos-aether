@@ -84,7 +84,7 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 [doc:design.eos.pools]: <pools_cn.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime_cn.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs_cn.md>
-[doc:eos.first-use.inspect-observation-delivery]: <../../../start/cli/eos_cn.md#doc-eos-first-use-inspect-observation-delivery>
+[doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos_cn.md#doc-eos-first-use-inspect-observation-delivery>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

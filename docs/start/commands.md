@@ -211,11 +211,11 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 | `isos services remove <id> <version>` | Check the installed kind, then uninstall the exact release. |
 
 <!-- doc-links:start -->
-[doc:isos.commands]: <../../start.md#doc-start-cli>
-[doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <../../start.md>
+[doc:isos.commands]: <../start.md#doc-start-cli>
+[doc:isos.first-deployment]: <../start.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../start.md>
 [doc:packages]: <packages.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
-[doc:sdk.node.inspection]: <../../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
-[doc:start.cli.commands:zh]: <../../../docs_cn/start/cli/commands_cn.md>
+[doc:sdk.node.inspection]: <../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
+[doc:start.cli.commands:zh]: <../../docs_cn/start/commands_cn.md>
 <!-- doc-links:end -->

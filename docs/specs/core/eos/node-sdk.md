@@ -316,7 +316,7 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 [doc:nodes.eos.interface.eosinterfaceingresscommandv02]: <../../node/eos/interface/ingress.md#doc-nodes-eos-interface-eosinterfaceingresscommandv02>
 [doc:nodes.eos.pool]: <../../node/eos/pool.md>
-[doc:packages]: <../../../start/cli/packages.md>
+[doc:packages]: <../../../start/packages.md>
 [doc:sdk.ei.authoring.ei-and-eos-authoring-shape]: <../ei/node-sdk.md#doc-sdk-ei-authoring-ei-and-eos-authoring-shape>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library.md>

@@ -1168,7 +1168,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.foundation]: <../node/foundation_cn.md>
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>

@@ -165,7 +165,7 @@ With `pkg check --center SOURCE`, install the exact dependency closure in UUID s
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:interfaces]: <../../api.md>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.qualification:zh]: <../../../docs_cn/api/package/qualification_cn.md>

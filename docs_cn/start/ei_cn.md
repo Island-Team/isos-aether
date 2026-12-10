@@ -16,7 +16,7 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 **网页任务通道。** 选定 Context 开启单请求任务模式后，已有机器人文字面板可排队普通目标并回答参数追问。按[机器人 Context 接口][doc:nodes.ei.cognition.context]配置节点及图连线，校验、Apply 并开始新 Run。先发送目标，再 Start；追问用“回答当前问题”，独立排队任务用“发送目标”。状态区分规划、执行、效果验证与能力不支持。计划检查的效果成立，不独立证明整体目标成功。模型／设备未就绪时，通道可展示失败，但不能演示物理执行。
 
-任务会话活动时，发送目标会将独立工作排队，不要为每个排队目标再次 Start。队列已排空且会话空闲时，发送目标后须再次 Start 处理。执行被封锁或 Stop 后，准入关闭，直到新的部署 Run；明确的输入预算准备拒绝不永久关闭准入。停止控制是终止，不是暂停。任务格式支持有界等待并保留匹配命令回执；未显式开启效果验证时，物理效果仍未验证。参见 [Context 生命周期与限制][doc:nodes.ei.cognition.context]及[网页交互][doc:design.isos.ui.webui]。[随附仿真图][doc:start.graph-pool]已启用任务处理和效果验证。
+任务会话活动时，发送目标会将独立工作排队，不要为每个排队目标再次 Start。队列已排空且会话空闲时，发送目标后须再次 Start 处理。执行被封锁或 Stop 后，准入关闭，直到新的部署 Run；明确的输入预算准备拒绝不永久关闭准入。停止控制是终止，不是暂停。任务格式支持有界等待并保留匹配命令回执；未显式开启效果验证时，物理效果仍未验证。参见 [Context 生命周期与限制][doc:nodes.ei.cognition.context]及[网页交互][doc:design.isos.ui.webui]。[外部仿真器集成图][doc:start.graph-pool]已启用任务处理和效果验证。
 
 **任务上下文预算：** 使用任务模式时，将 Context 的 `request` 输出接到模型 `request` 输入，选择明确模型别名及 `model_input/1`。不单独限制输入 token；输入加上预留输出不得超过 128K-token 客户端窗口。完整能力和必要观测保留，不另设任务传输字节上限；共享载荷／SDK 边界仍保留。旧图须重新 Check、Apply 并启动新 Run。精确设置、计数服务要求和失败诊断见[模型节点][doc:nodes.ei.cognition.model]；紧凑输入／输出和连续任务见[机器人 Context][doc:nodes.ei.cognition.context]。
 
@@ -83,7 +83,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 ## 部件上下文与语义动作
 
-使用[上下文测试夹具](../../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。使用同一标识轮询推理直至结束。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见[上下文][doc:nodes.ei.cognition.context]与[转换][doc:nodes.ei.bridge.command]的格式、限制和拒绝行为。
+使用[上下文测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的上下文链；激活及监控路线也在同一张图内。验证和 Apply 前，配置部件/来源标识、推理端点和转换器的精确绑定。通过当前私有 owner node-input 边界向部件节点 `status` 提交新鲜的 `part_status@v0.1`，向编译器 `goal` 提交操作者 `text_message@v0.1`。向 `compile` 提交新的 `{request_id}`；请求同时送往推理并为转换器建立围栏。使用同一标识轮询推理直至结束。有效完成的语义动作仅产生一份原语提案，可在 owner 输出中检查。该上下文分支不向 EOS 提交动作，也不驱动 MuJoCo 硬件；夹具另有独立激活分支。通过 IsOS Stop；重启后需重新提交上下文和显式请求。详见[上下文][doc:nodes.ei.cognition.context]与[转换][doc:nodes.ei.bridge.command]的格式、限制和拒绝行为。
 
 连接 EI 本地 SDK 事件端口时，选择匹配的载荷／协议／载体声明，并通过 IsOS 校验；已声明通用发布能力的端点不需要节点组合路由条目。输出向全部已连接输入广播，多个生产者共享目标输入的 FIFO 队列。Apply 前配置每个实例的 `settings.execution` 队列预算及发布超时，详见[执行设置][doc:sdk.ei.authoring.graph-connections-and-execution-settings]。慢消费者施加反压。修改设置或连接后重新 Apply，再 Run 并确认 Stop。跨核心及软件包 worker 边界保留已记录的路由限制。
 
@@ -92,23 +92,23 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [机器人图设计][doc:design.isos.robot]介绍如何连接上下文、推理、命令转换与 EOS Dispatcher。
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../contributing_cn.md>
-[doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
-[doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
-[doc:ei.first-use:en]: <../../../docs/start/cli/ei.md>
-[doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
-[doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
-[doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
-[doc:isos.development]: <../../start_cn.md#doc-isos-development>
-[doc:isos.first-use]: <../../start_cn.md>
-[doc:isos.production]: <../../start_cn.md#doc-isos-production>
-[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
-[doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
-[doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
-[doc:sdk]: <../../api/node/authoring_cn.md>
-[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
-[doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.infra]: <../../api/node/infra_cn.md>
-[doc:start.graph-pool]: <../../../config/graph-pool/README_cn.md>
+[doc:contributing]: <../contributing_cn.md>
+[doc:contributing.verify-the-changed-boundary]: <../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos.robot]: <../specs/core/isos/robot_cn.md>
+[doc:design.isos.ui.webui]: <../specs/core/isos/workbench_cn.md>
+[doc:ei.first-use:en]: <../../docs/start/ei.md>
+[doc:interfaces.server.ei.ei-setup-exchange]: <../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
+[doc:interfaces.server.ei.persistent-owner-control-socket]: <../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
+[doc:isos.development]: <../start_cn.md#doc-isos-development>
+[doc:isos.first-use]: <../start_cn.md>
+[doc:isos.production]: <../start_cn.md#doc-isos-production>
+[doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context_cn.md>
+[doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>
+[doc:sdk]: <../api/node/authoring_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
+[doc:sdk.ei.authoring.node-authoring]: <../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.infra]: <../api/node/infra_cn.md>
+[doc:start.graph-pool]: <../../config/graph-pool/README_cn.md>
 <!-- doc-links:end -->

@@ -59,7 +59,7 @@ Profile validation is a reusable SDK/owner mechanism, not a new graph node or an
 [doc:design.eos.runtime]: <eos/hardware-runtime.md>
 [doc:design.eos.sdk]: <eos/node-host.md>
 [doc:design.eos:zh]: <../../../docs_cn/specs/core/eos_cn.md>
-[doc:eos.first-use]: <../../start/cli/eos.md>
+[doc:eos.first-use]: <../../start/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
 [doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk.md>

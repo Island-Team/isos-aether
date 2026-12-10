@@ -597,7 +597,7 @@ mod tests {
     let mut specs = two_specs();
     specs[0].settings.args = vec![
       "--listen".into(),
-      "127.0.0.1:16020".into(),
+      "127.0.0.1:17004".into(),
       "--run-id=spoof".into(),
     ];
     let error = validate_plan(&specs).unwrap_err();

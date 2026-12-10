@@ -62,7 +62,7 @@ This is a `nodes` fragment, not a complete graph. The map key is the instance id
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.package.native-example:zh]: <../../../docs_cn/api/package/native-example_cn.md>
 <!-- doc-links:end -->

@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 @pytest.mark.asyncio
 async def test_tcp_channel_is_lazy_reused_and_closed() -> None:
-  transport = GatewayTransport(GatewayConfig(host="127.0.0.1", grpc_port=16200))
-  assert transport.target == "127.0.0.1:16200"
+  transport = GatewayTransport(GatewayConfig(host="127.0.0.1", grpc_port=17002))
+  assert transport.target == "127.0.0.1:17002"
   assert not transport.is_open
   first = transport.open()
   assert transport.open() is first

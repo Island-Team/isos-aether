@@ -60,6 +60,6 @@ When a selected package declares `compatibility.required_owner_capabilities`, Is
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.package.verification:zh]: <../../../docs_cn/api/server/package-admission_cn.md>
 <!-- doc-links:end -->

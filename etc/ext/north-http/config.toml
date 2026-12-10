@@ -1,15 +1,15 @@
 # Standalone browser/REPL HTTP projection. EOS itself exposes gRPC only.
 [north_http]
 host = "127.0.0.1"
-port = 16201
-upstream = "127.0.0.1:16200"
+port = 17006
+upstream = "127.0.0.1:17002"
 # To use the optional EOS Unix socket instead: upstream = "unix:/run/island/eos.sock"
 allow_remote = false
 allowed_origins = [
   "https://os-island.com",
   "https://www.os-island.com",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
+  "http://localhost:17000",
+  "http://127.0.0.1:17000",
 ]
 max_request_bytes = 67108864
 max_connections = 64

@@ -322,7 +322,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 [doc:nodes.eos.interface.eosinterfaceingresscommandv02]: <../../node/eos/interface/ingress_cn.md#doc-nodes-eos-interface-eosinterfaceingresscommandv02>
 [doc:nodes.eos.pool]: <../../node/eos/pool_cn.md>
-[doc:packages]: <../../../start/cli/packages_cn.md>
+[doc:packages]: <../../../start/packages_cn.md>
 [doc:sdk.ei.authoring.ei-and-eos-authoring-shape]: <../ei/node-sdk_cn.md#doc-sdk-ei-authoring-ei-and-eos-authoring-shape>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library_cn.md>

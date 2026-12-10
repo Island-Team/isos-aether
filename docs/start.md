@@ -206,17 +206,17 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
-[doc:ei.first-use]: <start/cli/ei.md>
-[doc:eos.first-use]: <start/cli/eos.md>
+[doc:ei.first-use]: <start/ei.md>
+[doc:eos.first-use]: <start/eos.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos.md#doc-interfaces-server-isos-logcursors>
-[doc:isos.cli]: <start/cli/commands.md#doc-isos-cli>
-[doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
-[doc:isos.cli.settings]: <start/cli/configuration.md#doc-isos-cli-settings>
-[doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
+[doc:isos.cli]: <start/commands.md#doc-isos-cli>
+[doc:isos.cli.default-ports]: <start/configuration.md#doc-isos-cli-default-ports>
+[doc:isos.cli.settings]: <start/configuration.md#doc-isos-cli-settings>
+[doc:isos.first-use.debug-graph-nodes]: <start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
-[doc:packages]: <start/cli/packages.md>
-[doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
+[doc:packages]: <start/packages.md>
+[doc:packages.configure-and-compose]: <start/packages.md#doc-packages-configure-and-compose>
 [doc:project]: <../README.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>

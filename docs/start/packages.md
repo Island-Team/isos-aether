@@ -430,17 +430,17 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 </details>
 
 <!-- doc-links:start -->
-[doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
-[doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <../../start.md>
-[doc:packages.qualification-and-publication]: <../../api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
-[doc:release]: <../../release.md>
-[doc:sdk.node.requirements]: <../../api/node/saved-instances.md#doc-sdk-node-requirements>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
-[doc:sdk.package.configuration]: <../../api/package/configuration.md>
-[doc:sdk.package.initialization]: <../../api/package/configuration.md#doc-sdk-package-initialization>
-[doc:sdk.package.package-release-contract]: <../../api/package/manifest.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.scaffolds]: <../../api/package/scaffolds.md>
-[doc:versions]: <../../changelog.md>
+[doc:design.isos.pkg]: <../specs/core/isos/packages.md>
+[doc:isos.first-deployment]: <../start.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../start.md>
+[doc:packages.qualification-and-publication]: <../api/package/qualification.md#doc-packages-qualification-and-publication>
+[doc:packages:zh]: <../../docs_cn/start/packages_cn.md>
+[doc:release]: <../release.md>
+[doc:sdk.node.requirements]: <../api/node/saved-instances.md#doc-sdk-node-requirements>
+[doc:sdk.package]: <../api.md#doc-api-packages>
+[doc:sdk.package.configuration]: <../api/package/configuration.md>
+[doc:sdk.package.initialization]: <../api/package/configuration.md#doc-sdk-package-initialization>
+[doc:sdk.package.package-release-contract]: <../api/package/manifest.md#doc-sdk-package-package-release-contract>
+[doc:sdk.package.scaffolds]: <../api/package/scaffolds.md>
+[doc:versions]: <../changelog.md>
 <!-- doc-links:end -->

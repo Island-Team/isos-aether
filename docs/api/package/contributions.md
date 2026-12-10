@@ -108,7 +108,7 @@ A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` 
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>

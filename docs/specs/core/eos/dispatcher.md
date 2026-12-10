@@ -82,7 +82,7 @@ The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then
 [doc:design.eos.pools]: <pools.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs.md>
-[doc:eos.first-use.inspect-observation-delivery]: <../../../start/cli/eos.md#doc-eos-first-use-inspect-observation-delivery>
+[doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos.md#doc-eos-first-use-inspect-observation-delivery>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

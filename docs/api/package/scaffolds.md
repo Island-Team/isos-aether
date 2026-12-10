@@ -232,7 +232,7 @@ The named CMake SDK target compiles the declaration into an inventory executable
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>

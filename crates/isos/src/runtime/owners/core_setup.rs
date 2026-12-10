@@ -221,8 +221,8 @@ pub(crate) fn endpoints(paths: &Paths, name: &str, graph: &Value) -> Result<Valu
     eos_socket.is_absolute(),
     "EOS --socket must be an absolute path"
   );
-  let eos_control = listener(command_arg(graph, "bridge", "--listen")?, 16020)?;
-  let eos_catalog = listener(command_arg(graph, "config", "--listen")?, 16021)?;
+  let eos_control = listener(command_arg(graph, "bridge", "--listen")?, 17004)?;
+  let eos_catalog = listener(command_arg(graph, "config", "--listen")?, 17005)?;
   let gateway_port = eos_gateway_port(graph)?;
   let ports = [
     api_port,
@@ -268,9 +268,12 @@ pub(crate) fn instance_endpoints(
       .owner_runtime(&format!("eos-{instance_id}"))
       .join(format!("{name}-{instance_id}-eos.sock"))
   );
-  values["eos_gateway"]["port"] = json!(16500 + index as u16);
-  values["eos_control"]["port"] = json!(16300 + 2 * index as u16);
-  values["eos_catalog"]["port"] = json!(16301 + 2 * index as u16);
+  if index > 0 {
+    let index = index as u16;
+    values["eos_gateway"]["port"] = json!(17500 + index);
+    values["eos_control"]["port"] = json!(17300 + 2 * index);
+    values["eos_catalog"]["port"] = json!(17301 + 2 * index);
+  }
   Ok(values)
 }
 
@@ -1688,6 +1691,14 @@ mod tests {
       json!({"transport":"tcp","host":"127.0.0.1","port":17002})
     );
     assert_eq!(resolved["ei_northbound"]["port"], EI_NORTHBOUND_PORT);
+    let mut fleet = graph.clone();
+    fleet["eos_instances"] = json!({"primary":{}, "secondary":{}});
+    let primary = instance_endpoints(&paths, "default", &fleet, "primary").unwrap();
+    let secondary = instance_endpoints(&paths, "default", &fleet, "secondary").unwrap();
+    assert_eq!(primary["eos_gateway"]["port"], 17002);
+    assert_eq!(secondary["eos_gateway"]["port"], 17501);
+    assert_eq!(secondary["eos_control"]["port"], 17302);
+    assert_eq!(secondary["eos_catalog"]["port"], 17303);
     let mut absent = graph.clone();
     absent["cores"].as_object_mut().unwrap().remove("ei");
     assert!(!graph_contract::ei_owner_selected(&absent));
@@ -1775,10 +1786,10 @@ mod tests {
     let paths = paths(temp.path());
     let mut graph = json!({"cores":{"isos":{"layers":{"process":{"groups":{"component":{"nodes":{
         "eos":{"settings":{"args":["--socket", "/tmp/eos.sock"]}},
-        "bridge":{"settings":{"args":["--listen", "127.0.0.1:16020"]}}
+        "bridge":{"settings":{"args":["--listen", "127.0.0.1:17004"]}}
     }}}}}}}});
     let resolved = endpoints(&paths, "default", &graph).unwrap();
-    assert_eq!(resolved["eos_control"]["port"], 16020);
+    assert_eq!(resolved["eos_control"]["port"], 17004);
     assert_eq!(
       resolved["eos_gateway"],
       json!({"transport":"tcp","host":"127.0.0.1","port":17002})
@@ -1795,7 +1806,7 @@ mod tests {
       json!(["--socket", "/tmp/eos.sock", "--grpc-port"]),
       json!(["--socket", "/tmp/eos.sock", "--grpc-port", "invalid"]),
       json!(["--socket", "/tmp/eos.sock", "--grpc-port", "0"]),
-      json!(["--socket", "/tmp/eos.sock", "--grpc-port", "16020"]),
+      json!(["--socket", "/tmp/eos.sock", "--grpc-port", "17004"]),
       json!([
         "--socket",
         "/tmp/eos.sock",
@@ -1815,7 +1826,7 @@ mod tests {
       ["args"] = json!(["--listen", "bad"]);
     assert!(endpoints(&paths, "default", &graph).is_err());
     graph["cores"]["isos"]["layers"]["process"]["groups"]["component"]["nodes"]["bridge"]["settings"]
-      ["args"] = json!(["--listen", "127.0.0.1:16020", "--listen", "127.0.0.1:16021"]);
+      ["args"] = json!(["--listen", "127.0.0.1:17004", "--listen", "127.0.0.1:17005"]);
     assert!(endpoints(&paths, "default", &graph).is_err());
     graph["cores"]["isos"]["layers"]["process"]["groups"]["component"]["nodes"]["bridge"]["settings"]
       ["args"] = json!([]);

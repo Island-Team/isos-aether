@@ -294,7 +294,7 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:crates.isos.tests.fixtures.generated-config-preflight]: <../crates/isos/tests/fixtures/generated_config_preflight/README_cn.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events]: <../crates/isos/tests/fixtures/r04_skill_events/README_cn.md>
 [doc:crates.isos.tests.fixtures.skill-selection]: <../crates/isos/tests/fixtures/skill_selection/README_cn.md>
-[doc:ei.first-use]: <start/cli/ei_cn.md>
+[doc:ei.first-use]: <start/ei_cn.md>
 [doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>

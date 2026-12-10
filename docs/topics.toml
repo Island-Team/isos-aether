@@ -463,8 +463,8 @@ zh = "docs_cn/specs/node/isos/ui/monitor_cn.md"
 parent = "node.isos-ui"
 
 [pages."packages"]
-en = "docs/start/cli/packages.md"
-zh = "docs_cn/start/cli/packages_cn.md"
+en = "docs/start/packages.md"
+zh = "docs_cn/start/packages_cn.md"
 parent = "isos.first-use"
 
 [pages."release"]
@@ -473,13 +473,13 @@ zh = "docs_cn/release_cn.md"
 parent = "system.overview"
 
 [pages."ei.first-use"]
-en = "docs/start/cli/ei.md"
-zh = "docs_cn/start/cli/ei_cn.md"
+en = "docs/start/ei.md"
+zh = "docs_cn/start/ei_cn.md"
 parent = "isos.first-use"
 
 [pages."eos.first-use"]
-en = "docs/start/cli/eos.md"
-zh = "docs_cn/start/cli/eos_cn.md"
+en = "docs/start/eos.md"
+zh = "docs_cn/start/eos_cn.md"
 parent = "isos.first-use"
 
 [pages."isos.first-use"]
@@ -558,18 +558,18 @@ zh = "ui/tests/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."start.cli.commands"]
-en = "docs/start/cli/commands.md"
-zh = "docs_cn/start/cli/commands_cn.md"
+en = "docs/start/commands.md"
+zh = "docs_cn/start/commands_cn.md"
 parent = "isos.first-use"
 
 [pages."start.cli.configuration"]
-en = "docs/start/cli/configuration.md"
-zh = "docs_cn/start/cli/configuration_cn.md"
+en = "docs/start/configuration.md"
+zh = "docs_cn/start/configuration_cn.md"
 parent = "isos.first-use"
 
 [pages."start.cli.debug"]
-en = "docs/start/cli/debug.md"
-zh = "docs_cn/start/cli/debug_cn.md"
+en = "docs/start/debug.md"
+zh = "docs_cn/start/debug_cn.md"
 parent = "isos.first-use"
 
 [topics."sdk.choose-an-implementation"]

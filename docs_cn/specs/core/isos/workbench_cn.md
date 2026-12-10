@@ -174,5 +174,5 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control_cn.md#doc-nodes-isos-ui-monitor-camera-control-source>
-[doc:packages]: <../../../start/cli/packages_cn.md>
+[doc:packages]: <../../../start/packages_cn.md>
 <!-- doc-links:end -->

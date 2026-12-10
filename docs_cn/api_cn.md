@@ -308,7 +308,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces:en]: <../docs/api.md>
 [doc:nodes]: <architecture_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
-[doc:packages]: <start/cli/packages_cn.md>
+[doc:packages]: <start/packages_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>

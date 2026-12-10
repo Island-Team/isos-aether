@@ -1164,7 +1164,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.foundation]: <../node/foundation.md>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>

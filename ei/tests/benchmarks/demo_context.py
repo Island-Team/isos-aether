@@ -98,7 +98,7 @@ def run(output: Path, *, items: int = 12, interval_ms: int = 20) -> dict[str, An
           "graph": projection,
           "packages": [],
           "endpoints": {
-            "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 16200}
+            "eos_gateway": {"transport": "tcp", "host": "127.0.0.1", "port": 17002}
           },
           "launch": {
             "sha256": hashlib.sha256((ROOT / "ei/bin/ei").read_bytes()).hexdigest(),

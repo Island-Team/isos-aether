@@ -105,9 +105,9 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:packages]: <../../start/cli/packages_cn.md>
-[doc:packages.configure-and-compose]: <../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../start/cli/packages_cn.md#doc-packages-profiles>
+[doc:packages]: <../../start/packages_cn.md>
+[doc:packages.configure-and-compose]: <../../start/packages_cn.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../start/packages_cn.md#doc-packages-profiles>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.choose-the-abi]: <native_cn.md#doc-sdk-native-choose-the-abi>
