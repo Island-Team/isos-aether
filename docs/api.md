@@ -52,6 +52,42 @@ A node type describes what an execution owner implements. A saved node profile p
 
 **Profile.** An entry in the saved graph’s `nodes` map, keyed by an instance path such as `isos/ui/button/trigger`. It selects the type and records settings and connections.
 
+This schema sketch shows common saved-profile fields. The ellipses omit detail. See [saved node instances][doc:sdk.node.saved-instances] for presence rules and owner-specific fields.
+
+```text
+nodes: {
+  "<instance-path>": {
+    node_type: string
+    label: string
+    description: string
+    settings: { ... }
+    inputs: { "<input>": { node: string, output: string }, ... }
+    package: { id: string, version: string }
+    resources: { ... }
+    service_bindings: { ... }
+    debug_inputs: [string, ...]
+    debug_endpoints: [string, ...]
+    hardware_id: string
+    adapter: { ... }
+    ...
+  }
+}
+```
+
+- The `nodes` map key is the node’s [full instance path][doc:sdk.node.saved-node-instance].
+- `node_type` selects the [registered node type][doc:sdk.node.declaration].
+- `label` is the display name.
+- `description` is optional display text for the instance.
+- `settings` holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
+- `inputs` maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
+- `package` selects the package ID and version for an external type. Built-in instances omit it.
+- `resources` binds declared dependencies to owner-supported resources such as EOS pools.
+- `service_bindings` binds declared dependencies to supported, versioned owner services.
+- `debug_inputs` lists inputs that may accept debug publication.
+- `debug_endpoints` lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
+- `hardware_id` references a robot-local [hardware binding][doc:sdk.eos.hardware].
+- `adapter` configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
+
 **Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
 
 ```json
@@ -127,6 +163,71 @@ flowchart TD
 ```
 
 Build produces `release.json` and the package archive. Package Check rebuilds from the clean source checkout and qualifies its exact candidate archive. Checked publication uses that candidate and its evidence. Graph Check validates the saved deployment selection before Apply.
+
+### Package source and release schemas
+
+`isos-package.json` is the editable SDK build entry. `release.json` accompanies the built archive and is used for publication and install verification. These sketches show common fields. The ellipses omit detail.
+
+**Source entry.** See [package source and scaffolds][doc:sdk.package.scaffolds] for the schema and defaults.
+
+```text
+{
+  package: { id: string, version: string, uuid: string, ... }
+  nodes: [{ language: string, target: string, ... }, ...]
+  contributions: string
+  launch: string
+  files: [string, ...]
+  package_config: { ... }
+  compatibility: { ... }
+  dependencies: [{ id: string, version: string, uuid: string }, ...]
+}
+```
+
+- `package` declares the package ID, release version, UUID, and publication metadata.
+- `nodes` selects SDK languages and build targets.
+- `contributions` points to a JSON file with additional [contribution declarations][doc:sdk.package.contributions].
+- `launch` points to a JSON file with [runtime service declarations][doc:sdk.package.runtime-service-fields].
+- `files` lists additional package-relative paths to include in the archive.
+- `package_config` selects the [configuration form, template, and optional checker][doc:sdk.package.configuration].
+- `compatibility` declares product version bounds and required owner capabilities.
+- `dependencies` declares exact package dependencies, including verified UUIDs where available.
+
+**Release manifest.** See the [release manifest contract][doc:sdk.package.manifest] for the full fields and version rules.
+
+```text
+{
+  contract: "isos.package@v1"
+  schema_version: string
+  id: string
+  version: string
+  kind: string
+  source_commit: string
+  contracts: [string, ...]
+  compatibility: { ... }
+  node_contributions: { node_types: [...], data_types: [...], runtime_services: [...], ... }
+  package_config: { ... }
+  adapters: [...]
+  graphs: [...]
+  dependencies: [{ id: string, version: string, ... }, ...]
+  assets: [{ os: string, arch: string, url: string, size_bytes: integer, sha256: string, ... }, ...]
+  ...
+}
+```
+
+- `contract` identifies the release manifest contract.
+- `schema_version` selects the manifest field and validation rules.
+- `id` identifies the package.
+- `version` identifies the exact release of that package.
+- `kind` is the catalog category used for discovery.
+- `source_commit` records the Git commit used for the build.
+- `contracts` lists declared contract identities, including lineage tokens where present.
+- `compatibility` records the product version range and required owner capabilities.
+- `node_contributions` holds the prepared declarations for [node types, datatypes, runtime services, and other contributions][doc:sdk.package.contributions].
+- `package_config` binds the packaged configuration descriptor and template by digest.
+- `adapters` lists [hardware adapter][doc:sdk.eos.hardware] families and their libraries.
+- `graphs` lists complete graphs available to import as drafts.
+- `dependencies` records exact release dependencies. The schema version determines the UUID rules.
+- `assets` lists archives by host and identifies each file to verify by its download URL, byte length, and SHA-256.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 
@@ -245,8 +346,10 @@ Browse documents and subfolders here.
 [doc:nodes]: <specs.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages.md>
+[doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.node]: <#nodes>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>
+[doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.declaration]: <api/node/declaration.md>
 [doc:sdk.node.graph-edges]: <api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
@@ -265,6 +368,7 @@ Browse documents and subfolders here.
 [doc:sdk.package.native-example]: <api/package/native-example.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <api/package/qualification.md>
+[doc:sdk.package.runtime-service-fields]: <api/package/contributions.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
 [doc:sdk.package.verified-package-admission]: <api/server/package-admission.md#doc-sdk-package-verified-package-admission>
