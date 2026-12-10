@@ -60,7 +60,7 @@ isos config validate tests/fixtures/graph/isos-sdk.nodes.json
 
 检查和导出不安装软件包或创建图实例。遵循[软件包契约][doc:sdk.package]准备已验证发行来源及主机资产，再 link/install、选择精确固定版本、验证、Apply、Run、检查并 Stop。[工作进程协议](#choose-the-host)拥有线交换，服务器接口拥有独立输入／读取准入。检查与本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
 
-贡献节点声明 `implementation:{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}`，并在精确的已验证软件包中声明入口。IsOS 以直属子进程启动它，传入 `ISOS_NODE_SOCKET`、`ISOS_NODE_PATH`、`ISOS_RUN_ID` 和 `ISOS_GRAPH_REVISION`。子进程绑定私有 Unix socket。每个连接交换一条以换行终止的 JSON 请求和应答；每条最多 64 KiB，普通 socket 操作的超时为两秒；服务等待使用调用时限。[管理器实现](../../../../crates/isos/src/runtime/manager/isos_external.rs)定义可执行的交换过程。
+贡献节点声明 `implementation:{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}`，并在精确的已验证软件包中声明入口。IsOS 以直属子进程启动它，传入 `ISOS_NODE_SOCKET`、`ISOS_NODE_PATH`、`ISOS_RUN_ID` 和 `ISOS_GRAPH_REVISION`。子进程绑定私有 Unix socket。每个连接交换一条以换行终止的 JSON 请求和应答。每帧 64 KiB 的上限包含换行符。[IsOS foundation][doc:sdk.foundation] 提供有界分帧。管理器的连接、写入和读取共用一个截止时间。健康检查为 500 毫秒，普通交换为两秒，服务等待另加请求的执行时限（最多 60 秒）。工作进程 SDK 分别为请求组装及应答写入设定两秒时限。[管理器实现](../../../../crates/isos/src/runtime/manager/isos_external.rs)定义可执行的交换过程。
 
 对于声明设置、非空实例设置或非空节点扩展的已验证类型，IsOS 还设置 `ISOS_NODE_SETTINGS`：启动时有效设置的紧凑 UTF-8 JSON 对象，包含声明默认值与实例覆盖，总计不超过 65,536 字节。实例设置及扩展约束在生成任何子进程回执前验证；该环境值固定到本次运行。工作进程通过此变量读取配置；它不是实时输入载荷。没有上述任何配置输入的类型不设置该变量；父进程中同名变量不会继承给子进程。请求／回复协议仍为版本 1。
 
@@ -183,6 +183,7 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 [doc:design.isos]: <../isos_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>

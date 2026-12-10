@@ -2,11 +2,12 @@
 
 use std::{
   io::{self, Read, Write},
-  net::Shutdown,
   os::unix::net::UnixStream,
-  path::Path,
   time::{Duration, Instant},
 };
+
+#[cfg(target_os = "linux")]
+use std::{net::Shutdown, path::Path};
 
 pub(crate) fn remaining(deadline: Instant) -> io::Result<Duration> {
   deadline
@@ -15,11 +16,8 @@ pub(crate) fn remaining(deadline: Instant) -> io::Result<Duration> {
     .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "Unix stream deadline expired"))
 }
 
-pub(crate) fn write_until(
-  stream: &mut UnixStream,
-  mut bytes: &[u8],
-  deadline: Instant,
-) -> io::Result<()> {
+/// Write the entire buffer before the supplied monotonic deadline.
+pub fn write_until(stream: &mut UnixStream, mut bytes: &[u8], deadline: Instant) -> io::Result<()> {
   while !bytes.is_empty() {
     stream.set_write_timeout(Some(remaining(deadline)?))?;
     match stream.write(bytes) {
@@ -46,8 +44,50 @@ pub(crate) fn read_until(
   }
 }
 
+/// Read the first complete line, including its newline. An incomplete or oversized
+/// line returns None. Each connection is used for one message in this direction.
+pub fn read_line(
+  stream: &mut UnixStream,
+  limit: usize,
+  deadline: Instant,
+) -> io::Result<Option<Vec<u8>>> {
+  let mut line = Vec::new();
+  let mut chunk = [0; 8192];
+  while line.len() < limit {
+    let available = (limit - line.len()).min(chunk.len());
+    let count = read_until(stream, &mut chunk[..available], deadline)?;
+    if count == 0 {
+      break;
+    }
+    let bytes = &chunk[..count];
+    if let Some(end) = bytes.iter().position(|byte| *byte == b'\n') {
+      line.extend_from_slice(&bytes[..=end]);
+      return Ok(Some(line));
+    }
+    line.extend_from_slice(bytes);
+  }
+  Ok(None)
+}
+
+/// Connect, write, and read one line with a single monotonic deadline.
+#[cfg(target_os = "linux")]
+pub fn exchange_line(
+  path: &Path,
+  request: &[u8],
+  reply_limit: usize,
+  timeout: Duration,
+) -> io::Result<Option<Vec<u8>>> {
+  let deadline = Instant::now()
+    .checked_add(timeout)
+    .ok_or(io::ErrorKind::InvalidInput)?;
+  let mut stream = crate::bridge::connect_bounded(path, remaining(deadline)?)?;
+  write_until(&mut stream, request, deadline)?;
+  read_line(&mut stream, reply_limit, deadline)
+}
+
 /// Send a request, close the write half, and read one bounded reply through peer EOF.
 /// Connect, writes, and reads share one monotonic deadline. A failed exchange sends no retry.
+#[cfg(target_os = "linux")]
 pub fn exchange_to_eof(
   path: &Path,
   request: &[u8],
@@ -81,10 +121,30 @@ pub fn exchange_to_eof(
   }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
   use super::*;
   use std::{os::unix::net::UnixListener, thread};
+
+  #[test]
+  fn line_requires_its_newline_within_the_bound() {
+    for (wire, limit, expected) in [
+      (b"hello\nignored".as_slice(), 6, Some(b"hello\n".to_vec())),
+      (b"hello\n".as_slice(), 5, None),
+      (b"hello".as_slice(), 6, None),
+    ] {
+      let (mut receiver, mut sender) = UnixStream::pair().unwrap();
+      sender.write_all(wire).unwrap();
+      sender.shutdown(Shutdown::Write).unwrap();
+      let reply = read_line(
+        &mut receiver,
+        limit,
+        Instant::now() + Duration::from_secs(2),
+      )
+      .unwrap();
+      assert_eq!(reply, expected);
+    }
+  }
 
   #[test]
   fn waits_for_eof_and_enforces_the_reply_bound() {

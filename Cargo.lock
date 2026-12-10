@@ -1092,6 +1092,7 @@ dependencies = [
 name = "isos-node-sdk"
 version = "0.2.3"
 dependencies = [
+ "isos-foundation",
  "node-sdk",
  "serde",
  "serde_json",

@@ -19,7 +19,7 @@ Shared Rust builds preserve finite binary64 values across JSON encoding and deco
 | Estimate simulator time in one clock epoch | Rust clock aligner and the native alignment operation below |
 | Use bounded Unix HTTP, CPU memory or owner data sessions | [CPU bridge contract][doc:sdk.infra] |
 | Choose a log directory, retained events, owner readiness or Stop outcome | Owning runtime and [log collector][doc:design.isos.logger] |
-| Exchange one bounded newline-delimited message over a stream | Python `isos_foundation.transport.lines`. The caller supplies the byte limit and monotonic deadline. |
+| Exchange one bounded newline-delimited message over a stream | Rust `unix_stream` and Python `isos_foundation.transport.lines`. The caller supplies the byte limit and monotonic deadline. |
 
 ## Shared indexed identities
 

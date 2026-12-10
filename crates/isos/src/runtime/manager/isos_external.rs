@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
   fs,
-  io::{BufRead, BufReader, Read, Write},
+  io::Read,
   os::unix::{
     fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
   },
@@ -123,43 +123,15 @@ fn rpc(child: &Child, run_id: &str, revision: &str, op: &str, payload: Value) ->
   } else {
     Duration::from_millis(2000 + payload["deadline_ms"].as_u64().unwrap_or(0).min(60000))
   };
-  let deadline = Instant::now() + timeout;
-  let remaining = || {
-    deadline
-      .checked_duration_since(Instant::now())
-      .filter(|duration| !duration.is_zero())
-      .context("external node reply deadline expired")
-  };
-  let mut stream = isos_foundation::bridge::connect_bounded(&child.socket, timeout)?;
   let request = json!({"schema_version":1,"op":op,"run_id":run_id,"revision":revision,"node_path":child.node_path,"payload":payload});
   let mut bytes = serde_json::to_vec(&request)?;
-  ensure!(bytes.len() <= 65536, "external node request exceeds 64 KiB");
   bytes.push(b'\n');
-  let mut pending = bytes.as_slice();
-  while !pending.is_empty() {
-    stream.set_write_timeout(Some(remaining()?))?;
-    let written = stream.write(pending)?;
-    ensure!(written > 0, "external node request write stalled");
-    pending = &pending[written..];
-  }
-  let mut line = Vec::new();
-  let mut reader = BufReader::new(stream);
-  loop {
-    reader.get_mut().set_read_timeout(Some(remaining()?))?;
-    let available = reader.fill_buf()?;
-    ensure!(!available.is_empty(), "external node reply is incomplete");
-    let end = available.iter().position(|byte| *byte == b'\n');
-    let count = end.map_or(available.len(), |index| index + 1);
-    ensure!(
-      line.len() + count <= 65536,
-      "external node reply exceeds 64 KiB"
-    );
-    line.extend_from_slice(&available[..count]);
-    reader.consume(count);
-    if end.is_some() {
-      break;
-    }
-  }
+  ensure!(
+    bytes.len() <= 65_536,
+    "external node request exceeds 64 KiB"
+  );
+  let line = isos_foundation::unix_stream::exchange_line(&child.socket, &bytes, 65_536, timeout)?
+    .context("external node reply is incomplete or exceeds 64 KiB")?;
   let reply: Value = serde_json::from_slice(&line)?;
   ensure!(
     reply["schema_version"] == 1

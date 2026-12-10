@@ -1,10 +1,11 @@
 use crate::{EndpointReceipt, EndpointRole, CompiledNode, Host, Result, Router, Runtime, SdkError};
+use isos_foundation::unix_stream::{read_line, write_until};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
   collections::BTreeMap,
   fs,
-  io::{BufRead, BufReader, Read, Write},
+  io::Write,
   os::unix::{
     fs::PermissionsExt,
     net::{UnixListener, UnixStream},
@@ -12,7 +13,7 @@ use std::{
   panic::{AssertUnwindSafe, catch_unwind},
   path::PathBuf,
   sync::{Arc, Mutex},
-  time::Duration,
+  time::{Duration, Instant},
 };
 const LIMIT: usize = 65_536;
 const TIMEOUT: Duration = Duration::from_secs(2);
@@ -248,19 +249,15 @@ impl Worker {
     Ok(DispatchReply::Immediate(value))
   }
   fn exchange(&mut self, stream: &mut UnixStream) -> Result<()> {
-    stream.set_read_timeout(Some(TIMEOUT))?;
-    stream.set_write_timeout(Some(TIMEOUT))?;
-    let mut reader = BufReader::new(stream.try_clone()?).take((LIMIT + 1) as u64);
-    let mut bytes = Vec::new();
-    let read = reader.read_until(b'\n', &mut bytes)?;
+    let line = read_line(stream, LIMIT, Instant::now() + TIMEOUT)?;
     self.waiters.retain(|w| !w.is_finished());
-    let outcome = if read == 0 || bytes.len() > LIMIT || bytes.last() != Some(&b'\n') {
-      Err(SdkError("request must be one bounded JSON line".into()))
-    } else {
+    let outcome = if let Some(bytes) = line {
       catch_unwind(AssertUnwindSafe(|| self.handle(&bytes))).unwrap_or_else(|_| {
         self.log_panic();
         Err(SdkError("node request panicked".into()))
       })
+    } else {
+      Err(SdkError("request must be one bounded JSON line".into()))
     };
     if let Ok(DispatchReply::Pending(receipt)) = outcome {
       let mut stream = stream.try_clone()?;
@@ -285,7 +282,7 @@ impl Worker {
     if bytes.len() > LIMIT {
       return Err(SdkError("reply exceeds 64 KiB".into()));
     }
-    stream.write_all(&bytes)?;
+    write_until(stream, &bytes, Instant::now() + TIMEOUT)?;
     Ok(())
   }
   fn log_panic(&self) {
@@ -330,6 +327,7 @@ impl Worker {
 
 #[cfg(test)]
 mod tests {
+  use std::io::{BufRead, BufReader};
   use super::*;
   use crate::{compile, Node, Setup};
   crate::settings! { struct Config { scale:u32 } }
