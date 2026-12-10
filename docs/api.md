@@ -6,7 +6,22 @@ The IsOS API describes how callers declare, deploy, and interact with graph comp
 
 <a id="interface-modules"></a>
 
-A graph selects node types from the built-in catalog or a verified external package. Node ports reference datatypes. The server interfaces expose those declarations to clients and let the manager coordinate execution with the owners.
+## How the interfaces fit together
+
+A saved graph contains node instances. Each instance selects a node type, which declares its execution core and its input and output ports. Each port references the exact datatype of the payload it accepts or emits.
+
+```mermaid
+flowchart LR
+    Package["Verified package release"] -->|can contribute| NodeType["Node type"]
+    BuiltIns["Built-in catalog"] -->|provides| NodeType
+    Graph["Saved graph"] -->|contains| Node["Node instance"]
+    Node -->|selects| NodeType
+    NodeType -->|declares input and output| Port["Port"]
+    Port -->|references| DataType["Datatype descriptor"]
+    NodeType -->|declares its execution core| Core["IsOS, EI, or EOS"]
+```
+
+The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
 
 **Nodes.** A [node type][doc:sdk.node] declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
 
