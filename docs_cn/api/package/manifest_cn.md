@@ -4,11 +4,13 @@
 
 [English][doc:sdk.package.manifest:en] · [软件包概览][doc:sdk.package]
 
+使用 SDK 编写软件包时，编辑软件包检出目录根部的 `isos-package.json`。该文件由 `isos pkg new` 创建。`isos pkg build` 读取此源码入口，构建归档后记录其大小和 SHA-256，并将 `release.json` 写到归档所在目录。可编辑字段见[软件包源码入口][doc:sdk.package.scaffolds]。
+
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
 
 ## 发行清单示例
 
-以下 JSON 摘自 MuJoCo `0.2.8` 构建生成的清单，用于说明载荷结构。节点和服务声明已节选，提交、文件摘要及归档大小为占位值。安装时使用生成的完整清单及对应归档。
+本例使用的 MuJoCo 检出目录通过自身的 `build.sh` 构建，并调用 `tools/bundle.py` 写出相同格式的发行清单。 以下 JSON 摘自 MuJoCo `0.2.8` 构建生成的清单，用于说明载荷结构。节点和服务声明已节选，提交、文件摘要及归档大小为占位值。安装时使用生成的完整清单及对应归档。
 
 ```json
 {
@@ -150,5 +152,6 @@
 [doc:sdk.package.contributions]: <contributions_cn.md>
 [doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:en]: <../../../docs/api/package/manifest.md>
+[doc:sdk.package.scaffolds]: <scaffolds_cn.md>
 [doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

@@ -4,11 +4,13 @@ The release manifest, `release.json`, describes one exact package release, its d
 
 [中文][doc:sdk.package.manifest:zh] · [Package overview][doc:sdk.package]
 
+For SDK package authoring, edit `isos-package.json` at the root of the package checkout. `isos pkg new` creates it. `isos pkg build` reads that source entry and writes `release.json` alongside the archive, recording the archive's size and SHA-256 after it is built. See the [package source entry][doc:sdk.package.scaffolds] for the editable fields.
+
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 
 ## Example release manifest
 
-This JSON excerpt follows the generated MuJoCo `0.2.8` manifest. The node and service declarations are abridged. The commit, digests, and archive size are placeholders. Installation uses the complete generated manifest and its matching archive.
+The MuJoCo checkout used here builds through its own `build.sh`, which calls `tools/bundle.py` to write the same release format. This JSON excerpt follows the generated MuJoCo `0.2.8` manifest. The node and service declarations are abridged. The commit, digests, and archive size are placeholders. Installation uses the complete generated manifest and its matching archive.
 
 ```json
 {
@@ -150,5 +152,6 @@ Browse documents and subfolders here.
 [doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:zh]: <../../../docs_cn/api/package/manifest_cn.md>
+[doc:sdk.package.scaffolds]: <scaffolds.md>
 [doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->
