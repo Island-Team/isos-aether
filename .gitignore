@@ -69,6 +69,7 @@ dist/
 /.venv/
 /ei/.venv/
 /ei/build/
+/ei/generated/eos
 /ei/dist/
 /data/
 /config/deployments/

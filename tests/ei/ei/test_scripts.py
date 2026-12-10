@@ -17,7 +17,7 @@ from ei.lib.config import ModelConfig, load_model_bindings
 
 def test_generated_eos_proto_is_current() -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
-  generated = root / "generated/eos"
+  generated = root.parent / "data/generated/contracts/ei/python/eos"
   before = {
     path.relative_to(generated).as_posix(): path.read_bytes()
     for path in sorted(generated.rglob("*"))
