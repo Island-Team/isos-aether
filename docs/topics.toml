@@ -256,6 +256,11 @@ en = "docs/api/type/scene.md"
 zh = "docs_cn/api/type/scene_cn.md"
 parent = "interfaces"
 
+[pages."foundation.design"]
+en = "foundation_design.md"
+zh = "foundation_design_cn.md"
+parent = "system.overview"
+
 [pages."system.overview"]
 en = "docs/architecture.md"
 zh = "docs_cn/architecture_cn.md"

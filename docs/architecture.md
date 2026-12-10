@@ -56,6 +56,8 @@ A package can contribute several implementation types under one release manifest
 
 **Planned registration and runtime split.** Keep one foundation for shared primitives. IsOS and EOS use its Rust API and the shared Rust node SDK. During discovery and Apply, EI can use a thin Python binding to the same Rust registry validator. During Run, EI keeps its Python node host and calls the existing foundation bindings for shared primitives. The [registration and runtime design][doc:design.isos.pkg.shared-registration] defines the proposed boundary and verification.
 
+The [foundation design][doc:foundation.design] describes the planned static contracts, generated catalogs, development and release data roots, and unified type registry.
+
 **Planned.** Extend source and installed-release qualification to every supported package execution interface. The release gate already replays the packaged EI worker, while package Check has additional owner replay lanes. Full parity requires each interface to have a reproducible candidate archive and a replay through the same package and graph commands in both product forms. Until that evidence exists, treat support by a runtime or source builder and qualification on a particular release bundle as separate claims.
 
 <a id="isos"></a><a id="whole-core-purpose-and-current-foundation"></a><a id="intended-system-structure"></a><a id="target-architecture-not-implemented"></a><a id="one-typed-plan-from-graph-to-execution"></a><a id="portability-and-the-open-package-economy"></a><a id="traceability-experiments-and-simulation-to-real-transfer"></a><a id="ui-priorities"></a><a id="cross-owner-contracts"></a><a id="doc-system-overview-isos"></a>
@@ -251,6 +253,7 @@ Continue with [Contributors][doc:contributors].
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:eos]: <../eos/README.md>
 [doc:examples]: <../examples/README.md>
+[doc:foundation.design]: <../foundation_design.md>
 [doc:interfaces]: <api.md>
 [doc:isos.first-use]: <start.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition.md>
