@@ -19,6 +19,7 @@
 | 在一个时钟纪元内估计仿真时间 | 下述 Rust 时钟对齐器和原生对齐操作 |
 | 使用有界 Unix HTTP、CPU 内存或 owner 数据会话 | [CPU bridge 契约][doc:sdk.infra] |
 | 选择日志目录、保留事件、owner 就绪或 Stop 结果 | 所属运行时及[日志收集器][doc:design.isos.logger] |
+| 通过流交换一条有界的换行分隔消息 | Python `isos_foundation.transport.lines`，由调用方提供字节上限和单调时钟截止时间。 |
 
 ## 共享索引身份
 

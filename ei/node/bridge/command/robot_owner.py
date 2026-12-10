@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from ei.core.system.owner_transport import _post_owner
-from ei.lib.node.runtime import Runtime
+from ei.lib.node import Runtime
 from ei.node.bridge.command.robot import RobotControl
 from ei.node.bridge.command.robot_media import read_frame
 

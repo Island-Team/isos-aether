@@ -9,14 +9,18 @@ from __future__ import annotations
 import json
 import os
 import socket
+import time
 from pathlib import Path
 from typing import Any
+
+from isos_foundation.transport.lines import read_line, set_deadline
 
 from ei.lib.node.definition import CompiledNode
 from ei.lib.node.runtime import Runtime
 from ei.lib.node.types import NodeContext
 
-LIMIT = 1_048_576
+MAX_FRAME_BYTES = 1_048_576
+EXCHANGE_TIMEOUT_SECONDS = 5
 LOG_BUDGET = 8192
 
 
@@ -60,7 +64,7 @@ class Worker:
         "external worker can publish only during a direct input callback"
       )
     size = len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode())
-    if self._output_bytes + size + 1 > LIMIT - LOG_BUDGET - 1024:
+    if self._output_bytes + size + 1 > MAX_FRAME_BYTES - LOG_BUDGET - 1024:
       raise ValueError("external worker response exceeds its byte budget")
     self._output_bytes += size + 1
     self._outputs.append(value)
@@ -184,13 +188,12 @@ def serve(compiled: CompiledNode) -> None:
         connection, _ = listener.accept()
         operation = None
         with connection:
-          connection.settimeout(5)
           try:
-            with connection.makefile("rb") as stream:
-              data = stream.readline(LIMIT + 1)
-            if len(data) > LIMIT or not data.endswith(b"\n"):
-              raise ValueError("request_too_large_or_incomplete")
-            request = json.loads(data)
+            request = json.loads(
+              read_line(
+                connection, MAX_FRAME_BYTES, time.monotonic() + EXCHANGE_TIMEOUT_SECONDS
+              )
+            )
             if (
               isinstance(request, dict)
               and type(request.get("version")) is int
@@ -212,9 +215,10 @@ def serve(compiled: CompiledNode) -> None:
           encoded = (
             json.dumps(reply, separators=(",", ":"), allow_nan=False).encode() + b"\n"
           )
-          if len(encoded) > LIMIT:
+          if len(encoded) > MAX_FRAME_BYTES:
             raise RuntimeError("external worker response budget invariant failed")
           try:
+            set_deadline(connection, time.monotonic() + EXCHANGE_TIMEOUT_SECONDS)
             connection.sendall(encoded)
           except (OSError, TimeoutError):
             # A disconnected supervisor cannot receive late/replayed output.

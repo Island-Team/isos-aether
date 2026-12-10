@@ -11,9 +11,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from isos_foundation.transport.lines import exchange_line
+
 from ei.core.system.node_registry import _NodeApi, _safe_file, close_library
 from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.node.diagnostics import NodeLogger, NodeLogSink, NodeMonitor
+from ei.lib.node.worker import EXCHANGE_TIMEOUT_SECONDS, MAX_FRAME_BYTES
 
 _Emit = ctypes.CFUNCTYPE(
   ctypes.c_int32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t
@@ -281,31 +284,10 @@ class ExternalNode:
       raise
 
   def _exchange(self, request: dict[str, Any]) -> dict[str, Any]:
-    import socket
-
     body = json.dumps(request, separators=(",", ":")).encode() + b"\n"
-    if len(body) > 1_048_576:
-      raise ValueError("EI external request too large")
-    deadline = time.monotonic() + 5
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-
-      def set_remaining() -> None:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-          raise TimeoutError("EI external node exchange deadline exceeded")
-        connection.settimeout(remaining)
-
-      set_remaining()
-      connection.connect(self._path)
-      set_remaining()
-      connection.sendall(body)
-      response = bytearray()
-      while not response.endswith(b"\n"):
-        set_remaining()
-        chunk = connection.recv(4096)
-        if not chunk or len(response) + len(chunk) > 1_048_576:
-          raise ValueError("EI external response is invalid")
-        response.extend(chunk)
+    response = exchange_line(
+      self._path, body, MAX_FRAME_BYTES, EXCHANGE_TIMEOUT_SECONDS
+    )
     value = json.loads(response)
     if not isinstance(value, dict) or value.get("version") != 1:
       raise ValueError("EI external response version is invalid")

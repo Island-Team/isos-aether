@@ -65,7 +65,7 @@ class ModelMonitor(Node):
 
 def owner_snapshot(request: dict[str, Any], server: Any) -> tuple[int, dict[str, Any]]:
   """Concrete read policy; owner lifecycle lock fences this operation."""
-  from ei.lib.node.runtime import Runtime
+  from ei.lib.node import Runtime
 
   if set(request) != {"schema_version", "core", "op", "run_id", "revision", "node"}:
     return 400, {"error": "invalid_model_monitor_request"}

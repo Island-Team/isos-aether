@@ -13,7 +13,7 @@ from jsonschema.exceptions import ValidationError as SchemaValidationError
 
 from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.contracts import descriptor
-from ei.lib.node.types import Emit, NodeContext
+from ei.lib.node import Emit, NodeContext
 from ei.node.bridge.command.translator_types import ActionSettings
 from ei.node.cognition.model.model import (
   InferenceRequest,

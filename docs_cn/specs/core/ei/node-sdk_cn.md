@@ -8,6 +8,10 @@
 
 这是已实现、随源码版本演进的 Python SDK，不是独立稳定的二进制 ABI 或部署能力。本地启动的节点拥有自身资源，但不会执行 IsOS Apply，也不获得 EOS 执行器权限。独立分发仍遵循[软件包][doc:sdk.package]和[节点][doc:sdk.node]契约。
 
+EI Build 从 EOS 线协议源码生成 Python Protobuf 绑定，写入 `data/generated/contracts/ei/python/`。源码运行读取已准备的绑定，构建出的平台 wheel 包含这些绑定，在检出目录不可见时也能导入。
+
+声明和组合所需的 SDK 类型由 `ei.lib.node` 提供。`Node` 是编写节点的基类，`NodeLifecycle` 是宿主调用输入、就绪检查和 Stop 的协议。`Emit`、`NodeContext` 和 `Runtime` 也从同一入口导入。
+
 1. [运行并检查单文件示例](#运行并检查一个文件)。
 2. [声明节点](#最小编写结构)，并选择运行宿主。
 3. [在该宿主边界验证行为和 Stop](#完成检查)。
@@ -31,7 +35,7 @@ PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node export si
 使用已安装的 IsOS 发行包和 `PATH` 上的 CPython 3.12，生成独立打包的 EI 工作进程模板。从源码运行 IsOS 时，请先在同一检出目录准备 EI 环境。
 
 ```sh
-isos pkg new example/echo --language python
+isos pkg new example/echo --interface ei.owner.stage.v1
 isos pkg build --source echo --output echo/dist
 ```
 

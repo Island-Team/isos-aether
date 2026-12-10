@@ -8,6 +8,10 @@ Define a Python node in one file with `ei.lib.node`. The settings model, payload
 
 This is the implemented source-version Python SDK, not a separate stable binary ABI or a deployment capability. A locally started node owns its resources but does not perform IsOS Apply or acquire EOS actuator authority. Independent distribution still uses the [package][doc:sdk.package] and [node][doc:sdk.node] contracts.
 
+EI Build prepares Python Protobuf bindings in `data/generated/contracts/ei/python/` from the authored EOS wire sources. A source run reads those prepared files. The built platform wheel includes the bindings and can import them with the checkout hidden.
+
+Use `ei.lib.node` for the SDK types used in declarations and composition. `Node` is the authoring base class, and `NodeLifecycle` is the host-facing protocol for input, readiness and Stop. `Emit`, `NodeContext` and `Runtime` are available from the same entry point.
+
 1. [Run and inspect the single-file example](#run-and-inspect-one-file).
 2. [Declare the node](#minimal-authoring-shape) and select the intended host.
 3. [Verify behavior and Stop at that host boundary](#completion-checks).
@@ -31,7 +35,7 @@ The single-file example is the runnable starting point. The [context example][do
 Scaffold an independently packaged EI worker with the installed IsOS bundle and CPython 3.12 on `PATH`. When running IsOS from source, prepare the EI environment in its checkout before building.
 
 ```sh
-isos pkg new example/echo --language python
+isos pkg new example/echo --interface ei.owner.stage.v1
 isos pkg build --source echo --output echo/dist
 ```
 
