@@ -78,6 +78,12 @@ fn scaffold_build_verify_and_install_source() {
   );
   let source: serde_json::Value =
     serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
+  assert_eq!(source["nodes"][0]["interface"], "isos.ui.external.v1");
+  assert!(source["nodes"][0].get("language").is_none());
+  assert_eq!(
+    release["node_contributions"]["processes"][0]["lifecycle_adapter"],
+    "unix-socket-v1"
+  );
   let uuid = source["package"]["uuid"].as_str().unwrap();
   assert_eq!(release["contracts"][1], format!("isos.package-uuid.{uuid}"));
   assert_eq!(uuid.len(), 36);

@@ -15,7 +15,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### 默认生成的文件
 
-默认语言为 Rust。使用已安装的 SDK 时，脚手架生成以下文件。
+默认接口为 `isos.ui.external.v1`，脚手架使用 Rust。使用已安装的 SDK 时，脚手架生成以下文件。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -25,7 +25,7 @@ isos pkg new vendor/counter --output ./counter-dev
 | `qualification/isos-ui.json` | IsOS UI 工作进程的探测用例。 |
 | `.gitignore` | 忽略本地构建产物和 Python 字节码的规则。 |
 
-使用 `--language python` 或 `--language cpp` 生成对应语言的起始文件。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
+使用 `--interface ei.owner.stage.v1` 或 `--interface isos_node_v1` 选择其他 SDK 入口。也可沿用 `--language python` 或 `--language cpp` 预设。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
 
 ## 软件包源码入口
 
@@ -39,7 +39,7 @@ isos pkg new vendor/counter --output ./counter-dev
     "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
     "kind": "component"
   },
-  "nodes": [{"language": "rust", "target": "isos-worker"}]
+  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker"}]
 }
 ```
 
@@ -52,7 +52,17 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### 节点构建目标
 
-`language` 选择构建与导出流程，`target` 标识该流程的输入，例如 Rust 的 Cargo 二进制目标。当前 SDK 构建器分别用 Rust 生成 IsOS 外部工作进程，用 Python 打包 EI 工作进程，用 C++ 构建 EOS 原生软件插件。构建器把入口和生命周期适配器或库和 ABI 写入发行清单。运行归属方从该已验证清单选择实现。
+`interface` 选择 SDK 构建入口对归属方提供的接口，`target` 标识构建输入。脚手架的语言和工具链是构建细节。软件包不声明统一的编程语言，运行时从已验证的发行清单读取工作进程入口和生命周期适配器，或原生库与 ABI。
+
+| 源码入口中的接口 | 当前 SDK 构建输入 | 已验证发行版中的实现 |
+| --- | --- | --- |
+| `isos.ui.external.v1` | Rust Cargo 二进制目标 | IsOS 托管的外部 UI 工作进程，使用 `unix-socket-v1` 适配器。 |
+| `ei.owner.stage.v1` | Python 工作进程模块 | EI 托管的工作进程，使用 `ei-python-worker-v1` 适配器。 |
+| `isos_node_v1` | C++ SDK 软件目标 | EOS 装载软件库并调用 v1 C ABI。 |
+
+旧源码仍可用 `language` 选择原有预设。若同时声明 `interface`，两者须匹配。仍可使用 `--language` 选项。新脚手架写入 `interface`，需要能识别此字段的构建器。
+
+**算法与软件包的边界**。在算法外保留一层入口适配，负责把图载荷、显式设置和生命周期转换为算法调用。算法自行组织计算、状态、线程或模型。需要独立生命周期时，使用对应的工作进程接口。需要进程内调用时，提供归属方支持的 ABI。由 EOS 硬件节点选择并独立监督的服务通过 `launch` 声明。使用其他工具链时，可由[自定义构建][doc:sdk.package.qualification]生成同一发行格式，仍遵循所选归属方的接口和准入规则。
 
 ### 可选构建输入
 

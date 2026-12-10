@@ -93,7 +93,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "interface": {
+          "description": "SDK interface for this target. The current SDK adapters build the IsOS worker with Cargo, the EI stage worker with Python, and the EOS native software plugin with C++.",
+          "enum": ["isos.ui.external.v1", "ei.owner.stage.v1", "isos_node_v1"]
+        },
         "language": {
+          "description": "Legacy SDK target selector. When supplied with interface, both must select the same SDK build path.",
           "enum": [
             "rust",
             "python",
@@ -108,9 +113,31 @@
           "description": "Optional Python interpreter path for this authoring target."
         }
       },
-      "required": [
-        "language",
-        "target"
+      "required": ["target"],
+      "anyOf": [
+        {"required": ["interface"]},
+        {"required": ["language"]}
+      ],
+      "allOf": [
+        {
+          "if": {"required": ["language", "interface"]},
+          "then": {
+            "oneOf": [
+              {"properties": {"language": {"const": "rust"}, "interface": {"const": "isos.ui.external.v1"}}},
+              {"properties": {"language": {"const": "python"}, "interface": {"const": "ei.owner.stage.v1"}}},
+              {"properties": {"language": {"const": "cpp"}, "interface": {"const": "isos_node_v1"}}}
+            ]
+          }
+        },
+        {
+          "if": {"required": ["python"]},
+          "then": {
+            "properties": {
+              "interface": {"const": "ei.owner.stage.v1"},
+              "language": {"const": "python"}
+            }
+          }
+        }
       ]
     },
     "configuration": {

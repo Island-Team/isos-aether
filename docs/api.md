@@ -66,7 +66,7 @@ flowchart LR
     "uuid": "...",
     "...": "..."
   },
-  "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
+  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker", "...": "..."}],
   "contributions": "node.json",
   "launch": "launch.json",
   "files": ["bin/service", "..."],
@@ -80,7 +80,7 @@ flowchart LR
 }
 ```
 
-`package` identifies the release being built. `nodes` lists SDK build targets. For each target, `language` selects how the builder prepares the source and exports its declarations, and `target` identifies what to build. After installation, the core uses the verified implementation, entrypoint, and ABI or worker interface to host the node.
+`package` identifies the release being built. Each item in `nodes` selects a supported SDK `interface`, and `target` names the entrypoint to build or package. The package connects the algorithm to the graph and the owner lifecycle. The algorithm code retains its internal state and execution.
 
 `contributions` can point to an optional `node.json`, a JSON object that adds node, datatype, or node-set declarations. `launch` can point to an optional `launch.json`, a JSON array of managed runtime services. Both filenames are examples and paths are relative to the checkout root. The builder merges their contents into the release manifest’s `node_contributions`, while `files` names files to carry in the archive.
 
@@ -96,7 +96,7 @@ flowchart LR
 
 <a id="process"></a><a id="process--generic-process-contribution"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--generic-skill-selection"></a><a id="release--runtime-service-fields-021"></a>
 
-**Launch plan**. The launch file declares executable entrypoints, readiness dependencies, and resource requirements for package-level runtime services. The manager supervises services selected by the graph. For a node implementation, the execution owner uses the release’s worker interface or native ABI and manages its lifecycle.
+**Launch plan**. Declare package-level service entrypoints, readiness dependencies, and resources in `launch.json`. The manager starts and supervises these services when selected EOS hardware nodes bind them in the graph. An algorithm that needs its own managed process supplies a worker entrypoint to its execution owner. An in-process algorithm supplies a native library and ABI for the owner to load. Runtime hosting uses these declarations from the verified release.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a><a id="build-one-package"></a>
 

@@ -50,12 +50,20 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
   let root = work.path();
   success(command(
     root,
-    &["pkg", "new", "test/dependent", "--language", "cpp"],
+    &[
+      "pkg",
+      "new",
+      "test/dependent",
+      "--interface",
+      "isos_node_v1",
+    ],
     false,
   ));
   assert!(root.join("dependent/sdk/isos_package_check.hpp").is_file());
   let source = root.join("dependent/isos-package.json");
   let mut spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+  assert_eq!(spec["nodes"][0]["interface"], "isos_node_v1");
+  assert!(spec["nodes"][0].get("language").is_none());
   success(command(
     root,
     &[

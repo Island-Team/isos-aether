@@ -87,7 +87,7 @@ def install_external_ei(
     authoring_manifest = (source / "isos-package.json").read_bytes()
     authoring = json.loads(authoring_manifest)
     [node] = authoring["nodes"]
-    assert node["language"] == "python" and "python" not in node, node
+    assert node["interface"] == "ei.owner.stage.v1" and "python" not in node, node
     checker_runtime = authoring["package_config"]["checker"]["runtime"]
     assert checker_runtime == "checker-runtime", authoring
     (evidence / "external-authoring.toml").write_bytes(authoring_manifest)

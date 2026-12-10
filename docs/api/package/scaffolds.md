@@ -15,7 +15,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### Files created by default
 
-The default language is Rust. With the installed SDK, the scaffold creates these files.
+The default interface is `isos.ui.external.v1`, which uses the Rust scaffold. With the installed SDK, the scaffold creates these files.
 
 | Path | Purpose |
 | --- | --- |
@@ -25,7 +25,7 @@ The default language is Rust. With the installed SDK, the scaffold creates these
 | `qualification/isos-ui.json` | Probe cases for the IsOS UI worker. |
 | `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
 
-Use `--language python` or `--language cpp` for language-specific starter files. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
+Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for the other SDK entrypoints. The `--language python` and `--language cpp` presets remain available. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
 
 ## Package source entry
 
@@ -39,7 +39,7 @@ The [source entry schema](../../../contract/schemas/isos/package-source.v1.json)
     "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
     "kind": "component"
   },
-  "nodes": [{"language": "rust", "target": "isos-worker"}]
+  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker"}]
 }
 ```
 
@@ -52,7 +52,17 @@ The [source entry schema](../../../contract/schemas/isos/package-source.v1.json)
 
 ### Node build targets
 
-`language` selects the SDK build and export path. `target` selects its input, such as the Cargo binary name for Rust. The current SDK builder maps Rust to an IsOS external worker, Python to an EI worker, and C++ to an EOS native software plugin. It records the entrypoint and lifecycle adapter or the library and ABI in `release.json`. The execution owner selects the implementation using that verified declaration.
+`interface` selects the boundary the SDK build target exposes to an owner. `target` identifies the build input. The scaffold’s language and toolchain are build details. A package has no single required language. Runtime hosting uses the verified release’s worker entrypoint and lifecycle adapter or its native library and ABI.
+
+| Source interface | Current SDK build input | Verified release implementation |
+| --- | --- | --- |
+| `isos.ui.external.v1` | Rust Cargo binary target | An IsOS-owned external UI worker with the `unix-socket-v1` adapter. |
+| `ei.owner.stage.v1` | Python worker module | An EI-owned worker with the `ei-python-worker-v1` adapter. |
+| `isos_node_v1` | C++ SDK software target | An EOS-loaded software library implementing the v1 C ABI. |
+
+Existing source entries can still specify `language` as the legacy preset. When both fields are present, they must select the same interface. The `--language` scaffold flag remains available. New scaffolds write `interface` and require a builder that recognizes this field.
+
+**Algorithm boundary**. Keep the entrypoint adapter thin. It maps graph payloads, declared settings, and lifecycle events to calls into the algorithm. The algorithm owns its computation, state, threads, or models. Choose a worker interface for a process with its own lifecycle, or an owner-supported ABI for in-process calls. Use `launch` for a separately supervised service selected by EOS hardware nodes. Other build systems can produce the same release format through the [custom build workflow][doc:sdk.package.qualification] and use any runtime interface already supported by the selected owner.
 
 ### Optional build inputs
 

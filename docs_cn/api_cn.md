@@ -66,7 +66,7 @@ flowchart LR
     "uuid": "...",
     "...": "..."
   },
-  "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
+  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker", "...": "..."}],
   "contributions": "node.json",
   "launch": "launch.json",
   "files": ["bin/service", "..."],
@@ -80,7 +80,7 @@ flowchart LR
 }
 ```
 
-`package` 标识正在构建的发行版。`nodes` 列出 SDK 构建目标，其中 `language` 选择源码构建与声明导出方式，`target` 标识要构建的目标。安装后，归属方根据已验证发行版中的实现声明、入口和 ABI 或工作进程接口来托管节点。
+`package` 标识正在构建的发行版。`nodes` 为每个 SDK 构建目标选择 `interface`，`target` 指定需要构建或打包的入口。包只负责把算法接到图和归属方生命周期上。算法代码自行管理内部状态和执行。
 
 `contributions` 指向可选的 `node.json`，它是声明额外节点、数据类型或节点集的 JSON 对象。`launch` 指向可选的 `launch.json`，它是受管运行服务的 JSON 数组。文件名可自定，路径相对于包根目录。构建器将两者合并到发行清单的 `node_contributions` 中，`files` 则列出随归档交付的文件。
 
@@ -96,7 +96,7 @@ flowchart LR
 
 <a id="process"></a><a id="process--通用进程贡献"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--通用技能选择"></a><a id="release--运行服务字段021"></a>
 
-**启动声明**。在启动文件中声明包级运行服务的可执行入口、就绪依赖和资源需求。已验证发行版中，归属方通过工作进程或原生库的接口声明接入节点实现，管理器监督图所选的包级服务。包级服务的就绪和 Stop 由相应的运行归属方协调。
+**启动声明**。包级服务在 `launch.json` 中声明入口、就绪依赖和资源，由图中选定的 EOS 硬件节点绑定这些服务后，由管理器启动和监督。需要 IsOS 管理生命周期的算法进程可提供工作进程入口，由选定归属方管理。进程内算法通过原生库及 ABI 接入，由归属方装载。运行时使用已验证发行版的这些声明。
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 

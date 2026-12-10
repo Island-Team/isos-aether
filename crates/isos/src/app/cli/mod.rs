@@ -459,8 +459,12 @@ pub(crate) enum PackageCommand {
   /// Scaffold a node SDK package in a fresh directory.
   New {
     id: String,
-    #[arg(long, default_value = "rust")]
-    language: authoring::Language,
+    /// Select the SDK interface. Defaults to isos.ui.external.v1.
+    #[arg(long, conflicts_with = "language")]
+    interface: Option<authoring::TargetInterface>,
+    /// Select an SDK scaffold by its language preset.
+    #[arg(long)]
+    language: Option<authoring::Language>,
     #[arg(long)]
     sdk_source: Option<PathBuf>,
     /// Add a configuration form and an optional one-shot checker.
