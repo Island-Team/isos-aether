@@ -1,8 +1,10 @@
 # 软件包贡献
 
-[English][doc:sdk.package.contributions:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.contributions:en] | [API][doc:interfaces] > 软件包贡献
 
-声明节点贡献、资源文件、进程与运行服务。[归属方交接][doc:interfaces.server.isos.bound-package-process-handoff]将已验证进程绑定到一次运行及其修订。
+[软件包概览][doc:sdk.package]
+
+软件包发行版声明它为部署提供的节点类型、资源、进程和运行时服务。[归属方交接][doc:interfaces.server.isos.bound-package-process-handoff]将已验证的进程绑定到一次运行和一个图修订。
 
 <a id="contribution-fields"></a>
 
@@ -104,10 +106,9 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 
 `runtime_services[].requirements[]` 项包含 `{path,kind}`。`kind` 为 `file` 或 `directory`；`path` 以 `${config.host.<field>}` 或 `${config.service.<field>}` 开头，可以带相对后缀。IsOS 对每条已选路径做规范化。对于文件，Apply 代次记录内容 SHA-256，并在 Run 和 Restart 比较，因此替换本地库后必须重新 Apply。这是通用包元数据；具体包选择需要固定的本地文件。
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>

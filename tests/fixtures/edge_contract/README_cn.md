@@ -1,6 +1,8 @@
 # 连线契约夹具
 
-[English][doc:tests.fixtures.edge-contract:en]
+[English][doc:tests.fixtures.edge-contract:en] | [贡献指南][doc:contributing] > 连线契约夹具
+
+这些夹具为 EOS 验证测试提供具有不同传输和准入要求的类型化图边。
 
 JSON 夹具用于验证 EOS 对 IsOS 所拥有的 0.2.0 图格式及唯一 isos 核心的读取。测试在内存中复制夹具，检查类型化输入、传输、基数、QoS、命令准入和环路。图夹具不授予运行时命令路由。
 
@@ -11,12 +13,7 @@ JSON 夹具用于验证 EOS 对 IsOS 所拥有的 0.2.0 图格式及唯一 isos 
 
 变异测试对无效的数据类型、传输、基数、QoS、命令来源和环路报告精确的图指针。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs_cn/contributing_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:tests.fixtures.edge-contract:en]: <README.md>
 <!-- doc-links:end -->

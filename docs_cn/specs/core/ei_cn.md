@@ -2,7 +2,9 @@
 
 # 上下文、推理与任务执行
 
-具身智能（EI，Embodied Intelligence，节点命名空间为 `ei`）将观测与操作员目标转化为上下文、计划和动作请求。Cognition 组装上下文并执行推理，Mission 调度和跟踪任务，Bridge 与已配置的具身操作系统（EOS，Embodied OS）端点交换数据，System 监督运行时。执行器命令由 EOS 准入。
+[English][doc:design.ei:en] | [系统架构][doc:system.overview] > 上下文、推理与任务执行
+
+具身智能（EI）将已准入的观测和操作员目标转化为动作请求。Cognition 组织上下文并执行推理，Mission 调度和跟踪任务，Bridge 与已配置的具身操作系统（EOS）端点交换数据，System 监督运行时。EI 使用 `ei` 节点命名空间，其执行器请求由 EOS 准入。
 
 [架构][doc:system.overview.ei]定义系统边界，[首次使用][doc:ei.first-use]负责操作流程，[节点目录][doc:nodes.ei]负责具体端口和设置。
 
@@ -52,8 +54,6 @@ flowchart TB
 
 执行器是 context 拥有的实现 helper，不是额外图节点；直接命令模式跳过 helper。Bridge 仅从声明的 context 路径接受内部 step，模型文本不能冒充。返回边经过准入的有状态 context 边界。
 
-
-
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context_cn.md>
 [doc:design.ei.cognition.model]: <ei/inference_cn.md>
@@ -63,10 +63,12 @@ flowchart TB
 [doc:design.ei.runtime.bridge]: <ei/bridge_cn.md>
 [doc:design.ei.runtime.runtime]: <ei/supervision_cn.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host_cn.md>
+[doc:design.ei:en]: <../../../docs/specs/core/ei.md>
 [doc:ei.first-use]: <../../start/cli/ei_cn.md>
-[doc:nodes.ei]: <../../specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>
 [doc:sdk.ei.worker]: <ei/worker_cn.md>
+[doc:system.overview]: <../../architecture_cn.md>
 [doc:system.overview.ei]: <../../architecture_cn.md#doc-system-overview-ei>
 <!-- doc-links:end -->

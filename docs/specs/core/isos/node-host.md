@@ -2,9 +2,13 @@
 
 # Built-in discovery and external worker hosting
 
-IsOS separates compiled node declarations, generic lifecycle infrastructure and owner services. Built-in leaf modules under `crates/isos-node/<layer>/<group>/<node>.rs` own settings, ports and node-specific behavior. `crates/isos-node-sdk/` adapts shared Rust node infrastructure to IsOS declarations and the external UI worker protocol. `crates/isos/` retains saved graphs, verified packages, Apply, run identity, HTTP/WebSocket transport and direct-child supervision.
+[中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and external worker hosting
 
-[Graph deployment and process supervision][doc:design.isos] · [Node authoring][doc:sdk.isos] · [External worker][doc:sdk.isos] · [中文][doc:design.isos.sdk:zh]
+[Node and worker authoring][doc:sdk.isos]
+
+A built-in IsOS node declares its settings, ports, and concrete behavior in a leaf module under `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled declaration feeds discovery and lifecycle infrastructure. The same manager hosts external UI workers through a declared protocol.
+
+The `crates/isos-node-sdk/` facade adapts the shared Rust infrastructure to IsOS declarations and the external UI worker protocol. The manager in `crates/isos/` owns saved graphs, verified packages, Apply, run identity, HTTP and WebSocket transport, and direct-child supervision.
 
 ## Discovery and ownership
 
@@ -23,8 +27,6 @@ Each worker is a direct child of its owning manager. Runtime failure, malformed 
 The manager captures bounded stdout and stderr from each external UI worker. It assigns node and run identity from the launch receipt before writing to its rotating files. The SDK sends structured severity, event, message and optional port on stderr. A worker's ordinary stdout is informational and ordinary stderr is a warning. Each stream admits up to 16 complete lines per one-second capture window and reports additional dropped lines. Worker-supplied identity fields cannot attribute a record to a different run or node.
 
 The owner rechecks each live worker's health independently and records health transitions. Each health exchange has a 500 ms deadline. A timed-out observation can recover on the next successful probe. A failed or uncertain operation is returned to its caller without replay. An exited worker remains unavailable for the current Run. Stop attempts the remaining workers even when one worker's Stop is unconfirmed.
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

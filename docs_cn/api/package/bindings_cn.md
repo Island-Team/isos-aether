@@ -1,8 +1,10 @@
 # 软件包载荷绑定
 
-[English][doc:sdk.package.bindings:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.bindings:en] | [API][doc:interfaces] > 软件包载荷绑定
 
-使用官方 SDK 绑定，或为软件包自有数据类型生成绑定。
+[软件包概览][doc:sdk.package]
+
+载荷绑定用 SDK 语言表示数据类型描述符。规范数据类型使用官方 SDK；软件包自有类型可从精确描述符生成 Rust、Python 或 C++ 绑定。
 
 ## 使用官方载荷绑定
 
@@ -91,9 +93,8 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行[原生软件包测试][doc:sdk.native]，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

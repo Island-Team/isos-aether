@@ -1,8 +1,10 @@
 # Native plugin C ABI
 
-The `isos_node_v1`, `isos_node_v2` and `isos_node_v3` names are literal shared-library export symbols identifying C ABI entry tables. The `isos_` prefix names the shared ABI; it does not mean the IsOS core hosts native plugins. Host support is listed in the [SDK implementation table][doc:sdk.choose-an-implementation]. C callbacks, registered graph type IDs and payload IDs belong to separate [namespaces][doc:sdk.node.namespaces].
+[中文][doc:sdk.native:zh] | [Author nodes and package extensions][doc:sdk] > Native plugin C ABI
 
-[SDK overview][doc:sdk] · [Node declaration][doc:sdk.node.custom-node-registry-v023] · [EOS contributions][doc:sdk.eos] · [中文][doc:sdk.native:zh]
+[Node declaration][doc:sdk.node.custom-node-registry-v023] · [EOS contributions][doc:sdk.eos]
+
+A native plugin provides an immutable C function table through one of the shared-library exports `isos_node_v1`, `isos_node_v2`, or `isos_node_v3`. The `isos_` prefix identifies the shared C ABI. Consult the [SDK implementation table][doc:sdk.choose-an-implementation] for host support and the [naming contract][doc:sdk.node.namespaces] for the distinct identities of callbacks, node types, and payloads.
 
 Linux native plugins expose an immutable C function table from a verified package-relative `.so`. The owner verifies the release pin, declared library path and SHA-256, exported symbol, ABI identity, table size, and required callbacks before use. The plugin receives an admitted instance configuration, not unrestricted access to IsOS, EI, or EOS memory and services. The authored [v1 header](../../../contract/node/isos_node_v1.h) and [v2 header](../../../contract/node/isos_node.h) own the v1/v2 binary layouts. The [v3 header](../../../contract/node/isos_node_v3.h) owns the observation/software media layout.
 
@@ -75,8 +77,6 @@ std::int32_t input(std::string_view envelope) {
 Inherit `SoftwareNode` to use the synchronous default start, health and Stop callbacks or provide those callbacks explicitly. The facade maps a C++ exception to native callback failure. Call `ISOS_EOS_NATIVE_NODE` once per target. The [package scaffold][doc:sdk.package.scaffolds] compiles the declaration and the C ABI library from the same source. Event delivery is the default. Set the third field of a typed `Input<T>` or `Output<T>` to `DataClass::Image` to declare an image event port with its exact registered datatype. Use `DataClass::Observation` for an in-process observation event port, such as an input with the registered `arm_monitor_state@v0.2` datatype. EOS admits the saved graph route and validates delivered payloads. Specialized hardware and Dispatcher admission use their owning interfaces.
 
 Verify the scaffold and offline install with `cargo test --locked -p isos --test package_cpp_authoring_cli`. To exercise typed delivery through the installed archive, set `ISOS_TEST_EOS_BIN_DIR` to the directory containing compatible `aether-profile` and `aether-runtime` binaries. Run `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`. The real EOS host test exercises two synchronous native nodes, required and optional nullable fields, stale revision rejection and confirmed Stop.
-
-
 
 <!-- doc-links:start -->
 [doc:sdk]: <authoring.md>

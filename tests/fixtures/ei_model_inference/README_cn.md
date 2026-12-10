@@ -1,6 +1,10 @@
 # EI HTTP 推理回放
 
-[English][doc:tests.fixtures.ei-model-inference:en] · [节点契约][doc:nodes.ei.cognition.model]
+[English][doc:tests.fixtures.ei-model-inference:en] | [贡献指南][doc:contributing] > EI HTTP 推理回放
+
+[节点契约][doc:nodes.ei.cognition.model]
+
+使用已运行的 llama.cpp 服务重放 EI 模型节点，检查 HTTP 推理边界。
 
 对已运行的 llama.cpp HTTP 服务执行回放，在命令行提供地址和端口；仅在需要精确指定运行时别名时添加可选 `--model "$LLAMA_MODEL"`，否则发现唯一已加载模型。仓库不保存具体模型身份、权重或机器配置。夹具启动临时真实 EI owner 与健康工作进程，通过 Unix socket 上带运行隔离的 HTTP 调用，并清理工作进程和 socket。不启动或停止外部模型服务。
 
@@ -22,13 +26,8 @@ ei/.venv/bin/python tests/fixtures/ei_model_inference/graph_replay.py \
 
 `ei.cognition.model.anthropic@v0.2` 目前是预留占位节点。它接受通用 C2 输入，但会返回 `backend_unavailable`，不会读取凭据或发起网络请求。实时回放脚本暂不提供此选项。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs_cn/contributing_cn.md>
 [doc:nodes.ei.cognition.model]: <../../../docs_cn/specs/node/ei/cognition/model_cn.md>
-[doc:project]: <../../../README_cn.md>
 [doc:tests.fixtures.ei-model-inference:en]: <README.md>
 <!-- doc-links:end -->

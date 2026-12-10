@@ -2,9 +2,9 @@
 
 # 网关传输与请求隔离
 
-EOS 当前通过私有 Unix 套接字交换归属方请求。有界的回环 HTTP 桥接将已授权的浏览器请求转发给 Dispatcher。下文所述公开 gRPC 网关为目标设计。
+[English][doc:design.eos.gateway:en] | [硬件资源与命令准入][doc:design.eos] > 网关传输与请求隔离
 
-[English][doc:design.eos.gateway:en] · [EOS 总览][doc:design.eos]
+EOS 使用私有 Unix 套接字交换归属方请求，并通过有界的回环 HTTP 桥将获准的浏览器请求转发给 Dispatcher。规划中的公开 gRPC 网关拥有独立的传输和隔离设计。
 
 ## 浏览器请求与结果路由
 
@@ -67,8 +67,6 @@ bridge 在收到有效私有响应后，把脱敏结果事件写入当前运行�
 listener 读取有界保留的健康与状态快照；HAL 探测不在 tonic 请求线程执行。快照缺失、失败或过期时，对应设备不可用。新鲜资源和帧响应包含样本年龄元数据。十六个运动许可与受控及紧急 Stop 的保留许可分开，排队运动无法占满 Stop 路线。
 
 待处理的 `WatchOperation` 发送当前状态；调用方截止时间前出现终态时再发送终态。到期时返回 `DEADLINE_EXCEEDED`；客户端用同一个 operation ID 调用 `GetOperation`。Submit 响应丢失、watch 取消或到期都不授权再次物理释放。
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

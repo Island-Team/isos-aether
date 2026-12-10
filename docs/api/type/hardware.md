@@ -1,6 +1,8 @@
 # Shared hardware payloads
 
-This page defines shared observation and command payloads. The main-chain review catalogs group requests by device and task intent and mark current payloads and drafts. See the [EOS hardware SDK][doc:sdk.eos.hardware] for device capabilities and graph routes and the [Dispatcher design][doc:design.eos.dispatcher] for command admission.
+[中文][doc:types.hardware:zh] | [API][doc:interfaces] > Shared hardware payloads
+
+Hardware payloads give clients and adapters a shared vocabulary for observations and commands. The device guides below distinguish current payloads from draft requests grouped by task. See the [EOS hardware SDK][doc:sdk.eos.hardware] for device capabilities and graph routes and the [Dispatcher design][doc:design.eos.dispatcher] for command admission.
 
 <a id="hardware-overview"></a>
 
@@ -190,10 +192,9 @@ The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schem
 
 **Planned.** Higher-level chore requests are a proposed task-layer interface. They have no registered datatype, executable route, or hardware command binding. The task layer would select execution steps, with each resulting actuator command still subject to EOS Dispatcher admission.
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos]: <../server/eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
@@ -205,4 +206,5 @@ The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schem
 [doc:types.hardware.camera]: <hardware/camera.md>
 [doc:types.hardware.hand]: <hardware/hand.md>
 [doc:types.hardware.manipulator]: <hardware/manipulator.md>
+[doc:types.hardware:zh]: <../../../docs_cn/api/type/hardware_cn.md>
 <!-- doc-links:end -->

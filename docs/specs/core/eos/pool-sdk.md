@@ -1,8 +1,10 @@
 # EOS pool resources and export nodes
 
-EOS pools are run-scoped typed resources. Internal EOS nodes receive resource bindings from their host; a reader node or subscription edge is unnecessary. The `pool` node layer supplies explicit typed export outputs when another node transport or core needs a sample. Pools never carry actuator command authority. The source node owns capture and processing; core owns admission, immutable storage, lifetime and access.
+[中文][doc:sdk.eos.pools:zh] | [Hardware resources and command admission][doc:design.eos] > EOS pool resources and export nodes
 
-[中文][doc:sdk.eos.pools:zh] · [EOS nodes][doc:nodes.eos] · [Core storage and leases][doc:design.eos.pools] · [Saved graph][doc:sdk.node]
+[EOS nodes][doc:nodes.eos] · [Core storage and leases][doc:design.eos.pools] · [Saved graph][doc:sdk.node]
+
+EOS pools retain typed resources for one run. Internal nodes receive resource bindings from their host without adding a reader node or subscription edge. When another transport or core needs samples, a `pool` node provides a typed export. The source node captures and processes data, while EOS Core admits it and controls immutable storage, lifetime, and access. Pool access carries no actuator command authority.
 
 Private read samples expose the [publication origin][doc:interfaces.server.eos.pool-origin] alongside the destination pool cursor.
 
@@ -116,12 +118,11 @@ Stop closes pool publication and acquisition before closing lanes. A callback al
 
 Use [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] to expose several status resources as one bounded `robot_snapshot@v0.1` output. Core combines exact heterogeneous payloads, keeps each source cursor and clock, and records unavailable members rather than manufacturing values. Warm-up membership/deadline and per-resource freshness are explicit. The interface reserves an additional 192 KiB workspace and one copy handle in the compiled pool budget; reads release all short source handles before returning. This is a latest-value vector, not a synchronized batch guarantee. `joint_channels@v0.1` carries measured prismatic (`m`) and revolute (`rad`) channels without assigning a gripper role to torso or head joints.
 
-
-
 <!-- doc-links:start -->
+[doc:design.eos]: <../eos.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
-[doc:nodes.eos]: <../../../specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:nodes.eos.pool]: <../../node/eos/pool.md>
 [doc:sdk.eos.pools:zh]: <../../../../docs_cn/specs/core/eos/pool-sdk_cn.md>

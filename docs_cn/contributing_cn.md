@@ -1,12 +1,14 @@
 # 贡献指南
 
-本指南说明如何定位变更归属方、同步实现与文档，并在评审前验证受影响的边界。
+[English][doc:contributing:en] | [IsOS][doc:project] > 贡献指南
 
-[文档][doc:docs] · [共享规范][doc:conventions] · [English][doc:contributing:en]
+[文档][doc:docs] · [共享规范][doc:conventions]
+
+先从定义行为的接口或流程着手。本指南说明如何查找其实现、保持两种语言的文档一致，并在评审前验证受影响的边界。
 
 ## 变更流程
 
-修改行为前，从文档地图确认公开归属，并阅读 Core 实现说明。从已确认目标创建 fix/、test/、docs/ 或 refactor/ 专项分支，保留无关工作，并行任务使用独立工作树。按所属首次使用指南准备环境。
+修改行为前，从文档地图找到接口，并阅读对应的 Core 实现。按组件的首次使用指南准备环境。从已确认的目标创建专用的 `fix/`、`test/`、`docs/` 或 `refactor/` 分支，保留无关工作，并为并行任务使用独立工作树。
 
 公开契约、实现、调用方、示例和两种语言文档同步修改。编辑编写的模式并重新生成消费者；[契约地图][doc:contracts]标明源码。提交前运行相关检查。发布时遵循[发布流程][doc:conventions.change-and-release-workflow]。
 
@@ -14,11 +16,13 @@
 
 ## 文档归属
 
-**从根 README 开始：** 仓库根 README 是唯一顶层阅读入口；中英文版本是同一入口的语言镜像。文档目录 README 是从属的详细地图，不再另设起点。按读者任务从概念介绍逐步进入操作、设计、接口、SDK 与 CLI 细节。每个详细页面有一个主要阅读父级，开头交代背景，并链接进一步细节；概览先解释主题与选择，再给出链接。生成目录导航放在阅读引导之后。相关阅读、排障快捷路径和直接查阅参考仍可跨级链接。
+**从根 README 开始：** 仓库根 README 是唯一顶层阅读入口；中英文版本是同一入口的语言镜像。架构页中的文档地图按读者任务组织各指南。按读者任务从概念介绍逐步进入操作、设计、接口、SDK 与 CLI 细节。每个详细页面有一个主要阅读父级，开头交代背景，并链接进一步细节；概览先解释主题与选择，再给出链接。使用正文中的阅读链接导航。相关阅读、排障快捷路径和直接查阅参考仍可跨级链接。
 
 **名称首次出现：** 项目专用名称或命名空间在每个页面首次出现时应予以介绍。适用时给出全称、简称和职责，并链接权威参考。图中的专用标签在图前说明。
 
 **稳定主题引用：** `docs/topics.toml` 集中维护页面与主题身份、英文／中文目标以及主要阅读父级。正文使用 `[CLI 指南][doc:isos.cli]` 这样的引用；格式器在标记块中生成 GitHub 可直接使用的相对 Markdown 链接定义，不手改生成块。新增主题时先登记双语目标和父级，再从父级概览链接该主题；所有主要阅读路径最终回到根 README。目标路径或章节变化时，只修改登记表中的对应语言目标并重新生成引用；ID 保持稳定。保留已有锚点，必要时添加稳定显式锚点。源码、资源和外部 URL 继续使用普通链接；生成目录及节点表遵循其现有生成机制。
+
+标题下放置语言切换链接与面包屑：仅链接直接上级，末尾显示当前页名。概览在引出详细指南时链接一次。其他页面需要直达某节时，再登记该节的 ID。
 
 同页跳转使用直接锚点链接。读者需要执行下一步或查阅归属契约时，再链接到其他指南。同一任务中若目标相同，保留首次链接即可。读者在同一流程中使用的简短操作步骤可并入所属指南。
 
@@ -262,19 +266,18 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing:en]: <../docs/contributing.md>
 [doc:conventions]: <conventions.v2.0.3_cn.md>
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3_cn.md#doc-conventions-change-and-release-workflow>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:docs]: <README_cn.md>
+[doc:docs]: <architecture_cn.md#doc-documentation-map>
 [doc:ei.first-use]: <start/cli/ei_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
+[doc:project]: <../README_cn.md>
 [doc:release]: <release_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.node]: <api_cn.md#doc-api-nodes>

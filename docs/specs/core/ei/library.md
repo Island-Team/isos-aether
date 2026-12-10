@@ -1,6 +1,8 @@
 # EI library interfaces
 
-**Runtime scope:** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+[中文][doc:sdk.ei.library:zh] | [Context, inference and mission execution][doc:design.ei] > EI library interfaces
+
+The reusable `ei.lib` interfaces support explicit Python callers. Each caller constructs and cleans up the services it uses. The graph owner leaves the retired pipeline and its model, memory, queue, and operation wiring idle.
 
 <a id="doc-sdk-ei-library-foundation"></a><a id="foundation"></a>
 
@@ -410,9 +412,9 @@ These direct-call nodes have no graph route. `ei-config catalog` describes them,
 
 | Node type | Input port and type | Output type | Availability |
 | --- | --- | --- | --- |
-| `ei.cognition.policy.system1_python@v0.2` | `input`: [`grounded_goal@v0.2`][doc:types.cognition] | [`motion_proposal@v0.2`][doc:types.cognition] | Verified model provider required. |
-| `ei.cognition.policy.system1_native@v0.2` | `input`: [`grounded_goal@v0.2`][doc:types.cognition] | [`motion_proposal@v0.2`][doc:types.cognition] | Verified model provider required; the `isos_node_v1` native fixture exercises input, output, and Stop, but does not qualify an installed package or establish a latency bound. |
-| `ei.cognition.policy.vla@v0.2` | `input`: `vla_input@v0.2` | [`grounded_goal@v0.2`][doc:types.cognition] | Verified model provider required. |
+| `ei.cognition.policy.system1_python@v0.2` | `input`: `grounded_goal@v0.2` | `motion_proposal@v0.2` | Verified model provider required. |
+| `ei.cognition.policy.system1_native@v0.2` | `input`: `grounded_goal@v0.2` | `motion_proposal@v0.2` | Verified model provider required; the `isos_node_v1` native fixture exercises input, output, and Stop, but does not qualify an installed package or establish a latency bound. |
+| `ei.cognition.policy.vla@v0.2` | `input`: `vla_input@v0.2` | `grounded_goal@v0.2` | Verified model provider required. |
 
 The model nodes require `model_resource_id`, a nonempty resource selector of at most 128 characters. A provider can be injected only with a matching resource ID, exact resource file, and SHA-256 digest; bytes are checked at construction and each input. Without a provider, `health` returns `unavailable` with reason `missing_model`, and `input` rejects. Python and native System 1 types share input, output, and rejection fixtures. `deadline_ms` defaults to 1000 (1–30000); a reply after it rejects. `max_output_bytes` defaults to 65,536 (1–65,536). `max_rate_hz` defaults to 20 (positive finite rate up to 100 Hz). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input coordinate frame. Unknown settings, wrong types, nonfinite values, stale or future source times, expired goals or proposals, and oversized payloads reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
 
@@ -502,7 +504,7 @@ These types accept in-process direct calls only, with no declared graph carrier 
 
 ## Direct-call prediction
 
-`ei.cognition.world.predictor@v0.2` accepts `candidate`: [`motion_proposal@v0.2`][doc:types.cognition] and emits `prediction@v0.2`. It is a deterministic shadow baseline available for direct one-node invocation only; graph validation rejects it with `isolated_node_only`.
+`ei.cognition.world.predictor@v0.2` accepts `candidate`: `motion_proposal@v0.2` and emits `prediction@v0.2`. It is a deterministic shadow baseline available for direct one-node invocation only; graph validation rejects it with `isolated_node_only`.
 
 <a id="predictor-prediction-payload-and-behavior"></a><a id="prediction-payload-and-behavior"></a>
 
@@ -607,9 +609,8 @@ At the [fixture](../../../../ei/tests/ei/test_isolated.py) time `2026-01-01T00:0
 <a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 Invocation and timing follow the [common direct-call rules](#invocation-carrier-and-timing).
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.memory.design]: <memory.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge]: <bridge.md>
@@ -618,10 +619,11 @@ Invocation and timing follow the [common direct-call rules](#invocation-carrier-
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
-[doc:nodes.ei]: <../../../specs.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library:zh]: <../../../../docs_cn/specs/core/ei/library_cn.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.infra]: <../../../api/node/infra.md>

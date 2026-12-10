@@ -2,7 +2,9 @@
 
 # Hardware resources and command admission
 
-Embodied OS (EOS, the `eos` node namespace) connects the running graph to devices and simulators. Its adapters sample observations, its pools retain typed data for readers, and its Dispatcher admits commands before they reach an actuator.
+[中文][doc:design.eos:zh] | [System architecture][doc:system.overview] > Hardware resources and command admission
+
+Hardware adapters, typed pools, and the Dispatcher connect a running graph to devices and simulators. Embodied OS (EOS) owns these mechanisms in the `eos` node namespace. Adapters collect observations, pools retain samples for readers, and the Dispatcher checks commands before delivery to an actuator.
 
 The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. [Nodes][doc:nodes.eos] own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
 
@@ -47,8 +49,6 @@ flowchart TB
 
 Profile validation is a reusable SDK/owner mechanism, not a new graph node or an actuator authority. Availability reflects required feedback and qualified Stop capability. A second robot changes explicit adapter/profile bindings, while the shared EI harness keeps the same interfaces.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.eos.dispatcher]: <eos/dispatcher.md>
@@ -58,12 +58,14 @@ Profile validation is a reusable SDK/owner mechanism, not a new graph node or an
 [doc:design.eos.providers]: <eos/providers.md>
 [doc:design.eos.runtime]: <eos/hardware-runtime.md>
 [doc:design.eos.sdk]: <eos/node-host.md>
+[doc:design.eos:zh]: <../../../docs_cn/specs/core/eos_cn.md>
 [doc:eos.first-use]: <../../start/cli/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
-[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk.md>
 [doc:sdk.eos.hardware]: <eos/adapters.md>
 [doc:sdk.eos.library]: <eos/library.md>
 [doc:sdk.eos.pools]: <eos/pool-sdk.md>
+[doc:system.overview]: <../../architecture.md>
 [doc:system.overview.eos]: <../../architecture.md#doc-system-overview-eos>
 <!-- doc-links:end -->

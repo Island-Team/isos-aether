@@ -2,9 +2,9 @@
 
 # Command admission and dispatch
 
-The dispatcher is a Rust module separate from the HAL. Discovery reads an immutable registry snapshot built from the validated node profile. A movement request names one node and one typed mode. The dispatcher resolves that node once, then checks the profile's declared capability, observed health, required sample freshness, command deadline, numerical limits, and safety state before handing the command to its adapter. The adapter is the final physical authority. Navigation planning, trajectory generation, and inverse kinematics are outside this layer.
+[中文][doc:design.eos.dispatcher:zh] | [Hardware resources and command admission][doc:design.eos] > Command admission and dispatch
 
-[中文][doc:design.eos.dispatcher:zh] · [Hardware resources and command admission][doc:design.eos]
+The Rust Dispatcher checks a movement request before an adapter receives it. Discovery reads an immutable registry snapshot built from the validated node profile. Each request names one node and one typed mode. Dispatcher resolves the node once and checks its declared capability, observed health, required sample freshness, deadline, numerical limits, and safety state. The adapter makes the final physical decision. Planning, trajectory generation, and inverse kinematics belong outside this layer.
 
 [Hardware design][doc:design.eos.hardware] · [Field-level interface][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]
 
@@ -77,8 +77,6 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 ## Graph command delivery
 
 The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then through its ordinary `command` output into Dispatcher `request`. Ingress validates and forwards the envelope without invoking Dispatcher. The envelope retains target binding, command identity and command/Stop operation. Dispatcher validates its owner-assigned identity and selected hardware binding, then defers its internal admission work to the owner so the synchronous worker callback cannot deadlock on its own owner. The existing durable admission and physical release path remains authoritative. Its configured part output must match the hardware input edge; it is not an unrestricted software publication to actuators. Actual outcomes originate at Dispatcher `receipt` and cross the qualified EOS→EI feedback edge. Disconnecting ingress from `request` produces no admission intent.
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

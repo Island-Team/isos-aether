@@ -1,6 +1,8 @@
 # Shared IsOS foundation
 
-[SDK overview][doc:sdk] · [CPU bridge][doc:sdk.infra] · [Log aggregation][doc:design.isos.logger] · [中文][doc:sdk.foundation:zh]
+[中文][doc:sdk.foundation:zh] | [Author nodes and package extensions][doc:sdk] > Shared IsOS foundation
+
+[CPU bridge][doc:sdk.infra] · [Log aggregation][doc:design.isos.logger]
 
 `isos-foundation` owns common Rust primitives used by the IsOS manager, EI and EOS: clocks and clock-domain identities, bounded diagnostic records and local writers, bounded I/O, Unix exchange, CPU shared memory and session framing. The Python `isos_foundation` package calls the same native library for time, record handling and simulator clock alignment. It is a library in each process, not a fourth owner, a global clock daemon or a requirement that local logs pass through the manager.
 
@@ -184,8 +186,6 @@ cargo test --locked -p isos-foundation
 ```
 
 The [shared conformance fixtures](../../../contract/fixtures/foundation/conformance.json) use identity `isos.foundation@v1` and are exercised by Rust and Python readers. Use the [source checks][doc:contributing.verify-the-changed-boundary] for Rust/Python conformance, clock pause/reset/staleness, bounded output, failure and owner integration. A local library build is not a published package release. The foundation migration is independent of the later EOS source-directory refactor; this interface does not require EOS crate directory moves.
-
-
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>

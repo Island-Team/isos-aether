@@ -1,12 +1,14 @@
 # IsOS 首次使用
 
-安装 IsOS 并运行随附的纯软件演示，验证本地部署生命周期。
+[English][doc:isos.first-use:en] | [IsOS][doc:project] > IsOS 首次使用
+
+随附的纯软件演示用于验证 IsOS 管理器能否 Apply 已保存的图、启动归属方并停止部署。开始前，请准备已验证的发行包或完整源码目录。
 
 <a id="首次使用流程"></a>
 
-安装过程准备管理器及随附程序。演示验证其部署生命周期，无需外部软件包、仿真器或模型服务。GUI、CLI 和 TUI 操作同一管理器。
+演示使用随附程序与默认设置，无需外部软件包、仿真器或模型服务。GUI、CLI 和 TUI 操作同一管理器。
 
-**安装。** [安装已验证的发行包或从源码构建][doc:isos.installation]。
+**准备 IsOS。** 日常使用请[安装已验证的发行包][doc:isos.production]，开发时可[从源码构建][doc:isos.development]。
 
 **首次部署。** 对[随附的图执行 Check 和 Apply][doc:isos.first-deployment]，启动运行、查看状态并执行 Stop。
 
@@ -18,8 +20,6 @@
 
 **TUI。** 在[交互式终端][doc:start.tui]监视部署并操作运行控件。
 
-[English][doc:isos.first-use:en]
-
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
 ## 安装和升级 IsOS
@@ -30,7 +30,7 @@
 
 ### 安装发行版
 
-从配置的发布仓库下载匹配主机架构的归档及相邻 `.sha256`。在下载目录验证归档，再解包其中的安装器及配套脚本。归档安装需要系统 `python3.12` 和 `sha256sum`。
+从配置的发布仓库下载匹配主机架构的归档及相邻 `.sha256`。默认使用 [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases)。在下载目录验证归档，再解包其中的安装器及配套脚本。归档安装需要系统 `python3.12` 和 `sha256sum`。
 
 ```sh
 # 将文件名替换为实际下载的归档。
@@ -66,18 +66,24 @@ isos --version
 
 `install_dev.sh` 构建 Rust、同步 EI 依赖、构建 UI 并选择本地开发模式。它写入被忽略的启动／构建输出。已安装包直接使用磁盘上已验证的文件；此脚本不重新构建外部源码包。它不创建系统安装。
 
-<a id="first-use"></a><a id="doc-isos-first-deployment"></a>
+<a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
 
-## 运行软件演示
+## Apply 并启动软件演示
 
-在工作台中打开 `demo`。依次执行 Check、Apply，启动部署，查看状态，再停止。在源码目录中，将以下命令中的 `isos` 换成 `./isos`。
+构建或安装 IsOS 后，即可检查随附的 `demo` 图。在源码目录中，将命令中的 `isos` 换成 `./isos`。
 
 ```sh
-isos graph check demo && isos graph apply demo
-isos deployment start
+# 检查保存的修订，Check 和 Apply 均成功后才启动。
+isos graph check demo &&
+  isos graph apply demo &&
+  isos deployment start
+
+# 查看运行状态并停止部署。
 isos status
 isos deployment stop
 ```
+
+在工作台中打开已保存的 `demo` 图，执行 Check，再选择 Apply 和 Run。在 Monitor 中查看运行状态，使用 Stop 结束部署。
 
 用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。旧绑定可以使用唯一已知的 Apply 修订。若无唯一匹配项，请在工作台选择一张图。
 
@@ -99,7 +105,7 @@ IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[E
 
 ## 图形界面
 
-Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。先按[首次运行][doc:isos.first-use]安装 IsOS 并准备演示所需的输入。
+Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。安装 IsOS 后，随附的演示可使用默认设置运行。
 
 1. 启动管理器并等待就绪，然后打开 `/en/isos` 或 `/cn/isos`，在 Home 检查配置及归属方就绪状态。
 2. 在 Graph 打开图库文件、配置节点，执行 Check 并保存。未保存修改仍是草稿。精确包与服务设置见[软件包配置][doc:packages.configure-and-compose]。
@@ -110,7 +116,7 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 
 ### 监控运行
 
-Run 后打开 Monitor，选择已配置的相机，查看相机画面、模型输出和日志。结束时使用当前部署的 Stop 控件。更多面板和虚拟相机操作见[工作台指南][doc:design.isos.ui.webui]。
+Run 后打开 Monitor，查看当前部署的日志。如果图提供相机或模型输出，可在 Monitor 中选择已配置的相机或查看模型输出。结束时使用部署的 Stop 控件。面板和虚拟相机操作见[工作台指南][doc:design.isos.ui.webui]。
 
 <a id="doc-start-cli"></a><a id="isos-命令行指南"></a>
 
@@ -156,7 +162,13 @@ isos logs --current
 isos deployment stop
 ```
 
-图名在选定主目录的图池内解析。创建时遇到同名图，显示现有路径并拒绝覆盖。检查成功后，按主目录、部署和图记录已保存文件的完整摘要。Apply 通过管理器的修订检查接口提交该摘要。缺少检查记录、文件已修改或依赖被拒绝都会阻止 Apply。启动部署时按需启动管理器，并报告运行 ID 和所有者就绪状态。使用 `isos status` 查看活动运行。需要浏览器监控时，Apply 后先运行 `isos`，再运行 `isos deployment start`。仅从终端启动部署时，管理器只提供 API。要切换到 Web 模式，先停止部署和管理器，再运行 `isos`。
+图名在选定主目录的图池内解析。创建时遇到同名图，显示现有路径并拒绝覆盖。
+
+Check 成功后，按主目录、部署和图记录已保存文件的完整摘要。Apply 通过管理器的修订检查接口提交该摘要。缺少检查记录、文件已修改或依赖被拒绝都会阻止 Apply。
+
+启动部署时按需启动管理器，并报告运行 ID 和所有者就绪状态。使用 `isos status` 查看活动运行。
+
+需要浏览器监控时，Apply 后先运行 `isos`，再运行 `isos deployment start`。仅从终端启动部署时，管理器只提供 API。要切换到 Web 模式，先停止部署和管理器，再运行 `isos`。
 
 **输出格式。** 图命令标明部署、图池文件和已保存的修订。部署启动命令报告运行 ID 及已确认 Run 的所有者。使用 `isos status --json` 获取结构化状态，使用 `isos logs --current --format jsonl` 按行读取日志记录。部署停止命令返回包含终态的 JSON 回执；未确认的 Stop 以非零状态退出。
 
@@ -186,8 +198,6 @@ isos deployment stop
 
 **退出。** 按 `q` 退出客户端，管理器继续运行。
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
@@ -197,13 +207,14 @@ isos deployment stop
 [doc:isos.cli.default-ports]: <start/cli/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/cli/configuration_cn.md#doc-isos-cli-settings>
 [doc:isos.commands]: <#命令行>
-[doc:isos.first-deployment]: <#运行软件演示>
-[doc:isos.first-use]: <start_cn.md>
+[doc:isos.development]: <#从源码构建>
+[doc:isos.first-deployment]: <#apply-并启动软件演示>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:en]: <../docs/start.md>
-[doc:isos.installation]: <#安装和升级-isos>
+[doc:isos.production]: <#安装发行版>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:packages.configure-and-compose]: <start/cli/packages_cn.md#doc-packages-configure-and-compose>
+[doc:project]: <../README_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:start.graph-pool]: <../config/graph-pool/README_cn.md>

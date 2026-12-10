@@ -1,6 +1,8 @@
 # Scene data types
 
-Scene datatypes describe EOS physical-source metadata and references through shared payload contracts.
+[中文][doc:types.scene:zh] | [API][doc:interfaces] > Scene data types
+
+EOS scene datatypes carry metadata and references for physical sources. A producer uses the shared payload contracts to publish source identity, observations, and references without embedding artifacts in these metadata records.
 
 <a id="scene_data"></a><a id="scene_data--eos-physical-scene-data"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
@@ -71,10 +73,10 @@ The [fixture test](../../../eos/core/profile/tests/scene_data.rs) provides a val
 
 For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_scene_payload` also requires `byte_length` to equal width × height × 2, width × height, and point count × 12 respectively. Audio byte length is bounded but is not inferred from rounded millisecond duration. The reference contract does not establish an artifact reader or a physical capture path.
 
-
-
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
+[doc:interfaces]: <../../api.md>
+[doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
 [doc:types.scene.eos-physical-scene-data:zh]: <../../../docs_cn/api/type/scene_cn.md#doc-types-scene-eos-physical-scene-data>
+[doc:types.scene:zh]: <../../../docs_cn/api/type/scene_cn.md>
 <!-- doc-links:end -->

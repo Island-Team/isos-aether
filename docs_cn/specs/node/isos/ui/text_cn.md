@@ -1,8 +1,10 @@
 # 文本输入节点
 
+[English][doc:node.isos-ui.text:en] | [IsOS UI 节点][doc:node.isos-ui] > 文本输入节点
+
 <a id="isos-ui-文本输入"></a>
 
-`isos.ui.text.input@v0.2` 是位于 `isos/ui/text/<id>` 的 IsOS 操作员文本源，无输入端口或设置。唯一可选输出 `text` 使用 `text_message@v0.1`，以 JSON 经 `unix_socket` 事件传递，基数为一，协议为 `shared/text_message/0.1`。字段及边界由[规范载荷](../../../../../contract/schemas/node/text_message.v0.1.schema.json)定义。文本必须包含非空白字符，最多 16384 个 Unicode 码点；完整编码载荷不得超过 65536 字节。
+使用 `isos/ui/text/<id>` 处由 IsOS 所有的 `isos.ui.text.input@v0.2` 将操作员目标送入图。节点没有输入或设置，唯一可选的 `text` 输出通过 `unix_socket` 发送 `text_message@v0.1` JSON 事件，连接基数为一，协议为 `shared/text_message/0.1`。[载荷模式](../../../../../contract/schemas/node/text_message.v0.1.schema.json)定义字段。文本必须包含非空白字符且最多为 16384 个 Unicode 码点，完整编码载荷不得超过 65536 字节。
 
 演示将 `text` 连接至 `ei.cognition.context.robot@v0.2.goal`，旧机器人节点仍兼容。文本端口共享上下文／推理文本契约，不按角色拆分类型。发送文本仅更新保留目标，不启动机器人会话。图卡片和视觉指令面板分别提供 **发送目标**、**开始**、**停止控制**。编辑草稿不会发布事件。文本键盘事件与图编辑和相机快捷键隔离。视觉工具栏在填满窗口及浏览器全屏时仍提供停止部署。
 
@@ -10,8 +12,7 @@ IsOS 在首次接收时分配来源标识、UTC 时间及序号，在转发 EI �
 
 节点不会定时发布。未运行或过期运行的提交被拒绝。Stop 通过当前运行栅栏阻止旧运行投递；停止文本源不等于已经证明机器人停止，物理停止证据应读取部署 Stop 结果。
 
-
-
 <!-- doc-links:start -->
-
+[doc:node.isos-ui]: <../ui_cn.md>
+[doc:node.isos-ui.text:en]: <../../../../../docs/specs/node/isos/ui/text.md>
 <!-- doc-links:end -->

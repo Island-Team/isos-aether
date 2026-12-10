@@ -1,10 +1,10 @@
 # 任务调度与生命周期
 
-Mission 调度已准入的任务并跟踪生命周期。队列排序待办任务，决策循环每次选择一个 Mission，工作会话保留目标、Plan 和 Turn 状态。
+[English][doc:design.ei.mission.missions:en] | [上下文、推理与任务执行][doc:design.ei] > 任务调度与生命周期
 
-**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+Mission 跟踪已准入任务从排队到执行的生命周期。队列排列待处理任务，决策循环每次选择一个 Mission，工作会话保留该任务的目标、Plan 和 Turn 状态。
 
-[English][doc:design.ei.mission.missions:en]
+**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
 <a id="目录"></a>
 
@@ -181,10 +181,9 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 
 矩阵联合压测 Plan、Turn、Todo、Working Memory 与 Context 接近各自上限的组合；覆盖连续十二个目标代际；注入重复、冲突、迟到、跨 Mission 和跨 Run 结果；拒绝伪造 Attention、Context 与 `verified_success` 快照；确认终态和预算耗尽的写入 fail closed；使用注入时间运行 bounded soak。Mission Core seam 文件同时检查不导入具体 Bridge、System 和 Node。真实硬件、物理 Stop 延迟、Bridge/EOS 端到端、模型质量与 durable restart recovery 仍不属于 Task 8。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.missions:en]: <../../../../docs/specs/core/ei/mission-queue.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library_cn.md#doc-sdk-ei-library-missionqueue-missionstore>

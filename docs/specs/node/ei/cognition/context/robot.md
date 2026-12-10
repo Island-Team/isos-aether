@@ -1,8 +1,10 @@
 # Robot context node
 
+[中文][doc:node.ei-cognition.context.robot:zh] | [Build inference requests from robot state and goals][doc:nodes.ei.cognition.context] > Robot context node
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-The event-based robot graph uses `ei.cognition.context.robot_event@v0.2`. It accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and correlates successful, failed, and uncertain outcomes using `event_id`. Its settings, other ports, and Stop behavior match the original controller.
+The event-based robot graph uses `ei.cognition.context.robot_event@v0.2` to correlate a command with its receipt. The node accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and matches successful, failed, and uncertain outcomes by `event_id`. Its other ports, settings, and Stop behavior match the original controller.
 
 The demo's explicit System-1 context session reads the authored combined EOS snapshot and selected agent image, retains the operator goal, and publishes context for a separate llama node. It constructs no model client and submits no hardware commands. The legacy encapsulated robot node remains available for existing saved graphs.
 
@@ -123,11 +125,11 @@ The current default simulator graph retains its existing direct/target session. 
 
 See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench.md>
+[doc:node.ei-cognition.context.robot:zh]: <../../../../../../docs_cn/specs/node/ei/cognition/context/robot_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>
+[doc:nodes.ei.cognition.context]: <../context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

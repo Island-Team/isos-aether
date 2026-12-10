@@ -1,8 +1,12 @@
 # Model control of simulated robots
 
-The first delivery is a graph in which an operator supplies a goal, a vision-capable model receives the available robot state and camera image, and EOS admits its bounded commands to the selected MuJoCo/RoboCasa hardware. Robot-specific behavior belongs in the hardware adapter and its verified control description. EI must not contain a Panda arm table or assume that every robot has a mobile base, torso or gripper. Source, graph, wire and package versions remain independent; the MuJoCo candidate is **0.2.8**, because 0.2.8 has no published release or tag as checked on 2026-11-22.
+[中文][doc:design.isos.robot:zh] | [Graph deployment and process supervision][doc:design.isos] > Model control of simulated robots
 
-[中文][doc:design.isos.robot:zh] · [Architecture][doc:system.overview] · [EOS pools][doc:design.eos.pools] · [Hardware][doc:design.eos.hardware] · [Vision canvas][doc:design.isos.ui.webui]
+[Architecture][doc:system.overview] · [EOS pools][doc:design.eos.pools] · [Hardware][doc:design.eos.hardware] · [Vision canvas][doc:design.isos.ui.webui]
+
+The first robot graph connects an operator goal to a vision-capable model and selected MuJoCo/RoboCasa hardware. The model receives available robot state and a camera image. EOS checks its bounded commands before delivery to hardware.
+
+The hardware adapter and verified control description own the robot-specific behavior. EI uses the capabilities declared by the adapter, so each graph can select its actual arm, base, torso, or gripper. Source, graph, wire, and package versions remain independent. The MuJoCo candidate is **0.2.8**, which had no published release or tag as of 2026-11-22.
 
 Use the verified simulator package for the exact hardware selected by the graph. To change the robot or controller, regenerate its discovery fragment and compose the graph from the resulting declarations.
 
@@ -90,11 +94,10 @@ The [node-debug CLI][doc:isos.first-use.debug-graph-nodes] provides list/info, p
 
 A pool is not inherently faster than a common node. A cached latest read can avoid recapturing hardware and recomputing/serializing the same value, while locks, copies, validation and owner transport still cost time. Measure hardware publication → snapshot read → context build → model response → admitted control separately. Optimize repeated copies, large payloads and inference latency after the graph works; avoid adding process boundaries merely to expose internal helpers.
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos.hardware]: <../eos/hardware.md>
 [doc:design.eos.pools]: <../eos/pools.md>
+[doc:design.isos]: <../isos.md>
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>

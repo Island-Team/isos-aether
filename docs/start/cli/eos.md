@@ -1,12 +1,14 @@
 # EOS first use
 
-Build EOS, select adapters, inspect observations and confirm Stop. Follow [IsOS][doc:isos.first-use] for managed deployment and [Contributing][doc:contributing] for hardware checks; [server][doc:interfaces.servers] and [SDK][doc:sdk] define the interfaces. EOS consumes a read-only Apply projection. Standalone diagnostics do not grant run or actuator authority.
+[中文][doc:eos.first-use:zh] | [IsOS first use][doc:isos.first-use] > EOS first use
+
+EOS connects the deployment to hardware or simulation through adapters. IsOS starts EOS with a read-only Apply projection. This guide covers building EOS for development, selecting an adapter, inspecting observations, and confirming Stop. Standalone diagnostics grant neither run nor actuator authority. See the [deployment walkthrough][doc:isos.first-use], [hardware checks][doc:contributing], [server interfaces][doc:interfaces.servers], and [authoring SDK][doc:sdk].
 
 <a id="arm64-build"></a><a id="eos-build-and-arm64-setup"></a>
 
 ## Build EOS
 
-Build and check from the repository root:
+A [verified product release][doc:isos.production] includes EOS. To build and check EOS for development, run these commands from the repository root.
 
 ```sh
 cargo build -p aether-runtime --bins --lib -p aether-server
@@ -115,11 +117,10 @@ For a verified binary camera/processing package, select its declared `isos_node_
 
 Changing a declaration requires the corresponding new artifact and deployment selection. A restart loads the applied descriptors; it does not regenerate them from local Proto edits.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
+[doc:eos.first-use:zh]: <../../../docs_cn/start/cli/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
@@ -127,6 +128,7 @@ Changing a declaration requires the corresponding new artifact and deployment se
 [doc:interfaces.server.eos.pool-origin]: <../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:isos.first-use]: <../../start.md>
+[doc:isos.production]: <../../start.md#doc-isos-production>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardwaremock-group]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-hardwaremock-group>

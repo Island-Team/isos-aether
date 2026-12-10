@@ -1,6 +1,8 @@
 # EOS direct-call node library
 
-The EOS direct-call library exposes isolated node handlers for application callers. Callers supply the run context, and each handler validates its inputs within the direct-call contract.
+[中文][doc:sdk.eos.library:zh] | [Hardware resources and command admission][doc:design.eos] > EOS direct-call node library
+
+Application callers use the EOS direct-call library to run isolated node handlers. The caller supplies the run context, and the handler validates inputs against its direct-call contract.
 
 <a id="isolated_library"></a><a id="isolated_library--isolated-eos-node-library"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
@@ -272,10 +274,10 @@ A valid JSON payload:
 }
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.eos]: <../eos.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters.md#doc-sdk-eos-hardware-direct-only-mock-camera>
+[doc:sdk.eos.library:zh]: <../../../../docs_cn/specs/core/eos/library_cn.md>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # Log aggregation design
 
-IsOS collects bounded log records by deployment for operators and clients. Each runtime owner writes its own records, while the manager retains per-core history for clients that attach later.
+[中文][doc:design.isos.logger:zh] | [Graph deployment and process supervision][doc:design.isos] > Log aggregation design
+
+Runtime owners write their own log records during a deployment. The IsOS manager collects bounded per-core history so operators and clients can inspect a run even when they attach after startup.
 
 [Graph deployment and process supervision][doc:design.isos] · [Log protocol][doc:interfaces.server.isos] · [Finding logs][doc:isos.first-use]
 
@@ -32,8 +34,6 @@ Lifecycle commands are serialized. Status and monitor reads wait within the mana
 
 Log history is diagnostic evidence, not authoritative health or Stop proof. The UI must distinguish collection failure, retention gaps, no matching event and pending startup. Secrets, raw media and unbounded payloads do not belong in records. Retention and all field definitions remain in the owning [API contract][doc:interfaces.server.isos]. Historical checks are in [verification records][doc:versions].
 
-[中文][doc:design.isos.logger:zh]
-
 **Cursor recovery.** IsOS merges accepted manager and owner records by timestamp. Signed opaque continuations bind the filter, run, file identity and byte offsets; rotation or run changes resume from a safe boundary with a gap diagnostic. Owner pools and their source cursors survive manager-session diagnostic reset. Readers reject symlinks, malformed or oversized records and mismatched source cores. Idle scope retains prior owner history but restricts manager records to its current session; deployment scope selects one exact run across all cores.
 
 **Verification.** Reproduce layout, retention, reattachment and Stop checks with `cargo test -p isos runtime::logs -- --test-threads=1`, `cargo test -p isos --test log_layout_cli -- --test-threads=1`, and `ei/.venv/bin/python -m pytest crates/isos/tests/test_launcher_stop.py -q`. The real-process layout test starts idle owners without applying a graph or commanding hardware. Local evidence is retained in ignored `data/test/runtime-logging/` and `data/test/logging-cleanup/`; rotation and sampling are tested with bounded fixtures rather than an eight-hour hardware run.
@@ -41,8 +41,6 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 **Catalog failure checks.** `cargo test -p isos --bin isos node_options` passes 15 prerequisite and pin-selection tests; `cargo test -p isos --bin isos manager_log` passes the nested-error/redaction regression; `cargo test -p isos-foundation --lib` passes 61 shared primitive tests. The manager unit suite passes 550 tests with three explicit environment-dependent skips. Commands and output for this repair are retained in ignored `data/test/demo-runtime-repair/`.
 
 **Node diagnostics checks.** Run `cargo test -p isos --bin isos runtime::logs`, `cargo test -p isos --bin isos runtime::manager::isos_external`, and `cargo test -p isos --test log_layout_cli -- --test-threads=1`. These passed for node attribution in both file formats, invalid-record isolation, owner auto-launch, log rotation, and continued delivery to a healthy external worker during peer failure and recovery. Evidence is retained in ignored `data/test/node-logging/`.
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

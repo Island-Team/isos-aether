@@ -1,6 +1,8 @@
 # Hardware status nodes
 
-Hardware status nodes expose retained observations from resources within one EOS instance and active run.
+[中文][doc:node.eos-hardware.status:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] > Hardware status nodes
+
+Use a hardware status node to read an admitted resource’s retained observations. The resource belongs to the same EOS instance and active run.
 
 <a id="hardware_status"></a><a id="hardware-status-pool"></a><a id="doc-nodes-eos-hardware-hardware-status-pool"></a><a id="eoshardwarestatuspoolv02"></a>
 
@@ -21,8 +23,8 @@ The status pool is read only and grants no actuator capability. Dispatcher admis
 <a id="timing"></a>
 **Timing:** Reads are on demand; this node has no periodic sampler or default output rate. The configured producer controls publication frequency. `max_age_ms` limits accepted age independently of that frequency, and no read advances the source sequence.
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
+[doc:node.eos-hardware.status:zh]: <../../../../../docs_cn/specs/node/eos/hardware/status_cn.md>
+[doc:nodes.eos.hardware]: <../hardware.md>
 <!-- doc-links:end -->

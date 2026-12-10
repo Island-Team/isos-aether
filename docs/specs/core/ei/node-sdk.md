@@ -1,8 +1,10 @@
 # EI node authoring and discovery
 
+[中文][doc:sdk.ei.authoring:zh] | [Context, inference and mission execution][doc:design.ei] > EI node authoring and discovery
+
 <a id="doc-sdk-ei-authoring-node-authoring"></a><a id="node-authoring"></a>
 
-Author a new Python node in one file with `ei.lib.node`. Put its settings model, payload model and decorated `Node` class together; `setup()` declares ports and callbacks, while lifecycle hooks own runtime resources. The SDK compiles these declarations into the existing node IDL. You do not need a separate `NODES` tuple, catalog builder or runtime-factory string for a new SDK node. All shipped built-ins use these compiled declarations, including gated and direct-only entries that retain their execution restrictions.
+Define a Python node in one file with `ei.lib.node`. The settings model, payload model, and decorated `Node` class belong together. Declare ports and callbacks in `setup()` and use lifecycle hooks for runtime resources. The SDK compiles the declaration into the node IDL and supplies discovery and construction, so there is no separate `NODES` tuple, catalog builder, or runtime-factory string. All shipped built-ins use this compiler, including gated and direct-only entries that retain their execution restrictions.
 
 This is the implemented source-version Python SDK, not a separate stable binary ABI or a deployment capability. A locally started node owns its resources but does not perform IsOS Apply or acquire EOS actuator authority. Independent distribution still uses the [package][doc:sdk.package] and [node][doc:sdk.node] contracts.
 
@@ -288,19 +290,19 @@ For an SDK output whose cross-owner delivery should be driven directly by author
 <a id="choose-the-execution-boundary"></a>
 **Compatibility.** The SDK is the current Python source interface. EI has no separately published Rust SDK; internal domain libraries have no cross-source-version compatibility promise.
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>
 [doc:contributing]: <../../../contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.bridge]: <bridge.md>
 [doc:design.ei.runtime.sdk]: <node-host.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/cli/ei.md>
-[doc:nodes.ei]: <../../../specs.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
+[doc:sdk.ei.authoring:zh]: <../../../../docs_cn/specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.eos]: <../eos/node-sdk.md>
 [doc:sdk.isos]: <../isos/node-sdk.md>

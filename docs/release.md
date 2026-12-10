@@ -1,10 +1,14 @@
 # Unified IsOS release
 
-The repository produces one versioned IsOS product release. A qualified bundle release includes the IsOS manager, EOS programs and invoked adapters, EI programs and their dependencies, and the Web and terminal clients. EI and EOS are components of this release, not separately qualified products. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities remain independently versioned. The [IsOS package release contract][doc:sdk.package.package-release-contract] defines verified external package pins; it is not this product release procedure.
+[中文][doc:release:zh] | [System architecture][doc:system.overview] > Unified IsOS release
 
-[中文][doc:release:zh] · [IsOS design][doc:design.isos] · [Install and upgrade][doc:isos.first-use]
+[IsOS design][doc:design.isos] · [Install a published bundle][doc:isos.production]
+
+IsOS ships one versioned product bundle. A qualified bundle contains the manager, EOS programs and the adapters they invoke, EI programs and dependencies, and the Web and terminal clients. The release process qualifies EI and EOS as parts of that bundle. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities each have their own version. Follow the [package release contract][doc:sdk.package.package-release-contract] when publishing and pinning an external package.
 
 ## Prepare the candidate
+
+Qualification follows one exact commit from candidate selection through publication and installation.
 
 1. Select the exact candidate commit.
 2. [Qualify the candidate on both target architectures](#qualify-candidate).
@@ -132,7 +136,9 @@ EI runtime dependencies in the bundle come from the reviewed `ei/uv.lock`. The i
 
 ## Install and verify a published bundle
 
-Export the qualified product and retain its adjacent `.sha256` as the external checksum:
+To install a release for regular use, follow the [operator installation guide][doc:isos.production]. Release verification uses the same procedure in a fresh prefix and records the exact published bundle.
+
+When exporting the qualified product, retain its adjacent `.sha256` as the external checksum.
 
 ```sh
 # Replace the qualified version, target architecture and absolute output path.
@@ -142,19 +148,17 @@ PRODUCT_ARCH="x86_64" # Or aarch64; must match the qualified build.
   "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}.tar.gz"
 ```
 
-Follow [release installation][doc:isos.production] for the operator checksum, installation and upgrade procedure. Qualify the published bytes in a fresh prefix with `isos doctor` and an [Apply → Run → Stop replay][doc:isos.first-deployment], retaining the selected release identity and full results in the release receipt. Confirm that corrupt-bundle rejection leaves the current installation unchanged.
+Qualify the published bytes in a fresh prefix with `isos doctor` and an [Apply → Run → Stop replay][doc:isos.first-deployment], retaining the selected release identity and full results in the release receipt. Confirm that corrupt-bundle rejection leaves the current installation unchanged.
 
 Release notes state version and date, operator-visible changes, supported interfaces, installation or upgrade steps, known limits, and reproducible verification. Published tags and artifacts remain immutable.
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <specs/core/isos.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <start.md>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:release.install-and-verify-a-published-bundle]: <#install-and-verify-a-published-bundle>
 [doc:release:zh]: <../docs_cn/release_cn.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
+[doc:system.overview]: <architecture.md>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # 只读池导出节点
 
-这些节点均无图输入或可编辑设置，输出采用进程内只读事件。资源必须来自同一 EOS 实例中已准入的相应类型。字段与校验见[硬件载荷][doc:types.hardware]。主机封装保留运行、来源与生产者 epoch；借用和复制不改变载荷含义。
+[English][doc:node.eos-pool.export:en] | [在 EOS 池中写入与读取有类型的样本][doc:nodes.eos.pool] > 只读池导出节点
+
+池导出将同一 EOS 实例内已准入且类型匹配的资源发布为只读进程内事件。导出节点没有图输入和可编辑设置。宿主信封在借用和复制中保留运行、来源和生产者代际，[硬件载荷][doc:types.hardware]定义字段和验证规则。
 
 - [视觉池导出][doc:node.eos-pool.vision]
 - [状态池导出][doc:node.eos-pool.status]
@@ -10,11 +12,11 @@
 
 **Stop：** 取消等待、封锁发布并拒绝迟到结果。跨核心交付仍需兼容的准入路由；导出不创建通用 HTTP 端点。EI 路由要求 max_sample_bytes 不超过 32768，且仅支持 latest/newer；中间值可能丢弃。
 
-
-
 <!-- doc-links:start -->
+[doc:node.eos-pool.export:en]: <../../../../../docs/specs/node/eos/pool/export.md>
 [doc:node.eos-pool.point-cloud]: <point_cloud_cn.md>
 [doc:node.eos-pool.status]: <status_cn.md>
 [doc:node.eos-pool.vision]: <vision_cn.md>
+[doc:nodes.eos.pool]: <../pool_cn.md>
 [doc:types.hardware]: <../../../../api/type/hardware_cn.md>
 <!-- doc-links:end -->

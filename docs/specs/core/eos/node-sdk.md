@@ -1,8 +1,10 @@
 # EOS node and skill SDK
 
-See the [documentation entry point][doc:sdk.node.namespaces] for source names and graph identities.
+[中文][doc:sdk.eos:zh] | [Hardware resources and command admission][doc:design.eos] > EOS node and skill SDK
 
-EOS currently provides Rust crates and Linux native headers, not a general node API for querying arbitrary core internals. These interfaces are distinct from the [HTTP owner and server routes][doc:interfaces.server.eos] and [node ports][doc:nodes.eos]. Source signatures remain authoritative; crate versions are source compatibility identities, independent of graph and wire versions.
+EOS provides Rust crates and Linux native headers for node and skill authors. Source signatures define these authoring interfaces, and crate versions describe source compatibility independently of graph and wire versions.
+
+The SDK exposes specific authoring interfaces. Use the [HTTP owner and server routes][doc:interfaces.server.eos] for owner requests and the [node port contracts][doc:nodes.eos] for graph wiring. See [namespaces][doc:sdk.node.namespaces] for source names and graph identities.
 
 <a id="single-file-node-sdk"></a>
 
@@ -98,7 +100,7 @@ The `contract/proto/` schema source defines `island.eos.v1` gRPC services in `ga
 
 IsOS maintains the authoritative shared source for EOS protobuf and JSON Schemas in `contract/proto/`. EOS compiles and validates against these definitions; its runtime still owns hardware behavior and Dispatcher admission. `gateway.proto`, `skills.proto`, and `capabilities.proto` define the process-facing service messages used by the current Rust runtime. Domain folders such as `robot/`, `perception/`, `skills/`, `actions/`, `body/`, and `world/` define payloads and validation annotations. The [Rust skill executable contract](#skills_rust) defines the separate worker protocol.
 
-The generator derives JSON Schemas and a manifest under `contract/schemas/`. The 40 action/body/world JSON files and `eos.manifest.json` are ignored Build outputs, removed from Git; development/EI builds and source product packaging generate them before resource checks or copying. Installed bundles keep the same logical resource paths. `install.sh --no-build` validates existing prepared resources and does not generate them. Shared action, body and world messages declare fields, repeated values and nested records in Proto; `options/schema.proto` supplies structured constraints, defaults, nullability and conditional predicates. No embedded JSON Schema string or parallel handwritten runtime schema is maintained. Build runs `ei/.venv/bin/python scripts/generate_eos_contracts.py` with the reviewed `protobuf` dependency and system `protoc`, or the prepared EI environment with `grpcio-tools`; `--check` rejects missing, changed or obsolete generated files. The [Proto payload lifecycle][doc:sdk.node.protobuf] owns the Build, Check, Apply, Run and per-call responsibilities. The existing EOS JSON carrier preserves JSON integer numbers and key absence, rather than adopting the standard Protobuf JSON mapping. This shared compatibility projection does not expand the finite package command subset in the [Protobuf datatype contract][doc:sdk.node.protobuf]. A protobuf envelope supplies transport identity; the selected generated schema validates bounded arguments and results. Graph node type IDs, process wire schemas, source package versions, and external package versions are separate identities.
+The generator derives JSON Schemas and a manifest under `contract/schemas/`. The 40 action/body/world JSON files and `eos.manifest.json` are ignored Build outputs, removed from Git; development/EI builds and source product packaging generate them before resource checks or copying. Installed bundles keep the same logical resource paths. `install.sh --no-build` validates existing prepared resources and does not generate them. Shared action, body and world messages declare fields, repeated values and nested records in Proto; `options/schema.proto` supplies structured constraints, defaults, nullability and conditional predicates. No embedded JSON Schema string or parallel handwritten runtime schema is maintained. Build runs `ei/.venv/bin/python scripts/generate_eos_contracts.py` with the reviewed `protobuf` dependency and system `protoc`, or the prepared EI environment with `grpcio-tools`; `--check` rejects missing, changed or obsolete generated files. The [Proto payload lifecycle][doc:sdk.node.protobuf] owns the Build, Check, Apply, Run and per-call responsibilities. The existing EOS JSON carrier preserves JSON integer numbers and key absence, rather than adopting the standard Protobuf JSON mapping. This shared compatibility projection does not expand the finite package command subset defined in that contract. A protobuf envelope supplies transport identity; the selected generated schema validates bounded arguments and results. Graph node type IDs, process wire schemas, source package versions, and external package versions are separate identities.
 
 <a id="contracts--updating-a-contract"></a><a id="updating-a-contract"></a>
 
@@ -303,18 +305,17 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 
 **Proto command carrier.** New package commands may explicitly select [IsOS 1.1 hardware command registration][doc:sdk.eos.hardware.protobuf-commands], which uses generated bounded descriptors and preserves the selected payload without action-name mapping.
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>
 [doc:contracts.unified-contract-validation]: <../../../api/type/descriptors.md#doc-contracts-unified-contract-validation>
+[doc:design.eos]: <../eos.md>
 [doc:design.eos.sdk]: <node-host.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
-[doc:nodes.eos]: <../../../specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -326,6 +327,7 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library.md>
 [doc:sdk.eos.pools]: <pool-sdk.md>
+[doc:sdk.eos:zh]: <../../../../docs_cn/specs/core/eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../isos/node-sdk.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf.md>

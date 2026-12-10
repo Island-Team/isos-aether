@@ -1,8 +1,10 @@
 # EI worker and hosting interfaces
 
-The EI owner hosts built-in activation and observation nodes and admits package workers through declared interfaces. The local runtime owns built-in callbacks, while external workers have their own lifecycle and routing boundaries.
+[中文][doc:sdk.ei.worker:zh] | [Context, inference and mission execution][doc:design.ei] > EI worker and hosting interfaces
 
-[SDK architecture and reading order][doc:sdk.ei.authoring] · [中文][doc:sdk.ei.worker:zh]
+[SDK architecture and reading order][doc:sdk.ei.authoring]
+
+The EI owner runs built-in activation and observation callbacks in its local runtime. When a verified package declares a worker, the owner admits it through the declared hosting interface and applies the worker’s lifecycle and routing rules.
 
 <a id="hosting"></a><a id="node"></a><a id="node--ei-activation-nodes"></a><a id="hosting-ei-activation-nodes"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
 
@@ -138,9 +140,8 @@ The handlers in ei/core/system/node_runtime.py accept in-process input calls wit
 
 **PlannerStage.** The direct `PlannerStage` handler accepts a selected mission with nonempty `mission_id` and a context snapshot with bounded `text` (at most 65,536 bytes). Without a verified model provider, it emits `plan_state` with `state:"abstained"` and `reason:"missing_model"`; it never fabricates movement. An injected provider requires an exact model file and SHA-256 digest, checked at construction and before every call. It must return a nonempty `plan_id`, 1–`max_steps` short step strings, and a proposal with nonempty `backend`, `device`, `primitive`, `version`, `target_id`, object `arguments`, and future offset-aware `expires_at`. `max_steps` defaults to 8 (1–64), and `deadline_ms` defaults to 1000 (1–30000). Invalid or late output rejects before emission. `ei-config` marks this catalog type as requiring a verified model and rejects graph selection with `missing_model_package`; no package-to-graph planner wiring is claimed in this isolated phase. Stop closes input.
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>

@@ -1,6 +1,10 @@
 # IsOS 软件包管理器
 
-使用 `isos pkg` 查找、安装、配置和更新软件包。先使用 `vendor/camera` 这类包 ID，再选择目录返回的精确版本。同一套命令适用于任意包 ID。使用图、节点集或配置的命令要求所选发行版提供相应贡献。
+[English][doc:packages:en] | [IsOS 首次使用][doc:isos.first-use] > IsOS 软件包管理器
+
+[标识符作用域][doc:sdk.node.namespaces] · [软件包契约][doc:sdk.package] · [当前版本与兼容性][doc:versions.current-version-identities]
+
+IsOS 软件包管理器为图准备可用的精确发行版。先使用 `vendor/camera` 这类包 ID 查找软件包，再选定目录显示的精确版本。使用 `isos pkg` 安装、配置和更新所选软件包。图、节点集和配置操作使用所选发行版提供的对应贡献。
 
 <details>
 <summary>模块关系与标识</summary>
@@ -17,8 +21,6 @@
 | 节点类型、数据类型和节点路径 | 节点类型声明归属方（`isos`、`ei` 或 `eos`）及其接口。数据类型标识载荷。节点路径选择图中的实例，例如 `eos/primary/hardware/base/mobile-base`。 |
 | 服务、资源和节点集 ID | 包内的受管理入口、声明资源和可复用节点组合。包内相对路径选择归档中的文件。 |
 | 主目录、profile 和部署 | 主目录存放本地状态。profile 选择主目录以及共享存储中的软件包引用。部署绑定已保存图及其本地软件包配置。 |
-
-[标识符作用域][doc:sdk.node.namespaces] · [软件包契约][doc:sdk.package] · [当前版本与兼容性][doc:versions.current-version-identities] · [English][doc:packages:en]
 
 </details>
 
@@ -430,8 +432,6 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。切换已验证软件包绑定时，参见[选择 profile](#launch-profiles)与[图切换][doc:packages.configure-and-compose]。完成软件包准备后，使用[部署命令][doc:isos.first-deployment]验证、Apply、启动、查看并 Stop。
 
 </details>
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>

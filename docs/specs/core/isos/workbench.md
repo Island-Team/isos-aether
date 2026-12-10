@@ -1,6 +1,8 @@
 # Workbench design
 
-The Workbench is the browser client for graph editing, deployment control and live monitoring. The browser owns draft edits and presentation, while IsOS and runtime owners supply saved, admitted and live state.
+[中文][doc:design.isos.ui.webui:zh] | [Graph deployment and process supervision][doc:design.isos] > Workbench design
+
+The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
 [Graph deployment and process supervision][doc:design.isos] · [First use][doc:isos.first-use] · [Server API][doc:interfaces.server.isos]
 
@@ -134,8 +136,6 @@ Input integrates monotonic frame time, normalizes diagonals and clamps suspended
 
 The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped stage and drop diagnostics remain target work.
 
-[中文][doc:design.isos.ui.webui:zh]
-
 ## Application settings
 
 <a id="application-settings"></a>
@@ -161,8 +161,6 @@ The node card shows a small set of settings so an operator can adjust the usual 
 **Environment configuration.** Settings whose `data_type` is `string` or `endpoint` and whose name is on a short allowlist (`service_url`, `endpoint`, `address`, `host`, `url`, `model`, `model_alias`, `model_name`) appear in the environment slot, editable, in declaration order, at most three.
 
 The card and the inspector edit the same graph draft through one `onChange({ settings })` path, so an edit or reset in either place is reflected in the other immediately. Validation, defaults and provenance are the inspector's existing logic; the card adds no rule. A node type with no matching setting renders exactly as before, and no error is reported for the absence. Fixed-value display and rejection of raw overrides remain separate work.
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

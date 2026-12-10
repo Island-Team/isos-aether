@@ -2,9 +2,9 @@
 
 # Gateway transport and request isolation
 
-EOS currently exchanges owner requests over a private Unix socket. Its bounded loopback HTTP bridge forwards authorized browser requests to Dispatcher. The public gRPC gateway described below is a target design.
+[中文][doc:design.eos.gateway:zh] | [Hardware resources and command admission][doc:design.eos] > Gateway transport and request isolation
 
-[中文][doc:design.eos.gateway:zh] · [Hardware resources and command admission][doc:design.eos]
+EOS uses a private Unix socket for owner requests and a bounded loopback HTTP bridge for authorized browser requests to Dispatcher. The planned public gRPC gateway has its own transport and isolation design.
 
 ## Browser request and result routing
 
@@ -67,8 +67,6 @@ Translate `DispatchResult` to v2 Operation and canonical `primitive.ack` in one 
 The listener reads bounded retained health and status snapshots; HAL probes do not run on tonic request threads. A missing, failed, or stale snapshot makes the corresponding device unavailable. Fresh resource and frame responses include sample age metadata. Sixteen movement permits are separate from reserved controlled and emergency Stop permits, so queued movement cannot consume the Stop route.
 
 A pending `WatchOperation` sends current state and a terminal update if one arrives before the caller deadline. At the deadline it returns `DEADLINE_EXCEEDED`; clients use the same operation ID with `GetOperation`. A lost Submit response, cancelled watch, or deadline does not authorize another physical release.
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

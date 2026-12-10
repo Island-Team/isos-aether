@@ -1,8 +1,10 @@
 # 机器人上下文节点
 
+[English][doc:node.ei-cognition.context.robot:en] | [根据机器人状态与目标构建推理请求][doc:nodes.ei.cognition.context] > 机器人上下文节点
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-事件型机器人图使用 `ei.cognition.context.robot_event@v0.2`。该节点接收 `eos.dispatcher.parts.control_event@v0.2` 发送的 `command_receipt@v0.2`，并通过 `event_id` 匹配成功、失败和不确定结果。设置、其他端口及 Stop 行为与原控制器相同。
+基于事件的机器人图使用 `ei.cognition.context.robot_event@v0.2` 将命令与回执关联。节点接收 `eos.dispatcher.parts.control_event@v0.2` 发来的 `command_receipt@v0.2`，按 `event_id` 匹配成功、失败和不确定结果。其余端口、设置和 Stop 行为与原控制器相同。
 
 演示图使用显式 System-1 上下文节点，读取 EOS 合并状态快照和选定的智能体相机，保留操作目标，再向独立 llama 节点发布上下文。此节点不创建推理客户端、不提交硬件命令；旧的封装式机器人节点仍可供已有图使用。
 
@@ -123,11 +125,11 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench_cn.md>
+[doc:node.ei-cognition.context.robot:en]: <../../../../../../docs/specs/node/ei/cognition/context/robot.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../context_cn.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

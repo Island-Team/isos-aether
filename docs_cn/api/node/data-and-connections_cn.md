@@ -1,6 +1,8 @@
 # 节点端口连接
 
-使用端口的精确数据类型和交付契约检查图连接。
+[English][doc:sdk.node.data-and-connections:en] | [API][doc:interfaces] > 节点端口连接
+
+图边连接一个已声明的输出端口和一个已声明的输入端口。IsOS 在准入承载数据的连接前检查精确载荷类型、交付契约和归属方路由。
 
 [节点概览][doc:sdk.node] · [数据类型描述符][doc:types.descriptors]
 
@@ -38,12 +40,12 @@ EOS 可执行软件端点可声明 `eos_sdk_sync_v1`。EOS 目录为原生 v1 �
 
 使用 [Protobuf 包数据类型][doc:sdk.node.protobuf]，在 Build 阶段从类型和结构化约束生成包描述符。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
+[doc:sdk.node.data-and-connections:en]: <../../../docs/api/node/data-and-connections.md>
 [doc:sdk.node.graph-edges]: <#图连接>
 [doc:sdk.node.graph-edges:en]: <../../../docs/api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-ports]: <declaration_cn.md#doc-sdk-node-node-ports>

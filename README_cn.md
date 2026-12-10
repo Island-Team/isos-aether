@@ -2,11 +2,13 @@
 
 # IsOS
 
+[English][doc:project:en] | IsOS
+
+[文档][doc:docs]
+
 **IsOS（Island OS）** 由 **Island Team** 自 **2026 年 7 月 6 日**起开发，是一个开源平台，面向具身系统执行框架（harness），帮助开发者快速实现并部署可跨机器人、模型和运行环境复用的构想。
 
 [![源码版本](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
-
-[English][doc:project:en] · [文档][doc:docs]
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
 
@@ -115,7 +117,7 @@ isos
 
 工作台和 API 共用 `127.0.0.1:17000`。
 
-归档包含管理器、EI、EOS 和客户端。部署使用已取得资格的发布版；见[安装与升级][doc:isos.installation]。
+归档包含管理器、EI、EOS 和客户端。部署使用已取得资格的发布版；见[安装与升级][doc:isos.production]。
 
 <a id="setup-from-source"></a>
 
@@ -188,9 +190,9 @@ isos pkg install island/mujoco-sim
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:design]: <docs_cn/specs_cn.md>
+[doc:design]: <docs_cn/architecture_cn.md#doc-runtime-specifications>
 [doc:design.isos.robot]: <docs_cn/specs/core/isos/robot_cn.md>
-[doc:docs]: <docs_cn/README_cn.md>
+[doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
 [doc:eos.first-use]: <docs_cn/start/cli/eos_cn.md>
 [doc:examples]: <examples/README_cn.md>
 [doc:interfaces]: <docs_cn/api_cn.md>
@@ -198,7 +200,6 @@ isos pkg install island/mujoco-sim
 [doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs_cn/start_cn.md>
-[doc:isos.installation]: <docs_cn/start_cn.md#doc-isos-installation>
 [doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
 [doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs_cn/specs/node/ei/mission/decision_cn.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
 [doc:packages]: <docs_cn/start/cli/packages_cn.md>

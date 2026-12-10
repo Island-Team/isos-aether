@@ -1,12 +1,14 @@
 # EI first use
 
-Prepare EI and diagnose its external EOS connection. Use [IsOS][doc:isos.first-use] for managed deployment, [Contributing][doc:contributing] for development checks and [SDK][doc:sdk] for authoring. EI reads the Apply projection without modifying it; standalone diagnostics grant no run or actuator authority.
+[中文][doc:ei.first-use:zh] | [IsOS first use][doc:isos.first-use] > EI first use
+
+EI owns cognition and execution state. In a managed deployment, IsOS starts EI with the read-only configuration produced by Apply. This guide covers preparing EI and diagnosing its connection to an external EOS endpoint. Standalone diagnostics grant neither run nor actuator authority. See the [deployment walkthrough][doc:isos.first-use], [development checks][doc:contributing], and [authoring SDK][doc:sdk] for those workflows.
 
 <a id="ei-preparation-and-diagnostics"></a>
 
 ## Managed Agent startup
 
-Build the product with `./install_dev.sh` from the repository root. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following [first deployment][doc:isos.first-use]. Use EOS Mock for development; EI does not embed a simulator.
+[Install a verified release][doc:isos.production] to use its bundled EI runtime, or [build from source][doc:isos.development] for development. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following [first deployment][doc:isos.first-use]. Use EOS Mock for development; EI does not embed a simulator.
 
 The standalone Agent pipeline, disconnected northbound API and ready-empty launch are retired. `ei/bin/ei --mode live` now rejects and directs operators to IsOS. The manager uses the private EI owner to create and connect verified nodes; `--managed --health-only` is only its supervised liveness child. No automatic model, mission queue or memory loop starts from legacy `ei.toml` pipeline settings. Configure actual Agent behavior on the graph nodes.
 
@@ -89,17 +91,18 @@ For single-file node authoring, generated schemas and runnable examples, see the
 
 The [robot graph design][doc:design.isos.robot] explains how to connect context, inference, command translation, and the EOS Dispatcher.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.robot]: <../../specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
+[doc:ei.first-use:zh]: <../../../docs_cn/start/cli/ei_cn.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
+[doc:isos.development]: <../../start.md#doc-isos-development>
 [doc:isos.first-use]: <../../start.md>
+[doc:isos.production]: <../../start.md#doc-isos-production>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>

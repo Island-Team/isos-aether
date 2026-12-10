@@ -1,8 +1,10 @@
 # Node registry and inspection
 
-Use this reference to understand how verified packages and owner claims become a selected catalog, and how to inspect or debug an instance.
+[中文][doc:sdk.node.registry-and-inspection:zh] | [API][doc:interfaces] > Node registry and inspection
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.registry-and-inspection:zh]
+[Node overview][doc:sdk.node]
+
+IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging.
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -78,11 +80,10 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 }
 ```
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs.md#doc-specs-nodes>
+[doc:nodes]: <../../architecture.md#doc-specs-nodes>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>

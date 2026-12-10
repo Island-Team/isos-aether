@@ -1,10 +1,12 @@
 # 池写入节点
 
+[English][doc:node.eos-pool.ingest:en] | [在 EOS 池中写入与读取有类型的样本][doc:nodes.eos.pool] > 池写入节点
+
 <a id="poolingest"></a>
 
-[English][doc:nodes.eos.pool:en]
+使用 EOS 池写入节点将已准入的图数据发布到池。Rust 宿主运行 `eos.pool.ingest.writer@v0.2`，在保存的图中将实例放在 `eos/<instance>/pool/ingest/<id>`。
 
-`eos.pool.ingest.writer@v0.2` 是由 EOS Rust 宿主执行的内置软件节点，保存位置为 `eos/<instance>/pool/ingest/<id>`。
+[English][doc:nodes.eos.pool:en]
 
 | 接口 | 契约 |
 | --- | --- |
@@ -28,10 +30,10 @@ Apply 拒绝多义或缺失输入、不兼容描述符、环路、跨实例来�
 
 资源大小和预算归 [SDK 契约][doc:sdk.eos.pools]，存储与复制行为归[运行时设计][doc:design.eos.pools]。
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools_cn.md>
+[doc:node.eos-pool.ingest:en]: <../../../../../docs/specs/node/eos/pool/ingest.md>
+[doc:nodes.eos.pool]: <../pool_cn.md>
 [doc:nodes.eos.pool:en]: <../../../../../docs/specs/node/eos/pool.md>
 [doc:sdk.eos.pools]: <../../../core/eos/pool-sdk_cn.md>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # EOS 直接调用节点库
 
-EOS 直接调用库为应用调用方提供隔离的节点处理器。调用方提供运行上下文，各处理器按直接调用契约验证输入。
+[English][doc:sdk.eos.library:en] | [硬件资源与命令准入][doc:design.eos] > EOS 直接调用节点库
+
+应用程序调用方可通过 EOS 直接调用库运行隔离的节点处理器。调用方提供运行上下文，处理器依据直接调用契约验证输入。
 
 <a id="isolated_library_cn"></a><a id="isolated_library_cn--eos-隔离节点库"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
@@ -276,10 +278,10 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 }
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.eos]: <../eos_cn.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters_cn.md#doc-sdk-eos-hardware-direct-only-mock-camera>
+[doc:sdk.eos.library:en]: <../../../../docs/specs/core/eos/library.md>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

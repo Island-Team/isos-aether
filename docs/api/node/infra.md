@@ -1,6 +1,8 @@
 # Shared CPU bridge infrastructure
 
-[SDK overview][doc:sdk] · [EI server][doc:interfaces.server.ei] · [EOS server][doc:interfaces.server.eos] · [中文][doc:sdk.infra:zh]
+[中文][doc:sdk.infra:zh] | [Author nodes and package extensions][doc:sdk] > Shared CPU bridge infrastructure
+
+[EI server][doc:interfaces.server.ei] · [EOS server][doc:interfaces.server.eos]
 
 `isos-foundation` provides reusable Rust transport mechanisms; `isos_foundation.transport` implements the matching Python CPU transport. The [shared foundation][doc:sdk.foundation] owns the implementation; `isos-infra` is reserved for ML infrastructure and has no transport responsibility. These libraries are not a fourth core, resource manager, or source of physical execution authority. Owner adapters retain route admission, run identity, quotas, supervision and domain behavior. Python cognition does not become an EOS-owned service because it uses native infrastructure.
 
@@ -68,8 +70,6 @@ This is immutable shared transport, not end-to-end zero-copy owner execution. Cu
 Only inline CPU bytes and immutable CPU SHM are implemented. GPU/CUDA allocations, device handles, asynchronous ready/done events, reusable native rings and general binary tensor/image graph delivery are future qualification work. They are not advertised in HELLO capabilities. New memory backends need explicit contracts for synchronization, allocation lifetime, device identity and failure recovery; a CPU ACK cannot stand in for GPU completion.
 
 Use the generic infrastructure to compare carriers and data layouts, while retaining owner admission and physical authority. Runtime algorithms and benchmark evidence belong in the owning core guides; this page owns the bridge framing and session contract.
-
-
 
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei.md>

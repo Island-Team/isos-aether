@@ -1,6 +1,8 @@
 # EOS 服务端接口
 
-持久所有者通过私有 Unix socket 提供 HTTP；可选回环桥提供有界的浏览器 HTTP。当前 EOS 不提供 WebSocket 服务：图载体中名为 `websocket` 的声明不代表 EOS WebSocket 端点。浏览器 WebSocket 与 Vision 中继归 IsOS 所有。下文明确标记的保留 gRPC 与旧控制面不替代当前图所有者。节点端口 schema 见 [EOS 节点][doc:nodes.eos]；Rust/原生接口见 [EOS SDK][doc:sdk.eos]。
+[English][doc:interfaces.server.eos:en] | [API][doc:interfaces] > EOS 服务端接口
+
+EOS 归属方通过 Unix socket 上的私有 HTTP 处理图生命周期和运行时交换。可选的回环桥提供有界的浏览器 HTTP。浏览器 WebSocket 和 Vision 中继由 IsOS 管理，图中名为 `websocket` 的载体不会创建 EOS WebSocket 端点。保留的 gRPC 和旧控制接口各有适用范围。端口 schema 见 [EOS 节点][doc:nodes.eos]，Rust 和原生绑定见 [EOS SDK][doc:sdk.eos]。
 
 <a id="接口模块"></a>
 
@@ -113,7 +115,7 @@ EOS 最多接纳八个可能返回或已返回 `InProgress` 的受管理浏览�
 
 ## EOS 本地 JSONL 日志契约
 
-[English][doc:interfaces.server.eos.eos-local-jsonl-log-contract:en] · [EOS 接口][doc:nodes.eos] · [所有者生命周期](eos_cn.md#owner_health_cn)
+[English][doc:interfaces.server.eos.eos-local-jsonl-log-contract:en] · [所有者生命周期](eos_cn.md#owner_health_cn)
 
 EOS 按[共享启动日志布局][doc:design.isos.logger]写入可读及结构化诊断文件对。IsOS 向持久 owner 提供具体绝对 `ISOS_LOG_DIR`、实例专属 `EOS_LOG_STEM` 及已解析策略，并读取运行状态日志页更新面板。日志不通过所有者的 Run、Status、激活或 Stop 回复传递。当前图启动所有者和一个机械臂工作进程；工作进程将已准入的绝对关节位置目标应用到模拟机械臂。
 
@@ -134,7 +136,7 @@ EOS 按[共享启动日志布局][doc:design.isos.logger]写入可读及结构�
 
 ## EOS gRPC 与所有者 IPC
 
-[English][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:en] · [EOS 接口][doc:nodes.eos]
+[English][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:en]
 
 当前所有者交换使用私有 Unix 套接字。设置、Run、Status 和 Stop 参见[所有者生命周期](eos_cn.md#owner_health_cn)；当前数据路线参见[机械臂控制](eos_cn.md#arm_control_cn)和[机械臂监测](eos_cn.md#arm_monitor_cn)。
 
@@ -174,7 +176,7 @@ IsOS 安装或链接 Aether 软件包并管理已应用的图。软件包发布�
 
 Linux 上 Run 打开同级 `<owner-socket>.bridge`，通过持久 CPU socket／SHM 帧提供相同的所有者输入准入。[共享基础设施契约][doc:sdk.infra]定义精确传输与 Stop 边界。生命周期控制仍使用现有 socket，传输接受不授予 Dispatcher 权限。
 
-[English][doc:interfaces.server.eos.eos-owner-lifecycle:en] · [EOS 接口][doc:nodes.eos] · [机械臂控制](eos_cn.md#arm_control_cn)
+[English][doc:interfaces.server.eos.eos-owner-lifecycle:en] · [机械臂控制](eos_cn.md#arm_control_cn)
 
 持久运行的 `aether-profile owner --socket <absolute-path>` 进程负责 EOS 设置及其直接子进程 `aether-runtime`。IsOS 通过私有 Unix socket 连接。IsOS 进程退出后所有者可继续运行。所有者与工作进程都在给定的绝对路径 `ISOS_LOG_DIR` 下写入本地 JSONL 记录；所有者发现工作进程丢失时写入一条错误记录。IsOS 首先读取简短的 `GET /v1/health` 响应并核对运行身份，然后才请求设置目录或其他内部配置。
 
@@ -224,7 +226,7 @@ IsOS 在健康探测之后及运行期间，通过同一个私有套接字读取
 
 ## 软件包观测运行时
 
-[English][doc:interfaces.server.eos.package-observer-runtime:en] · [EOS 接口][doc:nodes.eos] · [通用硬件][doc:sdk.eos.hardware.general-eos-hardware-declarations]
+[English][doc:interfaces.server.eos.package-observer-runtime:en] · [通用硬件][doc:sdk.eos.hardware.general-eos-hardware-declarations]
 
 本页定义较早的 v1 仅观测软件包进程路径。当前 v2 服务命令和 Stop 边界见[节点贡献](eos_cn.md#node_contributions_cn)及[通用硬件][doc:sdk.eos.hardware.general-eos-hardware-declarations]。EOS 可以把已验证、仅用于观测的软件包进程作为直接子进程运行。IsOS 提供一个精确的进程交接和选中的适配器共享库。EOS 再次核对摘要，绑定私有 Unix socket，仅展开声明的参数占位符，并在把适配器载入原生节点工作进程前启动该进程。图必须包含选中的进程节点和使用同一适配器族的相机节点。在这一 v1 路径中，底盘和机械臂软件包运动不可用；v2 服务路径有独立的 Dispatcher 与 Stop 证明。
 
@@ -240,7 +242,7 @@ Stop 首先要求所有原生适配器的 `stop()` 成功且工作进程退出�
 
 ## 所有者软件包进程交接
 
-[English][doc:interfaces.server.eos.owner-package-process-handoff:en] · [接口目录][doc:nodes.eos] · [IsOS 进程契约][doc:sdk.package.generic-process-contribution:en] · [JSONL 事件](eos_cn.md#events_cn)
+[English][doc:interfaces.server.eos.owner-package-process-handoff:en] · [IsOS 进程契约][doc:sdk.package.generic-process-contribution:en] · [JSONL 事件](eos_cn.md#events_cn)
 
 软件包进程是位于同一核心 `process` 层的注册 `<core>.process.<group>.<node>@v0.2` 类型。实例选择精确 `node.package` 锁定。IsOS 在生成绑定运行的 `isos.package-process@v1` 交接之前，验证发行包、包内可执行文件、资源描述符与选中资源 ID。选中的所有者须声明并实现所命名的生命周期适配器。仅有可执行文件不授予启动权限。
 
@@ -269,7 +271,7 @@ IsOS 在 Apply 前探测选定的 EOS 可执行文件。`aether-profile --capabi
 
 ## EOS 设置交换
 
-[English][doc:interfaces.server.eos.eos-setup-exchange:en] · [所有者生命周期](eos_cn.md#owner_health_cn) · [EOS 接口][doc:nodes.eos]
+[English][doc:interfaces.server.eos.eos-setup-exchange:en] · [所有者生命周期](eos_cn.md#owner_health_cn)
 
 IsOS 通过仅供所有者使用的 Unix 套接字调用持久的 EOS 所有者。传输信封使用 `schema_version: 1`、`core: "eos"` 和与 `POST /v1/<op>` 匹配的 `op`。设置响应使用模式版本 `3`；传输、设置、图和节点类型版本相互独立。一次性的 `aether-profile setup --json` 以模式版本 `3` 接受相同的设置内容。
 
@@ -360,7 +362,7 @@ EOS 归属服务／工作进程私有交换接受 `pool_read`，读取选定 EOS
 
 ## EOS 演示机械臂激活
 
-[English][doc:interfaces.server.eos.eos-demo-arm-activation:en] · [EOS 接口][doc:nodes.eos] · [硬件设计][doc:design.eos.hardware]
+[English][doc:interfaces.server.eos.eos-demo-arm-activation:en] · [硬件设计][doc:design.eos.hardware]
 
 <a id="arm_control_cn--概览"></a>
 **概览：**
@@ -466,7 +468,7 @@ EI 用恰好包含 `schema_version`（`1`）、`core`（`eos`）、`op`（`resul
 
 ## EOS 模拟机械臂观测
 
-[English][doc:interfaces.server.eos.eos-mock-arm-observation:en] · [EOS 接口][doc:nodes.eos] · [机械臂控制](#arm_control_cn)
+[English][doc:interfaces.server.eos.eos-mock-arm-observation:en] · [机械臂控制](#arm_control_cn)
 
 已应用的 EOS 投影声明零图输入观测源 `eos.hardware.mock.arm_observer@v0.2` 和只读 `eos.hardware.status.pool@v0.2` 节点。状态池通过设置选择观测源的 `observation` 端口，保存最新且经过验证的 `arm_monitor_state@v0.2` 样本。消费者独立于图回传边和命令结果读取状态池。[状态池节点契约][doc:nodes.eos.hardware]定义端口、设置和新鲜度行为。
 
@@ -570,13 +572,12 @@ EOS 所有者只对活动运行、修订和精确的传输到相机路线准入 
 
 EOS 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `eos`。IsOS 将 EOS 五段节点路径转换为四段归属方本地路径。
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos_cn.md>
 [doc:design.eos.hardware]: <../../specs/core/eos/hardware_cn.md>
 [doc:design.eos.pools]: <../../specs/core/eos/pools_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.camera-frame-subscription]: <#相机画面订阅>
 [doc:interfaces.server.eos.eos-configuration-projection]: <#eos-配置投影>
 [doc:interfaces.server.eos.eos-configuration-projection:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-configuration-projection>
@@ -597,12 +598,13 @@ EOS 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugg
 [doc:interfaces.server.eos.owner-package-process-handoff:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:interfaces.server.eos.pool-origin]: <#doc-interfaces-server-eos-pool-origin>
+[doc:interfaces.server.eos:en]: <../../../docs/api/server/eos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <isos_cn.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>

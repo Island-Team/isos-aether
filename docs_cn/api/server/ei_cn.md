@@ -1,6 +1,8 @@
 # EI 服务接口
 
-EI 通过 Unix socket 提供私有 owner HTTP。旧独立 Agent 北向 WebSocket 监听器已退役；Agent 操作使用 IsOS 图输入与节点检查。owner 访问由本地文件权限控制。
+[English][doc:interfaces.server.ei:en] | [API][doc:interfaces] > EI 服务接口
+
+EI 归属方通过 Unix socket 提供私有 HTTP，并以本地文件权限控制访问。Agent 调用者使用 IsOS 图输入和节点检查。原独立 Agent 北向 WebSocket 监听器已退役。
 
 <a id="接口模块"></a><a id="runtime_cn"></a><a id="runtime_cn--北向-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a><a id="runtime_cn--路由"></a><a id="runtime_cn--stream-行为"></a><a id="runtime_cn--backend-状态"></a><a id="runtime_cn--primitive-catalog"></a><a id="runtime_cn--native-skill"></a><a id="runtime_cn--operator-primitive-调用"></a><a id="runtime_cn--hearingmission-与-perception"></a><a id="runtime_cn--mission-command"></a><a id="events_cn"></a><a id="events_cn--ei-本地诊断"></a><a id="doc-interfaces-server-ei-ei-local-diagnostics"></a>
 
@@ -126,15 +128,15 @@ EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装
 
 EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `ei`，节点路径使用 EI 归属方本地形式。
 
-
-
 <!-- doc-links:start -->
 [doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision_cn.md>
 [doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.ei.ei-local-diagnostics:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-reader-identity>
 [doc:interfaces.server.ei.ei-setup-exchange:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces.server.ei:en]: <../../../docs/api/server/ei.md>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:isos.first-use]: <../../start_cn.md>

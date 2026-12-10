@@ -2,9 +2,13 @@
 
 # Python 节点发现与本地路由
 
-公开 `ei.lib.node` 将 Python 节点声明编译为既有目录，并通过 EI 所有者执行。[单文件示例][doc:ei.examples.singlefilepy]将载荷、设置、setup 与行为放在一个源文件中。全部 11 个可执行内置节点均采用 `ei.node` 中的 SDK 声明；7 个受门控或仅直接调用的条目也使用同一编译器，并保留执行拒绝码。公开身份、设置、精确路由与所有者输入限制保持不变。图声明、设置、直接适配器及节点专属推理／转换行为归 `ei/node/<layer>/<group>/`。可复用上下文构建器、模型客户端、EOS 客户端、Mission 服务及所有者组合留在 Core，通用 SDK 负责图生命周期。
+[English][doc:design.ei.runtime.sdk:en] | [上下文、推理与任务执行][doc:design.ei] > Python 节点发现与本地路由
 
-[EI SDK][doc:sdk.ei.authoring] · [编写接口][doc:sdk.ei.authoring.node-authoring] · [English][doc:design.ei.runtime.sdk:en]
+公开的 `ei.lib.node` 包将 Python 声明编译到节点目录，并由 EI 托管运行。[单文件示例][doc:ei.examples.singlefilepy]将载荷类型、设置、初始化声明和行为放在同一个源码文件中。`ei.node` 的 11 个可执行内置节点都使用此路径。七项受限或仅供直接调用的条目使用同一编译器，并保留执行拒绝码、公开身份、设置、精确路由与归属方输入限制。
+
+图声明、设置、直接调用适配器及节点专用推理和转换位于 `ei/node/<layer>/<group>/`。Core 提供可复用的上下文构建器、模型与 EOS 客户端、Mission 服务以及归属方组合。通用 SDK 负责图生命周期。
+
+[EI SDK][doc:sdk.ei.authoring] · [编写接口][doc:sdk.ei.authoring.node-authoring]
 
 ## 设置、构建与发布
 
@@ -76,9 +80,8 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 **调试快照。** System 归属方的 node_debug.py 在启动前注册所选运行时端口，从正常发布回调中为每个输出保留一个有界不可变快照，并在短锁内分配每端口序号。读取不调用节点回调；媒体/大载荷只保留摘要。调试发布要求实例允许列表，并使用普通类型化运行时输入准入。访问前检查生命周期围栏和 worker 存活；IsOS 在投递后复查 run。[服务器契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]拥有精确字段和错误定义。
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:design.ei.runtime.sdk:en]: <../../../../docs/specs/core/ei/node-host.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>

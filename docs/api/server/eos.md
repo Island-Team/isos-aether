@@ -1,6 +1,8 @@
 # EOS server interfaces
 
-The persistent owner uses HTTP over a private Unix socket; the optional loopback bridge provides bounded browser HTTP. Current EOS exposes no WebSocket server: graph carriers named `websocket` do not advertise an EOS WebSocket endpoint. IsOS owns the browser WebSocket and Vision relay. Retained gRPC and older control surfaces below are explicitly scoped and do not replace the current graph owner. Node port schemas belong to [EOS nodes][doc:nodes.eos]; Rust/native interfaces belong to [EOS SDK][doc:sdk.eos].
+[中文][doc:interfaces.server.eos:zh] | [API][doc:interfaces] > EOS server interfaces
+
+The EOS owner uses private Unix-socket HTTP for graph lifecycle and runtime exchanges. An optional loopback bridge provides bounded browser HTTP. IsOS owns the browser WebSocket and Vision relay, and a graph carrier named `websocket` does not create an EOS WebSocket endpoint. The retained gRPC and legacy control surfaces have separate scopes. See [EOS nodes][doc:nodes.eos] for port schemas and the [EOS SDK][doc:sdk.eos] for Rust and native bindings.
 
 <a id="interface-modules"></a>
 
@@ -113,7 +115,7 @@ The public result route returns HTTP `400` with `{"ok":false,"error":"invalid re
 
 ## EOS local JSONL log contract
 
-[中文][doc:interfaces.server.eos.eos-local-jsonl-log-contract:zh] · [EOS interfaces][doc:nodes.eos] · [Owner lifecycle](eos.md#owner_health)
+[中文][doc:interfaces.server.eos.eos-local-jsonl-log-contract:zh] · [Owner lifecycle](eos.md#owner_health)
 
 EOS writes readable and structured diagnostic companions using the [shared launch log layout][doc:design.isos.logger]. IsOS supplies the concrete absolute `ISOS_LOG_DIR`, instance-specific `EOS_LOG_STEM` and resolved policy to the persistent owner, and reads operational owner pages for its log panel. Logs do not cross owner Run, Status, activation, or Stop replies. The current graph starts the owner and one arm worker; the worker applies admitted absolute joint-position targets to the mock arm.
 
@@ -134,7 +136,7 @@ Retained bridge/config binaries write bounded diagnostics into this same file th
 
 ## EOS gRPC and owner IPC
 
-[中文][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh] · [EOS interfaces][doc:nodes.eos]
+[中文][doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh]
 
 The current owner exchanges use a private Unix socket. See [owner lifecycle](eos.md#owner_health) for setup, Run, Status, and Stop; [arm control](eos.md#arm_control) and [arm monitor](eos.md#arm_monitor) define the current data routes.
 
@@ -174,7 +176,7 @@ Node type, setting, port and sidecar definitions belong to [node contributions][
 
 On Linux, a Run opens the sibling `<owner-socket>.bridge` for admitted owner input over persistent CPU socket/SHM frames. See the [shared infrastructure contract][doc:sdk.infra] for the exact transport and Stop boundary. Lifecycle control keeps its existing socket; transport acceptance grants no Dispatcher authority.
 
-[中文][doc:interfaces.server.eos.eos-owner-lifecycle:zh] · [EOS interfaces][doc:nodes.eos] · [Arm control](eos.md#arm_control)
+[中文][doc:interfaces.server.eos.eos-owner-lifecycle:zh] · [Arm control](eos.md#arm_control)
 
 The persistent `aether-profile owner --socket <absolute-path>` process owns EOS setup and its direct `aether-runtime` worker child. IsOS connects over a private Unix socket. The owner can survive an IsOS process exit. Both owner and worker produce local JSONL records under the supplied absolute `ISOS_LOG_DIR`; a worker loss emits one error record when observed. IsOS first reads the owner's small `GET /v1/health` reply and checks its run identity before asking for setup catalogs or other inner configuration.
 
@@ -224,7 +226,7 @@ For each selected v2 service node, Run derives the expected service generation f
 
 ## Package observer runtime
 
-[中文][doc:interfaces.server.eos.package-observer-runtime:zh] · [EOS interfaces][doc:nodes.eos] · [General hardware][doc:sdk.eos.hardware.general-eos-hardware-declarations]
+[中文][doc:interfaces.server.eos.package-observer-runtime:zh] · [General hardware][doc:sdk.eos.hardware.general-eos-hardware-declarations]
 
 This page defines the older v1 observation-only package process path. The current v2 service command and Stop boundary is in [node contributions](eos.md#node_contributions) and [general hardware][doc:sdk.eos.hardware.general-eos-hardware-declarations]. EOS may run a verified, observation-only package process as its direct child. IsOS supplies one exact process handoff and the selected adapter shared library. EOS rechecks their digests, binds a private Unix socket, expands only the declared argument placeholders, and starts the process before loading the adapter into its native node worker. The graph must contain the selected process node and camera node using the same adapter family. For this v1 path, base and manipulator package movement is unavailable; the v2 service path has its own Dispatcher and Stop proof.
 
@@ -240,7 +242,7 @@ The built-in camera type permits `rgb8` and `jpeg` capabilities. A package insta
 
 ## Owner package process handoff
 
-[中文][doc:interfaces.server.eos.owner-package-process-handoff:zh] · [Interface catalog][doc:nodes.eos] · [IsOS process contract][doc:sdk.package.generic-process-contribution] · [JSONL events](eos.md#events)
+[中文][doc:interfaces.server.eos.owner-package-process-handoff:zh] · [IsOS process contract][doc:sdk.package.generic-process-contribution] · [JSONL events](eos.md#events)
 
 A package process is a registered `<core>.process.<group>.<node>@v0.2` type placed under the same core's `process` layer. The instance selects an exact `node.package` pin. IsOS verifies the release, contained executable, resource descriptors, and selected resource IDs before creating the run-bound `isos.package-process@v1` handoff. The selected owner must advertise and implement the named lifecycle adapter. An executable file alone does not grant launch authority.
 
@@ -269,7 +271,7 @@ The `binary` is `aether-profile`; features are `catalog`, `setup-v3`, `arm-activ
 
 ## EOS setup exchange
 
-[中文][doc:interfaces.server.eos.eos-setup-exchange:zh] · [Owner lifecycle](eos.md#owner_health) · [EOS interfaces][doc:nodes.eos]
+[中文][doc:interfaces.server.eos.eos-setup-exchange:zh] · [Owner lifecycle](eos.md#owner_health)
 
 IsOS calls the persistent EOS owner over an owner-private Unix socket. The transport envelope uses `schema_version: 1`, `core: "eos"`, and an `op` matching `POST /v1/<op>`. Setup replies use schema version `3`; transport, setup, graph, and node type versions are independent. The one-shot `aether-profile setup --json` accepts the same setup content with schema version `3`.
 
@@ -358,7 +360,7 @@ The `vision_subscribe` owner ticket additionally identifies its admitted `source
 
 ## EOS demo arm activation
 
-[中文][doc:interfaces.server.eos.eos-demo-arm-activation:zh] · [EOS interfaces][doc:nodes.eos] · [Hardware design][doc:design.eos.hardware]
+[中文][doc:interfaces.server.eos.eos-demo-arm-activation:zh] · [Hardware design][doc:design.eos.hardware]
 
 <a id="arm_control--overview"></a>
 **Overview:**
@@ -464,7 +466,7 @@ If the worker exits, the owner reads the run journal for `/v1/result`. A reserva
 
 ## EOS mock arm observation
 
-[中文][doc:interfaces.server.eos.eos-mock-arm-observation:zh] · [EOS interfaces][doc:nodes.eos] · [Arm control](#arm_control)
+[中文][doc:interfaces.server.eos.eos-mock-arm-observation:zh] · [Arm control](#arm_control)
 
 The applied EOS projection declares a zero-input `eos.hardware.mock.arm_observer@v0.2` source and a read-only `eos.hardware.status.pool@v0.2` node. The pool selects that source's `observation` port through its settings and holds the latest validated `arm_monitor_state@v0.2` sample. A consumer reads the pool independently of graph return edges and command results. The [status-pool node contract][doc:nodes.eos.hardware] defines its ports, settings, and freshness behavior.
 
@@ -568,13 +570,12 @@ The EOS owner admits `vision_subscribe` only for the active run, revision, and e
 
 EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"eos"`. IsOS converts EOS five-segment node paths to their four-segment owner-local form.
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos.md>
 [doc:design.eos.hardware]: <../../specs/core/eos/hardware.md>
 [doc:design.eos.pools]: <../../specs/core/eos/pools.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.camera-frame-subscription]: <#camera-frame-subscription>
 [doc:interfaces.server.eos.eos-configuration-projection]: <#eos-configuration-projection>
 [doc:interfaces.server.eos.eos-configuration-projection:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-configuration-projection>
@@ -595,12 +596,13 @@ EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node
 [doc:interfaces.server.eos.owner-package-process-handoff:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:interfaces.server.eos.pool-origin]: <#doc-interfaces-server-eos-pool-origin>
+[doc:interfaces.server.eos:zh]: <../../../docs_cn/api/server/eos_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
 [doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>

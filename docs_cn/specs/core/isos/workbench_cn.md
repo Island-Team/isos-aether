@@ -1,6 +1,8 @@
 # 工作台设计
 
-工作台是用于编辑图、控制部署及实时监控的浏览器客户端。浏览器负责草稿编辑和展示，IsOS 与各运行时归属方提供已保存、已准入及实时状态。
+[English][doc:design.isos.ui.webui:en] | [图部署与进程监督][doc:design.isos] > 工作台设计
+
+工作台为操作员提供用于编辑图、控制部署和监控运行的浏览器界面。浏览器负责草稿状态和数据显示，IsOS 与运行时归属方提供已保存、已准入及实时状态。
 
 [图部署与进程监督][doc:design.isos] · [首次使用][doc:isos.first-use] · [服务 API][doc:interfaces.server.isos]
 
@@ -136,8 +138,6 @@ Home 独立请求图、包清单、设置、就绪、进程状态及快速归属
 
 浏览器是有独立故障模式的投影客户端。渲染错误边界保留外壳与日志入口；浏览器异常需浏览器诊断。API 健康不证明 React 视图呈现成功。展示描述符尚无经过验证的归属方发布者，因此通用展示路由不可用。更多已验证资产选择器以及按运行划分的阶段与丢帧诊断仍属于目标工作。
 
-[English][doc:design.isos.ui.webui:en]
-
 ## 应用设置
 
 <a id="application-settings"></a>
@@ -163,8 +163,6 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 **环境配置。** `data_type` 为 `string` 或 `endpoint`、且名字在白名单（`service_url`、`endpoint`、`address`、`host`、`url`、`model`、`model_alias`、`model_name`）内的设置进入环境配置槽位，可直接编辑，按声明顺序，最多三个。
 
 卡片与检查器通过同一条 `onChange({ settings })` 路径编辑同一份图草稿，任一入口编辑或重置后，另一处立即反映。校验、默认值与来源沿用检查器现有逻辑，卡片不新增规则。没有匹配字段的节点类型保持原样，也不因缺少字段报错。固定值的禁用显示与原始配置覆盖被拒属于另一项工作。
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>

@@ -1,6 +1,8 @@
 # IsOS 命令参考
 
-按任务查找命令与参数。运行完整部署的步骤见 [CLI 使用指南][doc:isos.commands]。
+[English][doc:start.cli.commands:en] | [IsOS 首次使用][doc:isos.first-use] > IsOS 命令参考
+
+IsOS CLI 通过管理器控制选定的部署。本页按任务组织命令，涵盖打开工作台、停止部署、查看日志和管理软件包。完整操作示例见 [CLI 使用指南][doc:isos.commands]。
 
 <a id="doc-isos-cli"></a><a id="cli-current"></a><a id="命令参考"></a>
 
@@ -208,12 +210,12 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos services install [<id>] [install-options]` | 以此类别选择条件请求安装包。 |
 | `isos services remove <id> <version>` | 检查已安装包的类别，再卸载精确版本。 |
 
-
-
 <!-- doc-links:start -->
 [doc:isos.commands]: <../../start_cn.md#doc-start-cli>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../../start_cn.md>
 [doc:packages]: <packages_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
 [doc:sdk.node.inspection]: <../../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
+[doc:start.cli.commands:en]: <../../../docs/start/cli/commands.md>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # Monitor cameras and model results in IsOS
 
-Camera and model monitors display outputs from the applied graph. The camera control source has a separate role: it publishes view changes only for an admitted virtual camera.
+[中文][doc:nodes.isos.ui.monitor:zh] | [IsOS UI nodes][doc:node.isos-ui] > Monitor cameras and model results in IsOS
+
+Use camera and model monitors to display outputs from an applied graph. The camera control source publishes view changes when the selected virtual camera has been admitted for control.
 
 <a id="isos-monitor-camera"></a>
 
@@ -32,13 +34,13 @@ A subscription is bound to one active monitor path, run ID, saved revision, tran
 - [Camera control node][doc:node.isos-ui.control]
 - [Model monitor node][doc:node.isos-ui.model]
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
+[doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.control]: <control.md>
 [doc:node.isos-ui.model]: <model.md>
+[doc:nodes.isos.ui.monitor:zh]: <../../../../../docs_cn/specs/node/isos/ui/monitor_cn.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

@@ -1,8 +1,10 @@
 # EI worker 与宿主接口
 
-EI 归属方托管内置激活与观测节点，并通过声明的接口准入软件包 worker。本地运行时负责内置回调，外部 worker 使用各自的生命周期和路由边界。
+[English][doc:sdk.ei.worker:en] | [上下文、推理与任务执行][doc:design.ei] > EI worker 与宿主接口
 
-[SDK 架构与阅读顺序][doc:sdk.ei.authoring] · [English][doc:sdk.ei.worker:en]
+[SDK 架构与阅读顺序][doc:sdk.ei.authoring]
+
+EI 归属方在本地运行时执行内置激活和观测回调。已验证软件包声明工作进程时，归属方通过声明的托管接口准入，并按工作进程的生命周期和路由规则运行。
 
 <a id="hosting"></a><a id="node_cn"></a><a id="node_cn--ei-激活节点"></a><a id="hosting-ei-激活节点"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
 
@@ -138,9 +140,8 @@ ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其
 
 **PlannerStage。** 直接 `PlannerStage` 处理器接受带非空 `mission_id` 的选中任务，以及 `text` 不超过 65,536 字节的上下文快照。缺少已验证模型提供者时，它输出 `state:"abstained"`、`reason:"missing_model"` 的 `plan_state`，绝不伪造运动。注入提供者必须附带精确模型文件和 SHA-256 摘要；构造及每次调用前均检查。提供者必须返回非空 `plan_id`、1 到 `max_steps` 条短步骤字符串，以及含非空 `backend`、`device`、`primitive`、`version`、`target_id`、对象 `arguments` 和未来带时区 `expires_at` 的提议。`max_steps` 默认 8（范围 1–64），`deadline_ms` 默认 1000（范围 1–30000）。无效或超时输出在发出前被拒绝。`ei-config` 将此目录类型标为需要已验证模型，并以 `missing_model_package` 拒绝图选择；此独立阶段不声称包到图的规划器接线。Stop 关闭输入。
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei_cn.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>

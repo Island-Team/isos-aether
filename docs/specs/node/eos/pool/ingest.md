@@ -1,8 +1,10 @@
 # Pool ingestion nodes
 
+[中文][doc:node.eos-pool.ingest:zh] | [Write and read typed samples in EOS pools][doc:nodes.eos.pool] > Pool ingestion nodes
+
 <a id="poolingest"></a>
 
-`eos.pool.ingest.writer@v0.2` is a built-in software node executed by the EOS Rust host. Saved placement is `eos/<instance>/pool/ingest/<id>`.
+Use the EOS pool writer to publish admitted graph data into a pool. The Rust host runs `eos.pool.ingest.writer@v0.2`; place an instance at `eos/<instance>/pool/ingest/<id>` in a saved graph.
 
 | Interface | Contract |
 | --- | --- |
@@ -26,9 +28,9 @@ Malformed, stale or unavailable source data produces no fresh snapshot. Source f
 
 Resource sizes and budgets belong to the [SDK contract][doc:sdk.eos.pools]; storage and copying behavior belongs to [runtime design][doc:design.eos.pools].
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools.md>
+[doc:node.eos-pool.ingest:zh]: <../../../../../docs_cn/specs/node/eos/pool/ingest_cn.md>
+[doc:nodes.eos.pool]: <../pool.md>
 [doc:sdk.eos.pools]: <../../../core/eos/pool-sdk.md>
 <!-- doc-links:end -->

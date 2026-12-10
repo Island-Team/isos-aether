@@ -2,7 +2,9 @@
 
 # 硬件资源与命令准入
 
-具身操作系统（EOS，Embodied OS，节点命名空间为 `eos`）将运行中的图连接到设备和模拟器。适配器采集观测，数据池为读取方保留类型化数据，Dispatcher 在命令到达执行器前负责准入。
+[English][doc:design.eos:en] | [系统架构][doc:system.overview] > 硬件资源与命令准入
+
+硬件适配器、类型化池和 Dispatcher 将运行中的图连接到设备和仿真器。具身操作系统（EOS）在 `eos` 节点命名空间内负责这些机制。适配器采集观测，池为读取者保留样本，Dispatcher 在命令送达执行器前执行准入。
 
 [架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。[节点][doc:nodes.eos]负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
 
@@ -47,8 +49,6 @@ flowchart TB
 
 Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权限。Availability 反映必要反馈与合格 Stop 能力。第二机器人改变显式 adapter/profile 绑定，共用 EI harness 保持相同接口。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.eos.dispatcher]: <eos/dispatcher_cn.md>
@@ -58,12 +58,14 @@ Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权�
 [doc:design.eos.providers]: <eos/providers_cn.md>
 [doc:design.eos.runtime]: <eos/hardware-runtime_cn.md>
 [doc:design.eos.sdk]: <eos/node-host_cn.md>
+[doc:design.eos:en]: <../../../docs/specs/core/eos.md>
 [doc:eos.first-use]: <../../start/cli/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
-[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk_cn.md>
 [doc:sdk.eos.hardware]: <eos/adapters_cn.md>
 [doc:sdk.eos.library]: <eos/library_cn.md>
 [doc:sdk.eos.pools]: <eos/pool-sdk_cn.md>
+[doc:system.overview]: <../../architecture_cn.md>
 [doc:system.overview.eos]: <../../architecture_cn.md#doc-system-overview-eos>
 <!-- doc-links:end -->

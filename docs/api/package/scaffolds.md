@@ -1,8 +1,10 @@
 # Package scaffolds
 
-Create a buildable SDK package with `isos pkg new`. The scaffold includes an editable `isos-package.json`, starter source, and an owner-specific qualification probe.
+[中文][doc:sdk.package.scaffolds:zh] | [API][doc:interfaces] > Package scaffolds
 
-[中文][doc:sdk.package.scaffolds:zh] · [Package overview][doc:sdk.package] · [Qualify and publish a candidate][doc:sdk.package.qualification]
+[Package overview][doc:sdk.package] · [Qualify and publish a candidate][doc:sdk.package.qualification]
+
+The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.json`, starter source, and a qualification probe for the selected owner interface.
 
 ## Create a package
 
@@ -230,9 +232,8 @@ isos pkg add-path ./counter --allow-source-build
 
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>

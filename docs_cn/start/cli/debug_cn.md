@@ -1,6 +1,8 @@
 # 通过 CLI 调试节点
 
-通过 CLI 查看运行中图节点的状态、读取输出，或提交经归属方准入的类型化调试请求。
+[English][doc:start.cli.debug:en] | [IsOS 首次使用][doc:isos.first-use] > 通过 CLI 调试节点
+
+运行中的节点提供其执行归属方准入的调试操作。通过 CLI 可查看可用操作、读取类型化输出，并向选定的运行提交请求。
 
 <a id="doc-isos-first-use-debug-graph-nodes"></a><a id="调试图节点"></a>
 
@@ -64,10 +66,10 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 
 每条命令发送一个消息；这两个示例是不同调用方式。发布不自动重试，成功只表示输入接纳，不表示任务或执行器完成。直接硬件/Dispatcher 发布及未声明调试输入会拒绝。测试后恢复空/省略的调试允许列表，并再次 Apply/Run。
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
+[doc:isos.first-use]: <../../start_cn.md>
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.node.debug-input-admission]: <../../api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
+[doc:start.cli.debug:en]: <../../../docs/start/cli/debug.md>
 <!-- doc-links:end -->

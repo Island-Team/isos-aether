@@ -2,6 +2,8 @@
 
 # API
 
+[English][doc:interfaces:en] | [系统架构][doc:system.overview] > API
+
 IsOS API 说明调用方如何声明、部署和使用图组件。
 
 <a id="接口模块"></a>
@@ -32,9 +34,7 @@ flowchart TD
 
 **服务器。** [服务器接口][doc:interfaces.servers]向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
 
-软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
-
-[English][doc:interfaces:en]
+软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。[配置文件布局][doc:design.isos.runtime.config-layout]说明共享配置、已验证软件包和生成的归属方输入在源码检出与预构建安装中的位置。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
 
 <a id="doc-api-packages"></a><a id="软件包接口"></a><a id="软件包编写与注册契约"></a>
 
@@ -149,7 +149,9 @@ flowchart LR
 
 ## 节点
 
-节点类型声明执行归属方实现的行为。保存图中的节点配置选择该类型，并记录实例的设置与连接。具体节点的行为见[内置节点参考][doc:nodes]。
+节点为算法或能力包一层轻量接口，也是数据图中的观察点。具名输入和输出说明这一步收到了什么数据、产出了什么结果。例如，可以沿设备观测追踪数据如何经过处理并形成决策，再打开相应实现了解具体工作方式。算法实现在所属核心或软件包中。
+
+节点类型声明这层接口。保存图中的节点配置选定该类型的一个实例，并记录设置与连接。此契约用于读取配置、声明类型或确认所选归属方可执行的功能。具体节点的行为见[内置节点参考][doc:nodes]。
 
 ### 内置节点流程
 
@@ -286,11 +288,10 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 
 [共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。[归属方调试契约][doc:interfaces.servers.owner-node-debugging]涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design]: <specs_cn.md>
+[doc:design]: <architecture_cn.md#doc-runtime-specifications>
+[doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei_cn.md>
 [doc:interfaces.server.eos]: <api/server/eos_cn.md>
 [doc:interfaces.server.isos]: <api/server/isos_cn.md>
@@ -298,7 +299,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces.servers]: <#服务器>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:en]: <../docs/api.md>
-[doc:nodes]: <specs_cn.md#doc-specs-nodes>
+[doc:nodes]: <architecture_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>

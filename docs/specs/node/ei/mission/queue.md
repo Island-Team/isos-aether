@@ -1,6 +1,8 @@
 # Mission queue nodes
 
-The Mission queue chooses pending work for execution in EI.
+[中文][doc:node.ei-mission.queue:zh] | [Select pending missions by priority][doc:nodes.ei.mission] > Mission queue nodes
+
+EI uses the Mission queue to select pending work. The priority node implements that selection for a local graph.
 
 <a id="mission_queue"></a><a id="mission_queue--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue--queue"></a><a id="queue"></a><a id="mission_queue--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
@@ -21,8 +23,8 @@ Brief schema: `selected_mission@v0.2` currently requires only a JSON object, `js
 
 Stop clears its local queue and closes input. Direct-call inputs and validation belong to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-
-
 <!-- doc-links:start -->
+[doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # 图部署与进程监督
 
-Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存的图转化为受监督的部署。它验证所选软件包，检查并应用图，分配运行标识，并协调已配置归属方的启动与 Stop。
+[English][doc:design.isos:en] | [系统架构][doc:system.overview] > 图部署与进程监督
+
+Island OS（IsOS）管理器将保存的图转为受监督的部署。它负责 `isos` 节点命名空间，验证精确的软件包选择，并执行图的 Check 和 Apply。每次 Run 都分配运行身份，并协调归属方启动和 Stop。
 
 公开契约位于 [应用程序接口（API）][doc:interfaces.server.isos]、[节点][doc:nodes.isos]与[软件包][doc:sdk.package]；操作流程位于[首次使用][doc:isos.first-use]。
 
@@ -26,10 +28,6 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 
 - **[IsOS 节点软件开发工具包（SDK）][doc:sdk.isos]。** 节点声明、本地路由与外部工作进程接口。
 
-[English][doc:design.isos:en]
-
-
-
 <!-- doc-links:start -->
 [doc:design.isos.logger]: <isos/logs_cn.md>
 [doc:design.isos.pkg]: <isos/packages_cn.md>
@@ -40,8 +38,9 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 [doc:design.isos:en]: <../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos]: <../../api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes.isos]: <../../specs_cn.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:sdk.isos]: <isos/node-sdk_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
+[doc:system.overview]: <../../architecture_cn.md>
 [doc:system.overview.isos]: <../../architecture_cn.md#doc-system-overview-isos>
 <!-- doc-links:end -->

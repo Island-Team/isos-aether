@@ -1,8 +1,10 @@
 # 软件包管理器设计
 
-IsOS 软件包管理器将目录记录、归档或显式登记的源码检出转化为已验证的软件包选择。它维护三类状态：来源信任与已验证快照、已安装载荷与回执，以及各 profile 的图选择。发现流程读取前两类状态，安装修改存储，图准入使用精确选择并向执行归属方交接已验证输入。
+[English][doc:design.isos.pkg:en] | [图部署与进程监督][doc:design.isos] > 软件包管理器设计
 
-[图部署与进程监督][doc:design.isos] · [软件包 SDK][doc:sdk.package] · [操作指南][doc:packages] · [English][doc:design.isos.pkg:en]
+[软件包 SDK][doc:sdk.package] · [操作指南][doc:packages]
+
+IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码目录对应的软件包。来源信任和已验证快照与已安装载荷及回执共同支持发现。安装写入存储。当配置档为图选择软件包时，准入解析精确选择，并向执行归属方提供已验证输入。
 
 ## 从目录到安装回执
 
@@ -56,8 +58,6 @@ flowchart TD
 经审查的卸载以精确存储槽位与回执摘要标识目标。执行时，管理器在移除锁保护下重新验证回执并检查引用，包括已登记 profile、已应用图和活动运行。引用检查失败时阻止移除。未应用的普通图池草稿不参与检查。
 
 实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
-
-
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

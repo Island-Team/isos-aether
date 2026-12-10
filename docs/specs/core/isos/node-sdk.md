@@ -1,6 +1,8 @@
 # IsOS node SDK and external workers
 
-The Rust `isos-node-sdk` crate lets one leaf file own typed settings, payloads, ports and behavior. Its compiled declaration supplies the catalog and runtime factory. It shares owner-neutral infrastructure with `eos-node-sdk` through `crates/node-sdk/`. The IsOS facade supplies its own metadata and external-worker adapter; the manager remains responsible for graph admission, verified packages and supervision.
+[中文][doc:sdk.isos:zh] | [Graph deployment and process supervision][doc:design.isos] > IsOS node SDK and external workers
+
+Use the Rust `isos-node-sdk` crate to declare a node’s typed settings, payloads, ports, and behavior in a leaf source file. The compiled declaration supplies both the catalog entry and the runtime factory. The SDK shares owner-neutral infrastructure with `eos-node-sdk` through `crates/node-sdk/` and provides IsOS metadata and an external-worker adapter. The manager owns graph admission, package verification, and supervision.
 
 <a id="choose-the-host"></a>
 
@@ -176,12 +178,12 @@ JSON records and text use `json` and `text`; JSON time series marked `time_serie
 
 The current IsOS route checks input and run/revision fences, then returns 503 because the selected owner has not published a verified public descriptor. See [presentations][doc:interfaces.server.isos.presentation-http-route] for the exact request and current error. Stop, Restart, and Apply invalidate an earlier selection.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos]: <../isos.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:sdk.isos:zh]: <../../../../docs_cn/specs/core/isos/node-sdk_cn.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions.md#doc-sdk-package-generic-process-contribution>

@@ -1,8 +1,10 @@
 # Package payload bindings
 
-[中文][doc:sdk.package.bindings:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.bindings:zh] | [API][doc:interfaces] > Package payload bindings
 
-Use official SDK bindings or generate bindings for a package-owned datatype.
+[Package overview][doc:sdk.package]
+
+A payload binding represents a datatype descriptor in an SDK language. Use the official SDK for canonical datatypes and generate Rust, Python, or C++ bindings from the exact descriptor for a package-owned datatype.
 
 ## Use official payload bindings
 
@@ -91,9 +93,8 @@ Use `sample.declaration()` and `measured.declaration()` in the node declaration,
 
 Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compiler and the prepared EI Python interpreter. The test compiles the Rust and C++ bindings, loads the Python binding, and checks descriptor and digest parity for scalar and structured records. It compares omitted keys, explicit null, concrete nullable values, supported and rejected string choices, and typed and arbitrary JSON map values across all three bindings. Run the [native package test][doc:sdk.native] with EOS binaries to exercise nested nullable payload delivery, rejection and Stop using an installed archive.
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../api.md#doc-api-packages>

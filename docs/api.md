@@ -2,6 +2,8 @@
 
 # API
 
+[中文][doc:interfaces:zh] | [System architecture][doc:system.overview] > API
+
 The IsOS API describes how callers declare, deploy, and interact with graph components.
 
 <a id="interface-modules"></a>
@@ -32,9 +34,7 @@ Built-in types and external package types enter the same selected catalog throug
 
 **Servers.** The [server interfaces][doc:interfaces.servers] expose catalog and deployment operations to clients and define exchanges among IsOS, EI, and EOS.
 
-The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
-
-[中文][doc:interfaces:zh]
+The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [configuration file layout][doc:design.isos.runtime.config-layout] shows where shared profiles, verified packages and generated owner inputs belong in a source checkout and in a prebuilt installation. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
 
 <a id="doc-api-packages"></a><a id="package-interfaces"></a><a id="package-authoring-and-registry-contracts"></a>
 
@@ -149,7 +149,9 @@ flowchart LR
 
 ## Nodes
 
-A node type describes what an execution owner implements. A saved node profile places one instance of that type in a graph. Use this contract to read a profile, declare a type or check which parts of a declaration a selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
+A node is a thin interface wrapper around an algorithm or capability and a checkpoint in the data graph. Its named inputs and outputs show what data reaches that step and what it produces. For example, you can follow an observation from a device through processing to a decision, then open the corresponding implementation to see how it works. The algorithm lives behind the wrapper in the owning core or package.
+
+A node type declares the wrapper’s interface. A saved node profile selects one instance of that type and records its settings and connections. Use this contract to read a profile, declare a type or check what the selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
 
 ### Built-in node workflow
 
@@ -286,11 +288,10 @@ The IsOS manager serves operator clients and coordinates deployments. EI and EOS
 
 The [shared owner contract][doc:interfaces.server.isos.owner-session] covers session fencing, setup identity, and launch inventory. The [owner debugging contract][doc:interfaces.servers.owner-node-debugging] covers run-bound reads and software input. The [deployment and data trace][doc:system.overview.time-trace] explains how run and publication identities relate.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design]: <specs.md>
+[doc:design]: <architecture.md#doc-runtime-specifications>
+[doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei.md>
 [doc:interfaces.server.eos]: <api/server/eos.md>
 [doc:interfaces.server.isos]: <api/server/isos.md>
@@ -298,7 +299,7 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:interfaces.servers]: <#servers>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
-[doc:nodes]: <specs.md#doc-specs-nodes>
+[doc:nodes]: <architecture.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>

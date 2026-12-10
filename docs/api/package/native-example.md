@@ -1,8 +1,10 @@
 # Minimal native release example
 
-[中文][doc:sdk.package.native-example:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.native-example:zh] | [API][doc:interfaces] > Minimal native release example
 
-Inspect the files and graph entry for a minimal native contribution.
+[Package overview][doc:sdk.package]
+
+A library, a node type declaration, and a release manifest are enough to register a minimal native EI contribution. The example follows those files into a saved node instance.
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
@@ -60,9 +62,8 @@ After verification, add this entry to the existing graph's `nodes` map, alongsid
 
 This is a `nodes` fragment, not a complete graph. The map key is the instance identity: do not repeat it in an `id` field. The package pin selects exactly the declared release. IsOS checks the selected EI reader, library bytes, implementation support, placement, and settings before admitting it. Full graph structure and migration rules are in [node profiles][doc:sdk.node.node-profile-in-the-saved-graph].
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.package]: <../../api.md#doc-api-packages>

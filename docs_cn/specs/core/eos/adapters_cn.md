@@ -1,6 +1,8 @@
 # EOS 硬件适配器
 
-EOS 适配器 SDK 定义已验证的软件包贡献如何为一次运行绑定摄像头、底盘和机械臂。适配器声明定义设备设置、端口与能力，EOS 在使用前核对所选绑定。
+[English][doc:sdk.eos.hardware:en] | [硬件资源与命令准入][doc:design.eos] > EOS 硬件适配器
+
+已验证软件包可通过适配器 SDK 将相机、底座或机械臂绑定到一次 EOS 运行。适配器声明描述设备设置、端口和能力。EOS 在使用适配器前检查所选绑定。
 
 <a id="general_hardware_cn"></a><a id="general_hardware_cn--eos-通用硬件声明"></a><a id="eos-通用硬件声明"></a><a id="doc-sdk-eos-hardware-general-eos-hardware-declarations"></a>
 
@@ -114,11 +116,11 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 **结果与 Stop。** 适配器投递成功回执与实测效果分开。Context 默认命令模式将匹配的成功回执报告为受理，不验证效果，并允许空的完成检查声明。显式效果验证模式将描述符检查绑定到已准入参数并要求更新的实测证据；空检查不能使该模式合格。对此类控制模型可返回 `checks:[]`。旧任务检查只在旧控制上继续兼容。Stop 仍需要 owner 与适配器证据；取消或传输超时均不证明物理停止。结果未知不自动重放。新载体不新增长操作进度协议、导航资格或急停恢复权限；这些需要所属生命周期契约，恢复仍要求操作员明确确认。
 
-
-
 <!-- doc-links:start -->
+[doc:design.eos]: <../eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
+[doc:sdk.eos.hardware:en]: <../../../../docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>

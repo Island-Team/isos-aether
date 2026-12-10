@@ -1,6 +1,8 @@
 # 仓库变更记录
 
-版本身份说明当前源码。按日期排列的条目记录仓库变更，部署和兼容性细节见所属指南。
+[English][doc:versions:en] | [系统架构][doc:system.overview] > 仓库变更记录
+
+变更记录按日期列出仓库变更，并链接到说明部署或兼容性细节的归属指南。比较源码目录和已安装发行版时，先查看当前版本身份。
 
 <a id="version-identities"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -222,8 +224,6 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 原 `ei.cognition.missions.queue@v0.2`、`ei.cognition.decision.planner@v0.2` 及 `ei.cognition.memory.{recall,remember}@v0.2` 迁至 `ei.mission.queue.priority@v0.2`、`ei.mission.decision.planner@v0.2` 及 `ei.mission.memory.{recall,remember}@v0.2`。激活转发从 `ei.cognition.intent.forwarder@v0.2` 迁至 `ei.bridge.output.forwarder@v0.2`。迁移所选类型时同步修改节点路径和输入引用；旧 ID 被拒绝，不保留别名。
 
-
-
 <!-- doc-links:start -->
 [doc:contracts.unified-contract-validation]: <api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
@@ -246,7 +246,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:isos.first-use]: <start_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:packages.profiles]: <start/cli/packages_cn.md#doc-packages-profiles>
@@ -267,5 +267,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:system.overview]: <architecture_cn.md>
 [doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
+[doc:versions:en]: <../docs/changelog.md>
 <!-- doc-links:end -->

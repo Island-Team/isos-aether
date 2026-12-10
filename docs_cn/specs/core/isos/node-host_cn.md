@@ -2,9 +2,13 @@
 
 # 内置节点发现与外部工作进程托管
 
-IsOS 将编译后的节点声明、通用生命周期基础设施和所有者服务分离。`crates/isos-node/<layer>/<group>/<node>.rs` 下的内置叶模块拥有设置、端口和节点专属行为。`crates/isos-node-sdk/` 将共享 Rust 节点基础设施适配到 IsOS 声明及外部 UI 工作进程协议。`crates/isos/` 继续负责保存图、已验证软件包、Apply、运行身份、HTTP/WebSocket 传输及直接子进程监督。
+[English][doc:design.isos.sdk:en] | [图部署与进程监督][doc:design.isos] > 内置节点发现与外部工作进程托管
 
-[图部署与进程监督][doc:design.isos] · [节点编写][doc:sdk.isos] · [外部工作进程][doc:sdk.isos] · [English][doc:design.isos.sdk:en]
+[节点与工作进程编写][doc:sdk.isos]
+
+IsOS 内置节点在 `crates/isos-node/<layer>/<group>/<node>.rs` 的叶模块中声明设置、端口和具体行为。编译后的声明供发现和生命周期机制使用。同一管理器通过已声明的协议托管外部 UI 工作进程。
+
+`crates/isos-node-sdk/` 门面将共享 Rust 基础设施适配到 IsOS 声明和外部 UI 工作进程协议。`crates/isos/` 中的管理器负责保存的图、已验证软件包、Apply、运行身份、HTTP 与 WebSocket 传输，以及直接子进程监督。
 
 ## 发现与所有权
 
@@ -23,8 +27,6 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 管理器有界收集各外部 UI 工作进程的标准输出和标准错误，并使用启动回执中的节点及运行身份写入轮换日志。SDK 在标准错误中发送结构化严重性、事件、消息及可选端口。普通标准输出记为信息，普通标准错误记为警告。每个流在一秒采集窗口内最多记录 16 条完整行，并报告超出限额丢弃的行数。工作进程提供的身份字段不能将记录归入其他运行或节点。
 
 所属核心独立复查每个活动工作进程的健康状态并记录变化。每次健康检查的总时限为 500 ms。超时后，下一次成功检查可恢复可用状态。失败或结果不确定的操作直接返回调用者，不重放。退出的工作进程在本次 Run 内保持不可用。即使某个进程的 Stop 未确认，Stop 也继续停止其他工作进程。
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>

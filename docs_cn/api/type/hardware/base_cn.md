@@ -1,6 +1,8 @@
 # 移动底盘
 
-本页供主链类型评审。草案条目仅列出请求意图和候选输入。类型标识、编码、校验和路由尚待确定。 横向速度须符合底盘能力。零速度是租约内的速度请求。运行 Stop 由所有者处理。
+[English][doc:types.hardware.base:en] | [共享硬件载荷][doc:types.hardware] > 移动底盘
+
+移动底盘当前使用带租约的运动速度载荷。横向移动取决于底盘能力，各轴速度为零时请求在租约期间保持零速度。运行 Stop 由归属方处理。草案描述请求意图和候选输入，类型标识、编码、校验和路由尚待确定。
 
 通用定义见[共享硬件载荷][doc:types.hardware]。`normalized_axes_command`。
 
@@ -70,9 +72,8 @@
 
 互斥联合载荷：使用现有 `normalized_axes_command@v0.2` 结构，或 `{"posture":"stand"}`。姿态与轴或租期混用时拒绝。选中的底盘适配器必须显式 声明支持的两种运动模式；此载荷不授予新的命令通道。投递回执只确认适配器受理， 不证明已站立；物理效果须通过新的设备专用观测验证。此版本仅支持 `stand`， 不提供任意姿态或高度控制。适配器负责转换时限与 Stop 证据。
 
-
-
 <!-- doc-links:start -->
 [doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.base:en]: <../../../../docs/api/type/hardware/base.md>
 [doc:types.hardware.motion-lease]: <../hardware_cn.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

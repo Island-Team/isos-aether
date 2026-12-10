@@ -1,6 +1,10 @@
 # Shared EI cognition data types
 
-[中文][doc:types.cognition:zh] · [EI node interfaces][doc:nodes.ei]
+[中文][doc:types.cognition:zh] | [API][doc:interfaces] > Shared EI cognition data types
+
+[EI node interfaces][doc:nodes.ei]
+
+EI cognition nodes share payload contracts for attributed text, part status, model context and semantic actions. The registered types preserve observation identity and ordering as data moves through the context chain.
 
 The canonical schemas and payload descriptors live in root [`contract/schemas/node/`](../../../contract/schemas/node), including [`payloads.json`](../../../contract/schemas/node/payloads.json). Python consumers under the owning `ei/core/{cognition,mission,bridge}/` modules implement private validation and DTOs; they do not replace the shared schema authority.
 
@@ -153,10 +157,9 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 `gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], [health monitor][doc:nodes.ei.bridge], [Mission queue][doc:nodes.ei.mission] or [gated planner][doc:nodes.ei.mission] contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.
 
-
-
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../../specs.md#doc-specs-nodes-ei>
+[doc:interfaces]: <../../api.md>
+[doc:nodes.ei]: <../../architecture.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission.md>

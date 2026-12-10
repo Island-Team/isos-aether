@@ -1,6 +1,8 @@
 # 硬件状态节点
 
-硬件状态节点提供同一个 EOS 实例和活动运行中的资源保留观测。
+[English][doc:node.eos-hardware.status:en] | [控制与观测模拟机械臂][doc:nodes.eos.hardware] > 硬件状态节点
+
+硬件状态节点读取已准入资源保留的观测。该资源必须属于同一 EOS 实例和当前运行。
 
 <a id="hardware_status_cn"></a><a id="硬件状态池"></a><a id="doc-nodes-eos-hardware-hardware-status-pool"></a><a id="eoshardwarestatuspoolv02"></a>
 
@@ -21,8 +23,8 @@ EOS 独立于读取者采样已声明的硬件生产者，按运行、节点、�
 <a id="时序"></a>
 **时序：** 按需读取；本节点没有周期采样器或默认输出频率。配置的生产者控制发布频率。`max_age_ms` 独立限制可接受年龄，读取不推进源序列。
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
+[doc:node.eos-hardware.status:en]: <../../../../../docs/specs/node/eos/hardware/status.md>
+[doc:nodes.eos.hardware]: <../hardware_cn.md>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # 硬件工作进程的就绪与关闭
 
-`aether-runtime` 是持久化 EOS 所有者启动的私有 Rust 工作进程。它接收一份已验证的节点 profile，仅构建选定的适配器，打开持久命令日志，并在就绪检查后绑定仅所有者可访问的控制 socket。Dispatcher 始终是唯一命令路由。
+[English][doc:design.eos.runtime:en] | [硬件资源与命令准入][doc:design.eos] > 硬件工作进程的就绪与关闭
+
+常驻 EOS 归属方将 `aether-runtime` 启动为私有 Rust 工作进程。工作进程接收一份已验证的节点配置，构建选定的适配器并打开持久化命令日志。通过就绪检查后，它绑定仅供归属方使用的控制套接字，并通过 Dispatcher 接收命令。
 
 ## 进程与工作进程生命周期
 
@@ -62,10 +64,9 @@
 
 当前 EOS 工作进程执行一个内置演示技能：已准入的按钮激活使技能在内部计算小幅变化，并输出共用机械臂契约定义的标准绝对关节位置目标。该技能编译在工作进程中，不加载软件包提供的 Rust 技能。其输出只有一条执行器路径，经过机械臂调度器到模拟适配器。通用技能宿主仍不属于当前图。
 
-
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
+[doc:design.eos.runtime:en]: <../../../../docs/specs/core/eos/hardware-runtime.md>
 [doc:design.isos.runtime]: <../isos/deployment_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>

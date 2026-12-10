@@ -1,6 +1,8 @@
 # IsOS 节点 SDK 与外部工作进程
 
-Rust `isos-node-sdk` crate 让一个叶文件拥有类型化设置、载荷、端口和行为。编译声明提供目录和运行时工厂。它通过 `crates/node-sdk/` 与 `eos-node-sdk` 共享所有者无关基础设施。IsOS 门面提供自身元数据和外部工作进程适配器；管理器继续负责图准入、已验证软件包及监督。
+[English][doc:sdk.isos:en] | [图部署与进程监督][doc:design.isos] > IsOS 节点 SDK 与外部工作进程
+
+使用 Rust `isos-node-sdk` crate，在叶源码文件中声明节点的类型化设置、载荷、端口和行为。编译后的声明同时提供目录条目和运行时工厂。此 SDK 通过 `crates/node-sdk/` 与 `eos-node-sdk` 共享归属方无关的基础设施，并提供 IsOS 元数据及外部工作进程适配器。管理器负责图准入、软件包验证和监督。
 
 <a id="选择宿主"></a><a id="choose-the-host"></a>
 
@@ -176,12 +178,12 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 
 当前 IsOS 路由执行输入和 运行／修订检查后返回 503，因为选定 owner 尚未发布已验证公开描述符。精确请求和当前错误见[呈现][doc:interfaces.server.isos.presentation-http-route]。Stop、Restart 与 Apply 会使先前选择失效。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos]: <../isos_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>

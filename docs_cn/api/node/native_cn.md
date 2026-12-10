@@ -1,8 +1,10 @@
 # 原生插件 C ABI
 
-`isos_node_v1`、`isos_node_v2` 与 `isos_node_v3` 是共享库中 C ABI 入口表的字面导出符号。`isos_` 前缀标识共享 ABI，不表示 IsOS 核心提供原生插件宿主。宿主支持范围见 [SDK 实现表][doc:sdk.choose-an-implementation]。C 回调、注册图类型 ID 与载荷 ID 属于不同[命名空间][doc:sdk.node.namespaces]。
+[English][doc:sdk.native:en] | [编写节点与软件包扩展][doc:sdk] > 原生插件 C ABI
 
-[SDK 总览][doc:sdk] · [节点声明][doc:sdk.node.custom-node-registry-v023] · [EOS 贡献][doc:sdk.eos] · [English][doc:sdk.native:en]
+[节点声明][doc:sdk.node.custom-node-registry-v023] · [EOS 贡献][doc:sdk.eos]
+
+原生插件通过共享库导出符号 `isos_node_v1`、`isos_node_v2` 或 `isos_node_v3` 提供不可变的 C 函数表。`isos_` 前缀标识共享 C ABI。宿主支持范围见 [SDK 实现表][doc:sdk.choose-an-implementation]，回调、节点类型及载荷的独立标识见[命名契约][doc:sdk.node.namespaces]。
 
 Linux 原生插件通过已验证软件包内的相对 `.so` 路径导出不可变 C 函数表。归属核心在调用前检查精确发行版本、库路径和 SHA-256、导出符号、ABI 身份、表大小与必需回调。插件接收准入的实例配置，不能任意访问 IsOS、EI、EOS 内存与服务。[v1 头文件](../../../contract/node/isos_node_v1.h)和 [v2 头文件](../../../contract/node/isos_node.h)定义 v1/v2 二进制布局。[v3 头文件](../../../contract/node/isos_node_v3.h)定义观测／软件媒体布局。
 
@@ -75,8 +77,6 @@ std::int32_t input(std::string_view envelope) {
 继承 `SoftwareNode` 可使用同步启动、健康检查和 Stop 的默认实现，也可显式提供这些回调。封装将 C++ 异常映射为原生回调失败。每个目标调用一次 `ISOS_EOS_NATIVE_NODE`。[软件包脚手架][doc:sdk.package.scaffolds]从同一份源码构建声明和 C ABI 库。默认使用事件投递。将类型化 `Input<T>` 或 `Output<T>` 的第三个字段设为 `DataClass::Image`，即可用精确的已注册数据类型声明图像事件端口。使用 `DataClass::Observation` 声明进程内观测事件端口，例如使用已注册 `arm_monitor_state@v0.2` 数据类型的输入端口。EOS 负责保存图的路由准入和投递载荷的校验。专用硬件和 Dispatcher 准入使用各自的归属接口。
 
 运行 `cargo test --locked -p isos --test package_cpp_authoring_cli` 验证脚手架与离线安装。若要验证已安装归档的类型化投递，将 `ISOS_TEST_EOS_BIN_DIR` 设为兼容的 `aether-profile` 和 `aether-runtime` 二进制文件所在目录。运行 `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`。真实 EOS 宿主测试验证两个同步原生节点、必填及可选的可空字段、旧修订拒绝和确认 Stop。
-
-
 
 <!-- doc-links:start -->
 [doc:sdk]: <authoring_cn.md>

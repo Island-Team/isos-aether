@@ -1,6 +1,8 @@
 # EI Agent runtime supervision and recovery
 
-EI Agent starts only through the IsOS saved graph, Check, Apply and Run. The EI System owner is the sole composition root for node instances, connections, run identity and direct children. The old `core.launch`, standalone northbound Agent pipeline and process-local StageRuntime have been removed; `ei --mode live` cannot start a parallel Agent.
+[中文][doc:design.ei.runtime.runtime:zh] | [Context, inference and mission execution][doc:design.ei] > EI Agent runtime supervision and recovery
+
+The IsOS manager starts EI Agent from a saved graph after Check and Apply. During Run, the EI System owner alone composes node instances, connections, run identity, and direct children. The retired `core.launch`, standalone northbound Agent pipeline, and process-local StageRuntime are gone. `ei --mode live` cannot start a parallel Agent.
 
 ## Current execution chain
 
@@ -32,8 +34,7 @@ From repository root run `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/
 
 <a id="ei-runtime-design"></a><a id="architecture"></a><a id="owned-modules"></a><a id="data-flow"></a><a id="conditions"></a><a id="related-documentation"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="mapping-and-ordering"></a><a id="durable-operation-recovery"></a><a id="supervisor"></a><a id="registration-and-state"></a><a id="start-and-readiness"></a><a id="failure-and-restart-process"></a><a id="stop-and-edge-conditions"></a>
 
-
-
 <!-- doc-links:start -->
-
+[doc:design.ei]: <../ei.md>
+[doc:design.ei.runtime.runtime:zh]: <../../../../docs_cn/specs/core/ei/supervision_cn.md>
 <!-- doc-links:end -->

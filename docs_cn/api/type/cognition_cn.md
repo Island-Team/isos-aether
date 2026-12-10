@@ -1,6 +1,10 @@
 # EI 共享认知数据类型
 
-[English][doc:types.cognition:en] · [EI 节点接口][doc:nodes.ei]
+[English][doc:types.cognition:en] | [API][doc:interfaces] > EI 共享认知数据类型
+
+[EI 节点接口][doc:nodes.ei]
+
+EI 认知节点共享带来源的文本、部件状态、模型上下文和语义动作的载荷契约。已注册的数据类型在数据通过上下文链时保留观测标识和顺序。
 
 规范 schema 和载荷描述符位于根目录 [`contract/schemas/node/`](../../../contract/schemas/node)，包括 [`payloads.json`](../../../contract/schemas/node/payloads.json)。各自所属 `ei/core/{cognition,mission,bridge}/` 模块中的 Python 消费方提供私有校验和 DTO，不替代共享 schema 的权威来源。
 
@@ -153,10 +157,9 @@
 
 `gateway_endpoint@v0.2`、`discovery_result@v0.2`、`operation_result@v0.2`、`health_status@v0.2`、`mission_intent@v0.2`、`mission_lifecycle@v0.2` 和 `plan_state@v0.2` 保留现有目录身份，其规范描述符现位于[载荷目录](../../../contract/schemas/node/payloads.json)。各载荷均为 JSON 对象，使用 `json_v1`、`application/json`、版本 `0.2`，编码上限为 65,536 字节（`health_status` 为 65,561 字节，用于容纳最大健康更新及固定包装）；信封边界允许未知对象属性。信封不提供默认值、单位、执行权限或新增路由。接收方按所属 [gateway][doc:nodes.ei.bridge]、[健康监视器][doc:nodes.ei.bridge]、[Mission queue][doc:nodes.ei.mission] 或[受门控 planner][doc:nodes.ei.mission] 契约验证领域字段。gateway 配置与 Mission intent 仍由所有者注入，planner 图执行仍不可用。这些信封独立于 `ei.stage.*@v0.1` 托管运行值。
 
-
-
 <!-- doc-links:start -->
-[doc:nodes.ei]: <../../specs_cn.md#doc-specs-nodes-ei>
+[doc:interfaces]: <../../api_cn.md>
+[doc:nodes.ei]: <../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission_cn.md>

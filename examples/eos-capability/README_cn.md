@@ -1,8 +1,8 @@
 # 构建类型化硬件能力
 
-这个仅执行 Build 的示例在 [posture.proto](proto/posture.proto) 中声明 `robot.posture.set`，参数支持 `stand` 与 `prone`。它不包含实机驱动、部署端点或凭证。按[生成器流程][doc:sdk.node.protobuf]在 `data/build/posture-contracts` 下生成描述符，不在 Git 中维护生成 JSON。
+[English][doc:examples.eos-capability:en] | [Protobuf 包数据类型][doc:sdk.node.protobuf] > 构建类型化硬件能力
 
-[Protobuf 包数据类型][doc:sdk.node.protobuf] · [English][doc:examples.eos-capability:en]
+通过本示例构建类型化姿态命令的描述符。示例在 [posture.proto](proto/posture.proto) 中声明 `robot.posture.set`，参数支持 `stand` 与 `prone`。示例只构建描述符，不包含实机驱动、部署端点或凭证。按[生成器流程][doc:sdk.node.protobuf]在 `data/build/posture-contracts` 下生成描述符，不在 Git 中维护生成 JSON。
 
 **适配器。** 适配器包将生成的描述符数组放入 sidecar，并实现准确类型化的命令输入。按 [EOS 命令注册][doc:sdk.eos.hardware.protobuf-commands]选择命令载体、安全适配器、Dispatcher part 和快照绑定。实测姿态输出必须通过完成检查声明的资源别名提供相同姿态字符串。新增枚举值需要新的数据类型身份；直接修改已注册 Schema 会拒绝。
 

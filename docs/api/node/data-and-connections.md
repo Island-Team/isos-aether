@@ -1,6 +1,8 @@
 # Node port connections
 
-Check an edge against the exact datatypes and delivery contracts of its declared ports.
+[中文][doc:sdk.node.data-and-connections:zh] | [API][doc:interfaces] > Node port connections
+
+A graph edge connects a declared output port to a declared input port. IsOS checks the exact payload type, the delivery contract, and the owner route before admitting a connection that carries data.
 
 [Node overview][doc:sdk.node] · [Datatype descriptors][doc:types.descriptors]
 
@@ -38,12 +40,12 @@ Publication uses the delivery semantics above. Endpoint declarations bind servic
 
 Use [Protobuf package datatypes][doc:sdk.node.protobuf] to generate package descriptors from types and structured constraints at Build time.
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
+[doc:sdk.node.data-and-connections:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md>
 [doc:sdk.node.graph-edges]: <#graph-edges>
 [doc:sdk.node.graph-edges:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>

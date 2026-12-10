@@ -1,6 +1,8 @@
 # EI Agent 运行时的监督与恢复
 
-EI Agent 只通过 IsOS 保存图、Check、Apply 和 Run 启动。EI System owner 是节点实例、连接、运行身份和直接子进程的唯一组合入口。旧 `core.launch`、独立北向 Agent 管线和进程内 StageRuntime 已删除；`ei --mode live` 不再启动另一套 Agent。
+[English][doc:design.ei.runtime.runtime:en] | [上下文、推理与任务执行][doc:design.ei] > EI Agent 运行时的监督与恢复
+
+IsOS 管理器在保存的图通过 Check 和 Apply 后启动 EI Agent。Run 期间只有 EI System 归属方负责组合节点实例、连接、运行身份和直接子进程。旧版 `core.launch`、独立北向 Agent 流水线和进程内 StageRuntime 已移除。`ei --mode live` 无法启动并行 Agent。
 
 ## 当前执行链
 
@@ -32,8 +34,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 <a id="ei-运行时设计"></a><a id="架构"></a><a id="所属模块"></a><a id="数据流"></a><a id="运行条件"></a><a id="相关文档"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="映射和顺序"></a><a id="持久操作恢复"></a><a id="supervisor"></a><a id="注册与状态"></a><a id="启动与就绪"></a><a id="失败与重启"></a><a id="停止与边界条件"></a>
 
-
-
 <!-- doc-links:start -->
-
+[doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.runtime.runtime:en]: <../../../../docs/specs/core/ei/supervision.md>
 <!-- doc-links:end -->

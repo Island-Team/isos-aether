@@ -1,6 +1,8 @@
 # 相机
 
-本页供主链类型评审。草案条目仅列出请求意图和候选输入。类型标识、编码、校验和路由尚待确定。 现有图相机路由为只读，帧请求仅用于直调用模拟相机。
+[English][doc:types.hardware.camera:en] | [共享硬件载荷][doc:types.hardware] > 相机
+
+现有图相机路由为只读，帧请求用于直调用模拟相机。采集和相机设置控制的草案描述请求意图及候选输入。类型标识、编码、校验和路由尚待确定。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |
@@ -91,10 +93,10 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-
-
 <!-- doc-links:start -->
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../node/native_cn.md#doc-sdk-native-binary-media-abi-v3>
+[doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.camera:en]: <../../../../docs/api/type/hardware/camera.md>
 [doc:types.hardware.sample]: <../hardware_cn.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

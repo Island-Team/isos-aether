@@ -1,12 +1,14 @@
 # Contributing
 
-Use this guide to locate the owner of a change, update its implementation and documentation, and verify the changed boundary before review.
+[中文][doc:contributing:zh] | [IsOS][doc:project] > Contributing
 
-[Documentation][doc:docs] · [Shared conventions][doc:conventions] · [中文][doc:contributing:zh]
+[Documentation][doc:docs] · [Shared conventions][doc:conventions]
+
+A change starts with the interface or workflow that owns the behavior. This guide shows how to find its implementation, keep both documentation languages aligned, and verify the affected boundary before review.
 
 ## Change workflow
 
-Find the public owner in the documentation map and the implementation in Core before changing behavior. Use a focused fix/, test/, docs/ or refactor/ branch from the confirmed target. Keep unrelated work intact and use separate worktrees for parallel slices. Prepare the component environment through its first-use guide.
+Find the interface in the documentation map and read its implementation in Core before changing behavior. Prepare the component environment through its first-use guide. Create a focused `fix/`, `test/`, `docs/`, or `refactor/` branch from the confirmed target. Preserve unrelated work and use separate worktrees for parallel slices.
 
 Update a public contract, its implementation, callers, examples and both documentation languages together. Edit authored schemas and regenerate their consumers; the [contract map][doc:contracts] identifies those sources. Run the relevant checks before committing. Follow the [publication workflow][doc:conventions.change-and-release-workflow] when publishing.
 
@@ -14,13 +16,13 @@ Update a public contract, its implementation, callers, examples and both documen
 
 ## Documentation ownership
 
-**Start at the root README:** The repository root README is the sole top-level reading entry; English and Chinese are language versions of that entry. The documentation README is a subordinate detailed map, not another starting point. Lead readers from concepts into operating, design, interface, SDK and CLI detail. Give every detailed page a primary reading parent, opening context and links to deeper material; explain the subject and choices before presenting overview links. Put generated folder navigation after reading guidance. Related reading, troubleshooting shortcuts and direct reference access may cross the hierarchy.
+**Start at the root README:** The repository root README is the sole top-level reading entry; English and Chinese are language versions of that entry. The documentation map in Architecture groups guides by reader task. Lead readers from concepts into operating, design, interface, SDK and CLI detail. Give every detailed page a primary reading parent, opening context and links to deeper material; explain the subject and choices before presenting overview links. Use authored reading links for navigation. Related reading, troubleshooting shortcuts and direct reference access may cross the hierarchy.
 
 **First use of names:** Introduce each project-specific name or namespace where it first appears on a page. Give its full name, abbreviation, and role where applicable. Link the owning reference for details and explain diagram labels before the diagram.
 
 **Stable topic references:** `docs/topics.toml` centrally maintains page and topic identities, English/Chinese destinations and primary reading parents. Use references such as `[CLI guide][doc:isos.cli]` in prose; the formatter generates ordinary relative Markdown definitions in marked blocks that work on GitHub. Do not hand-edit generated blocks. Register both language targets and a parent before adding a topic, then link it from its parent overview; every primary reading path ultimately leads to the root README. When a path or section changes, edit its language destination once in the registry and regenerate references, keeping its topic ID stable. Preserve existing anchors and add stable explicit anchors where needed. Source files, assets and external URLs retain ordinary links; generated navigation and node tables retain their own generation mechanisms.
 
-Use direct fragments for jumps within a page. Link across guides where the reader needs a next step or an owning reference, and reuse the first link when the same destination serves the same task. Fold short procedures into their owning guide when readers use them in the same workflow.
+Under each title, put the language switch and a breadcrumb with one link to the immediate parent, followed by the current page name. Link to a detailed guide once in the overview that introduces it. Register a section ID when another page needs to link directly to that section. Use direct fragments for jumps within a page. Link across guides where the reader needs a next step or an owning reference, and reuse the first link when the same destination serves the same task. Fold short procedures into their owning guide when readers use them in the same workflow.
 
 | Owner | Content |
 | --- | --- |
@@ -262,19 +264,18 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing:zh]: <../docs_cn/contributing_cn.md>
 [doc:conventions]: <conventions.v2.0.3.md>
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3.md#doc-conventions-change-and-release-workflow>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
-[doc:docs]: <README.md>
+[doc:docs]: <architecture.md#doc-documentation-map>
 [doc:ei.first-use]: <start/cli/ei.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
+[doc:project]: <../README.md>
 [doc:release]: <release.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.node]: <api.md#doc-api-nodes>

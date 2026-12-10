@@ -1,6 +1,8 @@
 # Mobile base
 
-This page supports main-chain type review. Draft entries describe request intent and candidate inputs. Type IDs, encoding, validation and routing are pending. Lateral velocity depends on base capability. Zero velocity requests a leased twist. The owner handles run Stop.
+[中文][doc:types.hardware.base:zh] | [Shared hardware payloads][doc:types.hardware] > Mobile base
+
+The current mobile-base velocity payload carries a leased twist. Lateral movement depends on the base capability, and an all-zero twist requests zero velocity for the lease. The owner handles run Stop. Draft requests describe intent and candidate inputs while their type IDs, encoding, validation, and routes are pending.
 
 See [shared hardware payloads][doc:types.hardware] for `normalized_axes_command`.
 
@@ -70,9 +72,8 @@ The [registry schemas](../../../../eos/core/profile/src/registry.rs) require all
 
 An exclusive union of the existing `normalized_axes_command@v0.2` shape or `{"posture":"stand"}`. Mixing posture with axes or a lease rejects. The selected base adapter must explicitly advertise both supported movement modes; this payload does not grant a new command route. A delivery receipt confirms adapter admission, not standing. Verify the physical effect with fresh device-specific observations. Only `stand` is supported by this version; it provides no arbitrary posture or height control. The selected adapter owns transition bounds and Stop evidence.
 
-
-
 <!-- doc-links:start -->
 [doc:types.hardware]: <../hardware.md>
+[doc:types.hardware.base:zh]: <../../../../docs_cn/api/type/hardware/base_cn.md>
 [doc:types.hardware.motion-lease]: <../hardware.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

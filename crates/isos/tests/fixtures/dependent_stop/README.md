@@ -1,6 +1,10 @@
 # R06 IsOS dependent stop cases
 
-[中文][doc:crates.isos.tests.fixtures.dependent-stop:zh] · [Owner contract][doc:interfaces.server.isos.dependent-stop-contract] · [Design][doc:design.isos]
+[中文][doc:crates.isos.tests.fixtures.dependent-stop:zh] | [Contributing][doc:contributing] > R06 IsOS dependent stop cases
+
+[Owner contract][doc:interfaces.server.isos.dependent-stop-contract] · [Design][doc:design.isos]
+
+These cases trace how Stop reaches dependents and how the manager reports failed or interrupted cleanup.
 
 **Design-only inventory:** `cases.json` freezes 57 expected outcomes for stub and real-owner implementation tests. `python3 tests/fixtures/dependent_stop/check_cases.py` checks shape and safety-sensitive expectations; it does not run a process or prove a physical stop. The implementation must bind the approved EOS terminal receipt to the selected child, run ID and observed PID. The `eos_receipt` tokens in this fixture are test scenarios, not EOS wire fields. `eos_receipt_confirmed.json` and `eos_receipt_unknown.json` freeze the approved EOS schema-1 `eos_terminal_stop` stdout frames; `receipt_mutation` names derive negative parser inputs from the confirmed frame.
 
@@ -12,14 +16,9 @@ The receipt cases require IsOS to read only the selected EOS raw stdout pipe bef
 
 Reason precedence is frozen: a wrong run ID on the selected EOS pipe is `eos_receipt_invalid`; a receipt only on another pipe leaves the selected receipt `eos_receipt_missing`. While the result is pending, the global deadline at or after its boundary yields `stop_deadline_exceeded` before EOS-grace or parser reasons. A late receipt strictly before the global deadline yields `eos_receipt_late`; an already published result never changes.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.dependent-stop:zh]: <README_cn.md>
 [doc:design.isos]: <../../../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # 在 IsOS 中监看相机画面与模型结果
 
-相机与模型监视节点展示已应用图的输出。相机控制源另有用途，仅对已准入的虚拟相机发布视角变化。
+[English][doc:nodes.isos.ui.monitor:en] | [IsOS UI 节点][doc:node.isos-ui] > 在 IsOS 中监看相机画面与模型结果
+
+相机和模型监控节点显示已应用图的输出。选定的虚拟相机通过控制准入后，相机控制源才发布视角变化。
 
 <a id="isos-monitor-相机"></a>
 
@@ -32,13 +34,13 @@
 - [相机控制节点][doc:node.isos-ui.control]
 - [模型监控节点][doc:node.isos-ui.model]
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
+[doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.control]: <control_cn.md>
 [doc:node.isos-ui.model]: <model_cn.md>
+[doc:nodes.isos.ui.monitor:en]: <../../../../../docs/specs/node/isos/ui/monitor.md>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

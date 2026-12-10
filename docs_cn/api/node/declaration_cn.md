@@ -1,8 +1,10 @@
 # 节点声明
 
-定义节点类型接收和发布的数据以及对执行归属方的要求时，请查阅本页。
+[English][doc:sdk.node.declaration:en] | [API][doc:interfaces] > 节点声明
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.declaration:en]
+[节点概览][doc:sdk.node]
+
+节点声明标识可复用的实现，并向执行归属方说明该实现接收和发布的载荷、使用的设置及所需依赖。
 
 <a id="声明内容"></a>
 
@@ -195,17 +197,16 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 
 [图 API][doc:interfaces.server.isos.graph-api-v1]定义修订准入；[注册表][doc:sdk.node.custom-node-registry-v023]定义软件包和所有者声明。创建、验证及运行命令见[节点首次使用指南][doc:isos.first-use]。
 
-
-
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes]: <../../specs_cn.md#doc-specs-nodes>
+[doc:nodes]: <../../architecture_cn.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../specs_cn.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>

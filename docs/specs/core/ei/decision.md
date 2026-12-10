@@ -1,10 +1,10 @@
 # Decision: from Mission meaning to primitive execution
 
-Decision owns the transformation from an admitted `MissionRecord` into an editable semantic Plan, validated primitive barriers, and a durable `PlanRecord`. Its original design separates **meaning** from **motion**: models may interpret goals and propose changes, but only deterministic code parses, validates, schedules, records, and sends actions. No model talks to EOS directly. Every physical action follows `decision → execution bookkeeping → link → EOS`, and its acknowledgement returns through perception as a `result` observation.
+[中文][doc:design.ei.mission.decision:zh] | [Context, inference and mission execution][doc:design.ei] > Decision: from Mission meaning to primitive execution
 
-**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+Decision turns an admitted `MissionRecord` into an editable semantic Plan, validated primitive barriers, and a durable `PlanRecord`. Models interpret goals and propose edits. Deterministic code parses, validates, schedules, records, and sends actions. An action reaches EOS through Decision, execution bookkeeping, and the link; its acknowledgement returns through perception as a `result` observation.
 
-[中文][doc:design.ei.mission.decision:zh]
+**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
 ## Design and boundary
 
@@ -208,9 +208,8 @@ No missions, no ready work, no available bidder, no feasible bid and a held zone
 
 See [Missions][doc:design.ei.mission.missions] for admission and priority, [Decision](decision.md) for profile validation, and [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation] for operation bookkeeping.
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>

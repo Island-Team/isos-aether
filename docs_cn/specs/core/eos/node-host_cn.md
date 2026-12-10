@@ -2,9 +2,13 @@
 
 # 硬件节点发现与构造
 
-EOS 分离节点行为、通用节点宿主和所有者服务。`eos/node/<layer>/<group>/<node>.rs` 拥有各内置声明和具体算法；层、组复用使用同名文件，复杂节点辅助文件使用节点名前缀。`crates/node-sdk/` 编译类型化设置和载荷、创建通用工厂、验证值并提供显式本地路由。`eos/lib/node/` 保留为 EOS 门面并拥有原生适配器；IsOS 通过 `isos-node-sdk` 使用相同基础。`eos/core/` 保留图准入、所有者/工作进程组合、broker 资源、provider 传输、Dispatcher 和关闭权限。已安装的 Cargo 包、可执行文件及共享库名称保持兼容。
+[English][doc:design.eos.sdk:en] | [硬件资源与命令准入][doc:design.eos] > 硬件节点发现与构造
 
-[硬件资源与命令准入][doc:design.eos] · [节点编写][doc:sdk.eos] · [池][doc:design.eos.pools] · [English][doc:design.eos.sdk:en]
+[节点编写][doc:sdk.eos] · [池][doc:design.eos.pools]
+
+EOS 根据编写好的声明构建运行时节点，并向节点提供归属方准入的资源和生命周期。`eos/node/<layer>/<group>/<node>.rs` 中的内置文件负责声明和具体算法。层和分组的辅助文件与其同名，复杂节点的辅助文件以节点名作前缀。
+
+共享的 `crates/node-sdk/` 编译类型化设置和载荷、创建运行时工厂、验证值并提供显式本地路由。位于 `eos/lib/node/` 的 EOS 门面负责原生适配器。IsOS 经 `isos-node-sdk` 使用共享基础。EOS Core 负责配置准入、归属方和工作进程组合、代理资源、提供方传输、Dispatcher 和关闭。已安装的 Cargo 软件包、可执行文件及共享库名称保持兼容。
 
 ## 发现与构造
 
@@ -27,8 +31,6 @@ EOS 工作进程 SDK 适配器将同步软件回调接入现有 `NativeGraph` �
 池 broker 拥有不可变代次、预留、历史、租约/复制授权和取消；节点文件拥有 writer/export 声明及变换。共享 profile/runtime 从这些声明进行准入和记账。通用节点队列不保留硬件观察历史，也不替代池存储。
 
 本地 SDK 节点可声明具名池需求并接收所有者注入的类型化能力。所有者必须通过能力本身执行资源身份、作用域、字节配额、选择支持和撤销；已克隆句柄仍须通过 broker 代次和租约检查。通用 SDK/原生图宿主拒绝不支持的需求。现有池消费者、writer alias、export 和 ABI3 媒体保持 broker 路径、预算、新鲜度和 Stop 证明。存储算法见[池设计][doc:design.eos.pools]，精确字段见[池契约][doc:sdk.eos.pools]。
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

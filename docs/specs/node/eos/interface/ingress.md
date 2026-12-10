@@ -1,6 +1,8 @@
 # EOS ingress nodes
 
-EOS ingress nodes receive admitted activation, typed command, and virtual-camera events on declared routes.
+[中文][doc:node.eos-interface.ingress:zh] | [Receive commands and export EOS observations][doc:nodes.eos.interface] > EOS ingress nodes
+
+EOS receives activations, typed commands, and virtual-camera control through ingress nodes. Each node admits its event on the route declared for that input.
 
 <a id="interface_ingress"></a><a id="interface_ingress--interfaceingress-group"></a><a id="interfaceingress-group"></a><a id="interface_ingress--trigger"></a><a id="trigger"></a><a id="interface_ingress--eosinterfaceingresstriggerv02"></a><a id="eosinterfaceingresstriggerv02"></a>
 
@@ -49,10 +51,10 @@ The EOS owner hosts this virtual camera carrier. Its required `control` input re
 
 This node has no settings or periodic frequency. The owner validates the complete declared control chain and the selected package service capability before executing the carrier and camera input adapter. A read-only camera monitor alone grants no control. Sessions, ordering, the 30 Hz update cap and idle expiry follow the [camera service contract][doc:interfaces.server.isos.post-apiisosv1visioncontrol]. Invalid payloads, foreign routes and stale sessions reject without publication or service effects. Stop closes admission and clears leases; the last acknowledged spectator pose remains. The route never submits actuator commands or changes robot sensor poses.
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
+[doc:node.eos-interface.ingress:zh]: <../../../../../docs_cn/specs/node/eos/interface/ingress_cn.md>
+[doc:nodes.eos.interface]: <../interface.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 <!-- doc-links:end -->

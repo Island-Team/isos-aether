@@ -1,8 +1,10 @@
 # 节点注册表与检查
 
-本页说明已验证的软件包和归属方声明如何形成选定目录，以及如何检查或调试实例。
+[English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.registry-and-inspection:en]
+[节点概览][doc:sdk.node]
+
+IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -78,11 +80,10 @@ isos node info ei/bridge/input/trigger --json
 }
 ```
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs_cn.md#doc-specs-nodes>
+[doc:nodes]: <../../architecture_cn.md#doc-specs-nodes>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023:en]: <../../../docs/api/node/registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>

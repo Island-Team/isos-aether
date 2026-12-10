@@ -1,6 +1,10 @@
 # R03 IsOS control-grant handoff cases
 
-[中文][doc:crates.isos.tests.fixtures.control-grants:zh] · [IsOS owner contract][doc:interfaces.server.isos.control-grant-boundary] · [Design][doc:design.isos]
+[中文][doc:crates.isos.tests.fixtures.control-grants:zh] | [Contributing][doc:contributing] > R03 IsOS control-grant handoff cases
+
+[IsOS owner contract][doc:interfaces.server.isos.control-grant-boundary] · [Design][doc:design.isos]
+
+These cases define what IsOS issues for an admitted control grant and what the owner receives during launch.
 
 `cases.json` is the frozen design matrix for IsOS issuance and launch delivery. It is not a passing-runtime claim. A clean `ISOS_HOME`, an explicitly selected verified schema-2 V2 graph generation, a required selected EOS stub, and optional selected EI and bridge stubs form the baseline. Each stub records only the *names* of reserved environment variables it sees. The EOS R03 suite independently checks verifier bytes, gRPC metadata, role/method scopes and Dispatcher release. No fixture writes a real grant into a source checkout.
 
@@ -10,14 +14,9 @@ Half-managed EOS launches with only the selected profile or only the verifier fa
 
 The implementation runner must map each `id` to a unit or clean-home boundary test, record the command, selected EOS/IsOS commits and result under ignored `data/test/<run-id>/`, then obtain independent review. Run `python3 tests/fixtures/control_grants/check_cases.py` to validate the design matrix and bilingual links.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Contributing][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.control-grants:zh]: <README_cn.md>
 [doc:design.isos]: <../../../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos.control-grant-boundary]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-control-grant-boundary>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

@@ -1,12 +1,14 @@
 # EI 首次使用
 
-准备 EI 并诊断其外部 EOS 连接。受管理部署见 [IsOS][doc:isos.first-use]，开发检查见[贡献指南][doc:contributing]，编写方式见 [SDK][doc:sdk]。EI 只读 Apply 投影，不修改它；独立诊断不授予运行或执行器权限。
+[English][doc:ei.first-use:en] | [IsOS 首次使用][doc:isos.first-use] > EI 首次使用
+
+EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成的只读配置启动 EI。本页介绍如何准备 EI 并诊断与外部 EOS 端点的连接。独立诊断不授予运行或执行器权限。相关流程见[部署教程][doc:isos.first-use]、[开发检查][doc:contributing]和[编写 SDK][doc:sdk]。
 
 <a id="ei-准备与诊断"></a>
 
 ## 受管 Agent 启动
 
-从仓库根目录运行 `./install_dev.sh` 构建产品。在图中配置模型、Robot Context 和 Bridge 节点，并检查生效设置。按[首次部署][doc:isos.first-use]通过 IsOS 执行 Check、Apply 和 Run。开发使用 EOS Mock；EI 不内嵌仿真器。
+日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可[从源码构建][doc:isos.development]。在图中配置模型、Robot Context 和 Bridge 节点，并检查生效设置。按[首次部署][doc:isos.first-use]通过 IsOS 执行 Check、Apply 和 Run。开发使用 EOS Mock；EI 不内嵌仿真器。
 
 独立 Agent 管线、断连北向 API 与 ready-empty 启动已退役。`ei/bin/ei --mode live` 现在拒绝并引导操作员使用 IsOS。管理器通过私有 EI owner 创建并连接已验证节点；`--managed --health-only` 只是受监督的存活子进程。旧 `ei.toml` 管线设置不再自动启动模型、任务队列或记忆循环，实际 Agent 行为通过图节点配置。
 
@@ -89,17 +91,18 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 [机器人图设计][doc:design.isos.robot]介绍如何连接上下文、推理、命令转换与 EOS Dispatcher。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
+[doc:ei.first-use:en]: <../../../docs/start/cli/ei.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
+[doc:isos.development]: <../../start_cn.md#doc-isos-development>
 [doc:isos.first-use]: <../../start_cn.md>
+[doc:isos.production]: <../../start_cn.md#doc-isos-production>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>

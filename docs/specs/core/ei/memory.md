@@ -1,10 +1,10 @@
 # Memory and recall
 
-Mission memory retains working, episodic and reference records for recall. Consolidation persists admitted evidence, and the operator review route records judgments about past results.
+[中文][doc:design.ei.mission.memory:zh] | [Context, inference and mission execution][doc:design.ei] > Memory and recall
 
-**Runtime scope:** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+Mission memory makes working, episodic, and reference records available for recall. Consolidation persists admitted evidence, and an operator review records a judgment about a past result.
 
-[中文][doc:design.ei.mission.memory:zh]
+**Runtime scope.** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
 
 <a id="contents"></a>
 
@@ -156,10 +156,9 @@ with the query vector serialized via `sqlite_vec.serialize_float32`. Because non
 
 **Verification entry.** Commands and historical results are recorded in [EI development verification][doc:contributing.verify-the-changed-boundary].
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.mission.memory:zh]: <../../../../docs_cn/specs/core/ei/memory_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>

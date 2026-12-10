@@ -1,6 +1,8 @@
 # EI 库接口
 
-**运行范围：** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+[English][doc:sdk.ei.library:en] | [上下文、推理与任务执行][doc:design.ei] > EI 库接口
+
+可复用的 `ei.lib` 接口服务于显式 Python 调用方。调用方负责构建和清理所用服务。图归属方不启动已退役的流水线，也不自动连接其中的模型、记忆、队列或操作服务。
 
 <a id="doc-sdk-ei-library-foundation"></a><a id="foundation"></a>
 
@@ -400,9 +402,9 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 | 节点类型 | 输入端口及类型 | 输出类型 | 可用性 |
 | --- | --- | --- | --- |
-| `ei.cognition.policy.system1_python@v0.2` | `input`：[grounded_goal@v0.2][doc:types.cognition] | [motion_proposal@v0.2][doc:types.cognition] | 需要已验证模型提供者。 |
-| `ei.cognition.policy.system1_native@v0.2` | `input`：[grounded_goal@v0.2][doc:types.cognition] | [motion_proposal@v0.2][doc:types.cognition] | 需要已验证模型提供者；`isos_node_v1` 原生夹具测试输入、输出及 Stop，但不证明安装包合格或延迟界限。 |
-| `ei.cognition.policy.vla@v0.2` | `input`：`vla_input@v0.2` | [grounded_goal@v0.2][doc:types.cognition] | 需要已验证模型提供者。 |
+| `ei.cognition.policy.system1_python@v0.2` | `input`：`grounded_goal@v0.2` | `motion_proposal@v0.2` | 需要已验证模型提供者。 |
+| `ei.cognition.policy.system1_native@v0.2` | `input`：`grounded_goal@v0.2` | `motion_proposal@v0.2` | 需要已验证模型提供者；`isos_node_v1` 原生夹具测试输入、输出及 Stop，但不证明安装包合格或延迟界限。 |
+| `ei.cognition.policy.vla@v0.2` | `input`：`vla_input@v0.2` | `grounded_goal@v0.2` | 需要已验证模型提供者。 |
 
 模型节点要求 `model_resource_id`，即不超过 128 字符的非空资源选择器。提供者只有在资源 ID、精确资源文件及 SHA-256 摘要匹配时才可注入；构造及每次输入时检查文件字节。缺少提供者时，`health` 返回 `unavailable`、原因 `missing_model`，`input` 拒绝。Python 与原生 System 1 共用输入、输出和拒绝夹具。`deadline_ms` 默认 1000（1–30000）；超时回复被拒绝。`max_output_bytes` 默认 65,536（1–65,536）。`max_rate_hz` 默认 20（正有限值，最大 100 Hz）。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、非有限值、过期或未来来源时间、已过期目标或提议、超大载荷均被拒绝。`read` 返回上次类型化输出而不执行工作；`health` 包含代次与源时间；`stop` 关闭输入并确认本地静止。
 
@@ -492,7 +494,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 ## 直接调用预测器
 
-`ei.cognition.world.predictor@v0.2` 接受 `candidate`：[motion_proposal@v0.2][doc:types.cognition]，输出 `prediction@v0.2`。它是仅供直接单节点调用的确定性影子基线；图校验以 `isolated_node_only` 拒绝实例。
+`ei.cognition.world.predictor@v0.2` 接受 `candidate`：`motion_proposal@v0.2`，输出 `prediction@v0.2`。它是仅供直接单节点调用的确定性影子基线；图校验以 `isolated_node_only` 拒绝实例。
 
 <a id="predictor-预测载荷与行为"></a><a id="预测载荷与行为"></a>
 
@@ -597,9 +599,8 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 <a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 调用与时序约束见[共同规则](#invocation-carrier-and-timing)。
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.memory.design]: <memory_cn.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
 [doc:design.ei.runtime.bridge]: <bridge_cn.md>
@@ -608,10 +609,11 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision_cn.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
-[doc:nodes.ei]: <../../../specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library:en]: <../../../../docs/specs/core/ei/library.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>

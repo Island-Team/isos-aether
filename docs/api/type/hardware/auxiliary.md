@@ -1,6 +1,8 @@
 # Torso, lift and gimbal
 
-This page describes command payloads for torsos, lifts, and gimbals. Existing adapter interfaces use the [shared normalized-axis command][doc:types.hardware]. See the [EOS hardware SDK][doc:sdk.eos.hardware] for bindings. The registered physical-unit payloads have no node ports today. Draft entries are open for review.
+[中文][doc:types.hardware.auxiliary:zh] | [Shared hardware payloads][doc:types.hardware] > Torso, lift and gimbal
+
+Current adapters move torso, lift, and gimbal axes through the [normalized-axis command][doc:types.hardware]. Registered physical-unit payloads describe targets and rates and currently have no node ports. The table also identifies draft requests. See the [EOS hardware SDK][doc:sdk.eos.hardware] for adapter bindings.
 
 | Request | Inputs | Status |
 | --- | --- | --- |
@@ -71,10 +73,9 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 }
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters.md>
 [doc:types.hardware]: <../hardware.md>
+[doc:types.hardware.auxiliary:zh]: <../../../../docs_cn/api/type/hardware/auxiliary_cn.md>
 [doc:types.hardware.motion-lease]: <../hardware.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

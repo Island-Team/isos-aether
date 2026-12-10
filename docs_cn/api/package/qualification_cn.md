@@ -1,8 +1,10 @@
 # 源码构建与检查发布
 
-从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
+[English][doc:sdk.package.qualification:en] | [API][doc:interfaces] > 源码构建与检查发布
 
-[English][doc:sdk.package.qualification:en] · [软件包概览][doc:sdk.package]
+[软件包概览][doc:sdk.package]
+
+检查发布从源码构建和精确归档开始。资格检查使用实际归属方运行时验证该归档，并记录检查发布所需的证据。
 
 [脚手架入门][doc:sdk.package.scaffolds] · [操作流程][doc:packages.qualification-and-publication] · [重放机制][doc:design.isos.pkg]
 
@@ -162,11 +164,10 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 
 `pkg release --checked` 使用并复查已记录的候选。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:packages.qualification-and-publication]: <#开发与发布软件包>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

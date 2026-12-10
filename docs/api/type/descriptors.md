@@ -1,14 +1,14 @@
 # Datatype contracts
 
-IsOS, EI, and EOS use the same datatype descriptor contract for graph payloads. Built-in descriptors come from the product's contract sources. Verified packages contribute namespaced descriptors through the same registry. Each owner validates the values and applies its own delivery and admission rules.
+[中文][doc:types.descriptors:zh] | [API][doc:interfaces] > Datatype contracts
+
+A datatype descriptor gives the IsOS, EI, and EOS cores one contract for the values that pass between ports. The shared registry combines built-in descriptors from the product contract sources with namespaced contributions from verified packages. Each owner validates values and applies its delivery and admission rules.
 
 **Descriptors.** A descriptor fixes a payload's versioned identity, encoding, schema, and byte bound. Ports use its exact ID.
 
 **Built-in types.** The [descriptor catalog][doc:design.catalog-types] lists owner-profile and scene IDs and links to their payload contracts.
 
 **Contract sources.** Schema development starts with the [authored sources][doc:contracts]. The product builds and checks generated resources against the shared lock.
-
-[中文][doc:types.descriptors:zh]
 
 <a id="datatype-descriptors-and-registration"></a><a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a>
 
@@ -167,12 +167,11 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI checks loaded contract JSON against the compiled manifest fingerprint and pinned artifact digest. The [CPU bridge session contract][doc:sdk.infra] defines when owners compare the full digest and reject incompatible peers. After changing authored inputs or generated consumers, run the contracts scope of the [repository checks][doc:contributing.verify-the-changed-boundary].
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <#contract-sources>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.catalog-types]: <#built-in-descriptors>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>

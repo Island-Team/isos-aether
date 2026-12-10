@@ -1,8 +1,10 @@
 # Node declarations
 
-Use this reference when defining what a node type accepts, emits, and requires from its execution owner.
+[中文][doc:sdk.node.declaration:zh] | [API][doc:interfaces] > Node declarations
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.declaration:zh]
+[Node overview][doc:sdk.node]
+
+A node declaration identifies a reusable implementation and tells its execution owner which payloads it accepts and emits, which settings it uses, and which dependencies it needs.
 
 <a id="what-to-declare"></a>
 
@@ -195,17 +197,16 @@ Declare the payloads and ports through the owner SDK, then list the implementati
 
 The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admission; [registry][doc:sdk.node.custom-node-registry-v023] defines package and owner claims. For creation, validation, and runtime commands, follow the [node first-use guide][doc:isos.first-use].
 
-
-
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:nodes]: <../../specs.md#doc-specs-nodes>
+[doc:nodes]: <../../architecture.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../specs.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>

@@ -1,12 +1,14 @@
 <a id="ei-model-inference-runtime"></a>
 
-**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
-
 # Model clients and inference lifecycle
 
-The implemented HTTP inference node is a small foundation under Cognition/model. System registers, validates and constructs it for one admitted run; the external llama.cpp service selects and owns model weights. The existing planner provider binding remains separate. The shared model manager factory remains explicitly unavailable.
+[中文][doc:design.ei.cognition.model:zh] | [Context, inference and mission execution][doc:design.ei] > Model clients and inference lifecycle
 
-[中文][doc:design.ei.cognition.model:zh] · [Node contract][doc:nodes.ei.cognition.model]
+[Node contract][doc:nodes.ei.cognition.model]
+
+Cognition’s HTTP inference node calls an external llama.cpp service. System registers and validates the node, then constructs it for one admitted run. The external service selects and owns the model weights. The planner retains its separate provider binding, and the shared model manager factory remains unavailable.
+
+**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
 `node/cognition/model/infer.py` declares the graph node; `infer_types.py` owns its settings and `model.py` owns the group-shared request/control/result values. `node/cognition/model/infer_runtime.py` owns admission, retention and supervised worker lifetime. `node/cognition/model/infer_client.py` owns the synchronous llama.cpp request and response protocol. `core/cognition/model/client.py` retains the reusable asynchronous `VLMClient`, and `lib/http.py` owns bounded HTTP I/O. System's setup adapter publishes executable schemas and settings, and the owner factory binds emitted snapshots to the existing fenced node-input exchange. Both this node and the planner's asynchronous `VLMClient` now share the bounded HTTP foundation; cancellation interrupts and joins their local workers. See the [library SDK][doc:sdk.ei.library.foundation] for the transport interface and the [built-in SDK][doc:sdk.ei.authoring.compiled-definitions] for descriptor discovery and lazy construction.
 
@@ -20,10 +22,9 @@ Model replies must report the configured alias and one supported finish reason. 
 
 Development checks and evidence commands belong to [contributing][doc:contributing.verify-the-changed-boundary]. The replay uses a real private owner socket and its real health worker, connects only to an explicitly selected external HTTP service, and exercises text, image, duplicate lookup, run fencing, cancellation and Stop. Unit/stub checks additionally cover malformed input, service failure, overflow, deadline and local quiescence.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.model:zh]: <../../../../docs_cn/specs/core/ei/inference_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>

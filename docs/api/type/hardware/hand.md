@@ -1,6 +1,8 @@
 # Hand and gripper
 
-This page supports main-chain type review. Draft entries describe request intent and candidate inputs. Type IDs, encoding, validation and routing are pending.
+[中文][doc:types.hardware.hand:zh] | [Shared hardware payloads][doc:types.hardware] > Hand and gripper
+
+The current gripper payload requests a binary open or close action. The draft hand and gripper requests describe additional control goals and candidate inputs. Their type IDs, encoding, validation, and routing are pending.
 
 | Request | Inputs | Status |
 | --- | --- | --- |
@@ -49,8 +51,7 @@ A valid JSON payload:
 }
 ```
 
-
-
 <!-- doc-links:start -->
-
+[doc:types.hardware]: <../hardware.md>
+[doc:types.hardware.hand:zh]: <../../../../docs_cn/api/type/hardware/hand_cn.md>
 <!-- doc-links:end -->

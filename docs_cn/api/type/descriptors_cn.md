@@ -1,14 +1,14 @@
 # 数据类型契约
 
-IsOS、EI 和 EOS 的图载荷共用同一套数据类型描述符契约。内置描述符来自产品契约源码，已验证的软件包通过同一注册表提供带命名空间的描述符。各归属方对值进行校验，并执行各自的交付与准入规则。
+[English][doc:types.descriptors:en] | [API][doc:interfaces] > 数据类型契约
+
+数据类型描述符为 IsOS、EI 和 EOS 核心定义端口间传递值的统一契约。共享注册表同时纳入产品契约源码中的内置描述符和已验证软件包提供的带命名空间描述符。各归属方负责验证值，并执行自己的交付与准入规则。
 
 **描述符。** 描述符确定载荷的版本化标识、编码、模式和字节上限。端口引用其精确 ID。
 
 **内置类型。** [描述符目录][doc:design.catalog-types]列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
 
 **契约源码。** 从[编写的源码][doc:contracts]修改模式。产品在构建时生成资源，并按共享锁文件核对。
-
-[English][doc:types.descriptors:en]
 
 <a id="数据类型描述符与注册"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a>
 
@@ -167,12 +167,11 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核对。[CPU bridge 会话契约][doc:sdk.infra]定义归属方何时比较完整摘要及拒绝不兼容的对端。修改编写输入或生成消费者后，运行[仓库检查][doc:contributing.verify-the-changed-boundary]的 contracts 范围。
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <#契约源码>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.catalog-types]: <#内置描述符>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>

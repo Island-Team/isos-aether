@@ -1,8 +1,10 @@
 # Package manager design
 
-The IsOS package manager turns a catalog entry, an archive, or an explicitly registered checkout into a verified package selection. It maintains three kinds of state: source trust and verified snapshots, installed payloads and receipts, and per-profile graph selections. Discovery reads the first two. Install changes the store. Graph admission consumes the exact selection and hands verified inputs to the execution owners.
+[中文][doc:design.isos.pkg:zh] | [Graph deployment and process supervision][doc:design.isos] > Package manager design
 
-[Graph deployment and process supervision][doc:design.isos] · [Package SDK][doc:sdk.package] · [Operator guide][doc:packages] · [中文][doc:design.isos.pkg:zh]
+[Package SDK][doc:sdk.package] · [Operator guide][doc:packages]
+
+The IsOS package manager verifies a package from a catalog entry, supplied archive, or explicitly registered checkout. Source trust and verified snapshots support discovery alongside installed payloads and receipts. Installation writes the store. When a profile selects packages for a graph, admission resolves the exact selection and supplies the verified inputs to execution owners.
 
 ## Catalog to installed receipt
 
@@ -56,8 +58,6 @@ Signed update discovery starts from the highest installed version for each verif
 Reviewed uninstall identifies the target by exact store slot and receipt digest. Under the removal locks, the manager verifies the receipt again and checks registered profiles, applied graphs, and active runs. Failed reference inspection blocks removal. Unapplied graph-pool drafts are outside this scan.
 
 Start with the [packages module](../../../../crates/isos/src/domain/packages/mod.rs), [install planner](../../../../crates/isos/src/domain/packages/plan.rs), and [qualification replay](../../../../crates/isos/src/domain/packages/replay.rs). See the [contribution guide][doc:contributing.verify-the-changed-boundary] for boundary checks.
-
-
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

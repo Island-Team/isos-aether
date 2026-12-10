@@ -2,7 +2,9 @@
 
 # Context, inference and mission execution
 
-Embodied Intelligence (EI, the `ei` node namespace) turns observations and operator goals into context, plans, and requests for action. Cognition assembles context and runs inference, Mission schedules and tracks work, Bridge exchanges data with configured Embodied OS (EOS) endpoints, and System supervises the runtime. EOS admits actuator commands.
+[中文][doc:design.ei:zh] | [System architecture][doc:system.overview] > Context, inference and mission execution
+
+Embodied Intelligence (EI) turns admitted observations and operator goals into requests for action. Its Cognition layer assembles context and runs inference. Mission schedules and tracks work, Bridge exchanges data with configured Embodied OS (EOS) endpoints, and System supervises the runtime. EI uses the `ei` node namespace, and EOS admits its actuator requests.
 
 The [architecture][doc:system.overview.ei] defines system boundaries, [first use][doc:ei.first-use] owns operating procedures, and the [node catalog][doc:nodes.ei] owns concrete ports and settings.
 
@@ -52,8 +54,6 @@ flowchart TB
 
 The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
 
-
-
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context.md>
 [doc:design.ei.cognition.model]: <ei/inference.md>
@@ -63,10 +63,12 @@ The executor is a context-owned implementation helper, not an additional graph n
 [doc:design.ei.runtime.bridge]: <ei/bridge.md>
 [doc:design.ei.runtime.runtime]: <ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host.md>
+[doc:design.ei:zh]: <../../../docs_cn/specs/core/ei_cn.md>
 [doc:ei.first-use]: <../../start/cli/ei.md>
-[doc:nodes.ei]: <../../specs.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>
 [doc:sdk.ei.worker]: <ei/worker.md>
+[doc:system.overview]: <../../architecture.md>
 [doc:system.overview.ei]: <../../architecture.md#doc-system-overview-ei>
 <!-- doc-links:end -->

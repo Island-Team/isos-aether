@@ -1,8 +1,10 @@
 # Package contributions
 
-[中文][doc:sdk.package.contributions:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.contributions:zh] | [API][doc:interfaces] > Package contributions
 
-Declare node contributions, resource files, processes and runtime services. The [owner handoff][doc:interfaces.server.isos.bound-package-process-handoff] binds a verified process to one run and revision.
+[Package overview][doc:sdk.package]
+
+A package release declares the node types, resources, processes, and runtime services it contributes to a deployment. The [owner handoff][doc:interfaces.server.isos.bound-package-process-handoff] binds a verified process to one run and revision.
 
 <a id="contribution-fields"></a>
 
@@ -104,10 +106,9 @@ Apply records the selected service instances and SHA-256 of their deployment-loc
 
 A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` or `directory`; `path` begins with `${config.host.<field>}` or `${config.service.<field>}` and may have a relative suffix. IsOS canonicalizes each selected path. For a file it records the content SHA-256 in the Apply generation and compares it at Run and Restart, so a local library replacement requires Apply again. This is generic package metadata; the package chooses which local files must be pinned.
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>

@@ -2,9 +2,13 @@
 
 # Python node discovery and local routing
 
-The public `ei.lib.node` package compiles an authored Python node into the existing node catalog and runs it through EI ownership. The [single-file example][doc:ei.examples.singlefilepy] contains its payload types, settings, setup declarations and behavior in one source file. All 11 executable built-ins use this path in `ei.node`; the seven gated or direct-only entries use the same compiler and retain their execution rejection codes. Public identities, settings, exact routes and owner-input restrictions are preserved. Graph declarations, settings, direct adapters and node-specific inference/translation behavior live under `ei/node/<layer>/<group>/`. Reusable context builders, model clients, EOS clients, Mission services and owner composition stay in Core; the generic SDK owns graph lifecycle.
+[中文][doc:design.ei.runtime.sdk:zh] | [Context, inference and mission execution][doc:design.ei] > Python node discovery and local routing
 
-[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring] · [中文][doc:design.ei.runtime.sdk:zh]
+The public `ei.lib.node` package compiles a Python declaration into the node catalog and runs it under EI ownership. The [single-file example][doc:ei.examples.singlefilepy] combines payload types, settings, setup declarations, and behavior. All 11 executable built-ins use this path in `ei.node`. The seven gated or direct-only entries use the same compiler and keep their execution rejection codes, public identities, settings, exact routes, and owner-input restrictions.
+
+Graph declarations, settings, direct-call adapters, and node-specific inference and translation live under `ei/node/<layer>/<group>/`. Core provides reusable context builders, model and EOS clients, Mission services, and owner composition. The generic SDK owns graph lifecycle.
+
+[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring]
 
 ## Setup, build and publication
 
@@ -76,9 +80,8 @@ Task feedback is owned explicitly by Robot Context and bounded task iterations; 
 
 **Debug snapshots.** The System owner's `node_debug.py` registers the selected runtime ports before start, captures one bounded immutable snapshot per output from the normal publication callback and assigns a per-port sequence under its own short lock. Reads never call a node callback. Media/large payloads retain summaries. Debug publication requires the instance allowlist and uses ordinary typed runtime input admission. Lifecycle fencing and worker liveness are checked before access; IsOS rechecks the run after delivery. [The server contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns exact fields and errors.
 
-
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>

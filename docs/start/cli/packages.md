@@ -1,6 +1,10 @@
 # IsOS package manager
 
-Use `isos pkg` to find, install, configure, and update packages. Start with a package ID such as `vendor/camera` and use the exact release version shown by the catalog. The same commands apply to any package ID. Commands that use a graph, node set, or configuration require that contribution in the selected release.
+[中文][doc:packages:zh] | [IsOS first use][doc:isos.first-use] > IsOS package manager
+
+[Identifier scopes][doc:sdk.node.namespaces] · [Package contract][doc:sdk.package] · [Current versions and compatibility][doc:versions.current-version-identities]
+
+The IsOS package manager prepares the exact releases a graph can use. Find a package by its ID, such as `vendor/camera`, then select the exact version shown by the catalog. Use `isos pkg` to install, configure, and update that selection. Operations on a graph, node set, or configuration use the corresponding contribution from the selected release.
 
 <details>
 <summary>Modules and identifiers</summary>
@@ -17,8 +21,6 @@ Authors use the **SDK** to declare package contributions such as nodes, datatype
 | Node type, datatype, and node path | The type declares an owner (`isos`, `ei`, or `eos`) and its interface. A datatype identifies the payload. A node path selects an instance in the graph, such as `eos/primary/hardware/base/mobile-base`. |
 | Service, resource, and node-set IDs | Package-local names for managed entrypoints, declared resources, and reusable groups of nodes. A package-relative path selects a file inside the archive. |
 | Home, profile, and deployment | The home holds local state. A profile selects a home and package pins from a shared store. A deployment binds a saved graph and its local package configuration. |
-
-[Identifier scopes][doc:sdk.node.namespaces] · [Package contract][doc:sdk.package] · [Current versions and compatibility][doc:versions.current-version-identities] · [中文][doc:packages:zh]
 
 </details>
 
@@ -428,8 +430,6 @@ Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover][doc:packages.configure-and-compose] for changing a verified package binding. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
 
 </details>
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>

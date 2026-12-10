@@ -1,10 +1,10 @@
 # Author nodes and package extensions
 
-<a id="package-and-extension-sdk"></a>
+[中文][doc:sdk:zh] | [API][doc:interfaces] > Author nodes and package extensions
 
-An IsOS package supplies versioned declarations and implementations. An author can develop a supported package outside this repository. The manager verifies the exact release selected in a saved graph, and the execution owner hosts the implementation.
+An IsOS package supplies versioned declarations and implementations through the SDK of its execution owner. Authors can build a supported package outside this repository. The IsOS manager verifies the exact release selected by the saved graph, and the execution owner hosts the implementation.
 
-<a id="detailed-interfaces"></a><a id="five-sdk-parts"></a>
+<a id="package-and-extension-sdk"></a><a id="detailed-interfaces"></a><a id="five-sdk-parts"></a>
 
 Two shared interfaces support the three execution owners. These five parts describe source interfaces. A package can contribute to multiple supported owners through a common release manifest, with each implementation checked against its hosting contract.
 
@@ -19,8 +19,6 @@ Two shared interfaces support the three execution owners. These five parts descr
 **EOS.** The [EOS SDK][doc:sdk.eos] authors software nodes, skills, and native adapters through Rust `eos-node-sdk`.
 
 Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. [Shared payload definitions][doc:types] live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Core services require a declared, versioned dependency. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
-
-[中文][doc:sdk:zh]
 
 <a id="doc-sdk-choose-an-implementation"></a>
 
@@ -44,9 +42,8 @@ Follow [external package authoring][doc:sdk.package.authoring] to build, select,
 
 **Version compatibility.** Package, graph, payload and wire [version identities][doc:versions.current-version-identities] evolve independently. Check [reader preflight][doc:sdk.package.reader-and-feature-preflight] and [saved graph or package migration][doc:sdk.node.migrate-a-saved-profile-or-package-implementation] when updating a pinned release. Qualification preserves the selected pin.
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.ei.library]: <../../specs/core/ei/library.md>
 [doc:sdk.ei.worker]: <../../specs/core/ei/worker.md>

@@ -1,8 +1,10 @@
 # 已验证软件包准入
 
-[English][doc:sdk.package.verification:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.verification:en] | [API][doc:interfaces] > 已验证软件包准入
 
-了解 IsOS 如何验证已安装的字节、读取器能力与回执。
+[软件包概览][doc:sdk.package]
+
+IsOS 根据精确的已安装字节及其验证收据准入软件包。读取方能力决定管理器和执行归属方能否使用包中声明的贡献。
 
 <a id="verification"></a><a id="verification--已验证软件包准入"></a><a id="doc-sdk-package-verified-package-admission"></a>
 
@@ -58,12 +60,11 @@
 
 [P01 验证用例][doc:crates.isos.tests.fixtures.package-verification] · [读取器功能用例][doc:crates.isos.tests.fixtures.reader-features]
 
-
-
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.package-verification]: <../../../crates/isos/tests/fixtures/package_verification/README_cn.md>
 [doc:crates.isos.tests.fixtures.reader-features]: <../../../crates/isos/tests/fixtures/reader_features/README_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos_cn.md#doc-interfaces-server-isos-packages-http-api>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

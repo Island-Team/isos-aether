@@ -1,6 +1,8 @@
 # 灵巧手与夹爪
 
-本页供主链类型评审。草案条目仅列出请求意图和候选输入。类型标识、编码、校验和路由尚待确定。
+[English][doc:types.hardware.hand:en] | [共享硬件载荷][doc:types.hardware] > 灵巧手与夹爪
+
+当前夹爪载荷请求张开或闭合两个动作之一。手部和夹爪请求草案描述其他控制目标及候选输入。类型标识、编码、校验和路由尚待确定。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |
@@ -51,8 +53,7 @@
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-
-
 <!-- doc-links:start -->
-
+[doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.hand:en]: <../../../../docs/api/type/hardware/hand.md>
 <!-- doc-links:end -->

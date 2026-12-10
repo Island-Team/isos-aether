@@ -1,6 +1,8 @@
 # EI 阶段图夹具
 
-[English][doc:crates.isos.tests.fixtures.ei-stage-reader:en]
+[English][doc:crates.isos.tests.fixtures.ei-stage-reader:en] | [贡献指南][doc:contributing] > EI 阶段图夹具
+
+此图夹具为读取器测试提供已注册的 EI 阶段链及其传递本地证据的边。
 
 `valid_ei.json` 包含图格式 `0.2.0` 中注册的七个 EI 阶段节点及其本地证据边。图只有一个 `isos` core，使用 `ei_*` layer 和当前 `isos.ei_*.*@v0.2` 节点类型 ID。gateway 端口为 `16200`，与所选 EOS gRPC 端点一致。
 
@@ -10,12 +12,7 @@
 PYTHONPATH=crates/isos/tests python3 -m unittest -q unified_owner_replay_cli
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.ei-stage-reader:en]: <README.md>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

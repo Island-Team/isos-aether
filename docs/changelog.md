@@ -1,6 +1,8 @@
 # Repository changelog
 
-Version identities describe the current source. The dated entries record repository changes, with deployment and compatibility details linked to their owning guides.
+[中文][doc:versions:zh] | [System architecture][doc:system.overview] > Repository changelog
+
+The changelog records dated repository changes and links each change to the guide that owns its deployment or compatibility details. Start with the current version identities when comparing a checkout with an installed release.
 
 <a id="version-identities"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -222,8 +224,6 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0.2`, and `ei.cognition.memory.{recall,remember}@v0.2` identities move to `ei.mission.queue.priority@v0.2`, `ei.mission.decision.planner@v0.2`, and `ei.mission.memory.{recall,remember}@v0.2`. Activation forwarding moves from `ei.cognition.intent.forwarder@v0.2` to `ei.bridge.output.forwarder@v0.2`. Migrate node paths and input references with the selected types; old IDs are rejected without aliases.
 
-
-
 <!-- doc-links:start -->
 [doc:contracts.unified-contract-validation]: <api/type/descriptors.md#doc-contracts-unified-contract-validation>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
@@ -246,7 +246,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
 [doc:packages]: <start/cli/packages.md>
 [doc:packages.profiles]: <start/cli/packages.md#doc-packages-profiles>
@@ -267,5 +267,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
+[doc:versions:zh]: <../docs_cn/changelog_cn.md>
 <!-- doc-links:end -->

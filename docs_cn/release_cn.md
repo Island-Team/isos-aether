@@ -1,10 +1,14 @@
 # IsOS 统一发布
 
-本仓库只产出一个带版本的 IsOS 产品发布。取得完整资格的安装包发布包含 IsOS manager、EOS 程序及其实际调用的适配器、EI 程序及依赖，以及 Web 和终端客户端。EI 和 EOS 是该发布的组成部分，不作为独立产品分别取得发布资格。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。[IsOS 软件包发行契约][doc:sdk.package.package-release-contract]定义经验证的外部软件包精确锁定，不是本产品的发布流程。
+[English][doc:release:en] | [系统架构][doc:system.overview] > IsOS 统一发布
 
-[English][doc:release:en] · [IsOS 设计][doc:design.isos] · [安装与升级][doc:isos.first-use]
+[IsOS 设计][doc:design.isos] · [安装已发布的发行包][doc:isos.production]
+
+IsOS 交付一个带版本的产品发行包。通过资格验证的发行包包含管理器、EOS 程序及其调用的适配器、EI 程序及其依赖，以及 Web 和终端客户端。发布流程将 EI 和 EOS 作为发行包的组成部分进行验证。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。发布和精确锁定外部软件包时，遵循[软件包发行契约][doc:sdk.package.package-release-contract]。
 
 ## 准备候选版本
+
+从选择候选版本到发布与安装，资格验证始终对应同一个精确提交。
 
 1. 选择准确的候选提交。
 2. [在两个目标架构上验证候选版本](#qualify-candidate)。
@@ -132,6 +136,8 @@ isos doctor # 然后验证已安装 Web 与 TUI 的连接。
 
 ## 安装并验证已发布包
 
+日常使用请按[操作员安装指南][doc:isos.production]安装发行版。发布验证在全新的安装前缀下执行相同步骤，并记录已发布发行包的精确身份。
+
 导出已取得资格的产品，并保留相邻 `.sha256` 作为外部校验和：
 
 ```sh
@@ -142,19 +148,17 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
   "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}.tar.gz"
 ```
 
-操作者的校验、安装及升级步骤由[发布版安装][doc:isos.production]统一维护。在全新安装前缀中，对已发布字节运行 `isos doctor` 并完成 [Apply → Run → Stop 回放][doc:isos.first-deployment]，将所选发布身份与完整结果保存在发布回执中。确认损坏归档被拒绝时不会改变当前安装。
+在全新安装前缀中，对已发布字节运行 `isos doctor` 并完成 [Apply → Run → Stop 回放][doc:isos.first-deployment]，将所选发布身份与完整结果保存在发布回执中。确认损坏归档被拒绝时不会改变当前安装。
 
 发布说明按版本和日期、操作者可见变化、支持的接口、安装或升级步骤、已知限制及可复现验证编写。已发布标签和产物保持不可变。
-
-
 
 <!-- doc-links:start -->
 [doc:design.isos]: <specs/core/isos_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <start_cn.md>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:release.install-and-verify-a-published-bundle]: <#安装并验证已发布包>
 [doc:release:en]: <../docs/release.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
+[doc:system.overview]: <architecture_cn.md>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # Mock hardware nodes
 
-The mock arm accepts joint targets. Its observer reads the independent arm sampler.
+[中文][doc:node.eos-hardware.mock:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] > Mock hardware nodes
+
+The mock arm exposes separate paths for control and observation. It accepts joint targets, while its observer reads an independent arm sampler.
 
 <a id="hardware_mock"></a><a id="hardware_mock--hardwaremock-group"></a><a id="hardwaremock-group"></a><a id="doc-nodes-eos-hardware-hardwaremock-group"></a><a id="hardware_mock--arm"></a><a id="arm"></a><a id="hardware_mock--eos-mock-arm-hardware-boundary"></a><a id="eos-mock-arm-hardware-boundary"></a><a id="doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary"></a>
 
@@ -55,11 +57,11 @@ The optional Advanced node settings default to:
 <a id="carrier-and-default-configuration"></a>
 **Carrier and default configuration:** The arm command and observation ports use `in_process` and registered JSON payloads. `command` is command-class data; `observation` is observation-class data. The observer declares no settings or independent sampling frequency: it reads the arm sampler. Unknown settings reject. The configured position limit is capped at 3.14 rad; the instant-position mock advertises no speed or trajectory guarantee. Observation schema and non-ready omission rules are in [arm monitor state][doc:types.hardware.armmonitorstatev02].
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
+[doc:node.eos-hardware.mock:zh]: <../../../../../docs_cn/specs/node/eos/hardware/mock_cn.md>
+[doc:nodes.eos.hardware]: <../hardware.md>
 [doc:nodes.eos.hardware.hardware-status-pool]: <status.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>

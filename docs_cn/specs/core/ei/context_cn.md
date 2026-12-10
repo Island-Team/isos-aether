@@ -1,10 +1,12 @@
 # 上下文与提示词组装
 
-Cognition 将已准入的观测、Mission 状态和保留证据组装为有界且按模型通道区分的上下文。运行时负责发布，组装器负责渲染消息，排序服务记录区段变化。
+[English][doc:design.ei.cognition.context:en] | [上下文、推理与任务执行][doc:design.ei] > 上下文与提示词组装
 
-**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+[决策][doc:design.ei.mission.decision]
 
-[English][doc:design.ei.cognition.context:en] · [EI 核心][doc:design.ei] · [决策][doc:design.ei.mission.decision]
+Cognition 将已准入的观测、Mission 状态和保留的证据组合为各模型通道的有界上下文。运行时发布上下文，构建器生成消息，排序服务跟踪各部分的变更。
+
+**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
 ## 消息形状与预算
 
@@ -144,8 +146,6 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 大型物体或检测摘要报告精确省略数量，不生成检索句柄。
 
 显式机器人任务消费者使用无损紧凑模型记录和独立大容量请求载荷。模型 token 准入独立于传输字节；完整能力、必要观测及基线证据继续保留。协议、图迁移和失败行为见所属[机器人上下文接口][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]。
-
-
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>

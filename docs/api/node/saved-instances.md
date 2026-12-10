@@ -1,8 +1,10 @@
 # Saved node instances
 
-Use this reference to configure a node in a saved graph, check deployment requirements, or migrate a graph or package pin.
+[中文][doc:sdk.node.saved-instances:zh] | [API][doc:interfaces] > Saved node instances
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.saved-instances:zh]
+[Node overview][doc:sdk.node]
+
+A saved node instance selects a registered node type and records its configuration in the graph. The saved graph also carries the package selections and requirements used to admit the deployment or review a migration.
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
@@ -104,11 +106,10 @@ Conversion from `0.3.1` to `0.2.1` adds [requirements][doc:sdk.node.requirements
 
 Package migration is independent: publish a new exact release when implementation bytes or contracts change, select its exact pin, review settings and ports, and repeat admission. Installing beside an older release does not upgrade graph pins. A linked development payload must be explicitly relinked after changes. A different data meaning requires a distinct payload ID; an ABI change requires an implementation of that ABI and owner support. The v2 native interface cannot substitute for v1 generic software input. See [native ABI choices][doc:sdk.native.choose-the-abi] and [package compatibility][doc:sdk.package.verified-package-admission].
 
-
-
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:packages]: <../../start/cli/packages.md>

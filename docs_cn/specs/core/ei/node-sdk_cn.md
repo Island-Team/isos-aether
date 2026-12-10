@@ -1,8 +1,10 @@
 # EI 节点编写与发现
 
+[English][doc:sdk.ei.authoring:en] | [上下文、推理与任务执行][doc:design.ei] > EI 节点编写与发现
+
 <a id="doc-sdk-ei-authoring-node-authoring"></a><a id="node-authoring"></a>
 
-使用 `ei.lib.node` 在一个文件中编写新的 Python 节点：设置模型、载荷模型和装饰后的 `Node` 类放在一起；`setup()` 声明端口与回调，生命周期钩子拥有运行时资源。SDK 将声明编译为现有节点 IDL。新 SDK 节点不需要另写 `NODES` 元组、目录构造器或运行时工厂字符串；全部随包内置节点使用这些编译声明，受限和仅直接调用条目保留原有执行限制。
+使用 `ei.lib.node` 在一个文件中定义 Python 节点。把设置模型、载荷模型与带装饰器的 `Node` 类放在一起。在 `setup()` 中声明端口和回调，通过生命周期钩子管理运行时资源。SDK 将声明编译为节点 IDL，并负责发现和构建，因此无需单独的 `NODES` 元组、目录构建器或运行时工厂字符串。随附内置节点均使用此编译器，受限和仅供直接调用的条目仍保留执行限制。
 
 这是已实现、随源码版本演进的 Python SDK，不是独立稳定的二进制 ABI 或部署能力。本地启动的节点拥有自身资源，但不会执行 IsOS Apply，也不获得 EOS 执行器权限。独立分发仍遵循[软件包][doc:sdk.package]和[节点][doc:sdk.node]契约。
 
@@ -290,19 +292,19 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
 <a id="选择执行边界"></a>
 **兼容性。** SDK 是当前 Python 源码级接口；EI 没有单独发行的 Rust SDK，内部领域库不承诺跨源码版本兼容。
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing]: <../../../contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.bridge]: <bridge_cn.md>
 [doc:design.ei.runtime.sdk]: <node-host_cn.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-contextchainpy>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/cli/ei_cn.md>
-[doc:nodes.ei]: <../../../specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
+[doc:sdk.ei.authoring:en]: <../../../../docs/specs/core/ei/node-sdk.md>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.eos]: <../eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>

@@ -2,11 +2,13 @@
 
 # Inference requests and cancellation
 
-EOS provider infrastructure connects graph-selected inference nodes to configured model servers. It owns bounded transport and connection configuration. The [inference node contracts][doc:nodes.eos.inference] own request construction, capability-specific schema validation, interpretation and result provenance. A provider connection is not a graph node, and a model server does not register a new node merely by becoming reachable.
+[中文][doc:design.eos.providers:zh] | [Hardware resources and command admission][doc:design.eos] > Inference requests and cancellation
+
+[Inference nodes][doc:nodes.eos.inference]
+
+When a graph selects an EOS inference node, provider infrastructure connects it to the configured model server. The infrastructure owns connection settings and bounded transport. The [inference node contracts][doc:nodes.eos.inference] own request construction, capability-specific validation, interpretation, and result provenance. Reachability alone adds no nodes to the catalog.
 
 <a id="providers"></a>
-
-[中文][doc:design.eos.providers:zh] · [EOS core][doc:design.eos] · [Inference nodes][doc:nodes.eos.inference]
 
 Private provider connection settings and canonical HTTP calls are defined by the [SDK configuration][doc:sdk.eos.local-configuration].
 
@@ -21,8 +23,6 @@ Health describes the node/worker lifecycle. A failed call returns a bounded erro
 HTTP(S) buffered JSON inference is implemented. WebSocket/gRPC transport, incremental streaming, automatic ArcFace scheduling, vendor adapters, file-reading VLM helpers and targeted posture/grasp algorithms remain unimplemented. The retained private protobuf in `contract/proto/external/models/model_provider.proto` is a future adapter contract and does not advertise an executable service. Capability schemas remain under `contract/schemas/models/`; owning node pages link to the schemas they actually use.
 
 Add another transport behind the same bounded provider interface and qualify cancellation, response bounds and failure behavior before advertising it. Add a new algorithm through a node definition and factory, with typed graph ports and schema tests; do not add algorithm dispatch or data transformation to this transport module.
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

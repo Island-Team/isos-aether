@@ -1,6 +1,8 @@
 # IsOS command reference
 
-Look up commands and arguments by task. For the complete first-run sequence, see the [CLI guide][doc:isos.commands].
+[中文][doc:start.cli.commands:zh] | [IsOS first use][doc:isos.first-use] > IsOS command reference
+
+The IsOS CLI controls the selected deployment through its manager. This reference groups commands by task, from starting the workbench to stopping a deployment, inspecting logs, and managing packages. For an end-to-end example, see the [CLI guide][doc:isos.commands].
 
 <a id="doc-isos-cli"></a><a id="cli-current"></a><a id="command-reference"></a>
 
@@ -208,12 +210,12 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 | `isos services install [<id>] [install-options]` | Request a package install with this kind selector. |
 | `isos services remove <id> <version>` | Check the installed kind, then uninstall the exact release. |
 
-
-
 <!-- doc-links:start -->
 [doc:isos.commands]: <../../start.md#doc-start-cli>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <../../start.md>
 [doc:packages]: <packages.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
 [doc:sdk.node.inspection]: <../../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
+[doc:start.cli.commands:zh]: <../../../docs_cn/start/cli/commands_cn.md>
 <!-- doc-links:end -->

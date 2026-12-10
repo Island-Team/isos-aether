@@ -1,8 +1,10 @@
 # 软件包配置与检查器
 
-[English][doc:sdk.package.configuration:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.configuration:en] | [API][doc:interfaces] > 软件包配置与检查器
 
-声明配置表单、验证输入与检查器协议。
+[软件包概览][doc:sdk.package]
+
+外部软件包通过配置描述符声明操作者设置，并随包交付 TOML 模板。软件包还可提供检查器，通过管理器的有界协议验证提交的配置。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>
 
@@ -101,9 +103,8 @@ isos --profile PROFILE pkg init ID@RELEASE --service SERVICE --values local.toml
 
 初始化只准备前提和配置。使用 Check 和 Apply 验证图与配置，再用 Run 启动已准入服务。资格验证需覆盖离线计划、已验证下载、中断或拒绝情况，以及精确重试。实现初始化前，现有安装助手继续通过 `pkg configure` 使用。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration:en]: <../../../docs/api/package/configuration.md>

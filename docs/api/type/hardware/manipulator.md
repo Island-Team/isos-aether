@@ -1,6 +1,8 @@
 # Manipulator
 
-This page supports main-chain type review. Draft entries describe request intent and candidate inputs. Type IDs, encoding, validation and routing are pending. Joint increments enter the Dispatcher, which converts them to absolute joint positions.
+[中文][doc:types.hardware.manipulator:zh] | [Shared hardware payloads][doc:types.hardware] > Manipulator
+
+Manipulator command payloads express arm motion in joint space or at the tool. Joint increments enter the Dispatcher, which converts them to absolute joint positions. Draft requests describe intent and candidate inputs while their type IDs, encoding, validation, and routes are pending.
 
 See [shared hardware payloads][doc:types.hardware] for `pose_state`, `normalized_axes_command`, `control_mode_command`.
 
@@ -123,10 +125,9 @@ The `joint_state@v0.2` schema requires all four fields and rejects unknown field
 
 An absolute pose specifies `reference: "absolute"` and a nonempty `frame_id` supported by the adapter. A relative pose specifies `reference: "relative"` and omits `frame_id`. The relative transform is composed with the measured tool frame at command execution. Both forms require `position_m` with three finite coordinates in metres and `orientation_quat_xyzw` with four finite components of a unit quaternion. Adapters enforce supported frames, workspace and convergence limits. The descriptor uses version `0.1` and JSON v1, with a maximum encoded payload of 16,384 bytes.
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:types.hardware]: <../hardware.md>
+[doc:types.hardware.manipulator:zh]: <../../../../docs_cn/api/type/hardware/manipulator_cn.md>
 [doc:types.hardware.sample]: <../hardware.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # Debug nodes from the CLI
 
-Use the CLI to inspect a running graph node’s status, read outputs, or submit typed debug requests admitted by its owner.
+[中文][doc:start.cli.debug:zh] | [IsOS first use][doc:isos.first-use] > Debug nodes from the CLI
+
+A running node exposes the debugging operations its execution owner admits. Use the CLI to discover the available operations, read typed outputs, and submit requests against the selected run.
 
 <a id="doc-isos-first-use-debug-graph-nodes"></a><a id="debug-graph-nodes"></a>
 
@@ -64,10 +66,10 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 
 Each command sends one message; the two examples are alternative invocations. Publication is never automatically retried. A successful reply reports input acceptance, not task or actuator completion. Direct hardware/Dispatcher publication and undeclared debug inputs reject. Restore the graph's empty/absent debug allowlist after testing and Apply/Run again.
 
-
-
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
+[doc:isos.first-use]: <../../start.md>
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.node.debug-input-admission]: <../../api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
+[doc:start.cli.debug:zh]: <../../../docs_cn/start/cli/debug_cn.md>
 <!-- doc-links:end -->

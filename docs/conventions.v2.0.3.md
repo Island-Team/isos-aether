@@ -1,5 +1,7 @@
 # Coding and Documentation Conventions
 
+[中文][doc:conventions:zh] | [Contributing][doc:contributing] > Coding and Documentation Conventions
+
 This convention defines shared rules for source code, interfaces, and documentation. Version 2.0.3 puts the overview and key takeaway directly under the title. It organizes detail by module or workflow and uses contextual links to reach focused guides.
 
 **Convention version.** 2.0.3
@@ -122,3 +124,8 @@ Release notes state version and date, operator-visible changes, supported interf
 ## Current implementation and documentation
 
 Describe only supported runtime paths and current contracts in operator, developer, and agent guides. Keep unsupported formats and removed implementations out of current navigation. A rejected input may be documented by its present validation rule without teaching an obsolete format. Before deleting a component, identify its installed, build, test, and runtime callers; remove its caller-only fixtures and instructions in the same slice. Retain compatibility layers and adapters only where supported callers still require them.
+
+<!-- doc-links:start -->
+[doc:contributing]: <contributing.md>
+[doc:conventions:zh]: <../docs_cn/conventions.v2.0.3_cn.md>
+<!-- doc-links:end -->

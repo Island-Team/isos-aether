@@ -1,6 +1,8 @@
 # EI server interfaces
 
-EI exposes private owner HTTP over a Unix socket. The old standalone northbound Agent WebSocket listener is retired. Use IsOS graph inputs and node inspection for Agent operation. Owner access is controlled by local filesystem permissions.
+[中文][doc:interfaces.server.ei:zh] | [API][doc:interfaces] > EI server interfaces
+
+The EI owner exposes private HTTP over a Unix socket and controls access through local filesystem permissions. Agent callers use IsOS graph inputs and node inspection. The standalone northbound Agent WebSocket listener is retired.
 
 <a id="interface-modules"></a><a id="runtime"></a><a id="runtime--northbound-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a><a id="runtime--routes"></a><a id="runtime--stream-behavior"></a><a id="runtime--backend-status"></a><a id="runtime--primitive-catalog"></a><a id="runtime--native-skills"></a><a id="runtime--operator-primitive-invocation"></a><a id="runtime--hearing-missions-and-perception"></a><a id="runtime--mission-commands"></a><a id="events"></a><a id="events--ei-local-diagnostics"></a><a id="doc-interfaces-server-ei-ei-local-diagnostics"></a>
 
@@ -124,15 +126,15 @@ EI accepts the shared single source, source array, and `sources`/`desired_rate_h
 
 EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"ei"` and EI owner-local node paths.
 
-
-
 <!-- doc-links:start -->
 [doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.ei.ei-local-diagnostics:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
 [doc:interfaces.server.ei.ei-reader-identity:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-reader-identity>
 [doc:interfaces.server.ei.ei-setup-exchange:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces.server.ei:zh]: <../../../docs_cn/api/server/ei_cn.md>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:isos.first-use]: <../../start.md>

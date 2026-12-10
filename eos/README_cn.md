@@ -1,8 +1,8 @@
 # EOS 源码
 
-EOS 将 IsOS 部署连接到设备与仿真器，保留观测并准入执行器命令。源码将节点声明及编写与图准入、归属方运行和传输分开。
+[English][doc:eos:en] | [EOS 首次使用][doc:eos.first-use] > EOS 源码
 
-[English][doc:eos:en]
+EOS 将部署连接到设备与仿真器，为读取方保留类型化观测，并在执行器请求到达硬件前进行准入。通过本页的源码地图查找节点声明、SDK 接口、图准入或归属方运行时。
 
 [节点 SDK][doc:sdk.eos]介绍节点编写，[运行时设计][doc:design.eos.sdk]介绍节点宿主，[池契约][doc:sdk.eos.pools]介绍保留观测和资源授权。
 
@@ -23,6 +23,7 @@ Cargo 包名、二进制名、公开图 ID 与 ABI 身份保留各自的兼容�
 
 <!-- doc-links:start -->
 [doc:design.eos.sdk]: <../docs_cn/specs/core/eos/node-host_cn.md>
+[doc:eos.first-use]: <../docs_cn/start/cli/eos_cn.md>
 [doc:eos:en]: <README.md>
 [doc:sdk.eos]: <../docs_cn/specs/core/eos/node-sdk_cn.md>
 [doc:sdk.eos.pools]: <../docs_cn/specs/core/eos/pool-sdk_cn.md>

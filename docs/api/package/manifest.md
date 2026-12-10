@@ -1,8 +1,10 @@
 # Package release manifest
 
-The release manifest, `release.json`, describes one exact package release, its downloadable archives, and its runtime contributions. IsOS uses it to match the host, verify package files, and check the declared requirements before owner admission.
+[中文][doc:sdk.package.manifest:zh] | [API][doc:interfaces] > Package release manifest
 
-[中文][doc:sdk.package.manifest:zh] · [Package overview][doc:sdk.package]
+[Package overview][doc:sdk.package]
+
+IsOS uses `release.json` to select an archive for the host, verify package files, and check declared requirements before owner admission. The manifest binds its archives and runtime contributions to one exact package release.
 
 For SDK package authoring, edit `isos-package.json` at the root of the package checkout. `isos pkg new` creates it. `isos pkg build` reads that source entry and writes `release.json` alongside the archive, recording the archive's size and SHA-256 after it is built. See the [package source entry][doc:sdk.package.scaffolds] for the editable fields.
 
@@ -125,9 +127,8 @@ A release may contain owner-defined opaque metadata only inside a bounded owner 
 
 The package ID is a stable `namespace/name`; the version is an exact pin. A new version gets its own receipt and payload, so installing it does not replace older pins or rewrite saved graphs. Package kind and publisher name do not select a runtime parser. A contributed node type's core prefix and declared owner must agree; a managed process runs under its own core's `process` layer. The narrowly supported IsOS external UI worker instead uses the `isos/ui` placement described in [process contributions][doc:sdk.package.generic-process-contribution]. Historical receipts remain readable, while a cross-owner process placement is rejected at admission.
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration.md#doc-sdk-node-versioned-node-extensions>

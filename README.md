@@ -2,11 +2,13 @@
 
 # IsOS
 
+[中文][doc:project:zh] | IsOS
+
+[Documentation][doc:docs]
+
 **IsOS (Island OS)** is an open-source platform for building embodied AI harnesses. It helps teams quickly turn ideas into deployments that can be adapted across robots, models, and operating environments. **Island Team** has developed IsOS since **July 6, 2026**.
 
 [![Source version](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![Release status](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![Graph format](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![License](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
-
-[中文][doc:project:zh] · [Documentation][doc:docs]
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
 
@@ -115,7 +117,7 @@ isos
 
 The workbench and API share `127.0.0.1:17000`.
 
-The bundle includes the manager, EI, EOS and clients. Use a qualified published release; see [installation and upgrades][doc:isos.installation].
+The bundle includes the manager, EI, EOS and clients. Use a qualified published release; see [installation and upgrades][doc:isos.production].
 
 <a id="setup-from-source"></a>
 
@@ -188,9 +190,9 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
-[doc:design]: <docs/specs.md>
+[doc:design]: <docs/architecture.md#doc-runtime-specifications>
 [doc:design.isos.robot]: <docs/specs/core/isos/robot.md>
-[doc:docs]: <docs/README.md>
+[doc:docs]: <docs/architecture.md#doc-documentation-map>
 [doc:eos.first-use]: <docs/start/cli/eos.md>
 [doc:examples]: <examples/README.md>
 [doc:interfaces]: <docs/api.md>
@@ -198,7 +200,6 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:isos.development]: <docs/start.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs/start.md>
-[doc:isos.installation]: <docs/start.md#doc-isos-installation>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
 [doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs/specs/node/ei/mission/decision.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
 [doc:packages]: <docs/start/cli/packages.md>

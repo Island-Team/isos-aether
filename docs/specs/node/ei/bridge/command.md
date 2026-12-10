@@ -2,9 +2,11 @@
 
 # Translate model answers and submit robot commands
 
-The translator matches a model result to its request and emits a primitive proposal. The command bridge submits an admitted answer through EOS. Existing graphs may instead use the robot node, which runs the observation, inference and submission loop inside a single session.
+[中文][doc:nodes.ei.bridge.command:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > Translate model answers and submit robot commands
 
-[EI nodes][doc:nodes.ei] · [中文][doc:nodes.ei.bridge.command:zh] · [Bridge design][doc:design.ei.runtime.bridge]
+[EI nodes][doc:nodes.ei] · [Bridge design][doc:design.ei.runtime.bridge]
+
+An EI command bridge submits an admitted model answer through EOS. The translator first matches the model result to its request and emits a primitive proposal. The existing robot node remains available for graphs that run observation, inference, and submission in one session.
 
 ## ei.bridge.command.translator@v0.2
 
@@ -127,11 +129,10 @@ With `target_control=false` (default), the bridge admits direct typed commands. 
 
 The additional `motion` input uses the shared text carrier for sequenced context-generated execution steps. It admits only steps for the armed target and current goal, rejects reordered or repeated identities, and requires an empty step payload. The bridge translates the armed model target and matching measured snapshot into a raw command, then validates it against the current capability schema and prerequisites before publication. Model `text` cannot use this path to bypass target admission. EOS receives the existing typed hardware command envelope and retains final admission authority. Goal replacement clears unsent steps; an already admitted command still settles. Stop closes both target and step admission.
 
-
-
 <!-- doc-links:start -->
 [doc:design.ei.runtime.bridge]: <../../../core/ei/bridge.md>
-[doc:nodes.ei]: <../../../../specs.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../../architecture.md#doc-specs-nodes-ei>
+[doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.ei.bridge.command:zh]: <../../../../../docs_cn/specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/target.md#doc-nodes-ei-cognition-context-bounded-target-execution>

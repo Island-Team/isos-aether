@@ -1,8 +1,10 @@
 # EOS 节点与技能 SDK
 
-源码名称与图身份的区别见[文档入口][doc:sdk.node.namespaces]。
+[English][doc:sdk.eos:en] | [硬件资源与命令准入][doc:design.eos] > EOS 节点与技能 SDK
 
-EOS 当前提供 Rust crate 和 Linux 原生头文件，不提供供节点查询任意核心内部状态的通用 API。这些接口与 [HTTP 所有者和服务端路线][doc:interfaces.server.eos]以及[节点端口][doc:nodes.eos]分开。源码签名具有权威性；crate 版本用于源码兼容，与图及传输版本独立。
+EOS 为节点和技能作者提供 Rust crate 及 Linux 原生头文件。源码签名定义这些编写接口，crate 版本描述源码兼容性，与图格式和线上协议版本独立。
+
+SDK 提供特定的编写接口。向归属方发出请求时使用 [HTTP 归属方及服务端路由][doc:interfaces.server.eos]，为图连线时使用[节点端口契约][doc:nodes.eos]。源码名称与图身份见[命名空间][doc:sdk.node.namespaces]。
 
 <a id="单文件节点-sdk"></a>
 
@@ -98,7 +100,7 @@ Setup 校验选定提供方的身份与能力，不发送推理。Run 再次校�
 
 IsOS 在 `contract/proto/` 维护共享 EOS protobuf 与 JSON Schema 的权威源码。EOS 编译并据此校验，运行时仍负责硬件行为与 Dispatcher 准入。`gateway.proto`、`skills.proto` 与 `capabilities.proto` 定义当前 Rust 运行时使用的面向进程的服务消息。`robot/`、`perception/`、`skills/`、`actions/`、`body/` 和 `world/` 等领域目录定义载荷与校验注解。[Rust 技能可执行文件契约](#skills_rust_cn)定义独立的工作进程协议。
 
-生成器在 `contract/schemas/` 下生成 JSON Schema 与清单。40 份 action／body／world JSON 和 `eos.manifest.json` 已从 Git 移除，属于忽略的 Build 产物；开发／EI 构建及源码产品打包在资源检查或复制前生成它们。安装包保留相同的逻辑资源路径。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`；`--check` 拒绝缺失、变化或多余的生成文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大 [Protobuf 数据类型契约][doc:sdk.node.protobuf]中有界软件包命令的支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
+生成器在 `contract/schemas/` 下生成 JSON Schema 与清单。40 份 action／body／world JSON 和 `eos.manifest.json` 已从 Git 移除，属于忽略的 Build 产物；开发／EI 构建及源码产品打包在资源检查或复制前生成它们。安装包保留相同的逻辑资源路径。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`；`--check` 拒绝缺失、变化或多余的生成文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大该契约定义的有界软件包命令支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
 
 <a id="contracts_cn--更新契约"></a><a id="更新契约"></a>
 
@@ -303,18 +305,17 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 
 **Proto 命令载体。** 新包命令可以显式选择 [IsOS 1.1 硬件命令注册][doc:sdk.eos.hardware.protobuf-commands]，使用生成的有界描述符，原样保留所选载荷，不增加动作名映射。
 
-
-
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contracts.unified-contract-validation]: <../../../api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
+[doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
-[doc:nodes.eos]: <../../../specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
@@ -326,6 +327,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library_cn.md>
 [doc:sdk.eos.pools]: <pool-sdk_cn.md>
+[doc:sdk.eos:en]: <../../../../docs/specs/core/eos/node-sdk.md>
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>

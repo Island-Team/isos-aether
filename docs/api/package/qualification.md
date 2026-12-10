@@ -1,8 +1,10 @@
 # Source build and checked publication
 
-Build from source, qualify the exact archive against its owning runtimes, and prepare checked publication.
+[中文][doc:sdk.package.qualification:zh] | [API][doc:interfaces] > Source build and checked publication
 
-[中文][doc:sdk.package.qualification:zh] · [Package overview][doc:sdk.package]
+[Package overview][doc:sdk.package]
+
+A checked release begins with a source build and an exact archive. Qualification runs that archive against its owning runtimes and records the evidence checked publication needs.
 
 [Start with a scaffold][doc:sdk.package.scaffolds] · [Operator workflow][doc:packages.qualification-and-publication] · [Replay design][doc:design.isos.pkg]
 
@@ -162,11 +164,10 @@ With `pkg check --center SOURCE`, install the exact dependency closure in UUID s
 
 `pkg release --checked` consumes and rechecks the recorded candidate. For installing a published release, see [package operations][doc:packages]. The main SDK's native example verifies local registration, not publication or a runnable graph route.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
+[doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:packages.qualification-and-publication]: <#develop-and-release-a-package>
 [doc:sdk.native]: <../node/native.md>

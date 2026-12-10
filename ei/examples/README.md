@@ -1,6 +1,10 @@
 # EI SDK examples
 
-[SDK architecture and reading order][doc:sdk.ei.authoring] · [Authoring guide][doc:sdk.ei.authoring.node-authoring] · [Library reference][doc:sdk.ei.library.foundation] · [中文][doc:ei.examples:zh]
+[中文][doc:ei.examples:zh] | [Examples][doc:examples] > EI SDK examples
+
+[SDK architecture and reading order][doc:sdk.ei.authoring] · [Authoring guide][doc:sdk.ei.authoring.node-authoring] · [Library reference][doc:sdk.ei.library.foundation]
+
+Build on three executable examples to write a single-file EI node, connect a context chain, and use the SDK libraries for HTTP, clocks, and diagnostics. Run them in a prepared EI environment from a source checkout.
 
 All three complete examples are shown below as Python code blocks. They require a source checkout and the prepared EI Python environment. They add no registered nodes or saved graphs. Tests extract and execute these blocks and check that the English and Chinese code stays identical.
 
@@ -310,14 +314,9 @@ if __name__ == "__main__":
   main()
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Examples][doc:examples]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:ei.examples:zh]: <README_cn.md>
 [doc:examples]: <../../examples/README.md>
-[doc:project]: <../../README.md>
 [doc:sdk.ei.authoring]: <../../docs/specs/core/ei/node-sdk.md>
 [doc:sdk.ei.authoring.node-authoring]: <../../docs/specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library.foundation]: <../../docs/specs/core/ei/library.md#doc-sdk-ei-library-foundation>

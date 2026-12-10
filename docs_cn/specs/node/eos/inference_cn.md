@@ -2,7 +2,9 @@
 
 # 在 EOS 中执行视觉、音频与语言推理
 
-EOS 推理节点通过配置的服务提供方处理输入图像、音频或语言。各组定义其支持的请求和结果。
+[English][doc:nodes.eos.inference:en] | [系统架构][doc:system.overview] > 在 EOS 中执行视觉、音频与语言推理
+
+EOS 推理节点将传入的图像、音频或语言交给已配置的提供方解读。根据图所需的输入模态和结果选择节点。
 
 <a id="eos-推理节点-1"></a>
 
@@ -82,13 +84,17 @@ TTS 请求载荷示例：
 
 ## 本节节点
 
-**[视觉推理节点][doc:node.eos-inference.vision]。** 解读输入图像。 **[音频推理节点][doc:node.eos-inference.audio]。** 通过配置的服务提供方处理输入音频。 **[语言推理节点][doc:node.eos-inference.language]。** 向所选服务提供方发送视觉语言请求。
+**[视觉推理节点][doc:node.eos-inference.vision]。** 解读输入图像。
 
+**[音频推理节点][doc:node.eos-inference.audio]。** 通过配置的服务提供方处理输入音频。
 
+**[语言推理节点][doc:node.eos-inference.language]。** 向所选服务提供方发送视觉语言请求。
 
 <!-- doc-links:start -->
 [doc:design.eos.providers]: <../../core/eos/providers_cn.md>
 [doc:node.eos-inference.audio]: <inference/audio_cn.md>
 [doc:node.eos-inference.language]: <inference/language_cn.md>
 [doc:node.eos-inference.vision]: <inference/vision_cn.md>
+[doc:nodes.eos.inference:en]: <../../../../docs/specs/node/eos/inference.md>
+[doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

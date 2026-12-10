@@ -1,10 +1,12 @@
 # Context and prompt assembly
 
-Cognition assembles admitted observations, Mission state and retained evidence into bounded, lane-specific model context. Its runtime publishes context, its builder renders messages, and its ordering service tracks which sections changed.
+[中文][doc:design.ei.cognition.context:zh] | [Context, inference and mission execution][doc:design.ei] > Context and prompt assembly
 
-**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+[Decision][doc:design.ei.mission.decision]
 
-[中文][doc:design.ei.cognition.context:zh] · [EI core][doc:design.ei] · [Decision][doc:design.ei.mission.decision]
+Cognition combines admitted observations, Mission state, and retained evidence into bounded context for each model lane. The runtime publishes that context, the builder renders its messages, and the ordering service tracks changes to individual sections.
+
+**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
 ## Message shape and budgets
 
@@ -144,8 +146,6 @@ Its request keeps instructions and admitted capability definitions first, retain
 Large object/detection summaries report an exact omitted count rather than creating retrieval handles.
 
 The opt-in robot task consumer uses lossless compact model records and a dedicated large request carrier. Its model-token admission is separate from transport bytes; complete capabilities, necessary observations and baseline evidence remain available. See the owning [robot context interface][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02] for protocol, graph migration and failure behavior.
-
-
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>

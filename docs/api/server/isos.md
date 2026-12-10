@@ -1,6 +1,8 @@
 # IsOS server interfaces
 
-HTTP and WebSocket client interfaces, private manager IPC, and shared owner setup, handoff, logging, and Stop exchanges. Node ports and payload contracts belong to [nodes][doc:nodes.isos]; built-in Rust integration belongs to the [SDK][doc:sdk.isos]. The sections below retain their independently versioned wire identities.
+[中文][doc:interfaces.server.isos:zh] | [API][doc:interfaces] > IsOS server interfaces
+
+The IsOS manager serves HTTP and WebSocket clients and coordinates private exchanges for owner setup, handoff, logging, and Stop. Each wire interface retains its own version. For node ports and payloads, see the [node contracts][doc:nodes.isos]. For built-in Rust integration, see the [IsOS SDK][doc:sdk.isos].
 
 <a id="interface-modules"></a>
 
@@ -776,8 +778,6 @@ These pages are for cores that accept IsOS-admitted nodes. A core owns its execu
 
 Private manager IPC and service configuration live in [development](isos.md).
 
-[中文][doc:interfaces.server.isos:zh]
-
 <a id="doc-interfaces-server-isos-owner-session"></a>
 
 ### Owner discovery and sessions
@@ -1168,13 +1168,12 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 }
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos]: <../../specs/core/isos.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.authorized-browser-result]: <eos.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-control-admission]: <eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
@@ -1206,7 +1205,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.isos.version-and-health-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
-[doc:nodes.isos]: <../../specs.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk]: <../node/authoring.md>

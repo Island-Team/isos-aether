@@ -1,10 +1,10 @@
 # 编写节点与软件包扩展
 
-<a id="软件包与扩展-sdk"></a>
+[English][doc:sdk:en] | [API][doc:interfaces] > 编写节点与软件包扩展
 
-IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发受支持的扩展。管理器验证保存图中选定的精确发行版本，由对应的执行核心托管实现。
+IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作者可在本仓库之外构建受支持的软件包。IsOS 管理器验证保存图选定的精确发行版，再由执行归属方托管实现。
 
-<a id="接口详情"></a><a id="sdk-的五个部分"></a>
+<a id="软件包与扩展-sdk"></a><a id="接口详情"></a><a id="sdk-的五个部分"></a>
 
 两个共享接口为三个执行核心提供支持。这五个部分描述源码中的接口。一个软件包可通过统一发行清单向多个受支持的核心提供实现，每个实现都按其宿主契约检查。
 
@@ -19,8 +19,6 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 **EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-sdk` 编写软件节点、技能与原生适配器。
 
 导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。[共享载荷定义][doc:types]位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
-
-[English][doc:sdk:en]
 
 <a id="doc-sdk-choose-an-implementation"></a>
 
@@ -44,9 +42,8 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 
 **版本兼容性。** 软件包、图、载荷和线协议的[版本身份][doc:versions.current-version-identities]独立演进。更新固定版本时，请查阅[读取器预检][doc:sdk.package.reader-and-feature-preflight]及[保存图或软件包的迁移规则][doc:sdk.node.migrate-a-saved-profile-or-package-implementation]。资格验证保留选定的固定版本。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <../../specs/core/ei/library_cn.md>
 [doc:sdk.ei.worker]: <../../specs/core/ei/worker_cn.md>

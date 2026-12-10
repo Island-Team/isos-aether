@@ -1,12 +1,14 @@
 # IsOS first use
 
-Install IsOS and run the bundled software demo to verify the local deployment lifecycle.
+[中文][doc:isos.first-use:zh] | [IsOS][doc:project] > IsOS first use
+
+The bundled software demo verifies that the IsOS manager can apply a saved graph, start its owners, and stop the deployment. Begin with a verified release bundle or a complete source checkout.
 
 <a id="first-use-workflow"></a>
 
-Installation prepares the manager and bundled programs. The demo exercises their deployment lifecycle without an external package, simulator, or model service. The GUI, CLI, and TUI operate the same manager.
+The demo uses the bundled programs and default settings. It needs no external package, simulator, or model service. The GUI, CLI, and TUI operate the same manager.
 
-**Installation.** [Install a verified bundle or build from source][doc:isos.installation].
+**Set up IsOS.** [Install a verified release bundle][doc:isos.production] for regular use, or [build from source][doc:isos.development] for development.
 
 **First deployment.** [Check and Apply the bundled graph][doc:isos.first-deployment], run it, inspect its status, and Stop.
 
@@ -18,8 +20,6 @@ For other graph choices, see the [graph pool guide][doc:start.graph-pool].
 
 **TUI.** Monitor the deployment and use runtime controls in the [interactive terminal][doc:start.tui].
 
-[中文][doc:isos.first-use:zh]
-
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
 ## Install and upgrade IsOS
@@ -30,7 +30,7 @@ Install a verified bundle for regular use, or build from a complete checkout for
 
 ### Install a release
 
-Download the host-architecture bundle and adjacent `.sha256` from the configured release repository. Verify the archive in the download directory, then extract its installer and supporting scripts. Bundle installation needs system `python3.12` and `sha256sum`.
+Download the host-architecture bundle and adjacent `.sha256` from the configured release repository. The default is [IsOS GitHub Releases](https://github.com/Island-Team/isos-aether/releases). Verify the archive in the download directory, then extract its installer and supporting scripts. Bundle installation needs system `python3.12` and `sha256sum`.
 
 ```sh
 # Replace this filename with the archive you downloaded.
@@ -66,18 +66,24 @@ Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22 and np
 
 `install_dev.sh` builds Rust, synchronizes EI dependencies, builds UI and selects local dev mode. It writes ignored launch/build outputs. Installed packages retain their verified files on disk; this script does not rebuild external source packages. No system installation is created.
 
-<a id="first-use"></a><a id="doc-isos-first-deployment"></a>
+<a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="run-the-software-demo"></a>
 
-## Run the software demo
+## Apply and launch the software demo
 
-Open `demo` in the workbench. Check and Apply the graph, start the deployment, inspect its status, and stop it. In a source checkout, replace `isos` with `./isos`.
+The bundled `demo` graph is ready to check after building or installing IsOS. Use `./isos` in place of `isos` when running from the source checkout.
 
 ```sh
-isos graph check demo && isos graph apply demo
-isos deployment start
+# Check the saved revision, then Apply and launch only if both steps succeed.
+isos graph check demo &&
+  isos graph apply demo &&
+  isos deployment start
+
+# Inspect and stop the running deployment.
 isos status
 isos deployment stop
 ```
+
+In the Workbench, open the saved `demo` graph, run Check, select Apply, then select Run. Use Monitor to inspect the active deployment and Stop to end it.
 
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
 
@@ -99,7 +105,7 @@ Use Home’s **Discover packages** to install another signed release and select 
 
 ## GUI
 
-The Workbench is the browser client for preparing, running and observing an IsOS deployment. Install IsOS and prepare the demo inputs before using the Workbench.
+The Workbench is the browser client for preparing, running and observing an IsOS deployment. The bundled demo works with the default settings after you install IsOS.
 
 1. Start the manager and wait for readiness. Open `/en/isos` or `/cn/isos`, then inspect setup and owner readiness in Home.
 2. In Graph, open a pool file, configure its nodes, Check, and save. Unsaved changes remain a draft. Use [package configuration][doc:packages.configure-and-compose] for exact package pins and service settings.
@@ -110,7 +116,7 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 
 ### Monitor a run
 
-After Run, open Monitor and select the configured camera. Monitor shows the camera feed, model output, and logs for the active deployment. Use the deployment Stop control when finished. See the [Workbench guide][doc:design.isos.ui.webui] for panel and virtual camera controls.
+Open Monitor after Run to view the active deployment’s logs. When the graph provides camera or model outputs, select the configured camera or inspect the model output in Monitor. Use the deployment Stop control when finished. Panel and virtual camera controls are covered in the [Workbench guide][doc:design.isos.ui.webui].
 
 <a id="doc-start-cli"></a><a id="isos-cli-guide"></a>
 
@@ -156,7 +162,13 @@ isos logs --current
 isos deployment stop
 ```
 
-Graph names resolve inside the selected home’s graph pool. Creation refuses an existing name and shows the existing path. A successful check records the full saved-file digest for that home, deployment and graph. Apply submits that digest through the revision-checked manager interface. A missing check, edited file or rejected dependency blocks Apply. Start brings up the manager if needed and reports the run ID and owner readiness. Use `isos status` to inspect an active run. For browser monitoring, open `isos` after Apply and before `isos deployment start`. Starting the deployment from the terminal alone launches an API-only manager. To switch that manager to Web mode, stop the deployment and manager, then run `isos`.
+Graph names resolve inside the selected home’s graph pool. Creation refuses an existing name and shows the existing path.
+
+A successful Check records the full saved-file digest for that home, deployment and graph. Apply submits that digest through the revision-checked manager interface. A missing check, edited file or rejected dependency blocks Apply.
+
+Deployment start brings up the manager if needed and reports the run ID and owner readiness. Use `isos status` to inspect an active run.
+
+For browser monitoring, open `isos` after Apply and before `isos deployment start`. Starting the deployment from the terminal alone launches an API-only manager. To switch that manager to Web mode, stop the deployment and manager, then run `isos`.
 
 **Output format.** Graph commands identify the deployment, pool file and saved revision. Deployment start reports the run ID and the owners that acknowledged Run. Use `isos status --json` for structured status and `isos logs --current --format jsonl` for one log record per line. Deployment Stop returns a JSON receipt with the terminal outcome; an unconfirmed Stop exits nonzero.
 
@@ -186,8 +198,6 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 
 **Quit.** Press `q` to exit the client. The manager keeps running.
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
@@ -197,12 +207,14 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/cli/configuration.md#doc-isos-cli-settings>
 [doc:isos.commands]: <#cli>
-[doc:isos.first-deployment]: <#run-the-software-demo>
+[doc:isos.development]: <#build-from-source>
+[doc:isos.first-deployment]: <#apply-and-launch-the-software-demo>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
-[doc:isos.installation]: <#install-and-upgrade-isos>
+[doc:isos.production]: <#install-a-release>
 [doc:packages]: <start/cli/packages.md>
 [doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
+[doc:project]: <../README.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:start.graph-pool]: <../config/graph-pool/README.md>

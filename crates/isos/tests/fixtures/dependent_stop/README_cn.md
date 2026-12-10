@@ -1,6 +1,10 @@
 # R06 IsOS 依赖停止用例
 
-[English][doc:crates.isos.tests.fixtures.dependent-stop:en] · [归属方契约][doc:interfaces.server.isos.dependent-stop-contract] · [设计][doc:design.isos]
+[English][doc:crates.isos.tests.fixtures.dependent-stop:en] | [贡献指南][doc:contributing] > R06 IsOS 依赖停止用例
+
+[归属方契约][doc:interfaces.server.isos.dependent-stop-contract] · [设计][doc:design.isos]
+
+这些用例追踪 Stop 如何传递给依赖方，以及管理器如何报告失败或中断的清理。
 
 **仅设计用例：** `cases.json` 冻结 57 个桩和真实归属方实现测试的预期结果。`python3 tests/fixtures/dependent_stop/check_cases.py` 检查形状与安全关键预期；它不运行进程，也不能证明实体停止。实现必须按已评审的 EOS R06 契约把终结收据绑定到选中子进程、运行 ID 和观测 PID。用例中的 `eos_receipt` 标记是测试场景，不是 EOS wire 字段。`eos_receipt_confirmed.json` 和 `eos_receipt_unknown.json` 冻结经评审的 EOS schema-1 `eos_terminal_stop` stdout 帧；`receipt_mutation` 从确认帧派生解析器反例。
 
@@ -12,14 +16,9 @@
 
 原因优先级已冻结：选中 EOS 管道上的错误运行 ID 为 `eos_receipt_invalid`；只有其他管道有收据时，选中收据仍为 `eos_receipt_missing`。终结结果未决定时，达到或超过总期限先于 EOS 宽限或解析原因选择 `stop_deadline_exceeded`。严格早于总期限的过晚收据为 `eos_receipt_late`；已发布结果不再改变。
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [贡献指南][doc:contributing]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.dependent-stop:en]: <README.md>
 [doc:design.isos]: <../../../../../docs_cn/specs/core/isos_cn.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:project]: <../../../../../README_cn.md>
 <!-- doc-links:end -->

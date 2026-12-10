@@ -1,8 +1,10 @@
 # 软件包发行清单
 
-发行清单 `release.json` 声明一个精确的软件包发行版、可下载归档和运行贡献。IsOS 据此匹配主机、验证包内文件，并在归属方准入前检查已声明的要求。
+[English][doc:sdk.package.manifest:en] | [API][doc:interfaces] > 软件包发行清单
 
-[English][doc:sdk.package.manifest:en] · [软件包概览][doc:sdk.package]
+[软件包概览][doc:sdk.package]
+
+IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并在归属方准入前检查声明的要求。发行清单将归档和运行时贡献绑定到一个精确的软件包发行版。
 
 使用 SDK 编写软件包时，编辑软件包检出目录根部的 `isos-package.json`。该文件由 `isos pkg new` 创建。`isos pkg build` 读取此源码入口，构建归档后记录其大小和 SHA-256，并将 `release.json` 写到归档所在目录。可编辑字段见[软件包源码入口][doc:sdk.package.scaffolds]。
 
@@ -125,9 +127,8 @@
 
 软件包 ID 是稳定的 `namespace/name`，版本是精确锁定。新版本拥有独立的收据和载荷，因此安装新版本不会替换旧锁定或改写已保存图。软件包类别与发布者名称不选择运行时解析器。贡献节点类型的核心前缀须与声明的所有者一致；托管进程位于自身核心的 `process` 层。受限支持的 IsOS 外部 UI 工作进程改用[进程贡献][doc:sdk.package.generic-process-contribution]所述的 `isos/ui` 位置。历史收据仍可读取，但跨所有者的进程位置会在准入时被拒绝。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk.node.requirements]: <../node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>

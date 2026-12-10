@@ -1,12 +1,14 @@
 # EOS 首次使用
 
-构建 EOS、选择适配器、检查观测并确认 Stop。受管理部署见 [IsOS][doc:isos.first-use]，硬件检查见[贡献指南][doc:contributing]；[服务器][doc:interfaces.servers]和 [SDK][doc:sdk] 定义接口。EOS 使用只读 Apply 投影。独立诊断不授予运行或执行器权限。
+[English][doc:eos.first-use:en] | [IsOS 首次使用][doc:isos.first-use] > EOS 首次使用
+
+EOS 通过适配器连接部署与硬件或仿真器。IsOS 使用只读 Apply 投影启动 EOS。本页介绍开发构建、选择适配器、检查观测和确认 Stop。独立诊断不授予运行或执行器权限。相关说明见[部署教程][doc:isos.first-use]、[硬件检查][doc:contributing]、[服务器接口][doc:interfaces.servers]和[编写 SDK][doc:sdk]。
 
 <a id="arm64-build"></a><a id="eos-构建与-arm64-设置"></a>
 
 ## 构建 EOS
 
-从仓库根目录构建并检查：
+[已验证的产品发行包][doc:isos.production]包含 EOS。开发时，在仓库根目录运行以下命令构建并检查 EOS。
 
 ```sh
 cargo build -p aether-runtime --bins --lib -p aether-server
@@ -117,11 +119,10 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 
 修改声明需要对应的新产物与部署选择。重启加载已应用描述符，不会根据本地 Proto 编辑重新生成。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>
+[doc:eos.first-use:en]: <../../../docs/start/cli/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
@@ -129,6 +130,7 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 [doc:interfaces.server.eos.pool-origin]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <../../start_cn.md>
+[doc:isos.production]: <../../start_cn.md#doc-isos-production>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardwaremock-group]: <../../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-hardwaremock-group>

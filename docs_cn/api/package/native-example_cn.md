@@ -1,8 +1,10 @@
 # 最小原生发行示例
 
-[English][doc:sdk.package.native-example:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.native-example:en] | [API][doc:interfaces] > 最小原生发行示例
 
-查看最小原生贡献所需的文件和图条目。
+[软件包概览][doc:sdk.package]
+
+注册最小 EI 原生贡献只需一个库、一份节点类型声明和一份发行清单。下文演示如何用这些文件在保存图中选定节点实例。
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
@@ -60,9 +62,8 @@ sha256sum payload/lib/custom.so
 
 这是 `nodes` 片段，不是完整图。映射键就是实例身份，不要再写冗余 `id`。软件包固定版本精确选择声明的发行版。IsOS 在准入前检查 EI 读取器、库字节、实现支持、位置和设置。完整结构与迁移规则见[节点配置][doc:sdk.node.node-profile-in-the-saved-graph]。
 
-
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

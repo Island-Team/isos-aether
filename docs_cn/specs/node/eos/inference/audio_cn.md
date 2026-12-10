@@ -1,8 +1,10 @@
 # 音频推理节点
 
+[English][doc:node.eos-inference.audio:en] | [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference] > 音频推理节点
+
 <a id="inferenceaudio-分组"></a>
 
-这些节点通过[共享信封][doc:nodes.eos.inference.envelope]消费明确的类型化 `request` 输入，产生类型化 `result` 输出。不采集麦克风、不播放音频，也不读取文件。原始音频是规范请求或结果中有界的 base64。所有交付都是缓冲式；`stream:true` 明确拒绝。
+EOS 音频推理节点通过[共享信封][doc:nodes.eos.inference.envelope]接收类型化 `request` 并返回类型化 `result`。调用方提供音频或文本，录制、播放和文件处理由图的其他部分负责。标准音频载荷使用有大小上限的 base64。传递采用缓冲方式，并拒绝 `stream:true` 请求。
 
 | 节点类型 | 能力 | 请求／结果载荷 ID |
 | --- | --- | --- |
@@ -54,8 +56,8 @@
 | `result.data_b64` | string／编码 WAV | 必需且有效的 base64，包含实际 WAV 字节。 |
 | `result.media_type`、`result.format` | strings／媒体类型与容器 | 必需 `audio/wav` 和 `wav`。节点只产生数据；播放需要另外声明的消费者。 |
 
-
-
 <!-- doc-links:start -->
+[doc:node.eos-inference.audio:en]: <../../../../../docs/specs/node/eos/inference/audio.md>
+[doc:nodes.eos.inference]: <../inference_cn.md>
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>
 <!-- doc-links:end -->

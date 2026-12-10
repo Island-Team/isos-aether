@@ -1,6 +1,8 @@
 # IsOS 共享基础
 
-[SDK 概览][doc:sdk] · [CPU bridge][doc:sdk.infra] · [日志聚合][doc:design.isos.logger] · [English][doc:sdk.foundation:en]
+[English][doc:sdk.foundation:en] | [编写节点与软件包扩展][doc:sdk] > IsOS 共享基础
+
+[CPU bridge][doc:sdk.infra] · [日志聚合][doc:design.isos.logger]
 
 `isos-foundation` 拥有 IsOS 管理器、EI 和 EOS 共用的 Rust 原语：时钟与时钟域身份、有界诊断记录及本地写入器、有界 I/O、Unix 交换、CPU 共享内存和会话帧。Python `isos_foundation` 包通过同一原生库调用时间、记录处理和仿真时钟对齐。它是各进程中的库，不是第四个 owner、全局时钟守护进程，也不要求本地日志经过管理器。
 
@@ -184,8 +186,6 @@ cargo test --locked -p isos-foundation
 ```
 
 [共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。基础迁移与之后的 EOS 源目录重构相互独立；此接口不要求移动 EOS crate 目录。
-
-
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

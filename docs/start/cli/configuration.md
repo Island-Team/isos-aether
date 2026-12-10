@@ -1,10 +1,14 @@
 # CLI configuration and local files
 
-IsOS selects configuration files and local data directories according to the launch mode and home. Use this guide to inspect or override those selections.
+[中文][doc:start.cli.configuration:zh] | [IsOS first use][doc:isos.first-use] > CLI configuration and local files
+
+Launch mode determines where IsOS finds its executables and defaults. The selected home supplies deployment state and local data. This guide shows the paths for an installed release and a source checkout, and how to inspect or override them.
 
 <a id="installation-and-configuration-details"></a>
 
 ## Launch modes
+
+Follow the [release installation guide][doc:isos.production] to install a published bundle. The checkout paths below apply after [building from source][doc:isos.development].
 
 ```sh
 # install_dev.sh selects this checkout's programs:
@@ -232,15 +236,17 @@ The utility checks symlinks/special files, copies durable files through temporar
 
 After an interrupted migration, inspect `.migration-pending` and remove it before retrying. Verify the migrated records and paths with the owners running before retiring old files.
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../../contributing.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../../specs/core/eos/providers.md>
 [doc:ei.first-use]: <ei.md>
+[doc:isos.development]: <../../start.md#doc-isos-development>
+[doc:isos.first-use]: <../../start.md>
+[doc:isos.production]: <../../start.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../../specs/node/eos/inference.md>
 [doc:packages.profiles]: <packages.md#doc-packages-profiles>
 [doc:release]: <../../release.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.foundation]: <../../api/node/foundation.md>
+[doc:start.cli.configuration:zh]: <../../../docs_cn/start/cli/configuration_cn.md>
 <!-- doc-links:end -->

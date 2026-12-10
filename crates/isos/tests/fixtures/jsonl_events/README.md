@@ -1,6 +1,10 @@
 # P06 shared JSONL event fixtures
 
-[中文][doc:crates.isos.tests.fixtures.jsonl-events:zh] · [Owner contract][doc:interfaces.server.isos.local-core-log-contract] · [Design][doc:design.isos]
+[中文][doc:crates.isos.tests.fixtures.jsonl-events:zh] | [Log aggregation design][doc:design.isos.logger] > P06 shared JSONL event fixtures
+
+[Owner contract][doc:interfaces.server.isos.local-core-log-contract]
+
+These cases define the JSONL events IsOS emits, suppresses, or rejects across the deployment lifecycle.
 
 `cases.json` freezes 37 success, rejection, suppression, lifecycle and reviewed-owner scenarios for IsOS P06. The case names are stable inputs for implementation tests. The fixture checker validates the case inventory and representative raw-child and stored-record wire boundaries, including the 8,064/8,065 and 8,192/8,193 byte edges. Run `python3 tests/fixtures/jsonl_events/check_cases.py`. The Rust unit and real-process tests exercise the runtime collector.
 
@@ -8,14 +12,8 @@ Implement each named case against `LogStore`, `Supervisor`, manager status and a
 
 A03 pins the exact owner `ei-jsonl-role-policy-a03-v3` fixture with 20 codes, SHA-256 `d72c34573302a83dc50e916b2f858f38ad12315695a672844d7fbaa019618353`. Rust tests cover closed code/field/level admission, distinct execution rejection correlation and reason, retry after failed first append, and terminal summary order.
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Log aggregation design][doc:design.isos.logger]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.jsonl-events:zh]: <README_cn.md>
-[doc:design.isos]: <../../../../../docs/specs/core/isos.md>
 [doc:design.isos.logger]: <../../../../../docs/specs/core/isos/logs.md>
 [doc:interfaces.server.isos.local-core-log-contract]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:project]: <../../../../../README.md>
 <!-- doc-links:end -->

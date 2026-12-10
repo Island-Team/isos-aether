@@ -1,6 +1,8 @@
 # 场景数据类型
 
-场景数据类型通过共享载荷契约描述 EOS 物理数据源的元数据与引用。
+[English][doc:types.scene:en] | [API][doc:interfaces] > 场景数据类型
+
+EOS 场景数据类型承载物理数据源的元数据和引用。生产者用共享载荷契约发布来源标识、观测信息和引用，元数据记录中无需嵌入制品。
 
 <a id="scene_data_cn"></a><a id="scene_data_cn--eos-物理场景数据"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
@@ -71,10 +73,10 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 
 对 `u16le` 深度图、`u8` 掩码和 `xyz_f32_le` 点云引用，`validate_scene_payload` 还要求 `byte_length` 分别等于宽 × 高 × 2、宽 × 高以及点数 × 12。音频字节长度受限，但不能从舍入到毫秒的时长推导。引用契约不提供工件读取器或物理采集路径。
 
-
-
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
+[doc:interfaces]: <../../api_cn.md>
+[doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
 [doc:types.scene.eos-physical-scene-data:en]: <../../../docs/api/type/scene.md#doc-types-scene-eos-physical-scene-data>
+[doc:types.scene:en]: <../../../docs/api/type/scene.md>
 <!-- doc-links:end -->

@@ -1,8 +1,12 @@
 # Vision inference nodes
 
+[中文][doc:node.eos-inference.vision:zh] | [Run vision, audio and language inference in EOS][doc:nodes.eos.inference] > Vision inference nodes
+
 <a id="inferencevision-group"></a>
 
-These software nodes interpret supplied images; they do not capture a camera, read a file, choose a person to act on, or command hardware. All use the [shared request/result envelope and settings][doc:nodes.eos.inference.envelope]. In addition to typed `request` ingress, each accepts an optional local `frame: image_frame@v0.2` from a declared camera. A frame must be JPEG, with valid encoded bytes and matching declared dimensions. The node creates a canonical image request and preserves the source sample. Faces frame calls select `recognize`. Use `request` when supplying options or another supported operation. Canonical image requests also accept JPEG only; a supplied media type must be `image/jpeg`. Decoded image buffers are limited to 24 MiB and dimensions to 8192 pixels per axis. RGB8 conversion and depth inference are not implemented; depth inputs reject explicitly.
+EOS vision inference nodes interpret supplied images using the [shared request/result envelope and settings][doc:nodes.eos.inference.envelope]. Provide a typed `request` to choose options or a supported operation. For camera input, connect an optional local `frame: image_frame@v0.2` from a declared camera.
+
+The frame route keeps the source sample and constructs a canonical JPEG request. A frame needs valid encoded bytes and matching declared dimensions. Face inference on a frame uses `recognize`. Canonical image requests also require JPEG and accept only `image/jpeg` when the media type is supplied. The decoded buffer limit is 24 MiB, and each dimension can be at most 8192 pixels. Depth inputs reject. RGB8 conversion and depth inference remain unavailable. Image capture, file reading, decisions to act on a person, and hardware commands fall outside these nodes’ scope. Hardware commands still require EOS admission.
 
 | Node type | Capability | Request/result payload IDs |
 | --- | --- | --- |
@@ -70,8 +74,8 @@ Canonical operation-specific fields: [request](../../../../../contract/schemas/m
 
 The node does not invent a human-presence gate or automatic ArcFace request schedule. Producers explicitly select requests; the generic worker bounds delivery, and Stop fences results. Configure and authorize the external identity store before enabling mutating operations.
 
-
-
 <!-- doc-links:start -->
+[doc:node.eos-inference.vision:zh]: <../../../../../docs_cn/specs/node/eos/inference/vision_cn.md>
+[doc:nodes.eos.inference]: <../inference.md>
 [doc:nodes.eos.inference.envelope]: <../inference.md#doc-nodes-eos-inference-envelope>
 <!-- doc-links:end -->

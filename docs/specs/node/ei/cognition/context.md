@@ -2,9 +2,13 @@
 
 # Build inference requests from robot state and goals
 
-The part and compiler nodes turn per-part status and a goal into one inference request. Only a compile input produces a request. The robot context node drives a separate session from a combined snapshot and an operator goal. [Cognition types][doc:types.cognition] own complete shared payload definitions. The part and compiler ports use `in_process` / `event`, `json_v1` / `application/json`; shared text and part payloads have a 65,536-byte ceiling.
+[中文][doc:nodes.ei.cognition.context:zh] | [EI cognition nodes][doc:node.ei-cognition] > Build inference requests from robot state and goals
 
-[EI nodes][doc:nodes.ei] · [中文][doc:nodes.ei.cognition.context:zh]
+[EI nodes][doc:nodes.ei]
+
+The part and compiler nodes combine per-part status and an operator goal into one inference request. The compile input triggers the request. For a graph with a combined robot snapshot, the robot context node instead drives its own session from that snapshot and the goal.
+
+The [Cognition types][doc:types.cognition] define the complete shared payloads. Part and compiler ports use `in_process` / `event` with `json_v1` / `application/json`. Shared text and part payloads have a 65,536-byte ceiling.
 
 ## ei.cognition.context.part@v0.2
 
@@ -76,11 +80,10 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 
 - [Robot context node][doc:node.ei-cognition.context.robot]
 
-
-
 <!-- doc-links:start -->
+[doc:node.ei-cognition]: <../cognition.md>
 [doc:node.ei-cognition.context.robot]: <context/robot.md>
-[doc:nodes.ei]: <../../../../specs.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../../architecture.md#doc-specs-nodes-ei>
 [doc:nodes.ei.cognition.context:zh]: <../../../../../docs_cn/specs/node/ei/cognition/context_cn.md>
 [doc:types.cognition]: <../../../../api/type/cognition.md>
 <!-- doc-links:end -->

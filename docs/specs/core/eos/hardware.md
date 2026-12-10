@@ -2,9 +2,9 @@
 
 # Hardware adapter selection and sampling
 
-EOS selects adapters from the admitted graph, samples their typed observations and tracks live device health. Dispatcher owns command admission before an adapter can write to hardware.
+[中文][doc:design.eos.hardware:zh] | [Hardware resources and command admission][doc:design.eos] > Hardware adapter selection and sampling
 
-[中文][doc:design.eos.hardware:zh] · [Hardware resources and command admission][doc:design.eos]
+EOS uses the admitted graph to select device adapters. Each adapter samples typed observations and reports live health. Dispatcher checks commands before an adapter writes them to the device.
 
 [Hardware contract][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
 
@@ -51,8 +51,6 @@ The owner waits at most two seconds for a complete native-worker Stop proof, bou
 **Typed package commands.** Build projects Protobuf types into the existing SDK descriptor registry. Apply resolves selected control aliases through actual Dispatcher parts and freezes their package/type bindings. Run verifies the owner feature and resolves the same immutable inputs before worker startup. Runtime copies the declared JSON into the existing admitted adapter callback and combines fixed descriptions with observation eligibility. Core supplies generic resolution; the snapshot node owns projection and EI owns task bookkeeping. See the [owning command contract][doc:sdk.eos.hardware.protobuf-commands].
 
 **Declared status sampling.** For a service-backed native v2 actuator with an IsOS `1.1` command input, owner startup enables periodic observation when at least one declared in-process observation output is the direct source of a matching status pool. The cadence comes from the node's applied `observation.max_rate_hz`, capped at 1000 Hz. A pool whose source is only an ingest writer does not satisfy this startup condition. Bind the status pool directly to the declared hardware output when using this sampling path; health readiness alone does not prove that a downstream snapshot has samples. Validate an advancing source cursor after Run.
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

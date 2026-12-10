@@ -1,6 +1,8 @@
 # Mission 队列节点
 
-Mission 队列在 EI 中选择待执行任务。
+[English][doc:node.ei-mission.queue:en] | [按优先级选择待处理任务][doc:nodes.ei.mission] > Mission 队列节点
+
+EI 使用 Mission 队列选择待处理任务。优先级节点为本地图执行该选择。
 
 <a id="mission_queue_cn"></a><a id="mission_queue_cn--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue_cn--queue"></a><a id="queue"></a><a id="mission_queue_cn--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>
 
@@ -22,8 +24,8 @@ Mission 队列在 EI 中选择待执行任务。
 
 Stop 清空本地队列并关闭输入。直接调用的参数与校验见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-
-
 <!-- doc-links:start -->
+[doc:node.ei-mission.queue:en]: <../../../../../docs/specs/node/ei/mission/queue.md>
+[doc:nodes.ei.mission]: <../mission_cn.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

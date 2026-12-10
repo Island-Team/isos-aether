@@ -1,6 +1,8 @@
 # IsOS 服务端接口
 
-本页定义 HTTP 与 WebSocket 客户端接口、私有管理器 IPC，以及共享的归属方配置、交接、日志与 Stop 交换。[节点目录][doc:nodes.isos]拥有端口和载荷契约；[SDK][doc:sdk.isos]说明内置 Rust 集成。下列各线协议独立版本化。
+[English][doc:interfaces.server.isos:en] | [API][doc:interfaces] > IsOS 服务端接口
+
+IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方配置、交接、日志与 Stop 的私有交换。各线协议独立版本化。端口和载荷见[节点契约][doc:nodes.isos]，内置 Rust 集成见 [IsOS SDK][doc:sdk.isos]。
 
 <a id="接口模块"></a>
 
@@ -778,8 +780,6 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 私有管理器 IPC 和服务配置位于[开发](isos_cn.md)。
 
-[English][doc:interfaces.server.isos:en]
-
 <a id="doc-interfaces-server-isos-owner-session"></a>
 
 ### 归属方发现与会话
@@ -1170,13 +1170,12 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 }
 ```
 
-
-
 <!-- doc-links:start -->
 [doc:design.isos]: <../../specs/core/isos_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.authorized-browser-result]: <eos_cn.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-control-admission]: <eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos_cn.md#doc-interfaces-server-eos-typed-browser-request>
@@ -1208,7 +1207,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.isos.version-and-health-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes.isos]: <../../specs_cn.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk]: <../node/authoring_cn.md>

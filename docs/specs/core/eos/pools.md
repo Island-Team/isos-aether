@@ -2,9 +2,11 @@
 
 # Observation storage, leases and freshness
 
-The pool module provides generic storage and access for status, vision, point-cloud and custom data. It owns immutable samples, resource grants, lifetime, quotas, freshness and run fencing. Node code owns capture and domain processing. The public declaration and node behavior are defined only in the [pool contract][doc:sdk.eos.pools].
+[中文][doc:design.eos.pools:zh] | [Hardware resources and command admission][doc:design.eos] > Observation storage, leases and freshness
 
-[中文][doc:design.eos.pools:zh] · [EOS core][doc:design.eos] · [Resource and export contracts][doc:sdk.eos.pools]
+[Resource and export contracts][doc:sdk.eos.pools]
+
+An EOS pool retains immutable samples and grants readers bounded access for one run. The pool module owns resource grants, lifetime, quotas, freshness, and run fencing for status, vision, point-cloud, and custom data. Node code captures and processes data; the [pool contract][doc:sdk.eos.pools] defines the public declarations and node behavior.
 
 <a id="hardware-independent-ingest"></a>
 
@@ -135,8 +137,6 @@ The [owner CPU bridge][doc:sdk.infra] also uses this primitive, but creates an i
 The status snapshot interface delegates aggregation to `OutputPools`, alongside immutable storage and freshness admission. It reads only its declared status resources, copies bounded exact JSON values under their existing grants, and releases every short acquisition before inference. Missing resources produce diagnostics; Stop and disabled readers reject. Resource keys sort deterministically. The snapshot evidence ID hashes run/revision, member cursors, diagnostics and admitted capabilities, excluding changing receive age. Re-reading unchanged evidence therefore preserves its ID. The complete aggregate is bounded to 32 KiB; an additional charged 192 KiB workspace covers JSON assembly. Warm-up uses a run-local monotonic start and finite membership deadline; it suppresses output instead of blocking the owner lane. No read advances simulation or triggers a sensor.
 
 The vector can contain different source measurement steps. Consumers must inspect the preserved source metadata before claiming synchronization; pool receive freshness alone cannot establish it. Per-part observations and control prerequisites remain independent. Existing owner/worker global health inhibition remains in force: a combined pool read does not override actuation admission.
-
-
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

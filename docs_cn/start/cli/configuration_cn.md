@@ -1,10 +1,14 @@
 # CLI 配置与本地文件
 
-IsOS 根据启动模式和主目录选择配置文件及本地数据目录。本页说明如何查看或覆盖这些选择。
+[English][doc:start.cli.configuration:en] | [IsOS 首次使用][doc:isos.first-use] > CLI 配置与本地文件
+
+启动模式决定 IsOS 从哪里读取可执行文件和默认配置。选定的主目录保存部署状态及本地数据。本页介绍已安装发行版和源码目录的路径，并说明如何查看或覆盖这些路径。
 
 <a id="安装与配置详情"></a>
 
 ## 启动模式
+
+安装已发布的发行包请参阅[发行版安装指南][doc:isos.production]。下方源码目录路径适用于[从源码构建][doc:isos.development]后的开发环境。
 
 ```sh
 # install_dev.sh 选择当前工作区的程序：
@@ -232,15 +236,17 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 
 迁移中断后，检查并移除 `.migration-pending` 再重试。启动所有者并核实迁移后的记录与路径，再清理旧文件。
 
-
-
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../../contributing_cn.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../../specs/core/eos/providers_cn.md>
 [doc:ei.first-use]: <ei_cn.md>
+[doc:isos.development]: <../../start_cn.md#doc-isos-development>
+[doc:isos.first-use]: <../../start_cn.md>
+[doc:isos.production]: <../../start_cn.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../../specs/node/eos/inference_cn.md>
 [doc:packages.profiles]: <packages_cn.md#doc-packages-profiles>
 [doc:release]: <../../release_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../../api/node/foundation_cn.md>
+[doc:start.cli.configuration:en]: <../../../docs/start/cli/configuration.md>
 <!-- doc-links:end -->
