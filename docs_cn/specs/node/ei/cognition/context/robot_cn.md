@@ -2,7 +2,7 @@
 
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-MuJoCo 图使用 `ei.cognition.context.robot_event@v0.2`。该节点接收 `eos.dispatcher.parts.control_event@v0.2` 发送的 `command_receipt@v0.2`，并通过 `event_id` 匹配成功、失败和不确定结果。设置、其他端口及 Stop 行为与原控制器相同。
+事件型机器人图使用 `ei.cognition.context.robot_event@v0.2`。该节点接收 `eos.dispatcher.parts.control_event@v0.2` 发送的 `command_receipt@v0.2`，并通过 `event_id` 匹配成功、失败和不确定结果。设置、其他端口及 Stop 行为与原控制器相同。
 
 演示图使用显式 System-1 上下文节点，读取 EOS 合并状态快照和选定的智能体相机，保留操作目标，再向独立 llama 节点发布上下文。此节点不创建推理客户端、不提交硬件命令；旧的封装式机器人节点仍可供已有图使用。
 
@@ -63,7 +63,6 @@ ei/.venv/bin/python -m pytest -q \
   ei/tests/ei/test_motion_session.py \
   ei/tests/ei/test_model_input.py \
   ei/tests/ei/test_robot_control.py
-./isos graph check demo-mujoco
 ```
 
 ## 观测—行动任务模式

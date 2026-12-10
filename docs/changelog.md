@@ -18,7 +18,7 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 The IsOS API and bundled workbench share loopback port `17000` by default. Standalone EI listens on `17001` and its live profile expects an external EOS gRPC endpoint on `17002`. Existing explicit port overrides remain supported. See [default ports][doc:isos.cli.default-ports].
 
-The default `demo` graph runs without EOS instances or a simulator. `demo-mujoco` remains the hardware demonstration and uses the verified simulator package. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
+The default `demo` graph runs without EOS instances or a simulator. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
 
 ## 2026-12-08
 
@@ -48,7 +48,7 @@ Built-in and external nodes can emit attributed diagnostics through their owner 
 
 IsOS admits one EOS instance per deployment. Multi-EOS placement and wiring are reserved in the deployment topology. EOS package ports can reference exact datatypes from verified dependencies, and the workbench suggests `arm-0`, `arm-1`, and subsequent IDs for manipulator nodes. See [IsOS runtime][doc:design.isos.runtime], [datatype registration][doc:sdk.node.unified-datatype-registration], and the [graph editor][doc:design.isos.ui.webui].
 
-The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. MuJoCo is the first-use deployment under `demo-mujoco`; `demo-temp` is a software-only editor draft. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
+The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
 
 **Card inputs:** The node card shows a small set of settings inferred from the node type's own declarations: settings with a `selector` fill the primary slot and allowlisted `string`/`endpoint` settings fill the environment slot, at most three each, in declaration order. The card and the inspector edit the same graph draft, so an edit in either place is reflected in the other. No contract, Rust or Python change. Verification: UI typecheck, the new card-field tests, the existing card tests and the local bundle build.
 
@@ -98,7 +98,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-23-canonical-robot-demo-migration"></a>
 
-**Canonical robot demo migration:** The saved `demo` graph, fresh `isos init` / `isos config init`, missing-file draft and UI demo loader now use the same 15-node MuJoCo robot-control graph. The prior mock/context graph moves to `examples/mock-control.nodes.json`; select it explicitly with `isos config init --template mock` in a fresh home. Existing authored files remain unchanged until explicitly replaced and Applied. The former separate `examples/mujoco-robot.nodes.json` is consolidated into the canonical demo. Apply requires the exact configured MuJoCo candidate; there is no automatic mock fallback. See [first use][doc:isos.first-deployment] and [verification][doc:contributing.verify-the-changed-boundary].
+**Canonical robot demo migration:** At this point in the release history the default graph and first-use entry points switched to a simulator-backed robot-control graph. Existing saved deployments retained their graph selections.
 
 <a id="2026-11-23-configurable-full-resolution-robot-camera-paths"></a>
 

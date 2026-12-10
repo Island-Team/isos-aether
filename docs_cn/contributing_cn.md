@@ -230,7 +230,7 @@ bash crates/isos/tests/support/with_checked_release_catalog.sh \
 
 **图软件包验证：** `cargo test -p isos --test graph_requirements_cli --test package_profiles_cli` 已通过，覆盖可移植需求、隔离选择、精确版本移除和旧主目录保护。全新 profile 还通过真实 EI 与 EOS mock 归属方的精确修订 Apply、自动 `run --no-ui` 及已确认部署 Stop；不兼容产品范围和过期 Apply 修订均被拒绝。这些检查证明 mock 运行时边界；完整命令与归属方回执保存在忽略的 `data/test/graph-package-profiles/` 下。
 
-**演示迁移验收：** 构建当前归属方后，运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos --bin isos -- --test-threads=1` 和 `ei/.venv/bin/python scripts/test_robot_graph.py`。这些检查将 CLI 与 API 草稿和标准演示节点映射比较，保留已有保存文件，并验证布局覆盖、相机路径与图组合。包准入使用隔离主目录和当前已验证 MuJoCo 候选，再按[首次使用流程][doc:isos.first-use.vision-model-robot-graph]验证并 Apply 初始化图的准确修订。该准入检查不启动模拟器或模型服务，也不代表物理执行合格。EOS profile 测试覆盖小数相机频率及声明数值边界。完整输出保存在忽略的 `data/test/<run-id>/` 下。
+**演示迁移验收：** 构建当前归属方后，运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos --bin isos -- --test-threads=1` 和 `ei/.venv/bin/python scripts/test_robot_graph.py`。这些检查将 CLI 与 API 草稿和标准演示节点映射比较，保留已有保存文件，并验证布局覆盖、相机路径与图组合。包准入使用隔离主目录和当前已验证的仿真软件包候选，再按[首次使用流程][doc:isos.first-deployment]验证并 Apply 初始化图的准确修订。该准入检查不启动模拟器或模型服务，也不代表物理执行合格。EOS profile 测试覆盖小数相机频率及声明数值边界。完整输出保存在忽略的 `data/test/<run-id>/` 下。
 
 **演示磁盘加载验收：** 运行 `cargo test --locked -p isos domain::graph::starter::tests`、`cargo test --locked -p isos app::server::routes::graph_pool::tests` 及 `cd ui && npm test -- src/components/isos/NodeGraphManager.selected-catalog.test.tsx`。这些单元和客户端模拟检查已通过，覆盖磁盘图及设置、坐标与镜像重载，按准确修订保存至 `demo`，以及过期写入、文件缺失、Git 冲突标记的拒绝，且不会替换源文件。检查不启动硬件。完整日志保存在忽略的 `data/test/<run-id>/` 下。
 
@@ -293,8 +293,8 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:docs]: <README_cn.md>
 [doc:ei.first-use]: <start/cli/ei_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
+[doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:release]: <release_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.node]: <api_cn.md#doc-api-nodes>

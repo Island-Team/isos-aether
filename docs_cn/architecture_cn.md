@@ -42,7 +42,7 @@ flowchart LR
 
 **生命周期与权限：** IsOS 发布保存图和不可变已应用投影。各进程监督直属工作进程，IsOS 还监督选定包服务。图选择能力与连接，所有者准入每个代次及受支持路由。模型回答、声明或兼容载荷不授予执行器路由；Dispatcher 保留最终命令准入。
 
-**当前路径：** 已支持受管所有者执行、兼容本地发布及选定跨所有者路由。参见[模拟器组合][doc:design.isos.robot]和[配置][doc:isos.first-use.vision-model-robot-graph]。直接库调用及进程内组合不代表额外图路由获得资格。
+**当前路径：** 已支持受管所有者执行、兼容本地发布及选定跨所有者路由。参见[模拟器组合][doc:design.isos.robot]。直接库调用及进程内组合不代表额外图路由获得资格。
 
 **共享契约：** 各所有者共用契约及选定传输，保持独立状态和权限。[数据类型指南][doc:types.descriptors]标明共享载荷与对应源码。[SDK][doc:sdk]和[服务器][doc:interfaces.servers]定义接口及各自的版本。
 
@@ -169,7 +169,6 @@ EOS 负责设备访问、观测资源与命令准入。
 [doc:interfaces.server.isos.node-events]: <api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.servers]: <api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <start_cn.md>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei]: <specs_cn.md#doc-specs-nodes-ei>
 [doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
 [doc:packages]: <start/cli/packages_cn.md>

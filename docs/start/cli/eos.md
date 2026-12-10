@@ -127,7 +127,6 @@ Browse documents and subfolders here.
   - [CLI configuration and local files](configuration.md)
   - [Debug nodes from the CLI](debug.md)
   - [EI first use](ei.md)
-  - [MuJoCo vision model demo](mujoco.md)
   - [IsOS package manager](packages.md)
 
 </details>

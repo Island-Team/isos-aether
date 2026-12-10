@@ -71,11 +71,11 @@ stateDiagram-v2
 | `isos profile create <name> [--path <absolute-home>] [--store <absolute-store>] [--graph <file>]` | Create an isolated home and optionally bind a saved graph. |
 | `isos profile list` | List known profiles. |
 | `isos profile show <name>` | Show one profile’s home and store. |
-| `isos graph new <name> [--template demo\|demo-mujoco]` | Create a pool file under a new name. The default template is `demo`. |
+| `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
 | `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
 | `isos graph apply <name>` | Apply the checked revision. Check again after editing the file. |
 | `isos graph cutover <name> [--revision <sha256>] [--also <deployment=graph>]… [--approve-plan <sha256>]` | Preview or activate same-release UUID bindings for a stopped deployment. For named profiles, include every other affected deployment with `--also`. |
-| `isos config init [--template demo\|demo-mujoco] [--output <path>]` | Initialize a graph; demo is the default and existing files are preserved. |
+| `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
 | `isos config validate <file>` | Check graph admission and print warnings. |
 | `isos config apply <file> --revision <sha256>` | Apply the saved pool file using its required SHA-256 revision. |
@@ -220,7 +220,6 @@ Browse documents and subfolders here.
   - [Debug nodes from the CLI](debug.md)
   - [EI first use](ei.md)
   - [EOS first use](eos.md)
-  - [MuJoCo vision model demo](mujoco.md)
   - [IsOS package manager](packages.md)
 
 </details>

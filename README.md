@@ -149,11 +149,19 @@ The quick start uses the shipped settings with no `.env` required. See [first us
 
 Run `isos` to open the Web workbench, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. [CLI commands][doc:isos.cli]
 
-<a id="setup-simulator"></a>
+<a id="setup-simulator"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="vision-model-robot-graph"></a>
 
-### Optional demo
+### Demo templates
 
-The [simulated hardware demo][doc:isos.first-use.vision-model-robot-graph] has its own setup.
+IsOS ships two maintained demo templates. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) uses the MuJoCo simulator as its hardware.
+
+Install the simulator package from the Package Center:
+
+```sh
+isos pkg install island/mujoco-sim
+```
+
+This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin with the [package CLI’s source install workflow][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The [robot graph design][doc:design.isos.robot] describes the model and hardware wiring.
 
 ## Connect your own hardware
 
@@ -181,6 +189,7 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:contributing]: <docs/contributing.md>
 [doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
 [doc:design]: <docs/specs.md>
+[doc:design.isos.robot]: <docs/specs/core/isos/robot.md>
 [doc:docs]: <docs/README.md>
 [doc:eos.first-use]: <docs/start/cli/eos.md>
 [doc:examples]: <examples/README.md>
@@ -189,10 +198,10 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:isos.development]: <docs/start.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs/start.md>
-[doc:isos.first-use.vision-model-robot-graph]: <docs/start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.installation]: <docs/start.md#doc-isos-installation>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
 [doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs/specs/node/ei/mission/decision.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
+[doc:packages]: <docs/start/cli/packages.md>
 [doc:packages.configure-and-compose]: <docs/start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:project:zh]: <README_cn.md>
 [doc:sdk.ei.authoring]: <docs/specs/core/ei/node-sdk.md>

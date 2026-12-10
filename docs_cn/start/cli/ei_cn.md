@@ -139,7 +139,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 单文件节点编写、生成 schema 和可运行示例见 [EI SDK 编写实践][doc:sdk.ei.authoring.node-authoring]。
 
-当前[机器人演示图](../../../config/graph-pool/demo-mujoco.nodes.json)连接独立的上下文、推理、命令转换和 EOS Dispatcher 节点。配置与运行见 [IsOS 机器人设置][doc:isos.first-use.vision-model-robot-graph]。
+[机器人图设计][doc:design.isos.robot]介绍如何连接上下文、推理、命令转换与 EOS Dispatcher。
 
 <!-- doc-navigation:start -->
 <details>
@@ -153,7 +153,6 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
   - [CLI 配置与本地文件](configuration_cn.md)
   - [通过 CLI 调试节点](debug_cn.md)
   - [EOS 首次使用](eos_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
   - [IsOS 软件包管理器](packages_cn.md)
 
 </details>
@@ -162,6 +161,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
 [doc:eos.first-use]: <eos_cn.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
@@ -169,7 +169,6 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:isos.first-use.vision-model-robot-graph]: <mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>

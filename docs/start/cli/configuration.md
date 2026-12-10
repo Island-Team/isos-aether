@@ -246,7 +246,6 @@ Browse documents and subfolders here.
   - [Debug nodes from the CLI](debug.md)
   - [EI first use](ei.md)
   - [EOS first use](eos.md)
-  - [MuJoCo vision model demo](mujoco.md)
   - [IsOS package manager](packages.md)
 
 </details>

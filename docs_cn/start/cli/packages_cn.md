@@ -1,6 +1,6 @@
 # IsOS 软件包管理器
 
-使用 `isos pkg` 查找、安装、配置和更新软件包。先使用 `island/mujoco-sim` 这类包 ID，再选择目录返回的精确版本。IsOS 管理器验证发行版后，图才能使用该软件包。
+使用 `isos pkg` 查找、安装、配置和更新软件包。先使用 `vendor/camera` 这类包 ID，再选择目录返回的精确版本。同一套命令适用于任意包 ID。使用图、节点集或配置的命令要求所选发行版提供相应贡献。
 
 <details>
 <summary>模块关系与标识</summary>
@@ -11,7 +11,7 @@
 
 | 标识 | 选择对象 |
 | --- | --- |
-| 软件包 ID，例如 `island/mujoco-sim` | 发布者命名空间中的软件包。精确引用由 ID 和发行版本组成，已登记的开发检出使用 `source`。 |
+| 软件包 ID，例如 `vendor/camera` | 发布者命名空间中的软件包。精确引用由 ID 和发行版本组成，已登记的开发检出使用 `source`。 |
 | 软件包 UUID | 在经过审查的改名中保持稳定的谱系。命名槽使用 ID 和版本，UUID 槽使用 UUID 和版本并保留已验证的中心权限。 |
 | 中心来源 ID，例如 `lab` | 本地配置的软件包中心，包含可信签名密钥和授权软件包命名空间。镜像传输原始来源的签名快照。 |
 | 节点类型、数据类型和节点路径 | 节点类型声明归属方（`isos`、`ei` 或 `eos`）及其接口。数据类型标识载荷。节点路径选择图中的实例，例如 `eos/primary/hardware/base/mobile-base`。 |
@@ -24,7 +24,7 @@
 
 ## 软件包流程
 
-默认 `demo` 使用内置节点。外部软件包示例见 [MuJoCo 指南][doc:isos.first-use.vision-model-robot-graph]。
+默认 `demo` 使用内置节点。部署选择外部发行版时，使用下面的流程。
 
 1. **查找精确发行版。** [搜索官方中心或查看签名来源](#discover-and-inspect)。
 2. **准备软件包。** [审查并批准安装、验证本地归档或构建已登记的检出](#install-link-verify)。
@@ -80,11 +80,11 @@ isos --profile demo config validate /absolute/demo.nodes.json
 
 ## 发现与检查
 
-以 MuJoCo 为例尝试在线发现。将 `RELEASE` 替换为搜索返回的精确版本。目录中没有可用发行版时，使用 [MuJoCo 开发检出流程][doc:isos.first-use.vision-model-robot-graph]。
+将 `vendor/camera` 替换为所需包 ID，将 `RELEASE` 替换为搜索返回的精确版本。
 
 ```sh
-isos pkg search mujoco --limit 10
-isos pkg info island/mujoco-sim --version RELEASE
+isos pkg search camera --limit 10
+isos pkg info vendor/camera --version RELEASE
 isos pkg list --json
 isos pkg node-sets
 ```
@@ -179,7 +179,7 @@ isos pkg identity historical-evidence UUID VERSION > historical-review.json
 使用包 ID 安装精确发行版，并按提示批准下载计划。下面的其他命令用于验证或安装已取得的归档。
 
 ```sh
-isos pkg install island/mujoco-sim --version RELEASE
+isos pkg install vendor/camera --version RELEASE
 isos pkg verify /absolute/release.json /absolute/payload.tar.gz
 isos pkg install --manifest /absolute/release.json --asset /absolute/payload.tar.gz --allow-unapproved
 ```
@@ -239,8 +239,8 @@ isos pkg add-path ./package-checkout --allow-source-build
 
 ```sh
 # 替换示例软件包 ID、版本和包内图名称。
-isos pkg graphs vendor/camera RELEASE
-isos pkg install-graph vendor/camera RELEASE demo --name camera-demo
+isos pkg graphs PACKAGE_ID RELEASE
+isos pkg install-graph PACKAGE_ID RELEASE GRAPH_ID --name local-demo
 ```
 
 管理器先展示合并安装预览并获得批准，准备图的软件包依赖，再创建新的图池文件。已有名称被拒绝，保留本地编辑。随后配置、验证草稿，按首次使用流程 Apply 保存修订并 Run；导入本身不 Apply 或 Run。
@@ -293,7 +293,9 @@ isos pkg add-path /absolute/new-checkout --allow-source-build \
 
 ## 配置与组合
 
-部署本地软件包 TOML 位于已验证载荷外，并按精确引用隔离。已验证描述符定义允许值与服务。可使用编辑助手或带修订检查的导入：
+运行 `isos pkg configure ID@RELEASE`，在文本编辑器中打开部署本地的 TOML。服务声明了已验证的安装助手时，缺少所需路径且在交互终端传入 `--service SERVICE` 会提示运行助手。需要逐字段表单时，使用工作台的 **软件包配置**。管理器按同一个已验证配置描述符校验两种方式。
+
+以下命令用于查看、验证或导入配置草稿：
 
 ```sh
 isos pkg configure vendor/camera@RELEASE
@@ -336,7 +338,7 @@ isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
 
 ```sh
 # 替换软件包、节点集、目标图及值文件；无需覆盖值时省略 --values。
-isos pkg preview-set vendor/camera RELEASE camera-set /absolute/graph.nodes.json \
+isos pkg preview-set PACKAGE_ID RELEASE NODE_SET_ID /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
@@ -374,6 +376,8 @@ isos pkg remove vendor/camera RELEASE
 
 ## 编写与构建
 
+先在本地开发软件包，再向软件包中心提交一份生成的发行清单。清单标识精确发行版、描述软件包贡献并绑定下载归档。实现、配置模板和资格验证输入保存在软件包源码与归档中。中心接收的字段见[发行清单契约][doc:sdk.package.package-release-contract]。
+
 使用 `isos pkg new ID --language LANGUAGE --output DIRECTORY` 创建脚手架。需要配置检查器时添加 `--with-check`。使用 `isos pkg sdk [TYPE_ID]` 查看官方数据类型，用 `isos pkg bindings DESCRIPTOR --output DIRECTORY` 生成软件包自有绑定。添加 `--check` 可确认已有生成文件与描述符一致。
 
 运行 `isos pkg prepare-checker-runtime --output DIRECTORY`，从本地 CPython 准备 Python 检查器运行时，或传入 `--kit FILE --sha256 DIGEST` 导入已验证的套件。使用未过期的签名索引运行 `isos pkg dep add ID --version RELEASE --center SOURCE`，在脚手架中记录精确且已验证的依赖。
@@ -384,18 +388,20 @@ isos pkg remove vendor/camera RELEASE
 
 ## 资格检查与发布
 
-使用预期图和部署本地配置，在空输出目录中验证候选。按[当前发布规则][doc:versions.current-version-identities]选择下一个未使用的发行版本，然后用 `pkg release --checked` 发布。
+1. **声明并构建。** 用 `pkg new` 创建脚手架，或使用自己的构建工具。当前脚手架读取 `isos-package.toml`。自定义构建可自行组织源码目录，并输出符合相同契约的归档和 `release.json`。记录软件包 ID、精确发行版本、GitHub 仓库、许可证、贡献及兼容范围。构建工具在支持时推导发行 URL，并从暂存文件和归档计算摘要。
+2. **本地检查。** 使用干净检出、预期图和所需部署 TOML 运行 `pkg check`。IsOS 构建并验证归档、检查引用文件，再验证选中的归属方与服务。按[当前发布规则][doc:versions.current-version-identities]选择下一个未使用的版本。
+3. **发布通过检查的发行版。** 登录后，把检查目录交给 `pkg release --checked`。IsOS 请求官方中心预检，准备 GitHub 发行版，验证下载字节并再次执行资格验证，然后提交同一份已检查清单。中心检查发布权限、清单元数据、仓库与发行 URL 的一致性及精确依赖。开发者提交通过后可直接获批，会员提交须经独立审核。
+4. **发现已批准的发行版。** 中心将符合条件的已批准发行版加入在线目录和签名索引。用 `pkg search`、`pkg info` 在线查找，或用 `pkg index update SOURCE` 刷新已配置的签名来源。安装时选择精确引用，下载宿主资产并按清单验证。这与刷新软件包仓库列表类似。发布者提交发行版，列表由中心维护。
 
 ```sh
 isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
   --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
   --package-config /absolute/local.toml
+isos auth login
 isos pkg release --checked /absolute/empty-check-directory
 ```
 
 候选清单声明软件包配置或运行服务时，传入 `--package-config`。当前模式的清单两者都未声明时，省略该选项。
-
-对于 MuJoCo，分别为使用候选引用的原生服务图和 RoboCasa 服务图传入 `--graph`，并用 `--package-config` 提供部署本地 TOML。
 
 ```mermaid
 flowchart TD
@@ -426,6 +432,37 @@ flowchart TD
 如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。[SDK 软件包契约][doc:sdk.package.qualification]定义必需的预设覆盖和证据。
 
 编写变更时遵守 [SDK 软件包契约][doc:sdk.package.qualification]与[仓库贡献流程][doc:contributing]。
+
+<a id="package-release-design"></a>
+
+### 单一 JSON 编写流程
+
+**目标设计 — 尚未实现。** 作者维护一份软件包 JSON，构建后生成一份提交给中心的 `release.json`，每项元数据只编写一次。源码 JSON 描述软件包 ID、版本、GitHub 仓库、能力以及软件包提供的文件和入口。节点定义、数据类型描述符和配置描述符可以保存在包内独立文件中。构建工具读取这些文件，生成现有中心所需的清单，作者无需手动维护第二份目录元数据。
+
+下例用于说明提案。服务声明了启动目标。配置覆盖 TOML 模板路径，描述符使用默认路径。此处的字段名和默认值均为设计示例。
+
+```json
+{
+  "id": "vendor/camera",
+  "version": "1.2.3",
+  "source_url": "https://github.com/vendor/camera",
+  "launch": [{"id": "camera", "owner": "eos", "target": "camera-service"}],
+  "configuration": {
+    "template": "config/camera.toml"
+  }
+}
+```
+
+| 作者声明 | CLI 解析与检查 |
+| --- | --- |
+| 软件包 ID、版本、GitHub 仓库和发行元数据 | 构建工具可推导时，根据仓库和精确发行标签解析发行与资产 URL，再从实际构建输出生成资产长度和摘要。 |
+| 节点、数据类型、图或资源贡献 | 只读取已声明的贡献文件。已启用的贡献省略路径时，使用对应的文档默认值。显式的包内相对路径优先。 |
+| 启动职责及服务依赖 | 使用声明的归属方、可执行目标和服务依赖。已声明目标可使用默认暂存位置。CLI 检查归档中是否存在解析出的入口。 |
+| 软件包配置 | 可配置软件包可以使用默认的描述符和 TOML 模板路径，也可用相对于包根的路径覆盖。部署专用的值由操作者另行提供。 |
+
+`pkg new` 生成的模板演示默认路径并提供初始配置。软件包只需声明如何构建及暂存文件，即可自行组织源码。默认值仅适用于已经声明的功能。显式路径无效，或声明文件在默认位置缺失时，报告对应声明和路径。CLI 不搜索替代文件，也不自行推断要启动的可执行文件。
+
+发布前，CLI 应从精确构建的候选中展示解析出的软件包 ID、版本、GitHub 链接、贡献类型、启动入口、配置文件及归档摘要。中心继续校验提交元数据和发布者权限。当前中心检查 GitHub URL 的格式与一致性，无需获取仓库或资产。归档验证与受管启动回放由 IsOS 完成。中心仅将已获批准的发行版加入发现结果。
 
 <a id="authentication"></a>
 
@@ -496,7 +533,6 @@ flowchart TD
   - [通过 CLI 调试节点](debug_cn.md)
   - [EI 首次使用](ei_cn.md)
   - [EOS 首次使用](eos_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
@@ -506,7 +542,6 @@ flowchart TD
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:isos.first-use.vision-model-robot-graph]: <mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
 [doc:packages.qualification-and-publication]: <packages_cn.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages_cn.md#doc-packages-sync-exact-graph-pins>

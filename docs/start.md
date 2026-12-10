@@ -79,10 +79,6 @@ isos deployment stop
 
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to identify the run and the graph revision to identify the exact saved graph. When a bound file goes missing, startup looks for a unique file with the recorded revision. For older bindings it can use a single known applied revision. If there is no unique match, select a graph in the workbench.
 
-## Optional simulated hardware demo
-
-The [demo guide][doc:isos.first-use.vision-model-robot-graph] covers prerequisites, package installation, and running the simulated deployment.
-
 <a id="doc-isos-cli"></a><a id="clients"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="doc-isos-first-use-debug-graph-nodes"></a><a id="mutable-data-layout"></a><a id="configuration"></a>
 
 ## Optional settings
@@ -93,7 +89,7 @@ IsOS starts with its bundled defaults. The comments in [IsOS settings](../config
 
 ## Clients and packages
 
-See the [CLI guide][doc:isos.commands] for command groups, settings, clients and recovery, the [vision model robot graph][doc:isos.first-use.vision-model-robot-graph] for simulator setup, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
+See the [CLI guide][doc:isos.commands] for command groups, settings, clients and recovery, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
 
 Use Home’s **Discover packages** to install another signed release and select its exact configuration. Follow the [package operations guide][doc:packages] to bind a UUID release to a graph.
 
@@ -121,8 +117,6 @@ Use the CLI to prepare a saved graph, manage its deployment, and inspect status 
 **Configuration.** Choose a home, launch mode, and overrides. [Configuration and local state][doc:isos.cli.settings]
 
 **Packages.** Install, bind, and configure exact releases. [Package operations][doc:packages]
-
-**Simulation.** Prepare the simulator, robot assets, and model service. [Prepare the MuJoCo demo][doc:isos.first-use.vision-model-robot-graph]
 
 **Debugging.** Inspect live ports and owner-approved operations. [Debug graph nodes][doc:isos.first-use.debug-graph-nodes]
 
@@ -208,7 +202,6 @@ Browse documents and subfolders here.
 [doc:isos.commands]: <start.md#doc-start-cli>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
 [doc:isos.installation]: <start.md#doc-isos-installation>
 [doc:packages]: <start/cli/packages.md>

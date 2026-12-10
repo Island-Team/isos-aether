@@ -138,7 +138,7 @@
 
 ## 控制命令回执
 
-MuJoCo 图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json)。0.2 版在两种载荷中均以 `event_id` 代替 `command_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。v0.1 图变体及现有调试服务继续使用下述 v0.1 回执。
+事件型机器人图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json)。0.2 版在两种载荷中均以 `event_id` 代替 `command_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。v0.1 图变体及现有调试服务继续使用下述 v0.1 回执。
 
 ```json
 {

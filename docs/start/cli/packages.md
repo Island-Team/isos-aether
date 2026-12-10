@@ -1,6 +1,6 @@
 # IsOS package manager
 
-Use `isos pkg` to find, install, configure, and update packages. Start with a package ID such as `island/mujoco-sim` and use the exact release version shown by the catalog. The IsOS manager verifies the release before a graph can use it.
+Use `isos pkg` to find, install, configure, and update packages. Start with a package ID such as `vendor/camera` and use the exact release version shown by the catalog. The same commands apply to any package ID. Commands that use a graph, node set, or configuration require that contribution in the selected release.
 
 <details>
 <summary>Modules and identifiers</summary>
@@ -11,7 +11,7 @@ Authors use the **SDK** to declare package contributions such as nodes, datatype
 
 | Identifier | What it selects |
 | --- | --- |
-| Package ID, such as `island/mujoco-sim` | A package under a publishing namespace. An exact pin pairs the ID with a release version. A registered development checkout uses the `source` selector. |
+| Package ID, such as `vendor/camera` | A package under a publishing namespace. An exact pin pairs the ID with a release version. A registered development checkout uses the `source` selector. |
 | Package UUID | A stable lineage across reviewed name changes. A named store slot uses the exact ID and version. A UUID slot uses the UUID and version and retains its verified Center authority. |
 | Center source ID, such as `lab` | A locally configured Center with a trusted signing key and an allowed set of package namespaces. A mirror carries the origin’s signed snapshot. |
 | Node type, datatype, and node path | The type declares an owner (`isos`, `ei`, or `eos`) and its interface. A datatype identifies the payload. A node path selects an instance in the graph, such as `eos/primary/hardware/base/mobile-base`. |
@@ -24,7 +24,7 @@ Authors use the **SDK** to declare package contributions such as nodes, datatype
 
 ## Package workflows
 
-The default `demo` uses built-in nodes. Use the [MuJoCo demo guide][doc:isos.first-use.vision-model-robot-graph] for an external package example.
+The default `demo` uses built-in nodes. Use the package workflow below for deployments that select an external release.
 
 1. **Find an exact release.** [Search the official Center or inspect a signed source](#discover-and-inspect).
 2. **Prepare the package.** [Review and approve installation, verify a local archive, or build a registered checkout](#install-link-verify).
@@ -80,11 +80,11 @@ After installation, configure packages, validate, Apply the saved revision and R
 
 ## Discover and inspect
 
-Use MuJoCo to try live discovery. Replace `RELEASE` with the exact version shown by search. If the catalog has no eligible release, use the [MuJoCo development checkout workflow][doc:isos.first-use.vision-model-robot-graph].
+Replace `vendor/camera` with your package ID and `RELEASE` with an exact version returned by search.
 
 ```sh
-isos pkg search mujoco --limit 10
-isos pkg info island/mujoco-sim --version RELEASE
+isos pkg search camera --limit 10
+isos pkg info vendor/camera --version RELEASE
 isos pkg list --json
 isos pkg node-sets
 ```
@@ -179,7 +179,7 @@ Record the handoff in an existing IsOS UUID store with `pkg identity transfer`. 
 Install the exact release by package ID and approve the download plan when prompted. The other commands below verify or install an archive you already have.
 
 ```sh
-isos pkg install island/mujoco-sim --version RELEASE
+isos pkg install vendor/camera --version RELEASE
 isos pkg verify /absolute/release.json /absolute/payload.tar.gz
 isos pkg install --manifest /absolute/release.json --asset /absolute/payload.tar.gz --allow-unapproved
 ```
@@ -239,8 +239,8 @@ A link records accepted metadata and a payload fingerprint; changing linked byte
 
 ```sh
 # Replace the example package ID, version and package-provided graph name.
-isos pkg graphs vendor/camera RELEASE
-isos pkg install-graph vendor/camera RELEASE demo --name camera-demo
+isos pkg graphs PACKAGE_ID RELEASE
+isos pkg install-graph PACKAGE_ID RELEASE GRAPH_ID --name local-demo
 ```
 
 The manager prepares the graph’s package dependencies after the combined installation preview and approval, then creates a new graph-pool file. Existing names are rejected, preserving local edits. Configure and validate the draft, then Apply its saved revision and Run using the first-use workflow. Import itself does not Apply or Run.
@@ -293,7 +293,9 @@ Synchronization is an explicit preparation step; preview and manager Apply do no
 
 ## Configure and compose
 
-Deployment-local package TOML is outside the verified payload and scoped to the exact package pin. The verified descriptor defines allowed values and services. Use the editor helper or a revision-checked import:
+Run `isos pkg configure ID@RELEASE` to open the package’s deployment-local TOML in your editor. For a service that declares a verified setup helper, pass `--service SERVICE` to get an interactive setup prompt when required paths are missing. For a field-by-field form, open **Package configuration** in the Workbench. The manager validates both against the package’s verified configuration descriptor.
+
+Use the following commands to inspect, validate, or import a saved draft:
 
 ```sh
 isos pkg configure vendor/camera@RELEASE
@@ -336,7 +338,7 @@ If activation is interrupted, the profile enters recovery. It rejects Run, Resta
 
 ```sh
 # Replace package, set, graph and values file; omit --values when no overrides are needed.
-isos pkg preview-set vendor/camera RELEASE camera-set /absolute/graph.nodes.json \
+isos pkg preview-set PACKAGE_ID RELEASE NODE_SET_ID /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
@@ -374,6 +376,8 @@ Product updates are separate: `isos update` checks the unified product's publish
 
 ## Author and build
 
+Develop the package locally, then give the Package Center one generated release manifest. The manifest identifies the exact release, describes its contributions, and binds the downloadable archive. Keep implementation files, configuration templates, and qualification inputs in the package source and archive. The [release manifest contract][doc:sdk.package.package-release-contract] defines what the Center receives.
+
 Use `isos pkg new ID --language LANGUAGE --output DIRECTORY` to create a scaffold. Add `--with-check` for a configuration checker. Use `isos pkg sdk [TYPE_ID]` to inspect official datatypes and `isos pkg bindings DESCRIPTOR --output DIRECTORY` to generate package-owned bindings. Add `--check` to confirm existing generated files match.
 
 Use `isos pkg prepare-checker-runtime --output DIRECTORY` to stage a Python checker runtime from local CPython, or supply `--kit FILE --sha256 DIGEST` to import a verified kit. Use `isos pkg dep add ID --version RELEASE --center SOURCE` with a fresh signed index to record the exact verified dependency in the scaffold.
@@ -384,18 +388,20 @@ Run `isos pkg build --source CHECKOUT --output DIRECTORY` to assemble an archive
 
 ## Qualification and publication
 
-Qualify the candidate in an empty output directory using the intended graphs and deployment-local configuration. Use the next unused release pin under the [current publication rules][doc:versions.current-version-identities]. Then publish with `pkg release --checked`.
+1. **Describe and build.** Use `pkg new` for a scaffold, or supply your own package build. The current scaffold reads `isos-package.toml`. A custom build can organize its source tree independently and emits the same archive and `release.json` contract. Record the package ID, exact release version, GitHub repository, license, contributions, and compatibility. The builder derives release URLs where supported and calculates digests from the staged files and archive.
+2. **Check locally.** Use `pkg check` with a clean checkout, the intended graphs, and any required deployment TOML. IsOS builds and verifies the archive, validates the referenced files, and exercises the selected owners and services. Use the next unused release version under the [current publication rules][doc:versions.current-version-identities].
+3. **Publish the checked release.** Sign in and pass the check directory to `pkg release --checked`. IsOS uses the official Center’s preflight, prepares the GitHub release, verifies the downloaded bytes, repeats qualification, and submits the exact checked manifest. The Center checks publication authority, manifest metadata, repository and release URL consistency, and exact dependencies. A successful developer submission can be approved directly. The member submission workflow requires independent review.
+4. **Discover the approved release.** The Center adds approved, eligible releases to the live catalog and its signed index. Use `pkg search` and `pkg info` for live discovery, or `pkg index update SOURCE` to refresh a configured signed source. Installation selects an exact pin, fetches the host asset, and verifies it against the manifest. This is the same pattern as refreshing a package repository list. The publisher submits a release and the Center owns the list.
 
 ```sh
 isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
   --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
   --package-config /absolute/local.toml
+isos auth login
 isos pkg release --checked /absolute/empty-check-directory
 ```
 
 Pass `--package-config` when the candidate declares package configuration or runtime services. Omit it for a current manifest with neither.
-
-For MuJoCo, pass `--graph` for both the native and RoboCasa service graphs with the candidate pin, and pass their deployment-local TOML with `--package-config`.
 
 ```mermaid
 flowchart TD
@@ -426,6 +432,37 @@ For a package that combines software contributions, pass one graph containing al
 For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The [SDK package contract][doc:sdk.package.qualification] specifies required preset coverage and evidence.
 
 Follow the [SDK package contract][doc:sdk.package.qualification] and [repository contribution workflow][doc:contributing] when preparing an authoring change.
+
+<a id="package-release-design"></a>
+
+### Proposed single-JSON authoring workflow
+
+**Target design — not implemented.** Aim for one author-facing package JSON and one generated `release.json` sent to the Center. The author writes each piece of metadata once. The source JSON describes the package ID and version, GitHub repository, capabilities, and the files and entrypoints the package provides. Node definitions, datatype descriptors, and configuration descriptors may live in separate files inside the package. The build reads those files and generates the manifest expected by the existing Center. Authors do not have to hand-edit a second copy of the catalog metadata.
+
+This sketch illustrates the proposal. The service declares its launch target, and configuration overrides the TOML template path while using the default descriptor path. Field names and defaults in this sketch are design examples.
+
+```json
+{
+  "id": "vendor/camera",
+  "version": "1.2.3",
+  "source_url": "https://github.com/vendor/camera",
+  "launch": [{"id": "camera", "owner": "eos", "target": "camera-service"}],
+  "configuration": {
+    "template": "config/camera.toml"
+  }
+}
+```
+
+| Author declares | CLI resolves and checks |
+| --- | --- |
+| Package ID, version, GitHub repository, and release metadata | Resolve the release URL and asset URLs from the declared repository and exact release tag when the builder can derive them. Generate asset lengths and digests from the actual output. |
+| Node, datatype, graph, or resource contributions | Read only declared contribution files. If an enabled contribution omits its path, use its documented default. An explicit package-relative path takes precedence. |
+| Launch roles and service dependencies | Use the declared owner, executable target, and any service dependencies. A declared target can use its default staged location. The CLI checks that the resolved entrypoint exists in the archive. |
+| Package configuration | A configurable package can use the default descriptor and TOML template paths, or override them with paths relative to the package root. Deployment-specific values are supplied separately by the operator. |
+
+The template created by `pkg new` demonstrates the default paths and provides starter configuration. Any source layout can work when the package declares how to build and stage its files. Defaults apply only to features the package declares. If an explicit path is invalid, or a declared file is missing at its default location, report that declaration and path. The CLI should neither search for an alternative file nor infer which executable to launch.
+
+Before publication, the CLI should display the resolved package ID, version, GitHub links, contributed types, launch entries, configuration files, and archive digests from the exact built candidate. The Center should continue checking the submitted metadata and publisher authority. The current Center validates the form and consistency of GitHub URLs without fetching the repository or assets. Archive verification and managed launch replay stay with IsOS. The Center adds only approved releases to discovery.
 
 <a id="authentication"></a>
 
@@ -496,7 +533,6 @@ Browse documents and subfolders here.
   - [Debug nodes from the CLI](debug.md)
   - [EI first use](ei.md)
   - [EOS first use](eos.md)
-  - [MuJoCo vision model demo](mujoco.md)
 
 </details>
 <!-- doc-navigation:end -->
@@ -506,7 +542,6 @@ Browse documents and subfolders here.
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:isos.first-use.vision-model-robot-graph]: <mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
 [doc:packages.qualification-and-publication]: <packages.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages.md#doc-packages-sync-exact-graph-pins>

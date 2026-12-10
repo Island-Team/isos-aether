@@ -582,11 +582,6 @@ en = "docs/start/cli/configuration.md"
 zh = "docs_cn/start/cli/configuration_cn.md"
 parent = "isos.first-use"
 
-[pages."start.cli.mujoco"]
-en = "docs/start/cli/mujoco.md"
-zh = "docs_cn/start/cli/mujoco_cn.md"
-parent = "isos.first-use"
-
 [pages."start.cli.debug"]
 en = "docs/start/cli/debug.md"
 zh = "docs_cn/start/cli/debug_cn.md"
@@ -1257,7 +1252,7 @@ page = "start.cli.commands"
 anchor = "doc-isos-cli"
 
 [topics."isos.first-use.vision-model-robot-graph"]
-page = "start.cli.mujoco"
+page = "project"
 anchor = "doc-isos-first-use-vision-model-robot-graph"
 
 [topics."isos.first-use.debug-graph-nodes"]

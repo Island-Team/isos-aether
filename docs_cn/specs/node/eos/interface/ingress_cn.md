@@ -28,7 +28,7 @@ EOS 接收[按钮激活载荷][doc:types.button-activation]，运行 ID、修订
 
 ## eos.interface.ingress.command@v0.2
 
-MuJoCo 图选择 `eos.interface.ingress.command_event@v0.2`，其设置和端口名与原节点相同。两个 `command` 端口均使用 `robot_command@v0.2`；入口保留 `event_id` 并连接 `eos.dispatcher.parts.control_event@v0.2`。原节点 `eos.interface.ingress.command@v0.2` 使用下述 v0.1 载荷。
+事件型机器人图选择 `eos.interface.ingress.command_event@v0.2`，其设置和端口名与原节点相同。两个 `command` 端口均使用 `robot_command@v0.2`；入口保留 `event_id` 并连接 `eos.dispatcher.parts.control_event@v0.2`。原节点 `eos.interface.ingress.command@v0.2` 使用下述 v0.1 载荷。
 
 此可执行 EOS SDK 节点通过带运行围栏的 Unix 载体接收 EI 命令桥的 `command: robot_command@v0.1`，校验信封后，从进程内 `command` 输出发布相同命令。该输出连接所选 Dispatcher 的 `request` 输入。入口不调用 Dispatcher 准入，也不输出回执；Dispatcher 独立的 `receipt` 输出将实际准入结果返回 EI 上下文。
 

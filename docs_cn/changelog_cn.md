@@ -18,7 +18,7 @@
 
 IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `17001`，其 Live 配置使用 `17002` 上的外部 EOS gRPC 端点。仍支持已有的显式端口覆盖。参见[默认端口][doc:isos.cli.default-ports]。
 
-默认图 `demo` 无需 EOS 实例或仿真器即可运行。`demo-mujoco` 是硬件演示，使用经验证的仿真软件包。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
+默认图 `demo` 无需 EOS 实例或仿真器即可运行。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
 
 ## 2026-12-08
 
@@ -48,7 +48,7 @@ IsOS 在 Graph 页头显示 EI 和 EOS 的配置服务及运行时启动状态�
 
 IsOS 每个部署只允许一个 EOS 实例，多 EOS 布局和布线预留在部署拓扑中。EOS 软件包端口可以引用已验证依赖包中的精确数据类型。工作台为机械臂节点建议 `arm-0`、`arm-1` 等 ID。见 [IsOS 运行时][doc:design.isos.runtime]、[数据类型注册][doc:sdk.node.unified-datatype-registration]和[图编辑器][doc:design.isos.ui.webui]。
 
-SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。首次部署使用 MuJoCo 图 `demo-mujoco`，`demo-temp` 则是纯软件编辑草稿。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
+SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
 
 **卡片输入：** 节点卡片显示一小批由节点类型自身声明推导出的设置：带 `selector` 的进入主配置槽位，白名单内的 `string`/`endpoint` 设置进入环境配置槽位，各自最多三个，按声明顺序。卡片与检查器编辑同一份图草稿，任一入口的修改都会立即反映到另一处。不改契约、不改 Rust、不改 Python。验证：UI 类型检查、新增的卡片字段测试、既有卡片测试与本地打包。
 
@@ -98,7 +98,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-23唯一机器人演示图迁移"></a>
 
-**唯一机器人演示图迁移：** 保存的 `demo`、全新 `isos init` / `isos config init`、缺文件草稿及 UI 演示载入器现在使用同一份 15 节点 MuJoCo 机器人控制图。旧 mock／上下文图移至 `examples/mock-control.nodes.json`，可在全新主目录用 `isos config init --template mock` 显式选择。已有作者文件保持不变，直至显式替换并 Apply。原独立 `examples/mujoco-robot.nodes.json` 合并到唯一演示图。Apply 需要已配置的精确 MuJoCo 候选，不自动回退到 mock。参见[首次使用][doc:isos.first-deployment]及[验证][doc:contributing.verify-the-changed-boundary]。
+**标准机器人演示迁移：** 在此发行阶段，默认图与首次使用入口切换到由仿真器支持的机器人控制图。已有部署保留原图选择。
 
 <a id="2026-11-23可配置完整分辨率机器人相机链"></a>
 

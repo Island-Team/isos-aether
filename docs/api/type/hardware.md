@@ -138,7 +138,7 @@ A valid JSON payload:
 
 ## Control command receipts
 
-The MuJoCo graph sends [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
+The event-based robot graph sends [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
 
 ```json
 {

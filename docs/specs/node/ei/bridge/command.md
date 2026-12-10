@@ -109,7 +109,7 @@ Explicit session Stop is final for this node within its Run, including while idl
 
 ## `ei.bridge.command.dispatch@v0.2`
 
-`ei.bridge.command.dispatch_event@v0.2` uses the same settings, inputs, feedback, and Stop behavior. Its `command` output carries `robot_command@v0.2` with `event_id` to `eos.interface.ingress.command_event@v0.2`. The MuJoCo graph selects this variant. The v0.1 wire remains available through the original node.
+`ei.bridge.command.dispatch_event@v0.2` uses the same settings, inputs, feedback, and Stop behavior. Its `command` output carries `robot_command@v0.2` with `event_id` to `eos.interface.ingress.command_event@v0.2`. The v0.1 wire remains available through the original node.
 
 This SDK bridge consumes `text` (the model answer), `context` (the armed prompt) and `intent` (goal replacement), all using the same `text_message@v0.1` contract. Its `snapshot` input uses `robot_snapshot@v0.1`; `stop` uses `model_control@v0.2`. It never runs inference or calls the private EOS command API. Output `command` uses `robot_command@v0.1` over the admitted EI→EOS Unix channel to `eos.interface.ingress.command@v0.2`; `feedback` uses the same shared text type locally.
 

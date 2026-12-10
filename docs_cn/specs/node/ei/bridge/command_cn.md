@@ -109,7 +109,7 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 
 ## `ei.bridge.command.dispatch@v0.2`
 
-`ei.bridge.command.dispatch_event@v0.2` 使用相同设置、输入、反馈和 Stop 行为。其 `command` 输出向 `eos.interface.ingress.command_event@v0.2` 发送带 `event_id` 的 `robot_command@v0.2`。MuJoCo 图选用此变体。原节点继续支持 v0.1 契约。
+`ei.bridge.command.dispatch_event@v0.2` 使用相同设置、输入、反馈和 Stop 行为。其 `command` 输出向 `eos.interface.ingress.command_event@v0.2` 发送带 `event_id` 的 `robot_command@v0.2`。原节点继续支持 v0.1 契约。
 
 此 SDK 命令桥的 `text`（模型答案）、`context`（已准备上下文）、`intent`（目标替换）均采用相同的 `text_message@v0.1`。`snapshot` 使用 `robot_snapshot@v0.1`，`stop` 使用 `model_control@v0.2`。节点不运行模型、不调用 EOS 私有命令接口。`command` 输出采用 `robot_command@v0.1`，通过已准入 EI→EOS Unix 通道连接 `eos.interface.ingress.command@v0.2`；本地 `feedback` 继续使用同一文本类型。
 
