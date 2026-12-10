@@ -6,9 +6,7 @@
 
 [文档][doc:docs]
 
-**IsOS（Island OS）** 由 **Island Team** 自 **2026 年 7 月 6 日**起开发，是一个开源平台，面向具身系统执行框架（harness），帮助开发者快速实现并部署可跨机器人、模型和运行环境复用的构想。
-
-[![源码版本](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
+IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的图描述模型、设备适配器和操作控件如何协作。IsOS 应用该图，并在不同机器人、模型和运行环境中监督部署。**Island Team** 自 **2026 年 7 月 6 日**起开发 IsOS。
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
 
@@ -20,7 +18,7 @@
 
 **EOS。** 具身操作系统主要使用 Rust，负责低延迟观测、轻量设备技能和执行器控制（System 1），并负责执行器命令准入。
 
-## 图、节点与命名
+<a id="图节点与命名"></a><a id="图、节点与命名"></a>
 
 **图（graph）**是保存的部署定义，选择节点实例、实例设置以及端口之间的连接。**节点类型（node type）**声明可复用的行为及其接口。**节点（node）**是图中该类型的一个实例，拥有自己的标识和设置。**端口（port）**是节点上有名称的输入或输出，并声明数据类型。图中的连接分别指明源节点及输出端口、目标节点及输入端口。[节点编写概览][doc:sdk.node]
 
@@ -35,32 +33,13 @@
 
 示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/mock/arm`。[命名空间规则与示例][doc:sdk.node.namespaces]
 
-## 部署准备与初始化
-
-源码开发者先构建产品，生成所需可执行文件与内置注册产物。已安装发行版自带这些产物。下面从图配置开始。
-
-1. **准备。** 选择或创建图，安装图引用的精确软件包版本，配置所需服务并保存图。
-2. **Check。** 验证保存的图并记录其精确修订。若检查失败，按诊断修改后重新保存并检查。
-3. **Apply。** 准入已检查的修订，准备供归属方读取的只读部署配置。修改保存的图后须重新 Check。
-4. **Run。** 复查已应用的输入，分配运行 ID，并启动已配置的归属方和软件包服务。启动成功后进入运行时。
-
-```mermaid
-flowchart LR
-  P["选择图、安装软件包并保存配置"] --> C{"Check：保存的修订有效？"}
-  C -->|"失败，修正后重试"| P
-  C -->|"通过"| A["Apply：准备已准入的部署"]
-  A -->|"应用成功"| L["Run：复查输入并启动"]
-  L -->|"启动成功"| R["运行时"]
-```
-
-CLI 对应命令为 `isos graph check <name>`、`isos graph apply <name>` 和 `isos deployment start`。声明配置检查器的软件包还可通过 `isos pkg config check <pin>` 单独检查。 操作步骤见[首次部署][doc:isos.first-deployment]。
-
-## 运行时
+<a id="运行时"></a>
 
 EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
 
 ```mermaid
 flowchart LR
+  G["保存的图：节点、端口及连接"] -->|"Check 与 Apply"| M
   M["IsOS 管理器"] -->|"Run 与 Stop"| EI["EI：上下文与决策"]
   M -->|"Run 与 Stop"| EOS["EOS：观测与 Dispatcher"]
   H["机器人或仿真器"] -->|"采样"| EOS
@@ -69,9 +48,70 @@ flowchart LR
   EOS -->|"已准入命令"| H
 ```
 
+<a id="构建apply-与启动"></a>
+
+## 开始使用
+
+先[安装已验证的发行包][doc:isos.production]，或按[开发指南][doc:isos.development]从源码构建，再对随附的 `demo` 图执行 Check、Apply 和启动。此演示无需硬件、仿真器、外部软件包或软件包中心账号。[首次部署指南][doc:isos.first-deployment]提供详细步骤。
+
+<a id="setup-from-release"></a>
+
+### 生产模式：使用发布版
+
+按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后在终端检查安装。
+
+```sh
+export PATH="$HOME/.local/isos/bin:$PATH"
+isos doctor
+```
+
+<a id="setup-from-source"></a>
+
+### 开发模式：从源码运行
+
+准备[源码开发前提][doc:isos.development]，在仓库根目录运行：
+
+```sh
+./install_dev.sh
+./isos doctor
+```
+
+> **说明：** 开发模式下，后续命令使用 `./isos`。修改组件后先重新构建，再重启管理器。
+
+<a id="run-the-demo"></a>
+
+### 配置并运行演示
+
+**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见[首次使用][doc:isos.first-deployment]。
+
+```bash
+isos graph check demo &&
+  isos graph apply demo &&
+  isos deployment start
+```
+
+启动成功后，查看部署状态和当前运行日志。
+
+```sh
+isos status
+isos logs --current
+```
+
+体验结束后停止部署。
+
+```sh
+isos deployment stop
+```
+
+快速开始使用随附设置，无需创建 `.env`。覆盖方式见[首次使用][doc:isos.first-use]。
+
+运行 `isos` 打开位于 `127.0.0.1:17000` 的 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。[命令行参考][doc:isos.cli]
+
 <a id="当前聚焦"></a><a id="当前基础"></a><a id="doc-versions-current-version-identities"></a>
 
 ## 版本
+
+[![源码版本](https://img.shields.io/badge/source-0.2.3-175c79)](Cargo.toml) [![发布状态](https://img.shields.io/badge/status-release%20qualification-e8a33d)][doc:versions.current-version-identities] [![图格式](https://img.shields.io/badge/graph-0.2.1-467b65)][doc:versions.current-version-identities] [![许可证](https://img.shields.io/badge/license-Apache--2.0-465a75)](LICENSE)
 
 IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产品、保存图格式、选中的软件包和所用接口。
 
@@ -94,62 +134,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 **检查发布。** 从 `0.2.0` 开始，使用软件包仓库中下一个连续的规范 `0.2.x` 版本，对应标签为 `v0.2.x`，且精确目录引用须尚未使用。当前清单声明配置或运行时服务时，Check 要求部署本地软件包配置。对较早的输入，模式 `0.2.1` 始终要求该配置，`0.2.2` 和 `0.2.3` 遵循当前规则，`0.2.0` 和 `0.1.0` 则拒绝该配置。软件包发行版本独立于 IsOS 产品版本。
 
-## 开始使用
-
-IsOS 随附管理器、EI、EOS 及 Web 和终端客户端。安装、启动和运行默认演示均无需外部 IsOS 软件包或软件包中心账号。外部软件包由选择它的图单独声明。
-
-先运行 `demo` 体验 IsOS，无需准备硬件或仿真环境。
-
-1. 安装 IsOS，选择[发布版安装](#setup-from-release)或[源码安装](#setup-from-source)。
-2. [运行演示](#run-the-demo)。
-
-<a id="setup-from-release"></a>
-
-### 生产模式：使用发布版
-
-按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后启动 IsOS。
-
-```sh
-export PATH="$HOME/.local/isos/bin:$PATH"
-isos doctor
-isos
-```
-
-工作台和 API 共用 `127.0.0.1:17000`。
-
-归档包含管理器、EI、EOS 和客户端。部署使用已取得资格的发布版；见[安装与升级][doc:isos.production]。
-
-<a id="setup-from-source"></a>
-
-### 开发模式：从源码运行
-
-准备[源码开发前提][doc:isos.development]，在仓库根目录运行：
-
-```sh
-./install_dev.sh
-./isos doctor
-./isos
-```
-
-> **说明：** 开发模式下，后续命令使用 `./isos`。修改组件后先重新构建，再重启管理器。
-
-<a id="run-the-demo"></a>
-
-### 配置并运行演示
-
-**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见[首次使用][doc:isos.first-deployment]。
-
-```bash
-isos graph check demo && isos graph apply demo
-isos deployment start
-isos status
-isos logs --current
-isos deployment stop
-```
-
-快速开始使用随附设置，无需创建 `.env`。覆盖方式见[首次使用][doc:isos.first-use]。
-
-运行 `isos` 打开 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。[命令行参考][doc:isos.cli]
+## 其他
 
 <a id="setup-simulator"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="视觉模型机器人图"></a>
 
@@ -165,13 +150,13 @@ isos pkg install island/mujoco-sim
 
 目录须有可用发行版。使用随附图时，按[软件包 CLI 的源码安装流程][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。[机器人图设计][doc:design.isos.robot]介绍模型与硬件接线。
 
-## 接入自己的硬件
+### 接入自己的硬件
 
 选择 EOS 适配器包，安装并配置，在 Graph 中连接已声明的观测／命令端口，再验证、Apply、Run，检查健康与 Stop 结果。见[软件包配置][doc:packages.configure-and-compose]及 [EOS 首次使用][doc:eos.first-use]。
 
 新设备通过 [EOS 适配器][doc:sdk.eos.hardware]接入，明确单位、限制和 Stop 行为。每条执行器命令都由 EOS Dispatcher 准入；端口匹配本身不授予运动权限。
 
-## 构建自己的规划与反射行为
+### 构建自己的规划与反射行为
 
 **EI 规划：** 通过[节点编写][doc:sdk.ei.authoring]与[认知／Mission 库][doc:sdk.ei.library]实现任务选择、模型推理和执行记账。
 
@@ -179,11 +164,11 @@ isos pkg install island/mujoco-sim
 
 > **说明：** 内置 [Mission 规划器][doc:nodes.ei.mission.eimissiondecisionplannerv02]缺少已验证模型包接线，拒绝图选择。自定义行为仍须具备已准入路由及 Stop 处理。
 
-## 理解与扩展
+### 理解与扩展
 
-[架构][doc:system.overview] · [操作指南][doc:isos.first-use] · [公开接口][doc:interfaces] · [运行时实现规格][doc:design] · [示例][doc:examples]。源码位置和延伸阅读见[文档地图][doc:docs]。
+[架构][doc:system.overview] · [操作指南][doc:isos.first-use] · [公开接口][doc:interfaces] · [运行时实现规格][doc:design] · [示例][doc:examples]。
 
-## 参与贡献
+### 参与贡献
 
 遵循[贡献指南][doc:contributing]及[文档规范][doc:conventions.documentation-structure-and-writing]，保持中英文指南一致。
 
