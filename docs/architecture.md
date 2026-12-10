@@ -39,6 +39,23 @@ The graph describes what runs and how data moves between instances. The selected
 
 The [API overview][doc:interfaces] defines the public node, port, datatype, and package contracts.
 
+<a id="doc-system-overview-package-execution"></a>
+
+### Package registration and execution
+
+**Implemented.** A source-built IsOS manager and the manager in a compatible installed bundle use the same `isos pkg` workflow. `pkg add-path` authorizes a package checkout build and verifies its resulting archive. `pkg install` acquires a release or accepts a supplied manifest and archive. Both feed the verified store, where receipts preserve package identity and origin. A graph selects an exact store slot. Check and Apply resolve the selected declarations and owner capabilities. Run rechecks the applied binding before the owner loads or starts an implementation. See [build, registration, and host selection][doc:design.isos.pkg.build-registration] for the resolution and handoff.
+
+A package can contribute several implementation types under one release manifest. Its declared owner and versioned interface determine how each contribution runs.
+
+| Owner | Implemented package interface | Where it runs |
+| --- | --- | --- |
+| [IsOS](#doc-system-overview-isos) | External UI worker (`isos.ui.external.v1`) | The manager starts the package executable as a direct child and calls it over a private Unix socket. |
+| [EI](#doc-system-overview-ei) | Linux C ABI (`isos_node_v1`) or external stage worker (`ei.owner.stage.v1`) | EI loads a verified library in its owner process, or launches an executable or Python stage as a child with synchronous Unix-socket calls. |
+| [EOS](#doc-system-overview-eos) | Linux native plugin or owner-managed process | The EOS runtime calls a verified C ABI library for software, hardware or media on its admitted route. The EOS owner starts supported package processes with their declared lifecycle adapters. |
+| EOS hardware backed by a package service | Verified native adapter plus a declared `runtime_services` entry | IsOS supervises the service process. EOS uses the private endpoint through the selected adapter and retains Dispatcher and device Stop authority. |
+
+**Planned.** Extend source and installed-release qualification to every supported package execution interface. The release gate already replays the packaged EI worker, while package Check has additional owner replay lanes. Full parity requires each interface to have a reproducible candidate archive and a replay through the same package and graph commands in both product forms. Until that evidence exists, treat support by a runtime or source builder and qualification on a particular release bundle as separate claims.
+
 <a id="isos"></a><a id="whole-core-purpose-and-current-foundation"></a><a id="intended-system-structure"></a><a id="target-architecture-not-implemented"></a><a id="one-typed-plan-from-graph-to-execution"></a><a id="portability-and-the-open-package-economy"></a><a id="traceability-experiments-and-simulation-to-real-transfer"></a><a id="ui-priorities"></a><a id="cross-owner-contracts"></a><a id="doc-system-overview-isos"></a>
 
 ## IsOS
@@ -226,6 +243,7 @@ Continue with [Contributors][doc:contributors].
 [doc:design.ei.cognition.model]: <specs/core/ei/inference.md>
 [doc:design.eos]: <specs/core/eos.md>
 [doc:design.isos]: <specs/core/isos.md>
+[doc:design.isos.pkg.build-registration]: <specs/core/isos/packages.md#doc-design-isos-pkg-build-registration>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:eos]: <../eos/README.md>

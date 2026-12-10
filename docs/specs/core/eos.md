@@ -8,7 +8,7 @@ Hardware adapters, typed pools, and the Dispatcher connect a running graph to de
 
 The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. Nodes own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
 
-**Runtime.** The owner supervises workers and controls admission, observations and external exchange.
+**Runtime.** EOS resolves package types and adapter bindings from the manager’s verified inventory. Native callbacks run in the EOS worker process. The v1 C ABI handles synchronous software nodes, v2 handles hardware adapters with actuator Stop proof, and v3 handles admitted binary image processing. The owner supervises supported direct package workers and accepts run-bound private endpoints from IsOS for graph-selected package services. Dispatcher admission and device Stop proof remain part of the EOS hardware route for both process topologies.
 
 - **[Hardware worker readiness and shutdown][doc:design.eos.runtime].** Worker supervision, readiness, confinement and shutdown.
 - **[Command admission and dispatch][doc:design.eos.dispatcher].** Durable admission, release barriers and route scheduling.

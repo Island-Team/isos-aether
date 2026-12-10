@@ -23,7 +23,7 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 
 - **[External discovery and observation admission][doc:design.ei.runtime.bridge].** External discovery, evidence admission, operation reconciliation and projections.
 
-**System and SDK.** The runtime and authoring APIs compose, supervise and host modules.
+**System and SDK.** EI reads contributed declarations from the manager’s verified inventory. System selects an in-process C ABI adapter or a direct-child stage worker according to the declaration. The stage worker replies synchronously over its private socket. Asynchronous worker publication and task scheduling require a separate protocol extension.
 
 - **[Mission runtime supervision and recovery][doc:design.ei.runtime.runtime].** Composition, supervision, readiness and recovery.
 - **[Python node discovery and local routing][doc:design.ei.runtime.sdk].** Discovery, local routing, node construction and shutdown.

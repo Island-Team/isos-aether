@@ -4,6 +4,18 @@
 
 The IsOS package manager verifies a package from a catalog entry, supplied archive, or explicitly registered checkout. Source trust and verified snapshots support discovery alongside installed payloads and receipts. Installation writes the store. When a profile selects packages for a graph, admission resolves the exact selection and supplies the verified inputs to execution owners.
 
+<a id="doc-design-isos-pkg-build-registration"></a>
+
+## Build inputs and registration
+
+The [system architecture][doc:system.overview.package-execution] shows how a verified package reaches its execution owner. The manager uses one registration path for a [package contribution][doc:sdk.package.contributions]. Three choices stay independent: which product build supplies the `isos` command, how the package enters the store, and which owner interface runs each contribution. An installed product uses its bundled owners and SDK by default. A development product uses its prepared source owners and SDK paths. The package verifier and graph selection rules are shared by both product forms.
+
+**Authoring.** `isos-package.json` is the common source entry for the guided builder. Each node target names an owner interface and a build target. Today the guided targets are the IsOS UI executable, the EI Python stage, and the EOS v1 software library. An authorized checkout install invokes the same CLI’s `pkg build` when it finds the source entry. Checkouts using the custom `build.sh` entry can supply other supported interfaces through the same `release.json` manifest and archive. Declared EOS runtime services can ship alongside the node targets. See the [source entry and scaffold contract][doc:sdk.package.scaffolds].
+
+**Registration.** The manager accepts a signed release, a supplied release archive, or the archive produced by an explicitly authorized checkout build. The source build can publish a development `source` slot. The manifest retains its numeric build version and the receipt records the source origin. The graph’s `source` selector therefore resolves to the verified development slot, while an exact numbered pin resolves to its selected named or UUID slot. `pkg list` reports named slots, and `pkg identity list` reports UUID slots. The [operator workflow][doc:packages] owns the commands and approval steps.
+
+**Host selection.** The selected contribution supplies its owner, implementation kind, versioned ABI or worker protocol, and any service binding. The manager resolves exact files, declarations and resource grants before passing them to the relevant owner. The owner validates the host capability, then loads the library, starts its child, or binds the selected service socket. Language, archive origin and successful installation confer no execution capability by themselves.
+
 ## Catalog to installed receipt
 
 Source registration records trust settings. Refresh or offline import authenticates the snapshot against the configured origin and its revision floor. A mirror supplies the envelope through another transport while the origin still determines trust and cache identity. Refresh replaces the cache only after verification. Failed refresh leaves the last verified snapshot on disk, with its existing freshness limits.
@@ -49,6 +61,10 @@ flowchart TD
 
 Each run binds requests to the selected owner and run identity. Direct probes exercise typed values and rejection through the owner. Routed EOS probes correlate advancing retained source samples with the software output on the same run. The manager checks Stop and collects any lane-specific post-Stop evidence before accepting replay. The [operator guide][doc:packages.qualification-and-publication] covers how that result gates publication.
 
+**Planned authoring coverage.** Extend the common source entry to describe build targets for supported hosts beyond the three guided presets. Authors should be able to keep their toolchain, declare the versioned interface in one entry, and use the same CLI to build, register and inspect the resulting package. Preserve the existing custom archive workflow for compatible packages.
+
+**Planned release parity.** Add a qualification matrix keyed by owner interface, supported platform and product build. Replay the same digest-bound package and graph through installation, inventory inspection, graph Check, Apply, typed Run probes, and confirmed Stop with both a source-built CLI and the corresponding installed release. Hide the product checkout during the installed replay and use only the bundle’s shipped owners. Record the installed receipt, selected host and capabilities, graph revision and Run/Stop evidence. Verify rejection for absent capabilities, incompatible ABIs and missing service bindings through the same CLI. The existing product gate covers an external EI Python worker; the existing package replay covers IsOS UI, EI Python, EOS v1 software and selected EOS hardware service profiles. Remaining supported interfaces, including EI native libraries and direct executable stages, need their own managed replay cases before the full matrix can be claimed.
+
 ## Updates and removal
 
 Signed update discovery starts from the highest installed version for each verified identity. It checks successive patches in the current authority’s verified cache and stops at a gap or an unsupported patch. A candidate goes through exact install planning and approval. Existing graphs retain their selected pins.
@@ -62,8 +78,12 @@ Start with the [packages module](../../../../crates/isos/src/domain/packages/mod
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.pkg:zh]: <../../../../docs_cn/specs/core/isos/packages_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
+[doc:packages]: <../../../start/packages.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
+[doc:sdk.package.contributions]: <../../../api/package/contributions.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification.md>
+[doc:sdk.package.scaffolds]: <../../../api/package/scaffolds.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission.md>
+[doc:system.overview.package-execution]: <../../../architecture.md#doc-system-overview-package-execution>
 <!-- doc-links:end -->

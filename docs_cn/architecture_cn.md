@@ -39,6 +39,23 @@ flowchart TD
 
 [API 概览][doc:interfaces]定义节点、端口、数据类型和软件包的公开契约。
 
+<a id="doc-system-overview-package-execution"></a>
+
+### 软件包注册与执行
+
+**已实现。** 从源码构建的 IsOS 管理器与兼容发行包中的管理器使用同一套 `isos pkg` 流程。`pkg add-path` 授权构建软件包源码目录并验证产出的归档。`pkg install` 获取发行版，也可接收给定的清单和归档。两条路径进入同一验证存储，回执保留软件包身份和来源。图选择精确的存储槽位。Check 和 Apply 解析选中的声明及归属方能力。Run 在归属方加载或启动实现前复核已应用的绑定。解析与交接机制见[构建、注册与宿主选择][doc:design.isos.pkg.build-registration]。
+
+同一份发行清单可以提供多种实现。每项贡献的执行方式由其声明的归属方及版本化接口决定。
+
+| 归属方 | 已实现的软件包接口 | 执行位置 |
+| --- | --- | --- |
+| [IsOS](#doc-system-overview-isos) | 外部 UI 工作进程（`isos.ui.external.v1`） | 管理器将软件包可执行文件作为直属子进程启动，并通过私有 Unix 套接字调用。 |
+| [EI](#doc-system-overview-ei) | Linux C ABI（`isos_node_v1`）或外部阶段工作进程（`ei.owner.stage.v1`） | EI 在归属进程内加载已验证的库，或将可执行文件或 Python 阶段作为子进程启动，通过 Unix 套接字同步调用。 |
+| [EOS](#doc-system-overview-eos) | Linux 原生插件或归属方管理的进程 | EOS 运行时在准入的路由上调用已验证的 C ABI 库以运行软件、硬件或媒体实现。EOS 归属方使用已声明的生命周期适配器启动受支持的软件包进程。 |
+| 由软件包服务提供后端的 EOS 硬件 | 已验证的原生适配器与声明的 `runtime_services` 条目 | IsOS 监管服务进程。EOS 通过所选适配器使用私有端点，并保留 Dispatcher 准入与设备 Stop 权限。 |
+
+**计划。** 将源码和已安装发行版的验收扩展到每个受支持的软件包执行接口。发行门禁已重放随发行版运行的 EI 工作进程，软件包 Check 还支持其他归属方重放路径。要验证两种产品形式的一致性，每类接口都需要可复现的候选归档，并在两种产品形式中通过相同的软件包和图命令进行重放。在获得这些证据前，应分别说明运行时或源码构建器的支持范围，以及特定发行包的验收范围。
+
 <a id="isos"></a><a id="核心整体目的与当前基础"></a><a id="预期系统结构"></a><a id="目标架构尚未实现"></a><a id="从图到执行的统一类型化计划"></a><a id="可移植性与开放软件包生态"></a><a id="可追踪性实验与仿真到实体迁移"></a><a id="ui-重点"></a><a id="跨所有者契约"></a><a id="doc-system-overview-isos"></a>
 
 ## IsOS
@@ -227,6 +244,7 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:design.ei.cognition.model]: <specs/core/ei/inference_cn.md>
 [doc:design.eos]: <specs/core/eos_cn.md>
 [doc:design.isos]: <specs/core/isos_cn.md>
+[doc:design.isos.pkg.build-registration]: <specs/core/isos/packages_cn.md#doc-design-isos-pkg-build-registration>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:eos]: <../eos/README_cn.md>

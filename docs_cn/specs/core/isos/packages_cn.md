@@ -4,6 +4,18 @@
 
 IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码目录对应的软件包。来源信任和已验证快照与已安装载荷及回执共同支持发现。安装写入存储。当配置档为图选择软件包时，准入解析精确选择，并向执行归属方提供已验证输入。
 
+<a id="doc-design-isos-pkg-build-registration"></a>
+
+## 构建输入与注册
+
+[系统架构][doc:system.overview.package-execution]说明已验证软件包如何交接给其执行归属方。管理器以同一条注册路径处理[软件包贡献][doc:sdk.package.contributions]。提供 `isos` 命令的产品构建、软件包进入存储的方式，以及运行各项贡献的归属方接口，是三个独立的选择。已安装产品默认使用随附的归属方程序和 SDK，开发产品使用已准备的源码构建产物和 SDK 路径。两种产品形式共用软件包验证器及图选择规则。
+
+**编写。** `isos-package.json` 是引导式构建器的统一源码入口。每个节点目标声明归属方接口与构建目标。目前引导式构建支持 IsOS UI 可执行文件、EI Python 阶段和 EOS v1 软件库。授权安装源码目录时，管理器若发现源码入口，就调用同一 CLI 的 `pkg build`。通过自定义 `build.sh` 入口构建的目录，也可将其他受支持的接口作为同一格式的 `release.json` 清单与归档交付。已声明的 EOS 运行时服务也可以与节点目标一同打包。格式见[源码入口与脚手架契约][doc:sdk.package.scaffolds]。
+
+**注册。** 管理器接受签名发行版、给定的发行归档，或显式授权的源码目录构建所产出的归档。源码构建可发布到开发用 `source` 槽位，清单保留数字构建版本，回执记录源码来源。因此，图中的 `source` 选择解析为已验证的开发槽位，精确数字版本则解析为选定的具名或 UUID 槽位。`pkg list` 列出具名槽位，`pkg identity list` 列出 UUID 槽位。命令及批准步骤见[操作指南][doc:packages]。
+
+**宿主选择。** 所选贡献声明归属方、实现种类、版本化 ABI 或工作进程协议，以及所需的服务绑定。管理器解析精确的文件、声明与资源授权，再交接给相应归属方。归属方验证宿主能力，然后加载库、启动直属子进程或绑定所选服务套接字。编程语言、归档来源和安装成功本身均不授予执行能力。
+
 ## 从目录到安装回执
 
 注册来源时记录信任设置。刷新或离线导入时，管理器按配置的源站及其修订下限验证快照。镜像通过另一传输路径提供信封，信任与缓存身份仍由源站决定。验证成功后才替换缓存。刷新失败时，磁盘保留上次验证的快照，其原有时效限制继续生效。
@@ -49,6 +61,10 @@ flowchart TD
 
 每次运行将请求绑定到选中的归属方和运行身份。直接探测通过归属方验证类型化值与拒绝结果。EOS 路由探测在同一次运行中，将持续推进的源端保留样本与软件输出对应起来。管理器确认 Stop，并收集各路径在 Stop 后所需的证据，再接受重放结果。重放结果如何约束发布见[操作指南][doc:packages.qualification-and-publication]。
 
+**计划中的编写覆盖范围。** 扩展统一源码入口，使其能描述现有三种引导式预设之外受支持宿主的构建目标。作者可以继续使用自己的工具链，在一个入口声明版本化接口，并用同一 CLI 构建、注册和检查生成的软件包。兼容的现有软件包仍可使用自定义归档流程。
+
+**计划中的发行版一致性验收。** 增加按归属方接口、支持平台和产品构建划分的验收矩阵。分别用源码构建的 CLI 和对应已安装发行版，对同一份由摘要绑定的软件包和图执行安装、清单检查、图 Check、Apply、类型化 Run 探测及确认 Stop。已安装重放应隐藏产品源码目录，并仅使用发行包随附的归属方程序。记录安装回执、选定的宿主与能力、图修订以及 Run／Stop 证据。通过同一 CLI 验证能力缺失、ABI 不兼容以及服务绑定缺失时的拒绝。现有产品门禁覆盖外部 EI Python worker，现有软件包重放覆盖 IsOS UI、EI Python、EOS v1 软件及选定的 EOS 硬件服务配置。其他受支持接口，包括 EI 原生库和直接可执行阶段，需要补齐各自的受管重放用例后，才能声明完整矩阵已验收。
+
 ## 更新与移除
 
 签名更新发现按已验证身份选取最高安装版本，从当前授权来源的已验证缓存逐个检查后续补丁。缺少或不支持的补丁会终止连续探测。发现的候选版本仍须经过精确安装计划与批准，现有图引用保持原选择。
@@ -62,8 +78,12 @@ flowchart TD
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
+[doc:packages]: <../../../start/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
+[doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>
+[doc:sdk.package.scaffolds]: <../../../api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission_cn.md>
+[doc:system.overview.package-execution]: <../../../architecture_cn.md#doc-system-overview-package-execution>
 <!-- doc-links:end -->

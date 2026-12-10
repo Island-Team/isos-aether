@@ -967,6 +967,14 @@ anchor = "doc-types-scene-eos-physical-scene-data"
 page = "system.overview"
 anchor = "doc-system-overview-unified-extensions"
 
+[topics."system.overview.package-execution"]
+page = "system.overview"
+anchor = "doc-system-overview-package-execution"
+
+[topics."design.isos.pkg.build-registration"]
+page = "design.isos.pkg"
+anchor = "doc-design-isos-pkg-build-registration"
+
 [topics."system.overview.isos"]
 page = "system.overview"
 anchor = "doc-system-overview-isos"

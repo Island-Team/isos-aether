@@ -8,7 +8,7 @@
 
 [架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。节点负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
 
-**运行时。** 归属方监督工作进程并管理准入、观测与外部交换。
+**运行时。** EOS 从管理器的已验证清单解析软件包类型和适配器绑定。原生回调在 EOS 工作进程内执行。v1 C ABI 用于同步软件节点，v2 用于具备执行器 Stop 证明的硬件适配器，v3 用于准入的二进制图像处理。归属方监督受支持的直属软件包工作进程，并接收 IsOS 为图中所选软件包服务传入的运行绑定私有端点。两种进程拓扑下，Dispatcher 准入与设备 Stop 证明均属于 EOS 硬件路径。
 
 - **[硬件工作进程的就绪与关闭][doc:design.eos.runtime]。** worker 监督、就绪、隔离及关闭。
 - **[命令准入与分派][doc:design.eos.dispatcher]。** 持久准入、释放屏障与路由调度。

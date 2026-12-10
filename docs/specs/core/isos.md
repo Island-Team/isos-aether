@@ -13,7 +13,7 @@ Public contracts live in [the application programming interface (API)][doc:inter
 - **Architecture.** Manager and owner responsibilities across the platform.
 - **[Deployment lifecycle][doc:design.isos.runtime].** Build inventories, Check, Apply, Run, readiness, supervision, and Stop.
 
-**Hosting and packages.** The manager checks software contributions and supervises verified workers.
+**Hosting and packages.** The manager supplies verified package inputs to all three cores. For an IsOS-owned external UI node, it binds the selected executable to a run-scoped Unix socket and supervises the direct child through Stop. It separately supervises declared package services selected by EOS hardware. The EOS owner retains device admission on that path.
 
 - **[Built-in discovery and external worker hosting][doc:design.isos.sdk].** Compiled built-in discovery, shared Rust infrastructure and external worker hosting.
 - **[Package verification and inventory][doc:design.isos.pkg].** Verification algorithm, immutable inventory and admission limits.
