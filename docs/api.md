@@ -56,18 +56,27 @@ flowchart LR
 
 <a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
 
-**Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.json`. This SDK source entry identifies the package and selects its build inputs. The sketch omits nested detail. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
+**Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.json`. This SDK source entry identifies the package and selects its build inputs. In these JSON excerpts, `"..."` marks omitted values or fields. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
 
-```text
+```json
 {
-  package: { id: string, version: string, uuid: string, ... }
-  nodes: [{ language: string, target: string, ... }, ...]
-  contributions: string
-  launch: string
-  files: [string, ...]
-  package_config: { ... }
-  compatibility: { ... }
-  dependencies: [{ id: string, version: string, uuid: string }, ...]
+  "package": {
+    "id": "vendor/example",
+    "version": "0.2.0",
+    "uuid": "...",
+    "...": "..."
+  },
+  "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
+  "contributions": "interfaces/nodes.json",
+  "launch": "services/launch.json",
+  "files": ["bin/service", "..."],
+  "package_config": {
+    "...": "..."
+  },
+  "compatibility": {
+    "...": "..."
+  },
+  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}]
 }
 ```
 
@@ -87,25 +96,34 @@ flowchart LR
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a><a id="build-one-package"></a>
 
-**Build**. Run `isos pkg build` to create the archive and `release.json`. The sketch shows common output fields. For the full rules, see the [release manifest contract][doc:sdk.package.manifest]. For a package using a native library, see the [minimal native release][doc:sdk.package.native-example].
+**Build**. Run `isos pkg build` to create the archive and `release.json`. The JSON excerpt shows common output fields. For the full rules, see the [release manifest contract][doc:sdk.package.manifest]. For a package using a native library, see the [minimal native release][doc:sdk.package.native-example].
 
-```text
+```json
 {
-  contract: "isos.package@v1"
-  schema_version: string
-  id: string
-  version: string
-  kind: string
-  source_commit: string
-  contracts: [string, ...]
-  compatibility: { ... }
-  node_contributions: { node_types: [...], data_types: [...], runtime_services: [...], ... }
-  package_config: { ... }
-  adapters: [...]
-  graphs: [...]
-  dependencies: [{ id: string, version: string, ... }, ...]
-  assets: [{ os: string, arch: string, url: string, size_bytes: integer, sha256: string, ... }, ...]
-  ...
+  "contract": "isos.package@v1",
+  "schema_version": "0.2.4",
+  "id": "vendor/example",
+  "version": "0.2.0",
+  "kind": "component",
+  "source_commit": "...",
+  "contracts": ["..."],
+  "compatibility": {
+    "...": "..."
+  },
+  "node_contributions": {
+    "node_types": [{"...": "..."}],
+    "data_types": [{"...": "..."}],
+    "runtime_services": [{"...": "..."}],
+    "...": "..."
+  },
+  "package_config": {
+    "...": "..."
+  },
+  "adapters": [{"...": "..."}],
+  "graphs": [{"...": "..."}],
+  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}],
+  "assets": [{"os": "linux", "arch": "x86_64", "url": "...", "size_bytes": 12345, "sha256": "...", "...": "..."}],
+  "...": "..."
 }
 ```
 
@@ -154,24 +172,43 @@ flowchart LR
 
 ### Node profile in the saved graph
 
-**Node profile**. The saved graph keys `nodes` by full instance path, such as `isos/ui/button/trigger`. An instance selects a registered type whose [namespace][doc:sdk.node.namespaces] identifies its core, layer, group, and interface version. The sketch omits owner-specific detail. See [saved node instances][doc:sdk.node.saved-instances] for the full rules.
+**Node profile**. The saved graph keys `nodes` by full instance path, such as `isos/ui/button/trigger`. An instance selects a registered type whose [namespace][doc:sdk.node.namespaces] identifies its core, layer, group, and interface version. The JSON excerpt uses `"..."` for omitted fields and values. See [saved node instances][doc:sdk.node.saved-instances] for the full rules.
 
-```text
-nodes: {
-  "<instance-path>": {
-    node_type: string
-    label: string
-    description: string
-    settings: { ... }
-    inputs: { "<input>": { node: string, output: string }, ... }
-    package: { id: string, version: string }
-    resources: { ... }
-    service_bindings: { ... }
-    debug_inputs: [string, ...]
-    debug_endpoints: [string, ...]
-    hardware_id: string
-    adapter: { ... }
-    ...
+```json
+{
+  "nodes": {
+    "eos/primary/hardware/camera/example": {
+      "node_type": "eos.hardware.camera.example@v0.2",
+      "label": "Example camera",
+      "description": "Illustrative node profile",
+      "settings": {
+        "...": "..."
+      },
+      "inputs": {
+        "control": {
+          "node": "...",
+          "output": "..."
+        },
+        "...": "..."
+      },
+      "package": {
+        "id": "vendor/example",
+        "version": "0.2.0"
+      },
+      "resources": {
+        "...": "..."
+      },
+      "service_bindings": {
+        "...": "..."
+      },
+      "debug_inputs": ["..."],
+      "debug_endpoints": ["..."],
+      "hardware_id": "camera-0",
+      "adapter": {
+        "...": "..."
+      },
+      "...": "..."
+    }
   }
 }
 ```

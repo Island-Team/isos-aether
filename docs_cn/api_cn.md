@@ -56,18 +56,27 @@ flowchart LR
 
 <a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a><a id="构建一个软件包"></a><a id="验证运行与演进"></a><a id="编写外部软件包"></a><a id="软件包源码与发行清单结构"></a>
 
-**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。此 SDK 源码入口记录软件包身份并选择构建输入。以下为结构示意，完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
+**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。此 SDK 源码入口记录软件包身份并选择构建输入。下列 JSON 节选使用 `"..."` 标记省略的字段或值。完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
 
-```text
+```json
 {
-  package: { id: string, version: string, uuid: string, ... }
-  nodes: [{ language: string, target: string, ... }, ...]
-  contributions: string
-  launch: string
-  files: [string, ...]
-  package_config: { ... }
-  compatibility: { ... }
-  dependencies: [{ id: string, version: string, uuid: string }, ...]
+  "package": {
+    "id": "vendor/example",
+    "version": "0.2.0",
+    "uuid": "...",
+    "...": "..."
+  },
+  "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
+  "contributions": "interfaces/nodes.json",
+  "launch": "services/launch.json",
+  "files": ["bin/service", "..."],
+  "package_config": {
+    "...": "..."
+  },
+  "compatibility": {
+    "...": "..."
+  },
+  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}]
 }
 ```
 
@@ -87,25 +96,34 @@ flowchart LR
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
-**构建**。运行 `isos pkg build` 生成归档和 `release.json`。以下结构示意用于阅读构建输出，完整字段见[发行清单契约][doc:sdk.package.manifest]。使用原生库的发布者还可查看[最小原生发行示例][doc:sdk.package.native-example]。
+**构建**。运行 `isos pkg build` 生成归档和 `release.json`。以下 JSON 节选展示常用的构建输出字段。完整字段见[发行清单契约][doc:sdk.package.manifest]。使用原生库的发布者还可查看[最小原生发行示例][doc:sdk.package.native-example]。
 
-```text
+```json
 {
-  contract: "isos.package@v1"
-  schema_version: string
-  id: string
-  version: string
-  kind: string
-  source_commit: string
-  contracts: [string, ...]
-  compatibility: { ... }
-  node_contributions: { node_types: [...], data_types: [...], runtime_services: [...], ... }
-  package_config: { ... }
-  adapters: [...]
-  graphs: [...]
-  dependencies: [{ id: string, version: string, ... }, ...]
-  assets: [{ os: string, arch: string, url: string, size_bytes: integer, sha256: string, ... }, ...]
-  ...
+  "contract": "isos.package@v1",
+  "schema_version": "0.2.4",
+  "id": "vendor/example",
+  "version": "0.2.0",
+  "kind": "component",
+  "source_commit": "...",
+  "contracts": ["..."],
+  "compatibility": {
+    "...": "..."
+  },
+  "node_contributions": {
+    "node_types": [{"...": "..."}],
+    "data_types": [{"...": "..."}],
+    "runtime_services": [{"...": "..."}],
+    "...": "..."
+  },
+  "package_config": {
+    "...": "..."
+  },
+  "adapters": [{"...": "..."}],
+  "graphs": [{"...": "..."}],
+  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}],
+  "assets": [{"os": "linux", "arch": "x86_64", "url": "...", "size_bytes": 12345, "sha256": "...", "...": "..."}],
+  "...": "..."
 }
 ```
 
@@ -154,24 +172,43 @@ flowchart LR
 
 ### 保存图中的节点配置
 
-**节点配置**。保存图以完整实例路径作为 `nodes` 键，例如 `isos/ui/button/trigger`。实例选择注册类型，该类型的[命名空间][doc:sdk.node.namespaces]标识核心、层、组和接口版本。以下结构示意省略了归属方字段的细节，完整规则见[保存的节点实例][doc:sdk.node.saved-instances]。
+**节点配置**。保存图以完整实例路径作为 `nodes` 键，例如 `isos/ui/button/trigger`。实例选择注册类型，该类型的[命名空间][doc:sdk.node.namespaces]标识核心、层、组和接口版本。以下 JSON 节选使用 `"..."` 标记省略的字段或值。完整规则见[保存的节点实例][doc:sdk.node.saved-instances]。
 
-```text
-nodes: {
-  "<instance-path>": {
-    node_type: string
-    label: string
-    description: string
-    settings: { ... }
-    inputs: { "<input>": { node: string, output: string }, ... }
-    package: { id: string, version: string }
-    resources: { ... }
-    service_bindings: { ... }
-    debug_inputs: [string, ...]
-    debug_endpoints: [string, ...]
-    hardware_id: string
-    adapter: { ... }
-    ...
+```json
+{
+  "nodes": {
+    "eos/primary/hardware/camera/example": {
+      "node_type": "eos.hardware.camera.example@v0.2",
+      "label": "Example camera",
+      "description": "Illustrative node profile",
+      "settings": {
+        "...": "..."
+      },
+      "inputs": {
+        "control": {
+          "node": "...",
+          "output": "..."
+        },
+        "...": "..."
+      },
+      "package": {
+        "id": "vendor/example",
+        "version": "0.2.0"
+      },
+      "resources": {
+        "...": "..."
+      },
+      "service_bindings": {
+        "...": "..."
+      },
+      "debug_inputs": ["..."],
+      "debug_endpoints": ["..."],
+      "hardware_id": "camera-0",
+      "adapter": {
+        "...": "..."
+      },
+      "...": "..."
+    }
   }
 }
 ```
