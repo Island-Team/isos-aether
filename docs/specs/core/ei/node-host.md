@@ -16,6 +16,8 @@ Graph declarations, settings, direct-call adapters, and node-specific inference 
 
 Installed modules under `ei.node` are trusted built-in discovery inputs. Discovery imports their decorated classes without opening runtime resources. It does not scan arbitrary working directories. Importing Python executes its module code, so setup purity and module trust remain author responsibilities. Package verification and Apply continue to control deployment.
 
+**Planned registration binding.** Use the [shared Rust registration validator][doc:design.isos.pkg.shared-registration] from the Python SDK at export, discovery and Apply. The existing Python runtime continues to own callbacks, scheduling and cancellation. It can consume generated Python types and use the shipped foundation facade for shared operations.
+
 ## Graph publication routing
 
 The shared [edge contract][doc:sdk.node.graph-edges] defines `publication_router_v1` admission. Its shared fixture under `contract/node/publication-router-v1.fixture.json` is intended for both Python and Rust readers. The EI SDK compiler advertises this implemented capability on executable local definitions; unavailable graph definitions do not advertise it. IsOS checks endpoint compatibility at Apply; EI validates its projection and builds output-to-input bindings without looking up node-pair routes for this path. Legacy exact routes remain available for cross-core and other explicitly supported hosts. No EOS generic router is claimed by this implementation.
@@ -79,6 +81,7 @@ Task feedback is owned explicitly by Robot Context and bounded task iterations; 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
+[doc:design.isos.pkg.shared-registration]: <../isos/packages.md#doc-design-isos-pkg-shared-registration>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>

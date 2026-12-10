@@ -975,6 +975,10 @@ anchor = "doc-system-overview-package-execution"
 page = "design.isos.pkg"
 anchor = "doc-design-isos-pkg-build-registration"
 
+[topics."design.isos.pkg.shared-registration"]
+page = "design.isos.pkg"
+anchor = "doc-design-isos-pkg-shared-registration"
+
 [topics."system.overview.isos"]
 page = "system.overview"
 anchor = "doc-system-overview-isos"

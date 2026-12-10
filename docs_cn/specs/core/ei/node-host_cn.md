@@ -16,6 +16,8 @@
 
 已安装的 `ei.node` 模块是受信任的内置发现来源。发现过程导入带装饰器的类，但不启动资源，也不扫描任意工作目录。导入 Python 会执行模块代码，因此模块可信及 setup 无副作用仍是作者责任。部署继续由包验证和 Apply 控制。
 
+**计划中的注册绑定。** 在导出、发现和 Apply 阶段，从 Python SDK 调用[共享 Rust 注册验证器][doc:design.isos.pkg.shared-registration]。现有 Python 运行时继续负责回调、调度和取消，可使用生成的 Python 类型，并通过随附的基础库接口调用共享操作。
+
 ## 图发布路由
 
 共享[连接契约][doc:sdk.node.graph-edges]定义 `publication_router_v1` 准入。`contract/node/publication-router-v1.fixture.json` 下共享夹具供 Python 与 Rust 读取器复用。EI SDK 编译器在可执行本地定义上声明已实现能力；图不可用定义不声明该能力。IsOS 在 Apply 时检查端点兼容性；EI 验证投影并构建输出到输入的绑定，此路径不查找节点组合路由。旧精确路由保留给跨核心及其他明确支持的宿主。本实现不声明 EOS 通用路由器。
@@ -79,6 +81,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.sdk:en]: <../../../../docs/specs/core/ei/node-host.md>
+[doc:design.isos.pkg.shared-registration]: <../isos/packages_cn.md#doc-design-isos-pkg-shared-registration>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
