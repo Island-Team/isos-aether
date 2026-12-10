@@ -2,8 +2,6 @@
 
 [English][doc:design.isos.robot:en] | [图部署与进程监督][doc:design.isos] > 模型控制仿真机器人
 
-[系统架构][doc:system.overview] · [EOS 池][doc:design.eos.pools] · [硬件][doc:design.eos.hardware] · [视觉画布][doc:design.isos.ui.webui]
-
 首个机器人图连接操作员目标、具备视觉能力的模型与选定的 MuJoCo/RoboCasa 硬件。模型接收可用的机器人状态与相机图像，EOS 在发送至硬件前检查模型产生的有界命令。
 
 硬件适配器和已验证的控制描述负责机器人专属行为。EI 使用适配器声明的能力，各图据此选择实际配备的机械臂、底座、躯干或夹爪。源码、图、协议和软件包版本彼此独立。MuJoCo 候选版本为 **0.2.8**，截至 2026-11-22 尚无该版本的发行记录或标签。
@@ -95,11 +93,8 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 池并非天然快于普通节点。读取最新缓存可避免重新采集和重复计算/序列化，但锁、复制、校验及 owner 传输仍有成本。分别测量硬件发布 → 快照读取 → 上下文构建 → 模型响应 → 控制准入。先完成闭环，再优化复制、大载荷和推理时延，不为内部辅助函数额外创建进程边界。
 
 <!-- doc-links:start -->
-[doc:design.eos.hardware]: <../eos/hardware_cn.md>
-[doc:design.eos.pools]: <../eos/pools_cn.md>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

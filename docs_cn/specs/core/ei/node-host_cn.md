@@ -8,8 +8,6 @@
 
 图声明、设置、直接调用适配器及节点专用推理和转换位于 `ei/node/<layer>/<group>/`。Core 提供可复用的上下文构建器、模型与 EOS 客户端、Mission 服务以及归属方组合。通用 SDK 负责图生命周期。
 
-[EI SDK][doc:sdk.ei.authoring] · [编写接口][doc:sdk.ei.authoring.node-authoring]
-
 ## 设置、构建与发布
 
 `@node` 执行不启动资源的 setup 探测，声明输入、输出、定时器和可选的本地精确路由。编译器检查设置能否表示为目录字段、处理函数签名、重复身份及载荷描述冲突。`Payload` 类型生成 JSON Schema，`Settings` 生成设置 schema 和目录字段。校验器和规范载荷描述在消息分发前缓存。运行时重新执行 setup，拒绝与发现阶段不同的声明。
@@ -50,8 +48,6 @@ Stop 先关闭节点准入、取消任务、清空待处理工作，并运行 `o
 
 ## 发现与组合
 
-[运行时][doc:design.ei.runtime.runtime] · [English][doc:design.ei.runtime.sdk:en] · [内置节点 SDK][doc:sdk.ei.authoring.compiled-definitions] · [基础库 SDK][doc:sdk.ei.library.foundation]
-
 System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类，将无资源副作用的 setup 编译为 `NodeDefinition`，先排序校验再发布只读清单；无效声明阻止不完整清单。setup 目录、位置查找、设置准入、图可用性、桥接/路由/结构声明与运行时构造都消费同一清单。贡献节点仍仅来自 IsOS 验证的包存储，保持既有 ABI/worker 协议。
 
 每次 Run 校验不可变图投影，使用当前运行/修订和有效设置构造选定实例并检查就绪。可用性代码保留规划器与仅直接调用拒绝。owner 回调保持既有输出路由，元数据不会合成边。启动回滚与 Stop 保持既有清理和未确认停止语义。发现不探测后端，也不加载原生库或模型权重。
@@ -82,15 +78,10 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:design.ei.runtime.sdk:en]: <../../../../docs/specs/core/ei/node-host.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:sdk.ei.authoring]: <node-sdk_cn.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
-[doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <library_cn.md#doc-sdk-ei-library-foundation>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

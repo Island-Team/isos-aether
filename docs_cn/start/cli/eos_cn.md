@@ -119,9 +119,12 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 
 修改声明需要对应的新产物与部署选择。重启加载已应用描述符，不会根据本地 Proto 编辑重新生成。
 
+继续阅读 [EOS 源码][doc:eos]。
+
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>
+[doc:eos]: <../../../eos/README_cn.md>
 [doc:eos.first-use:en]: <../../../docs/start/cli/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>

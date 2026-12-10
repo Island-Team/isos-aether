@@ -8,7 +8,7 @@ Mission tracks admitted work from queueing through execution. The queue orders p
 
 <a id="contents"></a>
 
-[Architecture](mission-queue.md#architecture) · [SDK][doc:sdk.ei.library.missionqueue-missionstore] · [Design](mission-queue.md#design) · [Testing][doc:contributing.verify-the-changed-boundary]
+[Architecture](mission-queue.md#architecture) · [Design](mission-queue.md#design)
 
 ## Architecture
 
@@ -182,7 +182,6 @@ The Frame Gate requires `running`, the exact active Turn, contiguous settled Tur
 The matrix combines Plan, Turn, Todo, Working Memory and Context near their joint bounds; exercises twelve consecutive goal generations; injects duplicate, conflicting, stale, cross-Mission and cross-Run results; rejects forged Attention, Context and `verified_success` snapshots; verifies terminal and exhausted-budget writes fail closed; and runs bounded soak cycles using injected time. Mission Core seam files are also checked for concrete Bridge, System and Node imports. Real hardware, physical Stop latency, Bridge/EOS end-to-end behavior, model quality and durable restart recovery remain outside Task 8.
 
 <!-- doc-links:start -->
-[doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.missions:zh]: <../../../../docs_cn/specs/core/ei/mission-queue_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>

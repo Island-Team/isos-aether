@@ -8,8 +8,6 @@ EOS 使用私有 Unix 套接字交换归属方请求，并通过有界的回环 
 
 ## 浏览器请求与结果路由
 
-[所有者控制契约][doc:interfaces.server.eos.authorized-browser-result] · [历史变更][doc:versions.retired-dispatcher-docs]
-
 浏览器通过 IsOS 获取已保存和活动的图修订，并通过 loopback HTTP bridge 发送有界 `primitive_typed` 请求。EOS 在 Dispatcher 准备 journal 记录前验证运行范围授权、唯一活动目标、类型化负载、健康和修订。浏览器无法直接访问执行器，也无法读取其他调用方的结果。
 
 <a id="browser-提交与结果"></a><a id="提交与结果"></a>
@@ -40,7 +38,7 @@ bridge 在收到有效私有响应后，把脱敏结果事件写入当前运行�
 
 **目标。** 此处保留此前的公开网关设计。当前归属方 API 使用前述私有 Unix 套接字与回环 HTTP 路径。
 
-[所有者契约][doc:interfaces.server.eos.grpc-r02-frozen-rust-subset] · [首次使用重放](gateway_cn.md#grpc-first-use) · [机器用例][doc:tests.fixtures.r02-grpc-gateway]
+[首次使用重放](gateway_cn.md#grpc-first-use)
 
 ### 组合与发布
 
@@ -71,9 +69,5 @@ listener 读取有界保留的健康与状态快照；HAL 探测不在 tonic 请
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.gateway:en]: <../../../../docs/specs/core/eos/gateway.md>
-[doc:interfaces.server.eos.authorized-browser-result]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.eos.grpc-r02-frozen-rust-subset]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-grpc-r02-frozen-rust-subset>
-[doc:tests.fixtures.r02-grpc-gateway]: <../../../../tests/fixtures/r02_grpc_gateway/README_cn.md>
-[doc:versions.retired-dispatcher-docs]: <../../../changelog_cn.md#doc-versions-retired-dispatcher-docs>
 <!-- doc-links:end -->

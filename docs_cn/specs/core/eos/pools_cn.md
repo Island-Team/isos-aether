@@ -4,8 +4,6 @@
 
 [English][doc:design.eos.pools:en] | [硬件资源与命令准入][doc:design.eos] > 观测存储、租约与新鲜度
 
-[资源及导出契约][doc:sdk.eos.pools]
-
 EOS 池为一次运行保留不可变样本，并授予读取者有界访问权限。池模块负责状态、视觉、点云和自定义数据的资源授权、生命周期、配额、新鲜度与运行隔离。节点代码采集和处理数据，[池契约][doc:sdk.eos.pools]定义公开声明和节点行为。
 
 <a id="hardware-independent-ingest"></a>

@@ -26,7 +26,7 @@ In managed owner interfaces, `run_id` carries the [manager-issued deployment ID]
 
 ## Catalog HTTP API
 
-[中文][doc:interfaces.server.isos.catalog-http-api:zh] · [Envelope](isos.md#http_envelope) · [Saved graph instances][doc:sdk.node.saved-node-instance]
+[Envelope](isos.md#http_envelope)
 
 Use the catalog routes to discover registered node types, resolve definitions for a saved graph, read node options, or preview node sets. The manager combines verified `node_contributions` with the selected owner catalog and applies the same parsing and priority rules to every package ID. To inspect installed package releases while owners are offline, use `GET /api/isos/v1/packages`. All routes require loopback Host/Origin admission.
 
@@ -59,7 +59,7 @@ Uses the currently saved graph for the same option projection as POST. POST acce
 
 ## Cores API v1
 
-[中文][doc:interfaces.server.isos.cores-api-v1:zh] · [Owner boundaries](isos.md)
+[Owner boundaries](isos.md)
 
 <a id="http_cores--get-apiisosv1coresreadiness"></a>
 
@@ -162,8 +162,6 @@ Readiness uses the selected EI stage catalog accepted at admission. An EI or EOS
 
 ## Local HTTP envelope v1
 
-[中文][doc:interfaces.server.isos.local-http-envelope-v1:zh] · [Interface catalog][doc:sdk]
-
 <a id="http_envelope--overview"></a>
 **Overview:**
 
@@ -238,7 +236,7 @@ An internal operation failure uses the same `correlation_id` in its HTTP respons
 
 ## Graph pool API v1
 
-[中文][doc:interfaces.server.isos.graph-pool-api-v1:zh] · [Active graph API](isos.md#http_graph)
+[Active graph API](isos.md#http_graph)
 
 The graph pool is the workspace for graph files under the local IsOS configuration directory. A deployment binding records only the selected pool name; the graph bytes exist only in the pool. All routes use the same loopback Host and Origin checks as the graph API. Saving the bound file changes its saved revision, so generated configuration must be refreshed with `PUT /api/isos/v1/graph` before Run. Saving does not start or stop a process.
 
@@ -307,8 +305,6 @@ Send `{"schema_version":"0.1.0","revision":<layout revision>,"layout":<layout>}`
 
 ## Graph API v1
 
-[中文][doc:interfaces.server.isos.graph-api-v1:zh] · [Node interface][doc:nodes.isos]
-
 IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1/*` routes require loopback Host and Origin admission. JSON mutations use `schema_version: "0.1.0"`. Successful responses use `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`; failures set `ok: false` and return a stable error code, safe message, and correlation ID. A stale revision returns 409, and graph admission failure returns 422.
 
 `GET /api/isos/v1/graph` reads `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}` from the bound pool file without modifying its bytes. If that file is missing, the response includes an editable flat-node starter draft, an empty revision, and `missing_file:true`. Save it under a pool name before Apply. `GET /api/isos/v1/graph/new` reads `graph-pool/demo.nodes.json` in the selected configuration directory, or uses the compiled software demo when the file is absent. An unreadable, unsafe, invalid or conflicted file rejects.
@@ -345,7 +341,7 @@ IsOS preserves the activation source `ei/bridge/output/<id>` in saved graphs, EI
 
 ## Owner control projection
 
-[中文][doc:interfaces.server.isos.owner-control-projection:zh] · [HTTP routes](isos.md) · [EOS control contract][doc:interfaces.server.eos.eos-control-admission]
+[HTTP routes](isos.md)
 
 <a id="http_owners--overview"></a>
 **Overview:**
@@ -381,7 +377,7 @@ The IsOS Web UI sends an EOS public operation as a JSON object. For example, `{"
 
 ## Packages HTTP API
 
-[中文][doc:interfaces.server.isos.packages-http-api:zh] · [Envelope](isos.md#http_envelope) · [Generic package contract][doc:sdk.package]
+[Envelope](isos.md#http_envelope)
 
 All routes require loopback Host/Origin admission. Requests and responses use `schema_version:"0.1.0"`. Install/link/preview never change the saved graph or active run. The package ID is data, never a parser switch.
 
@@ -501,13 +497,11 @@ Malformed selection returns 400 `invalid_request`; wrong schema returns 400 `uns
 }
 ```
 
-[中文][doc:interfaces.server.isos.presentation-http-route:zh]
-
 <a id="http_runtime"></a><a id="http_runtime--runtime-api-v1"></a><a id="doc-interfaces-server-isos-runtime-api-v1"></a>
 
 ## Runtime API v1
 
-[中文][doc:interfaces.server.isos.runtime-api-v1:zh] · [Stop proof](isos.md#core_dependent_stop) · [Log cursors](isos.md#manager_log_cursors)
+[Stop proof](isos.md#core_dependent_stop) · [Log cursors](isos.md#manager_log_cursors)
 
 **Implemented on the IsOS side:** IsOS owns deployment command admission, status, and bounded log reads. All routes require loopback Host/Origin admission. The common HTTP envelope is `{schema_version:"0.1.0",ok,data,error}`; errors carry stable `code`, safe `message`, and `correlation_id`. A command returns only after the manager responds, and a stop result is never called confirmed without owner proof.
 
@@ -639,8 +633,6 @@ For `POST /api/isos/v1/runtime/control`, an illustrative structured failure is:
 
 ## Version and health API
 
-[中文][doc:interfaces.server.isos.version-and-health-api:zh]
-
 **Implemented on the IsOS side:** IsOS owns the local compatibility identity and owner connection overview. All three routes require loopback Host/Origin admission and use the shared schema-0.1.0 structured HTTP envelope. None of these routes launches another core.
 
 ### GET /api/isos/v1/system/ui-config
@@ -694,7 +686,7 @@ Returns IsOS `state:"ready"` and a bounded `owners` array for EOS and EI. Each a
 
 ## Manager IPC v1
 
-[中文][doc:interfaces.server.isos.manager-ipc-v1:zh] · [Boundary index](isos.md) · [Runtime HTTP](isos.md#http_runtime)
+[Boundary index](isos.md) · [Runtime HTTP](isos.md#http_runtime)
 
 <a id="manager_protocol--overview"></a>
 **Overview:**
@@ -800,8 +792,6 @@ The private owner accepts `POST /v1/debug-read` and `POST /v1/debug-pub`, with n
 
 ## Control-grant boundary
 
-[中文][doc:interfaces.server.isos.control-grant-boundary:zh] · [Design][doc:design.isos]
-
 The implemented IsOS grant bundle consists of private per-run files. The two control grant files are random, distinct secrets delivered only through reserved owner environment paths. The private `verifier.json` has the exact fields below. IsOS checks owner-only directory/file permissions, no symlink ancestors, the selected run and revision, and grant hashes. Stop and replacement revoke the files. EOS owns actuator command admission; a package contribution cannot create another route.
 
 | `verifier.json` field | Type / unit | Purpose and validation | Absence/default |
@@ -814,8 +804,6 @@ The implemented IsOS grant bundle consists of private per-run files. The two con
 <a id="core_dependent_stop"></a><a id="core_dependent_stop--dependent-stop-contract"></a><a id="doc-interfaces-server-isos-dependent-stop-contract"></a>
 
 ## Dependent stop contract
-
-[中文][doc:interfaces.server.isos.dependent-stop-contract:zh] · [Design][doc:design.isos]
 
 Current IsOS reads a strict, newline-terminated terminal-stop receipt from the selected owner pipe. The receipt uses schema `1`. IsOS binds the receipt to the selected `run_id`, owner PID, active revision, admitted package process node and expected parts. The owner proves its descendants and physical stop; IsOS independently proves its own direct process group exit. Missing, malformed, stale, late, or contradictory proof yields `unknown`.
 
@@ -858,8 +846,6 @@ An operator who has independently verified physical safety may run `isos physica
 
 ## Local core log contract
 
-[中文][doc:interfaces.server.isos.local-core-log-contract:zh] · [Runtime logging][doc:design.isos.logger]
-
 Each core writes a private operational `.log` and a same-name UTF-8 JSONL diagnostic companion. Readable logs retain process milestones, changed status, warnings and errors; explicit debug severity also enables debug status. Tagged data/flow details remain JSONL-only under the [shared policy][doc:sdk.foundation]. Text uses `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message` with embedded controls escaped; canonical JSON source IDs keep `@aether-v0.2.3`. Terminal/Web views share that header, default to INFO and color severity only: error red, warning yellow, info green, debug blue. Files remain plain text. EOS/EI expose operational records through private `GET /v1/logs`; IsOS validates and retains bounded per-core pools for API/workbench history. Logs never prove health or actuator state; deployment status and owner replies remain authoritative.
 
 | Field | Type | Rule |
@@ -896,7 +882,7 @@ Node-attributed diagnostics share these files and the existing `node_path` log f
 
 ## Bound package process handoff
 
-[中文][doc:interfaces.server.isos.bound-package-process-handoff:zh] · [Process declarations][doc:sdk.package.generic-process-contribution] · [Core index](isos.md)
+[Core index](isos.md)
 
 The `isos.package-process@v1` handoff is one bounded, private, run-bound JSON message. It is written only after exact-pin release, payload, registered type, resource, and owner-capability verification. The selected owner must recheck its adapter and package-specific semantics before readiness. An unknown owner or adapter rejects without child spawn.
 
@@ -920,7 +906,7 @@ Dependency order and readiness/stop conditions remain in the runtime plan and ow
 
 ## Selected core setup adapter
 
-[中文][doc:interfaces.server.isos.selected-core-setup-adapter:zh] · [Cores HTTP](isos.md#http_cores)
+[Cores HTTP](isos.md#http_cores)
 
 The implemented external owner setup exchange uses **schema 3**. IsOS selects the configured owner executable; a client cannot supply a path. Input is bounded to 1 MiB, output to 4 MiB, and the deadline is 10 seconds. `identity`, `catalog`, and `options` are read-only; `options` returns contextual selector choices from the owner projection; `validate` rechecks the draft before Apply; `render` previews bounded generated files. IsOS rejects wrong core, incompatible identity, malformed or oversized reply, escaping path, and timeout before publication. This external wire is independent of the IsOS-owned HTTP `"0.1.0"` schema.
 
@@ -964,8 +950,6 @@ EOS may return adapter choices for an incomplete hardware instance. The missing 
 <a id="doc-interfaces-server-isos-node-events"></a>
 
 ## Node event HTTP routes
-
-[中文][doc:interfaces.server.isos.node-events:zh] · [Node types][doc:nodes.isos]
 
 IsosUI sends one general activation from a registered button node to IsOS with `POST /api/isos/v1/nodes/events`. IsOS verifies local Host and Origin, the active run and saved revision, and the exact declared path through EI and EOS before forwarding to the private EI owner. The browser cannot choose an arm, joint target, owner address, or actuator grant.
 
@@ -1169,8 +1153,6 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 ```
 
 <!-- doc-links:start -->
-[doc:design.isos]: <../../specs/core/isos.md>
-[doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
 [doc:interfaces]: <../../api.md>
@@ -1178,29 +1160,11 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.eos.eos-control-admission]: <eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
 [doc:interfaces.server.isos]: <isos.md>
-[doc:interfaces.server.isos.bound-package-process-handoff:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:interfaces.server.isos.catalog-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
-[doc:interfaces.server.isos.control-grant-boundary:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-control-grant-boundary>
-[doc:interfaces.server.isos.cores-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-cores-api-v1>
-[doc:interfaces.server.isos.dependent-stop-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:interfaces.server.isos.graph-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:interfaces.server.isos.graph-pool-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-pool-api-v1>
-[doc:interfaces.server.isos.local-core-log-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.server.isos.local-http-envelope-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-http-envelope-v1>
-[doc:interfaces.server.isos.manager-ipc-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.node-events:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
-[doc:interfaces.server.isos.owner-control-projection:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-owner-control-projection>
-[doc:interfaces.server.isos.packages-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.presentation-http-route:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.runtime-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-runtime-api-v1>
-[doc:interfaces.server.isos.selected-core-setup-adapter:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-selected-core-setup-adapter>
-[doc:interfaces.server.isos.version-and-health-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/cli/packages.md>
-[doc:sdk]: <../node/authoring.md>
 [doc:sdk.foundation]: <../node/foundation.md>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
@@ -1214,6 +1178,5 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../package/configuration.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
-[doc:sdk.package.generic-process-contribution]: <../package/contributions.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

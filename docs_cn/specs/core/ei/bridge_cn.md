@@ -8,8 +8,6 @@ Bridge 验证观测，供 Cognition 和 Mission 使用。它还发现 EOS 端点
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
-[上下文、推理与任务执行][doc:design.ei] · [服务端契约][doc:interfaces.server.ei] · [EOS 客户端 SDK][doc:sdk.ei.library.eos-client-calls]
-
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
 ## 发现与注册表
@@ -81,7 +79,5 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
 [doc:design.ei.runtime.bridge:en]: <../../../../docs/specs/core/ei/bridge.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:design.isos.ui.webui]: <../isos/workbench_cn.md>
-[doc:interfaces.server.ei]: <../../../api/server/ei_cn.md>
-[doc:sdk.ei.library.eos-client-calls]: <library_cn.md#doc-sdk-ei-library-eos-client-calls>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>
 <!-- doc-links:end -->

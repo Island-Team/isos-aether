@@ -2,8 +2,6 @@
 
 [中文][doc:packages:zh] | [IsOS first use][doc:isos.first-use] > IsOS package manager
 
-[Identifier scopes][doc:sdk.node.namespaces] · [Package contract][doc:sdk.package] · [Current versions and compatibility][doc:versions.current-version-identities]
-
 The IsOS package manager prepares the exact releases a graph can use. Find a package by its ID, such as `vendor/camera`, then select the exact version shown by the catalog. Use `isos pkg` to install, configure, and update that selection. Operations on a graph, node set, or configuration use the corresponding contribution from the selected release.
 
 <details>
@@ -438,7 +436,6 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 [doc:packages.qualification-and-publication]: <../../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
 [doc:release]: <../../release.md>
-[doc:sdk.node.namespaces]: <../../api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration.md>
@@ -446,5 +443,4 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <../../api/package/scaffolds.md>
 [doc:versions]: <../../changelog.md>
-[doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

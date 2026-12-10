@@ -4,8 +4,6 @@
 
 [English][doc:design.eos.providers:en] | [硬件资源与命令准入][doc:design.eos] > 推理请求与取消
 
-[推理节点][doc:nodes.eos.inference]
-
 当图选择 EOS 推理节点时，提供方基础设施将节点连接到已配置的模型服务器。基础设施负责连接设置和有界传输，[推理节点契约][doc:nodes.eos.inference]负责构造请求、按能力验证和解读结果并保留结果来源。服务器可访问时，目录也不会因此新增节点。
 
 <a id="providers"></a>

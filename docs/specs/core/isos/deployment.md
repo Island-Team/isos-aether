@@ -6,8 +6,6 @@
 
 A saved graph becomes deployable after the IsOS manager checks its revision and admits it through Apply. Apply publishes the selected owner inputs. Run rechecks those inputs before starting the selected processes, and Stop coordinates their shutdown.
 
-[Graph deployment and process supervision][doc:design.isos] · [Core architecture][doc:system.overview.isos] · [Server contract][doc:interfaces.server.isos]
-
 <a id="doc-design-isos-init"></a><a id="isos-build-and-deployment-preparation"></a>
 
 ## Prepare a deployment
@@ -160,8 +158,6 @@ Live owner routes are explicit supported implementations; matching port types al
 
 ## Direct-child supervision
 
-[Graph deployment and process supervision][doc:design.isos] · [Service definition contract][doc:sdk.isos]
-
 Independent services live outside the graph and start only on an explicit manager operation. Manager shutdown stops them. Package services instead follow the selected deployment lifecycle.
 
 ### Selected package services
@@ -209,7 +205,6 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:packages.profiles]: <../../../start/cli/packages.md#doc-packages-profiles>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
-[doc:sdk.isos]: <node-sdk.md>
 [doc:sdk.native]: <../../../api/node/native.md>
 [doc:sdk.node.declaration]: <../../../api/node/declaration.md>
 [doc:sdk.node.inspection]: <../../../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
@@ -220,5 +215,4 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions.md>
 [doc:start.cli.configuration]: <../../../start/cli/configuration.md>
-[doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>
 <!-- doc-links:end -->

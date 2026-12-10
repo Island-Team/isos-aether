@@ -2,8 +2,6 @@
 
 [English][doc:design.ei.cognition.context:en] | [上下文、推理与任务执行][doc:design.ei] > 上下文与提示词组装
 
-[决策][doc:design.ei.mission.decision]
-
 Cognition 将已准入的观测、Mission 状态和保留的证据组合为各模型通道的有界上下文。运行时发布上下文，构建器生成消息，排序服务跟踪各部分的变更。
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
@@ -150,7 +148,6 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
-[doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>

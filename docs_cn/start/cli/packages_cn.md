@@ -2,8 +2,6 @@
 
 [English][doc:packages:en] | [IsOS 首次使用][doc:isos.first-use] > IsOS 软件包管理器
 
-[标识符作用域][doc:sdk.node.namespaces] · [软件包契约][doc:sdk.package] · [当前版本与兼容性][doc:versions.current-version-identities]
-
 IsOS 软件包管理器为图准备可用的精确发行版。先使用 `vendor/camera` 这类包 ID 查找软件包，再选定目录显示的精确版本。使用 `isos pkg` 安装、配置和更新所选软件包。图、节点集和配置操作使用所选发行版提供的对应贡献。
 
 <details>
@@ -442,7 +440,6 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 [doc:packages.sync-exact-graph-pins]: <#同步图的精确版本>
 [doc:packages:en]: <../../../docs/start/cli/packages.md>
 [doc:release]: <../../release_cn.md>
-[doc:sdk.node.namespaces]: <../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration_cn.md>
@@ -450,5 +447,4 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <../../api/package/scaffolds_cn.md>
 [doc:versions]: <../../changelog_cn.md>
-[doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

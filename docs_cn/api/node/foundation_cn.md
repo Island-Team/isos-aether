@@ -2,8 +2,6 @@
 
 [English][doc:sdk.foundation:en] | [编写节点与软件包扩展][doc:sdk] > IsOS 共享基础
 
-[CPU bridge][doc:sdk.infra] · [日志聚合][doc:design.isos.logger]
-
 `isos-foundation` 拥有 IsOS 管理器、EI 和 EOS 共用的 Rust 原语：时钟与时钟域身份、有界诊断记录及本地写入器、有界 I/O、Unix 交换、CPU 共享内存和会话帧。Python `isos_foundation` 包通过同一原生库调用时间、记录处理和仿真时钟对齐。它是各进程中的库，不是第四个 owner、全局时钟守护进程，也不要求本地日志经过管理器。
 
 所属 owner 仍拥有准入、生命周期事件、资源预算、认证策略、节点行为及 Stop 证明。原生节点[插件 ABI][doc:sdk.native] 是另一接口；加载基础库不会注册图端口或授予硬件权限。`isos-infra` 保留给 ML 基础设施，不再拥有这些通用原语；此预留不提供已实现的 ML 服务。

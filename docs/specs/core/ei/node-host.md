@@ -8,8 +8,6 @@ The public `ei.lib.node` package compiles a Python declaration into the node cat
 
 Graph declarations, settings, direct-call adapters, and node-specific inference and translation live under `ei/node/<layer>/<group>/`. Core provides reusable context builders, model and EOS clients, Mission services, and owner composition. The generic SDK owns graph lifecycle.
 
-[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring]
-
 ## Setup, build and publication
 
 `@node` runs a resource-free setup probe. Setup declares inputs, outputs, timers and optional exact local routes. The compiler validates settings representability, handler signatures, duplicate identities and conflicting payload descriptors. Typed `Payload` models generate JSON Schema; `Settings` models generate settings schema and catalog fields. Compiled validators and canonical descriptors are cached before message dispatch. Runtime reconstruction repeats setup and rejects a different declaration.
@@ -50,8 +48,6 @@ The external `ei.owner.stage.v1` worker adapter supports direct synchronous exch
 
 ## Discovery and composition
 
-[Runtime][doc:design.ei.runtime.runtime] · [中文][doc:design.ei.runtime.sdk:zh] · [Built-in SDK][doc:sdk.ei.authoring.compiled-definitions] · [Library SDK][doc:sdk.ei.library.foundation]
-
 System recursively discovers decorated classes only from the trusted installed `ei.node` package once at startup. The SDK compiles their resource-free setup into `NodeDefinition` metadata. Definitions are sorted and validated before a read-only inventory is published; an invalid descriptor prevents a partial inventory. Setup catalog, placement lookup, settings admission, graph availability, bridge/route/schema claims and runtime construction consume this same inventory. Package contributions still enter only through IsOS-verified package stores and retain their ABI/worker protocol.
 
 Each Run validates the immutable graph projection, constructs selected instances with the current run/revision and effective settings, and checks readiness. Availability codes preserve planner and direct-only rejection. The owner callback preserves existing output routing; metadata does not synthesize new edges. Startup rollback and Stop retain existing cleanup and unconfirmed-stop behavior. Discovery never probes a backend and does not load native libraries or model weights.
@@ -82,15 +78,10 @@ Task feedback is owned explicitly by Robot Context and bounded task iterations; 
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
-[doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:sdk.ei.authoring]: <node-sdk.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
-[doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

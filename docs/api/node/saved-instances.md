@@ -2,15 +2,11 @@
 
 [中文][doc:sdk.node.saved-instances:zh] | [API][doc:interfaces] > Saved node instances
 
-[Node overview][doc:sdk.node]
-
 A saved node instance selects a registered node type and records its configuration in the graph. The saved graph also carries the package selections and requirements used to admit the deployment or review a migration.
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## Saved node instance
-
-[中文][doc:sdk.node.saved-node-instance:zh] · [Profile][doc:sdk.node.node-profile-in-the-saved-graph] · [Type][doc:sdk.node.type]
 
 Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_instances` and [requirements](#doc-sdk-node-requirements). IsOS and EI keys have four nonempty segments; EOS keys have five, including the declared EOS instance. Software-only graphs declare an empty `eos_instances` object. All segments use registered identifier rules. The key is the sole node instance identity; an `id` field or a top-level `cores` object is rejected. `node_type` selects a registered `<core>.<layer>.<group>.<type>@v0.2` at that exact placement. JSON and TOML both use the whole path as one map key; TOML quotes it, for example `[nodes."eos/primary/dispatcher/parts/control"]`. Node type and package versions remain independent of graph format. Released graph `0.2.0` and development `0.3.0`/`0.3.1` files require explicit migration.
 
@@ -63,8 +59,6 @@ Lineage schema `0.1.2` selects the UUID store for the entire closure. Each entry
 
 ## Robot-bound graph `0.2.1`
 
-[中文][doc:sdk.node.robot-bound-graph-031:zh] · [Parts dispatcher][doc:nodes.eos.dispatcher.dispatcherparts-group]
-
 Graph `0.2.1` retains a nonempty `robots` map and a nonempty `eos_instances` map beside the flat `nodes` map. A robot key is a canonical 1–48 character ASCII identifier; its value requires a nonblank `name` and may carry an `id` only when it equals the key. An EOS instance key follows the same identifier rule, and its value requires `robot_id`, naming a declared robot, and optionally declares `pools` and `pool_budget_bytes` following the [EOS pool contract][doc:sdk.eos.pools]. Each EOS node belongs to one instance, and each instance names one robot. Check, Apply and Run currently admit one EOS instance per deployment. See [IsOS runtime design][doc:design.isos.runtime] for the topology boundary.
 
 IsOS and EI node paths keep four segments. EOS node paths add the instance segment: `eos/<instance>/<layer>/<group>/<id>`. The registered type still uses `eos.<layer>.<group>.<type>@v0.2`; the instance segment does not change type identity. A saved edge names the full path. EOS local edges may connect only nodes in the same instance; cross-instance cooperation is outside Dispatcher. The graph validator rejects a missing instance, wrong placement, cross-instance local edge, and a dispatcher part bound outside its instance. It checks named part ports against the exact registered hardware command input and requires that hardware input to reference the selected dispatcher output. One hardware node has one dispatcher owner per run. The multi-part control Dispatcher additionally declares a `request` input and `receipt` output; these names are reserved and cannot be selected part names. Its request consumes a typed command envelope from a local EOS interface or skill, while the receipt uses its separately qualified cross-core route. Static ports retain their catalog contracts alongside the hardware-derived part ports. Single-part Dispatcher nodes retain their existing `command` interface.
@@ -111,19 +105,13 @@ Package migration is independent: publish a new exact release when implementatio
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:packages.configure-and-compose]: <../../start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:packages.profiles]: <../../start/cli/packages.md#doc-packages-profiles>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.choose-the-abi]: <native.md#doc-sdk-native-choose-the-abi>
-[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.robot-bound-graph-031:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:zh]: <../../../docs_cn/api/node/saved-instances_cn.md>
-[doc:sdk.node.saved-node-instance:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.type]: <declaration.md#doc-sdk-node-type>
 [doc:sdk.package.verified-package-admission]: <../server/package-admission.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

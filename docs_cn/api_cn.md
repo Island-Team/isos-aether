@@ -288,8 +288,16 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 
 [共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。[归属方调试契约][doc:interfaces.servers.owner-node-debugging]涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
 
+## 编写与验证指南
+
+- [P01 冻结验证用例][doc:crates.isos.tests.fixtures.package-verification]
+- [读取器特性用例][doc:crates.isos.tests.fixtures.reader-features]
+- [编写节点与软件包扩展][doc:sdk]
+
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:crates.isos.tests.fixtures.package-verification]: <../crates/isos/tests/fixtures/package_verification/README_cn.md>
+[doc:crates.isos.tests.fixtures.reader-features]: <../crates/isos/tests/fixtures/reader_features/README_cn.md>
 [doc:design]: <architecture_cn.md#doc-runtime-specifications>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei_cn.md>
@@ -301,6 +309,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:nodes]: <architecture_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages_cn.md>
+[doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>
 [doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>

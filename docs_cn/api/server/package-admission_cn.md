@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.verification:en] | [API][doc:interfaces] > 已验证软件包准入
 
-[软件包概览][doc:sdk.package]
-
 IsOS 根据精确的已安装字节及其验证收据准入软件包。读取方能力决定管理器和执行归属方能否使用包中声明的贡献。
 
 <a id="verification"></a><a id="verification--已验证软件包准入"></a><a id="doc-sdk-package-verified-package-admission"></a>
@@ -58,15 +56,10 @@ IsOS 根据精确的已安装字节及其验证收据准入软件包。读取方
 | `reader.requested` | 对象 / 请求声明 | 适用的图版本、完整类型、功能及精确软件包锁定；不适用值为 null。 |
 | `reader.supported` | 对象 / 已声明能力 | 排序后的图版本、类型版本、完整 ID 及功能；不可信声明为空数组。 |
 
-[P01 验证用例][doc:crates.isos.tests.fixtures.package-verification] · [读取器功能用例][doc:crates.isos.tests.fixtures.reader-features]
-
 <!-- doc-links:start -->
-[doc:crates.isos.tests.fixtures.package-verification]: <../../../crates/isos/tests/fixtures/package_verification/README_cn.md>
-[doc:crates.isos.tests.fixtures.reader-features]: <../../../crates/isos/tests/fixtures/reader_features/README_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos_cn.md#doc-interfaces-server-isos-packages-http-api>
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.verification:en]: <../../../docs/api/server/package-admission.md>
 <!-- doc-links:end -->

@@ -2,8 +2,6 @@
 
 [中文][doc:tests.fixtures.ei-model-inference:zh] | [Contributing][doc:contributing] > EI HTTP inference replay
 
-[Node contract][doc:nodes.ei.cognition.model]
-
 Replay the EI model node against a running llama.cpp service to inspect the HTTP inference boundary.
 
 Run against an existing llama.cpp HTTP server; supply its address and port at invocation. Add optional `--model "$LLAMA_MODEL"` only to select an exact runtime alias; otherwise exactly one loaded model is discovered. No model identity, weights or machine configuration is checked in. The fixture starts a temporary real EI owner and its health worker, uses run-fenced owner HTTP over Unix sockets and cleans up its worker and socket. It does not start or stop the external model server.
@@ -28,6 +26,5 @@ The `ei.cognition.model.anthropic@v0.2` node is a reserved placeholder. It accep
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../docs/contributing.md>
-[doc:nodes.ei.cognition.model]: <../../../docs/specs/node/ei/cognition/model.md>
 [doc:tests.fixtures.ei-model-inference:zh]: <README_cn.md>
 <!-- doc-links:end -->

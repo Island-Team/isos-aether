@@ -2,8 +2,6 @@
 
 [English][doc:sdk.infra:en] | [编写节点与软件包扩展][doc:sdk] > 共享 CPU 桥接基础设施
 
-[EI 服务][doc:interfaces.server.ei] · [EOS 服务][doc:interfaces.server.eos]
-
 `isos-foundation` 提供可复用的 Rust 传输机制；`isos_foundation.transport` 实现匹配的 Python CPU 传输。实现归[共享基础][doc:sdk.foundation]所有；`isos-infra` 保留给 ML 基础设施，不承担传输职责。它们不是第四个核心、资源管理器或物理执行权限来源。所属核心的适配层仍负责路由准入、运行身份、配额、监督及领域行为。Python 认知层不会因使用原生基础设施而成为 EOS 的服务。
 
 **私有 HTTP 交换：** `isos-foundation::http` 提供 IsOS 调用 owner 所用的有界 Unix HTTP 客户端。单一单调时钟截止时间覆盖建连、请求写入、响应头和响应体。响应头独立限制为 8192 字节，响应体遵循调用方预算。响应必须包含一个有效的 `Content-Length`；缺失或重复长度、传输编码、响应体截断及超限回复都会使交换失败。响应体完整后立即返回，无需等待对端关闭。套接字饱和在截止时间内失败，失败或结果不确定的交换绝不自动重放。状态码、身份和领域准入检查仍由调用方负责。

@@ -6,8 +6,6 @@
 
 EOS 根据已准入的图选择设备适配器。每个适配器采集类型化观测并报告实时健康状态。Dispatcher 在适配器向设备写入命令前进行准入检查。
 
-[硬件契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
-
 ## 所有权与数据流
 
 IsOS 管理保存的图修订、已验证的软件包资源及 Apply。保存的 `0.2.1` 图包含独立的 `isos`、`ei` 和 `eos` core，并显式标识各 EOS 实例。EOS 只读取所有者本地的 `0.2.1` 投影，并在每次工作进程运行时创建一次声明的 `eos.hardware.mock.arm@v0.2` 适配器。软件包摄像头观测使用已验证软件包声明的注册摄像头类型。注册类型决定位置、设置、端口、能力和生命周期；实例提供身份和值。EOS 管理实时状态与健康，Dispatcher 管理命令准入和安全。
@@ -54,12 +52,10 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
-[doc:design.eos.dispatcher]: <dispatcher_cn.md>
 [doc:design.eos.hardware:en]: <../../../../docs/specs/core/eos/hardware.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 <!-- doc-links:end -->

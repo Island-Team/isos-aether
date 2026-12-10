@@ -8,7 +8,7 @@ Mission 记忆保留工作、情节和参考记录以供检索。巩固过程持
 
 <a id="目录"></a>
 
-[架构](memory_cn.md#架构) · [SDK][doc:sdk.ei.library.memory-stores-recall] · [设计](memory_cn.md#设计) · [验证][doc:contributing.verify-the-changed-boundary]
+[架构](memory_cn.md#架构) · [设计](memory_cn.md#设计)
 
 <a id="概述"></a>
 

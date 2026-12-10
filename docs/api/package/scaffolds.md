@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.scaffolds:zh] | [API][doc:interfaces] > Package scaffolds
 
-[Package overview][doc:sdk.package] · [Qualify and publish a candidate][doc:sdk.package.qualification]
-
 The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.json`, starter source, and a qualification probe for the selected owner interface.
 
 ## Create a package
@@ -239,7 +237,6 @@ The named CMake SDK target compiles the declaration into an inventory executable
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>

@@ -6,8 +6,6 @@
 
 EOS uses the admitted graph to select device adapters. Each adapter samples typed observations and reports live health. Dispatcher checks commands before an adapter writes them to the device.
 
-[Hardware contract][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
-
 ## Ownership and data flow
 
 IsOS owns saved graph revisions, verified package resources, and Apply. The saved `0.2.1` graph has separate `isos`, `ei`, and `eos` cores and identifies each EOS instance explicitly. EOS reads its owner-local `0.2.1` projection and constructs the declared `eos.hardware.mock.arm@v0.2` adapter once per worker run. Package camera observation uses the registered camera type declared by its verified package. The registered type sets placement, settings, ports, capabilities, and lifecycle; the instance provides identity and values. EOS owns live status and health, and Dispatcher owns command admission and safety.
@@ -54,12 +52,10 @@ The owner waits at most two seconds for a complete native-worker Stop proof, bou
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
-[doc:design.eos.dispatcher]: <dispatcher.md>
 [doc:design.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/hardware_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 <!-- doc-links:end -->

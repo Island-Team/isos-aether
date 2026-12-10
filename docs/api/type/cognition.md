@@ -2,8 +2,6 @@
 
 [中文][doc:types.cognition:zh] | [API][doc:interfaces] > Shared EI cognition data types
 
-[EI node interfaces][doc:nodes.ei]
-
 EI cognition nodes share payload contracts for attributed text, part status, model context and semantic actions. The registered types preserve observation identity and ordering as data moves through the context chain.
 
 The canonical schemas and payload descriptors live in root [`contract/schemas/node/`](../../../contract/schemas/node), including [`payloads.json`](../../../contract/schemas/node/payloads.json). Python consumers under the owning `ei/core/{cognition,mission,bridge}/` modules implement private validation and DTOs; they do not replace the shared schema authority.
@@ -159,7 +157,6 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
-[doc:nodes.ei]: <../../architecture.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission.md>

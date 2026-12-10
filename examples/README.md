@@ -10,7 +10,10 @@ Use these examples to try a graph deployment, run an SDK worker, or inspect a ty
 
 **Typed hardware capabilities.** The [Protobuf posture example][doc:examples.eos-capability] generates registered command descriptors without a hand-written JSON Schema. It performs no device I/O.
 
+Continue with [EI SDK examples][doc:ei.examples].
+
 <!-- doc-links:start -->
+[doc:ei.examples]: <../ei/examples/README.md>
 [doc:examples.eos-capability]: <eos-capability/README.md>
 [doc:examples:zh]: <README_cn.md>
 [doc:project]: <../README.md>

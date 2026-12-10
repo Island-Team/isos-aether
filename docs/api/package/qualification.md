@@ -2,11 +2,9 @@
 
 [中文][doc:sdk.package.qualification:zh] | [API][doc:interfaces] > Source build and checked publication
 
-[Package overview][doc:sdk.package]
-
 A checked release begins with a source build and an exact archive. Qualification runs that archive against its owning runtimes and records the evidence checked publication needs.
 
-[Start with a scaffold][doc:sdk.package.scaffolds] · [Operator workflow](#doc-packages-qualification-and-publication) · [Replay design][doc:design.isos.pkg]
+[Operator workflow](#doc-packages-qualification-and-publication)
 
 <a id="source-build"></a>
 
@@ -166,11 +164,9 @@ With `pkg check --center SOURCE`, install the exact dependency closure in UUID s
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
-[doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.native]: <../node/native.md>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.qualification:zh]: <../../../docs_cn/api/package/qualification_cn.md>
 [doc:sdk.package.scaffolds]: <scaffolds.md>

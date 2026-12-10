@@ -4,8 +4,6 @@
 
 [English][doc:design.ei.cognition.model:en] | [上下文、推理与任务执行][doc:design.ei] > 模型客户端与推理生命周期
 
-[节点契约][doc:nodes.ei.cognition.model]
-
 Cognition 的 HTTP 推理节点调用外部 llama.cpp 服务。System 注册并验证节点，再为一次已准入的运行构建节点实例。外部服务选择并持有模型权重。规划器保留独立的提供方绑定，共享模型管理器工厂仍不可用。
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
@@ -27,7 +25,6 @@ Cognition 的 HTTP 推理节点调用外部 llama.cpp 服务。System 注册并�
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.model:en]: <../../../../docs/specs/core/ei/inference.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model_cn.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.library.foundation]: <library_cn.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

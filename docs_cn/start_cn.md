@@ -198,9 +198,16 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 
 **退出。** 按 `q` 退出客户端，管理器继续运行。
 
+## 组件设置
+
+- [EI 首次使用][doc:ei.first-use]
+- [EOS 首次使用][doc:eos.first-use]
+
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
+[doc:ei.first-use]: <start/cli/ei_cn.md>
+[doc:eos.first-use]: <start/cli/eos_cn.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos_cn.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/cli/commands_cn.md#doc-isos-cli>

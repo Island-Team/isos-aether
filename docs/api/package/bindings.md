@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.bindings:zh] | [API][doc:interfaces] > Package payload bindings
 
-[Package overview][doc:sdk.package]
-
 A payload binding represents a datatype descriptor in an SDK language. Use the official SDK for canonical datatypes and generate Rust, Python, or C++ bindings from the exact descriptor for a package-owned datatype.
 
 ## Use official payload bindings
@@ -97,6 +95,5 @@ Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compi
 [doc:interfaces]: <../../api.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.bindings:zh]: <../../../docs_cn/api/package/bindings_cn.md>
 <!-- doc-links:end -->

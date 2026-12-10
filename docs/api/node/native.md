@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.native:zh] | [Author nodes and package extensions][doc:sdk] > Native plugin C ABI
 
-[Node declaration][doc:sdk.node.custom-node-registry-v023] · [EOS contributions][doc:sdk.eos]
-
 A native plugin provides an immutable C function table through one of the shared-library exports `isos_node_v1`, `isos_node_v2`, or `isos_node_v3`. The `isos_` prefix identifies the shared C ABI. Consult the [SDK implementation table][doc:sdk.choose-an-implementation] for host support and the [naming contract][doc:sdk.node.namespaces] for the distinct identities of callbacks, node types, and payloads.
 
 Linux native plugins expose an immutable C function table from a verified package-relative `.so`. The owner verifies the release pin, declared library path and SHA-256, exported symbol, ABI identity, table size, and required callbacks before use. The plugin receives an admitted instance configuration, not unrestricted access to IsOS, EI, or EOS memory and services. The authored [v1 header](../../../contract/node/isos_node_v1.h) and [v2 header](../../../contract/node/isos_node.h) own the v1/v2 binary layouts. The [v3 header](../../../contract/node/isos_node_v3.h) owns the observation/software media layout.

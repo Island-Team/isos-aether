@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.scaffolds:en] | [API][doc:interfaces] > 软件包脚手架
 
-[软件包概览][doc:sdk.package] · [验证并发布候选版本][doc:sdk.package.qualification]
-
 SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.json`、起始源码，以及面向所选归属方接口的资格检查用例。
 
 ## 创建软件包
@@ -239,7 +237,6 @@ isos pkg add-path ./counter --allow-source-build
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions]: <contributions_cn.md>
 [doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>

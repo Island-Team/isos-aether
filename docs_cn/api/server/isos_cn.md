@@ -26,7 +26,7 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 ## 目录 HTTP API
 
-[English][doc:interfaces.server.isos.catalog-http-api:en] · [封套](isos_cn.md#http_envelope) · [已保存的图实例][doc:sdk.node.saved-node-instance]
+[封套](isos_cn.md#http_envelope)
 
 使用目录路由可发现已注册的节点类型、解析保存图对应的类型定义、读取节点选项或预览节点集。管理器汇集已验证的 `node_contributions` 和所选归属方的类型目录，对所有软件包 ID 采用相同的解析和优先级规则。归属服务离线时，可通过 `GET /api/isos/v1/packages` 查看已安装的软件包发行版。所有路由均须通过回环 Host/Origin 检查。
 
@@ -59,7 +59,7 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 ## Core API v1
 
-[English][doc:interfaces.server.isos.cores-api-v1:en] · [owner 边界](isos_cn.md)
+[owner 边界](isos_cn.md)
 
 <a id="http_cores--get-apiisosv1coresreadiness"></a>
 
@@ -162,8 +162,6 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 ## 本地 HTTP 封套 v1
 
-[English][doc:interfaces.server.isos.local-http-envelope-v1:en] · [接口目录][doc:sdk]
-
 <a id="http_envelope--概览"></a>
 **概览：**
 
@@ -238,7 +236,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，�
 
 ## 图库 API v1
 
-[English][doc:interfaces.server.isos.graph-pool-api-v1:en] · [活动图 API](isos_cn.md#http_graph)
+[活动图 API](isos_cn.md#http_graph)
 
 图库是本地 IsOS 配置目录中的图文件工作区。部署绑定只记录选定的图库名称；图字节仅存在于图库。所有路由使用与图 API 相同的回环 Host 和 Origin 检查。保存已绑定文件会改变其保存修订，因此 Run 前必须通过 `PUT /api/isos/v1/graph` 刷新生成配置。保存不会启动或停止进程。
 
@@ -307,8 +305,6 @@ Web 编辑器从图库打开一个命名文件，并合并经修订检查的归�
 
 ## Graph API v1
 
-[English][doc:interfaces.server.isos.graph-api-v1:en] · [节点接口][doc:nodes.isos]
-
 IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/*` 路由都执行回环 Host 与 Origin 准入。JSON 修改使用 `schema_version: "0.1.0"`。成功响应为 `{ "schema_version": "0.1.0", "ok": true, "data": ..., "error": null }`；失败响应设置 `ok: false`，返回稳定错误代码、安全消息及关联 ID。过期修订返回 409，图准入失败返回 422。
 
 `GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 前先以图库名称保存。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
@@ -345,7 +341,7 @@ IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei
 
 ## 所有者控制投影
 
-[English][doc:interfaces.server.isos.owner-control-projection:en] · [HTTP 路由](isos_cn.md) · [EOS 控制契约][doc:interfaces.server.eos.eos-control-admission]
+[HTTP 路由](isos_cn.md)
 
 <a id="http_owners--概述"></a>
 **概述：**
@@ -381,7 +377,7 @@ IsOS Web UI 发送包含 EOS 公共操作的 JSON 对象。例如 `{"op":"time"}
 
 ## 软件包 HTTP API
 
-[English][doc:interfaces.server.isos.packages-http-api:en] · [封套](isos_cn.md#http_envelope) · [通用软件包契约][doc:sdk.package]
+[封套](isos_cn.md#http_envelope)
 
 所有路由要求回环 Host/Origin 准入。请求和响应使用 `schema_version:"0.1.0"`。安装、链接和预览不更改保存的图或活动运行。软件包 ID 是数据，不是解析器开关。
 
@@ -503,13 +499,11 @@ IsOS 服务端按照已验证的配置描述和精确软件包 ID 检查草稿�
 
 当前路由不返回成功信封或端点 ID。Stop、Restart 和 Apply 会使先前运行／修订的选择失效。生产者保留字节与端点授权。
 
-[English][doc:interfaces.server.isos.presentation-http-route:en]
-
 <a id="http_runtime"></a><a id="http_runtime--运行时-api-v1"></a><a id="doc-interfaces-server-isos-runtime-api-v1"></a>
 
 ## 运行时 API v1
 
-[English][doc:interfaces.server.isos.runtime-api-v1:en] · [停止证明](isos_cn.md#core_dependent_stop) · [日志游标](isos_cn.md#manager_log_cursors)
+[停止证明](isos_cn.md#core_dependent_stop) · [日志游标](isos_cn.md#manager_log_cursors)
 
 **IsOS 侧已实现：** IsOS 负责部署命令准入、状态和有界日志读取。所有路由需要回环 Host/Origin 准入。统一 HTTP 封装为 `{schema_version:"0.1.0",ok,data,error}`；错误包含稳定 `code`、安全 `message` 与 `correlation_id`。命令等待管理器响应；没有 owner 证明时，停止结果不得称为已确认。
 
@@ -641,8 +635,6 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 
 ## 版本与健康 API
 
-[English][doc:interfaces.server.isos.version-and-health-api:en]
-
 **IsOS 侧已实现：** IsOS 负责本地兼容身份和所有者连接概况。三个路由都需要回环 Host/Origin 准入，使用共享 schema-0.1.0 结构化 HTTP 封装，且均不启动其他 core。
 
 ### GET /api/isos/v1/system/ui-config
@@ -696,7 +688,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 
 ## 管理器 IPC v1
 
-[English][doc:interfaces.server.isos.manager-ipc-v1:en] · [边界索引](isos_cn.md) · [运行时 HTTP](isos_cn.md#http_runtime)
+[边界索引](isos_cn.md) · [运行时 HTTP](isos_cn.md#http_runtime)
 
 <a id="manager_protocol--概览"></a>
 **概览：**
@@ -802,8 +794,6 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 控制授权边界
 
-[English][doc:interfaces.server.isos.control-grant-boundary:en] · [设计][doc:design.isos]
-
 已实现的 IsOS 授权包由每次运行的私有文件组成。两个控制授权文件是随机且互不相同的秘密，仅通过保留的所有者环境路径交付。私有 `verifier.json` 具有下列精确字段。IsOS 检查仅所有者可用的目录/文件权限、无符号链接祖先、选中运行与修订及授权摘要。停止和替换撤销这些文件。EOS 负责执行器命令准入；软件包贡献不能建立另一条路径。
 
 | `verifier.json` 字段 | 类型 / 单位 | 用途与验证 | 缺省值 |
@@ -816,8 +806,6 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 <a id="core_dependent_stop"></a><a id="core_dependent_stop--依赖停止契约"></a><a id="doc-interfaces-server-isos-dependent-stop-contract"></a>
 
 ## 依赖停止契约
-
-[English][doc:interfaces.server.isos.dependent-stop-contract:en] · [设计][doc:design.isos]
 
 当前 IsOS 从选中的所有者管道读取严格且以换行结束的终止停止收据。收据使用模式 `1`。IsOS 将收据绑定到选中 `run_id`、所有者 PID、活动修订、已准入的包进程节点及预期部分。所有者证明其后代和物理停止；IsOS 独立证明自己的直接进程组退出。证明缺失、格式错误、过期、延迟或矛盾时产生 `unknown`。
 
@@ -860,8 +848,6 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 本地核心日志契约
 
-[English][doc:interfaces.server.isos.local-core-log-contract:en] · [运行时日志][doc:design.isos.logger]
-
 每个核心写入私有运行 `.log` 及同名 UTF-8 JSONL 诊断文件。可读日志保留进程里程碑、状态变化、警告和错误；显式调试级别也启用调试状态。标记的数据及流细节按[共享策略][doc:sdk.foundation]仅写 JSONL。文本格式为 `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message`，嵌入控制字符会转义；JSON 规范来源身份仍用 `@aether-v0.2.3`。终端和 Web 视图共用头部，默认 INFO，仅为严重性着色：错误红色、警告黄色、信息绿色、调试蓝色。文件保持纯文本。EOS/EI 经私有 `GET /v1/logs` 提供运行状态记录，IsOS 验证并保留有界分核心池供 API 和工作台读取。日志不能证明健康或执行器状态，部署状态及 owner 回复仍为权威。
 
 | 字段 | 类型 | 规则 |
@@ -898,7 +884,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 绑定的软件包进程交接
 
-[English][doc:interfaces.server.isos.bound-package-process-handoff:en] · [进程声明][doc:sdk.package.generic-process-contribution] · [核心目录](isos_cn.md)
+[核心目录](isos_cn.md)
 
 `isos.package-process@v1` 交接是一条有界、私有且绑定运行的 JSON 消息。只有在验证精确锁定发行包、载荷、注册类型、资源和所有者能力后才写入。选定所有者必须在就绪前重验其适配器及软件包特定语义。未知所有者或适配器在启动前拒绝。
 
@@ -922,7 +908,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 选中核心设置适配器
 
-[English][doc:interfaces.server.isos.selected-core-setup-adapter:en] · [核心 HTTP](isos_cn.md#http_cores)
+[核心 HTTP](isos_cn.md#http_cores)
 
 已实现的外部所有者设置交换使用**模式 3**。IsOS 选择配置的所有者可执行程序；客户端不能提交路径。输入上限 1 MiB，输出上限 4 MiB，截止时间 10 秒。`identity`、`catalog` 与 `options` 只读；`options` 根据归属方投影返回上下文选择项；`validate` 在 Apply 前重新检查草稿；`render` 预览有界生成文件。IsOS 在发布前拒绝错误核心、不兼容身份、格式错误或过大响应、越界路径及超时。此外部通信格式独立于 IsOS 自有 HTTP `"0.1.0"` 模式。
 
@@ -966,8 +952,6 @@ EOS 可以为未完成的硬件实例返回适配器选项。缺少选择时 `se
 <a id="doc-interfaces-server-isos-node-events"></a>
 
 ## 节点事件 HTTP 路由
-
-[English][doc:interfaces.server.isos.node-events:en] · [节点类型][doc:nodes.isos]
 
 IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通用激活发送给 IsOS。IsOS 在转发到私有 EI 所有者之前验证本地 Host 和 Origin、活动运行、已保存修订以及经过 EI 和 EOS 的准确声明路径。浏览器不能选择机械臂、关节目标、所有者地址或执行器授权。
 
@@ -1171,8 +1155,6 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 ```
 
 <!-- doc-links:start -->
-[doc:design.isos]: <../../specs/core/isos_cn.md>
-[doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
 [doc:interfaces]: <../../api_cn.md>
@@ -1180,31 +1162,13 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.eos.eos-control-admission]: <eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos_cn.md#doc-interfaces-server-eos-typed-browser-request>
 [doc:interfaces.server.isos]: <isos_cn.md>
-[doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:interfaces.server.isos.catalog-http-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
-[doc:interfaces.server.isos.control-grant-boundary:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-control-grant-boundary>
 [doc:interfaces.server.isos.cores-api-v1]: <#core-api-v1>
-[doc:interfaces.server.isos.cores-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-cores-api-v1>
 [doc:interfaces.server.isos.dependent-stop-contract]: <#依赖停止契约>
-[doc:interfaces.server.isos.dependent-stop-contract:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:interfaces.server.isos.graph-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:interfaces.server.isos.graph-pool-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-graph-pool-api-v1>
-[doc:interfaces.server.isos.local-core-log-contract:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.server.isos.local-http-envelope-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-http-envelope-v1>
-[doc:interfaces.server.isos.manager-ipc-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.node-events:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-node-events>
-[doc:interfaces.server.isos.owner-control-projection:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-owner-control-projection>
-[doc:interfaces.server.isos.packages-http-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.presentation-http-route:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.runtime-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-runtime-api-v1>
-[doc:interfaces.server.isos.selected-core-setup-adapter:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-selected-core-setup-adapter>
-[doc:interfaces.server.isos.version-and-health-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-version-and-health-api>
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
-[doc:sdk]: <../node/authoring_cn.md>
 [doc:sdk.foundation]: <../node/foundation_cn.md>
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
@@ -1218,6 +1182,5 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../package/configuration_cn.md>
 [doc:sdk.package.generic-package-resources]: <../package/contributions_cn.md#doc-sdk-package-generic-package-resources>
-[doc:sdk.package.generic-process-contribution]: <../package/contributions_cn.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.package-release-contract]: <../package/manifest_cn.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

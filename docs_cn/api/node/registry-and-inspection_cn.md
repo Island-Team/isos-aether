@@ -2,15 +2,11 @@
 
 [English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-[节点概览][doc:sdk.node]
-
 IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
 ## 自定义节点注册表（v0.2.3）
-
-[English][doc:sdk.node.custom-node-registry-v023:en] · [节点接口][doc:nodes] · [软件包发布][doc:sdk.package.package-release-contract]
 
 IsOS 使用本地声明及所选 EI、EOS 归属方目录，为该图组成一个选定目录。两种注册入口遵循相同的节点声明和端口契约。
 
@@ -83,13 +79,9 @@ isos node info ei/bridge/input/trigger --json
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../architecture_cn.md#doc-specs-nodes>
 [doc:sdk.native]: <native_cn.md>
-[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
-[doc:sdk.node.custom-node-registry-v023:en]: <../../../docs/api/node/registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.registry-and-inspection:en]: <../../../docs/api/node/registry-and-inspection.md>
 [doc:sdk.node.type]: <declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.package.package-release-contract]: <../package/manifest_cn.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

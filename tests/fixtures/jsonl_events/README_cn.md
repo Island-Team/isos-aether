@@ -2,8 +2,6 @@
 
 [English][doc:tests.fixtures.jsonl-events:en] | [日志聚合设计][doc:design.isos.logger] > P06 EOS 事件设计夹具
 
-[归属契约][doc:interfaces.server.eos.eos-local-jsonl-log-contract] · [运行时设计][doc:design.eos.dispatcher.eos-local-logs]
-
 这些夹具为 EOS 提供固定的事件记录，用于验证通用 JSONL 信封和事件字段。
 
 `examples.jsonl` 包含三条中英文契约完全相同的示例。`check_events.py` 校验 UTF-8 JSONL 封装、字段上限、包摘要、共享文档链接、中英文一致性以及十三种非法变体。`cases.json` 以稳定 ID、变更和期望结果冻结 27 个实现与边界重放用例。Rust 生产者由 `cargo test -p aether-lib`、`cargo test -p aether-runtime --test events` 验证。
@@ -13,8 +11,6 @@ EOS 测试捕获三个常驻程序的 stderr，保留 runtime 既有 stdout read
 在仓库根目录运行 `python3 tests/fixtures/jsonl_events/check_events.py`。完整实现测试输出保存于忽略的 `data/test/<run-id>/`。 `browser_result_cases.json` 固定 Q01 EOS 桥接器生产端边界，包括确定性的 128 字节 UTF-8 关联令牌、响应不匹配、重复事件抑制、有界缓存和写入失败。桥接器 Rust 单元测试及私有运行时桩测试覆盖这些用例；IsOS 选定子进程接纳及 P07 回放使用独立的归属方证据。
 
 <!-- doc-links:start -->
-[doc:design.eos.dispatcher.eos-local-logs]: <../../../docs_cn/specs/core/eos/dispatcher_cn.md#doc-design-eos-dispatcher-eos-local-logs>
 [doc:design.isos.logger]: <../../../docs_cn/specs/core/isos/logs_cn.md>
-[doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
 [doc:tests.fixtures.jsonl-events:en]: <README.md>
 <!-- doc-links:end -->

@@ -8,8 +8,6 @@ Bridge validates observations before Cognition and Mission can use them. It also
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
-[Context, inference and mission execution][doc:design.ei] · [Server contract][doc:interfaces.server.ei] · [EOS client SDK][doc:sdk.ei.library.eos-client-calls]
-
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
 ## Discovery and registry
@@ -81,7 +79,5 @@ Received mappings release before domain dispatch/acknowledgement. Connection and
 [doc:design.ei.runtime.bridge:zh]: <../../../../docs_cn/specs/core/ei/bridge_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.isos.ui.webui]: <../isos/workbench.md>
-[doc:interfaces.server.ei]: <../../../api/server/ei.md>
-[doc:sdk.ei.library.eos-client-calls]: <library.md#doc-sdk-ei-library-eos-client-calls>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 <!-- doc-links:end -->

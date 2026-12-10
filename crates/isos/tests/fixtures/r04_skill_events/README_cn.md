@@ -2,8 +2,6 @@
 
 [English][doc:crates.isos.tests.fixtures.r04-skill-events:en] | [贡献指南][doc:contributing] > R04 所选 EOS 技能事件——设计夹具
 
-[IsOS 事件归属契约][doc:interfaces.server.isos.local-core-log-contract] · [游标归属契约][doc:interfaces.server.isos.logcursors] · [EOS 归属契约][doc:interfaces.server.eos.eos-local-jsonl-log-contract]
-
 这些用例定义哪些 EOS 技能事件可进入选定运行的日志，以及日志读取器如何从游标继续。
 
 `cases.json` 固定 EOS SkillService 精确提交 `192fbfa6fbed1e9b6a20dd8dc95501625b02d081`，包含 31 个所选子进程接纳／拒绝案例和十个 P07 游标场景。`python3 tests/fixtures/r04_skill_events/check_cases.py` 检查夹具结构与参考归属策略；它**不**运行 IsOS。实现测试覆盖所选 EOS runtime 分支，并保持旧 P06 案例通过。
@@ -17,7 +15,4 @@ IsOS 候选预检还须在停止活动部署前执行所选技能 P01 版本限�
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events:en]: <README.md>
-[doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.isos.local-core-log-contract]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.server.isos.logcursors]: <../../../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-logcursors>
 <!-- doc-links:end -->

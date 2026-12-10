@@ -4,8 +4,6 @@
 
 [中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and external worker hosting
 
-[Node and worker authoring][doc:sdk.isos]
-
 A built-in IsOS node declares its settings, ports, and concrete behavior in a leaf module under `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled declaration feeds discovery and lifecycle infrastructure. The same manager hosts external UI workers through a declared protocol.
 
 The `crates/isos-node-sdk/` facade adapts the shared Rust infrastructure to IsOS declarations and the external UI worker protocol. The manager in `crates/isos/` owns saved graphs, verified packages, Apply, run identity, HTTP and WebSocket transport, and direct-child supervision.
@@ -31,5 +29,4 @@ The owner rechecks each live worker's health independently and records health tr
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.sdk:zh]: <../../../../docs_cn/specs/core/isos/node-host_cn.md>
-[doc:sdk.isos]: <node-sdk.md>
 <!-- doc-links:end -->

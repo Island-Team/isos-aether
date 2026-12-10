@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.contributions:en] | [API][doc:interfaces] > 软件包贡献
 
-[软件包概览][doc:sdk.package]
-
 软件包发行版声明它为部署提供的节点类型、资源、进程和运行时服务。[归属方交接][doc:interfaces.server.isos.bound-package-process-handoff]将已验证的进程绑定到一次运行和一个图修订。
 
 <a id="contribution-fields"></a>
@@ -117,7 +115,6 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 [doc:sdk.node.graph-edges]: <../node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.type]: <../node/declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions:en]: <../../../docs/api/package/contributions.md>
 [doc:sdk.package.generic-process-contribution]: <#通用进程贡献>
 [doc:sdk.package.runtime-service-fields]: <#运行服务字段021>

@@ -2,8 +2,6 @@
 
 [English][doc:design.isos.pkg:en] | [图部署与进程监督][doc:design.isos] > 软件包管理器设计
 
-[软件包 SDK][doc:sdk.package] · [操作指南][doc:packages]
-
 IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码目录对应的软件包。来源信任和已验证快照与已安装载荷及回执共同支持发现。安装写入存储。当配置档为图选择软件包时，准入解析精确选择，并向执行归属方提供已验证输入。
 
 ## 从目录到安装回执
@@ -64,9 +62,7 @@ flowchart TD
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../../start/cli/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
-[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission_cn.md>

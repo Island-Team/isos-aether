@@ -6,8 +6,6 @@
 
 The Rust Dispatcher checks a movement request before an adapter receives it. Discovery reads an immutable registry snapshot built from the validated node profile. Each request names one node and one typed mode. Dispatcher resolves the node once and checks its declared capability, observed health, required sample freshness, deadline, numerical limits, and safety state. The adapter makes the final physical decision. Planning, trajectory generation, and inverse kinematics belong outside this layer.
 
-[Hardware design][doc:design.eos.hardware] · [Field-level interface][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]
-
 <a id="why-the-tree-exists"></a>
 
 Package-contributed node types use the same Dispatcher admission rules as built-in types. A package safety declaration cannot grant an actuator route without an accepted adapter and Stop implementation.
@@ -81,7 +79,6 @@ The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.dispatcher:zh]: <../../../../docs_cn/specs/core/eos/dispatcher_cn.md>
-[doc:design.eos.hardware]: <hardware.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs.md>

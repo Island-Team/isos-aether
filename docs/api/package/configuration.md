@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.configuration:zh] | [API][doc:interfaces] > Package configuration and checkers
 
-[Package overview][doc:sdk.package]
-
 An external package declares its operator settings in a configuration descriptor and ships a TOML template. A package can also provide a checker that validates submitted settings through the manager’s bounded protocol.
 
 <a id="release--package-owned-configuration-form"></a>
@@ -106,6 +104,5 @@ Initialization prepares prerequisites and configuration only. Verify the resulti
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration:zh]: <../../../docs_cn/api/package/configuration_cn.md>
 <!-- doc-links:end -->

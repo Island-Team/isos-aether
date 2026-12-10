@@ -6,8 +6,6 @@
 
 IsOS 管理器检查保存的图修订并通过 Apply 准入后，图即可部署。Apply 发布选定的归属方输入；Run 在启动选定进程前复查这些输入，Stop 协调进程关闭。
 
-[图部署与进程监督][doc:design.isos] · [核心架构][doc:system.overview.isos] · [服务契约][doc:interfaces.server.isos]
-
 <a id="doc-design-isos-init"></a><a id="isos-构建与部署准备"></a>
 
 ## 准备部署
@@ -160,8 +158,6 @@ Stop 关闭准入、请求归属方停止、记录证明并回收 IsOS 直接子
 
 ## 直接子进程监督
 
-[图部署与进程监督][doc:design.isos] · [服务定义契约][doc:sdk.isos]
-
 独立服务位于图外，仅在显式 manager 操作后启动，manager 关闭时停止。软件包服务则跟随所选部署生命周期。
 
 ### 已选包服务
@@ -209,7 +205,6 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:packages.profiles]: <../../../start/cli/packages_cn.md#doc-packages-profiles>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
-[doc:sdk.isos]: <node-sdk_cn.md>
 [doc:sdk.native]: <../../../api/node/native_cn.md>
 [doc:sdk.node.declaration]: <../../../api/node/declaration_cn.md>
 [doc:sdk.node.inspection]: <../../../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
@@ -220,5 +215,4 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
 [doc:start.cli.configuration]: <../../../start/cli/configuration_cn.md>
-[doc:system.overview.isos]: <../../../architecture_cn.md#doc-system-overview-isos>
 <!-- doc-links:end -->

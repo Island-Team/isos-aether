@@ -10,7 +10,10 @@
 
 **类型化硬件能力。** [Protobuf 姿态示例][doc:examples.eos-capability]生成可注册命令描述符，无需手写 JSON Schema，不进行设备 I/O。
 
+继续阅读 [EI SDK 示例][doc:ei.examples]。
+
 <!-- doc-links:start -->
+[doc:ei.examples]: <../ei/examples/README_cn.md>
 [doc:examples.eos-capability]: <eos-capability/README_cn.md>
 [doc:examples:en]: <README.md>
 [doc:project]: <../README_cn.md>

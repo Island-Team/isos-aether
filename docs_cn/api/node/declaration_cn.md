@@ -2,8 +2,6 @@
 
 [English][doc:sdk.node.declaration:en] | [API][doc:interfaces] > 节点声明
 
-[节点概览][doc:sdk.node]
-
 节点声明标识可复用的实现，并向执行归属方说明该实现接收和发布的载荷、使用的设置及所需依赖。
 
 <a id="声明内容"></a>
@@ -40,8 +38,6 @@
 
 ## 注册节点类型
 
-[English][doc:sdk.node.type:en] · [节点接口][doc:nodes] · [实例][doc:sdk.node.saved-node-instance]
-
 注册类型固定 `core`、`layer`、`group`、设置、端口、能力和生命周期。类型 ID 为 `<core>.<layer>.<group>.<type>@v0.2`，其中 `core` 为 `isos`、`ei` 或 `eos`。实例只提供身份与已声明的值，不能改变位置或行为。Apply 时 IsOS 合并归属方目录并验证所选类型。EI 和 EOS 实现自身接口行为；图节点只是这些接口的包装。
 
 | 字段 | 当前含义 |
@@ -65,7 +61,7 @@
 
 ## 节点端口
 
-[English][doc:sdk.node.node-ports:en] · [类型](#doc-sdk-node-type) · [连接][doc:sdk.node.graph-edges]
+[类型](#doc-sdk-node-type)
 
 输入端口负责接收，输出端口负责发送。实时端口通过 `transport` 声明通信通道，并声明投递模式、准确注册的负载 `data_type`，以及包含 `owner`、`id`、`version` 的协议 `contract`。两端必须一致。若两端都声明 `data_class`，类别也必须一致。IsOS 仅在归属方支持实际路由时准入连接：使用[连接][doc:sdk.node.graph-edges]定义的通用 EI 发布能力或精确路由声明。仅负载名称相同不能保证投递。
 
@@ -110,13 +106,11 @@ IsosUI 根据声明渲染提供者选项。图、软件包和归属方选项只�
 
 **正数设置：** `positive_number` 接受大于零的有限整数或小数。可选 `min` 与 `max` 可以是小数，且包含边界；默认值须满足相同类型与边界约束。EOS 注册表准入对整数设置别名仍只接受整数值及整数边界。
 
-[English][doc:sdk.node.settings-and-selectors:en]
-
 <a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a>
 
 ## 版本化节点扩展
 
-[English][doc:sdk.node.versioned-node-extensions:en] · [设置](#doc-sdk-node-settings-and-selectors) · [软件包兼容性][doc:sdk.package.verified-package-admission]
+[设置](#doc-sdk-node-settings-and-selectors)
 
 注册类型可声明 `extensions`；省略列表表示没有扩展，保留现有声明行为。扩展属于已验证类型，不属于保存实例。它们添加可验证配置或编辑器描述，不改变图 `0.2.1`、原生 ABI v1/v2 或归属方工作进程协议。扩展不能添加可执行端口、处理器、路由或执行器权限；这些仍需要实现支持、精确端口及现有准入契约。
 
@@ -183,7 +177,7 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 
 ## 节点声明规则
 
-[English][doc:sdk.node.node-declaration-rules:en] · [配置形态][doc:sdk.node.node-profile-in-the-saved-graph] · [类型](#doc-sdk-node-type)
+[类型](#doc-sdk-node-type)
 
 编写图之前，先选择当前可执行的路径：
 
@@ -204,24 +198,14 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes]: <../../architecture_cn.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native_cn.md>
-[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.declaration:en]: <../../../docs/api/node/declaration.md>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
-[doc:sdk.node.node-declaration-rules:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-declaration-rules>
-[doc:sdk.node.node-ports:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-ports>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.saved-node-instance]: <saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.settings-and-selectors:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-type>
 [doc:sdk.node.versioned-node-extensions]: <#版本化节点扩展>
-[doc:sdk.node.versioned-node-extensions:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package.generic-package-resources]: <../package/contributions_cn.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest_cn.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.verified-package-admission]: <../server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

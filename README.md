@@ -31,7 +31,7 @@ A node type ID has the form `<core>.<layer>.<group>.<type>@<version>`. For examp
 | **Group** | `button` | A family of related node types within that layer. |
 | **Type and version** | `trigger@v0.2` | The local type name and the version of its interface. |
 
-In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/mock/arm`. [Namespace rules and examples][doc:sdk.node.namespaces]
+In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/mock/arm`.
 
 <a id="runtime"></a>
 
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Start
 
-[Install a verified release][doc:isos.production] or [build from source][doc:isos.development], then Check, Apply, and launch the bundled `demo` graph. The demo needs no hardware, simulator, external package, or Package Center account. Follow the [first deployment guide][doc:isos.first-deployment] for the full walkthrough.
+Install a verified release or build from source, then Check, Apply, and launch the bundled `demo` graph. The demo needs no hardware, simulator, external package, or Package Center account. Follow the [first deployment guide][doc:isos.first-deployment] for the full walkthrough.
 
 <a id="setup-from-release"></a>
 
@@ -105,7 +105,7 @@ isos deployment stop
 
 The quick start uses the shipped settings with no `.env` required. See [first use][doc:isos.first-use] for configuration overrides.
 
-Run `isos` to open the Web workbench at `127.0.0.1:17000`, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. [CLI commands][doc:isos.cli]
+Run `isos` to open the Web workbench at `127.0.0.1:17000`, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
 
 <a id="current-focus"></a><a id="current-foundation"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -124,7 +124,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 | IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |
 | External package release | Exact `{id,version}` plus digests | Independent immutable release; installation does not change graph pins. |
 | Native plugin ABI | Explicit `isos_node_v1` or `isos_node_v2` | Callback compatibility; use the ABI declared by the selected implementation. |
-| Shared foundation ABI | `1` | [Native Rust/Python foundation][doc:sdk.foundation]; independent of the node-plugin ABI, product version and graph format. |
+| Shared foundation ABI | `1` | Native Rust/Python foundation; independent of the node-plugin ABI, product version and graph format. |
 | Payload and service protocol | Their exact registered ID/version | Schema/semantic and wire compatibility are owned independently. |
 | Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
 
@@ -148,56 +148,44 @@ Install the simulator package from the Package Center:
 isos pkg install island/mujoco-sim
 ```
 
-This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin with the [package CLI’s source install workflow][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The [robot graph design][doc:design.isos.robot] describes the model and hardware wiring.
+This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin with the [CLI guide’s package operations][doc:isos.commands]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The [IsOS architecture section][doc:system.overview.isos] leads to the robot graph design.
 
 ### Connect your own hardware
 
-Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results. Follow [package configuration][doc:packages.configure-and-compose] and [EOS first use][doc:eos.first-use].
+Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results. Follow the [CLI guide’s package operations][doc:isos.commands] and the [EOS architecture guide][doc:system.overview.eos].
 
-For a new device, implement an [EOS adapter][doc:sdk.eos.hardware] with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
+For a new device, implement an EOS adapter with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
 
 ### Build your own planning and reflex behavior
 
-**EI planning:** Build task selection, model reasoning and execution bookkeeping through [node authoring][doc:sdk.ei.authoring] and [Cognition/Mission libraries][doc:sdk.ei.library].
+**EI planning:** Build task selection, model reasoning and execution bookkeeping with the tools introduced in the [EI architecture guide][doc:system.overview.ei].
 
-**EOS reflexes:** Turn observations into bounded action decisions with [software nodes][doc:sdk.eos.start-with-one-file] and [brokered Rust skills][doc:sdk.eos.rust-skill-executable-contract].
+**EOS reflexes:** Turn observations into bounded action decisions with software nodes and brokered Rust skills. See the [EOS built-in node overview][doc:nodes.eos].
 
-> **Note:** The built-in [Mission planner][doc:nodes.ei.mission.eimissiondecisionplannerv02] lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
+> **Note:** The built-in Mission planner lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
 
 ### Understand and extend
 
-[Architecture][doc:system.overview] · [Operation guides][doc:isos.first-use] · [Public interfaces][doc:interfaces] · [Runtime specifications][doc:design] · [Examples][doc:examples].
+[Architecture][doc:system.overview] · [Operation guides][doc:isos.first-use]
 
 ### Contributing
 
-Follow [contributing][doc:contributing] and [documentation conventions][doc:conventions.documentation-structure-and-writing]; keep English and Chinese guides aligned.
+Follow the [contributing guide][doc:contributing] and keep English and Chinese guides aligned.
 
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
-[doc:conventions.documentation-structure-and-writing]: <docs/conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
-[doc:design]: <docs/architecture.md#doc-runtime-specifications>
-[doc:design.isos.robot]: <docs/specs/core/isos/robot.md>
 [doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:eos.first-use]: <docs/start/cli/eos.md>
-[doc:examples]: <examples/README.md>
-[doc:interfaces]: <docs/api.md>
-[doc:isos.cli]: <docs/start/cli/commands.md#doc-isos-cli>
+[doc:isos.commands]: <docs/start.md#doc-start-cli>
 [doc:isos.development]: <docs/start.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs/start.md>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
-[doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs/specs/node/ei/mission/decision.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
-[doc:packages]: <docs/start/cli/packages.md>
-[doc:packages.configure-and-compose]: <docs/start/cli/packages.md#doc-packages-configure-and-compose>
+[doc:nodes.eos]: <docs/architecture.md#doc-specs-nodes-eos>
 [doc:project:zh]: <README_cn.md>
-[doc:sdk.ei.authoring]: <docs/specs/core/ei/node-sdk.md>
-[doc:sdk.ei.library]: <docs/specs/core/ei/library.md>
-[doc:sdk.eos.hardware]: <docs/specs/core/eos/adapters.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.eos.start-with-one-file]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-start-with-one-file>
-[doc:sdk.foundation]: <docs/api/node/foundation.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
-[doc:sdk.node.namespaces]: <docs/api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs/architecture.md>
+[doc:system.overview.ei]: <docs/architecture.md#doc-system-overview-ei>
+[doc:system.overview.eos]: <docs/architecture.md#doc-system-overview-eos>
+[doc:system.overview.isos]: <docs/architecture.md#doc-system-overview-isos>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

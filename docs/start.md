@@ -198,9 +198,16 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 
 **Quit.** Press `q` to exit the client. The manager keeps running.
 
+## Component setup
+
+- [EI first use][doc:ei.first-use]
+- [EOS first use][doc:eos.first-use]
+
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
+[doc:ei.first-use]: <start/cli/ei.md>
+[doc:eos.first-use]: <start/cli/eos.md>
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/cli/commands.md#doc-isos-cli>

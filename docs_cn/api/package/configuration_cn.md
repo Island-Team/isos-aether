@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.configuration:en] | [API][doc:interfaces] > 软件包配置与检查器
 
-[软件包概览][doc:sdk.package]
-
 外部软件包通过配置描述符声明操作者设置，并随包交付 TOML 模板。软件包还可提供检查器，通过管理器的有界协议验证提交的配置。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>
@@ -106,6 +104,5 @@ isos --profile PROFILE pkg init ID@RELEASE --service SERVICE --values local.toml
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration:en]: <../../../docs/api/package/configuration.md>
 <!-- doc-links:end -->

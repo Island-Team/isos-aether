@@ -8,8 +8,6 @@ EOS uses a private Unix socket for owner requests and a bounded loopback HTTP br
 
 ## Browser request and result routing
 
-[Owner control contract][doc:interfaces.server.eos.authorized-browser-result] · [Historical changes][doc:versions.retired-dispatcher-docs]
-
 The browser uses IsOS for the saved and active graph revision and the loopback HTTP bridge for a bounded `primitive_typed` request. EOS validates the run-scoped grant, one active target, typed payload, health, and revision before Dispatcher prepares a journal record. The browser cannot reach a raw actuator or another caller's result.
 
 <a id="browser-submission-and-result"></a><a id="submission-and-result"></a>
@@ -40,7 +38,7 @@ Boundary tests use a private runtime stub for immediate terminal, `InProgress` t
 
 **Target.** This earlier design describes a public gateway. The current owner API uses the private Unix socket and loopback HTTP path above.
 
-[Owner contract][doc:interfaces.server.eos.grpc-r02-frozen-rust-subset] · [First-use replay](gateway.md#grpc-first-use) · [Machine cases][doc:tests.fixtures.r02-grpc-gateway]
+[First-use replay](gateway.md#grpc-first-use)
 
 ### Composition and publication
 
@@ -71,9 +69,5 @@ A pending `WatchOperation` sends current state and a terminal update if one arri
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.gateway:zh]: <../../../../docs_cn/specs/core/eos/gateway_cn.md>
-[doc:interfaces.server.eos.authorized-browser-result]: <../../../api/server/eos.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.eos.grpc-r02-frozen-rust-subset]: <../../../api/server/eos.md#doc-interfaces-server-eos-grpc-r02-frozen-rust-subset>
-[doc:tests.fixtures.r02-grpc-gateway]: <../../../../tests/fixtures/r02_grpc_gateway/README.md>
-[doc:versions.retired-dispatcher-docs]: <../../../changelog.md#doc-versions-retired-dispatcher-docs>
 <!-- doc-links:end -->

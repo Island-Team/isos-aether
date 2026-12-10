@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.ei.worker:zh] | [Context, inference and mission execution][doc:design.ei] > EI worker and hosting interfaces
 
-[SDK architecture and reading order][doc:sdk.ei.authoring]
-
 The EI owner runs built-in activation and observation callbacks in its local runtime. When a verified package declares a worker, the owner admits it through the declared hosting interface and applies the worker’s lifecycle and routing rules.
 
 <a id="hosting"></a><a id="node"></a><a id="node--ei-activation-nodes"></a><a id="hosting-ei-activation-nodes"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
@@ -145,7 +143,6 @@ The handlers in ei/core/system/node_runtime.py accept in-process input calls wit
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
-[doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.worker:zh]: <../../../../docs_cn/specs/core/ei/worker_cn.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 <!-- doc-links:end -->

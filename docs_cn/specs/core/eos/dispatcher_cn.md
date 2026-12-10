@@ -6,8 +6,6 @@
 
 Rust Dispatcher 在适配器接收运动请求之前进行准入检查。发现操作读取从已验证节点配置生成的不可变注册表快照。每个请求指定一个节点和一种类型化模式。Dispatcher 只解析一次节点，随后检查已声明能力、实测健康、所需样本的新鲜度、截止时间、数值限值和安全状态。适配器拥有最终物理决定权；导航规划、轨迹生成与逆运动学位于本层之外。
 
-[硬件设计][doc:design.eos.hardware] · [字段接口][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]
-
 <a id="地址与职责"></a>
 
 软件包贡献的节点类型与内置类型使用相同的 Dispatcher 准入规则。仅有软件包安全声明而缺少获准的适配器及 Stop 实现，不能取得执行器路由。
@@ -83,7 +81,6 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.dispatcher:en]: <../../../../docs/specs/core/eos/dispatcher.md>
-[doc:design.eos.hardware]: <hardware_cn.md>
 [doc:design.eos.pools]: <pools_cn.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime_cn.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs_cn.md>

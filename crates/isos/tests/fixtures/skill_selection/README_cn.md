@@ -2,8 +2,6 @@
 
 [English][doc:crates.isos.tests.fixtures.skill-selection:en] | [贡献指南][doc:contributing] > IsOS 技能选择用例
 
-[软件包契约][doc:sdk.package.generic-process-contribution] · [Rust 技能契约][doc:sdk.eos.rust-skill-executable-contract]
-
 这些用例说明保存的图如何选择 EOS 技能，以及 IsOS 如何判定该选择。
 
 当前选择使用格式为 `0.2.0`、仅包含 `isos` core 的已保存图，以及类型为 `isos.process.component@v0.2` 的 EOS 进程节点。节点的 `settings.skill_executables` 精确固定已验证的 `kind:"skill"` 软件包和 `.skill` 路径。IsOS 将与修订绑定的私有选择写入生成清单，并仅将路径传给 EOS。EOS 验证并暂存每个可执行文件后才发布目录。
@@ -20,6 +18,4 @@ python3 crates/isos/tests/fixtures/skill_selection/preflight_cases.py
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs_cn/contributing_cn.md>
 [doc:crates.isos.tests.fixtures.skill-selection:en]: <README.md>
-[doc:sdk.eos.rust-skill-executable-contract]: <../../../../../docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
-[doc:sdk.package.generic-process-contribution]: <../../../../../docs_cn/api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

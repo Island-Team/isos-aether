@@ -2,8 +2,6 @@
 
 [English][doc:release:en] | [系统架构][doc:system.overview] > IsOS 统一发布
 
-[IsOS 设计][doc:design.isos] · [安装已发布的发行包][doc:isos.production]
-
 IsOS 交付一个带版本的产品发行包。通过资格验证的发行包包含管理器、EOS 程序及其调用的适配器、EI 程序及其依赖，以及 Web 和终端客户端。发布流程将 EI 和 EOS 作为发行包的组成部分进行验证。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。发布和精确锁定外部软件包时，遵循[软件包发行契约][doc:sdk.package.package-release-contract]。
 
 ## 准备候选版本
@@ -153,7 +151,6 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 发布说明按版本和日期、操作者可见变化、支持的接口、安装或升级步骤、已知限制及可复现验证编写。已发布标签和产物保持不可变。
 
 <!-- doc-links:start -->
-[doc:design.isos]: <specs/core/isos_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification_cn.md#doc-packages-qualification-and-publication>

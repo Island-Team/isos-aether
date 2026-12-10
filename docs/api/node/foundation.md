@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.foundation:zh] | [Author nodes and package extensions][doc:sdk] > Shared IsOS foundation
 
-[CPU bridge][doc:sdk.infra] · [Log aggregation][doc:design.isos.logger]
-
 `isos-foundation` owns common Rust primitives used by the IsOS manager, EI and EOS: clocks and clock-domain identities, bounded diagnostic records and local writers, bounded I/O, Unix exchange, CPU shared memory and session framing. The Python `isos_foundation` package calls the same native library for time, record handling and simulator clock alignment. It is a library in each process, not a fourth owner, a global clock daemon or a requirement that local logs pass through the manager.
 
 Owner-specific admission, lifecycle events, resource budgets, authentication policy, node behavior and Stop proof remain with their owners. The native node [plugin ABI][doc:sdk.native] is a different interface; loading this foundation does not register graph ports or authorize hardware. `isos-infra` is reserved for ML infrastructure and no longer owns these generic primitives. That reservation does not provide an implemented ML service.

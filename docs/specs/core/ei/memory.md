@@ -8,7 +8,7 @@ Mission memory makes working, episodic, and reference records available for reca
 
 <a id="contents"></a>
 
-[Architecture](memory.md#architecture) · [SDK][doc:sdk.ei.library.memory-stores-recall] · [Design](memory.md#design) · [Testing][doc:contributing.verify-the-changed-boundary]
+[Architecture](memory.md#architecture) · [Design](memory.md#design)
 
 <a id="overview"></a>
 

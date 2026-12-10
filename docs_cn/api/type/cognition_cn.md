@@ -2,8 +2,6 @@
 
 [English][doc:types.cognition:en] | [API][doc:interfaces] > EI 共享认知数据类型
 
-[EI 节点接口][doc:nodes.ei]
-
 EI 认知节点共享带来源的文本、部件状态、模型上下文和语义动作的载荷契约。已注册的数据类型在数据通过上下文链时保留观测标识和顺序。
 
 规范 schema 和载荷描述符位于根目录 [`contract/schemas/node/`](../../../contract/schemas/node)，包括 [`payloads.json`](../../../contract/schemas/node/payloads.json)。各自所属 `ei/core/{cognition,mission,bridge}/` 模块中的 Python 消费方提供私有校验和 DTO，不替代共享 schema 的权威来源。
@@ -159,7 +157,6 @@ EI 认知节点共享带来源的文本、部件状态、模型上下文和语�
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:nodes.ei]: <../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge_cn.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission_cn.md>

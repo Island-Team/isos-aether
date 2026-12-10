@@ -2,8 +2,6 @@
 
 [中文][doc:design.ei.cognition.context:zh] | [Context, inference and mission execution][doc:design.ei] > Context and prompt assembly
 
-[Decision][doc:design.ei.mission.decision]
-
 Cognition combines admitted observations, Mission state, and retained evidence into bounded context for each model lane. The runtime publishes that context, the builder renders its messages, and the ordering service tracks changes to individual sections.
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
@@ -150,7 +148,6 @@ The opt-in robot task consumer uses lossless compact model records and a dedicat
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
-[doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>

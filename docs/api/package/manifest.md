@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.manifest:zh] | [API][doc:interfaces] > Package release manifest
 
-[Package overview][doc:sdk.package]
-
 IsOS uses `release.json` to select an archive for the host, verify package files, and check declared requirements before owner admission. The manifest binds its archives and runtime contributions to one exact package release.
 
 For SDK package authoring, edit `isos-package.json` at the root of the package checkout. `isos pkg new` creates it. `isos pkg build` reads that source entry and writes `release.json` alongside the archive, recording the archive's size and SHA-256 after it is built. See the [package source entry][doc:sdk.package.scaffolds] for the editable fields.
@@ -132,7 +130,6 @@ The package ID is a stable `namespace/name`; the version is an exact pin. A new 
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.versioned-node-extensions]: <../node/declaration.md#doc-sdk-node-versioned-node-extensions>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <configuration.md>
 [doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>

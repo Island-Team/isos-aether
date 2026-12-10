@@ -215,11 +215,14 @@ EOS hosts the nodes that observe hardware and admit actuator commands. On the co
 
 For package-supplied cameras, bases, manipulators, grippers, torsos and gimbals, see [hardware adapter contributions][doc:sdk.eos.hardware].
 
+Continue with [Contributors][doc:contributors].
+
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing]: <contributing.md>
 [doc:contributing.documentation-ownership]: <contributing.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:contributors]: <../CONTRIBUTORS.md>
 [doc:design.ei]: <specs/core/ei.md>
 [doc:design.ei.cognition.model]: <specs/core/ei/inference.md>
 [doc:design.eos]: <specs/core/eos.md>

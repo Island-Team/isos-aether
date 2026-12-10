@@ -8,8 +8,6 @@ EOS scene datatypes carry metadata and references for physical sources. A produc
 
 ## EOS physical scene data
 
-[中文][doc:types.scene.eos-physical-scene-data:zh] · [EOS interfaces][doc:nodes.eos] · [General hardware][doc:sdk.eos.hardware.general-eos-hardware-declarations]
-
 EOS registers nine JSON v1 metadata and reference types for isolated physical sources. They declare payload meaning only: no new node, graph route, decoder, physical driver, or artifact read endpoint is registered here. A producer must prove its real device or selected package separately. A reference carries an owner-controlled artifact ID and SHA-256, never a host path, credential, socket, or inline media. The source remains authoritative for capture time, coordinate frame, calibration and validity. EI may derive task-level meaning without changing these EOS source records.
 
 All nine descriptors use `version: "0.2"`, `media_type: "application/json"`, `codec: "json_v1"`, and `max_payload_bytes: 4096`. JSON objects reject unknown fields, missing required fields and nonfinite numbers. Every payload requires `sample`, `calibration_id`, and `validity`; no field has a default. `sample` requires nonnegative `source_time_ns` in the monotonic clock, `clock: "monotonic"`, nonnegative `sequence`, nonblank `frame_id` and `source_id`. `calibration_id`, `source_id` and artifact IDs are 1–128 ASCII letters, digits, underscore, hyphen or dot. `validity` is `valid`, `invalid`, or `unknown`; an unknown sample never silently becomes measured truth. The caller supplies its current monotonic time, expected frame and calibration to `validate_scene_payload`. A future sample, a sample older than one second, or a mismatched frame/calibration rejects before use.
@@ -75,8 +73,5 @@ For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
-[doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
-[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types.scene.eos-physical-scene-data:zh]: <../../../docs_cn/api/type/scene_cn.md#doc-types-scene-eos-physical-scene-data>
 [doc:types.scene:zh]: <../../../docs_cn/api/type/scene_cn.md>
 <!-- doc-links:end -->

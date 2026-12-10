@@ -8,8 +8,6 @@ EOS 场景数据类型承载物理数据源的元数据和引用。生产者用�
 
 ## EOS 物理场景数据
 
-[English][doc:types.scene.eos-physical-scene-data:en] · [EOS 接口][doc:nodes.eos] · [通用硬件][doc:sdk.eos.hardware.general-eos-hardware-declarations]
-
 EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。它们只声明负载含义：这里不注册新节点、图路由、解码器、物理驱动或工件读取端点。生产者仍须单独证明其真实设备或所选软件包。引用携带所有者控制的工件 ID 和 SHA-256，不携带主机路径、凭据、套接字或内联媒体。来源对采集时间、坐标系、标定和有效性负责。EI 可以衍生任务层含义，但不改变这些 EOS 来源记录。
 
 九个描述符均使用 `version: "0.2"`、`media_type: "application/json"`、`codec: "json_v1"` 和 `max_payload_bytes: 4096`。JSON 对象拒绝未知字段、缺失必需字段和非有限数字。每个负载都必须有 `sample`、`calibration_id` 和 `validity`；字段没有默认值。`sample` 必须有单调时钟中的非负 `source_time_ns`、`clock: "monotonic"`、非负 `sequence`、非空 `frame_id` 和 `source_id`。`calibration_id`、`source_id` 和工件 ID 是 1–128 个 ASCII 字母、数字、下划线、连字符或点。`validity` 为 `valid`、`invalid` 或 `unknown`；未知样本不会被默认为实测真值。调用者向 `validate_scene_payload` 提供当前单调时间、期望坐标系和标定。未来样本、超过一秒的样本或坐标系/标定不匹配都会在使用前被拒绝。
@@ -75,8 +73,5 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
-[doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
-[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types.scene.eos-physical-scene-data:en]: <../../../docs/api/type/scene.md#doc-types-scene-eos-physical-scene-data>
 [doc:types.scene:en]: <../../../docs/api/type/scene.md>
 <!-- doc-links:end -->

@@ -4,8 +4,6 @@
 
 [English][doc:nodes.ei.cognition.context:en] | [EI 认知节点][doc:node.ei-cognition] > 根据机器人状态与目标构建推理请求
 
-[节点目录][doc:nodes.ei]
-
 部件与编译节点将各部件状态与操作员目标组合为一条推理请求。编译输入触发请求。若图使用组合机器人快照，机器人上下文节点根据该快照和目标驱动独立会话。
 
 [认知类型][doc:types.cognition]定义完整共享载荷。部件与编译节点的端口使用 `in_process` / `event` 和 `json_v1` / `application/json`。共享文本与部件载荷的上限均为 65,536 字节。
@@ -83,7 +81,6 @@
 <!-- doc-links:start -->
 [doc:node.ei-cognition]: <../cognition_cn.md>
 [doc:node.ei-cognition.context.robot]: <context/robot_cn.md>
-[doc:nodes.ei]: <../../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.cognition.context:en]: <../../../../../docs/specs/node/ei/cognition/context.md>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 <!-- doc-links:end -->

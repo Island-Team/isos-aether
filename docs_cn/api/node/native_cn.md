@@ -2,8 +2,6 @@
 
 [English][doc:sdk.native:en] | [编写节点与软件包扩展][doc:sdk] > 原生插件 C ABI
 
-[节点声明][doc:sdk.node.custom-node-registry-v023] · [EOS 贡献][doc:sdk.eos]
-
 原生插件通过共享库导出符号 `isos_node_v1`、`isos_node_v2` 或 `isos_node_v3` 提供不可变的 C 函数表。`isos_` 前缀标识共享 C ABI。宿主支持范围见 [SDK 实现表][doc:sdk.choose-an-implementation]，回调、节点类型及载荷的独立标识见[命名契约][doc:sdk.node.namespaces]。
 
 Linux 原生插件通过已验证软件包内的相对 `.so` 路径导出不可变 C 函数表。归属核心在调用前检查精确发行版本、库路径和 SHA-256、导出符号、ABI 身份、表大小与必需回调。插件接收准入的实例配置，不能任意访问 IsOS、EI、EOS 内存与服务。[v1 头文件](../../../contract/node/isos_node_v1.h)和 [v2 头文件](../../../contract/node/isos_node.h)定义 v1/v2 二进制布局。[v3 头文件](../../../contract/node/isos_node_v3.h)定义观测／软件媒体布局。

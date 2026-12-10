@@ -4,8 +4,6 @@
 
 工作台为操作员提供用于编辑图、控制部署和监控运行的浏览器界面。浏览器负责草稿状态和数据显示，IsOS 与运行时归属方提供已保存、已准入及实时状态。
 
-[图部署与进程监督][doc:design.isos] · [首次使用][doc:isos.first-use] · [服务 API][doc:interfaces.server.isos]
-
 ## 图编辑器
 
 <a id="归属方投影与编辑器状态"></a>
@@ -167,13 +165,11 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.ui.webui:en]: <../../../../docs/specs/core/isos/workbench.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
-[doc:isos.first-use]: <../../../start_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>

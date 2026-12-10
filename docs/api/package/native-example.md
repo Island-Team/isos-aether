@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.native-example:zh] | [API][doc:interfaces] > Minimal native release example
 
-[Package overview][doc:sdk.package]
-
 A library, a node type declaration, and a release manifest are enough to register a minimal native EI contribution. The example follows those files into a saved node instance.
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
@@ -66,6 +64,5 @@ This is a `nodes` fragment, not a complete graph. The map key is the instance id
 [doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/cli/packages.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.native-example:zh]: <../../../docs_cn/api/package/native-example_cn.md>
 <!-- doc-links:end -->

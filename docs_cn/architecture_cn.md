@@ -215,11 +215,14 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 
 由软件包提供的相机、底盘、机械臂、夹爪、躯干与云台，请参阅[硬件适配器扩展接口][doc:sdk.eos.hardware]。
 
+继续阅读 [贡献者][doc:contributors]。
+
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing]: <contributing_cn.md>
 [doc:contributing.documentation-ownership]: <contributing_cn.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:contributors]: <../CONTRIBUTORS_cn.md>
 [doc:design.core]: <#核心模块>
 [doc:design.ei]: <specs/core/ei_cn.md>
 [doc:design.ei.cognition.model]: <specs/core/ei/inference_cn.md>

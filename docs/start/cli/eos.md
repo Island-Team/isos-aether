@@ -117,9 +117,12 @@ For a verified binary camera/processing package, select its declared `isos_node_
 
 Changing a declaration requires the corresponding new artifact and deployment selection. A restart loads the applied descriptors; it does not regenerate them from local Proto edits.
 
+Continue with [EOS source][doc:eos].
+
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
+[doc:eos]: <../../../eos/README.md>
 [doc:eos.first-use:zh]: <../../../docs_cn/start/cli/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>

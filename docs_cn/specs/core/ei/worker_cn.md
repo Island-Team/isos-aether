@@ -2,8 +2,6 @@
 
 [English][doc:sdk.ei.worker:en] | [上下文、推理与任务执行][doc:design.ei] > EI worker 与宿主接口
 
-[SDK 架构与阅读顺序][doc:sdk.ei.authoring]
-
 EI 归属方在本地运行时执行内置激活和观测回调。已验证软件包声明工作进程时，归属方通过声明的托管接口准入，并按工作进程的生命周期和路由规则运行。
 
 <a id="hosting"></a><a id="node_cn"></a><a id="node_cn--ei-激活节点"></a><a id="hosting-ei-激活节点"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
@@ -145,7 +143,6 @@ ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
-[doc:sdk.ei.authoring]: <node-sdk_cn.md>
 [doc:sdk.ei.worker:en]: <../../../../docs/specs/core/ei/worker.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 <!-- doc-links:end -->

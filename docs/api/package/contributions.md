@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.package.contributions:zh] | [API][doc:interfaces] > Package contributions
 
-[Package overview][doc:sdk.package]
-
 A package release declares the node types, resources, processes, and runtime services it contributes to a deployment. The [owner handoff][doc:interfaces.server.isos.bound-package-process-handoff] binds a verified process to one run and revision.
 
 <a id="contribution-fields"></a>
@@ -117,6 +115,5 @@ A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` 
 [doc:sdk.node.graph-edges]: <../node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.type]: <../node/declaration.md#doc-sdk-node-type>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions:zh]: <../../../docs_cn/api/package/contributions_cn.md>
 <!-- doc-links:end -->

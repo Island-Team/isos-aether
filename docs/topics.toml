@@ -608,10 +608,6 @@ anchor = "doc-sdk-ei-library-memory-stores-recall"
 page = "sdk.ei.library"
 anchor = "doc-sdk-ei-library-sqlitevecindex-embedtext"
 
-[topics."sdk.ei.library.eos-client-calls"]
-page = "sdk.ei.library"
-anchor = "doc-sdk-ei-library-eos-client-calls"
-
 [topics."sdk.ei.library.isolated-ei-cognition-nodes"]
 page = "sdk.ei.library"
 anchor = "doc-sdk-ei-library-isolated-ei-cognition-nodes"
@@ -720,10 +716,6 @@ anchor = "doc-sdk-node-inspection"
 page = "sdk.node.saved-instances"
 anchor = "doc-sdk-node-saved-node-instance"
 
-[topics."sdk.node.robot-bound-graph-031"]
-page = "sdk.node.saved-instances"
-anchor = "doc-sdk-node-robot-bound-graph-031"
-
 [topics."sdk.node.graph-edges"]
 page = "sdk.node.data-and-connections"
 anchor = "doc-sdk-node-graph-edges"
@@ -812,17 +804,9 @@ anchor = "doc-sdk-package-minimal-native-release-example"
 page = "interfaces"
 anchor = "doc-interfaces-servers-versions-and-compatibility"
 
-[topics."interfaces.server.ei.ei-local-diagnostics"]
-page = "interfaces.server.ei"
-anchor = "doc-interfaces-server-ei-ei-local-diagnostics"
-
 [topics."interfaces.server.ei.persistent-owner-control-socket"]
 page = "interfaces.server.ei"
 anchor = "doc-interfaces-server-ei-persistent-owner-control-socket"
-
-[topics."interfaces.server.ei.ei-reader-identity"]
-page = "interfaces.server.ei"
-anchor = "doc-interfaces-server-ei-ei-reader-identity"
 
 [topics."interfaces.server.ei.ei-setup-exchange"]
 page = "interfaces.server.ei"
@@ -868,18 +852,6 @@ anchor = "doc-interfaces-server-eos-eos-owner-lifecycle"
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-package-observer-runtime"
 
-[topics."interfaces.server.eos.owner-package-process-handoff"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-owner-package-process-handoff"
-
-[topics."interfaces.server.eos.eos-reader-identity"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-reader-identity"
-
-[topics."interfaces.server.eos.eos-setup-exchange"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-setup-exchange"
-
 [topics."interfaces.server.eos.eos-demo-arm-activation"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-eos-demo-arm-activation"
@@ -887,10 +859,6 @@ anchor = "doc-interfaces-server-eos-eos-demo-arm-activation"
 [topics."interfaces.server.eos.eos-mock-arm-observation"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-eos-mock-arm-observation"
-
-[topics."interfaces.server.eos.eos-loopback-http-bridge"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-loopback-http-bridge"
 
 [topics."interfaces.server.eos.startup-and-local-control-fields"]
 page = "interfaces.server.eos"
@@ -904,10 +872,6 @@ anchor = "doc-interfaces-server-eos-runtime-service-invocation"
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-camera-frame-subscription"
 
-[topics."interfaces.server.eos.grpc-r02-frozen-rust-subset"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-grpc-r02-frozen-rust-subset"
-
 [topics."interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract"
@@ -919,14 +883,6 @@ anchor = "doc-interfaces-server-isos-catalog-http-api"
 [topics."interfaces.server.isos.cores-api-v1"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-cores-api-v1"
-
-[topics."interfaces.server.isos.local-http-envelope-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-local-http-envelope-v1"
-
-[topics."interfaces.server.isos.graph-pool-api-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-graph-pool-api-v1"
 
 [topics."interfaces.server.isos.get-apiisosv1graph-poolnamelayout"]
 page = "interfaces.server.isos"
@@ -940,14 +896,6 @@ anchor = "doc-interfaces-server-isos-graph-api-v1"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-ei-to-eos-projection-compatibility"
 
-[topics."interfaces.server.isos.owner-control-projection"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-owner-control-projection"
-
-[topics."interfaces.server.isos.node-events"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-node-events"
-
 [topics."interfaces.server.isos.packages-http-api"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-packages-http-api"
@@ -956,21 +904,9 @@ anchor = "doc-interfaces-server-isos-packages-http-api"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-presentation-http-route"
 
-[topics."interfaces.server.isos.runtime-api-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-runtime-api-v1"
-
-[topics."interfaces.server.isos.version-and-health-api"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-version-and-health-api"
-
 [topics."interfaces.server.isos.manager-ipc-v1"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-manager-ipc-v1"
-
-[topics."interfaces.server.isos.control-grant-boundary"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-control-grant-boundary"
 
 [topics."interfaces.server.isos.dependent-stop-contract"]
 page = "interfaces.server.isos"
@@ -984,17 +920,9 @@ anchor = "doc-interfaces-server-isos-local-core-log-contract"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-bound-package-process-handoff"
 
-[topics."interfaces.server.isos.selected-core-setup-adapter"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-selected-core-setup-adapter"
-
 [topics."interfaces.server.isos.vision-bindings-and-websocket-frames"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-vision-bindings-and-websocket-frames"
-
-[topics."interfaces.server.isos.browser-command-forwarding"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-browser-command-forwarding"
 
 [topics."interfaces.server.isos.post-apiisosv1visioncontrol"]
 page = "interfaces.server.isos"
@@ -1060,10 +988,6 @@ anchor = "doc-system-overview-eos"
 page = "project"
 anchor = "doc-versions-current-version-identities"
 
-[topics."versions.retired-dispatcher-docs"]
-page = "versions"
-anchor = "doc-versions-retired-dispatcher-docs"
-
 [topics."contracts.unified-contract-validation"]
 page = "types.descriptors"
 anchor = "doc-contracts-unified-contract-validation"
@@ -1104,14 +1028,6 @@ anchor = "doc-design-ei-runtime-bridge-cpu-owner-data-lane"
 page = "design.ei.runtime.runtime"
 anchor = "doc-design-ei-runtime-runtime-local-clock-foundation"
 
-[topics."design.ei.runtime.runtime.event-mapping-and-durable-recovery"]
-page = "design.ei.runtime.runtime"
-anchor = "doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"
-
-[topics."design.eos.dispatcher.eos-local-logs"]
-page = "design.eos.dispatcher"
-anchor = "doc-design-eos-dispatcher-eos-local-logs"
-
 [topics."design.eos.runtime.eos-runtime-foundation"]
 page = "design.eos.runtime"
 anchor = "doc-design-eos-runtime-eos-runtime-foundation"
@@ -1127,10 +1043,6 @@ anchor = "doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"
 [topics."nodes.ei.cognition.context.bounded-target-execution"]
 page = "node.ei-cognition.context.target"
 anchor = "doc-nodes-ei-cognition-context-bounded-target-execution"
-
-[topics."nodes.ei.mission.eimissiondecisionplannerv02"]
-page = "node.ei-mission.decision"
-anchor = "doc-nodes-ei-mission-eimissiondecisionplannerv02"
 
 [topics."nodes.eos.dispatcher.dispatcherparts-group"]
 page = "node.eos-dispatcher.parts"

@@ -4,8 +4,6 @@
 
 [中文][doc:design.eos.providers:zh] | [Hardware resources and command admission][doc:design.eos] > Inference requests and cancellation
 
-[Inference nodes][doc:nodes.eos.inference]
-
 When a graph selects an EOS inference node, provider infrastructure connects it to the configured model server. The infrastructure owns connection settings and bounded transport. The [inference node contracts][doc:nodes.eos.inference] own request construction, capability-specific validation, interpretation, and result provenance. Reachability alone adds no nodes to the catalog.
 
 <a id="providers"></a>

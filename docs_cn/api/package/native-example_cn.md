@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.native-example:en] | [API][doc:interfaces] > 最小原生发行示例
 
-[软件包概览][doc:sdk.package]
-
 注册最小 EI 原生贡献只需一个库、一份节点类型声明和一份发行清单。下文演示如何用这些文件在保存图中选定节点实例。
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
@@ -66,6 +64,5 @@ sha256sum payload/lib/custom.so
 [doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/cli/packages_cn.md>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.native-example:en]: <../../../docs/api/package/native-example.md>
 <!-- doc-links:end -->

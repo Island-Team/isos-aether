@@ -4,8 +4,6 @@
 
 Runtime owners write their own log records during a deployment. The IsOS manager collects bounded per-core history so operators and clients can inspect a run even when they attach after startup.
 
-[Graph deployment and process supervision][doc:design.isos] · [Log protocol][doc:interfaces.server.isos] · [Finding logs][doc:isos.first-use]
-
 Use the [deployment ID][doc:design.isos.runtime.deployment-id] in managed `run_id` fields to select the deployment and use record timestamps to locate events within it. For EOS pool deliveries, follow the [publication origin][doc:interfaces.server.eos.pool-origin] to identify the retained data.
 
 ## Producer and collector ownership
@@ -42,13 +40,26 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 
 **Node diagnostics checks.** Run `cargo test -p isos --bin isos runtime::logs`, `cargo test -p isos --bin isos runtime::manager::isos_external`, and `cargo test -p isos --test log_layout_cli -- --test-threads=1`. These passed for node attribution in both file formats, invalid-record isolation, owner auto-launch, log rotation, and continued delivery to a healthy external worker during peer failure and recovery. Evidence is retained in ignored `data/test/node-logging/`.
 
+## Log verification fixtures
+
+- [P06 shared JSONL event fixtures][doc:crates.isos.tests.fixtures.jsonl-events]
+- [P07 current-run log cursor fixtures][doc:crates.isos.tests.fixtures.log-cursors]
+- [EI P06 event fixtures][doc:ei.tests.fixtures.jsonl-events]
+- [P06 EOS event design fixtures][doc:tests.fixtures.jsonl-events]
+- [P07 IsosUI log cursor fixtures][doc:ui.tests.fixtures.log-cursors]
+
 <!-- doc-links:start -->
+[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../crates/isos/tests/fixtures/jsonl_events/README.md>
+[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../crates/isos/tests/fixtures/log_cursors/README.md>
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.logger:zh]: <../../../../docs_cn/specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <deployment.md#doc-design-isos-runtime-deployment-id>
+[doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:isos.first-use]: <../../../start.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
+[doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README.md>
+[doc:ui.tests.fixtures.log-cursors]: <../../../../ui/tests/fixtures/log_cursors/README.md>
 [doc:versions]: <../../../changelog.md>
 <!-- doc-links:end -->

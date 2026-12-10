@@ -8,11 +8,8 @@ These design fixtures support the [IsOS verification contract][doc:sdk.package.v
 
 For every failure assert no partial store publication, unchanged saved graph bytes/revision, unchanged active revision and child PID, and sanitized response/log without source path or raw stderr. On success assert receipt schema 2, exact release/payload/sidecar digests, owner-only metadata, pinned sidecar and no deployment activation. An unrelated corrupt installed package cannot affect a graph that does not pin it. The owning core validates device semantics; IsOS checks declared paths and bytes.
 
-[中文契约][doc:sdk.package.verified-package-admission:zh]
-
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.package-verification:zh]: <README_cn.md>
 [doc:interfaces]: <../../../../../docs/api.md>
 [doc:sdk.package.verified-package-admission]: <../../../../../docs/api/server/package-admission.md#doc-sdk-package-verified-package-admission>
-[doc:sdk.package.verified-package-admission:zh]: <../../../../../docs_cn/api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

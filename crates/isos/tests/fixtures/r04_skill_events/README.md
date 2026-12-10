@@ -2,8 +2,6 @@
 
 [中文][doc:crates.isos.tests.fixtures.r04-skill-events:zh] | [Contributing][doc:contributing] > R04 selected EOS skill events — design fixtures
 
-[IsOS event owner contract][doc:interfaces.server.isos.local-core-log-contract] · [Cursor owner contract][doc:interfaces.server.isos.logcursors] · [EOS owner contract][doc:interfaces.server.eos.eos-local-jsonl-log-contract]
-
 These cases define which EOS skill events can enter the selected run’s logs and how log readers resume from a cursor.
 
 `cases.json` pins EOS SkillService `192fbfa6fbed1e9b6a20dd8dc95501625b02d081` and freezes 31 selected-child accept/reject cases plus ten P07 cursor scenarios. `python3 tests/fixtures/r04_skill_events/check_cases.py` checks fixture shape and a reference owner-policy validator; it does **not** run IsOS. The implementation tests exercise the selected EOS runtime branch and keep old P06 policy cases passing.
@@ -17,7 +15,4 @@ The selected-skill P01 pin limit (96-byte package ID, 64-byte version and owner 
 <!-- doc-links:start -->
 [doc:contributing]: <../../../../../docs/contributing.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events:zh]: <README_cn.md>
-[doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.isos.local-core-log-contract]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
-[doc:interfaces.server.isos.logcursors]: <../../../../../docs/api/server/isos.md#doc-interfaces-server-isos-logcursors>
 <!-- doc-links:end -->

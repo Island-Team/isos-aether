@@ -16,11 +16,14 @@ Bridge 节点连接 EI 与操作员事件、EOS 观测和只读消费者。输�
 
 **[EI Bridge 输出][doc:node.ei-bridge.output]。** 转发激活事件并传递保留的模型结果。
 
+继续阅读 [转换模型答案并提交机器人命令][doc:nodes.ei.bridge.command]。
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input]: <bridge/input_cn.md>
 [doc:node.ei-bridge.link]: <bridge/link_cn.md>
 [doc:node.ei-bridge.monitor]: <bridge/monitor_cn.md>
 [doc:node.ei-bridge.output]: <bridge/output_cn.md>
+[doc:nodes.ei.bridge.command]: <bridge/command_cn.md>
 [doc:nodes.ei.bridge:en]: <../../../../docs/specs/node/ei/bridge.md>
 [doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

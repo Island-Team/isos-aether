@@ -58,8 +58,6 @@ To verify persistence and isolation, run `cargo build -p eos-node-sdk --example 
 
 ## Built-in demo skill
 
-[EOS architecture][doc:design.eos] · [Arm control][doc:interfaces.server.eos.eos-demo-arm-activation]
-
 The current EOS worker executes one built-in demo skill: an admitted button activation makes the skill compute a small internal change and emit a standard absolute joint-position target defined by the shared manipulator contract. The skill is in the worker binary; it does not load a package-provided Rust skill. Its output has only one actuator route, through the arm dispatcher to the mock adapter. General skill hosting remains outside the current graph.
 
 <!-- doc-links:start -->
@@ -67,7 +65,6 @@ The current EOS worker executes one built-in demo skill: an admitted button acti
 [doc:design.eos.runtime:zh]: <../../../../docs_cn/specs/core/eos/hardware-runtime_cn.md>
 [doc:design.isos.runtime]: <../isos/deployment.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>

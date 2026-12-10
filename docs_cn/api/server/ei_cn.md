@@ -8,8 +8,6 @@ EI 归属方通过 Unix socket 提供私有 HTTP，并以本地文件权限控�
 
 ## EI 本地诊断
 
-[English][doc:interfaces.server.ei.ei-local-diagnostics:en] · [日志设计][doc:design.ei.runtime.runtime] · [首次使用][doc:isos.first-use]
-
 EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `ei.log` 和 `ei.jsonl`。独立工具追加到已解析的共享日志根目录；`ISOS_LOG_DIR` 显式选择绝对私有目录。IsOS 通过私有 owner `/v1/logs` 接口收集有界运行状态记录；生命周期和健康回复保持独立。
 
 每条记录包含 `timestamp`（RFC 3339 UTC）、`level`（`debug`、`info`、`warn` 或 `error`）、`source`、`event_code` 与 `message`。节点来源格式为 `<core>.<layer>.<group>.<node>@aether-v0.2.3`；系统代码使用点分文件路径，例如 `ei.owner_service.py@aether-v0.2.3`。可选字段包括 `run_id`、`correlation_id` 及有界且已清理的 `fields`。JSONL 记录自身不含显示前缀。EI 在写入前清理秘密、URL、提示、媒体及原始负载。
@@ -56,7 +54,7 @@ EI 所有者的私有 `POST /v1/node-input` 接受 `schema_version:1`、`core:"e
 
 ## EI 读取器身份
 
-[English][doc:interfaces.server.ei.ei-reader-identity:en] · [Setup 交换](ei_cn.md#setup_cn) · [阶段管线][doc:design.ei.runtime.sdk]
+[Setup 交换](ei_cn.md#setup_cn)
 
 选定的 `ei-config` 身份报告产品版本 `0.2.3`、图格式 `0.2.1`、节点类型版本 `0.2`、`supported_graph_versions:["0.2.1"]`、`supported_node_type_versions:["0.2"]`、排序后的可在图中选择的阶段类型，以及 setup 模式 `3`。仅供直接调用的认知类型列于目录，但不列于 `supported_node_types`，因为普通图设置会拒绝这些类型。其特性包含 `setup-v3`、`catalog`、`custom-node-v1`、`graph-0.2-ei-projection`、`health-only-owner-v1`、`activation-owner-v1`。
 
@@ -68,7 +66,7 @@ EI 在 `/graph/version` 拒绝不支持的图 envelope，并以有界诊断拒�
 
 ## EI setup 交换
 
-[English][doc:interfaces.server.ei.ei-setup-exchange:en] · [读取器身份](ei_cn.md#reader_features_cn) · [阶段管线][doc:design.ei.runtime.sdk]
+[读取器身份](ei_cn.md#reader_features_cn)
 
 IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作为 `identity`、`catalog`、`options`、`validate` 或 `render`。托管 setup envelope 使用数字 `schema_version: 3` 和 `core: "ei"`。EI 接受图格式 `0.2.1` 的独立 `cores.ei` 投影；EI 核心根据注册的位置、设置、端口和实现验证已注册的内置阶段节点及软件包贡献的 EI 节点声明。旧健康状态节点和仅声明型节点将被拒绝。IsOS 管理保存的修订、软件包验证及返回文件的发布。
 
@@ -129,17 +127,11 @@ EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装
 EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `ei`，节点路径使用 EI 归属方本地形式。
 
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision_cn.md>
-[doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:interfaces]: <../../api_cn.md>
-[doc:interfaces.server.ei.ei-local-diagnostics:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
-[doc:interfaces.server.ei.ei-reader-identity:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-reader-identity>
-[doc:interfaces.server.ei.ei-setup-exchange:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei:en]: <../../../docs/api/server/ei.md>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>

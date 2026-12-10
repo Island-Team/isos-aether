@@ -4,8 +4,6 @@
 
 [English][doc:nodes.ei.bridge.command:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > 转换模型答案并提交机器人命令
 
-[EI 节点][doc:nodes.ei] · [Bridge 设计][doc:design.ei.runtime.bridge]
-
 EI 命令桥通过 EOS 提交已准入的模型答案。转换器先将模型结果与对应请求匹配，再输出原语提案。对在一个会话内完成观测、推理和提交的图，仍可使用已有的机器人节点。
 
 ## ei.bridge.command.translator@v0.2
@@ -130,8 +128,6 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 新增 `motion` 输入使用统一文本载体传递上下文生成的有序执行步进。仅接受当前已准备目标和当前操作目标对应的步进，拒绝乱序或重复身份，且步进载荷必须为空。桥接节点根据已准备的模型目标与匹配的测量快照生成原始命令，并在发布前按当前能力 schema 和前置条件校验。模型 `text` 不能借此绕过目标准入。EOS 接收既有类型化硬件命令信封并保留最终准入权。目标替换清除未发送步进；已准入命令仍须结算。Stop 同时关闭目标和步进准入。
 
 <!-- doc-links:start -->
-[doc:design.ei.runtime.bridge]: <../../../core/ei/bridge_cn.md>
-[doc:nodes.ei]: <../../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
 [doc:nodes.ei.bridge.command:en]: <../../../../../docs/specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>

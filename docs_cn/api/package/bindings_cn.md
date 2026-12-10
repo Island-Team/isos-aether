@@ -2,8 +2,6 @@
 
 [English][doc:sdk.package.bindings:en] | [API][doc:interfaces] > 软件包载荷绑定
 
-[软件包概览][doc:sdk.package]
-
 载荷绑定用 SDK 语言表示数据类型描述符。规范数据类型使用官方 SDK；软件包自有类型可从精确描述符生成 Rust、Python 或 C++ 绑定。
 
 ## 使用官方载荷绑定
@@ -97,6 +95,5 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 [doc:interfaces]: <../../api_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.bindings:en]: <../../../docs/api/package/bindings.md>
 <!-- doc-links:end -->

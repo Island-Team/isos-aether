@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.eos.pools:zh] | [Hardware resources and command admission][doc:design.eos] > EOS pool resources and export nodes
 
-[EOS nodes][doc:nodes.eos] · [Core storage and leases][doc:design.eos.pools] · [Saved graph][doc:sdk.node]
-
 EOS pools retain typed resources for one run. Internal nodes receive resource bindings from their host without adding a reader node or subscription edge. When another transport or core needs samples, a `pool` node provides a typed export. The source node captures and processes data, while EOS Core admits it and controls immutable storage, lifetime, and access. Pool access carries no actuator command authority.
 
 Private read samples expose the [publication origin][doc:interfaces.server.eos.pool-origin] alongside the destination pool cursor.
@@ -122,11 +120,9 @@ Use [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.status
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
-[doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:nodes.eos.pool]: <../../node/eos/pool.md>
 [doc:sdk.eos.pools:zh]: <../../../../docs_cn/specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../../api/node/native.md#doc-sdk-native-binary-media-abi-v3>
-[doc:sdk.node]: <../../../api.md#doc-api-nodes>
 [doc:types.hardware]: <../../../api/type/hardware.md>
 <!-- doc-links:end -->

@@ -4,8 +4,6 @@
 
 运行时归属方在部署期间分别写入日志记录。IsOS 管理器按核心保留有界历史，使操作员和客户端在启动后接入时仍可检查此次运行。
 
-[图部署与进程监督][doc:design.isos] · [日志协议][doc:interfaces.server.isos] · [查找日志][doc:isos.first-use]
-
 使用受管 `run_id` 字段中的[部署标识][doc:design.isos.runtime.deployment-id]选择部署，再用记录时间戳定位事件。对于 EOS 池交付，可通过[发布来源][doc:interfaces.server.eos.pool-origin]识别保留的数据。
 
 ## 生产者与收集器归属
@@ -42,13 +40,26 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 
 **节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs`、`cargo test -p isos --bin isos runtime::manager::isos_external` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
 
+## 日志验证夹具
+
+- [P06 统一 JSONL 事件夹具][doc:crates.isos.tests.fixtures.jsonl-events]
+- [P07 当前运行日志游标固定样例][doc:crates.isos.tests.fixtures.log-cursors]
+- [EI P06 事件夹具][doc:ei.tests.fixtures.jsonl-events]
+- [P06 EOS 事件设计夹具][doc:tests.fixtures.jsonl-events]
+- [P07 IsosUI 日志游标夹具][doc:ui.tests.fixtures.log-cursors]
+
 <!-- doc-links:start -->
+[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../crates/isos/tests/fixtures/jsonl_events/README_cn.md>
+[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../crates/isos/tests/fixtures/log_cursors/README_cn.md>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.logger:en]: <../../../../docs/specs/core/isos/logs.md>
 [doc:design.isos.runtime.deployment-id]: <deployment_cn.md#doc-design-isos-runtime-deployment-id>
+[doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README_cn.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:isos.first-use]: <../../../start_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
+[doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README_cn.md>
+[doc:ui.tests.fixtures.log-cursors]: <../../../../ui/tests/fixtures/log_cursors/README_cn.md>
 [doc:versions]: <../../../changelog_cn.md>
 <!-- doc-links:end -->

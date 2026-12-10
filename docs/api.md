@@ -288,8 +288,16 @@ The IsOS manager serves operator clients and coordinates deployments. EI and EOS
 
 The [shared owner contract][doc:interfaces.server.isos.owner-session] covers session fencing, setup identity, and launch inventory. The [owner debugging contract][doc:interfaces.servers.owner-node-debugging] covers run-bound reads and software input. The [deployment and data trace][doc:system.overview.time-trace] explains how run and publication identities relate.
 
+## Authoring and verification guides
+
+- [P01 frozen verification cases][doc:crates.isos.tests.fixtures.package-verification]
+- [Reader feature cases][doc:crates.isos.tests.fixtures.reader-features]
+- [Author nodes and package extensions][doc:sdk]
+
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:crates.isos.tests.fixtures.package-verification]: <../crates/isos/tests/fixtures/package_verification/README.md>
+[doc:crates.isos.tests.fixtures.reader-features]: <../crates/isos/tests/fixtures/reader_features/README.md>
 [doc:design]: <architecture.md#doc-runtime-specifications>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei.md>
@@ -301,6 +309,7 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:nodes]: <architecture.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages.md>
+[doc:sdk]: <api/node/authoring.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>
 [doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>

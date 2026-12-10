@@ -4,8 +4,6 @@
 
 [中文][doc:design.ei.cognition.model:zh] | [Context, inference and mission execution][doc:design.ei] > Model clients and inference lifecycle
 
-[Node contract][doc:nodes.ei.cognition.model]
-
 Cognition’s HTTP inference node calls an external llama.cpp service. System registers and validates the node, then constructs it for one admitted run. The external service selects and owns the model weights. The planner retains its separate provider binding, and the shared model manager factory remains unavailable.
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
@@ -27,7 +25,6 @@ Development checks and evidence commands belong to [contributing][doc:contributi
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.model:zh]: <../../../../docs_cn/specs/core/ei/inference_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
-[doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

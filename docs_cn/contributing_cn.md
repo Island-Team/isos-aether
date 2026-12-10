@@ -2,7 +2,7 @@
 
 [English][doc:contributing:en] | [IsOS][doc:project] > 贡献指南
 
-[文档][doc:docs] · [共享规范][doc:conventions]
+[共享规范][doc:conventions]
 
 先从定义行为的接口或流程着手。本指南说明如何查找其实现、保持两种语言的文档一致，并在评审前验证受影响的边界。
 
@@ -16,7 +16,7 @@
 
 ## 文档归属
 
-**从根 README 开始：** 仓库根 README 是唯一顶层阅读入口；中英文版本是同一入口的语言镜像。架构页中的文档地图按读者任务组织各指南。按读者任务从概念介绍逐步进入操作、设计、接口、SDK 与 CLI 细节。每个详细页面有一个主要阅读父级，开头交代背景，并链接进一步细节；概览先解释主题与选择，再给出链接。使用正文中的阅读链接导航。相关阅读、排障快捷路径和直接查阅参考仍可跨级链接。
+**从根 README 开始：** 仓库根 README 是唯一顶层阅读入口；中英文版本是同一入口的语言镜像。架构页中的文档地图按读者任务组织各指南。按读者任务从概念介绍逐步进入操作、设计、接口、SDK 与 CLI 细节。每个详细页面有一个主要阅读父级，开头交代背景，并链接进一步细节；概览先解释主题与选择，再给出链接。在面包屑中链接直接上级，在概览中链接直接下级。读者确实需要查阅具体契约、操作或排障步骤时，再在正文中保留跨分支链接。
 
 **名称首次出现：** 项目专用名称或命名空间在每个页面首次出现时应予以介绍。适用时给出全称、简称和职责，并链接权威参考。图中的专用标签在图前说明。
 
@@ -266,14 +266,36 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
+## 验证夹具
+
+- [R03 IsOS 控制授权交接用例][doc:crates.isos.tests.fixtures.control-grants]
+- [R06 IsOS 依赖停止用例][doc:crates.isos.tests.fixtures.dependent-stop]
+- [EI 阶段图夹具][doc:crates.isos.tests.fixtures.ei-stage-reader]
+- [P04 生成配置夹具][doc:crates.isos.tests.fixtures.generated-config-preflight]
+- [R04 所选 EOS 技能事件——设计夹具][doc:crates.isos.tests.fixtures.r04-skill-events]
+- [IsOS 技能选择用例][doc:crates.isos.tests.fixtures.skill-selection]
+- [EI 节点基准][doc:ei.tests.benchmarks]
+- [连线契约夹具][doc:tests.fixtures.edge-contract]
+- [EI HTTP 推理回放][doc:tests.fixtures.ei-model-inference]
+- [EOS Vision 来源 Q01 用例][doc:tests.fixtures.q01-vision-provenance]
+- [R02 gRPC 网关用例][doc:tests.fixtures.r02-grpc-gateway]
+- [R03 准入夹具][doc:tests.fixtures.r03-admission-revision]
+- [R07 UI 浏览器结果设计用例][doc:ui.tests.fixtures.browser-results]
+
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing:en]: <../docs/contributing.md>
 [doc:conventions]: <conventions.v2.0.3_cn.md>
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3_cn.md#doc-conventions-change-and-release-workflow>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
-[doc:docs]: <architecture_cn.md#doc-documentation-map>
+[doc:crates.isos.tests.fixtures.control-grants]: <../crates/isos/tests/fixtures/control_grants/README_cn.md>
+[doc:crates.isos.tests.fixtures.dependent-stop]: <../crates/isos/tests/fixtures/dependent_stop/README_cn.md>
+[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../crates/isos/tests/fixtures/ei_stage_reader/README_cn.md>
+[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../crates/isos/tests/fixtures/generated_config_preflight/README_cn.md>
+[doc:crates.isos.tests.fixtures.r04-skill-events]: <../crates/isos/tests/fixtures/r04_skill_events/README_cn.md>
+[doc:crates.isos.tests.fixtures.skill-selection]: <../crates/isos/tests/fixtures/skill_selection/README_cn.md>
 [doc:ei.first-use]: <start/cli/ei_cn.md>
+[doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
@@ -285,5 +307,11 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings_cn.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
+[doc:tests.fixtures.edge-contract]: <../tests/fixtures/edge_contract/README_cn.md>
+[doc:tests.fixtures.ei-model-inference]: <../tests/fixtures/ei_model_inference/README_cn.md>
+[doc:tests.fixtures.q01-vision-provenance]: <../tests/fixtures/q01_vision_provenance/README_cn.md>
+[doc:tests.fixtures.r02-grpc-gateway]: <../tests/fixtures/r02_grpc_gateway/README_cn.md>
+[doc:tests.fixtures.r03-admission-revision]: <../tests/fixtures/r03_admission_revision/README_cn.md>
+[doc:ui.tests.fixtures.browser-results]: <../ui/tests/fixtures/browser_results/README_cn.md>
 [doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

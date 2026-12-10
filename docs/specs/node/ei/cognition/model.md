@@ -4,8 +4,6 @@
 
 [中文][doc:nodes.ei.cognition.model:zh] | [EI cognition nodes][doc:node.ei-cognition] > Run model inference on text and images
 
-[EI nodes][doc:nodes.ei] · [Runtime design][doc:design.ei.cognition.model]
-
 Choose the generic inference node for structured requests with retained result snapshots. For graph text and optional images, use a llama.cpp or OpenAI-compatible node. The reserved Anthropic declaration has no live inference implementation.
 
 ## ei.cognition.model.infer@v0.2
@@ -105,9 +103,7 @@ The llama-specific `ei.cognition.model.llama@v0.2` also publishes `result` and `
 Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
 
 <!-- doc-links:start -->
-[doc:design.ei.cognition.model]: <../../../core/ei/inference.md>
 [doc:node.ei-cognition]: <../cognition.md>
-[doc:nodes.ei]: <../../../../architecture.md#doc-specs-nodes-ei>
 [doc:nodes.ei.bridge.command]: <../bridge/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>

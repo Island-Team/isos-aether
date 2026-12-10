@@ -4,8 +4,6 @@
 
 [中文][doc:design.eos.pools:zh] | [Hardware resources and command admission][doc:design.eos] > Observation storage, leases and freshness
 
-[Resource and export contracts][doc:sdk.eos.pools]
-
 An EOS pool retains immutable samples and grants readers bounded access for one run. The pool module owns resource grants, lifetime, quotas, freshness, and run fencing for status, vision, point-cloud, and custom data. Node code captures and processes data; the [pool contract][doc:sdk.eos.pools] defines the public declarations and node behavior.
 
 <a id="hardware-independent-ingest"></a>

@@ -84,8 +84,6 @@ Set `EOS_PROVIDERS_CONFIG` to an absolute local JSON file before starting the Is
 
 Setup validates selected provider identities and capabilities without sending inference. Run repeats validation and passes an immutable selected configuration to its worker through private stdin. Unselected profiles cannot create routes. The server receives the capability's canonical request as the JSON body of an HTTP POST and returns its canonical JSON response; it must perform inference rather than echoing a success envelope. Use distinct provider IDs/endpoints when capabilities require different server routes. The client does not translate arbitrary vendor API dialects.
 
-[Local control and startup protocol][doc:interfaces.server.eos.startup-and-local-control-fields].
-
 <a id="readme--contract-source-map"></a><a id="contract-source-map"></a><a id="doc-sdk-eos-contract-source-map"></a>
 
 ## Contract source map
@@ -120,8 +118,6 @@ python3 scripts/check_doc_links.py --all
 **Build-output verification.** `ei/.venv/bin/python -m pytest -q tests/eos/test_generated_schema_build.py` exercises a checkout with no generated JSON, explicit Build, installed resource loading without compiler calls, and source packaging with missing, modified or rewritten local manifests. `--no-build` compares the prepared EOS manifest against `contract/manifest.lock.json` without requiring Protobuf or a compiler.
 
 Review generated diffs and add a request, success, rejection, and failure fixture for a public contract change. Keep hardware samples and commands as typed Rust values below the transport boundary.
-
-[Local control and startup protocol][doc:interfaces.server.eos.runtime-service-invocation].
 
 <a id="native-worker"></a><a id="native-callbacks-and-worker-interface"></a><a id="doc-sdk-eos-native-callbacks-and-worker-interface"></a>
 
@@ -313,8 +309,6 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
-[doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware.md>

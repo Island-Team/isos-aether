@@ -4,8 +4,6 @@
 
 [English][doc:design.isos.sdk:en] | [图部署与进程监督][doc:design.isos] > 内置节点发现与外部工作进程托管
 
-[节点与工作进程编写][doc:sdk.isos]
-
 IsOS 内置节点在 `crates/isos-node/<layer>/<group>/<node>.rs` 的叶模块中声明设置、端口和具体行为。编译后的声明供发现和生命周期机制使用。同一管理器通过已声明的协议托管外部 UI 工作进程。
 
 `crates/isos-node-sdk/` 门面将共享 Rust 基础设施适配到 IsOS 声明和外部 UI 工作进程协议。`crates/isos/` 中的管理器负责保存的图、已验证软件包、Apply、运行身份、HTTP 与 WebSocket 传输，以及直接子进程监督。
@@ -31,5 +29,4 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.sdk:en]: <../../../../docs/specs/core/isos/node-host.md>
-[doc:sdk.isos]: <node-sdk_cn.md>
 <!-- doc-links:end -->

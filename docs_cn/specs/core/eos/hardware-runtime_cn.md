@@ -60,8 +60,6 @@
 
 ## 内置演示技能
 
-[EOS 架构][doc:design.eos] · [机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]
-
 当前 EOS 工作进程执行一个内置演示技能：已准入的按钮激活使技能在内部计算小幅变化，并输出共用机械臂契约定义的标准绝对关节位置目标。该技能编译在工作进程中，不加载软件包提供的 Rust 技能。其输出只有一条执行器路径，经过机械臂调度器到模拟适配器。通用技能宿主仍不属于当前图。
 
 <!-- doc-links:start -->
@@ -69,7 +67,6 @@
 [doc:design.eos.runtime:en]: <../../../../docs/specs/core/eos/hardware-runtime.md>
 [doc:design.isos.runtime]: <../isos/deployment_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>

@@ -2,8 +2,6 @@
 
 [中文][doc:sdk.node.declaration:zh] | [API][doc:interfaces] > Node declarations
 
-[Node overview][doc:sdk.node]
-
 A node declaration identifies a reusable implementation and tells its execution owner which payloads it accepts and emits, which settings it uses, and which dependencies it needs.
 
 <a id="what-to-declare"></a>
@@ -40,8 +38,6 @@ The instance path is a logical key. Changing a label leaves that key intact. Cha
 
 ## Registered node type
 
-[中文][doc:sdk.node.type:zh] · [Node interfaces][doc:nodes] · [Instance][doc:sdk.node.saved-node-instance]
-
 A registered type fixes `core`, `layer`, `group`, settings, ports, capabilities, and lifecycle. Its ID has the form `<core>.<layer>.<group>.<type>@v0.2`, where `core` is `isos`, `ei`, or `eos`. An instance supplies identity and declared values; it cannot change placement or behavior. IsOS merges owner catalogs and verifies each selected type at Apply. EI and EOS implement their own interface behavior; graph nodes are wrappers over those interfaces.
 
 | Field | Current meaning |
@@ -65,7 +61,7 @@ The fields above define the type declaration for readers; [ports](#doc-sdk-node-
 
 ## Node ports
 
-[中文][doc:sdk.node.node-ports:zh] · [Type](#doc-sdk-node-type) · [Edges][doc:sdk.node.graph-edges]
+[Type](#doc-sdk-node-type)
 
 An input port receives and an output port sends. A live port declares a communication channel in `transport`, a delivery mode, an exact registered payload `data_type`, and a protocol `contract` with `owner`, `id`, and `version`. Both ends must agree. When both ports declare `data_class`, their classes must also agree. IsOS admits the edge only when an owner-supported route implements it: the generic EI publication capability or an exact route claim, as defined under [edges][doc:sdk.node.graph-edges]. A matching payload name alone does not establish delivery.
 
@@ -110,13 +106,11 @@ IsosUI renders provider-backed choices from the declaration. Graph, package, and
 
 **Positive numeric settings:** `positive_number` accepts a finite integer or fractional number greater than zero. Its optional `min` and `max` may be fractional and are inclusive; the default must satisfy the same type and bounds. EOS registry admission retains integer-only values and bounds for integer setting aliases.
 
-[中文][doc:sdk.node.settings-and-selectors:zh]
-
 <a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a>
 
 ## Versioned node extensions
 
-[中文][doc:sdk.node.versioned-node-extensions:zh] · [Settings](#doc-sdk-node-settings-and-selectors) · [Package compatibility][doc:sdk.package.verified-package-admission]
+[Settings](#doc-sdk-node-settings-and-selectors)
 
 A registered type may declare `extensions`; an omitted list means no extensions and preserves the existing declaration behavior. Extensions belong to the verified type, not the saved instance. They add validated configuration or editor descriptions without changing graph `0.2.1`, native ABI v1/v2, or owner worker protocols. They cannot add executable ports, handlers, routes, or actuator authority. Those require implementation support and the existing exact port and admission contracts.
 
@@ -183,7 +177,7 @@ With a sink, the SDK host reports start, failures during construction and callba
 
 ## Node declaration rules
 
-[中文][doc:sdk.node.node-declaration-rules:zh] · [Profile][doc:sdk.node.node-profile-in-the-saved-graph] · [Type](#doc-sdk-node-type)
+[Type](#doc-sdk-node-type)
 
 Choose a current execution path before writing the graph:
 
@@ -204,23 +198,13 @@ The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admiss
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:nodes]: <../../architecture.md#doc-specs-nodes>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native.md>
-[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.declaration:zh]: <../../../docs_cn/api/node/declaration_cn.md>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
-[doc:sdk.node.node-declaration-rules:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-declaration-rules>
-[doc:sdk.node.node-ports:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.saved-node-instance]: <saved-instances.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.settings-and-selectors:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.node.versioned-node-extensions:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.verified-package-admission]: <../server/package-admission.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

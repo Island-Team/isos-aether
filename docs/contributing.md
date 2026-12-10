@@ -2,7 +2,7 @@
 
 [中文][doc:contributing:zh] | [IsOS][doc:project] > Contributing
 
-[Documentation][doc:docs] · [Shared conventions][doc:conventions]
+[Shared conventions][doc:conventions]
 
 A change starts with the interface or workflow that owns the behavior. This guide shows how to find its implementation, keep both documentation languages aligned, and verify the affected boundary before review.
 
@@ -16,7 +16,7 @@ Update a public contract, its implementation, callers, examples and both documen
 
 ## Documentation ownership
 
-**Start at the root README:** The repository root README is the sole top-level reading entry; English and Chinese are language versions of that entry. The documentation map in Architecture groups guides by reader task. Lead readers from concepts into operating, design, interface, SDK and CLI detail. Give every detailed page a primary reading parent, opening context and links to deeper material; explain the subject and choices before presenting overview links. Use authored reading links for navigation. Related reading, troubleshooting shortcuts and direct reference access may cross the hierarchy.
+**Start at the root README:** The repository root README is the sole top-level reading entry; English and Chinese are language versions of that entry. The documentation map in Architecture groups guides by reader task. Lead readers from concepts into operating, design, interface, SDK and CLI detail. Give every detailed page a primary reading parent, opening context and links to deeper material; explain the subject and choices before presenting overview links. Use the immediate parent in the breadcrumb and link to immediate children from the overview that introduces them. Keep cross-branch links in prose when readers need an exact contract, procedure, or troubleshooting step.
 
 **First use of names:** Introduce each project-specific name or namespace where it first appears on a page. Give its full name, abbreviation, and role where applicable. Link the owning reference for details and explain diagram labels before the diagram.
 
@@ -264,14 +264,36 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
+## Verification fixtures
+
+- [R03 IsOS control-grant handoff cases][doc:crates.isos.tests.fixtures.control-grants]
+- [R06 IsOS dependent stop cases][doc:crates.isos.tests.fixtures.dependent-stop]
+- [EI stage graph fixture][doc:crates.isos.tests.fixtures.ei-stage-reader]
+- [P04 generated configuration fixtures][doc:crates.isos.tests.fixtures.generated-config-preflight]
+- [R04 selected EOS skill events — design fixtures][doc:crates.isos.tests.fixtures.r04-skill-events]
+- [IsOS skill selection cases][doc:crates.isos.tests.fixtures.skill-selection]
+- [EI node benchmarks][doc:ei.tests.benchmarks]
+- [Edge contract fixtures][doc:tests.fixtures.edge-contract]
+- [EI HTTP inference replay][doc:tests.fixtures.ei-model-inference]
+- [EOS Vision provenance Q01 cases][doc:tests.fixtures.q01-vision-provenance]
+- [R02 gRPC gateway cases][doc:tests.fixtures.r02-grpc-gateway]
+- [R03 admission fixture][doc:tests.fixtures.r03-admission-revision]
+- [R07 UI browser result design cases][doc:ui.tests.fixtures.browser-results]
+
 <!-- doc-links:start -->
 [doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing:zh]: <../docs_cn/contributing_cn.md>
 [doc:conventions]: <conventions.v2.0.3.md>
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3.md#doc-conventions-change-and-release-workflow>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
-[doc:docs]: <architecture.md#doc-documentation-map>
+[doc:crates.isos.tests.fixtures.control-grants]: <../crates/isos/tests/fixtures/control_grants/README.md>
+[doc:crates.isos.tests.fixtures.dependent-stop]: <../crates/isos/tests/fixtures/dependent_stop/README.md>
+[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../crates/isos/tests/fixtures/ei_stage_reader/README.md>
+[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../crates/isos/tests/fixtures/generated_config_preflight/README.md>
+[doc:crates.isos.tests.fixtures.r04-skill-events]: <../crates/isos/tests/fixtures/r04_skill_events/README.md>
+[doc:crates.isos.tests.fixtures.skill-selection]: <../crates/isos/tests/fixtures/skill_selection/README.md>
 [doc:ei.first-use]: <start/cli/ei.md>
+[doc:ei.tests.benchmarks]: <../ei/tests/benchmarks/README.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
@@ -283,5 +305,11 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
+[doc:tests.fixtures.edge-contract]: <../tests/fixtures/edge_contract/README.md>
+[doc:tests.fixtures.ei-model-inference]: <../tests/fixtures/ei_model_inference/README.md>
+[doc:tests.fixtures.q01-vision-provenance]: <../tests/fixtures/q01_vision_provenance/README.md>
+[doc:tests.fixtures.r02-grpc-gateway]: <../tests/fixtures/r02_grpc_gateway/README.md>
+[doc:tests.fixtures.r03-admission-revision]: <../tests/fixtures/r03_admission_revision/README.md>
+[doc:ui.tests.fixtures.browser-results]: <../ui/tests/fixtures/browser_results/README.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

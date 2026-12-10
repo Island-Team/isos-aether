@@ -4,8 +4,6 @@
 
 The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
-[Graph deployment and process supervision][doc:design.isos] · [First use][doc:isos.first-use] · [Server API][doc:interfaces.server.isos]
-
 ## Graph editor
 
 <a id="owner-projections-and-editor-state"></a>
@@ -165,12 +163,10 @@ The card and the inspector edit the same graph draft through one `onChange({ set
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.ui.webui:zh]: <../../../../docs_cn/specs/core/isos/workbench_cn.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-packages-http-api>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
-[doc:isos.first-use]: <../../../start.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor.md>

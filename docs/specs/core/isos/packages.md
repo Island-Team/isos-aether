@@ -2,8 +2,6 @@
 
 [中文][doc:design.isos.pkg:zh] | [Graph deployment and process supervision][doc:design.isos] > Package manager design
 
-[Package SDK][doc:sdk.package] · [Operator guide][doc:packages]
-
 The IsOS package manager verifies a package from a catalog entry, supplied archive, or explicitly registered checkout. Source trust and verified snapshots support discovery alongside installed payloads and receipts. Installation writes the store. When a profile selects packages for a graph, admission resolves the exact selection and supplies the verified inputs to execution owners.
 
 ## Catalog to installed receipt
@@ -64,9 +62,7 @@ Start with the [packages module](../../../../crates/isos/src/domain/packages/mod
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.pkg:zh]: <../../../../docs_cn/specs/core/isos/packages_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../../start/cli/packages.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission.md>

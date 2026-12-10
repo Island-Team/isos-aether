@@ -2,8 +2,6 @@
 
 [中文][doc:release:zh] | [System architecture][doc:system.overview] > Unified IsOS release
 
-[IsOS design][doc:design.isos] · [Install a published bundle][doc:isos.production]
-
 IsOS ships one versioned product bundle. A qualified bundle contains the manager, EOS programs and the adapters they invoke, EI programs and dependencies, and the Web and terminal clients. The release process qualifies EI and EOS as parts of that bundle. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities each have their own version. Follow the [package release contract][doc:sdk.package.package-release-contract] when publishing and pinning an external package.
 
 ## Prepare the candidate
@@ -153,7 +151,6 @@ Qualify the published bytes in a fresh prefix with `isos doctor` and an [Apply �
 Release notes state version and date, operator-visible changes, supported interfaces, installation or upgrade steps, known limits, and reproducible verification. Published tags and artifacts remain immutable.
 
 <!-- doc-links:start -->
-[doc:design.isos]: <specs/core/isos.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification.md#doc-packages-qualification-and-publication>
