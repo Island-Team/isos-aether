@@ -24,9 +24,9 @@ flowchart LR
 
 内置类型与外部软件包类型通过不同的入口进入同一个选定目录。实例按类型 ID 选择内置类型，选择外部类型时还需锁定精确软件包版本。IsOS 管理器验证所选软件包并应用保存图。各执行核心托管其已准入的节点。数据类型匹配是端口连接的条件之一，归属方还会检查投递契约和路由。
 
-**节点。** [节点类型][doc:sdk.node]声明行为、设置与端口。图选用类型并记录各实例的配置。
-
 **软件包。** [外部软件包][doc:sdk.package]提供带版本的声明与实现。IsOS 验证图选用的发行版。
+
+**节点。** [节点类型][doc:sdk.node]声明行为、设置与端口。图选用类型并记录各实例的配置。
 
 **数据类型。** [数据类型描述符][doc:types]定义载荷含义、编码、模式与大小上限。
 
@@ -36,114 +36,27 @@ flowchart LR
 
 [English][doc:interfaces:en]
 
-<a id="doc-api-nodes"></a><a id="节点编写概览"></a>
-
-## 节点
-
-节点类型声明执行归属方实现的行为。保存图中的节点配置选择该类型，并记录实例的设置与连接。具体节点的行为见[内置节点参考][doc:nodes]。
-
-<a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
-
-### 保存图中的节点配置
-
-**节点。** 节点是部署图中一个已配置的实例，由可复用的节点类型定义。
-
-**节点类型。** [注册类型][doc:sdk.node.type]定义行为、设置、端口，以及可选的服务或动作端点。
-
-**核心、层和组。** [类型命名空间][doc:sdk.node.namespaces]标识执行归属方、功能领域和相关类型的分组。在 `isos.ui.button.trigger@v0.2` 中，三者依次为 `isos`、`ui` 和 `button`，后接局部类型名 `trigger` 和接口版本 `v0.2`。
-
-**节点配置。** 节点配置是保存图 `nodes` 映射中以实例路径为键的条目，例如 `isos/ui/button/trigger`。它选用注册类型，并记录实例的设置和连接。
-
-以下结构示意列出常用的图配置字段。`...` 表示省略的内容。必填规则与归属方扩展见[保存的节点实例][doc:sdk.node.saved-instances]。
-
-```text
-nodes: {
-  "<instance-path>": {
-    node_type: string
-    label: string
-    description: string
-    settings: { ... }
-    inputs: { "<input>": { node: string, output: string }, ... }
-    package: { id: string, version: string }
-    resources: { ... }
-    service_bindings: { ... }
-    debug_inputs: [string, ...]
-    debug_endpoints: [string, ...]
-    hardware_id: string
-    adapter: { ... }
-    ...
-  }
-}
-```
-
-`nodes`。的键是节点实例的[完整路径][doc:sdk.node.saved-node-instance]。
-
-`node_type`。是实例选择的[已注册节点类型][doc:sdk.node.declaration]。
-
-`label`。是界面显示名称。
-
-`description`。是可选的实例说明。
-
-`settings`。保存所选类型声明的[设置值][doc:sdk.node.settings-and-selectors]。
-
-`inputs`。将目标输入名映射到来源实例路径 `node` 和来源端口名 `output`。其他形式见[端口连接][doc:sdk.node.data-and-connections]。
-
-`package`。为外部类型选择软件包 ID 和版本。内置实例省略此字段。
-
-`resources`。将声明的依赖绑定到归属方支持的资源，例如 EOS 数据池。
-
-`service_bindings`。将声明的依赖绑定到归属方支持的服务接口及其版本。
-
-`debug_inputs`。列出允许调试发布的输入。
-
-`debug_endpoints`。列出允许调试调用的服务和动作端点。两种列表都受[调试准入][doc:sdk.node.debug-input-admission]约束。
-
-`hardware_id`。引用机器人内的[硬件绑定][doc:sdk.eos.hardware]。
-
-`adapter`。配置所选 EOS 硬件适配器。由软件包提供适配器时，`adapter.package` 选择该适配器的包版本。
-
-**连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
-
-```json
-{
-  "nodes": {
-    "isos/ui/button/trigger": {
-      "description": "Send a sample activation to the EI input",
-      "label": "Send activation",
-      "node_type": "isos.ui.button.trigger@v0.2"
-    },
-    "ei/bridge/input/trigger": {
-      "description": "Receive button activation",
-      "inputs": {
-        "activation": {
-          "node": "isos/ui/button/trigger",
-          "output": "activation"
-        }
-      },
-      "label": "EI input",
-      "node_type": "ei.bridge.input.trigger@v0.2"
-    }
-  }
-}
-```
-
-先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
-
-<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
-
-**节点模块**
-
-- [节点声明][doc:sdk.node.declaration]定义设置、端口、通信角色、服务或动作端点及实现。
-- [保存的节点实例][doc:sdk.node.saved-instances]说明路径、类型、所选设置、连接和所需的软件包版本锁定。
-- [节点数据类型与连接][doc:sdk.node.data-and-connections]说明如何匹配载荷类型与交付契约。
-- [节点注册表与检查][doc:sdk.node.registry-and-inspection]说明注册表如何汇总已验证的软件包和归属方目录声明。Apply 检查确切修订和路由。
-- [节点检查][doc:sdk.node.inspection]报告保存修订、活动修订、归属方状态和调试能力。
-
 <a id="doc-api-packages"></a><a id="软件包接口"></a><a id="软件包编写与注册契约"></a>
 
 ## 软件包
 
-使用本页接口添加外部软件包。IsOS 将软件包选择解析为已验证的数字版本构建；`kind` 只是描述性元数据。软件包通过 `node_contributions` 贡献注册节点类型、资源、进程、数据类型及可选节点集。归属核心在就绪前验证负载特有语义。
+外部软件包以一个精确发行版交付声明与实现。它可以只包含特定用途所需的功能，例如提供数据类型，或交付带节点、配置和运行服务的完整集成。
+
+### 软件包功能
+
+**发布元数据。** 声明软件包 ID、版本、UUID、构建来源和归档资产。需要其他发行版或特定归属方能力时，声明依赖和兼容条件。
+
+**节点注册。** 声明节点类型及各自的执行核心、端口、设置和实现。IsOS 验证的软件包贡献进入选定节点目录。
+
+**数据类型注册。** 端口可以引用产品自带的数据类型，也可以使用软件包贡献的载荷描述符。描述符定义载荷的版本、格式和大小上限。
+
+**启动与生命周期。** 按需声明受管工作进程或运行服务及其入口、启动依赖和资源要求。相应的管理器或归属方负责启动、就绪和 Stop。
+
+**配置与检查。** 提供操作员表单及 TOML 模板，需要检查草稿配置时，可随包提供检查器。
+
+**资源与图组合。** 可随包提供节点所需的资源文件、便于复用的节点集，或可作为草稿导入的完整图。
+
+**资格检查与发布。** 使用候选图检查精确归档。受检发布通过 GitHub 交付归档，并将对应清单提交至 IsOS 软件包中心。中心批准后，读者可发现并安装该精确发行版。
 
 `vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
 
@@ -293,6 +206,109 @@ flowchart TD
 2. <a id="构建一个软件包"></a>**构建发行版本。** 根据导出的清单准备[最小原生发行包][doc:sdk.package.minimal-native-release-example]。在[发行清单][doc:sdk.package.package-release-contract]中声明实现入口、宿主资产与摘要、资源、依赖、所需能力及支持的路由。发布前填写真实的发行来源。
 3. <a id="添加通信和配置"></a>**在图中选择软件包。** [安装或链接软件包][doc:packages]。在[保存的节点实例][doc:sdk.node.saved-node-instance]中固定精确版本，然后配置[设置][doc:sdk.node.settings-and-selectors]和[有类型的连线][doc:sdk.node.graph-edges]。刷新依赖、验证并 Apply 保存的修订，再[运行部署][doc:isos.first-use]。
 4. <a id="验证运行与演进"></a>**在所属核心的边界上验证。** 覆盖类型正确的成功调用、无效设置或载荷被拒绝、依赖或回调失败、运行或修订过期被拒绝，以及 Stop。使用就绪与失败证据[验证软件包的准入资格][doc:sdk.package.verified-package-admission]。修改 IsOS 仓库时，遵循[源码验证流程][doc:contributing.verify-the-changed-boundary]。
+
+<a id="doc-api-nodes"></a><a id="节点编写概览"></a>
+
+## 节点
+
+节点类型声明执行归属方实现的行为。保存图中的节点配置选择该类型，并记录实例的设置与连接。具体节点的行为见[内置节点参考][doc:nodes]。
+
+<a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
+
+### 保存图中的节点配置
+
+**节点。** 节点是部署图中一个已配置的实例，由可复用的节点类型定义。
+
+**节点类型。** [注册类型][doc:sdk.node.type]定义行为、设置、端口，以及可选的服务或动作端点。
+
+**核心、层和组。** [类型命名空间][doc:sdk.node.namespaces]标识执行归属方、功能领域和相关类型的分组。在 `isos.ui.button.trigger@v0.2` 中，三者依次为 `isos`、`ui` 和 `button`，后接局部类型名 `trigger` 和接口版本 `v0.2`。
+
+**节点配置。** 节点配置是保存图 `nodes` 映射中以实例路径为键的条目，例如 `isos/ui/button/trigger`。它选用注册类型，并记录实例的设置和连接。
+
+以下结构示意列出常用的图配置字段。`...` 表示省略的内容。必填规则与归属方扩展见[保存的节点实例][doc:sdk.node.saved-instances]。
+
+```text
+nodes: {
+  "<instance-path>": {
+    node_type: string
+    label: string
+    description: string
+    settings: { ... }
+    inputs: { "<input>": { node: string, output: string }, ... }
+    package: { id: string, version: string }
+    resources: { ... }
+    service_bindings: { ... }
+    debug_inputs: [string, ...]
+    debug_endpoints: [string, ...]
+    hardware_id: string
+    adapter: { ... }
+    ...
+  }
+}
+```
+
+`nodes`。的键是节点实例的[完整路径][doc:sdk.node.saved-node-instance]。
+
+`node_type`。是实例选择的[已注册节点类型][doc:sdk.node.declaration]。
+
+`label`。是界面显示名称。
+
+`description`。是可选的实例说明。
+
+`settings`。保存所选类型声明的[设置值][doc:sdk.node.settings-and-selectors]。
+
+`inputs`。将目标输入名映射到来源实例路径 `node` 和来源端口名 `output`。其他形式见[端口连接][doc:sdk.node.data-and-connections]。
+
+`package`。为外部类型选择软件包 ID 和版本。内置实例省略此字段。
+
+`resources`。将声明的依赖绑定到归属方支持的资源，例如 EOS 数据池。
+
+`service_bindings`。将声明的依赖绑定到归属方支持的服务接口及其版本。
+
+`debug_inputs`。列出允许调试发布的输入。
+
+`debug_endpoints`。列出允许调试调用的服务和动作端点。两种列表都受[调试准入][doc:sdk.node.debug-input-admission]约束。
+
+`hardware_id`。引用机器人内的[硬件绑定][doc:sdk.eos.hardware]。
+
+`adapter`。配置所选 EOS 硬件适配器。由软件包提供适配器时，`adapter.package` 选择该适配器的包版本。
+
+**连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
+
+```json
+{
+  "nodes": {
+    "isos/ui/button/trigger": {
+      "description": "Send a sample activation to the EI input",
+      "label": "Send activation",
+      "node_type": "isos.ui.button.trigger@v0.2"
+    },
+    "ei/bridge/input/trigger": {
+      "description": "Receive button activation",
+      "inputs": {
+        "activation": {
+          "node": "isos/ui/button/trigger",
+          "output": "activation"
+        }
+      },
+      "label": "EI input",
+      "node_type": "ei.bridge.input.trigger@v0.2"
+    }
+  }
+}
+```
+
+先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+
+<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
+
+**节点模块**
+
+- [节点声明][doc:sdk.node.declaration]定义设置、端口、通信角色、服务或动作端点及实现。
+- [保存的节点实例][doc:sdk.node.saved-instances]说明路径、类型、所选设置、连接和所需的软件包版本锁定。
+- [节点数据类型与连接][doc:sdk.node.data-and-connections]说明如何匹配载荷类型与交付契约。
+- [节点注册表与检查][doc:sdk.node.registry-and-inspection]说明注册表如何汇总已验证的软件包和归属方目录声明。Apply 检查确切修订和路由。
+- [节点检查][doc:sdk.node.inspection]报告保存修订、活动修订、归属方状态和调试能力。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 

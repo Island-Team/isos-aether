@@ -24,9 +24,9 @@ flowchart LR
 
 Built-in types and external package types enter the same selected catalog through different paths. An instance selects a built-in type by its type ID. An external type also requires the exact package pin. The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
 
-**Nodes.** A [node type][doc:sdk.node] declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
-
 **Packages.** An [external package][doc:sdk.package] supplies versioned declarations and implementations. IsOS verifies the release selected by the graph.
+
+**Nodes.** A [node type][doc:sdk.node] declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
 
 **Datatypes.** A [datatype descriptor][doc:types] defines payload meaning, encoding, schema, and size bounds.
 
@@ -36,122 +36,27 @@ The [architecture][doc:system.overview.unified-extensions] describes the unified
 
 [中文][doc:interfaces:zh]
 
-<a id="doc-api-nodes"></a><a id="node-authoring-overview"></a>
-
-## Nodes
-
-A node type describes what an execution owner implements. A saved node profile places one instance of that type in a graph. Use this contract to read a profile, declare a type or check which parts of a declaration a selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
-
-<a id="profile"></a><a id="profile--node-profile-in-the-saved-graph"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
-
-### Node profile in the saved graph
-
-**Node.** A configured instance of a reusable [node type][doc:sdk.node.type].
-
-**Namespace.** The [type namespace][doc:sdk.node.namespaces] identifies the execution owner, layer, group, local type and interface version. In `isos.ui.button.trigger@v0.2`, these are `isos`, `ui`, `button`, `trigger`, and `v0.2`.
-
-**Profile.** An entry in the saved graph’s `nodes` map, keyed by an instance path such as `isos/ui/button/trigger`. It selects the type and records settings and connections.
-
-This schema sketch shows common saved-profile fields. The ellipses omit detail. See [saved node instances][doc:sdk.node.saved-instances] for presence rules and owner-specific fields.
-
-```text
-nodes: {
-  "<instance-path>": {
-    node_type: string
-    label: string
-    description: string
-    settings: { ... }
-    inputs: { "<input>": { node: string, output: string }, ... }
-    package: { id: string, version: string }
-    resources: { ... }
-    service_bindings: { ... }
-    debug_inputs: [string, ...]
-    debug_endpoints: [string, ...]
-    hardware_id: string
-    adapter: { ... }
-    ...
-  }
-}
-```
-
-`nodes`. Uses the node’s [full instance path][doc:sdk.node.saved-node-instance] as its map key.
-
-`node_type`. Selects the [registered node type][doc:sdk.node.declaration].
-
-`label`. Is the display name.
-
-`description`. Is optional display text for the instance.
-
-`settings`. Holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
-
-`inputs`. Maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
-
-`package`. Selects the package ID and version for an external type. Built-in instances omit it.
-
-`resources`. Binds declared dependencies to owner-supported resources such as EOS pools.
-
-`service_bindings`. Binds declared dependencies to supported, versioned owner services.
-
-`debug_inputs`. Lists inputs that may accept debug publication.
-
-`debug_endpoints`. Lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
-
-`hardware_id`. References a robot-local [hardware binding][doc:sdk.eos.hardware].
-
-`adapter`. Configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
-
-**Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
-
-```json
-{
-  "nodes": {
-    "isos/ui/button/trigger": {
-      "description": "Send a sample activation to the EI input",
-      "label": "Send activation",
-      "node_type": "isos.ui.button.trigger@v0.2"
-    },
-    "ei/bridge/input/trigger": {
-      "description": "Receive button activation",
-      "inputs": {
-        "activation": {
-          "node": "isos/ui/button/trigger",
-          "output": "activation"
-        }
-      },
-      "label": "EI input",
-      "node_type": "ei.bridge.input.trigger@v0.2"
-    }
-  }
-}
-```
-
-Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-node/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
-
-<a id="find-the-contract-you-need"></a>
-
-**Node modules**
-
-<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a><a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--settings-and-selectors"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--node-declaration-rules"></a><a id="doc-sdk-node-node-declaration-rules"></a>
-
-**[Node declarations][doc:sdk.node.declaration].** Define type identity, settings, ports, interaction roles, service and action endpoints, and implementation.
-
-<a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--isolated-library-and-scene-descriptor-identities"></a><a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a><a id="doc-sdk-node-publication-multiplicity"></a>
-
-**[Node datatypes and connections][doc:sdk.node.data-and-connections].** Reuse a shared datatype and check whether two ports can connect.
-
-<a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--package-and-core-registry-boundary"></a><a id="registry--implementation-forms"></a><a id="registry--data-and-carrier"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a>
-
-**[Node registry and inspection][doc:sdk.node.registry-and-inspection].** Read the verified package and owner catalog. Apply checks the exact revision and route. Inspection reports saved and active revisions, owner state, and debug capabilities.
-
-<a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
-
-**[Saved node instances][doc:sdk.node.saved-instances].** See instance paths, type selections, settings, connections, and exact package pins. Review graph requirements or migrate a saved graph.
-
 <a id="doc-api-packages"></a><a id="package-interfaces"></a><a id="package-authoring-and-registry-contracts"></a>
 
 ## Packages
 
-Use these interfaces to add an external package. IsOS resolves package selectors to verified numeric builds; `kind` is descriptive metadata only. A package contributes registered node types, resources, processes, data types, and optional node sets through `node_contributions`. The owning core validates any payload-specific semantics before readiness.
+An external package delivers declarations and implementations as an exact release. It can supply just the features it needs, from a datatype descriptor to an integration with nodes, configuration, and runtime services.
+
+### Package features
+
+**Release metadata.** Declares the package ID, version, UUID, build provenance, and archive assets. Declare dependencies and compatibility requirements where the release needs other packages or specific owner capabilities.
+
+**Node registration.** Declares node types with their execution core, ports, settings, and implementation. Verified package contributions enter the selected node catalog.
+
+**Datatype registration.** Ports can reuse product datatypes or reference payload descriptors supplied by the package. A descriptor defines the payload’s version, format, and size bound.
+
+**Launch and lifecycle.** Declares managed workers or runtime services when needed, including entrypoints, startup dependencies, and resources. The responsible manager or owner handles startup, readiness, and Stop.
+
+**Configuration and checks.** Supplies an operator form and TOML template. A package can also include a checker for draft configuration.
+
+**Resources and graph composition.** A release can include files used by nodes, reusable node sets, or complete graphs that operators can import as drafts.
+
+**Qualification and publication.** Qualify the exact archive with candidate graphs. Checked publication delivers the archive through GitHub and submits its manifest to the IsOS Package Center. After Center approval, users can discover and install the exact release.
 
 A package ID such as `vendor/custom` has publisher and package-name components; `{id,version}` identifies its exact release. This namespace is independent of the node's `core.layer.group.type` placement. Declared library and resource paths use their documented package roots; release asset URLs identify download locations. Neither is a graph reference. See [namespace scopes][doc:sdk.node.namespaces] before choosing contribution names.
 
@@ -301,6 +206,117 @@ An external package supplies node declarations and implementations to a selected
 2. <a id="build-one-package"></a>**Build a release.** Use the exported inventory to prepare a [minimal native release][doc:sdk.package.minimal-native-release-example]. Declare implementation entrypoints, host assets and digests, resources, dependencies, required capabilities and supported route claims in the [package manifest][doc:sdk.package.package-release-contract]. Supply real release provenance before publishing.
 3. <a id="add-communication-and-configuration"></a>**Select the package in a graph.** [Install or link the package][doc:packages]. Choose its exact pin in a [saved node instance][doc:sdk.node.saved-node-instance], then configure its [settings][doc:sdk.node.settings-and-selectors] and [typed connections][doc:sdk.node.graph-edges]. Refresh requirements, validate and Apply the saved revision, then [run the deployment][doc:isos.first-use].
 4. <a id="verify-run-evolve"></a>**Verify at the owner boundary.** Exercise a successful typed call, invalid settings or payload rejection, dependency or callback failure, stale run or revision rejection, and Stop. Use the readiness and failure evidence to [qualify the package for admission][doc:sdk.package.verified-package-admission]. For changes in the IsOS repository, follow the [source verification workflow][doc:contributing.verify-the-changed-boundary].
+
+<a id="doc-api-nodes"></a><a id="node-authoring-overview"></a>
+
+## Nodes
+
+A node type describes what an execution owner implements. A saved node profile places one instance of that type in a graph. Use this contract to read a profile, declare a type or check which parts of a declaration a selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
+
+<a id="profile"></a><a id="profile--node-profile-in-the-saved-graph"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
+
+### Node profile in the saved graph
+
+**Node.** A configured instance of a reusable [node type][doc:sdk.node.type].
+
+**Namespace.** The [type namespace][doc:sdk.node.namespaces] identifies the execution owner, layer, group, local type and interface version. In `isos.ui.button.trigger@v0.2`, these are `isos`, `ui`, `button`, `trigger`, and `v0.2`.
+
+**Profile.** An entry in the saved graph’s `nodes` map, keyed by an instance path such as `isos/ui/button/trigger`. It selects the type and records settings and connections.
+
+This schema sketch shows common saved-profile fields. The ellipses omit detail. See [saved node instances][doc:sdk.node.saved-instances] for presence rules and owner-specific fields.
+
+```text
+nodes: {
+  "<instance-path>": {
+    node_type: string
+    label: string
+    description: string
+    settings: { ... }
+    inputs: { "<input>": { node: string, output: string }, ... }
+    package: { id: string, version: string }
+    resources: { ... }
+    service_bindings: { ... }
+    debug_inputs: [string, ...]
+    debug_endpoints: [string, ...]
+    hardware_id: string
+    adapter: { ... }
+    ...
+  }
+}
+```
+
+`nodes`. Uses the node’s [full instance path][doc:sdk.node.saved-node-instance] as its map key.
+
+`node_type`. Selects the [registered node type][doc:sdk.node.declaration].
+
+`label`. Is the display name.
+
+`description`. Is optional display text for the instance.
+
+`settings`. Holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
+
+`inputs`. Maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
+
+`package`. Selects the package ID and version for an external type. Built-in instances omit it.
+
+`resources`. Binds declared dependencies to owner-supported resources such as EOS pools.
+
+`service_bindings`. Binds declared dependencies to supported, versioned owner services.
+
+`debug_inputs`. Lists inputs that may accept debug publication.
+
+`debug_endpoints`. Lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
+
+`hardware_id`. References a robot-local [hardware binding][doc:sdk.eos.hardware].
+
+`adapter`. Configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
+
+**Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
+
+```json
+{
+  "nodes": {
+    "isos/ui/button/trigger": {
+      "description": "Send a sample activation to the EI input",
+      "label": "Send activation",
+      "node_type": "isos.ui.button.trigger@v0.2"
+    },
+    "ei/bridge/input/trigger": {
+      "description": "Receive button activation",
+      "inputs": {
+        "activation": {
+          "node": "isos/ui/button/trigger",
+          "output": "activation"
+        }
+      },
+      "label": "EI input",
+      "node_type": "ei.bridge.input.trigger@v0.2"
+    }
+  }
+}
+```
+
+Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-node/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
+
+<a id="find-the-contract-you-need"></a>
+
+**Node modules**
+
+<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a><a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--settings-and-selectors"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--node-declaration-rules"></a><a id="doc-sdk-node-node-declaration-rules"></a>
+
+**[Node declarations][doc:sdk.node.declaration].** Define type identity, settings, ports, interaction roles, service and action endpoints, and implementation.
+
+<a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--isolated-library-and-scene-descriptor-identities"></a><a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a><a id="doc-sdk-node-publication-multiplicity"></a>
+
+**[Node datatypes and connections][doc:sdk.node.data-and-connections].** Reuse a shared datatype and check whether two ports can connect.
+
+<a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--package-and-core-registry-boundary"></a><a id="registry--implementation-forms"></a><a id="registry--data-and-carrier"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a>
+
+**[Node registry and inspection][doc:sdk.node.registry-and-inspection].** Read the verified package and owner catalog. Apply checks the exact revision and route. Inspection reports saved and active revisions, owner state, and debug capabilities.
+
+<a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
+
+**[Saved node instances][doc:sdk.node.saved-instances].** See instance paths, type selections, settings, connections, and exact package pins. Review graph requirements or migrate a saved graph.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 
