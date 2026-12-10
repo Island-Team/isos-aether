@@ -32,21 +32,7 @@ Receives the activation event at the EI owner boundary.
 
 The incoming event identifies the click. Its payload follows the [activation event contract][doc:types.button-activation].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/bridge</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Translate model answers and submit robot commands](command.md)
-  - [EI gateway link](link.md)
-  - [EI bridge monitors](monitor.md)
-  - [EI bridge outputs](output.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>

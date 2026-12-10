@@ -111,7 +111,7 @@ class Registry:
     def _validate(self) -> None:
         roots = []
         for identity, page in self.pages.items():
-            if not isinstance(page.get("folder_navigation", True), bool):
+            if not isinstance(page.get("folder_navigation", False), bool):
                 self.errors.append(f"Invalid folder navigation setting for {identity}")
             if not IDENTITY.fullmatch(identity):
                 self.errors.append(f"Invalid page ID: {identity}")
@@ -216,7 +216,9 @@ class Registry:
 
     def includes_folder_navigation(self, path: Path) -> bool:
         entry = self.paths.get(path.resolve())
-        return entry is None or self.pages[entry[0]].get("folder_navigation", True)
+        return entry is not None and self.pages[entry[0]].get(
+            "folder_navigation", False
+        )
 
     def render(self, path: Path, source: str) -> str:
         entry = self.paths.get(path.resolve())

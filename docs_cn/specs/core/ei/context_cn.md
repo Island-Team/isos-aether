@@ -145,27 +145,7 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 
 显式机器人任务消费者使用无损紧凑模型记录和独立大容量请求载荷。模型 token 准入独立于传输字节；完整能力、必要观测及基线证据继续保留。协议、图迁移和失败行为见所属[机器人上下文接口][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>

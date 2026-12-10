@@ -8,29 +8,7 @@ Ingress nodes bring an activation, a command or a virtual-camera control event i
 
 **[EOS ingress nodes][doc:node.eos-interface.ingress].** Receive activations, commands and virtual-camera controls. **[EOS egress nodes][doc:node.eos-interface.egress].** Export camera frames and retained observations.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Admit commands for robot hardware](dispatcher.md)
-  - [Control and observe the mock arm](hardware.md)
-  - [Run vision, audio and language inference in EOS](inference.md)
-  - [Write and read typed samples in EOS pools](pool.md)
-  - [Generate a joint target from a mock-arm activation](skill.md)
-- Subfolders:
-  - [dispatcher/](dispatcher/)
-  - [hardware/](hardware/)
-  - [inference/](inference/)
-  - [interface/](interface/)
-  - [pool/](pool/)
-  - [skill/](skill/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.eos-interface.egress]: <interface/egress.md>

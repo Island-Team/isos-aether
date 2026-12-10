@@ -57,23 +57,7 @@ flowchart TD
 
 实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

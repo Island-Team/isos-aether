@@ -18,19 +18,7 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 
 The provider endpoint must accept this canonical JSON request directly. Gemma-specific conversion, targeted posture classification, and a `ReadVlmImage` helper are not implemented. A producer must supply its own bounded image and provenance. Invalid requests, provider failures and invalid responses produce no result; a model response never bypasses EI governance or EOS Dispatcher admission.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/inference</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Audio inference nodes](audio.md)
-  - [Vision inference nodes](vision.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos.inference.envelope]: <../inference.md#doc-nodes-eos-inference-envelope>

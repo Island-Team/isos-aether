@@ -33,21 +33,7 @@ Bridge 输入节点通过声明的路由将机械臂观测和操作员激活事�
 
 传入事件标识一次点击，载荷遵循[激活事件契约][doc:types.button-activation]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/bridge</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [转换模型答案并提交机器人命令](command_cn.md)
-  - [EI 网关链路](link_cn.md)
-  - [EI Bridge 监控](monitor_cn.md)
-  - [EI Bridge 输出](output_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>

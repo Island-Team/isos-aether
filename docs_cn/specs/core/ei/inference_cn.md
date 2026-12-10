@@ -20,27 +20,7 @@
 
 开发命令与证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。回放使用真实私有 owner socket 与健康工作进程，只连接显式选择的外部 HTTP 服务，覆盖文本、图像、重复读取、运行隔离、取消与 Stop。单元和桩测试额外覆盖畸形输入、服务失败、溢出、截止时间及本地静默。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

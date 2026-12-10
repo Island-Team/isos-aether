@@ -21,18 +21,7 @@ The status pool is read only and grants no actuator capability. Dispatcher admis
 <a id="timing"></a>
 **Timing:** Reads are on demand; this node has no periodic sampler or default output rate. The configured producer controls publication frequency. `max_age_ms` limits accepted age independently of that frequency, and no read advances the source sequence.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Mock hardware nodes](mock.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>

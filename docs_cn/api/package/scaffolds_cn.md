@@ -230,23 +230,7 @@ isos pkg add-path ./counter --allow-source-build
 
 指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages_cn.md>

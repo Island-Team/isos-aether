@@ -222,29 +222,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 原 `ei.cognition.missions.queue@v0.2`、`ei.cognition.decision.planner@v0.2` 及 `ei.cognition.memory.{recall,remember}@v0.2` 迁至 `ei.mission.queue.priority@v0.2`、`ei.mission.decision.planner@v0.2` 及 `ei.mission.memory.{recall,remember}@v0.2`。激活转发从 `ei.cognition.intent.forwarder@v0.2` 迁至 `ei.bridge.output.forwarder@v0.2`。迁移所选类型时同步修改节点路径和输入引用；旧 ID 被拒绝，不保留别名。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
 
-浏览本目录的文档及下级目录。
-
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [API](api_cn.md)
-  - [系统架构](architecture_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [IsOS 统一发布](release_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts.unified-contract-validation]: <api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>

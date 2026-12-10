@@ -104,23 +104,7 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 
 `runtime_services[].requirements[]` 项包含 `{path,kind}`。`kind` 为 `file` 或 `directory`；`path` 以 `${config.host.<field>}` 或 `${config.service.<field>}` 开头，可以带相对后缀。IsOS 对每条已选路径做规范化。对于文件，Apply 代次记录内容 SHA-256，并在 Run 和 Restart 比较，因此替换本地库后必须重新 Apply。这是通用包元数据；具体包选择需要固定的本地文件。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>

@@ -14,23 +14,7 @@ Working Todo、Attention 和会话 Working Memory 同样只在 Core 内实现。
 
 **[Mission 队列节点][doc:node.ei-mission.queue]。** 按优先级选择待处理任务。 **[Mission 决策节点][doc:node.ei-mission.decision]。** 定义规划器输入并说明当前可用性。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [接收与转发 EI 观测和事件](bridge_cn.md)
-  - [EI 认知节点](cognition_cn.md)
-- 下级目录：
-  - [bridge/](bridge/)
-  - [cognition/](cognition/)
-  - [mission/](mission/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision]: <../../core/ei/decision_cn.md>

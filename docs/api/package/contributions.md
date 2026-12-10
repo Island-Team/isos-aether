@@ -104,23 +104,7 @@ Apply records the selected service instances and SHA-256 of their deployment-loc
 
 A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` or `directory`; `path` begins with `${config.host.<field>}` or `${config.service.<field>}` and may have a relative suffix. IsOS canonicalizes each selected path. For a file it records the content SHA-256 in the Apply generation and compares it at Run and Restart, so a local library replacement requires Apply again. This is generic package metadata; the package chooses which local files must be pinned.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>

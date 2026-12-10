@@ -64,22 +64,7 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 
 每条命令发送一个消息；这两个示例是不同调用方式。发布不自动重试，成功只表示输入接纳，不表示任务或执行器完成。直接硬件/Dispatcher 发布及未声明调试输入会拒绝。测试后恢复空/省略的调试允许列表，并再次 Apply/Run。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：start/cli</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [IsOS 命令参考](commands_cn.md)
-  - [CLI 配置与本地文件](configuration_cn.md)
-  - [EI 首次使用](ei_cn.md)
-  - [EOS 首次使用](eos_cn.md)
-  - [IsOS 软件包管理器](packages_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>

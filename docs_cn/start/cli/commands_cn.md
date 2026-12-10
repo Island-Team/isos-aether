@@ -208,22 +208,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos services install [<id>] [install-options]` | 以此类别选择条件请求安装包。 |
 | `isos services remove <id> <version>` | 检查已安装包的类别，再卸载精确版本。 |
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：start/cli</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [CLI 配置与本地文件](configuration_cn.md)
-  - [通过 CLI 调试节点](debug_cn.md)
-  - [EI 首次使用](ei_cn.md)
-  - [EOS 首次使用](eos_cn.md)
-  - [IsOS 软件包管理器](packages_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:isos.commands]: <../../start_cn.md#doc-start-cli>

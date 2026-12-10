@@ -101,23 +101,7 @@ isos --profile PROFILE pkg init ID@RELEASE --service SERVICE --values local.toml
 
 初始化只准备前提和配置。使用 Check 和 Apply 验证图与配置，再用 Run 启动已准入服务。资格验证需覆盖离线计划、已验证下载、中断或拒绝情况，以及精确重试。实现初始化前，现有安装助手继续通过 `pkg configure` 使用。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>

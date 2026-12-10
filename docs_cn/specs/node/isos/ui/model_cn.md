@@ -12,21 +12,7 @@ result 包含推理快照和生成文本。info 包含相同的请求与运行�
 
 活动运行的投影与读取准入见[IsOS 服务端契约][doc:interfaces.server.isos]。Stop 封锁后续读取与发布。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [提交操作员激活事件和文本目标](button_cn.md)
-  - [相机控制节点](control_cn.md)
-  - [在 IsOS 中监看相机画面与模型结果](monitor_cn.md)
-  - [文本输入节点](text_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>

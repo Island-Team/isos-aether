@@ -176,23 +176,7 @@ JSON records and text use `json` and `text`; JSON time series marked `time_serie
 
 The current IsOS route checks input and run/revision fences, then returns 503 because the selected owner has not published a verified public descriptor. See [presentations][doc:interfaces.server.isos.presentation-http-route] for the exact request and current error. Stop, Restart, and Apply invalidate an earlier selection.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

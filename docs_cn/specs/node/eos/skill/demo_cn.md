@@ -26,16 +26,7 @@
 
 [机械臂控制接口][doc:interfaces.server.eos.eos-demo-arm-activation]说明 EOS 如何接纳激活事件；[机械臂类型][doc:types.hardware]定义命令字段和校验规则。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/skill</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>

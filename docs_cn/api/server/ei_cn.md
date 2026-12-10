@@ -126,20 +126,7 @@ EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装
 
 EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `ei`，节点路径使用 EI 归属方本地形式。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/server</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 服务端接口](eos_cn.md)
-  - [IsOS 服务端接口](isos_cn.md)
-  - [已验证软件包准入](package-admission_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision_cn.md>

@@ -195,25 +195,7 @@ Declare the payloads and ports through the owner SDK, then list the implementati
 
 The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admission; [registry][doc:sdk.node.custom-node-registry-v023] defines package and owner claims. For creation, validation, and runtime commands, follow the [node first-use guide][doc:isos.first-use].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>

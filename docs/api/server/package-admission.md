@@ -58,20 +58,7 @@ When a selected package declares `compatibility.required_owner_capabilities`, Is
 
 [P01 frozen verification cases][doc:crates.isos.tests.fixtures.package-verification] · [Reader feature cases][doc:crates.isos.tests.fixtures.reader-features]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EI server interfaces](ei.md)
-  - [EOS server interfaces](eos.md)
-  - [IsOS server interfaces](isos.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.package-verification]: <../../../crates/isos/tests/fixtures/package_verification/README.md>

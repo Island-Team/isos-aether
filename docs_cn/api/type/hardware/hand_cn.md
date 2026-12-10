@@ -51,21 +51,7 @@
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [躯干、升降机构与云台](auxiliary_cn.md)
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [机械臂](manipulator_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

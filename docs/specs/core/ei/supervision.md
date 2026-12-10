@@ -32,27 +32,7 @@ From repository root run `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/
 
 <a id="ei-runtime-design"></a><a id="architecture"></a><a id="owned-modules"></a><a id="data-flow"></a><a id="conditions"></a><a id="related-documentation"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="mapping-and-ordering"></a><a id="durable-operation-recovery"></a><a id="supervisor"></a><a id="registration-and-state"></a><a id="start-and-readiness"></a><a id="failure-and-restart-process"></a><a id="stop-and-edge-conditions"></a>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

@@ -32,21 +32,7 @@ A subscription is bound to one active monitor path, run ID, saved revision, tran
 - [Camera control node][doc:node.isos-ui.control]
 - [Model monitor node][doc:node.isos-ui.model]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Submit operator activations and text goals](button.md)
-  - [Camera control node](control.md)
-  - [Model monitor node](model.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>

@@ -21,18 +21,7 @@ Brief schema: `selected_mission@v0.2` currently requires only a JSON object, `js
 
 Stop clears its local queue and closes input. Direct-call inputs and validation belong to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/mission</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Mission decision nodes](decision.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>

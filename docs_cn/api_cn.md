@@ -286,29 +286,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 
 [共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。[归属方调试契约][doc:interfaces.servers.owner-node-debugging]涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
 
-浏览本目录的文档及下级目录。
-
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [系统架构](architecture_cn.md)
-  - [仓库变更记录](changelog_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [IsOS 统一发布](release_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>

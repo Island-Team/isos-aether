@@ -78,25 +78,7 @@ isos node info ei/bridge/input/trigger --json
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>

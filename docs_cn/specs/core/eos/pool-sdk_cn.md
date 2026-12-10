@@ -116,27 +116,7 @@ Stop 在关闭执行通道前封闭池发布与获取。进程内已运行回调
 
 使用 [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] 将多个状态资源暴露为一个有界 `robot_snapshot@v0.1` 输出。Core 组合完整异构载荷，保留各源游标和时钟，并记录不可用成员，不制造数值。预热成员、截止时间及逐资源新鲜度均显式指定。接口在编译池预算中额外预留 192 KiB 工作区和一个复制句柄；返回前释放所有短暂源句柄。这是最新值向量，不能保证同步批次。`joint_channels@v0.1` 用于实际测量的移动关节（`m`）与旋转关节（`rad`），无需把躯干或头部关节错误标记为夹爪。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <pools_cn.md>

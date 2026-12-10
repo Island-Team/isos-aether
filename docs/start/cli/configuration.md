@@ -232,22 +232,7 @@ The utility checks symlinks/special files, copies durable files through temporar
 
 After an interrupted migration, inspect `.migration-pending` and remove it before retrying. Verify the migrated records and paths with the owners running before retiring old files.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [IsOS command reference](commands.md)
-  - [Debug nodes from the CLI](debug.md)
-  - [EI first use](ei.md)
-  - [EOS first use](eos.md)
-  - [IsOS package manager](packages.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../../contributing.md#doc-contributing-evidence-retention>

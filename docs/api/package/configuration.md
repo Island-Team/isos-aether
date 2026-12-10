@@ -101,23 +101,7 @@ Recheck those inputs when executing an approved plan. Process prerequisites befo
 
 Initialization prepares prerequisites and configuration only. Verify the resulting graph and configuration through Check and Apply, then use Run to start admitted services. Qualification should cover an offline plan, a verified download, an interrupted or rejected initialization, and an exact retry. Existing setup helpers remain available through `pkg configure` until initialization support is implemented.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos.md#doc-interfaces-server-isos-packages-http-api>

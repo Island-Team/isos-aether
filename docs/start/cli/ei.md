@@ -89,22 +89,7 @@ For single-file node authoring, generated schemas and runnable examples, see the
 
 The [robot graph design][doc:design.isos.robot] explains how to connect context, inference, command translation, and the EOS Dispatcher.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [IsOS command reference](commands.md)
-  - [CLI configuration and local files](configuration.md)
-  - [Debug nodes from the CLI](debug.md)
-  - [EOS first use](eos.md)
-  - [IsOS package manager](packages.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>

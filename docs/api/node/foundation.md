@@ -185,25 +185,7 @@ cargo test --locked -p isos-foundation
 
 The [shared conformance fixtures](../../../contract/fixtures/foundation/conformance.json) use identity `isos.foundation@v1` and are exercised by Rust and Python readers. Use the [source checks][doc:contributing.verify-the-changed-boundary] for Rust/Python conformance, clock pause/reset/staleness, bounded output, failure and owner integration. A local library build is not a published package release. The foundation migration is independent of the later EOS source-directory refactor; this interface does not require EOS crate directory moves.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>

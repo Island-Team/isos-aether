@@ -597,27 +597,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 <a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 调用与时序约束见[共同规则](#invocation-carrier-and-timing)。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.memory.design]: <memory_cn.md#doc-design-ei-mission-memory-design>

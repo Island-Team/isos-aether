@@ -28,27 +28,7 @@ EOS 工作进程 SDK 适配器将同步软件回调接入现有 `NativeGraph` �
 
 本地 SDK 节点可声明具名池需求并接收所有者注入的类型化能力。所有者必须通过能力本身执行资源身份、作用域、字节配额、选择支持和撤销；已克隆句柄仍须通过 broker 代次和租约检查。通用 SDK/原生图宿主拒绝不支持的需求。现有池消费者、writer alias、export 和 ABI3 媒体保持 broker 路径、预算、新鲜度和 Stop 证明。存储算法见[池设计][doc:design.eos.pools]，精确字段见[池契约][doc:sdk.eos.pools]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

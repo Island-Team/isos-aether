@@ -10,21 +10,7 @@ IsOS 在首次接收时分配来源标识、UTC 时间及序号，在转发 EI �
 
 节点不会定时发布。未运行或过期运行的提交被拒绝。Stop 通过当前运行栅栏阻止旧运行投递；停止文本源不等于已经证明机器人停止，物理停止证据应读取部署 Stop 结果。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [提交操作员激活事件和文本目标](button_cn.md)
-  - [相机控制节点](control_cn.md)
-  - [模型监控节点](model_cn.md)
-  - [在 IsOS 中监看相机画面与模型结果](monitor_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

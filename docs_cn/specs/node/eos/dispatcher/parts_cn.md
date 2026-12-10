@@ -72,16 +72,7 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 <a id="配置及时序"></a>
 **配置及时序：** 所选硬件绑定决定命名端口集合；不存在通用默认部件列表。每对端口继承所选硬件载体和交付契约。命令到达时准入，没有周期输出频率或生成的默认命令。图边频率上限、适配器命令限制和命令期限分别检查；频率上限不授予运动权威。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/dispatcher</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../../core/eos/dispatcher_cn.md>

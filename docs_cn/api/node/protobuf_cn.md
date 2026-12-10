@@ -70,25 +70,7 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 
 共享 EOS action、body 和 world Schema 使用独立的[共享 EOS 源码投影][doc:sdk.eos.contract-source-map]及其 `options/schema.proto` 结构化规则。其内嵌 `json_schema` 字符串选项已删除，已发布 JSON Schema 的身份与校验语义保持不变。共享投影支持的类型及兼容规则不会扩大这里的软件包命令子集。工具也不会把现有 `CapabilityService` Proto 自动变成新的在线执行服务。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>

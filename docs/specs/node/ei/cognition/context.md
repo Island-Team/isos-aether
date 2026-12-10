@@ -76,20 +76,7 @@ Declarations, settings and direct adapters live in [`part.py`](../../../../../ei
 
 - [Robot context node][doc:node.ei-cognition.context.robot]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/cognition</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Run model inference on text and images](model.md)
-- Subfolders:
-  - [context/](context/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.ei-cognition.context.robot]: <context/robot.md>

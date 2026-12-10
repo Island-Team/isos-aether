@@ -16,29 +16,7 @@ Resource declarations, selection, budgets and custom extension contracts are in 
 
 **[Pool ingestion nodes][doc:node.eos-pool.ingest].** Publish admitted graph data into a pool. **[Read-only pool exports][doc:node.eos-pool.export].** Read vision, status and point-cloud samples through typed outputs.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Admit commands for robot hardware](dispatcher.md)
-  - [Control and observe the mock arm](hardware.md)
-  - [Run vision, audio and language inference in EOS](inference.md)
-  - [Receive commands and export EOS observations](interface.md)
-  - [Generate a joint target from a mock-arm activation](skill.md)
-- Subfolders:
-  - [dispatcher/](dispatcher/)
-  - [hardware/](hardware/)
-  - [inference/](inference/)
-  - [interface/](interface/)
-  - [pool/](pool/)
-  - [skill/](skill/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../core/eos/pools.md>

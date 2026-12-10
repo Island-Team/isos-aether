@@ -21,18 +21,7 @@ The target loop reads measured state, computes remaining error and requests one 
 
 A goal replacement drops unsent target steps; an already admitted step settles before the next goal proceeds. The existing session iteration budget remains in force. The model does not select a new action during target execution. Stop remains final until a new Run.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/cognition/context</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Robot context node](robot.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>

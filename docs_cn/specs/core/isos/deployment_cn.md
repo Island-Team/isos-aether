@@ -134,23 +134,7 @@ Stop 先请求所有者关闭，再终止包服务。缺少所有者证明或包
 
 Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探测均有超时限制；不可用实例共享一个超时窗口，不相互串行阻塞。EOS setup 身份检查使用图中每个选定实例的 socket，而非旧的单 owner socket。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.sdk]: <../ei/node-host_cn.md>

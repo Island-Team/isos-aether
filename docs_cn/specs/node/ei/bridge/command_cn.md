@@ -127,21 +127,7 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 
 新增 `motion` 输入使用统一文本载体传递上下文生成的有序执行步进。仅接受当前已准备目标和当前操作目标对应的步进，拒绝乱序或重复身份，且步进载荷必须为空。桥接节点根据已准备的模型目标与匹配的测量快照生成原始命令，并在发布前按当前能力 schema 和前置条件校验。模型 `text` 不能借此绕过目标准入。EOS 接收既有类型化硬件命令信封并保留最终准入权。目标替换清除未发送步进；已准入命令仍须结算。Stop 同时关闭目标和步进准入。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/bridge</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI Bridge 输入](input_cn.md)
-  - [EI 网关链路](link_cn.md)
-  - [EI Bridge 监控](monitor_cn.md)
-  - [EI Bridge 输出](output_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.bridge]: <../../../core/ei/bridge_cn.md>

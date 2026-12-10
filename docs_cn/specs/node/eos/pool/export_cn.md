@@ -10,21 +10,7 @@
 
 **Stop：** 取消等待、封锁发布并拒绝迟到结果。跨核心交付仍需兼容的准入路由；导出不创建通用 HTTP 端点。EI 路由要求 max_sample_bytes 不超过 32768，且仅支持 latest/newer；中间值可能丢弃。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/pool</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [池写入节点](ingest_cn.md)
-  - [点云池导出](point_cloud_cn.md)
-  - [状态池导出](status_cn.md)
-  - [视觉池导出](vision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.eos-pool.point-cloud]: <point_cloud_cn.md>

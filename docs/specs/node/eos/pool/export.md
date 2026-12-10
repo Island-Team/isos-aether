@@ -10,21 +10,7 @@ Selection supports latest, newer or admitted bounded history. Missing resources,
 
 **Stop:** Cancels waits, seals publication and rejects late results. Cross-core delivery still requires a compatible admitted route; exports create no generic HTTP endpoint. EI routes require max_sample_bytes at most 32768 and latest/newer selection; intermediate values may be dropped.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/pool</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Pool ingestion nodes](ingest.md)
-  - [Point-cloud pool exports](point_cloud.md)
-  - [Status pool exports](status.md)
-  - [Vision pool exports](vision.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.eos-pool.point-cloud]: <point_cloud.md>

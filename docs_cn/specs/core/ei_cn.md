@@ -52,23 +52,7 @@ flowchart TB
 
 执行器是 context 拥有的实现 helper，不是额外图节点；直接命令模式跳过 helper。Bridge 仅从声明的 context 路径接受内部 step，模型文本不能冒充。返回边经过准入的有状态 context 边界。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [硬件资源与命令准入](eos_cn.md)
-  - [图部署与进程监督](isos_cn.md)
-- 下级目录：
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context_cn.md>

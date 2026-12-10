@@ -53,18 +53,7 @@ The explicit EOS-to-EI route is `snapshot` → `ei.bridge.command.robot@v0.2.sna
 
 Model camera media uses the same bounded binary `vision_subscribe` framing as the UI media lane. For `image_snapshot`, both ticket paths are the interface node itself and the source port is `frame`; EOS validates the active run and admitted interface. The native worker reads the bound vision pool with the resource's freshness and copy grant, then releases the immutable resource before sending JPEG bytes. EI reads one frame and closes the subscription before inference. Camera resolution and JPEG quality are preserved. The 32768-byte semantic/status export bound does not apply to this binary image path; pool sample bounds, source output bounds, and the model node's image/request limits all remain enforced. Image bindings do not continuously push base64 JSON into EI.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/interface</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS ingress nodes](ingress.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.camera-frame-subscription]: <../../../../api/server/eos.md#doc-interfaces-server-eos-camera-frame-subscription>

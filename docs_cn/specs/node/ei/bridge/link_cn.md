@@ -23,21 +23,7 @@ Gateway 转发显式提供的 EOS 资源、健康与操作结果，不主动轮�
 
 Stop 关闭输入。直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/bridge</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [转换模型答案并提交机器人命令](command_cn.md)
-  - [EI Bridge 输入](input_cn.md)
-  - [EI Bridge 监控](monitor_cn.md)
-  - [EI Bridge 输出](output_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>

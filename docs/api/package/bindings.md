@@ -91,23 +91,7 @@ Use `sample.declaration()` and `measured.declaration()` in the node declaration,
 
 Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compiler and the prepared EI Python interpreter. The test compiles the Rust and C++ bindings, loads the Python binding, and checks descriptor and digest parity for scalar and structured records. It compares omitted keys, explicit null, concrete nullable values, supported and rejected string choices, and typed and arbitrary JSON map values across all three bindings. Run the [native package test][doc:sdk.native] with EOS binaries to exercise nested nullable payload delivery, rejection and Stop using an installed archive.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.native]: <../node/native.md>

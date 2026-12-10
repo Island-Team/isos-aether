@@ -28,27 +28,7 @@ The pool broker owns immutable generations, reservations, history, lease/copy gr
 
 A local SDK node may declare a named pool requirement and receive an owner-injected typed capability. The owner must enforce resource identity, scope, byte quotas, supported selection and revocation through the capability itself; an already-cloned handle must still obey broker generation and lease checks. Generic SDK/native graph hosts reject unsupported requirements. Existing pool resource consumers, writer aliases, exports and ABI3 media keep their current broker path, budgets, freshness rules and Stop proof. See the [pool design][doc:design.eos.pools] for storage algorithms and [pool contract][doc:sdk.eos.pools] for exact fields.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

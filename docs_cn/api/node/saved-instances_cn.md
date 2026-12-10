@@ -104,25 +104,7 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 软件包迁移独立进行：实现字节或契约变化时发布新的精确版本，选择新固定版本，审查设置与端口并重新准入。并列安装不会升级图固定版本。开发载荷变化后必须显式重新链接。不同的数据含义需要独立载荷 ID；ABI 变化要求实现新 ABI 且核心支持。v2 原生接口不能替代 v1 通用软件输入。见[原生 ABI 选择][doc:sdk.native.choose-the-abi]和[软件包兼容性][doc:sdk.package.verified-package-admission]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>

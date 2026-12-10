@@ -49,18 +49,7 @@ EOS owner 承载此虚拟相机载体。必填 `control` 输入通过 `unix_sock
 
 本节点没有设置或周期频率。owner 在执行载体和相机输入适配器前，验证完整声明的控制链及所选包服务功能。单独的只读相机监视节点不授予控制权限。会话、序号、30 Hz 更新上限及空闲过期遵循[相机服务契约][doc:interfaces.server.isos.post-apiisosv1visioncontrol]。无效载荷、外部路径或过期会话在发布或服务副作用前拒绝。Stop 关闭准入并清除租约，保留最后确认的旁观相机姿态。此路径不提交执行器命令，也不修改机器人传感器姿态。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/interface</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 出口节点](egress_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>

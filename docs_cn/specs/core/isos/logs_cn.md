@@ -42,23 +42,7 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 
 **节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs`、`cargo test -p isos --bin isos runtime::manager::isos_external` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>

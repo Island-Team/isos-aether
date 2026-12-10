@@ -230,23 +230,7 @@ isos pkg add-path ./counter --allow-source-build
 
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages.md>

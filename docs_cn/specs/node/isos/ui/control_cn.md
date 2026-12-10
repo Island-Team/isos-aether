@@ -8,21 +8,7 @@
 
 控制事件最多 25 Hz。Stop、运行替换及失焦释放会话；重新连接后需要再次获取控制。操作见[客户端设计][doc:design.isos.ui.webui]。此源不提供执行器权限。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [提交操作员激活事件和文本目标](button_cn.md)
-  - [模型监控节点](model_cn.md)
-  - [在 IsOS 中监看相机画面与模型结果](monitor_cn.md)
-  - [文本输入节点](text_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>

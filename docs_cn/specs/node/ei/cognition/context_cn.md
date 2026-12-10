@@ -76,20 +76,7 @@ part 与 compiler 节点将各部件的状态和目标组装为一个推理请�
 
 - [机器人上下文节点][doc:node.ei-cognition.context.robot]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/cognition</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [对文本和图像执行模型推理](model_cn.md)
-- 下级目录：
-  - [context/](context/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.ei-cognition.context.robot]: <context/robot_cn.md>

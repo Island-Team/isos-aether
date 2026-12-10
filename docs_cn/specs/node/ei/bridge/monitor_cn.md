@@ -30,21 +30,7 @@ Bridge 监控节点提供对机械臂观测和健康状态的只读访问。
 
 简要模式：`health_update@v0.2` 当前只要求 JSON object，`json_v1` / `application/json`，上限 65,536 字节。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/bridge</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [转换模型答案并提交机器人命令](command_cn.md)
-  - [EI Bridge 输入](input_cn.md)
-  - [EI 网关链路](link_cn.md)
-  - [EI Bridge 输出](output_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

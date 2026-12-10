@@ -288,27 +288,7 @@ For an SDK output whose cross-owner delivery should be driven directly by author
 <a id="choose-the-execution-boundary"></a>
 **Compatibility.** The SDK is the current Python source interface. EI has no separately published Rust SDK; internal domain libraries have no cross-source-version compatibility promise.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>

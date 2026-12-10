@@ -116,27 +116,7 @@ Stop closes pool publication and acquisition before closing lanes. A callback al
 
 Use [`eos.interface.egress.status_snapshot@v0.2`][doc:nodes.eos.interface.statussnapshot-combined-robot-status] to expose several status resources as one bounded `robot_snapshot@v0.1` output. Core combines exact heterogeneous payloads, keeps each source cursor and clock, and records unavailable members rather than manufacturing values. Warm-up membership/deadline and per-resource freshness are explicit. The interface reserves an additional 192 KiB workspace and one copy handle in the compiled pool budget; reads release all short source handles before returning. This is a latest-value vector, not a synchronized batch guarantee. `joint_channels@v0.1` carries measured prismatic (`m`) and revolute (`rad`) channels without assigning a gripper role to torso or head joints.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <pools.md>

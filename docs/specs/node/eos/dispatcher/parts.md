@@ -72,16 +72,7 @@ Each Dispatcher owns its admission child and durable journal. Stop closes admiss
 <a id="configuration-and-timing"></a>
 **Configuration and timing:** The selected hardware bindings determine the named port set; no universal default part list exists. Each pair inherits the selected hardware carrier and delivery contract. Commands are admitted on arrival, with no periodic output frequency or fabricated default command. Graph edge rate caps, adapter command limits and command deadlines remain independent checks; a cap never authorizes movement.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/dispatcher</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../../core/eos/dispatcher.md>

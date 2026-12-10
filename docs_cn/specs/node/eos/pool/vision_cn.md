@@ -8,21 +8,7 @@
 | --- | --- |
 | `eos.pool.vision.export@v0.2` | `image_frame@v0.2` |
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/pool</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [只读池导出节点](export_cn.md)
-  - [池写入节点](ingest_cn.md)
-  - [点云池导出](point_cloud_cn.md)
-  - [状态池导出](status_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:node.eos-pool.export]: <export_cn.md>

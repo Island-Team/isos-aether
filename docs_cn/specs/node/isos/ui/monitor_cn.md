@@ -32,21 +32,7 @@
 - [相机控制节点][doc:node.isos-ui.control]
 - [模型监控节点][doc:node.isos-ui.model]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [提交操作员激活事件和文本目标](button_cn.md)
-  - [相机控制节点](control_cn.md)
-  - [模型监控节点](model_cn.md)
-  - [文本输入节点](text_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench_cn.md>

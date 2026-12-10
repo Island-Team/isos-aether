@@ -136,27 +136,7 @@ The status snapshot interface delegates aggregation to `OutputPools`, alongside 
 
 The vector can contain different source measurement steps. Consumers must inspect the preserved source metadata before claiming synchronization; pool receive freshness alone cannot establish it. Per-part observations and control prerequisites remain independent. Existing owner/worker global health inhibition remains in force: a combined pool read does not override actuation admission.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

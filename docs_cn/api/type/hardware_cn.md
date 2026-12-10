@@ -190,22 +190,7 @@
 
 **计划。** 高层事务请求是提议中的任务层接口。目前没有已注册的数据类型、可执行路由或硬件命令绑定。目标由任务层选择执行步骤，每个生成的执行器命令仍须通过 EOS Dispatcher 准入。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 共享认知数据类型](cognition_cn.md)
-  - [数据类型契约](descriptors_cn.md)
-  - [场景数据类型](scene_cn.md)
-- 下级目录：
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>

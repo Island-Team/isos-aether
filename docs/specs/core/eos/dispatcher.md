@@ -78,27 +78,7 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 
 The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then through its ordinary `command` output into Dispatcher `request`. Ingress validates and forwards the envelope without invoking Dispatcher. The envelope retains target binding, command identity and command/Stop operation. Dispatcher validates its owner-assigned identity and selected hardware binding, then defers its internal admission work to the owner so the synchronous worker callback cannot deadlock on its own owner. The existing durable admission and physical release path remains authoritative. Its configured part output must match the hardware input edge; it is not an unrestricted software publication to actuators. Actual outcomes originate at Dispatcher `receipt` and cross the qualified EOS→EI feedback edge. Disconnecting ingress from `request` produces no admission intent.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

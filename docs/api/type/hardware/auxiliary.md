@@ -71,21 +71,7 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Mobile base](base.md)
-  - [Camera](camera.md)
-  - [Hand and gripper](hand.md)
-  - [Manipulator](manipulator.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters.md>

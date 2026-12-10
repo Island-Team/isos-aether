@@ -24,23 +24,7 @@ The manager captures bounded stdout and stderr from each external UI worker. It 
 
 The owner rechecks each live worker's health independently and records health transitions. Each health exchange has a 500 ms deadline. A timed-out observation can recover on the next successful probe. A failed or uncertain operation is returned to its caller without replay. An exited worker remains unavailable for the current Run. Stop attempts the remaining workers even when one worker's Stop is unconfirmed.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

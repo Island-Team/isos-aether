@@ -123,21 +123,7 @@ The `joint_state@v0.2` schema requires all four fields and rejects unknown field
 
 An absolute pose specifies `reference: "absolute"` and a nonempty `frame_id` supported by the adapter. A relative pose specifies `reference: "relative"` and omits `frame_id`. The relative transform is composed with the measured tool frame at command execution. Both forms require `position_m` with three finite coordinates in metres and `orientation_quat_xyzw` with four finite components of a unit quaternion. Adapters enforce supported frames, workspace and convergence limits. The descriptor uses version `0.1` and JSON v1, with a maximum encoded payload of 16,384 bytes.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Torso, lift and gimbal](auxiliary.md)
-  - [Mobile base](base.md)
-  - [Camera](camera.md)
-  - [Hand and gripper](hand.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>

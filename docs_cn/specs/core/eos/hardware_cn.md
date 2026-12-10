@@ -52,27 +52,7 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 
 **声明状态采样。** 对使用服务的 native v2 执行器，如果命令输入采用 IsOS `1.1` 契约，且至少一个已声明的进程内观测输出直接作为匹配状态池的来源，owner 启动时会启用周期观测。频率来自已 Apply 的节点 `observation.max_rate_hz`，上限为 1000 Hz。仅以 ingest writer 作为池来源不满足此启动条件。使用这条采样路径时，将状态池直接绑定到硬件声明输出；健康就绪本身不证明下游快照已经有样本。Run 后还须检查来源游标推进。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

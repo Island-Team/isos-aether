@@ -60,27 +60,7 @@ To verify persistence and isolation, run `cargo build -p eos-node-sdk --example 
 
 The current EOS worker executes one built-in demo skill: an admitted button activation makes the skill compute a small internal change and emit a standard absolute joint-position target defined by the shared manipulator contract. The skill is in the worker binary; it does not load a package-provided Rust skill. Its output has only one actuator route, through the arm dispatcher to the mock adapter. General skill hosting remains outside the current graph.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

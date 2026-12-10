@@ -123,18 +123,7 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/cognition/context</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [有界目标执行](target_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench_cn.md>

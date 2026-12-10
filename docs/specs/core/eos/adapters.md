@@ -112,27 +112,7 @@ For a service-backed native v2 device using this carrier, an observation output 
 
 **Results and Stop.** A successful adapter delivery receipt is separate from measured effect. The Context node's default command mode reports matching successful receipts as accepted without verifying effects, and permits empty completion-check declarations. Its explicit effect-verification mode binds the descriptor's checks to admitted arguments and requires newer measured evidence; empty checks do not qualify that mode. The model can return `checks:[]` for these controls. Legacy task predicates remain supported only for legacy controls. Stop continues to require owner and adapter evidence; neither cancellation nor a transport timeout proves physical standstill. An unknown result is never automatically replayed. The new carrier adds no long-operation progress protocol, navigation qualification or emergency-stop recovery permission. Those require their owning lifecycle contracts; recovery still requires the operator's explicit confirmation.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>

@@ -52,23 +52,7 @@ flowchart TB
 
 The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Hardware resources and command admission](eos.md)
-  - [Graph deployment and process supervision](isos.md)
-- Subfolders:
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context.md>

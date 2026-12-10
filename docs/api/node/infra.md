@@ -69,25 +69,7 @@ Only inline CPU bytes and immutable CPU SHM are implemented. GPU/CUDA allocation
 
 Use the generic infrastructure to compare carriers and data layouts, while retaining owner admission and physical authority. Runtime algorithms and benchmark evidence belong in the owning core guides; this page owns the bridge framing and session contract.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei.md>

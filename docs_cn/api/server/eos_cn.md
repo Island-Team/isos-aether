@@ -570,20 +570,7 @@ EOS 所有者只对活动运行、修订和精确的传输到相机路线准入 
 
 EOS 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `eos`。IsOS 将 EOS 五段节点路径转换为四段归属方本地路径。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/server</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 服务接口](ei_cn.md)
-  - [IsOS 服务端接口](isos_cn.md)
-  - [已验证软件包准入](package-admission_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos_cn.md>

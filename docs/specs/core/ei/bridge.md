@@ -72,27 +72,7 @@ Received mappings release before domain dispatch/acknowledgement. Connection and
 
 **Qualification.** Real owner/process and local EOS-stub checks establish operation identity, reconciliation, fencing and Stop behavior; they do not establish physical motion or whole-deployment latency. Reproduction belongs to [development checks][doc:contributing.verify-the-changed-boundary]. General binary graph delivery and sustained installed-backend qualification remain roadmap work.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

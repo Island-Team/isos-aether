@@ -71,22 +71,7 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 
 对 `u16le` 深度图、`u8` 掩码和 `xyz_f32_le` 点云引用，`validate_scene_payload` 还要求 `byte_length` 分别等于宽 × 高 × 2、宽 × 高以及点数 × 12。音频字节长度受限，但不能从舍入到毫秒的时长推导。引用契约不提供工件读取器或物理采集路径。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 共享认知数据类型](cognition_cn.md)
-  - [数据类型契约](descriptors_cn.md)
-  - [共享硬件载荷](hardware_cn.md)
-- 下级目录：
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>

@@ -222,29 +222,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0.2`, and `ei.cognition.memory.{recall,remember}@v0.2` identities move to `ei.mission.queue.priority@v0.2`, `ei.mission.decision.planner@v0.2`, and `ei.mission.memory.{recall,remember}@v0.2`. Activation forwarding moves from `ei.cognition.intent.forwarder@v0.2` to `ei.bridge.output.forwarder@v0.2`. Migrate node paths and input references with the selected types; old IDs are rejected without aliases.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
 
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API](api.md)
-  - [System architecture](architecture.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts.unified-contract-validation]: <api/type/descriptors.md#doc-contracts-unified-contract-validation>

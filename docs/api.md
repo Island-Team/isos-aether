@@ -286,29 +286,7 @@ The IsOS manager serves operator clients and coordinates deployments. EI and EOS
 
 The [shared owner contract][doc:interfaces.server.isos.owner-session] covers session fencing, setup identity, and launch inventory. The [owner debugging contract][doc:interfaces.servers.owner-node-debugging] covers run-bound reads and software input. The [deployment and data trace][doc:system.overview.time-trace] explains how run and publication identities relate.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
 
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [System architecture](architecture.md)
-  - [Repository changelog](changelog.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>

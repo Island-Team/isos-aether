@@ -52,27 +52,7 @@ The owner waits at most two seconds for a complete native-worker Stop proof, bou
 
 **Declared status sampling.** For a service-backed native v2 actuator with an IsOS `1.1` command input, owner startup enables periodic observation when at least one declared in-process observation output is the direct source of a matching status pool. The cadence comes from the node's applied `observation.max_rate_hz`, capped at 1000 Hz. A pool whose source is only an ingest writer does not satisfy this startup condition. Bind the status pool directly to the declared hardware output when using this sampling path; health readiness alone does not prove that a downstream snapshot has samples. Validate an advancing source cursor after Run.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

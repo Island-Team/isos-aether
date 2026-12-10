@@ -22,18 +22,7 @@ Mission 队列在 EI 中选择待执行任务。
 
 Stop 清空本地队列并关闭输入。直接调用的参数与校验见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/mission</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [Mission 决策节点](decision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>

@@ -89,21 +89,7 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Torso, lift and gimbal](auxiliary.md)
-  - [Mobile base](base.md)
-  - [Hand and gripper](hand.md)
-  - [Manipulator](manipulator.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk.md>

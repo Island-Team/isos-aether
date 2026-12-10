@@ -21,18 +21,7 @@ Brief schema: `context_snapshot@v0.2`, `primitive_proposal@v0.2`, `selected_miss
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/mission</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Mission queue nodes](queue.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>

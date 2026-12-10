@@ -71,22 +71,7 @@ The [fixture test](../../../eos/core/profile/tests/scene_data.rs) provides a val
 
 For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_scene_payload` also requires `byte_length` to equal width × height × 2, width × height, and point count × 12 respectively. Audio byte length is bounded but is not inferred from rounded millisecond duration. The reference contract does not establish an artifact reader or a physical capture path.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Shared EI cognition data types](cognition.md)
-  - [Datatype contracts](descriptors.md)
-  - [Shared hardware payloads](hardware.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>

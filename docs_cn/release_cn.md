@@ -146,29 +146,7 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 
 发布说明按版本和日期、操作者可见变化、支持的接口、安装或升级步骤、已知限制及可复现验证编写。已发布标签和产物保持不可变。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
 
-浏览本目录的文档及下级目录。
-
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [API](api_cn.md)
-  - [系统架构](architecture_cn.md)
-  - [仓库变更记录](changelog_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <specs/core/isos_cn.md>

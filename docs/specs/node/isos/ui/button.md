@@ -37,21 +37,7 @@ IsOS accepts an activation only for the active run and exact saved revision. A d
 
 - [Text input node][doc:node.isos-ui.text]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Camera control node](control.md)
-  - [Model monitor node](model.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>

@@ -37,21 +37,7 @@ IsOS 仅对活动运行和精确的保存修订接受激活。同一事件 ID �
 
 - [文本输入节点][doc:node.isos-ui.text]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [相机控制节点](control_cn.md)
-  - [模型监控节点](model_cn.md)
-  - [在 IsOS 中监看相机画面与模型结果](monitor_cn.md)
-  - [文本输入节点](text_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>

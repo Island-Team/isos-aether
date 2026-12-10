@@ -164,23 +164,7 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 
 卡片与检查器通过同一条 `onChange({ settings })` 路径编辑同一份图草稿，任一入口编辑或重置后，另一处立即反映。校验、默认值与来源沿用检查器现有逻辑，卡片不新增规则。没有匹配字段的节点类型保持原样，也不因缺少字段报错。固定值的禁用显示与原始配置覆盖被拒属于另一项工作。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>

@@ -153,22 +153,7 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 `gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], [health monitor][doc:nodes.ei.bridge], [Mission queue][doc:nodes.ei.mission] or [gated planner][doc:nodes.ei.mission] contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Datatype contracts](descriptors.md)
-  - [Shared hardware payloads](hardware.md)
-  - [Scene data types](scene.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.ei]: <../../specs.md#doc-specs-nodes-ei>

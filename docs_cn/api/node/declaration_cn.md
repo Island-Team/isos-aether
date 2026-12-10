@@ -195,25 +195,7 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 
 [图 API][doc:interfaces.server.isos.graph-api-v1]定义修订准入；[注册表][doc:sdk.node.custom-node-registry-v023]定义软件包和所有者声明。创建、验证及运行命令见[节点首次使用指南][doc:isos.first-use]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>

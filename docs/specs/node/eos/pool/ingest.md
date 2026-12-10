@@ -26,21 +26,7 @@ Malformed, stale or unavailable source data produces no fresh snapshot. Source f
 
 Resource sizes and budgets belong to the [SDK contract][doc:sdk.eos.pools]; storage and copying behavior belongs to [runtime design][doc:design.eos.pools].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/pool</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Read-only pool exports](export.md)
-  - [Point-cloud pool exports](point_cloud.md)
-  - [Status pool exports](status.md)
-  - [Vision pool exports](vision.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools.md>

@@ -1170,20 +1170,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/server</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 服务接口](ei_cn.md)
-  - [EOS 服务端接口](eos_cn.md)
-  - [已验证软件包准入](package-admission_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../../specs/core/isos_cn.md>

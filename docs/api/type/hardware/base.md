@@ -70,21 +70,7 @@ The [registry schemas](../../../../eos/core/profile/src/registry.rs) require all
 
 An exclusive union of the existing `normalized_axes_command@v0.2` shape or `{"posture":"stand"}`. Mixing posture with axes or a lease rejects. The selected base adapter must explicitly advertise both supported movement modes; this payload does not grant a new command route. A delivery receipt confirms adapter admission, not standing. Verify the physical effect with fresh device-specific observations. Only `stand` is supported by this version; it provides no arbitrary posture or height control. The selected adapter owns transition bounds and Stop evidence.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Torso, lift and gimbal](auxiliary.md)
-  - [Camera](camera.md)
-  - [Hand and gripper](hand.md)
-  - [Manipulator](manipulator.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:types.hardware]: <../hardware.md>

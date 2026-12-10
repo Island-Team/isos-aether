@@ -55,18 +55,7 @@ The optional Advanced node settings default to:
 <a id="carrier-and-default-configuration"></a>
 **Carrier and default configuration:** The arm command and observation ports use `in_process` and registered JSON payloads. `command` is command-class data; `observation` is observation-class data. The observer declares no settings or independent sampling frequency: it reads the arm sampler. Unknown settings reject. The configured position limit is capped at 3.14 rad; the instant-position mock advertises no speed or trajectory guarantee. Observation schema and non-ready omission rules are in [arm monitor state][doc:types.hardware.armmonitorstatev02].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/hardware</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Hardware status nodes](status.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>

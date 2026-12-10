@@ -124,20 +124,7 @@ EI accepts the shared single source, source array, and `sources`/`desired_rate_h
 
 EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"ei"` and EI owner-local node paths.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS server interfaces](eos.md)
-  - [IsOS server interfaces](isos.md)
-  - [Verified package admission](package-admission.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision.md>

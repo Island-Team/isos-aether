@@ -44,25 +44,7 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 
 **版本兼容性。** 软件包、图、载荷和线协议的[版本身份][doc:versions.current-version-identities]独立演进。更新固定版本时，请查阅[读取器预检][doc:sdk.package.reader-and-feature-preflight]及[保存图或软件包的迁移规则][doc:sdk.node.migrate-a-saved-profile-or-package-implementation]。资格验证保留选定的固定版本。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>

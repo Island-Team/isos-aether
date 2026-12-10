@@ -63,29 +63,7 @@ EOS 拥有设备接入、观测资源与执行器命令准入。**Hardware** 接
 
 [运行设计规格][doc:design.core]解释各核心如何实现这些边界，包括[部署与数据追踪][doc:system.overview.time-trace]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
 
-浏览本目录的文档及下级目录。
-
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [API](api_cn.md)
-  - [仓库变更记录](changelog_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [IsOS 统一发布](release_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.core]: <specs_cn.md#doc-specs-core>

@@ -32,27 +32,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 <a id="ei-运行时设计"></a><a id="架构"></a><a id="所属模块"></a><a id="数据流"></a><a id="运行条件"></a><a id="相关文档"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="映射和顺序"></a><a id="持久操作恢复"></a><a id="supervisor"></a><a id="注册与状态"></a><a id="启动与就绪"></a><a id="失败与重启"></a><a id="停止与边界条件"></a>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

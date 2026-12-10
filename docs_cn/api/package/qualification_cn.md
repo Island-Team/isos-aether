@@ -162,23 +162,7 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 
 `pkg release --checked` 使用并复查已记录的候选。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>

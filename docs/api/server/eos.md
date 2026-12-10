@@ -568,20 +568,7 @@ The EOS owner admits `vision_subscribe` only for the active run, revision, and e
 
 EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"eos"`. IsOS converts EOS five-segment node paths to their four-segment owner-local form.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EI server interfaces](ei.md)
-  - [IsOS server interfaces](isos.md)
-  - [Verified package admission](package-admission.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../../specs/core/eos.md>

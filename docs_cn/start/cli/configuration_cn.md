@@ -232,22 +232,7 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 
 迁移中断后，检查并移除 `.migration-pending` 再重试。启动所有者并核实迁移后的记录与路径，再清理旧文件。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：start/cli</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [IsOS 命令参考](commands_cn.md)
-  - [通过 CLI 调试节点](debug_cn.md)
-  - [EI 首次使用](ei_cn.md)
-  - [EOS 首次使用](eos_cn.md)
-  - [IsOS 软件包管理器](packages_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../../contributing_cn.md#doc-contributing-evidence-retention>

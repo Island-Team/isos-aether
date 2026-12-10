@@ -60,23 +60,7 @@ After verification, add this entry to the existing graph's `nodes` map, alongsid
 
 This is a `nodes` fragment, not a complete graph. The map key is the instance identity: do not repeat it in an `id` field. The package pin selects exactly the declared release. IsOS checks the selected EI reader, library bytes, implementation support, placement, and settings before admitting it. Full graph structure and migration rules are in [node profiles][doc:sdk.node.node-profile-in-the-saved-graph].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages.md>

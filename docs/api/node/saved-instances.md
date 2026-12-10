@@ -104,25 +104,7 @@ Conversion from `0.3.1` to `0.2.1` adds [requirements][doc:sdk.node.requirements
 
 Package migration is independent: publish a new exact release when implementation bytes or contracts change, select its exact pin, review settings and ports, and repeat admission. Installing beside an older release does not upgrade graph pins. A linked development payload must be explicitly relinked after changes. A different data meaning requires a distinct payload ID; an ABI change requires an implementation of that ABI and owner support. The v2 native interface cannot substitute for v1 generic software input. See [native ABI choices][doc:sdk.native.choose-the-abi] and [package compatibility][doc:sdk.package.verified-package-admission].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>

@@ -24,23 +24,7 @@ Button 与 Vision 保持现有注册身份、端口和工作台适配器。Butto
 
 所属核心独立复查每个活动工作进程的健康状态并记录变化。每次健康检查的总时限为 500 ms。超时后，下一次成功检查可恢复可用状态。失败或结果不确定的操作直接返回调用者，不重放。退出的工作进程在本次 Run 内保持不可用。即使某个进程的 Stop 未确认，Stop 也继续停止其他工作进程。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>

@@ -186,29 +186,7 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 
 **Quit.** Press `q` to exit the client. The manager keeps running.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
 
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API](api.md)
-  - [System architecture](architecture.md)
-  - [Repository changelog](changelog.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.runtime.deployment-id]: <specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>

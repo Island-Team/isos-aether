@@ -181,27 +181,7 @@ The Frame Gate requires `running`, the exact active Turn, contiguous settled Tur
 
 The matrix combines Plan, Turn, Todo, Working Memory and Context near their joint bounds; exercises twelve consecutive goal generations; injects duplicate, conflicting, stale, cross-Mission and cross-Run results; rejects forged Attention, Context and `verified_success` snapshots; verifies terminal and exhausted-budget writes fail closed; and runs bounded soak cycles using injected time. Mission Core seam files are also checked for concrete Bridge, System and Node imports. Real hardware, physical Stop latency, Bridge/EOS end-to-end behavior, model quality and durable restart recovery remain outside Task 8.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

@@ -70,25 +70,7 @@ The deployment sequence is **Build → configure and Check → Apply → Run →
 
 Shared EOS action, body and world schemas use the separate [shared EOS source projection][doc:sdk.eos.contract-source-map] and its structured `options/schema.proto` rules. Their embedded `json_schema` string option has been removed while their published JSON schema identities and validation meanings are preserved. The shared projection's types and compatibility rules do not enlarge this package command subset. The existing `CapabilityService` Proto is not made into a new online execution service by this tool.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>

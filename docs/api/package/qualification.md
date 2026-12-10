@@ -162,23 +162,7 @@ With `pkg check --center SOURCE`, install the exact dependency closure in UUID s
 
 `pkg release --checked` consumes and rechecks the recorded candidate. For installing a published release, see [package operations][doc:packages]. The main SDK's native example verifies local registration, not publication or a runnable graph route.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>

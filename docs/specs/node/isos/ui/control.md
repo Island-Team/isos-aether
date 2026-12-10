@@ -8,21 +8,7 @@ Connect `control` to `eos.interface.ingress.camera_control@v0.2.control`, then c
 
 Control events are bounded to 25 Hz. Stop, run replacement and lost focus release the session; reconnect requires another acquisition. See [client behavior][doc:design.isos.ui.webui] for interaction. This source provides no actuator authority.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Submit operator activations and text goals](button.md)
-  - [Model monitor node](model.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../core/isos/workbench.md>

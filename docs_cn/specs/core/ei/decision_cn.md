@@ -208,27 +208,7 @@ Intake 取出 pending mission、标记 running，并发构建 profile。writer �
 
 任务接纳见 [Missions][doc:design.ei.mission.missions]，profile 校验见 [Decision](decision_cn.md)，最终权限见 [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision:en]: <../../../../docs/specs/core/ei/decision.md>

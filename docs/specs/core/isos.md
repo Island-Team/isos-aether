@@ -28,23 +28,7 @@ Public contracts live in [the application programming interface (API)][doc:inter
 
 [中文][doc:design.isos:zh]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Context, inference and mission execution](ei.md)
-  - [Hardware resources and command admission](eos.md)
-- Subfolders:
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.logger]: <isos/logs.md>

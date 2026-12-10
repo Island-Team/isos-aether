@@ -23,21 +23,7 @@ Brief schema: `health_update@v0.2`, `resource_bundle@v0.2` currently require a J
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/bridge</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Translate model answers and submit robot commands](command.md)
-  - [EI bridge inputs](input.md)
-  - [EI bridge monitors](monitor.md)
-  - [EI bridge outputs](output.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>

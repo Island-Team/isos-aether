@@ -55,18 +55,7 @@
 <a id="载体与默认配置"></a>
 **载体与默认配置：** 机械臂命令和观测端口采用 `in_process` 和注册的 JSON 载荷。`command` 为命令类，`observation` 为观测类。观察器不声明设置或独立采样频率：它读取机械臂采样器。未知设置拒绝。配置位置限制最大 3.14 rad；瞬时位置 mock 不承诺速度或轨迹。观测 schema 与非 ready 状态省略规则见[机械臂监控状态][doc:types.hardware.armmonitorstatev02]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/hardware</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [硬件状态节点](status_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>

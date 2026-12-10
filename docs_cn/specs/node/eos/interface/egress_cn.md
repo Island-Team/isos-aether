@@ -53,18 +53,7 @@ EOS 出口节点将所选图中的观测交给声明的使用方。相机流节�
 
 模型相机媒体复用 UI 媒体通道有界二进制 `vision_subscribe` 帧格式。对于 `image_snapshot`，票据的两个路径都是接口节点自身，源端口为 `frame`；EOS 校验活动运行及已准入接口。原生 worker 按资源的新鲜度与复制额度读取绑定的 vision pool，并在发送 JPEG 字节前释放不可变资源。EI 读取一帧后关闭订阅，再执行推理。相机分辨率与 JPEG 质量保持原样。32768 字节语义／状态导出上限不适用于此二进制图像通道；pool 样本上限、源输出上限和模型节点的图像／请求限制仍然生效。图像绑定不会持续向 EI 推送 base64 JSON。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/interface</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 入口节点](ingress_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.camera-frame-subscription]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-camera-frame-subscription>

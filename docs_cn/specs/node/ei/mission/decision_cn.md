@@ -21,18 +21,7 @@ Mission 决策节点定义如何将选中的任务交给规划器。内置规划
 
 Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/mission</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [Mission 队列节点](queue_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>

@@ -181,27 +181,7 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 
 矩阵联合压测 Plan、Turn、Todo、Working Memory 与 Context 接近各自上限的组合；覆盖连续十二个目标代际；注入重复、冲突、迟到、跨 Mission 和跨 Run 结果；拒绝伪造 Attention、Context 与 `verified_success` 快照；确认终态和预算耗尽的写入 fail closed；使用注入时间运行 bounded soak。Mission Core seam 文件同时检查不导入具体 Bridge、System 和 Node。真实硬件、物理 Stop 延迟、Bridge/EOS 端到端、模型质量与 durable restart recovery 仍不属于 Task 8。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

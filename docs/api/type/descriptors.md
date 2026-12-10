@@ -167,22 +167,7 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI checks loaded contract JSON against the compiled manifest fingerprint and pinned artifact digest. The [CPU bridge session contract][doc:sdk.infra] defines when owners compare the full digest and reject incompatible peers. After changing authored inputs or generated consumers, run the contracts scope of the [repository checks][doc:contributing.verify-the-changed-boundary].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Shared EI cognition data types](cognition.md)
-  - [Shared hardware payloads](hardware.md)
-  - [Scene data types](scene.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts]: <#contract-sources>

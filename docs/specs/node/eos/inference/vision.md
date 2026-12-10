@@ -70,19 +70,7 @@ Canonical operation-specific fields: [request](../../../../../contract/schemas/m
 
 The node does not invent a human-presence gate or automatic ArcFace request schedule. Producers explicitly select requests; the generic worker bounds delivery, and Stop fences results. Configure and authorize the external identity store before enabling mutating operations.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/inference</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Audio inference nodes](audio.md)
-  - [Language inference nodes](language.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos.inference.envelope]: <../inference.md#doc-nodes-eos-inference-envelope>

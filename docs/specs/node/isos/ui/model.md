@@ -10,21 +10,7 @@ The result contains the inference snapshot and generated text. Info contains the
 
 The [IsOS server contract][doc:interfaces.server.isos] owns the active-run projection and read admission. Stop fences subsequent reads and publications.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Submit operator activations and text goals](button.md)
-  - [Camera control node](control.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>

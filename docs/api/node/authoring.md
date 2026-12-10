@@ -44,25 +44,7 @@ Follow [external package authoring][doc:sdk.package.authoring] to build, select,
 
 **Version compatibility.** Package, graph, payload and wire [version identities][doc:versions.current-version-identities] evolve independently. Check [reader preflight][doc:sdk.package.reader-and-feature-preflight] and [saved graph or package migration][doc:sdk.node.migrate-a-saved-profile-or-package-implementation] when updating a pinned release. Qualification preserves the selected pin.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>

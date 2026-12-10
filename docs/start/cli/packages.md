@@ -429,22 +429,7 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 
 </details>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [IsOS command reference](commands.md)
-  - [CLI configuration and local files](configuration.md)
-  - [Debug nodes from the CLI](debug.md)
-  - [EI first use](ei.md)
-  - [EOS first use](eos.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>

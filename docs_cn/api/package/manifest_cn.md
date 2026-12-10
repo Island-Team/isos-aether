@@ -125,23 +125,7 @@
 
 软件包 ID 是稳定的 `namespace/name`，版本是精确锁定。新版本拥有独立的收据和载荷，因此安装新版本不会替换旧锁定或改写已保存图。软件包类别与发布者名称不选择运行时解析器。贡献节点类型的核心前缀须与声明的所有者一致；托管进程位于自身核心的 `process` 层。受限支持的 IsOS 外部 UI 工作进程改用[进程贡献][doc:sdk.package.generic-process-contribution]所述的 `isos/ui` 位置。历史收据仍可读取，但跨所有者的进程位置会在准入时被拒绝。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages_cn.md>

@@ -18,19 +18,7 @@
 
 提供方端点须直接接收此规范 JSON 请求。Gemma 专用转换、目标姿态分类及 `ReadVlmImage` 辅助接口尚未实现。生产者须明确提供自己的有界图像及来源。无效请求、提供方失败及无效响应均不产生结果；模型响应不能绕过 EI 治理或 EOS Dispatcher 准入。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/inference</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [音频推理节点](audio_cn.md)
-  - [视觉推理节点](vision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>

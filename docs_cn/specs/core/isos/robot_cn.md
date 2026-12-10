@@ -90,23 +90,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 
 池并非天然快于普通节点。读取最新缓存可避免重新采集和重复计算/序列化，但锁、复制、校验及 owner 传输仍有成本。分别测量硬件发布 → 快照读取 → 上下文构建 → 模型响应 → 控制准入。先完成闭环，再优化复制、大载荷和推理时延，不为内部辅助函数额外创建进程边界。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.hardware]: <../eos/hardware_cn.md>

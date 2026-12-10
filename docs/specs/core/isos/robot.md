@@ -90,23 +90,7 @@ The [node-debug CLI][doc:isos.first-use.debug-graph-nodes] provides list/info, p
 
 A pool is not inherently faster than a common node. A cached latest read can avoid recapturing hardware and recomputing/serializing the same value, while locks, copies, validation and owner transport still cost time. Measure hardware publication → snapshot read → context build → model response → admitted control separately. Optimize repeated copies, large payloads and inference latency after the graph works; avoid adding process boundaries merely to expose internal helpers.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.hardware]: <../eos/hardware.md>

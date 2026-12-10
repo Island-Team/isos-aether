@@ -58,20 +58,7 @@
 
 [P01 验证用例][doc:crates.isos.tests.fixtures.package-verification] · [读取器功能用例][doc:crates.isos.tests.fixtures.reader-features]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/server</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 服务接口](ei_cn.md)
-  - [EOS 服务端接口](eos_cn.md)
-  - [IsOS 服务端接口](isos_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:crates.isos.tests.fixtures.package-verification]: <../../../crates/isos/tests/fixtures/package_verification/README_cn.md>

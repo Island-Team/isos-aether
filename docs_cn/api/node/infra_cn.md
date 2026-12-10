@@ -69,25 +69,7 @@ SHM 帧恰好在头部第一个字节附带一个 `SCM_RIGHTS` 描述符。socke
 
 使用通用基础设施比较载体与数据布局，同时保留 owner 准入和物理权限。运行算法和基准证据属于对应核心指南；本页定义桥接帧与会话契约。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei_cn.md>

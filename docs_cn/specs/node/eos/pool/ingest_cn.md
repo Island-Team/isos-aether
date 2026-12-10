@@ -28,21 +28,7 @@ Apply 拒绝多义或缺失输入、不兼容描述符、环路、跨实例来�
 
 资源大小和预算归 [SDK 契约][doc:sdk.eos.pools]，存储与复制行为归[运行时设计][doc:design.eos.pools]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/pool</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [只读池导出节点](export_cn.md)
-  - [点云池导出](point_cloud_cn.md)
-  - [状态池导出](status_cn.md)
-  - [视觉池导出](vision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../../core/eos/pools_cn.md>

@@ -26,16 +26,7 @@ The host reads the current joint snapshot from the hardware status source into t
 
 The [arm control route][doc:interfaces.server.eos.eos-demo-arm-activation] defines how EOS admits the activation. The [manipulator types][doc:types.hardware] define the command fields and validation.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/skill</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>

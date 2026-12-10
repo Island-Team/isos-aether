@@ -30,21 +30,7 @@ Turns health updates into read-only status.
 
 Brief schema: `health_update@v0.2` currently require a JSON object only, `json_v1` / `application/json`, at most 65,536 bytes.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/bridge</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Translate model answers and submit robot commands](command.md)
-  - [EI bridge inputs](input.md)
-  - [EI gateway link](link.md)
-  - [EI bridge outputs](output.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

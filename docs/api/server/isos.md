@@ -1168,20 +1168,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EI server interfaces](ei.md)
-  - [EOS server interfaces](eos.md)
-  - [Verified package admission](package-admission.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../../specs/core/isos.md>

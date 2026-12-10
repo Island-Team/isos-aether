@@ -102,20 +102,7 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 
 `input_protocol` 默认为 `model_input/1`，配置校验拒绝其他模式，包括 `legacy`。此预留 C2 节点提供通用的 text、image、cancel、result 和 info 端口，便于准备图。Anthropic 服务传输尚未实现。请求会立即返回 `failed/backend_unavailable`；节点不会读取凭据，也不会发起网络请求。请勿用于真实推理。目前可用的推理节点仍是 llama 和 OpenAI 兼容节点。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/cognition</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [根据机器人状态与目标构建推理请求](context_cn.md)
-- 下级目录：
-  - [context/](context/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.model]: <../../../core/ei/inference_cn.md>

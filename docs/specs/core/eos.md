@@ -47,23 +47,7 @@ flowchart TB
 
 Profile validation is a reusable SDK/owner mechanism, not a new graph node or an actuator authority. Availability reflects required feedback and qualified Stop capability. A second robot changes explicit adapter/profile bindings, while the shared EI harness keeps the same interfaces.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Context, inference and mission execution](ei.md)
-  - [Graph deployment and process supervision](isos.md)
-- Subfolders:
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>

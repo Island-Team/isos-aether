@@ -64,22 +64,7 @@ cat payload.json | isos pub ei/bridge/input/debug activation --file -
 
 Each command sends one message; the two examples are alternative invocations. Publication is never automatically retried. A successful reply reports input acceptance, not task or actuator completion. Direct hardware/Dispatcher publication and undeclared debug inputs reject. Restore the graph's empty/absent debug allowlist after testing and Apply/Run again.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [IsOS command reference](commands.md)
-  - [CLI configuration and local files](configuration.md)
-  - [EI first use](ei.md)
-  - [EOS first use](eos.md)
-  - [IsOS package manager](packages.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>

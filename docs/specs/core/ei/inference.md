@@ -20,27 +20,7 @@ Model replies must report the configured alias and one supported finish reason. 
 
 Development checks and evidence commands belong to [contributing][doc:contributing.verify-the-changed-boundary]. The replay uses a real private owner socket and its real health worker, connects only to an explicitly selected external HTTP service, and exercises text, image, duplicate lookup, run fencing, cancellation and Stop. Unit/stub checks additionally cover malformed input, service failure, overflow, deadline and local quiescence.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

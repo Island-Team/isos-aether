@@ -68,27 +68,7 @@ listener 读取有界保留的健康与状态快照；HAL 探测不在 tonic 请
 
 待处理的 `WatchOperation` 发送当前状态；调用方截止时间前出现终态时再发送终态。到期时返回 `DEADLINE_EXCEEDED`；客户端用同一个 operation ID 调用 `GetOperation`。Submit 响应丢失、watch 取消或到期都不授权再次物理释放。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>

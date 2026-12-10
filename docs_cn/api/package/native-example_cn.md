@@ -60,23 +60,7 @@ sha256sum payload/lib/custom.so
 
 这是 `nodes` 片段，不是完整图。映射键就是实例身份，不要再写冗余 `id`。软件包固定版本精确选择声明的发行版。IsOS 在准入前检查 EI 读取器、库字节、实现支持、位置和设置。完整结构与迁移规则见[节点配置][doc:sdk.node.node-profile-in-the-saved-graph]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:packages]: <../../start/cli/packages_cn.md>

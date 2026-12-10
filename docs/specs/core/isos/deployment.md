@@ -134,23 +134,7 @@ Readiness is owner-verified. Failed readiness or unknown stop cannot become a su
 
 Owner health probes run concurrently in stable owner order with bounded per-probe timeouts, so unavailable instances share one timeout window rather than delaying each other. EOS setup identity uses each graph-selected instance socket instead of the legacy single-owner socket.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.sdk]: <../ei/node-host.md>

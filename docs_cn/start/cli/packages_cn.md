@@ -431,22 +431,7 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 
 </details>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：start/cli</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [IsOS 命令参考](commands_cn.md)
-  - [CLI 配置与本地文件](configuration_cn.md)
-  - [通过 CLI 调试节点](debug_cn.md)
-  - [EI 首次使用](ei_cn.md)
-  - [EOS 首次使用](eos_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>

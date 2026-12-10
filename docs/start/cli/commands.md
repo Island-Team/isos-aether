@@ -208,22 +208,7 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 | `isos services install [<id>] [install-options]` | Request a package install with this kind selector. |
 | `isos services remove <id> <version>` | Check the installed kind, then uninstall the exact release. |
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [CLI configuration and local files](configuration.md)
-  - [Debug nodes from the CLI](debug.md)
-  - [EI first use](ei.md)
-  - [EOS first use](eos.md)
-  - [IsOS package manager](packages.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:isos.commands]: <../../start.md#doc-start-cli>

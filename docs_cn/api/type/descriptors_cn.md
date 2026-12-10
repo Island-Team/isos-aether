@@ -167,22 +167,7 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核对。[CPU bridge 会话契约][doc:sdk.infra]定义归属方何时比较完整摘要及拒绝不兼容的对端。修改编写输入或生成消费者后，运行[仓库检查][doc:contributing.verify-the-changed-boundary]的 contracts 范围。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 共享认知数据类型](cognition_cn.md)
-  - [共享硬件载荷](hardware_cn.md)
-  - [场景数据类型](scene_cn.md)
-- 下级目录：
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts]: <#契约源码>

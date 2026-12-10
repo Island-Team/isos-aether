@@ -57,23 +57,7 @@ Reviewed uninstall identifies the target by exact store slot and receipt digest.
 
 Start with the [packages module](../../../../crates/isos/src/domain/packages/mod.rs), [install planner](../../../../crates/isos/src/domain/packages/plan.rs), and [qualification replay](../../../../crates/isos/src/domain/packages/replay.rs). See the [contribution guide][doc:contributing.verify-the-changed-boundary] for boundary checks.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>

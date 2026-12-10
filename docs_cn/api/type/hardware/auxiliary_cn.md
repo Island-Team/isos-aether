@@ -71,21 +71,7 @@
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [灵巧手与夹爪](hand_cn.md)
-  - [机械臂](manipulator_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters_cn.md>

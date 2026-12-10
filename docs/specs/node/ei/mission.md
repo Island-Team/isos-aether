@@ -14,23 +14,7 @@ See Core for [Mission scheduling and lifecycle][doc:design.ei.mission.missions],
 
 **[Mission queue nodes][doc:node.ei-mission.queue].** Select pending tasks by priority. **[Mission decision nodes][doc:node.ei-mission.decision].** Define planner inputs and report current availability.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Receive and forward EI observations and events](bridge.md)
-  - [EI cognition nodes](cognition.md)
-- Subfolders:
-  - [bridge/](bridge/)
-  - [cognition/](cognition/)
-  - [mission/](mission/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision]: <../../core/ei/decision.md>

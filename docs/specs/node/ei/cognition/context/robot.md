@@ -123,18 +123,7 @@ The current default simulator graph retains its existing direct/target session. 
 
 See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/cognition/context</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Bounded target execution](target.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench.md>

@@ -123,21 +123,7 @@
 
 绝对位姿使用 `reference: "absolute"`，并提供适配器支持的非空 `frame_id`。相对位姿使用 `reference: "relative"`，省略 `frame_id`。执行命令时，将相对变换与实测工具坐标系组合。两种形式均要求 `position_m` 包含三个以米为单位的有限坐标，以及 `orientation_quat_xyzw` 包含单位四元数的四个有限分量。适配器检查支持的坐标系、工作空间和收敛限制。描述符使用 `0.1` 版本和 JSON v1，编码后的载荷上限为 16,384 字节。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [躯干、升降机构与云台](auxiliary_cn.md)
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [灵巧手与夹爪](hand_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>

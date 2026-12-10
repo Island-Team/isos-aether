@@ -115,22 +115,7 @@ For a verified binary camera/processing package, select its declared `isos_node_
 
 Changing a declaration requires the corresponding new artifact and deployment selection. A restart loads the applied descriptors; it does not regenerate them from local Proto edits.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: start/cli</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [IsOS command reference](commands.md)
-  - [CLI configuration and local files](configuration.md)
-  - [Debug nodes from the CLI](debug.md)
-  - [EI first use](ei.md)
-  - [IsOS package manager](packages.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>

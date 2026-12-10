@@ -10,21 +10,7 @@ IsOS assigns source identity, UTC source time and sequence at first accepted sub
 
 There is no periodic publication. An inactive or stale run rejects submission. Stop fences delivery through the active run; stopping the text source does not itself establish physical robot Stop. Use the deployment Stop outcome for that proof.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Submit operator activations and text goals](button.md)
-  - [Camera control node](control.md)
-  - [Model monitor node](model.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 

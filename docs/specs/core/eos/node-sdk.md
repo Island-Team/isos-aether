@@ -303,27 +303,7 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 
 **Proto command carrier.** New package commands may explicitly select [IsOS 1.1 hardware command registration][doc:sdk.eos.hardware.protobuf-commands], which uses generated bounded descriptors and preserves the selected payload without action-name mapping.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors.md#doc-contract-sources>

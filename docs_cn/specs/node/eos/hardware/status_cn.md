@@ -21,18 +21,7 @@ EOS 独立于读取者采样已声明的硬件生产者，按运行、节点、�
 <a id="时序"></a>
 **时序：** 按需读取；本节点没有周期采样器或默认输出频率。配置的生产者控制发布频率。`max_age_ms` 独立限制可接受年龄，读取不推进源序列。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/hardware</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [Mock 硬件节点](mock_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>

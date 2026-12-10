@@ -54,19 +54,7 @@
 | `result.data_b64` | string／编码 WAV | 必需且有效的 base64，包含实际 WAV 字节。 |
 | `result.media_type`、`result.format` | strings／媒体类型与容器 | 必需 `audio/wav` 和 `wav`。节点只产生数据；播放需要另外声明的消费者。 |
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/inference</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [语言推理节点](language_cn.md)
-  - [视觉推理节点](vision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>

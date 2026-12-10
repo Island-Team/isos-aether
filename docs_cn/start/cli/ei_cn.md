@@ -89,22 +89,7 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 
 [机器人图设计][doc:design.isos.robot]介绍如何连接上下文、推理、命令转换与 EOS Dispatcher。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：start/cli</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [IsOS 命令参考](commands_cn.md)
-  - [CLI 配置与本地文件](configuration_cn.md)
-  - [通过 CLI 调试节点](debug_cn.md)
-  - [EOS 首次使用](eos_cn.md)
-  - [IsOS 软件包管理器](packages_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>

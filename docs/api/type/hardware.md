@@ -190,22 +190,7 @@ The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schem
 
 **Planned.** Higher-level chore requests are a proposed task-layer interface. They have no registered datatype, executable route, or hardware command binding. The task layer would select execution steps, with each resulting actuator command still subject to EOS Dispatcher admission.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Shared EI cognition data types](cognition.md)
-  - [Datatype contracts](descriptors.md)
-  - [Scene data types](scene.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>

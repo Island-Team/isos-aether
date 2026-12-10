@@ -76,27 +76,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 **调试快照。** System 归属方的 node_debug.py 在启动前注册所选运行时端口，从正常发布回调中为每个输出保留一个有界不可变快照，并在短锁内分配每端口序号。读取不调用节点回调；媒体/大载荷只保留摘要。调试发布要求实例允许列表，并使用普通类型化运行时输入准入。访问前检查生命周期围栏和 worker 存活；IsOS 在投递后复查 run。[服务器契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]拥有精确字段和错误定义。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>

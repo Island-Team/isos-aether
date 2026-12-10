@@ -162,23 +162,7 @@ The node card shows a small set of settings so an operator can adjust the usual 
 
 The card and the inspector edit the same graph draft through one `onChange({ settings })` path, so an edit or reset in either place is reflected in the other immediately. Validation, defaults and provenance are the inspector's existing logic; the card adds no rule. A node type with no matching setting renders exactly as before, and no error is reported for the absence. Fixed-value display and rejection of raw overrides remain separate work.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>

@@ -28,23 +28,7 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 
 [English][doc:design.isos:en]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [上下文、推理与任务执行](ei_cn.md)
-  - [硬件资源与命令准入](eos_cn.md)
-- 下级目录：
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.isos.logger]: <isos/logs_cn.md>

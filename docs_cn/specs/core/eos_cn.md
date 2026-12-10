@@ -47,23 +47,7 @@ flowchart TB
 
 Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权限。Availability 反映必要反馈与合格 Stop 能力。第二机器人改变显式 adapter/profile 绑定，共用 EI harness 保持相同接口。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core</summary>
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [上下文、推理与任务执行](ei_cn.md)
-  - [图部署与进程监督](isos_cn.md)
-- 下级目录：
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
