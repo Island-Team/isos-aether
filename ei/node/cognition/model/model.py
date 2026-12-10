@@ -78,6 +78,25 @@ class InferenceMessage(StrictValue):
     return value
 
 
+class LargeTextPart(TextPart):
+  text: str = Field(min_length=1, max_length=1048576)
+
+
+LargePart = Annotated[LargeTextPart | ImagePart, Field(discriminator="type")]
+
+
+class LargeInferenceMessage(StrictValue):
+  role: Literal["system", "user", "assistant"]
+  content: str | list[LargePart]
+
+  @field_validator("content")
+  @classmethod
+  def validate_content(cls, value: str | list[LargePart]) -> str | list[LargePart]:
+    if not 1 <= len(value) <= (1048576 if isinstance(value, str) else 8):
+      raise ValueError("message content is empty or exceeds its bound")
+    return value
+
+
 class InferenceControl(StrictValue):
   request_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
@@ -87,6 +106,20 @@ class InferenceRequest(InferenceControl):
 
   @model_validator(mode="after")
   def validate_bound(self, info: ValidationInfo) -> InferenceRequest:
+    if len(compact_json(self.model_dump())) > (info.context or {}).get(
+      "max_request_bytes", MAX_REQUEST_BYTES
+    ):
+      raise ValueError("inference request exceeds admitted bound")
+    return self
+
+
+class LargeInferenceRequest(InferenceControl):
+  """Private large/direct admission; does not change model_request@v0.2."""
+
+  messages: list[LargeInferenceMessage] = Field(min_length=1, max_length=32)
+
+  @model_validator(mode="after")
+  def validate_bound(self, info: ValidationInfo) -> LargeInferenceRequest:
     if len(compact_json(self.model_dump())) > (info.context or {}).get(
       "max_request_bytes", MAX_REQUEST_BYTES
     ):

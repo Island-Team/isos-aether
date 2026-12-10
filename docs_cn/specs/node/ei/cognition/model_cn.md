@@ -78,6 +78,12 @@ HTTP 使用 `POST /v1/chat/completions`、`stream:false`、内联消息内容和
 
 端点、模型别名、思考模式、采样、连接/请求/Stop 超时、结果保留和媒体预算沿用上述推理设置，但默认 `enable_thinking=false`、`max_image_bytes=2097152`（1–4194304）、`max_request_bytes=4194304`（1024–8388608）。新增 `max_text_bytes=16000`（1–16000 编码字节）和 `poll_interval_seconds=0.05`（0.01–1）。所有设置及 SDK 队列限制均显示在节点面板。每次一条请求；未完成、超限或失败的推理输出失败文本，不输出可执行命令；不发布推理过程。
 
+**大容量请求与 token 准入。** 可选 `request` 输入直接接收[大容量模型输入][doc:types.cognition]，本地协议为 `{owner:"ei",id:"model-input",version:"1"}`。须配置 `input_protocol:"model_input/1"` 和明确模型别名。它与文字请求共用忙碌、重复身份、图片绑定、取消和 Stop 准入，但不经过小型文字信封。每个生产者连接一条请求路径，避免重复输出。接收适配器仍执行共享载荷／SDK 和 HTTP 边界（`max_request_bytes`）；Context 不再额外设置独立的 2 MiB 任务限制。`max_text_bytes` 限制生成文字及旧文字路径，不约束此输入。
+
+不再设置独立输入 token 上限。`context_window_tokens` 默认且最多为 131,072 tokens（128K，可向下配置至 2），表示获准的客户端窗口上限，不是后端实测值。输出预留大于或等于窗口时，配置直接拒绝。Check 前须删除此前的 `input_token_budget` 设置，并替换旧的 262,144-token 窗口覆盖值。推理前使用同一服务、模型及选项的 `/apply-template` 和 `/tokenize`，统计模板处理后的文字 token，不统计传输 JSON 转义。计数接口缺失或返回无效结果时，在生成前拒绝；走此端口的 OpenAI 兼容服务也须提供这些 llama 兼容接口，Anthropic 占位节点仍不可用。不回退到字符估算。输入加上 `max_tokens` 输出预留不得超过窗口；默认 `max_tokens:1024` 时，可用输入额度为 130,048 tokens。图片按显式 `image_token_reserve` 每张预留，默认 8,192（1–262,144），加在实测文字 token 上；这不是精确视觉 token 计数，须针对所选模型验证。发布答案前再次检查后端报告的输入用量。不自动截断能力或观测。
+
+模型状态的 `budget` 显示请求身份、窗口上限及派生的 `available_input_tokens`、输出／图片预留、可用时的实测文字／输入计数及后端报告用量。`error` 区分 `token_count_unavailable` 和 `context_token_budget_exceeded`；请求／结果契约不变，分别沿用 `backend_unavailable` 和 `request_too_large`。HTTP 和节点字节拒绝仍属传输错误。诊断不包含提示正文或图片。计数与生成共用可取消 HTTP 生命周期及整次调用时限。相同保留请求复用结果；预算配置变更需要新的节点 Run。
+
 ## `ei.cognition.model.openai@v0.2`
 
 OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `info` 端口。它调用 `/v1/chat/completions`，省略 llama 的思考扩展字段。可配置 IP 地址（或 localhost）、端口、HTTP／HTTPS、模型别名、可选凭据环境变量引用 `api_key_env` 和模态 `modalities`（`text` 或 `text_image`）。Bearer 凭据要求 HTTPS 或本机回环 HTTP。Stop 关闭本地推理 I/O。
@@ -118,5 +124,6 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 [doc:nodes.ei.cognition.context]: <context_cn.md>
 [doc:nodes.ei.cognition.model:en]: <../../../../../docs/specs/node/ei/cognition/model.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
+[doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition_cn.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

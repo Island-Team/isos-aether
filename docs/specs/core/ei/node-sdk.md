@@ -304,7 +304,7 @@ Browse documents and subfolders here.
   - [Memory and recall](memory.md)
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>

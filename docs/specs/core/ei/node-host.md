@@ -54,19 +54,9 @@ Each Run validates the immutable graph projection, constructs selected instances
 
 ## Local delivery and activation
 
-**Scope.** The stage composition below is a reusable process-local StageRuntime, not the current authored Mission-to-EOS graph. Its value and direct-call contracts belong to the [worker SDK][doc:sdk.ei.worker].
+<a id="stage-composition-and-runtime-values"></a><a id="admission-error-and-compatibility-behavior"></a>
 
-<a id="stage-composition-and-runtime-values"></a>
-
-**Stage composition and runtime values.** Discovery → evidence admission → context → mission selection → proposal → execution bookkeeping → Link → EOS forms the control loop. EOS results return to evidence and mission state; monitoring reports backend health and degradation. [Worker and stage reference][doc:sdk.ei.worker] owns shared values, catalog, and ports; each node page owns its runtime defaults.
-
-<a id="admission-error-and-compatibility-behavior"></a>
-
-**Admission, error, and compatibility behavior:**
-
-**Normal.** A complete discovery generation makes link ready; evidence moves through perception and context; a selected mission produces a proposal; the execution interface resolves and validates an exact primitive before Link submits it; EOS terminal result returns as evidence. **Empty:** no mission or optional observation leaves stages idle without inventing data. **Malformed, duplicate, stale:** reject at the owning stage with stable event code, node ID, and correlation ID. **Unavailable and partial:** required discovery blocks readiness, optional model/memory sources degrade. **Timeout and cancellation:** preserve pending or failed state until terminal EOS evidence; never infer physical completion. **Restart:** load checkpoints, create a new run ID, rediscover EOS, and reconcile unresolved operations without replay.
-
-The source-edge scheduler may prioritize and cap evidence delivery. Overflow of a bounded observation or context queue is counted and logged; terminal result events are never silently discarded. Execution uses the current registry and retains durable operation identity. EI no longer has a safety stage or emergency bypass.
+**Runtime composition:** Only the System owner creates and connects graph nodes. The process-local StageRuntime and standalone Agent pipeline are removed. Robot Context owns concrete task turns; commands pass through Bridge and EOS admission.
 
 <a id="activation-data-pass-mvp"></a>
 
@@ -78,11 +68,11 @@ The saved graph remains intent → EOS. The [IsOS projection adapter][doc:interf
 
 **Arm-status observations.** EI arm-status node types can process explicitly delivered typed observations through local graph edges. The owner no longer polls EOS or serves `/v1/monitor`; the current demo reads the EOS status pool through IsOS. Missing stage inputs do not form edges and receive no values. The owner still checks the complete activation path before forwarding to EOS.
 
-The target main chain is a logical cognition loop, not an implemented cyclic authored graph. Current local stage composition is a DAG; feedback requires explicit state/event ownership and bounded Mission iterations. Global neural model management, tools, learned EI skills, belief and independent evaluation remain source placeholders, not graph nodes.
+Task feedback is owned explicitly by Robot Context and bounded task iterations; the removed StageRuntime is not a second graph executor. Global neural model management, tools, learned EI skills, belief and independent evaluation remain source placeholders, not graph nodes.
 
 <a id="registered-context-chain"></a>
 
-**Registered context chain.** The registered graph path is part status → part context → context compiler → model inference → semantic-action translator → primitive proposal. Compile and inference poll are explicit owner inputs; telemetry updates alone do not trigger model calls. The compiler request also arms the translator, binding result acceptance to the selected request/context identity. Mission execution and EOS submission are not connected by this path. The process-local composition described above retains its separate internal observation store and stage schemas. Removed public admission, intent-context and arm-state nodes are not required by the new graph chain.
+**Registered context chain:** The registered graph path is part status → part context → context compiler → model inference → semantic-action translator → primitive proposal. Compile and inference poll are explicit owner inputs; telemetry updates alone do not trigger model calls. The compiler request also arms the translator, binding result acceptance to the selected request/context identity. Mission execution and EOS submission are not connected by this path.  Removed public admission, intent-context and arm-state nodes are not required by the new graph chain.
 
 **Debug snapshots.** The System owner's `node_debug.py` registers the selected runtime ports before start, captures one bounded immutable snapshot per output from the normal publication callback and assigns a per-port sequence under its own short lock. Reads never call a node callback. Media/large payloads retain summaries. Debug publication requires the instance allowlist and uses ordinary typed runtime input admission. Lifecycle fencing and worker liveness are checked before access; IsOS rechecks the run after delivery. [The server contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns exact fields and errors.
 
@@ -102,7 +92,7 @@ Browse documents and subfolders here.
   - [Memory and recall](memory.md)
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -118,7 +108,6 @@ Browse documents and subfolders here.
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>
-[doc:sdk.ei.worker]: <worker.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

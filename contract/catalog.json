@@ -525,6 +525,22 @@
       "origin": "authored"
     },
     {
+      "id": "isos-package-source-schema",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "schemas/isos/package-source.v1.json"
+      ],
+      "purpose": "IsOS package authoring entry schema.",
+      "origin": "authored"
+    },
+    {
       "id": "contract-integrity",
       "kind": "contract-manifest",
       "owner": "isos",

@@ -155,7 +155,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
 
 </details>
 <!-- doc-navigation:end -->

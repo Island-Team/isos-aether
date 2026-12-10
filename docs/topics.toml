@@ -2,6 +2,11 @@
 # Edit authored prose and this registry; run scripts/format.py --scope docs.
 version = 1
 
+[pages."start.graph-pool"]
+en = "config/graph-pool/README.md"
+zh = "config/graph-pool/README_cn.md"
+parent = "isos.first-use"
+
 [pages."contributors"]
 en = "CONTRIBUTORS.md"
 zh = "CONTRIBUTORS_cn.md"

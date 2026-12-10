@@ -10,6 +10,8 @@ Installation prepares the manager and bundled programs. The demo exercises their
 
 **First deployment.** [Check and Apply the bundled graph][doc:isos.first-deployment], run it, inspect its status, and Stop.
 
+For other graph choices, see the [graph pool guide][doc:start.graph-pool].
+
 **GUI.** Edit and run the graph or inspect the deployment in the [browser Workbench][doc:start.gui].
 
 **CLI.** Use [shell commands][doc:isos.commands] for deployment control, status, and logs.
@@ -208,6 +210,7 @@ Browse documents and subfolders here.
 [doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:start.graph-pool]: <../config/graph-pool/README.md>
 [doc:start.gui]: <start.md#doc-start-gui>
 [doc:start.gui.monitor]: <start/gui/monitor.md>
 [doc:start.tui]: <start.md#doc-start-tui>

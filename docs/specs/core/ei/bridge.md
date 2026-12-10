@@ -1,5 +1,7 @@
 <a id="ei-bridge-design"></a>
 
+**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+
 # External discovery and observation admission
 
 Bridge owns external observation admission, EOS discovery and operation exchange, operator projections and backend health. Cognition and Mission consume validated domain values; System composes their services. Wire shapes belong to shared contracts and the server/SDK references.
@@ -86,7 +88,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -96,6 +98,7 @@ Browse documents and subfolders here.
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context]: <context.md>
+[doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.isos.ui.webui]: <../isos/workbench.md>
 [doc:interfaces.server.ei]: <../../../api/server/ei.md>
 [doc:sdk.ei.library.eos-client-calls]: <library.md#doc-sdk-ei-library-eos-client-calls>

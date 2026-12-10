@@ -61,9 +61,7 @@ def test_load_dotenv_returns_names_without_writing_raw_stderr(
   tmp_path, monkeypatch, capsys
 ) -> None:
   layout = Layout.resolve(prefix=tmp_path, mode="source", environ={})
-  etc_root = tmp_path / "etc/ei"
 
-  monkeypatch.setattr("ei.main.resolve_etc_root", lambda *_args, **_kwargs: etc_root)
   monkeypatch.setattr(
     "ei.lib.dotenv.load_env_file",
     lambda path: ["MODEL_API_KEY"] if path == layout.prefix / ".env" else [],

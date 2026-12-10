@@ -2,6 +2,8 @@
 
 Cognition 将已准入的观测、Mission 状态和保留证据组装为有界且按模型通道区分的上下文。运行时负责发布，组装器负责渲染消息，排序服务记录区段变化。
 
+**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+
 [English][doc:design.ei.cognition.context:en] · [EI 核心][doc:design.ei] · [决策][doc:design.ei.mission.decision]
 
 ## 消息形状与预算
@@ -141,6 +143,8 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 
 大型物体或检测摘要报告精确省略数量，不生成检索句柄。
 
+显式机器人任务消费者使用无损紧凑模型记录和独立大容量请求载荷。模型 token 准入独立于传输字节；完整能力、必要观测及基线证据继续保留。协议、图迁移和失败行为见所属[机器人上下文接口][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]。
+
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：specs/core/ei</summary>
@@ -157,7 +161,7 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>
@@ -167,6 +171,7 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
 [doc:design.ei.mission.decision]: <decision_cn.md>
+[doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 <!-- doc-links:end -->

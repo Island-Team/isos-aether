@@ -2,6 +2,8 @@
 
 Decision owns the transformation from an admitted `MissionRecord` into an editable semantic Plan, validated primitive barriers, and a durable `PlanRecord`. Its original design separates **meaning** from **motion**: models may interpret goals and propose changes, but only deterministic code parses, validates, schedules, records, and sends actions. No model talks to EOS directly. Every physical action follows `decision → execution bookkeeping → link → EOS`, and its acknowledgement returns through perception as a `result` observation.
 
+**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+
 [中文][doc:design.ei.mission.decision:zh]
 
 ## Design and boundary
@@ -222,7 +224,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -232,4 +234,5 @@ Browse documents and subfolders here.
 [doc:design.ei.mission.decision:zh]: <../../../../docs_cn/specs/core/ei/decision_cn.md>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
+[doc:design.ei.runtime.runtime]: <supervision.md>
 <!-- doc-links:end -->

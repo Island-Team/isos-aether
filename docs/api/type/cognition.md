@@ -118,6 +118,10 @@ A valid `grounded_goal@v0.2` payload, including the shared attribution fields, i
 
 The executable schema authority for `model_request@v0.2`, `model_control@v0.2` and `model_result@v0.2` is root [`contract/schemas/node/`](../../../contract/schemas/node). [`node/cognition/model/model.py`](../../../ei/node/cognition/model/model.py) applies runtime validation, including bounded image and response handling; EI setup publishes the shared descriptors. These are `json_v1` / `application/json` objects for the [model node][doc:nodes.ei.cognition.model], independent of isolated policy/world payloads above. Unknown keys reject. No endpoint, model weights or backend-specific identity is embedded in these shared request types.
 
+**Large model input.** [`model_input@v0.1`](../../../contract/schemas/node/model_input.v0.1.schema.json) is the separate `json_v1` / `application/json` request carrier, at most 4,194,304 encoded bytes. It requires `protocol:"model_input/1"`, the same request identity and role values, 1–32 `messages`, and `image_ref` (explicit null or a record with `source_node`, `source_time_ns`, `clock`, `sequence`, `frame_id`, `data_sha256`). Text content is nonempty, at most 1,048,576 characters per string; multipart content has 1–8 items with the same text/image shapes. The graph model adapter rejects inline images on this port: images must match the separately connected producer and exact sample/hash. Unknown fields reject, including extra image-reference fields. Timestamp/sequence are nonnegative integers, clock is `system|simulation|monotonic`, frame ID is 1–128 characters and the digest is 64 lowercase hexadecimal digits. This carrier does not alter `text_message@v0.1` or `model_request@v0.2`. Byte capacity is independent of the receiving model's token budget.
+
+The following request fields describe `model_request@v0.2`.
+
 | Request field | Type / unit | Purpose and validation |
 | --- | --- | --- |
 | `request_id` | string / — | Required ASCII `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; correlation and retained duplicate identity. |

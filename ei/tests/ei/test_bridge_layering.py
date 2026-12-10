@@ -12,7 +12,6 @@ import ei.core.bridge.operator
 CORE_ROOT = Path(ei.core.__file__).parent
 OPERATOR_ROOT = CORE_ROOT / "bridge" / "operator"
 COMPOSITION_ROOT = CORE_ROOT / "system" / "composition.py"
-WIRING_ROOTS = {COMPOSITION_ROOT, CORE_ROOT / "system" / "launch.py"}
 OPERATOR_MODULE = "ei.core.bridge.operator"
 
 
@@ -46,7 +45,7 @@ def test_operator_api_is_the_bridge_adapter() -> None:
 def test_lower_core_never_imports_operator_api() -> None:
   offenders: list[str] = []
   for path in sorted(CORE_ROOT.rglob("*.py")):
-    if path in WIRING_ROOTS or path.is_relative_to(OPERATOR_ROOT):
+    if path.is_relative_to(OPERATOR_ROOT):
       continue
     package_parts = path.parent.relative_to(CORE_ROOT.parent).parts
     package = ".".join(("ei", *package_parts))
@@ -56,9 +55,11 @@ def test_lower_core_never_imports_operator_api() -> None:
   assert not offenders, f"lower core modules importing operator API: {offenders}"
 
 
-def test_composition_root_wires_operator_api() -> None:
-  tree = ast.parse(COMPOSITION_ROOT.read_text(encoding="utf-8"))
-  assert _imports_operator(_imported_modules(tree, "ei.core.system"))
+def test_retired_composition_cannot_start_operator_api() -> None:
+  assert not COMPOSITION_ROOT.exists()
+  assert not (CORE_ROOT / "system" / "stages.py").exists()
+  assert not hasattr(ei.core, "launch")
+  assert not hasattr(ei.core, "launch_empty")
 
 
 def test_import_scan_catches_parent_and_relative_operator_imports() -> None:

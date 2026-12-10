@@ -14,6 +14,8 @@
 
 **文档规范 v2.0.3。** 将概览和要点摘要放在标题下方。合并 API、运行时及首次使用概览，在正文中链接模块细节。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
 
+EI Agent 统一通过 IsOS 保存图、Check、Apply 与 Run，由 EI owner 承载节点。删除旧独立 Agent 编排与 StageRuntime；独立 `ei --mode live` 不再启动北向管线。可复用 Mission、记忆和操作算法保留为显式库，不自动启用；任务失败分类与恢复策略仍以当前节点接口为准。见[运行时监督][doc:design.ei.runtime.runtime]与[EI 首次使用][doc:ei.first-use]。
+
 ## 2026-12-09
 
 IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `17001`，其 Live 配置使用 `17002` 上的外部 EOS gRPC 端点。仍支持已有的显式端口覆盖。参见[默认端口][doc:isos.cli.default-ports]。
@@ -249,11 +251,13 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing_cn.md#doc-contributing-version-and-contract-changes>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
+[doc:design.ei.runtime.runtime]: <specs/core/ei/supervision_cn.md>
 [doc:design.eos.sdk]: <specs/core/eos/node-host_cn.md>
 [doc:design.isos.logger]: <specs/core/isos/logs_cn.md>
 [doc:design.isos.robot]: <specs/core/isos/robot_cn.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
+[doc:ei.first-use]: <start/cli/ei_cn.md>
 [doc:eos.first-use]: <start/cli/eos_cn.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>

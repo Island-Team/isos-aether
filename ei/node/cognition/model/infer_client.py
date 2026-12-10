@@ -115,6 +115,44 @@ class OpenAIClient:
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
       raise LlamaClientError("invalid_response") from None
 
+  def count_prompt(self, call: HttpCall, messages: list[dict[str, Any]]) -> int:
+    """Count the selected backend's rendered text, never serialized HTTP bytes.
+
+    Requires llama-compatible template/tokenizer endpoints. Unsupported providers
+    fail explicitly rather than silently substituting a character estimate.
+    """
+    try:
+      rendered = self._json(
+        call,
+        "/apply-template",
+        {
+          "messages": messages,
+          "model": self.model,
+          "add_generation_prompt": True,
+          **self.request_options(),
+        },
+      )
+      if not isinstance(rendered.get("prompt"), str):
+        raise TypeError("invalid template result")
+      result = self._json(
+        call,
+        "/tokenize",
+        {
+          "content": rendered["prompt"],
+          "model": self.model,
+          "add_special": False,
+          "parse_special": True,
+        },
+      )
+      tokens = result["tokens"]
+      if not isinstance(tokens, list) or any(
+        type(token) is not int or token < 0 for token in tokens
+      ):
+        raise ValueError("invalid tokenizer result")
+      return len(tokens)
+    except (LlamaClientError, ValueError, KeyError, TypeError, AttributeError) as error:
+      raise LlamaClientError("backend_unavailable") from error
+
 
 @dataclass(frozen=True)
 class LlamaClient(OpenAIClient):

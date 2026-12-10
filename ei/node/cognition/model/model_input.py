@@ -8,7 +8,7 @@ from pydantic import Field
 
 from ei.node.bridge.command.robot_context import action_object
 from ei.node.cognition.model.infer_types import DirectMediaSettings
-from ei.node.cognition.model.model import ImagePart, InferenceRequest, StrictValue
+from ei.node.cognition.model.model import ImagePart, LargeInferenceRequest, StrictValue
 
 
 class ImageReference(StrictValue):
@@ -20,7 +20,7 @@ class ImageReference(StrictValue):
   data_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-class ModelInput(InferenceRequest):
+class ModelInput(LargeInferenceRequest):
   protocol: Literal["model_input/1"]
   image_ref: ImageReference | None
 
@@ -31,12 +31,26 @@ def bind_model_input(
   source_node: str | None,
   settings: DirectMediaSettings,
 ) -> dict[str, Any]:
+  return bind_request(
+    action_object(text["text"]), text["message_id"], image, source_node, settings
+  )
+
+
+def bind_request(
+  payload: dict[str, Any],
+  request_id: str,
+  image: dict[str, Any] | None,
+  source_node: str | None,
+  settings: DirectMediaSettings,
+) -> dict[str, Any]:
+  """Share exact identity/media admission for text and large request ports."""
   limits = {
     "max_request_bytes": settings.max_request_bytes,
     "max_image_bytes": settings.max_image_bytes,
+    "max_text_chars": 1048576,
   }
-  value = ModelInput.model_validate(action_object(text["text"]), context=limits)
-  if text["message_id"] != value.request_id:
+  value = ModelInput.model_validate(payload, context=limits)
+  if request_id != value.request_id:
     raise ValueError("model request identity mismatch")
   if any(
     isinstance(part, ImagePart)
@@ -72,4 +86,4 @@ def bind_model_input(
       *parts,
       {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
     ]
-  return InferenceRequest.model_validate(request, context=limits).model_dump()
+  return LargeInferenceRequest.model_validate(request, context=limits).model_dump()

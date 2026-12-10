@@ -578,7 +578,7 @@ EOS 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugg
 
 - [上级目录](../)
 - 同级文档：
-  - [EI 服务端接口](ei_cn.md)
+  - [EI 服务接口](ei_cn.md)
   - [IsOS 服务端接口](isos_cn.md)
   - [已验证软件包准入](package-admission_cn.md)
 

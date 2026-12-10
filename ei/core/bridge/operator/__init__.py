@@ -1,10 +1,8 @@
-"""Operator-facing EI bridge and northbound WebSocket projections.
+"""Reusable operator projections for explicit callers.
 
-The adapter serves the existing ``docs/api/server/ei.md#runtime`` wire routes.
-It projects shared cognition, runtime health, EOS catalog, and result state;
-it does not own mission or planning algorithms. Cognition and lower bridge
-modules do not import this adapter. System composition and launch connect it
-to the runtime, while EOS transport lives in ``core/bridge/eos``.
+The standalone northbound Agent pipeline is retired. The graph owner does not
+construct this adapter or expose its WebSocket routes. Domain services remain
+independent of these projections.
 """
 
 from ei.core.bridge.operator.northbound import (

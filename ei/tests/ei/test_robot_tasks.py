@@ -15,7 +15,9 @@ from ei.node.cognition.context.robot_task import (
   changed_evidence,
   checks_match,
   parse_decision,
+  same_measurements,
 )
+from ei.node.cognition.model.compact import parse as parse_context
 from ei.tests.ei.test_explicit_robot_chain import runtime
 from ei.tests.ei.test_robot_control import (
   goal,
@@ -114,13 +116,20 @@ class Chain:
     if port in {"snapshot", "intent", "arm", "decision", "cancel"}:
       target = {"arm": "context", "decision": "text", "cancel": "stop"}.get(port, port)
       self.nodes["bridge"].input({"port": target, "payload": value})
-    if port == "text":
-      request = json.loads(value["text"])
+    if port == "request":
+      request = value
+      value = {
+        "message_id": request["request_id"],
+        "source_id": "context",
+        "source_time": "2026-11-23T00:00:00Z",
+        "sequence": len(self.requests) + 1,
+        "text": "",
+      }
       self.requests.append(request)
       if "model" in self.nodes:
-        self.nodes["model"].input({"port": "text", "payload": value})
+        self.nodes["model"].input({"port": "request", "payload": request})
         return
-      data = json.loads(request["messages"][-1]["content"])
+      data = parse_context(request["messages"][-1]["content"])
       reply = decision(
         value["message_id"],
         data["snapshot_id"],
@@ -454,7 +463,7 @@ def test_task_uses_one_openai_compatible_http_request_for_goal_and_observation(m
     assert chain.host.status()["state"] == "task_completed", chain.host.status()
     assert len(state["requests"]) == 1
     request = state["requests"][0]
-    assert "robot_task/1" in request["messages"][0]["content"]
+    assert "robot_task/2" in request["messages"][0]["content"]
     assert "raise by 0.1 metres" in json.dumps(request["messages"])
     assert "position_m" in request["messages"][-1]["content"]
     assert len(chain.commands) == 1
@@ -515,6 +524,8 @@ def test_task_graph_uses_admitted_ei_local_routes_and_feedback_ports():
   nodes[context]["inputs"]["model_result"] = {"node": model_path, "output": "result"}
   nodes[bridge]["inputs"]["context"] = {"node": context, "output": "arm"}
   nodes[bridge]["inputs"]["text"] = {"node": context, "output": "decision"}
+  nodes[model_path]["inputs"].pop("text", None)
+  nodes[model_path]["inputs"]["request"] = {"node": context, "output": "request"}
   nodes[model_path]["inputs"]["cancel"] = {"node": context, "output": "model_cancel"}
   layers = {}
   for path, node in nodes.items():
@@ -525,3 +536,22 @@ def test_task_graph_uses_admitted_ei_local_routes_and_feedback_ports():
       "nodes"
     ][name] = node
   _validate_ei_graph({"version": "0.2.1", "cores": {"ei": {"layers": layers}}})
+
+
+@pytest.mark.parametrize("operation", ["at_least", "at_most"])
+def test_threshold_baseline_allows_roundoff_but_fences_motion_and_crossings(operation):
+  def measured(value):
+    return {"members": [{"id": "hand", "payload": {"value": value}}]}
+
+  check = EvidenceCheck(
+    member_id="hand", pointer="/value", operation=operation, value=88
+  )
+  initial = measured(0.3666876773804)
+  assert same_measurements(initial, measured(0.36668767738042), [check])
+  assert not same_measurements(initial, measured(0.367), [check])
+  assert not same_measurements(
+    measured(87.99999999999999), measured(88.00000000000001), [check]
+  )
+  assert not checks_match(
+    measured(87.99999999999999), [check.model_copy(update={"operation": "at_least"})]
+  )

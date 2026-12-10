@@ -74,7 +74,7 @@
       "inputs": {
         "context": {
           "node": "ei/cognition/context/robot",
-          "output": "text"
+          "output": "arm"
         },
         "intent": {
           "node": "ei/cognition/context/robot",
@@ -89,8 +89,8 @@
           "output": "cancel"
         },
         "text": {
-          "node": "ei/cognition/model/llama",
-          "output": "text"
+          "node": "ei/cognition/context/robot",
+          "output": "decision"
         }
       },
       "label": "Text to typed robot command",
@@ -118,6 +118,10 @@
     },
     "ei/cognition/context/robot": {
       "inputs": {
+        "answer": {
+          "node": "ei/cognition/model/llama",
+          "output": "text"
+        },
         "feedback": {
           "node": "ei/bridge/command/dispatch",
           "output": "feedback"
@@ -129,6 +133,10 @@
         "image": {
           "node": "eos/primary/interface/egress/model_image",
           "output": "frame"
+        },
+        "model_result": {
+          "node": "ei/cognition/model/llama",
+          "output": "result"
         },
         "receipt": {
           "node": "eos/primary/dispatcher/parts/control",
@@ -144,28 +152,32 @@
       "settings": {
         "derive_command_lease": true,
         "request_interval_seconds": 1,
-        "target_control": false
+        "target_control": false,
+        "task_control": true,
+        "task_verify_effects": true
       }
     },
     "ei/cognition/model/llama": {
       "inputs": {
         "cancel": {
           "node": "ei/cognition/context/robot",
-          "output": "cancel"
+          "output": "model_cancel"
         },
         "image": {
           "node": "ei/cognition/context/robot",
           "output": "image"
         },
-        "text": {
+        "request": {
           "node": "ei/cognition/context/robot",
-          "output": "text"
+          "output": "request"
         }
       },
       "label": "Llama inference",
       "node_type": "ei.cognition.model.llama@v0.2",
       "settings": {
         "enable_thinking": false,
+        "input_protocol": "model_input/1",
+        "model": "Gemma4-26B",
         "port": 18011
       }
     },

@@ -54,19 +54,9 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 ## 本地投递与激活
 
-**范围。** 以下阶段组合属于可复用的进程内 StageRuntime，不是当前编排的 Mission→EOS 图。值与直接调用契约属于 [worker SDK][doc:sdk.ei.worker]。
+<a id="阶段组合与运行时值"></a><a id="准入错误与兼容行为"></a>
 
-<a id="阶段组合与运行时值"></a>
-
-**阶段组合与运行时值。** 发现 → 证据准入 → 上下文 → Mission 选择 → 规划提案 → 执行记账 → Link → EOS构成闭环。EOS 结果返回证据和 Mission 状态；监控报告后端健康与降级状态。共享值、目录和端口位于[worker 与阶段参考][doc:sdk.ei.worker]，默认运行配置位于各节点页。
-
-<a id="准入错误与兼容行为"></a>
-
-**准入、错误与兼容行为：**
-
-**正常。** 完整发现代际使 link ready；证据经过 perception/context；已选 Mission 产生提案；执行接口解析并验证精确 primitive，再经 Link 提交；EOS 终结结果回到证据链：**空输入：** 没有 Mission 或可选观测时阶段等待，不编造数据：**错误、重复、过期：** 所属阶段用稳定事件码、节点 ID 和关联 ID 拒绝：**不可用、部分结果：** 必需的发现阻止 ready，可选模型/记忆可降级：**超时、取消：** 在 EOS 终结证据到来前保留 pending/failed，不能推断物理完成：**重启：** 读取 checkpoint，创建新的 run ID，重新发现 EOS 并核对未决操作，不重放。
-
-图边调度器可以优先和限速传递证据，执行使用当前注册表并保留持久操作身份。有界 observation/context 队列溢出时要计数并记录日志；终结结果事件不能被静默丢弃。EI 不再拥有安全阶段或紧急旁路。
+**运行组合：** 只有 System owner 创建与连接图节点。旧进程内 StageRuntime 与独立 Agent 管线已删除；具体任务回合属于 Robot Context，命令经 Bridge 和 EOS 准入。
 
 <a id="激活数据传递-mvp"></a>
 
@@ -78,7 +68,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 **机械臂状态观测。** EI 机械臂状态节点可通过本地图边处理显式交付的带类型观测。所有者不再轮询 EOS，也不提供 `/v1/monitor`；当前演示通过 IsOS 读取 EOS 状态池。缺少阶段输入时不构成边，节点也不会收到值。所有者在向 EOS 转发前仍检查完整的激活路径。
 
-目标主链是逻辑认知闭环，不是已实现的循环静态图。当前本地阶段组合是 DAG；反馈需要明确状态／事件归属与有界 Mission 迭代。全局神经网络模型管理、工具、学习式 EI 技能、信念及独立评估仍是源码占位，不是图节点。
+任务反馈由 Robot Context 与有界任务迭代明确持有；已删除的 StageRuntime 不再作为第二套图执行器。全局神经网络模型管理、工具、学习式 EI 技能、信念及独立评估仍是源码占位，不是图节点。
 
 <a id="注册上下文链"></a>
 
@@ -102,7 +92,7 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
   - [记忆与召回](memory_cn.md)
   - [任务调度与生命周期](mission-queue_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>
@@ -118,7 +108,6 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library.foundation]: <library_cn.md#doc-sdk-ei-library-foundation>
-[doc:sdk.ei.worker]: <worker_cn.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

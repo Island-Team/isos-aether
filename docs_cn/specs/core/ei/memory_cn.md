@@ -2,6 +2,8 @@
 
 Mission 记忆保留工作、情景及参考记录以供召回。整理服务持久保存已准入的证据，操作员审阅路径记录对过去结果的判断。
 
+**运行范围：** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+
 [English][doc:design.ei.mission.memory:en]
 
 <a id="目录"></a>
@@ -100,7 +102,7 @@ lines.append(f"{label} -> {step.outcome.value}")
 flowchart LR
   root -->|"禁用或导入失败"| none["None<br/>仅关键词召回，关闭文档检索"]
   idx --> svc["core/mission/memory<br/>RecallService"]
-  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["core.launch<br/>index_docs_corpus"]
+  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["caller<br/>index_docs_corpus"]
   launch --> idx
   svc --> planner["decision/planner.py<br/>摘要：过去计划与文档片段"]
 ```
@@ -170,7 +172,7 @@ ORDER BY v.distance
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>

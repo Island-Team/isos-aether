@@ -85,6 +85,7 @@ class RobotGraphTest(unittest.TestCase):
             ).read_text()
         )["nodes"]
         context, bridge = "ei/cognition/context/robot", "ei/bridge/command/dispatch"
+        model = "ei/cognition/model/llama"
         for nodes, target_control in ((generated, True), (demo, False)):
             self.assertIs(nodes[context]["settings"]["target_control"], target_control)
             self.assertIs(nodes[bridge]["settings"]["target_control"], target_control)
@@ -101,7 +102,17 @@ class RobotGraphTest(unittest.TestCase):
         )
         self.assertEqual(
             demo[bridge]["inputs"]["text"],
-            {"node": "ei/cognition/model/llama", "output": "text"},
+            {"node": context, "output": "decision"},
+        )
+        self.assertEqual(
+            demo[bridge]["inputs"]["context"], {"node": context, "output": "arm"}
+        )
+        self.assertEqual(
+            demo[model]["inputs"]["request"], {"node": context, "output": "request"}
+        )
+        self.assertEqual(
+            demo[context]["inputs"]["model_result"],
+            {"node": model, "output": "result"},
         )
         controls = demo["eos/primary/interface/egress/status"]["settings"][
             "capabilities"

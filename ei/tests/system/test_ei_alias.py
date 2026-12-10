@@ -10,7 +10,7 @@ def test_ei_public_commands() -> None:
   """Each public command resolves its installed implementation."""
   root = Path(__file__).resolve().parents[2]
   for command, expected in (
-    ("ei", "EI decision runtime"),
+    ("ei", "EI managed graph runtime"),
     ("ei-config", "usage: ei-config"),
   ):
     result = subprocess.run(

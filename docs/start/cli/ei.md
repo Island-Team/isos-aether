@@ -4,71 +4,19 @@ Prepare EI and diagnose its external EOS connection. Use [IsOS][doc:isos.first-u
 
 <a id="ei-preparation-and-diagnostics"></a>
 
-## Prepare EI
+## Managed Agent startup
 
-**Build from source.** Run from the repository root:
+Build the product with `./install_dev.sh` from the repository root. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following [first deployment][doc:isos.first-use]. Use EOS Mock for development; EI does not embed a simulator.
 
-```sh
-./install.sh # Build and install EI together with IsOS and EOS.
-# For the EI wheel alone, use this instead:
-# ./scripts/ei/platform/dispatch.sh build
-```
+The standalone Agent pipeline, disconnected northbound API and ready-empty launch are retired. `ei/bin/ei --mode live` now rejects and directs operators to IsOS. The manager uses the private EI owner to create and connect verified nodes; `--managed --health-only` is only its supervised liveness child. No automatic model, mission queue or memory loop starts from legacy `ei.toml` pipeline settings. Configure actual Agent behavior on the graph nodes.
 
-**Resource configuration.** `config/eos.toml` declares shared resource roots only. [Resource-map notes](../../../config/eos.toml) show a copyable ignored custom-file example and explicit `--island-config` selection. IsOS manages component launch and readiness; configure EI logging in `ei.toml`.
-
-**Configuration.** Operational defaults are built in. [ei.toml](../../../config/ei.toml) is the commented settings reference, [prompt.toml](../../../config/prompt.toml) contains active authored prompt data, and [eos.toml](../../../config/eos.toml) declares shared contract roots. No example copy is needed. Source settings and factory data share the repository `config/` root; installed releases use `share/isos/config/`. `EI_ETC`/`--etc` can select a private directory. Canonical `prompt.toml` overrides legacy combined/`prompts.toml` data within each source; local data overrides factory data. Arrays replace completely.
-
-**Existing local files.** Legacy `models.toml` and `modes.toml` in the selected root remain supported and override corresponding combined settings; `profiles/<mode>.toml` overrides that mode last. Prefer `ei.toml` for new settings. Move old values into its matching tables and remove the old override when consolidating an existing deployment.
-
-> **Note:** Keep API keys in ignored repository-root `.env` or exported variables; [`.env.example`](../../../.env.example) lists optional bindings. Existing process values win. Credentials do not belong in TOML or logs.
-
-**Override only a difference.** No example copy is required. For a different EI listener, put only this table in the selected local `ei.toml`:
-
-```toml
-[server]
-port = 17101
-```
-
-Other limits, model bindings and live/fleet settings remain built in. The commented reference shows their exact default values, model endpoint/credential-variable bindings and gateway/fleet recipes. Comment out or remove a setting to restore its default. Malformed explicit sources/values reject. Prompt changes instead use the [prompt note](../../../config/ei.toml), which explains complete array replacement. Source bundles contain references and authored data, excluding private local files and profiles.
-
-IsOS selects the EI programs, sends a bounded setup request to `ei-config`, and supervises the runtime. The managed setup accepts only the isolated EI projection; setup health alone does not prove EI or EOS readiness. `--managed` is reserved for IsOS. The [EI setup][doc:interfaces.server.ei.ei-setup-exchange] and [runtime][doc:interfaces.server.ei.northbound-websocket-api] contracts own wire details.
-
-EI connects to external EOS endpoints only. The default `live` profile selects the external listener at `127.0.0.1:17002`; to change it in a source checkout, add only the needed gateway override to an ignored local `ei.toml` selected through `EI_ETC`. An example gateway section is:
-
-```toml
-# config/ei.toml
-[modes.live.gateway]
-host = "127.0.0.1" # External EOS listener
-grpc_port = 17102
-```
-
-> **Note:** Built-in live/fleet modes remain available when operational entries remain commented. Uncomment only the example settings you need. `live` expects EOS at `127.0.0.1:17002`; `fleet` expects external EOS instances at `127.0.0.1:16013` and `127.0.0.1:16023`. Start those listeners separately. The decision-model service at `127.0.0.1:18011/v1` is another prerequisite; configure its actual model and endpoint under `[models.<alias>]` in `ei.toml`. Example addresses do not launch services. Source bundles include shipped configuration and annotated examples; ignored local launch selections and copied profile overrides are excluded. Configure a separate installed root explicitly with `EI_ETC` or `--etc` when needed.
-
-Start EOS using its [first-use guide][doc:eos.first-use], selecting EOS mock hardware for development when appropriate. Run standalone diagnostics from the repository root:
-
-```sh
-ei/bin/ei --mode live
-# Other launcher options:
-# ei/bin/ei --help
-# ei/bin/ei-config --help
-```
-
-If EOS is absent, EI serves a degraded disconnected API and retries the configured endpoints; only complete discovery starts cognition. There is no embedded simulator, media child or fallback backend. `[launch] backend = false` is a separate ready-empty API configuration with model/device execution disabled. Legacy `--mode sandbox`, `[launch].sandbox` and `[sandbox]` are rejected; remove them from local configuration.
-
-The primary readable EI log is `data/log/ei.log`; `ei.jsonl` holds severity-eligible structured diagnostics and sampled flow details. Managed runs use the concrete directory selected by the [IsOS launch policy][doc:isos.first-use]; standalone tools append safely to their selected root. Paths resolve under the root data tree even from a component directory. IsOS obtains operational records through the private owner log interface and retains a durable EI pool; lifecycle replies remain responsible for status and Stop. `ISOS_LOG_DIR`, `EI_LOG_STEM` and the resolved managed policy are supplied before owner startup. A bounded local check is:
-
-```sh
-timeout 8s ei/bin/ei --mode live # End this diagnostic after eight seconds.
-tail -n 30 data/log/ei.log
-```
-
-> **Tip:** If EOS discovery is missing or partial, inspect EOS health and EI link diagnostics before retrying; EI needs a complete generation to admit commands.
-
-Optional model, recall, or skill degradation does not change execution bookkeeping. Back up `data/ei/state/` and user files; clear cache or temporary files only after EI stops.
+Use IsOS status and logs to inspect the exact Run and graph revision. Stop through `isos deployment stop` and wait for owner confirmation and direct-child exit. Configuration preparation and reader inspection remain available through `ei-config` and `ei --capabilities`; neither grants actuator authority. Keep credentials in private configuration and out of graph diagnostics.
 
 **Web task channel.** The existing robot text panel can queue ordinary goals and answer parameter questions when the selected Context has single-request task mode enabled. Configure the node and graph bindings in the [robot Context interface][doc:nodes.ei.cognition.context], validate, Apply and start a fresh Run. Send a goal, then Start; use Answer current question for a clarification and Send goal for independent queued work. Status distinguishes planning, execution, effect verification and unsupported tasks. A completed plan's checked effects are not independent proof of overall goal success. Without model/device readiness, the channel can report failures but cannot demonstrate physical execution.
 
-While the task session is active, Send goal queues independent work; do not press Start again for each queued goal. If the queue has drained and the session is idle, send a goal and Start processing again. A blocked task or Stop closes admission until a new deployment Run. Stop control is terminal, not pause. The current task format has no timed-wait step, and a typed command still needs qualified completion evidence before automatic execution. See the [Context lifecycle and limits][doc:nodes.ei.cognition.context] and [Web interaction][doc:design.isos.ui.webui]. The shipped simulator graph keeps its existing mode until explicitly reconfigured.
+While the task session is active, Send goal queues independent work; do not press Start again for each queued goal. If the queue has drained and the session is idle, send a goal and Start processing again. A blocked execution or Stop closes admission until a new deployment Run; an explicit input-budget preparation rejection does not permanently close admission. Stop control is terminal, not pause. The task format supports bounded waiting and retains matching command receipts; physical effects remain unverified unless effect verification is explicitly enabled. See the [Context lifecycle and limits][doc:nodes.ei.cognition.context] and [Web interaction][doc:design.isos.ui.webui]. The [shipped simulator graph][doc:start.graph-pool] enables task processing and effect verification.
+
+**Task context budget:** Connect Context `request` to model `request`, select an explicit model alias and `model_input/1`. Task input has no independent token cap: input plus reserved output must fit the 128K-token client window, preserving complete capabilities and necessary observations. There is no extra per-task transmission-byte cap; shared carrier/SDK bounds remain. Existing graphs need Check, Apply and a new Run. See the [model node][doc:nodes.ei.cognition.model] for exact settings, counting-service requirements and diagnostics, and [robot Context][doc:nodes.ei.cognition.context] for compact text and continuous tasks.
 
 <a id="ei-command-reference"></a>
 
@@ -163,10 +111,8 @@ Browse documents and subfolders here.
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.robot]: <../../specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
-[doc:eos.first-use]: <eos.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
-[doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
@@ -176,4 +122,5 @@ Browse documents and subfolders here.
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.infra]: <../../api/node/infra.md>
+[doc:start.graph-pool]: <../../../config/graph-pool/README.md>
 <!-- doc-links:end -->

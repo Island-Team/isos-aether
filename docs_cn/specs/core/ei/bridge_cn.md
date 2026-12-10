@@ -1,5 +1,7 @@
 <a id="ei-bridge-设计"></a>
 
+**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+
 # 外部服务发现与观测准入
 
 Bridge 负责外部观测准入、EOS 发现与操作交换、操作端投影和后端健康。Cognition、Mission 消费经过验证的领域值；System 组合这些服务。线格式由共享契约及服务端、SDK 参考定义。
@@ -86,7 +88,7 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>
@@ -96,6 +98,7 @@ EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发�
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context]: <context_cn.md>
+[doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:design.isos.ui.webui]: <../isos/workbench_cn.md>
 [doc:interfaces.server.ei]: <../../../api/server/ei_cn.md>
 [doc:sdk.ei.library.eos-client-calls]: <library_cn.md#doc-sdk-ei-library-eos-client-calls>

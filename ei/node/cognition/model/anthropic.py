@@ -25,6 +25,9 @@ class AnthropicSettings(GraphInferenceSettings):
 
 
 class _UnavailableAnthropicClient(OpenAIClient):
+  def count_prompt(self, call: HttpCall, messages: list[dict[str, Any]]) -> int:
+    raise LlamaClientError("backend_unavailable")
+
   def complete(self, call: HttpCall, messages: list[dict[str, Any]]) -> ModelResponse:
     raise LlamaClientError("backend_unavailable")
 

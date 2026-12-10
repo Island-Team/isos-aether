@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egia.contracts.node.model_input.v0.1",
+  "$defs": {
+    "ImagePart": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "image_url",
+          "title": "Type",
+          "type": "string"
+        },
+        "image_url": {
+          "$ref": "#/$defs/ImageURL"
+        }
+      },
+      "required": [
+        "type",
+        "image_url"
+      ],
+      "title": "ImagePart",
+      "type": "object"
+    },
+    "ImageURL": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "ImageURL",
+      "type": "object"
+    },
+    "InferenceMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "system",
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1048576
+            },
+            {
+              "items": {
+                "discriminator": {
+                  "mapping": {
+                    "image_url": "#/$defs/ImagePart",
+                    "text": "#/$defs/TextPart"
+                  },
+                  "propertyName": "type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/TextPart"
+                  },
+                  {
+                    "$ref": "#/$defs/ImagePart"
+                  }
+                ]
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Content"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "InferenceMessage",
+      "type": "object"
+    },
+    "TextPart": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "text",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "title": "TextPart",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "messages": {
+      "items": {
+        "$ref": "#/$defs/InferenceMessage"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Messages",
+      "type": "array"
+    },
+    "protocol": {
+      "const": "model_input/1",
+      "type": "string"
+    },
+    "image_ref": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source_node": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_time_ns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "clock": {
+              "enum": [
+                "system",
+                "simulation",
+                "monotonic"
+              ],
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "frame_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "data_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "source_node",
+            "source_time_ns",
+            "clock",
+            "sequence",
+            "frame_id",
+            "data_sha256"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "request_id",
+    "messages",
+    "protocol",
+    "image_ref"
+  ],
+  "title": "ModelInput",
+  "type": "object"
+}

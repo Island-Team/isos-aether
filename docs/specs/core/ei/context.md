@@ -2,6 +2,8 @@
 
 Cognition assembles admitted observations, Mission state and retained evidence into bounded, lane-specific model context. Its runtime publishes context, its builder renders messages, and its ordering service tracks which sections changed.
 
+**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+
 [中文][doc:design.ei.cognition.context:zh] · [EI core][doc:design.ei] · [Decision][doc:design.ei.mission.decision]
 
 ## Message shape and budgets
@@ -141,6 +143,8 @@ Its request keeps instructions and admitted capability definitions first, retain
 
 Large object/detection summaries report an exact omitted count rather than creating retrieval handles.
 
+The opt-in robot task consumer uses lossless compact model records and a dedicated large request carrier. Its model-token admission is separate from transport bytes; complete capabilities, necessary observations and baseline evidence remain available. See the owning [robot context interface][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02] for protocol, graph migration and failure behavior.
+
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: specs/core/ei</summary>
@@ -157,7 +161,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -167,6 +171,7 @@ Browse documents and subfolders here.
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
 [doc:design.ei.mission.decision]: <decision.md>
+[doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 <!-- doc-links:end -->

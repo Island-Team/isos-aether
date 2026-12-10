@@ -2,6 +2,8 @@
 
 Mission 调度已准入的任务并跟踪生命周期。队列排序待办任务，决策循环每次选择一个 Mission，工作会话保留目标、Plan 和 Turn 状态。
 
+**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+
 [English][doc:design.ei.mission.missions:en]
 
 <a id="目录"></a>
@@ -195,7 +197,7 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
   - [记忆与召回](memory_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>
@@ -204,5 +206,6 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.mission.missions:en]: <../../../../docs/specs/core/ei/mission-queue.md>
+[doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library_cn.md#doc-sdk-ei-library-missionqueue-missionstore>
 <!-- doc-links:end -->

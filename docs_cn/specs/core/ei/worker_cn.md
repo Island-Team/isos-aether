@@ -155,7 +155,7 @@ ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
