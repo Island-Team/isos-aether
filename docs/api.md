@@ -74,19 +74,31 @@ nodes: {
 }
 ```
 
-- The `nodes` map key is the node’s [full instance path][doc:sdk.node.saved-node-instance].
-- `node_type` selects the [registered node type][doc:sdk.node.declaration].
-- `label` is the display name.
-- `description` is optional display text for the instance.
-- `settings` holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
-- `inputs` maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
-- `package` selects the package ID and version for an external type. Built-in instances omit it.
-- `resources` binds declared dependencies to owner-supported resources such as EOS pools.
-- `service_bindings` binds declared dependencies to supported, versioned owner services.
-- `debug_inputs` lists inputs that may accept debug publication.
-- `debug_endpoints` lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
-- `hardware_id` references a robot-local [hardware binding][doc:sdk.eos.hardware].
-- `adapter` configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
+`nodes`. Uses the node’s [full instance path][doc:sdk.node.saved-node-instance] as its map key.
+
+`node_type`. Selects the [registered node type][doc:sdk.node.declaration].
+
+`label`. Is the display name.
+
+`description`. Is optional display text for the instance.
+
+`settings`. Holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
+
+`inputs`. Maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
+
+`package`. Selects the package ID and version for an external type. Built-in instances omit it.
+
+`resources`. Binds declared dependencies to owner-supported resources such as EOS pools.
+
+`service_bindings`. Binds declared dependencies to supported, versioned owner services.
+
+`debug_inputs`. Lists inputs that may accept debug publication.
+
+`debug_endpoints`. Lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
+
+`hardware_id`. References a robot-local [hardware binding][doc:sdk.eos.hardware].
+
+`adapter`. Configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
 
 **Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
 
@@ -183,14 +195,21 @@ Build produces `release.json` and the package archive. Package Check rebuilds fr
 }
 ```
 
-- `package` declares the package ID, release version, UUID, and publication metadata.
-- `nodes` selects SDK languages and build targets.
-- `contributions` points to a JSON file with additional [contribution declarations][doc:sdk.package.contributions].
-- `launch` points to a JSON file with [runtime service declarations][doc:sdk.package.runtime-service-fields].
-- `files` lists additional package-relative paths to include in the archive.
-- `package_config` selects the [configuration form, template, and optional checker][doc:sdk.package.configuration].
-- `compatibility` declares product version bounds and required owner capabilities.
-- `dependencies` declares exact package dependencies, including verified UUIDs where available.
+`package`. Declares the package ID, release version, UUID, and publication metadata.
+
+`nodes`. Selects SDK languages and build targets.
+
+`contributions`. Points to a JSON file with additional [contribution declarations][doc:sdk.package.contributions].
+
+`launch`. Points to a JSON file with [runtime service declarations][doc:sdk.package.runtime-service-fields].
+
+`files`. Lists additional package-relative paths to include in the archive.
+
+`package_config`. Selects the [configuration form, template, and optional checker][doc:sdk.package.configuration].
+
+`compatibility`. Declares product version bounds and required owner capabilities.
+
+`dependencies`. Declares exact package dependencies, including verified UUIDs where available.
 
 **Release manifest.** See the [release manifest contract][doc:sdk.package.manifest] for the full fields and version rules.
 
@@ -214,20 +233,33 @@ Build produces `release.json` and the package archive. Package Check rebuilds fr
 }
 ```
 
-- `contract` identifies the release manifest contract.
-- `schema_version` selects the manifest field and validation rules.
-- `id` identifies the package.
-- `version` identifies the exact release of that package.
-- `kind` is the catalog category used for discovery.
-- `source_commit` records the Git commit used for the build.
-- `contracts` lists declared contract identities, including lineage tokens where present.
-- `compatibility` records the product version range and required owner capabilities.
-- `node_contributions` holds the prepared declarations for [node types, datatypes, runtime services, and other contributions][doc:sdk.package.contributions].
-- `package_config` binds the packaged configuration descriptor and template by digest.
-- `adapters` lists [hardware adapter][doc:sdk.eos.hardware] families and their libraries.
-- `graphs` lists complete graphs available to import as drafts.
-- `dependencies` records exact release dependencies. The schema version determines the UUID rules.
-- `assets` lists archives by host and identifies each file to verify by its download URL, byte length, and SHA-256.
+`contract`. Identifies the release manifest contract.
+
+`schema_version`. Selects the manifest field and validation rules.
+
+`id`. Identifies the package.
+
+`version`. Identifies the exact release of that package.
+
+`kind`. Is the catalog category used for discovery.
+
+`source_commit`. Records the Git commit used for the build.
+
+`contracts`. Lists declared contract identities, including lineage tokens where present.
+
+`compatibility`. Records the product version range and required owner capabilities.
+
+`node_contributions`. Holds the prepared declarations for [node types, datatypes, runtime services, and other contributions][doc:sdk.package.contributions].
+
+`package_config`. Binds the packaged configuration descriptor and template by digest.
+
+`adapters`. Lists [hardware adapter][doc:sdk.eos.hardware] families and their libraries.
+
+`graphs`. Lists complete graphs available to import as drafts.
+
+`dependencies`. Records exact release dependencies. The schema version determines the UUID rules.
+
+`assets`. Lists archives by host and identifies each file to verify by its download URL, byte length, and SHA-256.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 

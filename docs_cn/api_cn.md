@@ -76,19 +76,31 @@ nodes: {
 }
 ```
 
-- `nodes` 的键是节点实例的[完整路径][doc:sdk.node.saved-node-instance]。
-- `node_type` 是实例选择的[已注册节点类型][doc:sdk.node.declaration]。
-- `label` 是界面显示名称。
-- `description` 是可选的实例说明。
-- `settings` 保存所选类型声明的[设置值][doc:sdk.node.settings-and-selectors]。
-- `inputs` 将目标输入名映射到来源实例路径 `node` 和来源端口名 `output`。其他形式见[端口连接][doc:sdk.node.data-and-connections]。
-- `package` 为外部类型选择软件包 ID 和版本。内置实例省略此字段。
-- `resources` 将声明的依赖绑定到归属方支持的资源，例如 EOS 数据池。
-- `service_bindings` 将声明的依赖绑定到归属方支持的服务接口及其版本。
-- `debug_inputs` 列出允许调试发布的输入。
-- `debug_endpoints` 列出允许调试调用的服务和动作端点。两种列表都受[调试准入][doc:sdk.node.debug-input-admission]约束。
-- `hardware_id` 引用机器人内的[硬件绑定][doc:sdk.eos.hardware]。
-- `adapter` 配置所选 EOS 硬件适配器。由软件包提供适配器时，`adapter.package` 选择该适配器的包版本。
+`nodes`。的键是节点实例的[完整路径][doc:sdk.node.saved-node-instance]。
+
+`node_type`。是实例选择的[已注册节点类型][doc:sdk.node.declaration]。
+
+`label`。是界面显示名称。
+
+`description`。是可选的实例说明。
+
+`settings`。保存所选类型声明的[设置值][doc:sdk.node.settings-and-selectors]。
+
+`inputs`。将目标输入名映射到来源实例路径 `node` 和来源端口名 `output`。其他形式见[端口连接][doc:sdk.node.data-and-connections]。
+
+`package`。为外部类型选择软件包 ID 和版本。内置实例省略此字段。
+
+`resources`。将声明的依赖绑定到归属方支持的资源，例如 EOS 数据池。
+
+`service_bindings`。将声明的依赖绑定到归属方支持的服务接口及其版本。
+
+`debug_inputs`。列出允许调试发布的输入。
+
+`debug_endpoints`。列出允许调试调用的服务和动作端点。两种列表都受[调试准入][doc:sdk.node.debug-input-admission]约束。
+
+`hardware_id`。引用机器人内的[硬件绑定][doc:sdk.eos.hardware]。
+
+`adapter`。配置所选 EOS 硬件适配器。由软件包提供适配器时，`adapter.package` 选择该适配器的包版本。
 
 **连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
 
@@ -175,14 +187,21 @@ flowchart TD
 }
 ```
 
-- `package` 声明包 ID、发行版本、UUID 及发布元数据。
-- `nodes` 选择 SDK 语言和构建目标。
-- `contributions` 指向额外的[贡献声明][doc:sdk.package.contributions] JSON 文件。
-- `launch` 指向[运行服务声明][doc:sdk.package.runtime-service-fields] JSON 文件。
-- `files` 列出要纳入归档的其他包内相对路径。
-- `package_config` 选择[配置表单、模板和可选检查器][doc:sdk.package.configuration]。
-- `compatibility` 声明产品版本范围和所需的归属方能力。
-- `dependencies` 声明精确的软件包依赖，包含可用的已验证 UUID。
+`package`。声明包 ID、发行版本、UUID 及发布元数据。
+
+`nodes`。选择 SDK 语言和构建目标。
+
+`contributions`。指向额外的[贡献声明][doc:sdk.package.contributions] JSON 文件。
+
+`launch`。指向[运行服务声明][doc:sdk.package.runtime-service-fields] JSON 文件。
+
+`files`。列出要纳入归档的其他包内相对路径。
+
+`package_config`。选择[配置表单、模板和可选检查器][doc:sdk.package.configuration]。
+
+`compatibility`。声明产品版本范围和所需的归属方能力。
+
+`dependencies`。声明精确的软件包依赖，包含可用的已验证 UUID。
 
 **发行清单。** 完整字段及其版本规则见[发行清单契约][doc:sdk.package.manifest]。
 
@@ -206,20 +225,33 @@ flowchart TD
 }
 ```
 
-- `contract` 标识发行清单契约。
-- `schema_version` 选择清单字段及验证规则。
-- `id` 标识发行版所属的软件包。
-- `version` 标识该软件包的精确发行版。
-- `kind` 是用于发现的目录类别。
-- `source_commit` 记录构建来源的 Git 提交。
-- `contracts` 列出声明的契约标识，包括适用的谱系标识。
-- `compatibility` 记录产品版本范围及所需的归属方能力。
-- `node_contributions` 包含[节点类型、数据类型、运行服务及其他贡献][doc:sdk.package.contributions]的经过构建整理的声明。
-- `package_config` 使用摘要绑定包内的配置描述符和模板。
-- `adapters` 列出[硬件适配器][doc:sdk.eos.hardware]系列及其库文件。
-- `graphs` 列出可作为草稿导入的完整图。
-- `dependencies` 记录精确的发行版依赖，UUID 规则由清单模式版本决定。
-- `assets` 列出按主机匹配的归档，并通过下载地址、字节数和 SHA-256 标识待验证的文件。
+`contract`。标识发行清单契约。
+
+`schema_version`。选择清单字段及验证规则。
+
+`id`。标识发行版所属的软件包。
+
+`version`。标识该软件包的精确发行版。
+
+`kind`。是用于发现的目录类别。
+
+`source_commit`。记录构建来源的 Git 提交。
+
+`contracts`。列出声明的契约标识，包括适用的谱系标识。
+
+`compatibility`。记录产品版本范围及所需的归属方能力。
+
+`node_contributions`。包含[节点类型、数据类型、运行服务及其他贡献][doc:sdk.package.contributions]的经过构建整理的声明。
+
+`package_config`。使用摘要绑定包内的配置描述符和模板。
+
+`adapters`。列出[硬件适配器][doc:sdk.eos.hardware]系列及其库文件。
+
+`graphs`。列出可作为草稿导入的完整图。
+
+`dependencies`。记录精确的发行版依赖，UUID 规则由清单模式版本决定。
+
+`assets`。列出按主机匹配的归档，并通过下载地址、字节数和 SHA-256 标识待验证的文件。
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
 
