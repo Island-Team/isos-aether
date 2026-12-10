@@ -20,7 +20,7 @@ Follow the [release installation guide][doc:isos.production] to install a publis
 # Data: checkout data/ from any working directory; override with ISOS_HOME.
 ```
 
-Rebuild changed components before restarting the manager. Repeated builds use incremental Cargo and `uv sync`; Web/TUI outputs are reused when UI source, lockfile, build scripts, source commit, tool versions and API origin match. Changed UI inputs rebuild local Web/TUI only. `install.sh` also reuses matching npm dependencies/UI outputs but still builds Rust and EI. Its `--no-build` stages existing product outputs: build and check them for the intended source first.
+Rebuild changed components before restarting the manager. Repeated builds use incremental Cargo and `uv sync`; Web/TUI outputs are reused when UI source, lockfile, build scripts, source commit, tool versions and API origin match. Changed UI inputs rebuild local Web/TUI only. `install.sh` also reuses matching npm dependencies/UI outputs but still builds Rust and EI. Its `--no-build` stages existing product outputs: build and check them for the intended source first. Source installation builds the reviewed OpenAPI with the system `protoc` compiler.
 
 To switch from an installed manager to a checkout, stop the active deployment before terminating the manager PID. Give each manager a distinct API port and its own IsOS home.
 
