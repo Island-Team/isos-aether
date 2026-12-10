@@ -379,7 +379,7 @@ isos pkg remove vendor/camera RELEASE
 ## 创建软件包脚手架
 
 ```sh
-isos pkg new vendor/camera --language cpp
+isos pkg new vendor/camera --interface isos_node_v1
 ```
 
 CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。模式、配置默认值、构建目标及发布步骤见[软件包脚手架][doc:sdk.package.scaffolds]和[开发与发布软件包][doc:packages.qualification-and-publication]。

@@ -272,3 +272,45 @@ fn package_config_check_rejects_stale_selection_before_reading_the_package() {
     String::from_utf8_lossy(&checked.stderr)
   );
 }
+
+#[test]
+fn canonical_datatypes_are_inspectable_without_a_deployment() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path().join("uninitialized");
+  let id = "joint_state@v0.2";
+  let list = isos(&home, &["type", "list", "--json"]);
+  assert!(list.status.success());
+  let ids: Vec<String> = serde_json::from_slice(&list.stdout).unwrap();
+  assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
+  assert!(ids.iter().any(|entry| entry == id));
+
+  let info = isos(&home, &["type", "info", id]);
+  assert!(info.status.success());
+  let descriptor: serde_json::Value = serde_json::from_slice(&info.stdout).unwrap();
+  assert_eq!(descriptor, node_sdk::contracts::data_type(id).unwrap());
+
+  let missing = isos(&home, &["type", "info", "joint_state"]);
+  assert!(!missing.status.success());
+  assert!(String::from_utf8_lossy(&missing.stderr).contains("unknown canonical datatype"));
+}
+
+#[test]
+fn package_scaffolding_rejects_the_old_language_flag() {
+  let temp = tempfile::tempdir().unwrap();
+  let checkout = temp.path().join("checkout");
+  let output = isos(
+    temp.path(),
+    &[
+      "pkg",
+      "new",
+      "test/counter",
+      "--language",
+      "rust",
+      "--output",
+      checkout.to_str().unwrap(),
+    ],
+  );
+  assert!(!output.status.success());
+  assert!(String::from_utf8_lossy(&output.stderr).contains("--language"));
+  assert!(!checkout.exists());
+}

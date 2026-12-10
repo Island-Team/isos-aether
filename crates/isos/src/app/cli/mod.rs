@@ -56,6 +56,11 @@ pub(crate) enum CommandLine {
     #[command(subcommand)]
     command: node::NodeCommand,
   },
+  /// List or inspect compiled canonical graph payload types.
+  Type {
+    #[command(subcommand)]
+    command: TypeCommand,
+  },
   /// Observe a node output (shortcut for node echo).
   Echo(node::EchoArgs),
   /// Publish one debug input (shortcut for node pub).
@@ -460,11 +465,8 @@ pub(crate) enum PackageCommand {
   New {
     id: String,
     /// Select the SDK interface. Defaults to isos.ui.external.v1.
-    #[arg(long, conflicts_with = "language")]
-    interface: Option<authoring::TargetInterface>,
-    /// Select an SDK scaffold by its language preset.
     #[arg(long)]
-    language: Option<authoring::Language>,
+    interface: Option<authoring::TargetInterface>,
     #[arg(long)]
     sdk_source: Option<PathBuf>,
     /// Add a configuration form and an optional one-shot checker.
@@ -822,4 +824,45 @@ pub(crate) fn invocation(deployment: &str, args: &[&str]) -> anyhow::Result<Stri
   words.extend(["--deployment", deployment]);
   words.extend_from_slice(args);
   Ok(shlex::try_join(words)?)
+}
+
+#[derive(Subcommand)]
+pub(crate) enum TypeCommand {
+  /// List exact canonical datatype IDs.
+  List {
+    #[arg(long)]
+    json: bool,
+  },
+  /// Show the complete canonical descriptor for one exact ID.
+  Info { id: String },
+}
+
+impl TypeCommand {
+  pub(crate) fn run(&self) -> anyhow::Result<()> {
+    use node_sdk::contracts::{all_data_types, data_type};
+
+    match self {
+      Self::List { json } => {
+        let descriptors = all_data_types();
+        let mut ids: Vec<_> = descriptors
+          .iter()
+          .map(|descriptor| descriptor["id"].as_str().expect("validated datatype ID"))
+          .collect();
+        ids.sort_unstable();
+        if *json {
+          println!("{}", serde_json::to_string_pretty(&ids)?);
+        } else {
+          for id in ids {
+            println!("{id}");
+          }
+        }
+      }
+      Self::Info { id } => {
+        let descriptor = data_type(id)
+          .ok_or_else(|| anyhow::anyhow!("unknown canonical datatype {id}; see isos type list"))?;
+        println!("{}", serde_json::to_string_pretty(&descriptor)?);
+      }
+    }
+    Ok(())
+  }
 }

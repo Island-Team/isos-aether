@@ -151,7 +151,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg bind-lineage --graph <file> --from-draft <draft> --uuid-store --center <source> [--revision <sha256> --draft-revision <sha256>]` | Preview a UUID graph upgrade from a separate draft. Supply both exact revisions to replace the saved graph. |
 | `isos pkg config check <pin> [<file>] [--graph-revision <sha256>]` | Check saved or draft values. An exact saved graph revision selects the package’s deployment scope. |
 | `isos pkg config history <pin>` | Print recent explicit Check outcomes as JSON for the exact named or UUID slot in this deployment. |
-| `isos pkg new <id> --language <rust/python/cpp>` | Scaffold a package with an owner-specific SDK target. |
+| `isos pkg new <id> --interface <interface>` | Scaffold a package with an owner-specific SDK target. |
 | `isos pkg build --source <dir> --output <dir>` | Build targets and export a verified release layout. |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | Prepare a package checker runtime from trusted local CPython 3.12 on glibc Linux. |
 | `isos pkg prepare-checker-runtime --kit <archive> --sha256 <digest> [--output <dir>]` | Import a checksum-pinned checker runtime kit offline on Linux x86_64 or aarch64. |

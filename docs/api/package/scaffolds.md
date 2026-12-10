@@ -25,11 +25,11 @@ The default interface is `isos.ui.external.v1`, which uses the Rust scaffold. Wi
 | `qualification/isos-ui.json` | Probe cases for the IsOS UI worker. |
 | `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
 
-Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for the other SDK entrypoints. The `--language python` and `--language cpp` presets remain available. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
+Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for the other SDK entrypoints. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
 
 ## Package source entry
 
-The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.json) defines current `isos-package.json` entries. The [v1 schema](../../../contract/schemas/isos/package-source.v1.json) retains the original language-based format. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
+The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.json) defines current `isos-package.json` entries. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
 
 ```json
 {
@@ -60,7 +60,7 @@ The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.js
 | `ei.owner.stage.v1` | Python worker module | An EI-owned worker with the `ei-python-worker-v1` adapter. |
 | `isos_node_v1` | C++ SDK software target | An EOS-loaded software library implementing the v1 C ABI. |
 
-Existing source entries can still specify `language` as the legacy preset. When both fields are present, they must select the same interface. The `--language` scaffold flag remains available. New scaffolds write `interface` and require a builder that recognizes this field.
+Every source target requires `interface`. Before building a language-based checkout, replace its `language` field with the corresponding interface from the table.
 
 **Algorithm boundary**. Keep the entrypoint adapter thin. It maps graph payloads, declared settings, and lifecycle events to calls into the algorithm. The algorithm owns its computation, state, threads, or models. Choose a worker interface for a process with its own lifecycle, or an owner-supported ABI for in-process calls. Use `launch` for a separately supervised service selected by EOS hardware nodes. Other build systems can produce the same release format through the [custom build workflow][doc:sdk.package.qualification] and use any runtime interface already supported by the selected owner.
 
@@ -109,7 +109,7 @@ The SDK builder emits node sets from contributions. Packages that need top-level
 Pass `--with-check` to create an editable configuration form, a TOML template, and a checker in the selected scaffold language. This example builds a C++ checker and its node, verifies the resulting archive, and then checks the development selection.
 
 ```sh
-isos pkg new vendor/camera --language cpp --with-check
+isos pkg new vendor/camera --interface isos_node_v1 --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
 isos pkg add-path "$PWD/camera" --allow-source-build
@@ -121,7 +121,7 @@ Edit `config/descriptor.json` for the shape of the form and `config/package.toml
 **Prepare a Python checker runtime.** On Linux with glibc, run the command from the scaffold checkout using a trusted local CPython 3.12 installation. Preparation runs the selected interpreter and copies its binary, ELF loader, and required shared libraries into a new directory, with the pure Python standard library in an uncompressed ZIP. It works offline.
 
 ```sh
-isos pkg new vendor/camera --language python --with-check
+isos pkg new vendor/camera --interface ei.owner.stage.v1 --with-check
 cd camera
 isos pkg prepare-checker-runtime
 isos pkg build --source . --output dist
@@ -207,7 +207,7 @@ An alias from signed package name history can locate an attested exact release d
 The scaffold creates one Rust IsOS UI worker. With a prebuilt installation and a compatible Cargo and Rust toolchain, it selects the installed SDK and builds from the shipped dependency sources and lockfile offline. Pass `--sdk-source /absolute/isos/crates/isos-node-sdk` to use a compatible development checkout. The packaged executable uses the owner’s worker interface. See the [IsOS SDK][doc:sdk.isos] for typed ports and lifecycle.
 
 ```sh
-isos pkg new vendor/scale --language rust
+isos pkg new vendor/scale --interface isos.ui.external.v1
 isos pkg build --source scale --output scale/dist
 isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
@@ -222,7 +222,7 @@ The source UUID scopes the Rust scaffold’s example payload ID.
 The C++ scaffold includes the [native v1 headers and facade][doc:sdk.native], a CMake target and an example synchronous counter. Build on Linux with CMake 3.18 or newer and a C++17 compiler. The native plugin must match its EOS host's architecture and C++ runtime libraries.
 
 ```sh
-isos pkg new vendor/counter --language cpp
+isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build

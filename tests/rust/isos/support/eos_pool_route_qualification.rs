@@ -88,8 +88,8 @@ fn create_fixture(
   assert_success(run(&[
     "new",
     ID,
-    "--language",
-    "cpp",
+    "--interface",
+    "isos_node_v1",
     "--output",
     addon.to_str().unwrap(),
   ]));

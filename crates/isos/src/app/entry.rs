@@ -62,6 +62,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     Some(CommandLine::Packages { command }) if crate::app::cli::authoring::run(command)? => {
       return Ok(());
     }
+    Some(CommandLine::Type { command }) => return command.run(),
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
     Some(CommandLine::BuildOfficialBindings { output }) => {
       return crate::app::cli::bindings::generate_official(output);
@@ -105,6 +106,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     CommandLine::Profile { .. }
     | CommandLine::Install { .. }
     | CommandLine::BuildOfficialBindings { .. }
+    | CommandLine::Type { .. }
     | CommandLine::Update
     | CommandLine::Upgrade { .. } => {
       unreachable!()

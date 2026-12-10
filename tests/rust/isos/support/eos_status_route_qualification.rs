@@ -26,7 +26,7 @@ fn write_json(path: &Path, value: &Value) {
 }
 
 fn author(root: &Path, run: impl Fn(&[&str]) -> Output) -> PathBuf {
-  success(run(&["pkg", "new", PACKAGE, "--language", "cpp"]));
+  success(run(&["pkg", "new", PACKAGE, "--interface", "isos_node_v1"]));
   let checkout = root.join("counter");
   authoring_metadata::declare(&checkout, "");
   let manifest: serde_json::Value =

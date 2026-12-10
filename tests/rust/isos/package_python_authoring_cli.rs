@@ -18,8 +18,8 @@ fn default_python_scaffold_needs_no_home_or_sdk_path() {
       "pkg",
       "new",
       "test/echo",
-      "--language",
-      "python",
+      "--interface",
+      "ei.owner.stage.v1",
       "--output",
     ])
     .arg(&checkout)
@@ -82,8 +82,8 @@ fn python_sdk_package_installs_offline_and_completes_owner_lifecycle() {
     "pkg",
     "new",
     "test/echo",
-    "--language",
-    "python",
+    "--interface",
+    "ei.owner.stage.v1",
     "--sdk-source",
     &python,
   ]);

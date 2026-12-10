@@ -50,8 +50,8 @@ fn candidate_fixture(
   assert_success(run(&[
     "new",
     ID,
-    "--language",
-    "python",
+    "--interface",
+    "ei.owner.stage.v1",
     "--sdk-source",
     &interpreter,
     "--output",

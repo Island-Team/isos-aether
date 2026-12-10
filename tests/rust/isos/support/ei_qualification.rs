@@ -106,8 +106,8 @@ exit 91
     "pkg",
     "new",
     PIN,
-    "--language",
-    "python",
+    "--interface",
+    "ei.owner.stage.v1",
     "--sdk-source",
     &python,
   ]));

@@ -1057,8 +1057,8 @@ fn signed_name_history_installs_the_original_exact_package_offline() {
   let created = run(&[
     "new",
     "lab/consumer",
-    "--language",
-    "cpp",
+    "--interface",
+    "isos_node_v1",
     "--output",
     consumer.to_str().unwrap(),
   ]);
@@ -1827,7 +1827,14 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
   for name in ["parent", "second-parent"] {
     let result = run(
       root,
-      &["new", "lab/parent", "--language", "cpp", "--output", name],
+      &[
+        "new",
+        "lab/parent",
+        "--interface",
+        "isos_node_v1",
+        "--output",
+        name,
+      ],
     );
     assert!(
       result.status.success(),
@@ -1943,8 +1950,8 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
     &[
       "new",
       "lab/parent",
-      "--language",
-      "cpp",
+      "--interface",
+      "isos_node_v1",
       "--output",
       "parent",
     ],
