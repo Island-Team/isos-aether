@@ -12,8 +12,9 @@ A saved graph contains node instances. Each instance selects a node type, which 
 
 ```mermaid
 flowchart LR
-    Package["Verified package release"] -->|can contribute| NodeType["Node type"]
-    BuiltIns["Built-in catalog"] -->|provides| NodeType
+    BuiltIns["Built-in SDK declarations"] -->|discovered by the core| Catalog["Selected node catalog"]
+    Package["External package release"] -->|verified contributions by exact pin| Catalog
+    Catalog -->|provides| NodeType["Node type"]
     Graph["Saved graph"] -->|contains| Node["Node instance"]
     Node -->|selects| NodeType
     NodeType -->|declares input and output| Port["Port"]
@@ -21,7 +22,7 @@ flowchart LR
     NodeType -->|declares its execution core| Core["IsOS, EI, or EOS"]
 ```
 
-The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
+Built-in types and external package types enter the same selected catalog through different paths. An instance selects a built-in type by its type ID. An external type also requires the exact package pin. The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
 
 **Nodes.** A [node type][doc:sdk.node] declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
 

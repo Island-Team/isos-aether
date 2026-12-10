@@ -10,7 +10,12 @@ Use this reference to understand how verified packages and owner claims become a
 
 [中文][doc:sdk.node.custom-node-registry-v023:zh] · [Node interfaces][doc:nodes] · [Package release][doc:sdk.package.package-release-contract]
 
-IsOS assembles a graph-specific registry from its own UI declarations and the selected EI and EOS owner catalogs. A package contributes declarations through `node_contributions`; its exact `{id,version}` pin selects verified bytes. Registration does not grant execution. IsOS requires owner catalog claims for a cross-core route before graph admission.
+IsOS assembles one selected catalog for the graph from its local declarations and the selected EI and EOS owner catalogs. Both registration paths use the same node declaration and port contracts.
+
+- **Built-in nodes.** In this repository, add the SDK declaration beside its implementation in the owning core’s node tree. Rust discovery generates the IsOS and EOS registries and bindings at build time. EI discovers its shipped Python declarations at runtime. A saved instance selects a built-in type by its registered type ID without a package pin.
+- **External packages.** Declare types in the release’s `node_contributions`. The manager verifies the exact selected `{id,version}` release and its package files, and the selected owner must support the declared implementation. The instance selects the type by its registered ID and exact package pin. An external declaration that conflicts with a built-in type ID is rejected.
+
+The selected catalog is the common input to type lookup and graph admission. Each route still needs the applicable owner claims, and each implementation must meet its owner’s readiness checks.
 
 <a id="registry--package-and-core-registry-boundary"></a>
 
