@@ -379,7 +379,7 @@ Product updates are separate: `isos update` checks the unified product's publish
 ## Create a package scaffold
 
 ```sh
-isos pkg new vendor/camera --language cpp
+isos pkg new vendor/camera --interface isos_node_v1
 ```
 
 The CLI creates a package directory with an `isos-package.json` entry and starter files. For schemas, configuration defaults, build targets, and publication, see [package scaffolds][doc:sdk.package.scaffolds] and [develop and release a package][doc:packages.qualification-and-publication].

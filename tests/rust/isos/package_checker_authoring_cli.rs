@@ -84,13 +84,13 @@ impl Fixture {
       .unwrap()
   }
 
-  fn scaffold(&self, language: &str, sdk_source: Option<&OsStr>, with_check: bool) {
+  fn scaffold(&self, interface: &str, sdk_source: Option<&OsStr>, with_check: bool) {
     let mut args = vec![
       "pkg",
       "new",
       "test/checker",
-      "--language",
-      language,
+      "--interface",
+      interface,
       "--output",
       "checkout",
     ];
@@ -284,14 +284,14 @@ fn entries(directory: &Path) -> Vec<std::ffi::OsString> {
 #[test]
 fn checker_configuration_is_opt_in() {
   let fixture = Fixture::new();
-  fixture.scaffold("cpp", None, false);
+  fixture.scaffold("isos_node_v1", None, false);
   assert!(fixture.read_source().get("package_config").is_none());
 }
 
 #[test]
 fn config_only_archive_preserves_the_form_without_a_checker() {
   let fixture = Fixture::new();
-  fixture.scaffold("cpp", None, true);
+  fixture.scaffold("isos_node_v1", None, true);
   let mut source = fixture.read_source();
   source.as_object_mut().unwrap().remove("nodes");
   source["package_config"]
@@ -350,7 +350,7 @@ fn config_only_archive_preserves_the_form_without_a_checker() {
 #[test]
 fn json_source_links_configuration_datatypes_and_service_dependencies() {
   let fixture = Fixture::new();
-  fixture.scaffold("cpp", None, true);
+  fixture.scaffold("isos_node_v1", None, true);
   let entry = fixture.checkout.join("isos-package.json");
   assert!(!fixture.checkout.join("isos-package.toml").exists());
   assert!(!fixture.checkout.join("build.sh").exists());
@@ -472,7 +472,7 @@ fn json_source_links_configuration_datatypes_and_service_dependencies() {
 #[ignore = "requires bubblewrap user namespaces, CMake, and a static C++17 toolchain"]
 fn guided_cpp_checker_is_admitted_before_its_first_check() {
   let fixture = Fixture::new();
-  fixture.scaffold("cpp", None, true);
+  fixture.scaffold("isos_node_v1", None, true);
   fixture.set_shipped_width(1000);
   fixture.build();
   fixture.install_archive();
@@ -484,7 +484,7 @@ fn guided_cpp_checker_is_admitted_before_its_first_check() {
 fn guided_rust_checker_runs_from_its_installed_archive() {
   let fixture = Fixture::new();
   let sdk = fixture.repository.join("crates/isos-node-sdk");
-  fixture.scaffold("rust", Some(sdk.as_os_str()), true);
+  fixture.scaffold("isos.ui.external.v1", Some(sdk.as_os_str()), true);
   fs::copy(
     fixture.repository.join("Cargo.lock"),
     fixture.checkout.join("Cargo.lock"),
@@ -500,7 +500,7 @@ fn guided_rust_checker_runs_from_its_installed_archive() {
 fn guided_python_checker_runs_from_its_installed_runtime() {
   let fixture = Fixture::new();
   let python = std::env::var_os("ISOS_EI_TEST_PYTHON").expect("prepared EI SDK interpreter");
-  fixture.scaffold("python", Some(&python), true);
+  fixture.scaffold("ei.owner.stage.v1", Some(&python), true);
   let missing = fixture.isos(
     &["pkg", "build", "--source", "checkout", "--output", "bundle"],
     true,
@@ -815,7 +815,7 @@ fn imported_python_checker_kit_runs_from_its_installed_archive() {
   }
 
   let sdk = std::env::var_os("ISOS_EI_TEST_PYTHON").expect("prepared EI SDK interpreter");
-  fixture.scaffold("python", Some(&sdk), true);
+  fixture.scaffold("ei.owner.stage.v1", Some(&sdk), true);
   fs::remove_file(kit).unwrap();
   fs::remove_dir_all(prepared).unwrap();
   fs::rename(imported, fixture.checkout.join("checker-runtime")).unwrap();

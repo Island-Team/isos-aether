@@ -530,7 +530,7 @@ def run_checks(product: Path, evidence: Path, cargo: Path, work: Path) -> None:
 
     source = work / "offline-sdk"
     run("cargo-version", cargo, "--version")
-    run("new-rust", launcher, "pkg", "new", PACKAGE, "--language", "rust")
+    run("new-rust", launcher, "pkg", "new", PACKAGE, "--interface", "isos.ui.external.v1")
     manifest = tomllib.loads((source / "Cargo.toml").read_text())
     assert (
         Path(manifest["dependencies"]["isos-node-sdk"]["path"]).resolve()

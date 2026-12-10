@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -52,17 +53,39 @@ def _files(root: Path) -> dict[str, bytes]:
   } if root.is_dir() else {}
 
 
+def _remove_retired_cache(path: Path, generated: Path) -> None:
+  """Remove the cache-only remains of the formerly tracked binding tree."""
+  if path.is_symlink() or not path.is_dir():
+    raise RuntimeError(f"remove the obsolete generated path before preparing EI: {path}")
+  for entry in path.rglob("*"):
+    relative = entry.relative_to(path)
+    if entry.is_symlink():
+      break
+    if entry.is_dir() and (
+      (generated / relative).is_dir()
+      or (entry.name == "__pycache__" and (generated / relative.parent).is_dir())
+    ):
+      continue
+    if entry.is_file() and entry.suffix == ".pyc" and entry.parent.name == "__pycache__":
+      continue
+    break
+  else:
+    shutil.rmtree(path)
+    return
+  raise RuntimeError(f"obsolete generated path contains unexpected files: {path}")
+
+
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument(
-    "--check", action="store_true", help="verify checked-in bindings without writing"
+    "--check", action="store_true", help="verify prepared bindings without writing"
   )
   args = parser.parse_args(argv)
   root = Path(__file__).resolve().parents[2] / "ei"
   resources = repository_resources(root)
   gateway = resources.require("proto/gateway.proto")
   contract_root = gateway.parent
-  output = root / "generated"
+  output = root.parent / "data/generated/contracts/ei/python"
   protos = _inputs(contract_root)
   if gateway not in protos:
     raise RuntimeError("EOS gateway contract is not in the generated source closure")
@@ -119,13 +142,22 @@ def main(argv: list[str] | None = None) -> int:
       (directory / "__init__.py").touch()
     destination = output / "eos"
     fresh_files = _files(generated)
-    checked_in_files = _files(destination)
-    if fresh_files == checked_in_files:
+    existing_files = _files(destination)
+    source_entry = root / "generated/eos"
+    linked = source_entry.is_symlink() and source_entry.resolve() == destination.resolve()
+    if args.check and not linked:
+      print("EI source bindings link is absent or stale; run scripts/ei/generate_eos_proto.py", file=sys.stderr)
+      return 1
+    if not args.check and not linked:
+      if source_entry.exists() or source_entry.is_symlink():
+        _remove_retired_cache(source_entry, generated)
+      source_entry.symlink_to(os.path.relpath(destination, source_entry.parent), target_is_directory=True)
+    if fresh_files == existing_files:
       return 0
     if args.check:
       print("EI EOS bindings differ; run scripts/ei/generate_eos_proto.py", file=sys.stderr)
-      for name in sorted(fresh_files.keys() | checked_in_files.keys()):
-        if fresh_files.get(name) != checked_in_files.get(name):
+      for name in sorted(fresh_files.keys() | existing_files.keys()):
+        if fresh_files.get(name) != existing_files.get(name):
           print(f"  {name}", file=sys.stderr)
       return 1
     output.mkdir(parents=True, exist_ok=True)

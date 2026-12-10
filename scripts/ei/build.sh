@@ -19,8 +19,9 @@ cc -std=c11 -O2 -fPIC -shared -I "$EI_ROOT/native" \
   "$EI_ROOT/native/demo_stage.c" -o "$EI_ROOT/native/libei_demo_stage.so"
 PYTHON_REQUEST="${EI_PYTHON:-${EI_PYTHON_VERSION:-3.12}}"
 uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-install-project
+"$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/ei/generate_eos_proto.py"
 uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
 # Shared JSON payload resources are generated Build outputs, not wheel imports.
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_eos_contracts.py"
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/check_contract_catalog.py" >/dev/null
-exec uv build --no-build-isolation "$@"
+exec uv build --wheel --no-build-isolation "$@"

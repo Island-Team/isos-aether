@@ -25,11 +25,11 @@ isos pkg new vendor/counter --output ./counter-dev
 | `qualification/isos-ui.json` | IsOS UI 工作进程的探测用例。 |
 | `.gitignore` | 忽略本地构建产物和 Python 字节码的规则。 |
 
-使用 `--interface ei.owner.stage.v1` 或 `--interface isos_node_v1` 选择其他 SDK 入口。也可沿用 `--language python` 或 `--language cpp` 预设。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
+使用 `--interface ei.owner.stage.v1` 或 `--interface isos_node_v1` 选择其他 SDK 入口。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
 
 ## 软件包源码入口
 
-[v2 源码入口模式](../../../contract/schemas/isos/package-source.v2.json)定义当前 `isos-package.json` 条目。[v1 模式](../../../contract/schemas/isos/package-source.v1.json)保留原来按语言选择目标的格式。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
+[v2 源码入口模式](../../../contract/schemas/isos/package-source.v2.json)定义当前 `isos-package.json` 条目。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
 
 ```json
 {
@@ -60,7 +60,7 @@ isos pkg new vendor/counter --output ./counter-dev
 | `ei.owner.stage.v1` | Python 工作进程模块 | EI 托管的工作进程，使用 `ei-python-worker-v1` 适配器。 |
 | `isos_node_v1` | C++ SDK 软件目标 | EOS 装载软件库并调用 v1 C ABI。 |
 
-旧源码仍可用 `language` 选择原有预设。若同时声明 `interface`，两者须匹配。仍可使用 `--language` 选项。新脚手架写入 `interface`，需要能识别此字段的构建器。
+每个源码目标都必须声明 `interface`。构建按语言声明目标的检出前，按照上表将 `language` 字段替换为对应的接口。
 
 **算法与软件包的边界**。在算法外保留一层入口适配，负责把图载荷、显式设置和生命周期转换为算法调用。算法自行组织计算、状态、线程或模型。需要独立生命周期时，使用对应的工作进程接口。需要进程内调用时，提供归属方支持的 ABI。由 EOS 硬件节点选择并独立监督的服务通过 `launch` 声明。使用其他工具链时，可由[自定义构建][doc:sdk.package.qualification]生成同一发行格式，仍遵循所选归属方的接口和准入规则。
 
@@ -109,7 +109,7 @@ SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或�
 传入 `--with-check`，为所选脚手架语言生成可编辑的配置表单、TOML 模板和检查器。以下示例构建 C++ 检查器及节点，验证归档后检查开发槽位。
 
 ```sh
-isos pkg new vendor/camera --language cpp --with-check
+isos pkg new vendor/camera --interface isos_node_v1 --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
 isos pkg add-path "$PWD/camera" --allow-source-build
@@ -121,7 +121,7 @@ isos pkg config check vendor/camera@source
 **准备 Python 检查器运行时。** 在使用 glibc 的 Linux 上，从脚手架检出目录运行此命令，使用可信的本地 CPython 3.12。准备过程会运行所选解释器，将解释器二进制文件、ELF 加载器和所需共享库复制到新目录，并将纯 Python 标准库写入不压缩的 ZIP。此过程可离线执行。
 
 ```sh
-isos pkg new vendor/camera --language python --with-check
+isos pkg new vendor/camera --interface ei.owner.stage.v1 --with-check
 cd camera
 isos pkg prepare-checker-runtime
 isos pkg build --source . --output dist
@@ -207,7 +207,7 @@ isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 脚手架创建一个 Rust IsOS UI 工作进程。使用预构建版本及兼容的 Cargo 和 Rust 工具链时，默认选用已安装的 SDK，使用随产品交付的依赖源码与锁文件离线构建。可传入 `--sdk-source /absolute/isos/crates/isos-node-sdk` 选用兼容的开发检出。打包后的程序经所属核心的工作进程接口运行。类型化端口和生命周期见 [IsOS SDK][doc:sdk.isos]。
 
 ```sh
-isos pkg new vendor/scale --language rust
+isos pkg new vendor/scale --interface isos.ui.external.v1
 isos pkg build --source scale --output scale/dist
 isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
@@ -222,7 +222,7 @@ isos pkg add-path ./scale --allow-source-build
 C++ 脚手架包含[原生 v1 头文件及封装][doc:sdk.native]、CMake 目标和同步计数节点示例。在 Linux 上使用 CMake 3.18 或更新版本及 C++17 编译器构建。原生插件必须匹配 EOS 宿主的体系结构和 C++ 运行库。
 
 ```sh
-isos pkg new vendor/counter --language cpp
+isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build

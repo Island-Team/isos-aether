@@ -1,1 +1,1 @@
-"""Generated Python bindings for external Island wire contracts."""
+"""Prepared EOS wire bindings, also included in the EI wheel."""

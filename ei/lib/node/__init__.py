@@ -22,7 +22,7 @@ from ei.lib.node.models import (
   shared_payload,
 )
 from ei.lib.node.runtime import Node, Publisher, Reject, Retry, Runtime
-from ei.lib.node.types import Emit, NodeContext
+from ei.lib.node.types import Emit, Node as NodeLifecycle, NodeContext
 
 __all__ = [
   "Cancelled",
@@ -30,10 +30,13 @@ __all__ = [
   "CompiledNode",
   "DataTypeRegistry",
   "EndpointContext",
+  "Emit",
   "ExecutionSettings",
   "Field",
   "InputExecutionSettings",
   "Node",
+  "NodeContext",
+  "NodeLifecycle",
   "Payload",
   "Publisher",
   "Reject",

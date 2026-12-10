@@ -38,12 +38,11 @@ const VERSION: &str = "0.2.0";
 const WORKER: &str = "bin/node";
 const ARCHIVE: &str = "payload.tar.gz";
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, ValueEnum)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum Language {
+enum Language {
   Rust,
   Python,
-  #[value(name = "cpp", alias = "c++")]
   Cpp,
 }
 
@@ -81,55 +80,13 @@ pub(crate) enum TargetInterface {
   EosNative,
 }
 
-impl Language {
-  fn target_interface(self) -> TargetInterface {
-    match self {
-      Self::Rust => TargetInterface::IsosWorker,
-      Self::Python => TargetInterface::EiWorker,
-      Self::Cpp => TargetInterface::EosNative,
-    }
-  }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct NodeTargetInput {
-  interface: Option<TargetInterface>,
-  language: Option<Language>,
-  target: String,
-  python: Option<PathBuf>,
-}
-
 #[derive(Deserialize, Serialize)]
-#[serde(try_from = "NodeTargetInput")]
+#[serde(deny_unknown_fields)]
 struct NodeTarget {
   interface: TargetInterface,
   target: String,
   #[serde(skip_serializing_if = "Option::is_none")]
   python: Option<PathBuf>,
-}
-
-impl TryFrom<NodeTargetInput> for NodeTarget {
-  type Error = &'static str;
-
-  fn try_from(input: NodeTargetInput) -> std::result::Result<Self, Self::Error> {
-    let legacy = input.language.map(Language::target_interface);
-    if input.interface.is_some() && legacy.is_some() && input.interface != legacy {
-      return Err("SDK target language does not match its interface");
-    }
-    let interface = input
-      .interface
-      .or(legacy)
-      .ok_or("SDK target requires an interface")?;
-    if input.python.is_some() && interface != TargetInterface::EiWorker {
-      return Err("a Python interpreter is supported only for the EI worker build path");
-    }
-    Ok(Self {
-      interface,
-      target: input.target,
-      python: input.python,
-    })
-  }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -157,16 +114,13 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
     PackageCommand::New {
       id,
       interface,
-      language,
       sdk_source,
       with_check,
       output,
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
-      let interface = interface
-        .or_else(|| language.map(Language::target_interface))
-        .unwrap_or(TargetInterface::IsosWorker);
+      let interface = interface.unwrap_or(TargetInterface::IsosWorker);
       scaffold(id, interface, sdk_source.as_deref(), *with_check, &output)?;
       println!("{}", output.display());
     }
@@ -514,6 +468,10 @@ fn node_targets(nodes: &[NodeTarget]) -> Result<BTreeMap<&str, &NodeTarget>> {
   for node in nodes {
     let target = node.target.as_str();
     ensure!(
+      node.python.is_none() || node.interface == TargetInterface::EiWorker,
+      "a Python interpreter is supported only for the EI worker build path"
+    );
+    ensure!(
       !target.is_empty()
         && target.len() <= 128
         && target
@@ -711,33 +669,21 @@ mod tests {
   use super::*;
 
   #[test]
-  fn sdk_target_accepts_interface_and_compatible_legacy_selection() {
-    for (language, interface) in [
-      ("rust", TargetInterface::IsosWorker),
-      ("python", TargetInterface::EiWorker),
-      ("cpp", TargetInterface::EosNative),
-    ] {
-      let legacy: NodeTarget = serde_json::from_value(json!({
-        "language": language, "target": "example"
-      }))
-      .unwrap();
-      assert_eq!(legacy.interface, interface);
-      let explicit = serde_json::to_value(&legacy).unwrap();
-      assert!(explicit.get("language").is_none());
-      let round_trip: NodeTarget = serde_json::from_value(explicit).unwrap();
-      assert_eq!(round_trip.interface, interface);
-    }
-    let ei_with_interpreter: NodeTarget = serde_json::from_value(json!({
-      "language": "python", "interface": "ei.owner.stage.v1",
-      "target": "worker", "python": "/sdk/bin/python"
+  fn sdk_target_requires_an_explicit_interface() {
+    let target: NodeTarget = serde_json::from_value(json!({
+      "interface": "ei.owner.stage.v1", "target": "worker", "python": "/sdk/bin/python"
     }))
     .unwrap();
-    assert!(ei_with_interpreter.python.is_some());
+    assert_eq!(target.interface, TargetInterface::EiWorker);
+    assert!(target.python.is_some());
+    let mut invalid_interpreter = target;
+    invalid_interpreter.interface = TargetInterface::EosNative;
+    assert!(node_targets(&[invalid_interpreter]).is_err());
     for invalid in [
       json!({"target":"example"}),
       json!({"target":"example","interface":"unknown"}),
-      json!({"target":"example","language":"rust","interface":"isos_node_v1"}),
-      json!({"target":"example","interface":"isos_node_v1","python":"/sdk/bin/python"}),
+      json!({"target":"example","language":"rust"}),
+      json!({"target":"example","language":"rust","interface":"isos.ui.external.v1"}),
     ] {
       assert!(serde_json::from_value::<NodeTarget>(invalid).is_err());
     }

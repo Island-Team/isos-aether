@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ctypes
 import json
+import socket
+import time
 from datetime import UTC
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from isos_foundation.logging import (
   render_record,
   sanitize_value,
 )
+from isos_foundation.transport.lines import read_line
 
 
 def _event() -> dict[str, object]:
@@ -29,7 +32,11 @@ def _event() -> dict[str, object]:
     "source": "ei.test@v1",
     "event_code": "foundation_test",
     "message": "Foundation ready",
-    "fields": {"token": "private-token", "prompt": "private-prompt", "detail": "ready"},
+    "fields": {
+      "token": "private-token",
+      "prompt": "private-prompt",
+      "detail": "ready",
+    },
   }
 
 
@@ -85,7 +92,10 @@ def test_native_alignment_rejects_stale_and_respects_pause_and_reset() -> None:
   assert paused["paused"] and paused["simulation_ns"] == 20
   with pytest.raises(FoundationError, match="two active samples"):
     align_clock(
-      [*samples, ClockSample("sim:test", "steady_boot:test", 2, 0, 0, 130, False, 1)],
+      [
+        *samples,
+        ClockSample("sim:test", "steady_boot:test", 2, 0, 0, 130, False, 1),
+      ],
       config,
       now_ns=130,
     )
@@ -241,6 +251,7 @@ def test_missing_utc_drops_logging_without_fabricating_time_or_failing_owner_wor
   import logging
 
   import structlog
+
   from ei.lib.observability import logging as diagnostics
 
   class MissingUtc:
@@ -329,3 +340,26 @@ int main(void) {
     text=True,
   )
   subprocess.run([str(executable)], check=True, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize(
+  ("frame", "limit"),
+  [(b"x" * 4096 + b"\n", 4096), (b"truncated", 32), (b"one\ntwo\n", 32)],
+)
+def test_stream_line_rejects_invalid_framing(frame, limit):
+  receiver, sender = socket.socketpair()
+  with receiver, sender:
+    sender.sendall(frame)
+    sender.shutdown(socket.SHUT_WR)
+    with pytest.raises(ValueError):
+      read_line(receiver, limit, time.monotonic() + 1)
+
+
+def test_stream_line_enforces_deadline_and_accepts_exact_limit():
+  receiver, sender = socket.socketpair()
+  with receiver, sender:
+    frame = b"x" * 4096 + b"\n"
+    sender.sendall(frame)
+    with pytest.raises(TimeoutError):
+      read_line(receiver, len(frame), time.monotonic() - 1)
+    assert read_line(receiver, len(frame), time.monotonic() + 1) == frame

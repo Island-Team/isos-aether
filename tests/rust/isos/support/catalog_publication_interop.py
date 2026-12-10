@@ -63,7 +63,7 @@ def prepare(arguments):
     bundle = fixture / "bundle"
     home = fixture / "author-home"
     package(
-        arguments, "new", PACKAGE, "--language", "cpp", "--output", source, author=True
+        arguments, "new", PACKAGE, "--interface", "isos_node_v1", "--output", source, author=True
     )
     authored = source / "isos-package.json"
     spec = read(authored)

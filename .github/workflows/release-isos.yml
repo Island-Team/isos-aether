@@ -119,6 +119,10 @@ jobs:
           python-version: '3.12'
       - uses: dtolnay/rust-toolchain@stable
       - uses: astral-sh/setup-uv@v5
+      - name: Prepare the contract compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
       - name: Build and verify platform bundle
         env:
           ARCH: ${{ matrix.arch }}

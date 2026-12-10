@@ -151,7 +151,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg bind-lineage --graph <file> --from-draft <draft> --uuid-store --center <source> [--revision <sha256> --draft-revision <sha256>]` | 从单独的草稿预览 UUID 图升级。提供两个精确修订以替换保存图。 |
 | `isos pkg config check <pin> [<file>] [--graph-revision <sha256>]` | 检查已保存或草稿配置。提供精确的图修订时检查该部署范围的配置。 |
 | `isos pkg config history <pin>` | 以 JSON 输出当前部署中精确具名或 UUID 槽位最近的显式检查结果。 |
-| `isos pkg new <id> --language <rust/python/cpp>` | 生成包含相应归属方 SDK 目标的软件包模板。 |
+| `isos pkg new <id> --interface <interface>` | 生成包含相应归属方 SDK 目标的软件包模板。 |
 | `isos pkg build --source <dir> --output <dir>` | 构建目标并导出可验证的发行布局。 |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | 在使用 glibc 的 Linux 上，用受信任的本地 CPython 3.12 准备软件包检查器运行环境。 |
 | `isos pkg prepare-checker-runtime --kit <archive> --sha256 <digest> [--output <dir>]` | 在 Linux x86_64 或 aarch64 上离线导入由摘要锁定的检查器运行时套件。 |

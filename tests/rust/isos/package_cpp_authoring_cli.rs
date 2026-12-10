@@ -198,7 +198,7 @@ fn use_generated_payload(root: &Path, checkout: &Path, type_id: &str) -> Value {
 fn archive(root: &Path, generated_payload: bool) -> Package {
   success(command(
     root,
-    &["pkg", "new", "test/counter", "--language", "cpp"],
+    &["pkg", "new", "test/counter", "--interface", "isos_node_v1"],
     true,
   ));
   assert!(!root.join("offline").exists());

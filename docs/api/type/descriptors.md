@@ -108,6 +108,18 @@ IsOS maintains the shared machine-readable definitions under [`contract/`](../..
 
 The generated EOS resources are ignored in the checkout and shipped at fixed paths under `share/isos/contract/`. A fresh checkout must Build before catalog, fingerprint, and generated-output checks. A `--no-build` install checks existing files. Check, Apply, and Run consume those files without generating them.
 
+**Inspect canonical types.** Run `isos type list` for exact IDs, `isos type list --json` for a JSON array, or `isos type info joint_state@v0.2` for the full descriptor. These commands read the compiled canonical registry offline. Use [package payload bindings][doc:sdk.package.bindings] for official SDK files and the owning node's inspection for package-contributed port types.
+
+**Build contract artifacts.** With `protoc` on PATH and the EI build environment prepared, run from the repository root.
+
+```sh
+cmake --preset default
+cmake --build build/aether --target contract_proto
+cmake --build build/aether --target contract_schemas
+```
+
+`contract_proto` compiles the authored `contract/proto/` tree to `build/aether/contracts/sources.pb`, including imported definitions. `contract_schemas` generates EOS action, body, and world JSON Schemas, their manifest, and North HTTP OpenAPI under `data/generated/contracts/installer/schemas/`. The targets are independent. Source installation uses the same generators and stages only files in the reviewed contract inventory. `--no-build` requires prepared artifacts that match the lock. Previously pinned model schemas without node consumers are stored in `contract/schemas/compat/models/` with their original identities and bytes.
+
 <a id="doc-contract-node-source"></a><a id="isos-node-contract-source"></a>
 
 **Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in graph format `0.2.1` and the earlier development formats `0.3.0` and `0.3.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
@@ -182,6 +194,7 @@ EI checks loaded contract JSON against the compiled manifest fingerprint and pin
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
+[doc:sdk.package.bindings]: <../package/bindings.md>
 [doc:types.descriptors:zh]: <../../../docs_cn/api/type/descriptors_cn.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene.md#doc-types-scene-eos-physical-scene-data>

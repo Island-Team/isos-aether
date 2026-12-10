@@ -11,7 +11,7 @@ import subprocess
 from collections.abc import Callable
 from typing import Any, Protocol
 
-from ei.lib.node.types import Node
+from ei.lib.node import NodeLifecycle
 
 PostOwner = Callable[[str, str, dict[str, Any]], tuple[int, dict[str, Any]]]
 
@@ -25,7 +25,7 @@ class ActivationOwner(Protocol):
   worker: subprocess.Popen[bytes] | None
   activation_graph: dict[str, Any] | None
   eos_owner_path: str | None
-  custom_nodes: dict[str, Node]
+  custom_nodes: dict[str, NodeLifecycle]
   node_outputs: dict[str, list[dict[str, Any]]]
 
   def wait_output(self, path: str, port: str, payload: dict[str, Any]) -> bool: ...

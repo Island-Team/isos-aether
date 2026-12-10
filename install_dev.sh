@@ -52,6 +52,8 @@ try:
 finally:
   temporary.unlink(missing_ok=True)
 PYTHON
+( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras --no-install-project )
+"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"
 ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
 # Prepare ignored EOS schema resources explicitly during Build, never at Run.
 "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"

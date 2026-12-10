@@ -202,15 +202,23 @@ exit 91
       "pkg",
       "new",
       ID,
-      "--language",
-      "python",
+      "--interface",
+      "ei.owner.stage.v1",
       "--sdk-source",
       &python,
     ]),
     true,
   );
   outcome(
-    run(&["pkg", "new", ID, "--language", "cpp", "--output", "native"]),
+    run(&[
+      "pkg",
+      "new",
+      ID,
+      "--interface",
+      "isos_node_v1",
+      "--output",
+      "native",
+    ]),
     true,
   );
   merge_scaffold(
@@ -226,8 +234,8 @@ exit 91
         "pkg",
         "new",
         ID,
-        "--language",
-        "rust",
+        "--interface",
+        "isos.ui.external.v1",
         "--sdk-source",
         sdk.to_str().unwrap(),
         "--output",

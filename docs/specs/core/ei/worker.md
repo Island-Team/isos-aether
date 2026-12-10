@@ -32,6 +32,8 @@ A verified IsOS package may declare an EI node type with the existing `@v0.2` ty
 
 On Linux, `native_plugin` uses `abi: "isos_node_v1"` and a package-relative `.so` listed with SHA-256 in `node_contributions.libraries`. EI requires the exported `isos_node_v1` table to report ABI 1, a complete table size, and non-null lifecycle and data callbacks. Run creates and starts the instance, checks health, and Stop requires `stop` to return zero before destroying it. `external` uses interface version `1` and a matching `node_contributions.processes` entry. EI starts that executable as its child with `ISOS_NODE_SOCKET`, `ISOS_RUN_ID`, and `ISOS_REVISION`; the executable serves newline-delimited JSON requests on its private Unix socket. Requests use `{version:1,op:"start"|"input"|"health"|"stop"}`; input supplies `data`, and success replies use `{version:1,ok:true}`. Input replies include an `outputs` array of JSON objects; health replies require `ready:true`; Stop replies require `quiesced:true`. Requests and replies are each limited to 1 MiB and time out after five seconds.
 
+The host and Python worker adapter share bounded stream I/O through [IsOS foundation][doc:sdk.foundation]. The host spends one deadline across connect, write and read. The adapter bounds request assembly and reply writes independently so owner transport limits do not define callback execution policy.
+
 A Python worker uses `lifecycle_adapter: "ei-python-worker-v1"` with `interface: "ei.owner.stage.v1"` and requires the EI owner capability `ei-python-worker-v1`. The process names a verified package-relative `<module>.py` and has empty arguments, resource declarations and host inputs. The owner starts the exact source file under its own CPython 3.12 or newer interpreter and installed EI SDK, with user-site and environment-based import paths disabled. Use the standard library and dependencies available in that selected EI environment. The package installs without running Python or fetching Python dependencies. Run verifies the worker's start reply, and a missing import or load failure prevents readiness. The SDK exporter admits one decorated node with direct EI-local inputs and synchronous outputs.
 
 The owner boundary test builds and installs an archive with an empty executable search path, checks capability rejection, then exercises readiness, typed input rejection, a valid reply and confirmed Stop. Run it with the prepared EI environment from the repository root.
@@ -144,5 +146,6 @@ The handlers in ei/core/system/node_runtime.py accept in-process input calls wit
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.worker:zh]: <../../../../docs_cn/specs/core/ei/worker_cn.md>
+[doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 <!-- doc-links:end -->

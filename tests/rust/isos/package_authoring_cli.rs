@@ -200,7 +200,7 @@ fn scaffold_build_verify_and_install_source() {
   source["nodes"]
     .as_array_mut()
     .unwrap()
-    .push(serde_json::json!({"language":"rust","target":"alpha"}));
+    .push(serde_json::json!({"interface":"isos.ui.external.v1","target":"alpha"}));
   fs::write(&source_path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
   let cargo_dir = checkout.join("src/bin");
   fs::create_dir(&cargo_dir).unwrap();
