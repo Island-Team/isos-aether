@@ -29,7 +29,7 @@ Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for the other 
 
 ## Package source entry
 
-The [source entry schema](../../../contract/schemas/isos/package-source.v1.json) defines `isos-package.json`. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
+The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.json) defines current `isos-package.json` entries. The [v1 schema](../../../contract/schemas/isos/package-source.v1.json) retains the original language-based format. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
 
 ```json
 {

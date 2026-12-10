@@ -29,7 +29,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ## 软件包源码入口
 
-[源码入口模式](../../../contract/schemas/isos/package-source.v1.json)定义了 `isos-package.json` 的结构。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
+[v2 源码入口模式](../../../contract/schemas/isos/package-source.v2.json)定义当前 `isos-package.json` 条目。[v1 模式](../../../contract/schemas/isos/package-source.v1.json)保留原来按语言选择目标的格式。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
 
 ```json
 {

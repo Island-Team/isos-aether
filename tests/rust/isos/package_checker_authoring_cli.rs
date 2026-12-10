@@ -355,15 +355,28 @@ fn json_source_links_configuration_datatypes_and_service_dependencies() {
   assert!(!fixture.checkout.join("isos-package.toml").exists());
   assert!(!fixture.checkout.join("build.sh").exists());
   let mut spec = fixture.read_source();
+  let legacy_schema: Value = serde_json::from_str(include_str!(
+    "../../../contract/schemas/isos/package-source.v1.json"
+  ))
+  .unwrap();
+  let schema: Value = serde_json::from_str(include_str!(
+    "../../../contract/schemas/isos/package-source.v2.json"
+  ))
+  .unwrap();
+  assert!(jsonschema::is_valid(&schema, &spec));
+  assert!(!jsonschema::is_valid(&legacy_schema, &spec));
+  let mut legacy = spec.clone();
+  let target = legacy["nodes"][0].as_object_mut().unwrap();
+  target.remove("interface");
+  target.insert("language".into(), json!("cpp"));
+  assert!(jsonschema::is_valid(&legacy_schema, &legacy));
+  assert!(jsonschema::is_valid(&schema, &legacy));
+
   spec.as_object_mut().unwrap().remove("nodes");
   spec["package_config"] = json!({});
   spec["contributions"] = json!("config/contributions.json");
   spec["launch"] = json!("config/launch.json");
   spec["files"] = json!(["tools/service"]);
-  let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source.v1.json"
-  ))
-  .unwrap();
   assert!(jsonschema::is_valid(&schema, &spec));
   fs::write(&entry, serde_json::to_vec_pretty(&spec).unwrap()).unwrap();
 
