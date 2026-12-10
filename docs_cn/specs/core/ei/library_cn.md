@@ -1,5 +1,7 @@
 # EI 库接口
 
+**运行范围：** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+
 <a id="doc-sdk-ei-library-foundation"></a><a id="foundation"></a>
 
 `ei.lib` 提供 EI SDK、上下文及 owner 适配接口；跨项目机制归[共享基础][doc:sdk.foundation]所有，禁止导入 `ei.core` 或私有扩展，由 import-linter 强制校验。可复用领域值、协议客户端和语义解释直接归所属 Core 模块，图专属行为归 `ei/node/`。这些 Python 接口按源码版本演进，不是独立版本化线协议 SDK。节点编写及生命周期支持归 `ei.lib.node`，公共所有者值归 `ei.lib.node.types`。`ei.lib.contracts` 合并通用源与载荷读取器，`ei.lib.contract_integrity` 负责 EI 共享资源校验。可复用领域 DTO 及校验器与所属 Core 模块同置；节点专属设置、值及处理器归 `ei/node/` 下的声明旁。二者均与公共基础库分开。
@@ -163,7 +165,6 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 | 模块 | 调用与职责 |
 | --- | --- |
 | `ei.lib.node` | `Node`、`Setup`、`Payload`、`Settings`、`Field`、`node`、`payload`、`shared_payload`、`Reject`、`start`；见[单文件编写][doc:sdk.ei.authoring.node-authoring]。 |
-| `ei.core.system.stages` | `compose_stages(graph)`, `StageRuntime`, `StageValue`, `stage_data_types()` |
 | `ei.node.node` | `validate_value`, `IsolatedNode`; 仅直接调用，不提供图执行路由 |
 | `ei.core.mission.queue` | `MissionQueue`, `MissionStore`, 文档类型与类型化变更错误 |
 | `ei.core.mission.memory` | `EpisodicStore`, `WorkingStore`, `ReferenceStore`, `LocalMemoryStore`, `RecallService`, 延迟导入的 `SqliteVecIndex` |
@@ -290,13 +291,13 @@ Relevant docs:
 
 ### 文档语料 (docs.py)
 
-`load_docs_corpus(corpus_dir)` 递归读取扩展名不区分大小写的 `*.md`/`*.txt`，返回 `{relative_posix_path: text}`。显式配置非空路径但目录缺失时记录 `docs_corpus_missing`；缺失或空目录均返回 `{}`，关闭文档检索而不导致启动失败。`index_docs_corpus(index, docs)` 建索引并返回文档数，非空语料记录 `docs_corpus_indexed`。`core.launch` 仅在 `[launch] memory` 开启、`[memory] docs_corpus` 指定目录且成功建立索引时执行两者；默认 `docs_corpus = ""` 关闭检索。
+`load_docs_corpus(corpus_dir)` 递归读取扩展名不区分大小写的 `*.md`/`*.txt`，返回 `{relative_posix_path: text}`。显式配置非空路径但目录缺失时记录 `docs_corpus_missing`；缺失或空目录均返回 `{}`，关闭文档检索而不导致启动失败。`index_docs_corpus(index, docs)` 建索引并返回文档数，非空语料记录 `docs_corpus_indexed`。显式调用方提供语料与索引；图 owner 不自动执行这两个函数。
 
 <a id="services-memoryconsolidationentry-consolidatepy"></a><a id="memory_consolidation_entry-consolidatepy"></a>
 
 ### memory_consolidation_entry (consolidate.py)
 
-`memory_consolidation_entry(queue, store, working, ready, stop, *, active_mission)` 是 `memory` 监督入口，循环前设置 `ready`，`finally` 中关闭情景与工作存储。参考存储无独立循环，在监督器停止后由 `core.launch` 关闭。
+`memory_consolidation_entry(queue, store, working, ready, stop, *, active_mission)` 是 `memory` 监督入口，循环前设置 `ready`，`finally` 中关闭情景与工作存储。参考存储无独立循环，在监督器停止后由 调用方 关闭。
 
 <a id="optional-memory-api"></a><a id="services-sqlitevecindex--embedtext"></a><a id="sqlitevecindex--embed_text"></a><a id="doc-sdk-ei-library-sqlitevecindex-embedtext"></a>
 
@@ -612,7 +613,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>

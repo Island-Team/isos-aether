@@ -8,6 +8,7 @@ import time
 
 import pytest
 from ei.node.cognition.context.robot import ContextSettings
+from ei.node.cognition.model.compact import parse as parse_context
 from ei.tests.ei.test_proto_capabilities import generate, source
 from ei.tests.ei.test_robot_tasks import Chain, decision, wait_until
 
@@ -64,7 +65,7 @@ def test_execution_is_default_and_accepts_generated_command_without_completion_e
     assert chain.sequence == 4  # Re-observe after the receipt before next inference.
     assert len(chain.commands) == 1
     assert len(chain.requests) == 2
-    latest = json.loads(chain.requests[-1]["messages"][-1]["content"])
+    latest = parse_context(chain.requests[-1]["messages"][-1]["content"])
     assert latest["last_action"]["payload"] == chain.commands[0]["payload"]
     assert latest["last_action"]["receipt"]["event_id"] == chain.commands[0]["event_id"]
     assert latest["session"]["accepted_actions"] == 1
@@ -272,7 +273,7 @@ def test_compound_goal_reobserves_and_waits_between_independent_actions(tmp_path
   chain.host.bind(native_results, lambda *_: pytest.fail("hidden hardware call"))
 
   def script(reply):
-    data = json.loads(chain.requests[-1]["messages"][-1]["content"])
+    data = parse_context(chain.requests[-1]["messages"][-1]["content"])
     observed.append(data)
     round_index = len(chain.requests)
     if round_index in {1, 3}:
@@ -397,7 +398,7 @@ def test_clarification_after_action_retains_receipt_and_isolates_next_goal(tmp_p
   chain = command_chain(tmp_path)
 
   def script(reply):
-    data = json.loads(chain.requests[-1]["messages"][-1]["content"])
+    data = parse_context(chain.requests[-1]["messages"][-1]["content"])
     if data["last_action"] is None:
       reply = decision(reply["request_id"], reply["snapshot_id"])
     elif len(chain.requests) == 2:
@@ -421,7 +422,7 @@ def test_clarification_after_action_retains_receipt_and_isolates_next_goal(tmp_p
     )
     wait_until(lambda: len(chain.host.status()["task_history"]) == 2)
     assert len(chain.commands) == 2
-    requests = [json.loads(r["messages"][-1]["content"]) for r in chain.requests]
+    requests = [parse_context(r["messages"][-1]["content"]) for r in chain.requests]
     assert (
       requests[2]["last_action"]["receipt"]["event_id"] == chain.commands[0]["event_id"]
     )

@@ -1,5 +1,7 @@
 <a id="ei-model-inference-runtime"></a>
 
+**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+
 # Model clients and inference lifecycle
 
 The implemented HTTP inference node is a small foundation under Cognition/model. System registers, validates and constructs it for one admitted run; the external llama.cpp service selects and owns model weights. The existing planner provider binding remains separate. The shared model manager factory remains explicitly unavailable.
@@ -34,7 +36,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -43,6 +45,7 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.cognition.model:zh]: <../../../../docs_cn/specs/core/ei/inference_cn.md>
+[doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>

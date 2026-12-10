@@ -306,7 +306,7 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
   - [记忆与召回](memory_cn.md)
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>

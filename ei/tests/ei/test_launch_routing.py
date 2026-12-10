@@ -1,43 +1,79 @@
-"""Launch only external EOS endpoints or the explicit empty runtime."""
+"""The graph owner is the sole Agent runtime; old launch routes cannot execute."""
 
-from types import SimpleNamespace
+from __future__ import annotations
 
-import ei.main as main_module
+import os
+import signal
+import subprocess
+import sys
+
 import pytest
-from ei.lib.layout import Layout
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("backend", [True, False])
-async def test_launch_uses_only_the_selected_external_route(
-  monkeypatch, tmp_path, etc_root, launch_config, backend
-) -> None:
-  calls = []
-
-  async def core(config, **kwargs):
-    calls.append("external")
-    assert config.endpoints() == launch_config.endpoints()
-    assert "session_handoff" not in kwargs
-    return 12
-
-  async def empty(config, **kwargs):
-    calls.append("empty")
-    assert not config.launch.backend
-    return 11
-
-  monkeypatch.setattr(main_module, "launch_core", core)
-  monkeypatch.setattr(main_module, "launch_empty", empty)
-  config = launch_config.model_copy(
-    update={
-      "launch": launch_config.launch.model_copy(
-        update={"backend": backend, "memory": False}
-      )
-    }
+def _launch(*args: str) -> subprocess.CompletedProcess[str]:
+  return subprocess.run(
+    [sys.executable, "-m", "ei.main", *args],
+    capture_output=True,
+    text=True,
+    timeout=5,
+    check=False,
   )
-  result = await main_module.run(
-    SimpleNamespace(etc=str(etc_root)),
-    config,
-    layout=Layout.resolve(prefix=tmp_path, mode="source", environ={}),
+
+
+@pytest.mark.parametrize("args", [[], ["--mode", "live"], ["--health-only"]])
+def test_standalone_cannot_start_a_parallel_agent(args: list[str]) -> None:
+  result = _launch(*args)
+  assert result.returncode == 2
+  assert "EI Agent runs through IsOS" in result.stderr
+
+
+def test_managed_launch_cannot_bypass_the_owner() -> None:
+  result = subprocess.run(
+    [sys.executable, "-m", "ei.main", "--managed"],
+    env={**os.environ, "ISOS_RUN_ID": "r7-cde"},
+    capture_output=True,
+    text=True,
+    timeout=5,
+    check=False,
   )
-  assert result == (12 if backend else 11)
-  assert calls == (["external"] if backend else ["empty"])
+  assert result.returncode == 2
+  assert "requires the owner service" in result.stderr
+
+
+def test_owner_liveness_child_stops_without_loading_legacy_agent() -> None:
+  # The marker is emitted immediately before waiting, without a timing sleep.
+  script = """
+import sys
+from ei.core.system import launch
+original = launch.threading.Event
+class Event:
+  def set(self):
+    self.event.set()
+  def __init__(self):
+    self.event = original()
+  def wait(self):
+    print('ready', flush=True)
+    return self.event.wait()
+launch.threading.Event = Event
+result = launch.main(['--managed', '--health-only'])
+assert 'ei.core.system.composition' not in sys.modules
+assert 'ei.core.system.stages' not in sys.modules
+assert 'ei.core.mission.decision' not in sys.modules
+raise SystemExit(result)
+"""
+  process = subprocess.Popen(
+    [sys.executable, "-c", script],
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    text=True,
+  )
+  try:
+    assert process.stdout is not None
+    assert process.stdout.readline().strip() == "ready"
+    process.send_signal(signal.SIGTERM)
+    _, errors = process.communicate(timeout=5)
+    assert process.returncode == 0, errors
+  finally:
+    if process.poll() is None:
+      process.kill()
+      process.wait(timeout=5)

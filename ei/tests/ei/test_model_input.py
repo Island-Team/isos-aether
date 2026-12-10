@@ -158,6 +158,38 @@ def send(runtime, port, payload):
   runtime.input({"port": port, "payload": payload})
 
 
+def test_request_larger_than_two_mib_uses_the_shared_carrier_bound(inference):
+  runtime, _release, terminal, _answer, _entered, _outputs, calls, _behavior = inference
+  request = json.loads(text(None)["text"])
+  request["messages"] = [{"role": "user", "content": "a" * 900000} for _ in range(3)]
+  assert len(json.dumps(request).encode()) > 2 * 1024 * 1024
+  send(runtime, "request", request)
+  assert runtime.node._prepared["messages"] == request["messages"]
+  send(runtime, "cancel", {"request_id": "request"})
+  assert terminal.wait(1)
+  assert not calls
+
+
+def test_large_request_port_preserves_text_and_exact_image_before_dispatch(inference):
+  runtime, _release, terminal, _answer, _entered, _outputs, calls, _behavior = inference
+  image, ref = frame(1)
+  send(runtime, "image", image)
+  request = json.loads(text(ref)["text"])
+  content = "保留完整能力与必要观测。" * 10000
+  request["messages"][0]["content"] = content
+  send(runtime, "request", request)
+  prepared = runtime.node._prepared
+  assert prepared["messages"][0]["content"][0]["text"] == content
+  assert prepared["messages"][0]["content"][1]["image_url"]["url"].endswith(
+    image["data"]
+  )
+  send(runtime, "image", frame(2)[0])
+  assert prepared == runtime.node._prepared
+  send(runtime, "cancel", {"request_id": "request"})
+  assert terminal.wait(1)
+  assert not calls
+
+
 def test_request_binds_image_before_background_work(inference):
   runtime, release, terminal, answer, _, outputs, calls, _ = inference
   a, ref = frame(1)

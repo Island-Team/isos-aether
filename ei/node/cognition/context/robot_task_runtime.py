@@ -16,6 +16,7 @@ from ei.lib.clock import utc_timestamp
 from ei.node.bridge.command.dispatch_contract import receipt_identity
 from ei.node.bridge.command.robot_context import (
   action_feedback,
+  action_object,
   build_request,
   canonical,
   validate_control,
@@ -34,6 +35,11 @@ from ei.node.cognition.context.robot_task import (
   parse_decision,
   same_measurements,
 )
+from ei.node.cognition.model.compact import render as compact_text
+
+
+class TaskPreparationError(ValueError):
+  """No command for this turn was released; allow a later explicit task."""
 
 
 def status(host: Any) -> dict[str, Any]:
@@ -229,6 +235,7 @@ def _one_task(host: Any, goal: dict[str, Any], stopped: threading.Event) -> None
         "elapsed_seconds": time.monotonic() - started,
         "accepted_actions": host._state.get("accepted_actions", 0),
       },
+      media_limits={"max_request_bytes": 4 * 1024 * 1024, "max_text_chars": 1048576},
     )
     request["messages"][0]["content"] = (
       TASK_RULES if host.settings.task_verify_effects else COMMAND_TASK_RULES
@@ -256,16 +263,15 @@ def _one_task(host: Any, goal: dict[str, Any], stopped: threading.Event) -> None
           base64.b64decode(image["data"], validate=True)
         ).hexdigest(),
       }
-    text = canonical(
-      {
-        "protocol": "model_input/1",
-        "image_ref": image_ref,
-        "messages": request["messages"],
-        "request_id": key,
-      }
-    )
-    if len(text.encode()) > host.settings.max_text_bytes:
-      raise ValueError("task context exceeds configured text budget")
+    for message in request["messages"][1:]:
+      message["content"] = compact_text(action_object(message["content"]))
+    model_request = {
+      "protocol": "model_input/1",
+      "image_ref": image_ref,
+      "messages": request["messages"],
+      "request_id": key,
+    }
+    request_bytes = len(canonical(model_request).encode())
     with host._guard:
       host._task_answer = None
       host._task_error = None
@@ -275,13 +281,14 @@ def _one_task(host: Any, goal: dict[str, Any], stopped: threading.Event) -> None
         mission_id=mission.mission_id,
         goal_text=goal["text"],
         iteration=iteration + 1,
+        request_bytes=request_bytes,
         verified_success=False,
       )
     host.intent.publish(goal)
     host.model_snapshot.publish(snapshot)
     if image is not None:
       host.model_image.publish(image)
-    host.text.publish(_envelope(host, key, text, iteration))
+    host.request.publish(model_request)
     deadline = time.monotonic() + host.settings.feedback_timeout_seconds
     while True:
       _check_running(host, stopped)
@@ -289,6 +296,10 @@ def _one_task(host: Any, goal: dict[str, Any], stopped: threading.Event) -> None
         answer = host._task_answer
         error = host._task_error
       if error is not None:
+        if error == "request_too_large":
+          raise TaskPreparationError(
+            "model input exceeds configured token or transport budget"
+          )
         raise ValueError("task inference failed: " + error)
       if answer is not None:
         break
@@ -468,7 +479,7 @@ def run_tasks(host: Any, stopped: threading.Event) -> None:
         else None
       )
       with host._guard:
-        host._task_blocked = True
+        host._task_blocked = not isinstance(error, TaskPreparationError)
         host._state.update(
           state="cancelled" if host._cancel.is_set() else "failed",
           error=str(error)[:512],

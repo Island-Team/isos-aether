@@ -26,6 +26,7 @@ from ei.node.cognition.model.model import (
   ImagePart,
   InferenceControl,
   InferenceRequest,
+  LargeInferenceRequest,
   compact_json,
 )
 
@@ -47,6 +48,7 @@ class InferenceNode:
     direct_media: bool = False,
     client: OpenAIClient | None = None,
     max_text_bytes: int | None = None,
+    token_limits: tuple[int, int] | None = None,
   ) -> None:
     settings_type = DirectMediaSettings if direct_media else InferenceSettings
     self.settings = (
@@ -58,12 +60,15 @@ class InferenceNode:
       {
         "max_request_bytes": self.settings.max_request_bytes,
         "max_image_bytes": self.settings.max_image_bytes,
+        "max_text_chars": 1048576,
       }
       if direct_media
       else None
     )
+    self._request_type = LargeInferenceRequest if direct_media else InferenceRequest
     self._client = client
     self._max_text_bytes = max_text_bytes
+    self._token_limits = token_limits
     self._emit = emit
     self._run_id, self._revision = run_id, revision
     self._lock = threading.RLock()
@@ -75,12 +80,19 @@ class InferenceNode:
     self._abort_status: str | None = None
     self._stopped = False
     self._completed: list[dict[str, Any]] = []
+    self._budget: dict[str, Any] = {}
+
+  def budget_status(self) -> dict[str, Any]:
+    with self._lock:
+      return copy.deepcopy(self._budget)
 
   def ready(self) -> bool:
     # Lifecycle readiness only: backend availability is established by each call.
     return not self._stopped
 
-  def input(self, value: dict[str, Any]) -> None:
+  def input(self, value: dict[str, Any], *, budgeted: bool = False) -> None:
+    if budgeted and self._token_limits is None:
+      raise InferenceAdmissionError("model token limits are not configured")
     if set(value) != {"port", "payload"} or value["port"] not in {
       "request",
       "poll",
@@ -89,7 +101,7 @@ class InferenceNode:
       raise InferenceAdmissionError("invalid inference input")
     port, payload = value["port"], value["payload"]
     request = (
-      InferenceRequest.model_validate(payload, context=self._validation_context)
+      self._request_type.model_validate(payload, context=self._validation_context)
       if port == "request"
       else InferenceControl.model_validate(payload)
     )
@@ -98,7 +110,7 @@ class InferenceNode:
         raise InferenceAdmissionError("inference node stopped")
       key = request.request_id
       if port == "request":
-        assert isinstance(request, InferenceRequest)
+        assert isinstance(request, (InferenceRequest, LargeInferenceRequest))
         encoded = compact_json(request.model_dump())
         if len(encoded) > self.settings.max_request_bytes:
           raise InferenceAdmissionError("inference request exceeds configured bound")
@@ -114,7 +126,9 @@ class InferenceNode:
                   raise InferenceAdmissionError(
                     "inference image exceeds configured bound"
                   )
-        signature = hashlib.sha256(encoded).hexdigest()
+        signature = hashlib.sha256(
+          encoded + (b"\x00token-budget-v1" if budgeted else b"")
+        ).hexdigest()
         if key in self._records:
           if self._records[key][0] != signature:
             raise InferenceAdmissionError("inference request ID conflict")
@@ -128,7 +142,7 @@ class InferenceNode:
           self._abort_status = None
           self._active = key
           self._thread = threading.Thread(
-            target=self._run, args=(request,), daemon=True
+            target=self._run, args=(request, budgeted), daemon=True
           )
           self._thread.start()
       elif key not in self._records:
@@ -171,7 +185,9 @@ class InferenceNode:
         self._call.cancel(status)
         self._abort_status = self._call.reason or self._abort_status
 
-  def _run(self, request: InferenceRequest) -> None:
+  def _run(
+    self, request: InferenceRequest | LargeInferenceRequest, budgeted: bool = False
+  ) -> None:
     started = SYSTEM_CLOCK.monotonic()
     key = request.request_id
     result = self._result(key, "failed", error_code="backend_unavailable")
@@ -193,15 +209,52 @@ class InferenceNode:
       self.settings.temperature,
       self.settings.enable_thinking,
     )
+    settings = self.settings
+    window, reserve = self._token_limits or (0, 0)
     try:
       with self._lock:
         self._call = call
         if self._cancel.is_set():
           call.cancel(self._abort_status or "cancelled")
       with call:
+        if budgeted:
+          messages = [message.model_dump() for message in request.messages]
+          images = 0
+          for message in messages:
+            if isinstance(message["content"], list):
+              images += sum(part["type"] == "image_url" for part in message["content"])
+              message["content"] = [
+                p for p in message["content"] if p["type"] == "text"
+              ]
+          with self._lock:
+            self._budget = {
+              "request_id": key,
+              "available_input_tokens": window - settings.max_tokens,
+              "context_window_tokens": window,
+              "output_token_reserve": settings.max_tokens,
+              "image_token_reserve": images * reserve,
+              "error": "token_count_unavailable",
+            }
+          text_tokens = client.count_prompt(call, messages)
+          input_tokens = text_tokens + images * reserve
+          with self._lock:
+            self._budget.update(
+              text_tokens=text_tokens, input_tokens=input_tokens, error=None
+            )
+          if input_tokens + settings.max_tokens > window:
+            with self._lock:
+              self._budget["error"] = "context_token_budget_exceeded"
+            raise LlamaClientError("request_too_large")
         response = client.complete(
           call, [message.model_dump() for message in request.messages]
         )
+        if budgeted:
+          with self._lock:
+            self._budget["reported_prompt_tokens"] = response.usage.prompt_tokens
+          if response.usage.prompt_tokens + settings.max_tokens > window:
+            with self._lock:
+              self._budget["error"] = "context_token_budget_exceeded"
+            raise LlamaClientError("request_too_large")
       status = (
         "completed"
         if response.finish_reason == "stop" and response.text.strip()

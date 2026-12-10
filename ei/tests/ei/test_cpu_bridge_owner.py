@@ -145,7 +145,7 @@ def test_python_owner_to_rust_owner_inline_shm_rejection_and_stop(monkeypatch) -
           stderr=subprocess.STDOUT,
         )
         deadline = time.monotonic() + 5
-        while not (eos_path.exists() and bridge_path.exists()):
+        while not eos_path.exists():
           assert owner.poll() is None, (path / "process.log").read_text()
           assert time.monotonic() < deadline, "EOS owner socket startup timed out"
           time.sleep(0.01)
@@ -168,6 +168,8 @@ def test_python_owner_to_rust_owner_inline_shm_rejection_and_stop(monkeypatch) -
           },
         )
         assert status == 200 and result.get("ok") is True, result
+        # Run admission creates the data socket after the control socket.
+        assert bridge_path.exists()
 
         # Python-generated incompatible session metadata is rejected by the real Rust owner
         # before any provider request or DATA exchange, including Python's bool/int edge case.

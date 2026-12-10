@@ -6,8 +6,9 @@ import copy
 import threading
 from typing import Any, Literal, TypeVar
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
+from ei.lib.clock import utc_timestamp
 from ei.lib.node import (
   Node,
   Reject,
@@ -22,7 +23,7 @@ from ei.node.cognition.context.context import TEXT_CONTRACT
 from ei.node.cognition.model.infer_client import OpenAIClient
 from ei.node.cognition.model.infer_runtime import InferenceNode
 from ei.node.cognition.model.infer_types import DirectMediaSettings
-from ei.node.cognition.model.model_input import bind_model_input
+from ei.node.cognition.model.model_input import bind_model_input, bind_request
 
 
 class GraphInferenceSettings(DirectMediaSettings):
@@ -30,6 +31,16 @@ class GraphInferenceSettings(DirectMediaSettings):
   enable_thinking: bool = False
   max_text_bytes: int = Field(default=16000, ge=1, le=16000)
   poll_interval_seconds: float = Field(default=0.05, ge=0.01, le=1)
+  context_window_tokens: int = Field(default=131072, ge=2, le=131072)
+  image_token_reserve: int = Field(default=8192, ge=1, le=262144)
+
+  @model_validator(mode="after")
+  def validate_context_window(self) -> GraphInferenceSettings:
+    if self.max_tokens >= self.context_window_tokens:
+      raise ValueError(
+        "context window must leave space for input after output reservation"
+      )
+    return self
 
 
 GraphSettings = TypeVar("GraphSettings", bound=GraphInferenceSettings)
@@ -40,6 +51,8 @@ class GraphInference(Node[GraphSettings]):
   def validate_input_binding(
     settings: dict[str, Any], port: str, sources: list[dict[str, Any]]
   ) -> None:
+    if port == "request" and settings.get("input_protocol") != "model_input/1":
+      raise ValueError("large model requests require model_input/1")
     if port != "image":
       return
     if settings.get("modalities") == "text":
@@ -72,6 +85,13 @@ class GraphInference(Node[GraphSettings]):
       self.on_image,
       required=False,
       contract={"owner": "eos", "id": "image_frame@v0.2", "version": "0.2"},
+    )
+    setup.input(
+      "request",
+      shared_payload("model_input@v0.1"),
+      self.on_request,
+      required=False,
+      contract={"owner": "ei", "id": "model-input", "version": "1"},
     )
     setup.input(
       "cancel",
@@ -124,6 +144,10 @@ class GraphInference(Node[GraphSettings]):
       direct_media=True,
       client=self._provider(),
       max_text_bytes=self.settings.max_text_bytes,
+      token_limits=(
+        self.settings.context_window_tokens,
+        self.settings.image_token_reserve,
+      ),
     )
     self.spawn("model-completion", self._run)
 
@@ -192,9 +216,41 @@ class GraphInference(Node[GraphSettings]):
         except (KeyError, TypeError, ValueError) as error:
           raise Reject("invalid model_input/1 request or image binding") from error
       self._last = {}
+      self._budgeted = False
       self._submitted = False
       self._pending = copy.deepcopy(value)
       self._wake.set()
+
+  def on_request(self, value: dict[str, Any]) -> None:
+    """Admit a complete request without the small text_message envelope."""
+    with self._lock:
+      if self.settings.input_protocol != "model_input/1":
+        raise Reject("large model requests require model_input/1")
+      if self._closed:
+        raise Reject("model inference stopped for this Run")
+      if self._pending is not None:
+        raise Reject("model inference busy")
+      if self.settings.model is None:
+        raise Reject("budgeted model requests require an explicit model alias")
+      prepared = bind_request(
+        value, value["request_id"], self._image, self._image_source, self.settings
+      )
+      self._prepared = prepared
+      self._budgeted = True
+      self._last = {}
+      self._submitted = False
+      self._pending = {
+        "message_id": value["request_id"],
+        "source_id": self._node_path(),
+        "source_time": utc_timestamp(),
+        "sequence": 0,
+        "text": "",
+      }
+      self._wake.set()
+
+  def status(self) -> dict[str, Any]:
+    with self._lock:
+      return {**copy.deepcopy(self._last), "budget": self._service.budget_status()}
 
   def _run(self, stopped: threading.Event) -> None:
     while not stopped.is_set():
@@ -205,6 +261,7 @@ class GraphInference(Node[GraphSettings]):
         value = self._pending
         prepared = self._prepared
         image = copy.deepcopy(self._image) if prepared is None else None
+        budgeted = getattr(self, "_budgeted", False)
       if value is None:
         continue
       try:
@@ -234,7 +291,9 @@ class GraphInference(Node[GraphSettings]):
         with self._lock:
           if self._pending is not value or self._closed or stopped.is_set():
             continue
-          self._service.input({"port": "request", "payload": prepared})
+          self._service.input(
+            {"port": "request", "payload": prepared}, budgeted=budgeted
+          )
           self._submitted = True
         result: dict[str, Any] = {}
         while not stopped.is_set():

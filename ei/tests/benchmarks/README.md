@@ -1,18 +1,4 @@
-# EI Q03 fixed owner benchmarks
-
-[中文][doc:ei.tests.benchmarks:zh]
-
-These are local evidence measurements, not capacity or release thresholds. Run from a pinned checkout with `uv sync --extra dev --extra vec`. Save JSON under an ignored `data/test/<run-id>/ei-bench/` directory and retain command output. The default invocation runs one warm-up and five measured repetitions:
-
-```sh
-uv run python tests/benchmarks/ei_q03.py --case stage-baseline --output data/test/<run-id>/ei-bench/stage-baseline.json
-uv run python tests/benchmarks/ei_q03.py --case stage-contended --output data/test/<run-id>/ei-bench/stage-contended.json
-uv run pytest -q tests/benchmarks/test_ei_q03.py
-```
-
-`--items` and `--runs` are diagnostic overrides; release evidence uses 10,000 stage offers and five measured runs. Stage resource samples use `{"backend":"robot-a","reference":"robot","sample":{"eos_robot_id":"robot-a","text":"ready"}}` (92 canonical bytes, SHA-256 `e389fc4fa4bda35e7565b6d2d42b6c8b1625c1ba9935b4bd4f8f374f654d1955`) with `r-00000` through `r-09999`; contended observations independently use `{"items":[]}` (12 bytes, SHA-256 `eef46741adfc3a9f76294d3b78f37a45f113092ac9d44ee77c7a038a88ff09a1`) with `o-00000` through `o-09999`. The JSON output records both exact canonical published payload hashes and lengths. Each 1 ms offer tick publishes resource first and, in contention, observations second, then drains exactly one ready item. The post-offer barrier drains once per 1 ms until `delivered + overflow = offered` on each active route with no pending value, or fails after two seconds. Stage latency is monotonic ingress-to-handler. The single latest-value slot may coalesce offers; the benchmark verifies IDs, counters and post-Stop silence.
-
-Neither stage case sends actuator or safety traffic. Results are offered-rate-limited and do not represent maximum capacity.
+# EI node benchmarks
 
 ## Reusable node and flow harness
 
@@ -30,10 +16,6 @@ result = measure(lane, items=2000, rate_hz=1000, deadline_us=2000, raw=True)
 ```
 
 Use `Lane(handler, capacity=1, policy="latest")` for replaceable pending state. Replacement cannot cancel an already active handler. FIFO and latest results are different delivery semantics. Node/domain validation remains in the case; the harness does not confer a graph route or actuator authority.
-
-### Real EI flow case
-
-`node_flow.py` measures current `StageRuntime` resource publication through its admitted local edge to a bound callback. It reuses the Q03 graph fixture and validates the delivered identity plus post-Stop silence. It includes event construction and runtime routing but no perception algorithm, model, EOS crossing or actuator. This is a real runtime-delivery case with a stub consumer, not end-to-end cognition qualification.
 
 ### Temporary method comparison
 
@@ -59,7 +41,6 @@ mkdir -p data/test/ei-benchmarks
 rustc --edition=2021 -O ei/tests/benchmarks/socket_peer.rs -o data/test/ei-benchmarks/socket-peer
 PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.compare --output data/test/ei-benchmarks/comparison.json --items 1000 --runs 3 --rates 1000 0 --padding 0 4096 --raw --rust-peer "$PWD/data/test/ei-benchmarks/socket-peer"
 PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.compare --output data/test/ei-benchmarks/latest.json --items 1000 --runs 3 --rates 1000 0 --padding 0 --policy latest --raw
-PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.node_flow --output data/test/ei-benchmarks/stage.json
 PYTHONPATH=ei ei/.venv/bin/python -m pytest ei/tests/benchmarks -q
 ```
 
@@ -190,5 +171,4 @@ This bounded check allows at most 16 requests, preserving the demo compiler's de
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs/specs/core/ei/bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
-[doc:ei.tests.benchmarks:zh]: <README_cn.md>
 <!-- doc-links:end -->

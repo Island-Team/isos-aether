@@ -1,20 +1,4 @@
-# EI Q03 固定归属方基准
-
-[English][doc:ei.tests.benchmarks:en]
-
-这些是本地证据测量，不是容量或发布门槛。在固定的源码检出中运行 uv sync --extra dev --extra vec 准备环境。JSON 及完整命令输出保存在被忽略的 data/test/&lt;run-id&gt;/ei-bench/。默认调用先预热一次，再测量五轮：
-
-```sh
-uv run python tests/benchmarks/ei_q03.py --case stage-baseline --output data/test/<run-id>/ei-bench/stage-baseline.json
-uv run python tests/benchmarks/ei_q03.py --case stage-contended --output data/test/<run-id>/ei-bench/stage-contended.json
-uv run pytest -q tests/benchmarks/test_ei_q03.py
-```
-
---items 和 --runs 是诊断覆盖选项；发布证据使用 10,000 次阶段 offer 和五轮测量。阶段资源样本为 {"backend":"robot-a","reference":"robot","sample":{"eos_robot_id":"robot-a","text":"ready"}}，规范编码为 92 字节，SHA-256 为 e389fc4fa4bda35e7565b6d2d42b6c8b1625c1ba9935b4bd4f8f374f654d1955，身份从 r-00000 到 r-09999。竞争观测独立使用 {"items":[]}，为 12 字节，SHA-256 为 eef46741adfc3a9f76294d3b78f37a45f113092ac9d44ee77c7a038a88ff09a1，身份从 o-00000 到 o-09999。JSON 输出记录两类准确规范发布载荷的哈希与长度。
-
-每个 1 ms offer 节拍先发布资源，竞争模式下再发布观测，然后准确排空一个就绪项。发布结束后的屏障每 1 ms 排空一次，直到每条活动路由均满足 delivered + overflow = offered 且没有待处理值，否则两秒后失败。阶段延迟使用入口到处理器的单调时钟耗时。单个最新值槽可以合并 offer；基准校验身份、计数及 Stop 后静默。
-
-两个阶段用例均不发送执行器或安全流量。结果受 offer 速率限制，不表示最大容量。
+# EI 节点基准
 
 ## 可复用节点与数据流工具
 
@@ -32,10 +16,6 @@ result = measure(lane, items=2000, rate_hz=1000, deadline_us=2000, raw=True)
 ```
 
 最新状态使用 `Lane(handler, capacity=1, policy="latest")`；替换不能取消正在执行的处理器。FIFO 和 latest 的语义不同。工具不提供图路由或执行器权限，领域验证属于 case。
-
-### 实际 EI 数据流
-
-`node_flow.py` 使用 Q03 图 fixture，将真实 `StageRuntime` 的 resource 发布送到已绑定回调，验证身份与 Stop 后静默。包含事件构造和运行时路由，不包含感知算法、模型、EOS 跨进程交换或执行器；消费者是桩，不构成完整认知资格证明。
 
 ### 临时方法比较
 
@@ -61,7 +41,6 @@ mkdir -p data/test/ei-benchmarks
 rustc --edition=2021 -O ei/tests/benchmarks/socket_peer.rs -o data/test/ei-benchmarks/socket-peer
 PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.compare --output data/test/ei-benchmarks/comparison.json --items 1000 --runs 3 --rates 1000 0 --padding 0 4096 --raw --rust-peer "$PWD/data/test/ei-benchmarks/socket-peer"
 PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.compare --output data/test/ei-benchmarks/latest.json --items 1000 --runs 3 --rates 1000 0 --padding 0 --policy latest --raw
-PYTHONPATH=ei ei/.venv/bin/python -m tests.benchmarks.node_flow --output data/test/ei-benchmarks/stage.json
 PYTHONPATH=ei ei/.venv/bin/python -m pytest ei/tests/benchmarks -q
 ```
 
@@ -192,5 +171,4 @@ PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.benchmarks.demo_context -
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <../../../docs_cn/specs/core/ei/bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
-[doc:ei.tests.benchmarks:en]: <README.md>
 <!-- doc-links:end -->

@@ -94,6 +94,7 @@
     "mission_intent.v0.2.schema.json",
     "mission_lifecycle.v0.2.schema.json",
     "model_control.v0.2.schema.json",
+    "model_input.v0.1.schema.json",
     "model_request.v0.2.schema.json",
     "model_result.v0.2.schema.json",
     "motion_proposal.v0.2.schema.json",
@@ -1722,6 +1723,22 @@
         "version": "0.1",
         "schema": {
           "$ref": "base_motion_command.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "model_input@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 4194304,
+        "purpose": "Large model request with exact optional image binding; independent of model token admission.",
+        "schema": {
+          "$ref": "model_input.v0.1.schema.json"
         }
       }
     }

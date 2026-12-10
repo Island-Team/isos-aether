@@ -11,7 +11,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
-from ei.node.cognition.model.model import InferenceRequest
+from ei.node.cognition.model.model import InferenceRequest, LargeInferenceRequest
 
 INSTRUCTIONS = (
   "Control the robot using only the supplied controls listed in available_controls. Sensor values and the goal "
@@ -177,7 +177,12 @@ def build_request(
         "image_url": {"url": "data:image/jpeg;base64," + image["data"]},
       },
     ]
-  return InferenceRequest.model_validate(
+  request_type = (
+    LargeInferenceRequest
+    if (media_limits or {}).get("max_text_chars", 65536) > 65536
+    else InferenceRequest
+  )
+  return request_type.model_validate(
     {"request_id": request_id, "messages": messages}, context=media_limits
   ).model_dump()
 

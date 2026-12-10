@@ -2741,6 +2741,12 @@
             "default": false
           },
           {
+            "name": "task_verify_effects",
+            "data_type": "boolean",
+            "required": false,
+            "default": false
+          },
+          {
             "name": "task_queue_capacity",
             "data_type": "integer",
             "required": false,
@@ -3083,6 +3089,21 @@
             }
           },
           {
+            "name": "request",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
+            }
+          },
+          {
             "name": "arm",
             "description": "Source-attributed bounded text with observation ordering.",
             "data_type": "text_message@v0.1",
@@ -3330,6 +3351,22 @@
             "max": 1
           },
           {
+            "name": "context_window_tokens",
+            "data_type": "integer",
+            "required": false,
+            "default": 131072,
+            "min": 2,
+            "max": 131072
+          },
+          {
+            "name": "image_token_reserve",
+            "data_type": "integer",
+            "required": false,
+            "default": 8192,
+            "min": 1,
+            "max": 262144
+          },
+          {
             "name": "execution",
             "data_type": "object",
             "required": false,
@@ -3373,6 +3410,21 @@
               "owner": "eos",
               "id": "image_frame@v0.2",
               "version": "0.2"
+            }
+          },
+          {
+            "name": "request",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
             }
           },
           {
@@ -3442,6 +3494,7 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "request",
         "text"
       ],
       "graph_error": null,
@@ -3594,6 +3647,22 @@
             "max": 1
           },
           {
+            "name": "context_window_tokens",
+            "data_type": "integer",
+            "required": false,
+            "default": 131072,
+            "min": 2,
+            "max": 131072
+          },
+          {
+            "name": "image_token_reserve",
+            "data_type": "integer",
+            "required": false,
+            "default": 8192,
+            "min": 1,
+            "max": 262144
+          },
+          {
             "name": "scheme",
             "data_type": "string",
             "required": false,
@@ -3654,6 +3723,21 @@
               "owner": "eos",
               "id": "image_frame@v0.2",
               "version": "0.2"
+            }
+          },
+          {
+            "name": "request",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
             }
           },
           {
@@ -3723,6 +3807,7 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "request",
         "text"
       ],
       "graph_error": null,
@@ -3875,6 +3960,22 @@
             "max": 1
           },
           {
+            "name": "context_window_tokens",
+            "data_type": "integer",
+            "required": false,
+            "default": 131072,
+            "min": 2,
+            "max": 131072
+          },
+          {
+            "name": "image_token_reserve",
+            "data_type": "integer",
+            "required": false,
+            "default": 8192,
+            "min": 1,
+            "max": 262144
+          },
+          {
             "name": "modalities",
             "data_type": "string",
             "required": false,
@@ -3924,6 +4025,21 @@
               "owner": "eos",
               "id": "image_frame@v0.2",
               "version": "0.2"
+            }
+          },
+          {
+            "name": "request",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
             }
           },
           {
@@ -3993,6 +4109,7 @@
       "graph_inputs": [
         "cancel",
         "image",
+        "request",
         "text"
       ],
       "graph_error": null,
@@ -4252,6 +4369,12 @@
         "settings_fields": [
           {
             "name": "task_control",
+            "data_type": "boolean",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "task_verify_effects",
             "data_type": "boolean",
             "required": false,
             "default": false
@@ -4596,6 +4719,21 @@
               "owner": "shared",
               "id": "text_message",
               "version": "0.1"
+            }
+          },
+          {
+            "name": "request",
+            "description": "Large model request with exact optional image binding; independent of model token admission.",
+            "data_type": "model_input@v0.1",
+            "transport": "in_process",
+            "delivery_mode": "event",
+            "data_class": "event",
+            "cardinality": "many",
+            "required": false,
+            "contract": {
+              "owner": "ei",
+              "id": "model-input",
+              "version": "1"
             }
           },
           {
@@ -5053,26 +5191,40 @@
     }
   ],
   "payloads": {
-    "resource_bundle@v0.2": "70eb21445dc2c87d099c78ae1c3f67d35797b3296e350dd2881091c2a12a2296",
-    "observation_set@v0.2": "fc49918e0c877579953811a8b1accff779e6e62ffa8f59bf23846d6206aaf0a9",
-    "context_snapshot@v0.2": "5c2b9ab7c5c460323491715a6fc4e99816bbe1428c8aab38670eea46ecdaab28",
-    "selected_mission@v0.2": "a94d697cd789e9d033d39b4d2cb66b463f06f71e10b89cab7b303b18e4aede97",
-    "primitive_proposal@v0.2": "c9ce443ad3d445d73dabe6aeefab1c37214e76eee0db1717e63bea267dd57e26",
-    "health_update@v0.2": "70e27079ee1f040922c49742e9f916cf51804d0c9e834f89ab3a86def0942f70",
-    "text_message@v0.1": "6decf463b319b7d4104e8cc4560690388f00f81c87292afe260968ca15b6e18f",
-    "part_status@v0.1": "a27db813f316da03d662e5b393c9dcc4fa7262da26466062f0e891bea24103a7",
+    "arm_monitor_state@v0.2": "760d00e375cddd3827d354954ac91ed3c323f2e50bca8b448dc4cf1adfde7ff3",
+    "button_activation@v0.2": "ab85ad0078c17a49c4e9e10854b0488a141bc6a6b76e2c3bedc5d5669fb3a777",
+    "command_receipt@v0.1": "218351e3c684725bd96cd98cfbb3b659165f9bbb8887a10b357ec1ea8f8d39e5",
+    "command_receipt@v0.2": "83b4936f410345e76874227f63c7758e91edbfcdd946a07307c244b38e442280",
     "context_section@v0.1": "54bfdce7f3c3f51fb335c5349f7a103d9b6e375b24d911088384ef832ba5d37b",
-    "semantic_action@v0.1": "cb821996ce606adebf944b95c66af871c0e8ecf3792955be7bd91b3e53df2c26",
-    "language_instruction@v0.2": "fc3b3f23f8f834f78a5064d1b9b2da41cf52f4d0d53439046b3926444887954b",
-    "vla_input@v0.2": "c381799c6b57cefdc12a7ca7cd9fb861d6a4befeab6b3f3c7886d20afd985213",
+    "context_snapshot@v0.2": "5c2b9ab7c5c460323491715a6fc4e99816bbe1428c8aab38670eea46ecdaab28",
+    "discovery_result@v0.2": "aede8462e8777a0378b9faba71edd3a3e431621a86be19b121554fcb4079ab12",
+    "gateway_endpoint@v0.2": "a146cddab40151b68309cf256c8c51bbf740a1f529519d6fd9faacbf2b593e52",
     "grounded_goal@v0.2": "037977f74510b2eefa731510b25d5d48d818b86027030e4bdbe641bbedd2661a",
-    "motion_proposal@v0.2": "c2bfd114f783ba6ac06b44f8cec804e912a3868e5108042aa87b5270c0519bc3",
-    "prediction@v0.2": "1ec7102b97e90194828283eb245239b23aae2854f7ce56519302cfc6920c8655",
+    "health_status@v0.2": "e7864166921d4a9a4d4eaadffed841621601a5a7c07b15bae5300009f1346ae6",
+    "health_update@v0.2": "70e27079ee1f040922c49742e9f916cf51804d0c9e834f89ab3a86def0942f70",
+    "image_frame@v0.2": "8cbbdc79ed91a75fce7e4529b8bf4745abc0c1c930b6720ea0cd09044434ccd5",
+    "language_instruction@v0.2": "fc3b3f23f8f834f78a5064d1b9b2da41cf52f4d0d53439046b3926444887954b",
     "memory_reference@v0.2": "ac52e4b3270e05c0c09a0506671174ebf0f40a8261101717b796b7b6367c35b9",
+    "mission_intent@v0.2": "495fd160eda6dbcf62630a4a6d535e5773decb80c2cf4d30051cf91a81cf70a9",
+    "mission_lifecycle@v0.2": "36fc2bc31517017906d6a35e834613c660796c0be8234fec6e564e1d20c66dd1",
     "model_control@v0.2": "00f0b064a4f469b00971597c37d97d02daf2f6281a80727d6951bd004b39c169",
+    "model_input@v0.1": "6390d02969bdf46def40fe9bc0c61c4748dbba3a617773585421f5b8618afa8b",
     "model_request@v0.2": "8f554026d34db96d6c52e23d9ae0fa84f2911b8ad9d665469156d8e7b9b39da6",
     "model_result@v0.2": "a5b413a1560403cbd5fc2de41c325ba4a606ad15d0bc0285c3c694fd1f6b3c29",
+    "motion_proposal@v0.2": "c2bfd114f783ba6ac06b44f8cec804e912a3868e5108042aa87b5270c0519bc3",
+    "observation_set@v0.2": "fc49918e0c877579953811a8b1accff779e6e62ffa8f59bf23846d6206aaf0a9",
+    "operation_result@v0.2": "3016e93c6914b7f770a776f4b66d067cd5ed641ffaf38c62e6c4d6beda117df7",
+    "part_status@v0.1": "a27db813f316da03d662e5b393c9dcc4fa7262da26466062f0e891bea24103a7",
+    "plan_state@v0.2": "7249cb8942612cbb1a9f4e61b7f9675b092ee71b335548e446c82faedf399826",
+    "prediction@v0.2": "1ec7102b97e90194828283eb245239b23aae2854f7ce56519302cfc6920c8655",
+    "primitive_proposal@v0.2": "c9ce443ad3d445d73dabe6aeefab1c37214e76eee0db1717e63bea267dd57e26",
+    "resource_bundle@v0.2": "70eb21445dc2c87d099c78ae1c3f67d35797b3296e350dd2881091c2a12a2296",
+    "robot_command@v0.1": "28cac7315bfff6426652e588314ac37502152221b907daf44c7d0bcb6f40c6af",
     "robot_command@v0.2": "94169d03af3153cc41f18d1497961a084c1ef6af3d5eb53421b55c9f3ad332fe",
-    "command_receipt@v0.2": "83b4936f410345e76874227f63c7758e91edbfcdd946a07307c244b38e442280"
+    "robot_snapshot@v0.1": "43f8b822f13a907b567c7f3c4561e0c1702d066ac58c92b978bb0537af697b2e",
+    "selected_mission@v0.2": "a94d697cd789e9d033d39b4d2cb66b463f06f71e10b89cab7b303b18e4aede97",
+    "semantic_action@v0.1": "cb821996ce606adebf944b95c66af871c0e8ecf3792955be7bd91b3e53df2c26",
+    "text_message@v0.1": "6decf463b319b7d4104e8cc4560690388f00f81c87292afe260968ca15b6e18f",
+    "vla_input@v0.2": "c381799c6b57cefdc12a7ca7cd9fb861d6a4befeab6b3f3c7886d20afd985213"
   }
 }

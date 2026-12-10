@@ -227,7 +227,9 @@ mod tests {
         "snapshot":{"node":"eos/primary/interface/egress/status","output":"snapshot"},
         "image":{"node":"eos/primary/interface/egress/model_image","output":"frame"},
         "receipt":{"node":"eos/primary/dispatcher/parts/control","output":"receipt"},
-        "feedback":{"node":"ei/bridge/command/dispatch","output":"feedback"}
+        "feedback":{"node":"ei/bridge/command/dispatch","output":"feedback"},
+        "answer":{"node":"ei/cognition/model/llama","output":"text"},
+        "model_result":{"node":"ei/cognition/model/llama","output":"result"}
       })
     );
     assert_eq!(
@@ -257,12 +259,12 @@ mod tests {
       );
     }
     assert_eq!(
-      nodes["ei/cognition/model/llama"]["inputs"]["text"]["node"],
-      "ei/cognition/context/robot"
+      nodes["ei/cognition/model/llama"]["inputs"]["request"],
+      json!({"node":"ei/cognition/context/robot","output":"request"})
     );
     assert_eq!(
-      nodes["ei/bridge/command/dispatch"]["inputs"]["text"]["node"],
-      "ei/cognition/model/llama"
+      nodes["ei/bridge/command/dispatch"]["inputs"]["text"],
+      json!({"node":"ei/cognition/context/robot","output":"decision"})
     );
     assert_eq!(
       nodes["eos/primary/interface/ingress/command"]["inputs"]["command"]["node"],

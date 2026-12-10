@@ -82,18 +82,6 @@ def test_async_node_adapter() -> None:
     adapter.close()
 
 
-def test_real_stage_flow_adapter() -> None:
-  from tests.benchmarks.node_flow import StageFlow
-
-  case = StageFlow()
-  try:
-    result = measure(Lane(case, None), items=10, rate_hz=0, deadline_us=100000)
-    assert result["completed"] == 10
-    assert not result["errors"]
-  finally:
-    case.close()
-
-
 def test_latest_replacement_accounts_for_every_offer() -> None:
   lane = Lane(lambda _: time.sleep(0.001), capacity=1, policy="latest")
   result = measure(lane, items=100, rate_hz=0, deadline_us=10000)

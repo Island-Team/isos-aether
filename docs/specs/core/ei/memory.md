@@ -2,6 +2,8 @@
 
 Mission memory retains working, episodic and reference records for recall. Consolidation persists admitted evidence, and the operator review route records judgments about past results.
 
+**Runtime scope:** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+
 [中文][doc:design.ei.mission.memory:zh]
 
 <a id="contents"></a>
@@ -86,7 +88,7 @@ lines.append(f"{label} -> {step.outcome.value}")
 
 <a id="consolidation-triggers-and-crash-recovery"></a>
 
-**Consolidation triggers and crash recovery.** There is no timer: the loop wakes on every admission (`wait_changed(stop)`) and does two things per wake. First it drains `records()` (the current FIFO snapshot) into episodic with id-keyed `append` — an unchanged admission drains as a no-op, and the admission's capacity policy is reject-not-evict, so re-draining loses nothing (coalesced high-rate kinds degrade by design). Second it re-checks the working store — the MVP form of §3.3 plan re-checking. Rows reported by `list_stale` (every mission except the one `active_mission()` reports — the planner's `running_mission_id` provider in `core.launch`) belong to missions that died mid-write: if the plan id is not already in episodic, it is saved with outcome `aborted`, `finished_at` = now, and a `crash_recovery` annotation (`source="memory"`, `event="crash_recovery"`, log `plan_crash_recovered`); the stale row is dropped either way.
+**Consolidation triggers and crash recovery:** There is no timer: the loop wakes on every admission (`wait_changed(stop)`) and does two things per wake. First it drains `records()` (the current FIFO snapshot) into episodic with id-keyed `append` — an unchanged admission drains as a no-op, and the admission's capacity policy is reject-not-evict, so re-draining loses nothing (coalesced high-rate kinds degrade by design). Second it re-checks the working store — the MVP form of §3.3 plan re-checking. Rows reported by `list_stale` (every mission except the one `active_mission()` reports — the planner's `running_mission_id` provider in the caller) belong to missions that died mid-write: if the plan id is not already in episodic, it is saved with outcome `aborted`, `finished_at` = now, and a `crash_recovery` annotation (`source="memory"`, `event="crash_recovery"`, log `plan_crash_recovered`); the stale row is dropped either way.
 
 ## Optional vector index
 
@@ -100,7 +102,7 @@ lines.append(f"{label} -> {step.outcome.value}")
 flowchart LR
   root -->|"disabled or import failed"| none["None<br/>keyword-only recall, docs off"]
   idx --> svc["core/mission/memory<br/>RecallService"]
-  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["core.launch<br/>index_docs_corpus"]
+  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["caller<br/>index_docs_corpus"]
   launch --> idx
   svc --> planner["decision/planner.py<br/>digest: prior plans + docs excerpts"]
 ```
@@ -170,7 +172,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>

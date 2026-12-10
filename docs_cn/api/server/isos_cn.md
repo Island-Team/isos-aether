@@ -1178,7 +1178,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 
 - [上级目录](../)
 - 同级文档：
-  - [EI 服务端接口](ei_cn.md)
+  - [EI 服务接口](ei_cn.md)
   - [EOS 服务端接口](eos_cn.md)
   - [已验证软件包准入](package-admission_cn.md)
 

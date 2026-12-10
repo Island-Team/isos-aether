@@ -4,71 +4,19 @@
 
 <a id="ei-准备与诊断"></a>
 
-## 准备 EI
+## 受管 Agent 启动
 
-**源码构建。** 从仓库根目录运行：
+从仓库根目录运行 `./install_dev.sh` 构建产品。在图中配置模型、Robot Context 和 Bridge 节点，并检查生效设置。按[首次部署][doc:isos.first-use]通过 IsOS 执行 Check、Apply 和 Run。开发使用 EOS Mock；EI 不内嵌仿真器。
 
-```sh
-./install.sh # 连同 IsOS 和 EOS 构建并安装 EI。
-# 如果只需要 EI wheel，改用：
-# ./scripts/ei/platform/dispatch.sh build
-```
+独立 Agent 管线、断连北向 API 与 ready-empty 启动已退役。`ei/bin/ei --mode live` 现在拒绝并引导操作员使用 IsOS。管理器通过私有 EI owner 创建并连接已验证节点；`--managed --health-only` 只是受监督的存活子进程。旧 `ei.toml` 管线设置不再自动启动模型、任务队列或记忆循环，实际 Agent 行为通过图节点配置。
 
-**资源配置。** `config/eos.toml` 仅声明共享资源根目录。[资源映射说明](../../../config/eos.toml)包含可复制的被忽略 custom 文件示例及显式 `--island-config` 选择。组件启动和就绪由 IsOS 管理；EI 日志在 `ei.toml` 中配置。
-
-**配置。** 操作默认值由代码提供。[ei.toml](../../../config/ei.toml) 是注释式设置参考，[prompt.toml](../../../config/prompt.toml) 包含生效提示数据，[eos.toml](../../../config/eos.toml) 声明共享契约根，无需复制示例。源码设置和工厂数据共用仓库 `config/`，安装版使用 `share/isos/config/`。`EI_ETC`／`--etc` 可选择私有目录。同一来源内，标准 `prompt.toml` 优先于旧合并提示／`prompts.toml`；本地数据优先于工厂数据，数组整体替换。
-
-**已有本地文件。** 选定根目录中的旧 `models.toml`、`modes.toml` 仍受支持，优先于合并设置；`profiles/<mode>.toml` 最后覆盖对应模式。新设置优先放入 `ei.toml`。整理已有部署时，将旧值移至对应表后移除旧覆盖文件。
-
-> **说明：** API 密钥放入被忽略的仓库根目录 `.env` 或导出的环境变量；[`.env.example`](../../../.env.example)列出可选绑定。已有进程值优先。凭据不应进入 TOML 或日志。
-
-**仅覆盖差异。** 无需复制示例。若要不同的 EI 监听端口，在选定本地 `ei.toml` 中仅写入：
-
-```toml
-[server]
-port = 17101
-```
-
-其他限制、模型绑定及 live／fleet 设置继续使用内置值。注释参考展示精确默认值、模型端点／凭据变量绑定及 gateway／fleet 配方。重新注释或移除设置即可恢复默认；显式来源／值错误直接拒绝。提示更改使用[提示说明](../../../config/ei.toml)，其中解释完整数组替换。源码包包含参考和作者定义的数据，排除私有本地文件和 profile。
-
-IsOS 选择 EI 程序，向 `ei-config` 发送有界设置请求并监督运行时。受管设置只接受隔离 EI 投影；设置健康本身不证明 EI 或 EOS 就绪。`--managed` 仅供 IsOS 使用。线细节由 [EI 设置][doc:interfaces.server.ei.ei-setup-exchange]与[运行时][doc:interfaces.server.ei.northbound-websocket-api]契约定义。
-
-EI 只连接外部 EOS 端点。默认 `live` 配置选择 `127.0.0.1:17002` 的外部监听器；源码检出中若需修改，仅在通过 `EI_ETC` 选择的本地忽略版 `ei.toml` 中添加所需 gateway 覆盖。例如：
-
-```toml
-# config/ei.toml
-[modes.live.gateway]
-host = "127.0.0.1" # 外部 EOS 监听器
-grpc_port = 17102
-```
-
-> **说明：** 操作条目全部保持注释时，内置 live／fleet 模式仍可使用。仅取消所需示例设置的注释。`live` 需要 `127.0.0.1:17002` 的 EOS；`fleet` 需要 `127.0.0.1:16013` 和 `127.0.0.1:16023` 的外部 EOS 实例，须分别启动这些监听器。`127.0.0.1:18011/v1` 的决策模型服务是另一项前提；在 `ei.toml` 的 `[models.<alias>]` 下配置实际模型和端点。示例地址不会启动服务。源码安装包只包含随附配置与配置示例，不包含被忽略的本地启动选择及复制后的配置覆盖文件。需要时用 `EI_ETC` 或 `--etc` 明确选择独立的安装配置根目录。
-
-按 [EOS 首次使用][doc:eos.first-use]启动 EOS，开发时可按需选择 EOS mock 硬件。从仓库根目录运行独立诊断：
-
-```sh
-ei/bin/ei --mode live
-# 其他启动选项：
-# ei/bin/ei --help
-# ei/bin/ei-config --help
-```
-
-EOS 不存在时，EI 提供降级且断连的 API，持续重试配置的端点；只有完整发现后才启动认知。没有内嵌模拟器、媒体子进程或回退后端。`[launch] backend = false` 是单独的 ready-empty API 配置，禁用模型／设备执行。旧 `--mode sandbox`、`[launch].sandbox` 与 `[sandbox]` 明确拒绝，须从本地配置移除。
-
-EI 的主要可读日志为 `data/log/ei.log`；`ei.jsonl` 保存满足严重性下限的结构化诊断和采样流细节。受管运行使用 [IsOS 启动策略][doc:isos.first-use]选择的具体目录，独立工具安全追加到所选根目录。即使从组件目录启动，路径也解析到根数据树。IsOS 从私有 owner 日志接口获取运行状态记录并保留持久 EI 池；生命周期回复仍负责状态和 Stop。`ISOS_LOG_DIR`、`EI_LOG_STEM` 及已解析受管策略在 owner 启动前传入。有界本地检查：
-
-```sh
-timeout 8s ei/bin/ei --mode live # 八秒后结束此次诊断。
-tail -n 30 data/log/ei.log
-```
-
-> **提示：** 若 EOS 发现缺失或不完整，先检查 EOS 健康及 EI 链路诊断再重试；EI 必须获得完整发现代才能准入命令。
-
-可选模型、召回或技能的降级不改变执行记账。备份 `data/ei/state/` 和用户文件；仅在 EI 停止后清理缓存或临时文件。
+通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。
 
 **网页任务通道。** 选定 Context 开启单请求任务模式后，已有机器人文字面板可排队普通目标并回答参数追问。按[机器人 Context 接口][doc:nodes.ei.cognition.context]配置节点及图连线，校验、Apply 并开始新 Run。先发送目标，再 Start；追问用“回答当前问题”，独立排队任务用“发送目标”。状态区分规划、执行、效果验证与能力不支持。计划检查的效果成立，不独立证明整体目标成功。模型／设备未就绪时，通道可展示失败，但不能演示物理执行。
 
-任务会话活动时，发送目标会将独立工作排队，不要为每个排队目标再次 Start。队列已排空且会话空闲时，发送目标后须再次 Start 处理。任务被封锁或 Stop 后，准入关闭，直到新的部署 Run。停止控制是终止，不是暂停。当前任务格式没有定时等待步骤，类型化命令也须具备合格完成证据才能自动执行。参见 [Context 生命周期与限制][doc:nodes.ei.cognition.context]及[网页交互][doc:design.isos.ui.webui]。随附仿真图在显式重新配置前保持已有模式。
+任务会话活动时，发送目标会将独立工作排队，不要为每个排队目标再次 Start。队列已排空且会话空闲时，发送目标后须再次 Start 处理。执行被封锁或 Stop 后，准入关闭，直到新的部署 Run；明确的输入预算准备拒绝不永久关闭准入。停止控制是终止，不是暂停。任务格式支持有界等待并保留匹配命令回执；未显式开启效果验证时，物理效果仍未验证。参见 [Context 生命周期与限制][doc:nodes.ei.cognition.context]及[网页交互][doc:design.isos.ui.webui]。[随附仿真图][doc:start.graph-pool]已启用任务处理和效果验证。
+
+**任务上下文预算：** 使用任务模式时，将 Context 的 `request` 输出接到模型 `request` 输入，选择明确模型别名及 `model_input/1`。不单独限制输入 token；输入加上预留输出不得超过 128K-token 客户端窗口。完整能力和必要观测保留，不另设任务传输字节上限；共享载荷／SDK 边界仍保留。旧图须重新 Check、Apply 并启动新 Run。精确设置、计数服务要求和失败诊断见[模型节点][doc:nodes.ei.cognition.model]；紧凑输入／输出和连续任务见[机器人 Context][doc:nodes.ei.cognition.context]。
 
 <a id="ei-命令参考"></a>
 
@@ -163,10 +111,8 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
-[doc:eos.first-use]: <eos_cn.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-model-inference-owner-exchange>
-[doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei_cn.md#doc-interfaces-server-ei-persistent-owner-control-socket>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
@@ -176,4 +122,5 @@ Linux 上所有者还创建私有 `.bridge` 同级 socket 用于 EI–EOS 输入
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.infra]: <../../api/node/infra_cn.md>
+[doc:start.graph-pool]: <../../../config/graph-pool/README_cn.md>
 <!-- doc-links:end -->

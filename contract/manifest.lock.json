@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "8c2db44943c0fec9489bd572a59763b03bc04a7abfe39ee9ef22d2bdf26e7e3a",
+  "catalog_sha256": "3b18f25ba73a05fa1eda557d4896cfa7eb3b11f35e2b3e4ee50c1aedb67bf1b2",
   "artifacts": [
     {
       "path": "client/isos.v0.1.0.ts",
@@ -763,6 +763,11 @@
       "sha256": "f94617be7e815bef987dca57346189b1a9423ecbbd04988cdc70f3cd3f0d982b"
     },
     {
+      "path": "schemas/isos/package-source.v1.json",
+      "catalog": "isos-package-source-schema",
+      "sha256": "e16e2bb4c1deee9a46fda35887cf90f89754dec6f41e595a792cf5411c21472c"
+    },
+    {
       "path": "schemas/isos/packages-models.v0.1.0.json",
       "catalog": "isos-client-schema",
       "sha256": "4c2dec0775e77833a58f909823a1782202ee38602497144d090faec51bbbd524"
@@ -1313,6 +1318,11 @@
       "sha256": "b09a5d158404a1893550c17986a5c8dba3c2f69ff868d3a2a7a6b2c40336e7f7"
     },
     {
+      "path": "schemas/node/model_input.v0.1.schema.json",
+      "catalog": "node-payload-schemas",
+      "sha256": "494e25db16aeaf7a6891f97dad236bb1fc5f58ba01c5b1455da325e8bbb1aee1"
+    },
+    {
       "path": "schemas/node/model_request.v0.2.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "f5a01b41d5423c9f11abfbfbec83428f54e12e7e74175a2b314249c1eca6c484"
@@ -1350,7 +1360,7 @@
     {
       "path": "schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "19aac33c4400381934f1c257c4dee37f52cc5d4afc882295968382e596746f08"
+      "sha256": "718992bed26f5e87e902d2e6db237a774db1981049f5ca38f36b166f37c93d2f"
     },
     {
       "path": "schemas/node/physical_detection.v0.2.schema.json",
@@ -2558,6 +2568,13 @@
       ]
     },
     {
+      "id": "egia.contracts.node.model_input.v0.1",
+      "sha256": "494e25db16aeaf7a6891f97dad236bb1fc5f58ba01c5b1455da325e8bbb1aee1",
+      "locations": [
+        "schemas/node/model_input.v0.1.schema.json#"
+      ]
+    },
+    {
       "id": "egia.contracts.node.model_request.v0.2",
       "sha256": "f5a01b41d5423c9f11abfbfbec83428f54e12e7e74175a2b314249c1eca6c484",
       "locations": [
@@ -3601,6 +3618,13 @@
       "sha256": "8353d69dc07d8bee1de89c4147d3de13226933e9610507b4d34557a88012eba1",
       "locations": [
         "node/saved-node-instance.v3.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/package/source.v1.json",
+      "sha256": "e16e2bb4c1deee9a46fda35887cf90f89754dec6f41e595a792cf5411c21472c",
+      "locations": [
+        "schemas/isos/package-source.v1.json#"
       ]
     },
     {

@@ -2,6 +2,8 @@
 
 Mission schedules admitted work and tracks its lifecycle. The queue orders pending work, the decision loop selects one Mission at a time, and work sessions retain goal, Plan and Turn state.
 
+**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+
 [中文][doc:design.ei.mission.missions:zh]
 
 <a id="contents"></a>
@@ -195,7 +197,7 @@ Browse documents and subfolders here.
   - [Memory and recall](memory.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>
@@ -204,5 +206,6 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.mission.missions:zh]: <../../../../docs_cn/specs/core/ei/mission-queue_cn.md>
+[doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library.md#doc-sdk-ei-library-missionqueue-missionstore>
 <!-- doc-links:end -->

@@ -24,8 +24,8 @@ def test_source_layout_is_checkout_relative_not_cwd(
   assert layout.component_etc("ei") == root.parent / "config"
   assert layout.contracts == root.parent / "contract"
   assert layout.doc == root.parent / "docs"
-  assert (layout.doc / "node/ei").is_dir()
-  assert (layout.doc / "core/ei").is_dir()
+  assert (layout.doc / "specs/node/ei").is_dir()
+  assert (layout.doc / "specs/core/ei").is_dir()
   assert layout.component_state("ei") == root.parent / "data/ei/state"
   assert layout.log == root.parent / "data"
   assert layout.component_run("isos") == root.parent / "data/isos/run"

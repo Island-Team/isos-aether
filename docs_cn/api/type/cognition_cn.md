@@ -118,6 +118,10 @@
 
 `model_request@v0.2`、`model_control@v0.2`、`model_result@v0.2` 的可执行 schema 权威为根目录 [`contract/schemas/node/`](../../../contract/schemas/node)。[`node/cognition/model/model.py`](../../../ei/node/cognition/model/model.py) 执行包括图像及响应界限在内的运行时校验；EI setup 发布共享描述符。这些是[模型节点][doc:nodes.ei.cognition.model]使用的 `json_v1` / `application/json` 对象，与上文的隔离 policy/world 类型独立。未知字段拒绝，共享请求类型不内嵌端点、模型权重或特定后端身份。
 
+**大容量模型输入。** [`model_input@v0.1`](../../../contract/schemas/node/model_input.v0.1.schema.json) 是独立 `json_v1` / `application/json` 请求载荷，编码上限为 4,194,304 字节。必填 `protocol:"model_input/1"`、相同规则的请求身份与角色、1–32 条 `messages`，以及 `image_ref`（显式 null，或含 `source_node`、`source_time_ns`、`clock`、`sequence`、`frame_id`、`data_sha256` 的记录）。每段文字非空、最多 1,048,576 字符；多部分内容为 1–8 项，沿用上述文字／图片形状。图模型适配器拒绝该端口中的内联图片；图片必须匹配独立连接的生产者及准确样本／哈希。未知字段（含图片引用额外字段）拒绝。时间／序号为非负整数，clock 为 `system|simulation|monotonic`，frame ID 为 1–128 字符，摘要为 64 位小写十六进制。此载荷不改变 `text_message@v0.1` 或 `model_request@v0.2`。字节容量独立于接收模型的 token 预算。
+
+下列请求字段描述 `model_request@v0.2`。
+
 | 请求字段 | 类型 / 单位 | 用途与校验 |
 | --- | --- | --- |
 | `request_id` | string / — | 必填 ASCII `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`；用于关联与保留记录去重。 |

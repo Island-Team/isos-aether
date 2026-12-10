@@ -10,6 +10,8 @@
 
 **首次部署。** 对[随附的图执行 Check 和 Apply][doc:isos.first-deployment]，启动运行、查看状态并执行 Stop。
 
+其他节点图的用途和限制见[图池使用说明][doc:start.graph-pool]。
+
 **GUI。** 在[浏览器工作台][doc:start.gui]编辑和运行图，或检查部署状态。
 
 **CLI。** 通过[命令行][doc:isos.commands]控制部署并查看状态和日志。
@@ -209,6 +211,7 @@ TUI 是用于在终端查看 IsOS 部署及其归属方状态的客户端。先�
 [doc:packages.configure-and-compose]: <start/cli/packages_cn.md#doc-packages-configure-and-compose>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
 [doc:start.gui]: <start_cn.md#doc-start-gui>
 [doc:start.gui.monitor]: <start/gui/monitor_cn.md>
 [doc:start.tui]: <start_cn.md#doc-start-tui>

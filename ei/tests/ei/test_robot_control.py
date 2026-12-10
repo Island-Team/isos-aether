@@ -16,6 +16,7 @@ from ei.node.bridge.command.robot_context import (
   action_object,
   build_request,
 )
+from ei.node.cognition.model.compact import render as render_compact
 
 
 def goal(text="move"):
@@ -82,9 +83,38 @@ def model():
   class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
       request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+      if self.path in {"/apply-template", "/tokenize"}:
+        if state.get("count_mode") == "wait":
+          entered.set()
+          release.wait(2)
+        if state.get("count_mode") == "invalid":
+          self.send_response(503)
+          self.send_header("Content-Length", "0")
+          self.end_headers()
+          return
+        response = (
+          {"prompt": json.dumps(request["messages"])}
+          if self.path == "/apply-template"
+          else {"tokens": [1] * state.get("input_tokens", 100)}
+        )
+        raw = json.dumps(response).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        try:
+          self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+          pass
+        return
       state["requests"].append(request)
       content = request["messages"][-1]["content"]
-      data = json.loads(content[0]["text"] if isinstance(content, list) else content)
+      body = content[0]["text"] if isinstance(content, list) else content
+      if body.startswith("{"):
+        data = json.loads(body)
+      else:
+        from ei.node.cognition.model.compact import parse
+
+        data = parse(body)
       entered.set()
       if state["mode"] == "wait":
         release.wait(2)
@@ -112,7 +142,16 @@ def model():
         {
           "model": "test",
           "choices": [
-            {"message": {"content": json.dumps(action)}, "finish_reason": "stop"}
+            {
+              "message": {
+                "content": (
+                  render_compact({**action, "protocol": "robot_task/2"})
+                  if "robot_task/2" in request["messages"][0]["content"]
+                  else json.dumps(action)
+                )
+              },
+              "finish_reason": "stop",
+            }
           ],
           "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
         }

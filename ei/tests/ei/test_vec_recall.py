@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import math
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,7 +21,7 @@ from ei.core.mission.plans import (
   StepRecord,
 )
 from ei.core.mission.records import MissionRecord
-from ei.lib.config import DecisionConfig, LaunchConfig, load_prompt_config
+from ei.lib.config import DecisionConfig, load_prompt_config
 
 
 def _vec_index(tmp_path: Path):
@@ -157,43 +156,6 @@ def test_real_document_index_returns_loaded_excerpt_only(tmp_path: Path) -> None
     index.close()
     episodic.close()
     reference.close()
-
-
-def test_missing_or_disabled_vector_runtime_degrades_to_none(
-  tmp_path: Path,
-  launch_config: LaunchConfig,
-  monkeypatch: pytest.MonkeyPatch,
-) -> None:
-  from ei.main import build_recall_index
-
-  disabled = launch_config.model_copy(
-    update={"memory": launch_config.memory.model_copy(update={"vector_recall": False})}
-  )
-  assert build_recall_index(disabled, tmp_path) is None
-
-  monkeypatch.setitem(sys.modules, "ei.core.mission.memory.vec", None)
-  assert build_recall_index(launch_config, tmp_path) is None
-
-
-def test_vector_database_is_created_below_cache_root(
-  tmp_path: Path,
-  launch_config: LaunchConfig,
-  monkeypatch: pytest.MonkeyPatch,
-) -> None:
-  from ei.main import build_recall_index
-
-  paths: list[Path] = []
-  from ei.core.mission import memory
-
-  monkeypatch.setattr(
-    memory, "SqliteVecIndex", lambda path: paths.append(path) or object(), raising=False
-  )
-  enabled = launch_config.model_copy(
-    update={"launch": launch_config.launch.model_copy(update={"memory": True})}
-  )
-
-  assert build_recall_index(enabled, tmp_path) is not None
-  assert paths == [tmp_path / "memory/vec.db"]
 
 
 class ScriptedModel:

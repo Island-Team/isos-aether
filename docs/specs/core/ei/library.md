@@ -1,5 +1,7 @@
 # EI library interfaces
 
+**Runtime scope:** These are reusable library APIs. The graph owner does not start the retired pipeline or automatically wire its model, memory, queue or operation services. Explicit callers own construction and cleanup.
+
 <a id="doc-sdk-ei-library-foundation"></a><a id="foundation"></a>
 
 `ei.lib` exposes EI-facing SDK, context and owner-adapter interfaces; cross-project mechanisms belong to the [shared foundation][doc:sdk.foundation]. It must not import `ei.core` or private extensions; import-linter enforces that boundary. Reusable domain values, protocol clients and interpretation live directly in their owning Core modules; graph-specific behavior lives under `ei/node/`. These Python interfaces are source-version scoped, not a separately versioned wire SDK. Node authoring and lifecycle support live in `ei.lib.node`, with public owner values in `ei.lib.node.types`. `ei.lib.contracts` combines generic source and payload readers; `ei.lib.contract_integrity` owns EI shared-resource checks. Reusable domain DTOs and validators stay with Core owners; node-specific settings, values and handlers live beside their declarations under `ei/node/`. Both remain separate from this public library.
@@ -163,7 +165,6 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 | Module | Calls and responsibility |
 | --- | --- |
 | `ei.lib.node` | `Node`, `Setup`, `Payload`, `Settings`, `Field`, `node`, `payload`, `shared_payload`, `Reject`, `start`; see [single-file authoring][doc:sdk.ei.authoring.node-authoring]. |
-| `ei.core.system.stages` | `compose_stages(graph)`, `StageRuntime`, `StageValue`, `stage_data_types()` |
 | `ei.node.node` | `validate_value`, `IsolatedNode`; direct invocation only, no graph execution route |
 | `ei.core.mission.queue` | `MissionQueue`, `MissionStore`, document types and typed mutation errors |
 | `ei.core.mission.memory` | `EpisodicStore`, `WorkingStore`, `ReferenceStore`, `LocalMemoryStore`, `RecallService`, lazy `SqliteVecIndex` |
@@ -294,13 +295,13 @@ Relevant docs:
 
 ### docs corpus (docs.py)
 
-`load_docs_corpus(corpus_dir)` reads every `*.md`/`*.txt` (suffix case-insensitive) under the directory recursively into `{relative_posix_path: text}`; a missing directory logs `docs_corpus_missing` (only when a non-empty path was configured) and an empty or missing directory yields `{}` — docs RAG off, never a launch error. `index_docs_corpus(index, docs)` indexes the mapping into the vector index, returns the count, and logs `docs_corpus_indexed` for non-empty corpora. `core.launch` runs both at startup when `[launch] memory` is true, `[memory] docs_corpus` names a directory, and an index was built (default `docs_corpus = ""` disables docs retrieval).
+`load_docs_corpus(corpus_dir)` reads every `*.md`/`*.txt` (suffix case-insensitive) under the directory recursively into `{relative_posix_path: text}`; a missing directory logs `docs_corpus_missing` (only when a non-empty path was configured) and an empty or missing directory yields `{}` — docs RAG off, never a launch error. `index_docs_corpus(index, docs)` indexes the mapping into the vector index, returns the count, and logs `docs_corpus_indexed` for non-empty corpora. Explicit callers supply the corpus and index; the graph owner does not run these functions automatically.
 
 <a id="services-memoryconsolidationentry-consolidatepy"></a><a id="memory_consolidation_entry-consolidatepy"></a>
 
 ### memory_consolidation_entry (consolidate.py)
 
-`memory_consolidation_entry(queue, store, working, ready, stop, *, active_mission)` is the supervisor entry (subsystem `memory`). `ready` is set before the loop; the `finally` closes the episodic and working stores — the reference store has no loop of its own and closes in `core.launch` after the supervisor stops.
+`memory_consolidation_entry(queue, store, working, ready, stop, *, active_mission)` is the supervisor entry (subsystem `memory`). `ready` is set before the loop; the `finally` closes the episodic and working stores — the reference store has no loop of its own and closes in the caller after the supervisor stops.
 
 <a id="optional-memory-api"></a><a id="services-sqlitevecindex--embedtext"></a><a id="sqlitevecindex--embed_text"></a><a id="doc-sdk-ei-library-sqlitevecindex-embedtext"></a>
 
@@ -622,7 +623,7 @@ Browse documents and subfolders here.
   - [Mission scheduling and lifecycle](mission-queue.md)
   - [Python node discovery and local routing](node-host.md)
   - [EI node authoring and discovery](node-sdk.md)
-  - [Mission runtime supervision and recovery](supervision.md)
+  - [EI Agent runtime supervision and recovery](supervision.md)
   - [EI worker and hosting interfaces](worker.md)
 
 </details>

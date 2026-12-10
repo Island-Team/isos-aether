@@ -49,10 +49,8 @@ kill -TERM "$MANAGER_PID"
 | 组件 | 默认环回地址 | 配置位置 |
 | --- | --- | --- |
 | IsOS HTTP API 和随附 Web 工作台 | `127.0.0.1:17000` | `isos.toml` 的 `[server].http_port`，或 `ISOS_HTTP_PORT` |
-| 独立 EI 操作员 WebSocket | `127.0.0.1:17001` | `ei.toml` 的 `[server].host` 和 `[server].port` |
-| 独立 EI Live 模式使用的外部 EOS gRPC 端点 | `127.0.0.1:17002` | `ei.toml` 的 `[modes.live.gateway]` 须与外部服务一致 |
 
-TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。Fleet 模式为每个外部 EOS 实例配置端点。模型工作流可连接独立模型服务，端点值由该工作流配置。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
+TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。模型工作流可连接独立模型服务，端点值由该工作流配置。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
 
 如需启动第二个管理器，使用独立的 IsOS 主目录，将下列配置写入被忽略的文件（例如 `config/custom/isos.toml`）。在源码目录通过 `ISOS_CONFIG="$PWD/config/custom/isos.toml"` 选择该文件。随附工作台使用同一个 API 端口。若需分开监听，可用 `[server].ui_port` 或 `ISOSUI_PORT` 指定另一个端口。IsOS 监听端口须在 `1024..65535` 范围内。
 

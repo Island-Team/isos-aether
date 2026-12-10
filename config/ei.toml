@@ -1,43 +1,23 @@
 # EI configuration. Comments document the built-in settings. The shipped
 # prompt.toml and eos.toml contain active template and resource definitions.
-# Standalone EI can read overrides from a directory selected by EI_ETC.
-# From the checkout, use an ignored directory such as config/ei/custom:
-#   EI_ETC="$PWD/config/ei/custom" ei/bin/ei
-# Put only the edited tables and keys in that directory's ei.toml. Arrays
-# replace complete arrays. Separate legacy module/profile files take
-# precedence over matching keys in ei.toml.
 # Managed EI reads the deployment projection verified at Apply. Configure its
 # selected program and node settings through the saved graph and manager.
-# For model credentials, set only api_key_env in TOML, then supply the named
-# variable through the process environment or optional source .env.
-#
-# Default ports and endpoints:
-#   [server].port                          17001  standalone EI WebSocket listener
-#   [modes.live.gateway].grpc_port         17002  external EOS endpoint
-#   [[modes.fleet.backends]].gateway      16013 and 16023  external EOS endpoints
-#   [models.gemma4-fast].endpoint          18011  external HTTP model service
-#   [models.gemma4-reasoning].endpoint      18011  external HTTP model service
-# These defaults use loopback. EOS and model ports are outgoing connections;
-# start the corresponding external service before using the mode or model.
-# To override, copy the relevant table below to local ei.toml. For example,
-# set port = 17101 under [server] to change the standalone listener, or set
-# grpc_port = 17102 under [modes.live.gateway] to select another EOS listener.
+# The settings below are retained for configuration readers and explicit
+# library use. They do not start an Agent, WebSocket listener or backend.
+# Separate legacy module/profile files take precedence over matching keys.
+# Model credential references use api_key_env. Supply the named variable
+# through the process environment or optional source .env.
 #
 # Built-in defaults reference:
-# Preferred external EOS mode when EI is run standalone. Choose "fleet" only
-# after configuring the external endpoints below.
 # default = "live"
-
-# Process/backend activation. These are the only master switches; the detailed
-# sections below configure enabled modules but do not activate them.
+#
 # [launch]
 # backend = true
 # memory = false
-
+#
 # [server]
-# host = "127.0.0.1" # Standalone operator WebSocket bind address.
-# port = 17001       # 1..65535.
-# Real-time health stream — status push frequency in Hz (2 = one frame every 0.5s).
+# host = "127.0.0.1"
+# port = 17001
 # status_frequency_hz = 2
 
 # Decision-model selection — names a [models.<name>] binding in this file. Override with

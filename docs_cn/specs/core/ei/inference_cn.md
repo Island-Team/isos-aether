@@ -1,5 +1,7 @@
 <a id="ei-模型推理运行时"></a>
 
+**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+
 # 模型客户端与推理生命周期
 
 已实现的 HTTP 推理节点是 Cognition/model 下的基础能力。System 为选定运行注册、校验和构造节点；外部 llama.cpp 服务拥有模型权重。现有规划器 provider 绑定保持独立，共享模型管理器工厂仍明确不可用。
@@ -34,7 +36,7 @@
   - [任务调度与生命周期](mission-queue_cn.md)
   - [Python 节点发现与本地路由](node-host_cn.md)
   - [EI 节点编写与发现](node-sdk_cn.md)
-  - [任务运行时的监督与恢复](supervision_cn.md)
+  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
   - [EI worker 与宿主接口](worker_cn.md)
 
 </details>
@@ -43,6 +45,7 @@
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei.cognition.model:en]: <../../../../docs/specs/core/ei/inference.md>
+[doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:nodes.ei.cognition.model]: <../../node/ei/cognition/model_cn.md>
 [doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.library.foundation]: <library_cn.md#doc-sdk-ei-library-foundation>

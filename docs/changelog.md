@@ -14,6 +14,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 **Documentation conventions v2.0.3.** Put the overview and key takeaway directly under the title. Consolidate the API, runtime, and first-use overviews, and link to module details from the prose. See the [writing conventions][doc:conventions.documentation-structure-and-writing].
 
+EI Agent runs through the IsOS saved graph, Check, Apply and Run, with nodes hosted by the EI owner. Remove the standalone Agent composition and StageRuntime; standalone `ei --mode live` no longer starts a northbound pipeline. Retain reusable Mission, memory and operation algorithms as explicit libraries without automatic startup. Task failure and recovery policy remains owned by the current node interface. See [runtime supervision][doc:design.ei.runtime.runtime] and [EI first use][doc:ei.first-use].
+
 ## 2026-12-09
 
 The IsOS API and bundled workbench share loopback port `17000` by default. Standalone EI listens on `17001` and its live profile expects an external EOS gRPC endpoint on `17002`. Existing explicit port overrides remain supported. See [default ports][doc:isos.cli.default-ports].
@@ -249,11 +251,13 @@ Browse documents and subfolders here.
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributing.version-and-contract-changes]: <contributing.md#doc-contributing-version-and-contract-changes>
 [doc:conventions.documentation-structure-and-writing]: <conventions.v2.0.3.md#doc-conventions-documentation-structure-and-writing>
+[doc:design.ei.runtime.runtime]: <specs/core/ei/supervision.md>
 [doc:design.eos.sdk]: <specs/core/eos/node-host.md>
 [doc:design.isos.logger]: <specs/core/isos/logs.md>
 [doc:design.isos.robot]: <specs/core/isos/robot.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
+[doc:ei.first-use]: <start/cli/ei.md>
 [doc:eos.first-use]: <start/cli/eos.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.graph-api-v1]: <api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>

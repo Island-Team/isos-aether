@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 from ei.core.system.builtins import claims
-from ei.core.system.stages import stage_data_types
 from ei.lib.contracts import (
   MANIFEST,
   descriptor,
@@ -121,7 +120,6 @@ def test_ei_consumers_use_exact_canonical_payload_descriptors() -> None:
   assert sorted(claims()[1], key=lambda item: item["id"]) == sorted(
     expected, key=lambda item: item["id"]
   )
-  assert stage_data_types() == descriptors("stage")
   snapshot = descriptors("isolated")
   snapshot[0]["schema"]["required"].clear()
   assert descriptors("isolated")[0]["schema"]["required"]

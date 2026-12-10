@@ -157,6 +157,11 @@ class RobotContext(RobotControl):
     self.text = setup.output(
       "text", shared_payload("text_message@v0.1"), contract=TEXT_CONTRACT
     )
+    self.request = setup.output(
+      "request",
+      shared_payload("model_input@v0.1"),
+      contract={"owner": "ei", "id": "model-input", "version": "1"},
+    )
     self.arm = setup.output(
       "arm", shared_payload("text_message@v0.1"), contract=TEXT_CONTRACT
     )

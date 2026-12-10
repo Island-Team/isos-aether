@@ -66,7 +66,7 @@
 
 - [上级目录](../)
 - 同级文档：
-  - [EI 服务端接口](ei_cn.md)
+  - [EI 服务接口](ei_cn.md)
   - [EOS 服务端接口](eos_cn.md)
   - [IsOS 服务端接口](isos_cn.md)
 
