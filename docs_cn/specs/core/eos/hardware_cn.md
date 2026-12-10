@@ -22,6 +22,8 @@ Stop 关闭运动准入，请求已准入执行器停止，记录确认或未知
 
 当前 Rust 运行时准入 CXX mock 硬件适配器、已验证的 v1 软件包摄像头观测节点，以及通过 Dispatcher 命令准入并提供运行绑定 Stop 证明的选定 v2 软件包服务设备。IsOS 安装或链接精确 `v0.2.x` 软件包，在图格式 `0.2.1` 中选定进程及摄像头节点，并验证可执行文件、资源和共享库。EOS 只读已应用图，直接监督软件包进程，并通过私有观测路线运行声明的摄像头适配器。软件包底盘、机械臂、夹爪和躯干命令在就绪前必须具备已验证的 v2 服务移交、Dispatcher 准入及实体 Stop 证明。
 
+所属方和 Dispatcher 通过私有 Unix 流与原生工作进程交换一条有界 JSON 控制请求及响应。[IsOS foundation][doc:sdk.foundation] 为连接、写入和读取提供共用的两秒截止时间。所属方关闭写入半端以结束请求，读取响应直到对端 EOF。请求与响应的上限分别为 64 KiB 和 24 MiB。交换失败后不会重试该请求。
+
 v2 原生工作进程在图路线计划之外处理 Dispatcher 命令回执。所有者准入命令后，工作进程仅调用目标执行器回调，并将唯一且经校验的 `command_result` 返回所有者。图输出和观测回调不能使用这个保留端口，避免回执形成第二条执行器或图路线。
 
 注册节点类型决定位置、能力、设置、端口及生命周期；实例提供身份和选定值。IsOS 在 Apply 前检查精确软件包固定版本与类型化边；EOS 在就绪前检查适配器设置与健康。Dispatcher 准入所有执行器命令，并负责安全与 Stop。Run、观测与 Stop 见[软件包观测契约][doc:interfaces.server.eos.package-observer-runtime]。软件包专属设置属于该软件包仓库。
@@ -57,4 +59,5 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
+[doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 <!-- doc-links:end -->

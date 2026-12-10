@@ -4,6 +4,8 @@ pub mod bridge;
 #[cfg(target_os = "linux")]
 pub mod http;
 #[cfg(target_os = "linux")]
+pub mod unix_stream;
+#[cfg(target_os = "linux")]
 pub mod memory;
 pub mod contract;
 pub mod session;

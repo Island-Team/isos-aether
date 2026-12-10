@@ -1,11 +1,12 @@
 //! Bounded one-request Unix HTTP exchanges. Owners retain route and reply admission.
 
 use std::{
-  io::{self, Read, Write},
-  os::unix::net::UnixStream,
+  io,
   path::Path,
   time::{Duration, Instant},
 };
+
+use crate::unix_stream::{read_until, remaining, write_until};
 
 pub const MAX_HEADER_BYTES: usize = 8192;
 
@@ -17,37 +18,6 @@ pub struct Response {
 
 fn invalid(message: &str) -> io::Error {
   io::Error::new(io::ErrorKind::InvalidData, message)
-}
-
-fn remaining(deadline: Instant) -> io::Result<Duration> {
-  deadline
-    .checked_duration_since(Instant::now())
-    .filter(|value| !value.is_zero())
-    .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "owner HTTP deadline expired"))
-}
-
-fn write_until(stream: &mut UnixStream, mut bytes: &[u8], deadline: Instant) -> io::Result<()> {
-  while !bytes.is_empty() {
-    stream.set_write_timeout(Some(remaining(deadline)?))?;
-    match stream.write(bytes) {
-      Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-      Ok(count) => bytes = &bytes[count..],
-      Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-      Err(error) => return Err(error),
-    }
-  }
-  Ok(())
-}
-
-fn read_until(stream: &mut UnixStream, bytes: &mut [u8], deadline: Instant) -> io::Result<usize> {
-  loop {
-    stream.set_read_timeout(Some(remaining(deadline)?))?;
-    match stream.read(bytes) {
-      Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
-      Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-      result => return result,
-    }
-  }
 }
 
 fn response_head(header: &[u8], limit: usize) -> io::Result<(u16, usize)> {
@@ -135,6 +105,9 @@ pub fn request(
       return Err(invalid("owner HTTP headers exceed bound"));
     }
     let count = read_until(&mut stream, &mut chunk[..available], deadline)?;
+    if count == 0 {
+      return Err(io::ErrorKind::UnexpectedEof.into());
+    }
     response.extend_from_slice(&chunk[..count]);
     if let Some(index) = response.windows(4).position(|bytes| bytes == b"\r\n\r\n") {
       break index;
@@ -149,6 +122,9 @@ pub fn request(
   while body.len() < length {
     let available = (length - body.len()).min(chunk.len());
     let count = read_until(&mut stream, &mut chunk[..available], deadline)?;
+    if count == 0 {
+      return Err(io::ErrorKind::UnexpectedEof.into());
+    }
     body.extend_from_slice(&chunk[..count]);
   }
   Ok(Response { status, body })
@@ -158,7 +134,8 @@ pub fn request(
 mod tests {
   use super::*;
   use std::{
-    os::unix::net::UnixListener,
+    io::{Read, Write},
+    os::unix::net::{UnixListener, UnixStream},
     sync::{
       atomic::{AtomicU64, Ordering},
       mpsc,
