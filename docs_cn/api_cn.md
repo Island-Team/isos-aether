@@ -67,8 +67,8 @@ flowchart LR
     "...": "..."
   },
   "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
-  "contributions": "interfaces/nodes.json",
-  "launch": "services/launch.json",
+  "contributions": "node.json",
+  "launch": "launch.json",
   "files": ["bin/service", "..."],
   "package_config": {
     "...": "..."
@@ -80,11 +80,15 @@ flowchart LR
 }
 ```
 
-`package` 记录 ID、版本、UUID 和发布元数据，`nodes` 选择 SDK 语言和目标。可选的 `contributions`、`launch` 和 `files` 指向额外声明、服务清单及归档文件，`package_config` 选择配置输入。`compatibility` 声明版本与能力要求，`dependencies` 锁定依赖。包 ID 的发布者与包名独立于节点类型的核心、层和组。
+`package` 标识正在构建的发行版。`nodes` 列出 SDK 构建目标，其中 `language` 选择源码构建与声明导出方式，`target` 标识要构建的目标。安装后，归属方根据已验证发行版中的实现声明、入口和 ABI 或工作进程接口来托管节点。
+
+`contributions` 指向可选的 `node.json`，它是声明额外节点、数据类型或节点集的 JSON 对象。`launch` 指向可选的 `launch.json`，它是受管运行服务的 JSON 数组。文件名可自定，路径相对于包根目录。构建器将两者合并到发行清单的 `node_contributions` 中，`files` 则列出随归档交付的文件。
+
+`package_config` 为包选择操作员可编辑的配置输入，`compatibility` 限定可运行的 IsOS 版本和归属方能力，`dependencies` 锁定可复现构建与安装所需的具体软件包发行版。
 
 <a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-**声明**。在[贡献声明][doc:sdk.package.contributions]中指定节点的执行核心、端口、设置和实现。端口可复用内置类型或使用包自有描述符及其[载荷绑定][doc:sdk.package.bindings]。已验证的类型进入选定目录。
+**声明**。软件包 ID 和版本标识发行版，[节点][doc:sdk.node]的类型 ID 标识归属核心下的注册实现，[数据类型][doc:types]的 ID 标识端口使用的载荷契约。两类节点共用选定目录，包内文件名不构成任何一种注册身份。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
@@ -92,7 +96,7 @@ flowchart LR
 
 <a id="process"></a><a id="process--通用进程贡献"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--通用技能选择"></a><a id="release--运行服务字段021"></a>
 
-**启动声明**。为受管工作进程或[运行服务][doc:sdk.package.runtime-service-fields]指定入口、启动依赖及资源要求。管理器或归属方负责启动、就绪和 Stop。
+**启动声明**。在启动文件中声明包级运行服务的可执行入口、就绪依赖和资源需求。已验证发行版中，归属方通过工作进程或原生库的接口声明接入节点实现，管理器监督图所选的包级服务。包级服务的就绪和 Stop 由相应的运行归属方协调。
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
@@ -337,7 +341,6 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.package.manifest]: <api/package/manifest_cn.md>
 [doc:sdk.package.native-example]: <api/package/native-example_cn.md>
 [doc:sdk.package.qualification]: <api/package/qualification_cn.md>
-[doc:sdk.package.runtime-service-fields]: <api/package/contributions_cn.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <api/server/package-admission_cn.md>
 [doc:system.overview]: <architecture_cn.md>

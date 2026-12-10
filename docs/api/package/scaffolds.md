@@ -52,8 +52,7 @@ The [source entry schema](../../../contract/schemas/isos/package-source.v1.json)
 
 ### Node build targets
 
-- `nodes[].language` selects the SDK build path. The default is `rust`.
-- `nodes[].target` identifies the SDK target. For Rust, `isos-worker` is the Cargo binary.
+`language` selects the SDK build and export path. `target` selects its input, such as the Cargo binary name for Rust. The current SDK builder maps Rust to an IsOS external worker, Python to an EI worker, and C++ to an EOS native software plugin. It records the entrypoint and lifecycle adapter or the library and ABI in `release.json`. The execution owner selects the implementation using that verified declaration.
 
 ### Optional build inputs
 
@@ -61,13 +60,13 @@ Add the entries below when the package needs more than the default target. Keep 
 
 | Entry field | Use |
 | --- | --- |
-| `contributions` | Optional path to a JSON object using the existing [node contribution fields][doc:sdk.package.contributions]. It may declare additional node types, datatypes, node sets or implementations. |
-| `launch` | Optional path to a JSON array of [runtime service declarations][doc:sdk.package.runtime-service-fields]. Put managed services here. A package that needs only a library or data can omit this field. SDK worker targets retain their owner-managed lifecycle. |
+| `contributions` | Optional path to a JSON object such as `node.json`. It adds node types, datatypes, node sets, or implementation declarations to the SDK exports. The builder merges them into [`node_contributions`][doc:sdk.package.contributions]. |
+| `launch` | Optional path to a JSON array such as `launch.json` for package-level runtime services. The builder writes the array to `node_contributions.runtime_services`. See [package contributions][doc:sdk.package.contributions] for service entrypoints, dependencies, and resources. |
 | `files` | Additional regular files to archive at the same relative paths, such as service entrypoints, libraries, and resources. The builder verifies the resulting archive against its declarations. |
 | `package_config` | Optional object for a JSON descriptor, a TOML template, and a checker. When the object is present, omitted `descriptor` and `template` use `config/descriptor.json` and `config/package.toml`. |
 | `compatibility`, `dependencies` | Optional owner and product compatibility declarations and exact verified dependency pins. |
 
-This source entry links a node inventory and a managed service plan. Its empty `package_config` object selects the standard descriptor and TOML template.
+This source entry uses `node.json` for additional catalog declarations and `launch.json` for package-level runtime services. The author chooses the filenames, and both paths are relative to the checkout root. Its empty `package_config` object selects the standard descriptor and TOML template.
 
 ```json
 {
@@ -76,8 +75,8 @@ This source entry links a node inventory and a managed service plan. Its empty `
     "version": "0.2.0",
     "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
   },
-  "contributions": "interfaces/nodes.json",
-  "launch": "services/launch.json",
+  "contributions": "node.json",
+  "launch": "launch.json",
   "files": ["bin/camera-service"],
   "package_config": {}
 }
@@ -248,6 +247,5 @@ Browse documents and subfolders here.
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.qualification]: <qualification.md>
-[doc:sdk.package.runtime-service-fields]: <contributions.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>
 <!-- doc-links:end -->

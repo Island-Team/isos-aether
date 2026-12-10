@@ -67,8 +67,8 @@ flowchart LR
     "...": "..."
   },
   "nodes": [{"language": "rust", "target": "isos-worker", "...": "..."}],
-  "contributions": "interfaces/nodes.json",
-  "launch": "services/launch.json",
+  "contributions": "node.json",
+  "launch": "launch.json",
   "files": ["bin/service", "..."],
   "package_config": {
     "...": "..."
@@ -80,11 +80,15 @@ flowchart LR
 }
 ```
 
-`package` records the ID, version, UUID, and publication metadata. `nodes` selects SDK languages and targets. Optional `contributions`, `launch`, and `files` point to extra declarations, service plans, and archive files. `package_config` selects configuration inputs, `compatibility` sets version and capability requirements, and `dependencies` pins required releases. The package ID has its own namespace, independent of the node type’s core, layer, and group.
+`package` identifies the release being built. `nodes` lists SDK build targets. For each target, `language` selects how the builder prepares the source and exports its declarations, and `target` identifies what to build. After installation, the core uses the verified implementation, entrypoint, and ABI or worker interface to host the node.
+
+`contributions` can point to an optional `node.json`, a JSON object that adds node, datatype, or node-set declarations. `launch` can point to an optional `launch.json`, a JSON array of managed runtime services. Both filenames are examples and paths are relative to the checkout root. The builder merges their contents into the release manifest’s `node_contributions`, while `files` names files to carry in the archive.
+
+`package_config` selects operator-editable configuration inputs. `compatibility` sets the supported IsOS range and owner capabilities, and `dependencies` pins the package releases needed to build or install consistently.
 
 <a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-**Declarations**. Define each node’s execution core, ports, settings, and implementation in the [contribution declarations][doc:sdk.package.contributions]. Ports can reuse built-in datatypes or use package descriptors and their [payload bindings][doc:sdk.package.bindings]. Verified types enter the selected catalog.
+**Declarations**. The package ID and version identify a release. A [node][doc:sdk.node] type ID identifies a registered implementation under its execution core, and a [datatype][doc:types] ID identifies the payload contract shared by ports. Built-ins and external types use the same selected catalog. Source filenames and archive paths identify files within the package.
 
 <a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--generic-package-resources"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
@@ -92,7 +96,7 @@ flowchart LR
 
 <a id="process"></a><a id="process--generic-process-contribution"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--generic-skill-selection"></a><a id="release--runtime-service-fields-021"></a>
 
-**Launch plan**. Declare entrypoints, startup dependencies, and resource requirements for managed workers or [runtime services][doc:sdk.package.runtime-service-fields]. The manager or owner handles startup, readiness, and Stop.
+**Launch plan**. The launch file declares executable entrypoints, readiness dependencies, and resource requirements for package-level runtime services. The manager supervises services selected by the graph. For a node implementation, the execution owner uses the release’s worker interface or native ABI and manages its lifecycle.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a><a id="build-one-package"></a>
 
@@ -337,7 +341,6 @@ Browse documents and subfolders here.
 [doc:sdk.package.manifest]: <api/package/manifest.md>
 [doc:sdk.package.native-example]: <api/package/native-example.md>
 [doc:sdk.package.qualification]: <api/package/qualification.md>
-[doc:sdk.package.runtime-service-fields]: <api/package/contributions.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
 [doc:system.overview]: <architecture.md>

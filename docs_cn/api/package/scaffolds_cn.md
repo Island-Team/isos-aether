@@ -52,8 +52,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### 节点构建目标
 
-- `nodes[].language` 选择 SDK 构建方式，默认使用 `rust`。
-- `nodes[].target` 标识 SDK 目标。对 Rust 而言，`isos-worker` 是 Cargo 二进制目标。
+`language` 选择构建与导出流程，`target` 标识该流程的输入，例如 Rust 的 Cargo 二进制目标。当前 SDK 构建器分别用 Rust 生成 IsOS 外部工作进程，用 Python 打包 EI 工作进程，用 C++ 构建 EOS 原生软件插件。构建器把入口和生命周期适配器或库和 ABI 写入发行清单。运行归属方从该已验证清单选择实现。
 
 ### 可选构建输入
 
@@ -61,13 +60,13 @@ isos pkg new vendor/counter --output ./counter-dev
 
 | 入口字段 | 用途 |
 | --- | --- |
-| `contributions` | 可选 JSON 对象路径，使用现有[节点贡献字段][doc:sdk.package.contributions]。可声明额外的节点类型、数据类型、节点集或实现。 |
-| `launch` | 可选 [运行时服务声明][doc:sdk.package.runtime-service-fields] JSON 数组路径。受管服务在这里声明。只提供库或数据的软件包可省略此字段。SDK 工作进程仍由归属方管理生命周期。 |
+| `contributions` | 指向可选的 JSON 对象，例如 `node.json`。它补充 SDK 导出的节点类型、数据类型、节点集或实现声明。构建器合并至 [`node_contributions`][doc:sdk.package.contributions]。 |
+| `launch` | 指向可选的 JSON 数组，例如 `launch.json`，声明包级运行服务。构建器将数组写入 `node_contributions.runtime_services`。每项服务的入口、依赖和载荷以[软件包贡献][doc:sdk.package.contributions]的契约为准。 |
 | `files` | 要以相同相对路径写入归档的其他常规文件，例如服务入口、库和资源。构建器按声明验证生成的归档。 |
 | `package_config` | 可选对象，描述 JSON 描述符、TOML 模板及检查器。对象存在时，省略 `descriptor` 和 `template` 分别使用 `config/descriptor.json` 和 `config/package.toml`。 |
 | `compatibility`、`dependencies` | 可选的归属方与产品兼容性声明，以及已验证的精确依赖引用。 |
 
-以下源码入口链接节点清单与受管服务启动声明。空的 `package_config` 对象选择标准描述符及 TOML 模板。
+以下源码入口通过 `node.json` 补充目录声明，通过 `launch.json` 声明包级运行服务。文件名由作者选择，两条路径均相对于检出根目录。空的 `package_config` 对象选择标准描述符及 TOML 模板。
 
 ```json
 {
@@ -76,8 +75,8 @@ isos pkg new vendor/counter --output ./counter-dev
     "version": "0.2.0",
     "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
   },
-  "contributions": "interfaces/nodes.json",
-  "launch": "services/launch.json",
+  "contributions": "node.json",
+  "launch": "launch.json",
   "files": ["bin/camera-service"],
   "package_config": {}
 }
@@ -248,6 +247,5 @@ isos pkg add-path ./counter --allow-source-build
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions]: <contributions_cn.md>
 [doc:sdk.package.qualification]: <qualification_cn.md>
-[doc:sdk.package.runtime-service-fields]: <contributions_cn.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>
 <!-- doc-links:end -->
