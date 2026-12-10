@@ -11,7 +11,7 @@ The IsOS API describes how callers declare, deploy, and interact with graph comp
 A saved graph contains node instances. Each instance selects a node type, which declares its execution core and its input and output ports. Each port references the exact datatype of the payload it accepts or emits.
 
 ```mermaid
-flowchart LR
+flowchart TD
     BuiltIns["Built-in SDK declarations"] -->|discovered by the core| Catalog["Selected node catalog"]
     Package["External package release"] -->|verified contributions by exact pin| Catalog
     Catalog -->|provides| NodeType["Node type"]
@@ -40,46 +40,37 @@ The [architecture][doc:system.overview.unified-extensions] describes the unified
 
 ## Packages
 
-An external package delivers declarations and implementations as an exact release. It can supply just the features it needs, from a datatype descriptor to an integration with nodes, configuration, and runtime services.
+An external package ships an exact release of node declarations, datatypes, runtime services, or resources. This section follows an SDK package from scaffold through deployment, then describes the editable source entry and the release manifest.
 
-### Package features
-
-**Release metadata.** Declares the package ID, version, UUID, build provenance, and archive assets. Declare dependencies and compatibility requirements where the release needs other packages or specific owner capabilities.
-
-**Node registration.** Declares node types with their execution core, ports, settings, and implementation. Verified package contributions enter the selected node catalog.
-
-**Datatype registration.** Ports can reuse product datatypes or reference payload descriptors supplied by the package. A descriptor defines the payload’s version, format, and size bound.
-
-**Launch and lifecycle.** Declares managed workers or runtime services when needed, including entrypoints, startup dependencies, and resources. The responsible manager or owner handles startup, readiness, and Stop.
-
-**Configuration and checks.** Supplies an operator form and TOML template. A package can also include a checker for draft configuration.
-
-**Resources and graph composition.** A release can include files used by nodes, reusable node sets, or complete graphs that operators can import as drafts.
-
-**Qualification and publication.** Qualify the exact archive with candidate graphs. Checked publication delivers the archive through GitHub and submits its manifest to the IsOS Package Center. After Center approval, users can discover and install the exact release.
-
-A package ID such as `vendor/custom` has publisher and package-name components; `{id,version}` identifies its exact release. This namespace is independent of the node's `core.layer.group.type` placement. Declared library and resource paths use their documented package roots; release asset URLs identify download locations. Neither is a graph reference. See [namespace scopes][doc:sdk.node.namespaces] before choosing contribution names.
+<a id="package-features"></a>
 
 ### Standard package workflow
 
-This path takes an SDK package from source to a published release and then runs that exact release in a saved graph.
+Start with the SDK scaffold, add the declarations and runtime options the package needs, then deliver a checked release.
 
 ```mermaid
-flowchart TD
-    New["Create the scaffold · isos pkg new"]
-    Author["Edit isos-package.json and implement the package"]
-    Build["Build locally · isos pkg build"]
-    Check["Qualify the candidate with its graphs · isos pkg check"]
-    Release["Publish the checked candidate · isos pkg release --checked"]
-    Install["After Center approval, install the exact release"]
-    Select["Select the installed release and save the graph"]
-    Apply["Check and Apply the saved graph"]
-    Run["Run and inspect the deployment"]
-    Stop["Stop the deployment"]
-    New --> Author --> Build --> Check --> Release --> Install --> Select --> Apply --> Run --> Stop
+flowchart LR
+    Scaffold["Scaffold"] --> Declare["Declarations"] --> Configure["Configuration"] --> Launch["Launch plan"]
+    Launch --> Build["Build"] --> Check["Qualification"] --> Publish["Publication"] --> Deploy["Deployment"]
 ```
 
-Build produces `release.json` and the package archive. Package Check rebuilds from the clean source checkout and qualifies its exact candidate archive. Checked publication uses that candidate and its evidence. Graph Check validates the saved deployment selection before Apply.
+**Scaffold**. Run `isos pkg new` to create the package directory and its `isos-package.json`. The source entry records the package identity, version, UUID, and build targets.
+
+**Declarations**. Define each node’s execution core, ports, settings, and implementation. Ports can reuse built-in datatypes or reference descriptors contributed by the package. Verified release contributions enter the selected catalog.
+
+**Configuration**. Add an operator form, TOML template, and optional checker where needed. The package can also carry resource files, reusable node sets, and complete graphs for import.
+
+**Launch plan**. For managed workers or services, declare entrypoints, startup dependencies, and resources. The responsible manager or execution owner handles startup, readiness, and Stop.
+
+**Build**. Run `isos pkg build` to create the archive and `release.json`. The release manifest records provenance, asset digests, compatibility, and exact dependencies.
+
+**Qualification**. Run `isos pkg check` to rebuild from a clean checkout and qualify that exact candidate archive against its graphs. Keep the archive and qualification evidence.
+
+**Publication**. Run `isos pkg release --checked` with the checked candidate. GitHub hosts its archive, and the IsOS Package Center receives its manifest for approval.
+
+**Deployment**. After Center approval, install the exact version and select it in a saved graph. Check and Apply the graph, then Run, inspect, and Stop. Graph Check validates the deployment selection.
+
+A package ID such as `vendor/custom` has publisher and package-name components; `{id,version}` identifies its exact release. This namespace is independent of the node's `core.layer.group.type` placement. Declared library and resource paths use their documented package roots; release asset URLs identify download locations. Neither is a graph reference. See [namespace scopes][doc:sdk.node.namespaces] before choosing contribution names.
 
 ### Package source and release schemas
 
@@ -212,6 +203,23 @@ An external package supplies node declarations and implementations to a selected
 ## Nodes
 
 A node type describes what an execution owner implements. A saved node profile places one instance of that type in a graph. Use this contract to read a profile, declare a type or check which parts of a declaration a selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
+
+### Built-in node workflow
+
+Built-in nodes ship with the IsOS product. Their declarations and implementations live in the owning core’s source tree and use its SDK. Built-ins and external packages share the node, port, and datatype contracts and use the same selected catalog for graph admission.
+
+```mermaid
+flowchart LR
+    Place["Source layout"] --> Declare["SDK declaration"] --> Discover["Discovery"] --> Verify["Verification"]
+```
+
+**Source layout**. Put the declaration and implementation in the owning node tree, `crates/isos-node/`, `ei/node/`, or `eos/node/`. External packages use their own checkout layout and declare their packaged implementations through the verified release.
+
+**SDK declaration**. Describe the type, ports, settings, and lifecycle through the owning SDK and bind the canonical datatypes.
+
+**Discovery**. IsOS and EOS generate built-in registries and bindings at build time. EI discovers its shipped Python declarations at runtime. A saved graph selects a built-in by its type ID.
+
+**Verification**. Check admission, node behavior, and Stop through the selected catalog and owning runtime. See the [change verification guide][doc:contributing.verify-the-changed-boundary].
 
 <a id="profile"></a><a id="profile--node-profile-in-the-saved-graph"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
 

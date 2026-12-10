@@ -11,7 +11,7 @@ IsOS API 说明调用方如何声明、部署和使用图组件。
 保存图包含节点实例。每个实例选择一个节点类型，由该类型声明执行核心以及输入和输出端口。每个端口引用其接收或发出载荷的精确数据类型。
 
 ```mermaid
-flowchart LR
+flowchart TD
     BuiltIns["内置 SDK 声明"] -->|由核心发现| Catalog["选定节点目录"]
     Package["外部软件包发行版"] -->|按精确锁定验证贡献| Catalog
     Catalog -->|提供| NodeType["节点类型"]
@@ -40,46 +40,37 @@ flowchart LR
 
 ## 软件包
 
-外部软件包以一个精确发行版交付声明与实现。它可以只包含特定用途所需的功能，例如提供数据类型，或交付带节点、配置和运行服务的完整集成。
+外部软件包以精确发行版交付节点、数据类型、运行服务和资源。这一节先介绍如何创建、构建、检查和发布软件包，再说明源码入口与发行清单的结构。
 
-### 软件包功能
+<a id="软件包功能"></a>
 
-**发布元数据。** 声明软件包 ID、版本、UUID、构建来源和归档资产。需要其他发行版或特定归属方能力时，声明依赖和兼容条件。
+### 标准软件包流程
 
-**节点注册。** 声明节点类型及各自的执行核心、端口、设置和实现。IsOS 验证的软件包贡献进入选定节点目录。
-
-**数据类型注册。** 端口可以引用产品自带的数据类型，也可以使用软件包贡献的载荷描述符。描述符定义载荷的版本、格式和大小上限。
-
-**启动与生命周期。** 按需声明受管工作进程或运行服务及其入口、启动依赖和资源要求。相应的管理器或归属方负责启动、就绪和 Stop。
-
-**配置与检查。** 提供操作员表单及 TOML 模板，需要检查草稿配置时，可随包提供检查器。
-
-**资源与图组合。** 可随包提供节点所需的资源文件、便于复用的节点集，或可作为草稿导入的完整图。
-
-**资格检查与发布。** 使用候选图检查精确归档。受检发布通过 GitHub 交付归档，并将对应清单提交至 IsOS 软件包中心。中心批准后，读者可发现并安装该精确发行版。
-
-`vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
-
-<a id="选择所需契约"></a>### 标准软件包流程
-
-此流程从 SDK 软件包源码开始，发布发行版，再使用该精确发行版运行保存图。
+从 SDK 脚手架开始，按需添加声明、配置和运行服务，再交付一个经过检查的精确发行版。
 
 ```mermaid
-flowchart TD
-    New["创建脚手架 · isos pkg new"]
-    Author["编辑 isos-package.json 并实现软件包"]
-    Build["本地构建 · isos pkg build"]
-    Check["使用候选图进行资格检查 · isos pkg check"]
-    Release["发布已检查的候选版本 · isos pkg release --checked"]
-    Install["软件包中心批准后安装精确发行版"]
-    Select["选择已安装发行版并保存图"]
-    Apply["对保存图执行 Check 和 Apply"]
-    Run["运行并检查部署状态"]
-    Stop["停止部署"]
-    New --> Author --> Build --> Check --> Release --> Install --> Select --> Apply --> Run --> Stop
+flowchart LR
+    Scaffold["脚手架"] --> Declare["声明"] --> Configure["配置"] --> Launch["启动声明"]
+    Launch --> Build["构建"] --> Check["资格检查"] --> Publish["发布"] --> Deploy["部署"]
 ```
 
-构建生成 `release.json` 和软件包归档。软件包 Check 从干净的源码检出重新构建，并对产生的精确候选归档进行资格检查。受检发布使用该候选归档及其检查证据。图 Check 在 Apply 前验证保存的部署选择。
+**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。在源码入口中填写软件包身份、版本、UUID 和构建目标。
+
+**声明**。用节点声明指定执行核心、端口、设置和实现。端口可复用内置数据类型，也可引用包内的数据类型描述符。经过验证的发行版将贡献交给选定节点目录。
+
+**配置**。按需添加操作员表单、TOML 模板和检查器。包也可以携带资源文件、可复用节点集及可导入的完整图。
+
+**启动声明**。需要受管工作进程或服务时，声明入口文件、启动依赖和资源要求。管理器或执行归属方负责启动、就绪和 Stop。
+
+**构建**。运行 `isos pkg build` 生成归档与 `release.json`。发行清单记录来源、资产摘要、兼容条件和精确依赖。
+
+**资格检查**。运行 `isos pkg check`，使用干净的源码检出重建候选归档，并用候选图检查这一精确归档。保留归档和检查证据。
+
+**发布**。使用 `isos pkg release --checked` 发布已检查候选版本。GitHub 提供归档，IsOS 软件包中心受理对应的发行清单。
+
+**部署**。中心批准后，安装精确发行版并在保存图中选择它。对保存图执行 Check 和 Apply，然后运行、检查和 Stop。图 Check 验证部署选择。
+
+`vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
 
 ### 软件包源码与发行清单结构
 
@@ -213,6 +204,23 @@ flowchart TD
 
 节点类型声明执行归属方实现的行为。保存图中的节点配置选择该类型，并记录实例的设置与连接。具体节点的行为见[内置节点参考][doc:nodes]。
 
+### 内置节点流程
+
+内置节点随 IsOS 产品交付。声明和实现放在仓库的归属核心目录中，并通过归属方的 SDK 提供。内置节点与外部包节点使用共同的节点、端口和数据类型契约，也通过同一个选定目录进行图准入。
+
+```mermaid
+flowchart LR
+    Place["归属目录"] --> Declare["SDK 声明"] --> Discover["发现"] --> Verify["验证"]
+```
+
+**归属目录**。将声明和实现放在对应核心的节点目录下，即 `crates/isos-node/`、`ei/node/` 或 `eos/node/`。外部包则采用自己的检出布局，并通过已验证发行版声明包内实现。
+
+**SDK 声明**。使用归属方 SDK 声明类型、端口、设置与生命周期，并绑定规范的数据类型。
+
+**发现**。IsOS 和 EOS 在构建时生成内置注册表和绑定，EI 在运行时发现随产品交付的声明。保存图通过类型 ID 选择内置节点。
+
+**验证**。使用选定目录和实际归属方运行时检查图准入、节点行为和 Stop。验证步骤见[变更验证指南][doc:contributing.verify-the-changed-boundary]。
+
 <a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
 
 ### 保存图中的节点配置
@@ -300,7 +308,7 @@ nodes: {
 
 先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
 
-<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
+<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a><a id="选择所需契约"></a>
 
 **节点模块**
 
