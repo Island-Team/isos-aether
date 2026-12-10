@@ -1,21 +1,39 @@
 # IsOS 软件包管理器
 
-IsOS 安装并验证精确软件包版本，公开其节点与资源声明，再将选中的贡献准入图。安装不会选择节点、Apply 图、启动工作进程或授权运动。已保存图固定一个精确 `{id,version}`；选中的 EI 或 EOS 运行时还会分别验证实现和路线。本页解释管理器行为与 CLI。软件包作者从 SDK 开始；精确清单字段只在编写契约中定义。
+使用 `isos pkg` 查找、安装、配置和更新软件包。先使用 `vendor/camera` 这类包 ID，再选择目录返回的精确版本。同一套命令适用于任意包 ID。使用图、节点集或配置的命令要求所选发行版提供相应贡献。
 
-[编写软件包][doc:sdk] · [清单与贡献契约][doc:sdk.package] · [首次使用][doc:isos.first-use] · [English][doc:packages:en]
+<details>
+<summary>模块关系与标识</summary>
 
-外部软件包独立于 IsOS 产品归档，按主目录或部署配置选用。安装 IsOS 和运行默认 `demo` 无需执行本页步骤。保存图需要外部贡献时，才按该图的精确锁定安装并配置软件包。
+## 模块关系
 
-**在图中使用软件包**
+作者使用 **SDK** 声明软件包贡献，例如节点、数据类型、服务、适配器、节点集和完整图。发行清单描述这些贡献并绑定归档，GitHub 托管发行资产。**软件包中心**批准发行版、提供在线目录并发布签名索引。**IsOS 管理器**验证发行版、安装到本地存储并记录回执。已保存图选择已安装的贡献。在 Check、Apply 和 Run 时，管理器与选定归属方分别准入图和路线。IsOS 归属方管理 UI 工作进程，EI 负责认知和执行流程，EOS 负责设备与命令准入。
 
-1. [安装或链接精确发行版](#install-link-verify)。
-2. [同步图的精确锁定][doc:packages.sync-exact-graph-pins]。
-3. [配置已安装的选择并组合图][doc:packages.configure-and-compose]。
-4. 按[首次部署][doc:isos.first-deployment]执行 Check、Apply、Run 和 Stop。
+| 标识 | 选择对象 |
+| --- | --- |
+| 软件包 ID，例如 `vendor/camera` | 发布者命名空间中的软件包。精确引用由 ID 和发行版本组成，已登记的开发检出使用 `source`。 |
+| 软件包 UUID | 在经过审查的改名中保持稳定的谱系。命名槽使用 ID 和版本，UUID 槽使用 UUID 和版本并保留已验证的中心权限。 |
+| 中心来源 ID，例如 `lab` | 本地配置的软件包中心，包含可信签名密钥和授权软件包命名空间。镜像传输原始来源的签名快照。 |
+| 节点类型、数据类型和节点路径 | 节点类型声明归属方（`isos`、`ei` 或 `eos`）及其接口。数据类型标识载荷。节点路径选择图中的实例，例如 `eos/primary/hardware/base/mobile-base`。 |
+| 服务、资源和节点集 ID | 包内的受管理入口、声明资源和可复用节点组合。包内相对路径选择归档中的文件。 |
+| 主目录、profile 和部署 | 主目录存放本地状态。profile 选择主目录以及共享存储中的软件包引用。部署绑定已保存图及其本地软件包配置。 |
+
+[标识符作用域][doc:sdk.node.namespaces] · [软件包契约][doc:sdk.package] · [当前版本与兼容性][doc:versions.current-version-identities] · [English][doc:packages:en]
+
+</details>
+
+## 软件包流程
+
+默认 `demo` 使用内置节点。部署选择外部发行版时，使用下面的流程。
+
+1. **查找精确发行版。** [搜索官方中心或查看签名来源](#discover-and-inspect)。
+2. **准备软件包。** [审查并批准安装、验证本地归档或构建已登记的检出](#install-link-verify)。
+3. **准备图。** [同步精确引用][doc:packages.sync-exact-graph-pins]，再[配置服务并组合图][doc:packages.configure-and-compose]。
+4. **部署与维护。** 执行 [Check、Apply、Run 和 Stop][doc:isos.first-deployment]。变更或停用选择时参见[更新与删除](#updates-upgrades-and-removal)。
+
+发布时先[编写和构建](#package-authoring)、[登录](#authentication)，再[验证并发布][doc:packages.qualification-and-publication]。[命令索引](#package-command-map)列出当前 CLI 和计划工作。
 
 ## 验证与选择
-
-软件包名称使用发布者／软件包命名空间，例如 `vendor/custom`；`{id, version}` 选择准确发行。这独立于执行归属方和节点位置：包可以在 `ei` 或 `eos` 下声明受支持类型，无需更改包 ID。`lib/custom.so` 等载荷相对路径是包内文件，不是节点路径。参见[标识符作用域][doc:sdk.node.namespaces]与[发行契约][doc:sdk.package.package-release-contract]。
 
 管理器选择版本及主机兼容资产，检查元数据、声明长度和 SHA-256 摘要，拒绝不安全归档路径和链接，验证贡献与资源，并在发布存储项和回执前暂存结果。失败会拒绝发布，不会安装部分字节。即使版本已验证，缺少归属方、ABI、能力、资源或路线仍可能使其无法用于选中图。
 
@@ -58,22 +76,27 @@ isos --profile demo config validate /absolute/demo.nodes.json
 
 安装后按[首次使用][doc:isos.first-use]配置软件包、验证、Apply 已保存修订，再 Run。同一 profile 的所有已应用部署必须使用一致的软件包版本。只能在停止时更改选择，更改后需重新 Apply。profile 的目录和执行只接受选中版本。`pkg list` 仍是共享存储清单，可显示其他已安装版本；出现在清单中并不表示选中。安装失败保留先前选择，但已完成的独立下载可保留在缓存中。
 
+<a id="discover-and-inspect"></a>
+
 ## 发现与检查
 
-示例 ID 仅为说明，请替换为真实已验证版本。`latest` 是发现便利功能，不是已保存图引用。
+将 `vendor/camera` 替换为所需包 ID，将 `RELEASE` 替换为搜索返回的精确版本。
 
 ```sh
 isos pkg search camera --limit 10
-isos pkg info vendor/camera --version 1.0.0
+isos pkg info vendor/camera --version RELEASE
 isos pkg list --json
 isos pkg node-sets
 ```
 
-`pkg search` 和 `pkg info` 在线查询官方软件包中心，官方实时目录及其签名索引仅接受清单模式 `0.2.4`。若精确发行版已退役，请使用当前清单模式重新构建和验证，再发布新的精确版本。本地 `pkg list` 报告已安装回执。搜索返回 `items` 和 `next_offset`。将非空的 `next_offset` 作为同一查询的 `--offset` 来获取后续结果。每页默认 20 条，最多 50 条。在线发现与本地兼容性不同。安装前阅读平台、来源、契约和归属方需求。本地验证使用构建内置支持映射及选中归属方能力回复，不依赖 GitHub 查询来决定兼容性。
+`pkg search` 和 `pkg info` 在线查询官方软件包中心。若服务器拒绝某个发行版，请按返回的诊断处理。本地 `pkg list` 报告已安装回执。搜索返回 `items` 和 `next_offset`。将非空的 `next_offset` 作为同一查询的 `--offset` 来获取后续结果。每页默认 20 条，最多 50 条。在线发现与本地兼容性不同。安装前阅读平台、来源、契约和归属方需求。本地验证使用构建内置支持映射及选中归属方能力回复，不依赖 GitHub 查询来决定兼容性。
 
 在工作台首页使用 **发现软件包**。打开发行版详情查看平台和依赖。点击 **选择此发行版** 会把精确软件包引用填入手动安装使用的表单。然后点击 **从目录安装** 查看下载批准。
 
-在 **发现软件包** 中选择已启用的签名软件包中心，可浏览其经过验证的本地缓存。索引过期后仍可浏览。安装前，请先点击 **刷新签名索引** 再选择发行版。安装表单及下载批准会显示所选中心。点击 **使用官方在线目录** 可将手动输入的软件包引用切回默认来源。
+在 **发现软件包** 中<details>
+<summary>签名来源、谱系与历史恢复</summary>
+
+选择已启用的签名软件包中心，可浏览其经过验证的本地缓存。索引过期后仍可浏览。安装前，请先点击 **刷新签名索引** 再选择发行版。安装表单及下载批准会显示所选中心。点击 **使用官方在线目录** 可将手动输入的软件包引用切回默认来源。
 
 若需分别保留名称和版本相同的软件包，在签名 Center 安装表单中选择 **按 UUID 安装**，并在批准对话框中核对 Center、UUID 和依赖计划。在 **软件包配置** 中，按 Center 和 UUID 选择已安装的发行版，再使用其 **表单** 或 **TOML** 编辑配置。要运行该发行版，请按[保存图绑定流程][doc:packages.sync-exact-graph-pins]选择该槽位。
 
@@ -94,18 +117,18 @@ isos pkg index list lab
 
 **高级来源配置。** 批量配置或修改已有设置时，编辑 `config/package-centers.toml` 里的 `[[sources]]` 条目。必填字段为 `id`、`url`、`public_key` 和 `namespaces`。可按需设置 `enabled`、`index_schema`、`mirror`、`rotation_proof_file` 和 `refresh_interval_seconds`。CLI 添加时也可指定这些选项。设为 `enabled = false` 后，该条目仍在来源管理中显示，但不参与发现或刷新。
 
-**镜像与离线快照。** Port 镜像要求原始来源提供 v2 签名索引。为 HTTPS 镜像新增独立来源条目，并在原始来源条目中保留受信任的密钥及命名空间。运行 `isos pkg index update ORIGIN --via MIRROR` 单次通过镜像刷新，或在原始来源条目中设置 `mirror = "MIRROR"`，供 CLI 和 Web 刷新使用。镜像刷新失败时，IsOS 保留原始来源下上次已验证的索引。刷新使用原始来源的 ID、索引模式、签名密钥、命名空间和修订校验。离线更新时，保存 Center 完整的签名索引 JSON 响应，并运行 `isos pkg index import ORIGIN FILE`。查看或安装时选择原始来源 ID。安装下载的归档或使用本地 `--asset FILE` 时，IsOS 均校验原始清单及归档摘要。
+**镜像与离线快照。** 为 HTTPS 镜像新增独立来源条目，并在原始来源条目中保留受信任的密钥及命名空间。运行 `isos pkg index update ORIGIN --via MIRROR` 单次通过镜像刷新，或在原始来源条目中设置 `mirror = "MIRROR"`，供 CLI 和 Web 刷新使用。镜像刷新失败时，IsOS 保留原始来源下上次已验证的索引。刷新使用原始来源的 ID、索引模式、签名密钥、命名空间和修订校验。离线更新时，保存 Center 完整的签名索引 JSON 响应，并运行 `isos pkg index import ORIGIN FILE`。查看或安装时选择原始来源 ID。安装下载的归档或使用本地 `--asset FILE` 时，IsOS 均校验原始清单及归档摘要。
 
 使用 `isos pkg index search <source> [query]` 离线分页查找精确发行版。搜索匹配软件包 ID、发布命名空间、简介、贡献的节点和类型 ID，以及经验证的历史包名。可按归属方（`isos`、`ei`、`eos`）、贡献类型（`node`、`type`、`service`、`adapter`、`graph`）或当前产品主机是否有可选工件进行筛选。筛选先于分页。**发现软件包** 中选定签名中心后，也可使用相同的筛选条件。
 
 ```sh
 isos pkg index search lab camera --owner eos --contribution node --compatible-only
-isos pkg index info lab vendor/camera 1.0.0
+isos pkg index info lab vendor/camera RELEASE
 ```
 
 精确详情包含经批准的清单，以及同一签名中心和经验证名称历史下的最近精确发行版。主机可用性检查清单、产品版本与工件选择。软件包预览和 Apply 还会检查依赖与归属方要求。已过期的验证索引和旧版清单仍可浏览。搜索及详情包含来源、签名修订号、生成时间和到期时间。
 
-**签名包名。** 若来源提供 `/api/packages/v2/index`，在 Web 表单选择签名索引第 2 版，或添加时传入 `--index-schema 2`。修改已有条目时设置 `index_schema = 2`，然后刷新索引。CLI 新登记来源默认使用 v2。官方来源自动使用 v2 并保留配置的公钥。首个官方 v2 快照的修订号必须高于本地保留且已验证的 v1 修订号。其他来源保留其已配置的索引版本。第 2 版单独缓存为 `<source>.v2.json`，其中包含 Center 签名的包名历史和发布证明。IsOS 根据来源配置的密钥与命名空间验证历史。搜索会匹配有证明的发行版的新旧包名，并显示原始发行版 ID。查看精确发行版时，先直接匹配请求的 ID 和版本，再查找该精确版本的签名包名历史。可从过期但已验证的快照浏览和查看，安装和编写依赖需要未过期的快照。
+**签名包名。** 发布签名包名历史与发行证明的来源可以解析经过审查的别名。使用 `--index-schema` 或 `index_schema` 匹配来源的索引模式。管理器验证已配置的密钥、命名空间和保留的修订下限。搜索会匹配有证明的发行版的新旧包名，并显示原始发行版 ID。查看精确发行版时，先直接匹配请求的 ID 和版本，再查找该精确版本的签名包名历史。可从过期但已验证的快照浏览和查看，安装和编写依赖需要未过期的快照。
 
 使用 `isos pkg index lineage SOURCE ID VERSION` 验证精确发行版的发布者签名绑定。命令使用该 Center 配置的密钥，将证明中的 UUID、仓库和清单摘要与缓存中的精确发行版比对。若已安装发行版，还须匹配已验证的 UUID 和发行摘要。该检查会向 Center 获取最新证明。
 
@@ -143,57 +166,66 @@ isos pkg identity adopt vendor/camera 1.2.3 --center lab --approve-plan APPROVAL
 isos pkg identity historical-evidence UUID VERSION > historical-review.json
 ```
 
-两方 Center 共同签署第 2 版授权交接。将导出的 `receipt_manifest_sha256` 写入 `releases`，将 `review_sha256` 写入 `historical_reviews`，均以精确发行版本为键。两方先发布交接，再由继任审核者导入绑定。后续交接须保留所有已承诺的审查记录。
+两方 Center 共同签署包含历史审查记录的授权交接。将导出的 `receipt_manifest_sha256` 写入 `releases`，将 `review_sha256` 写入 `historical_reviews`，均以精确发行版本为键。两方先发布交接，再由继任审核者导入绑定。后续交接须保留所有已承诺的审查记录。
 
 使用 `pkg identity transfer` 在现有 IsOS UUID 存储中记录交接。恢复已移除归档时，刷新或导入继任来源的签名索引，然后预览并批准 `pkg identity adopt ID VERSION --center SUCCESSOR`。离线恢复时提供其证明及原归档。现有安装保留其回执。IsOS 比对精确 UUID、清单、资产、载荷及审查记录后，可使用已授权继任来源提供的归档满足原保存图的绑定。Sync 保留保存图字节。安装输入变化后，先 Check 和 Apply，再启动部署。
+
+</details>
 
 <a id="install-link-verify"></a>
 
 ## 安装、链接与验证
 
-目录安装先预览精确资产，请求批准后下载。显式指定 `--center` 时，从该 Center 未过期且通过验证的缓存解析所选发行版及其全部依赖。所有引用都必须是同一快照中的精确版本。非交互安装使用 `--approve-plan` 批准绑定来源的完整计划。来源、公钥、签名快照或依赖计划变化后需要重新批准。
+使用包 ID 安装精确发行版，并按提示批准下载计划。下面的其他命令用于验证或安装已取得的归档。
 
 ```sh
-isos pkg index update lab
-isos pkg install vendor/camera@1.0.0 --center lab
-isos pkg install vendor/camera@1.0.0 --center lab --approve-plan <plan-digest>
-```
-
-已知 UUID 时，使用 `isos pkg install <uuid>@<version> --center <source>`。IsOS 在选中的快照内按完整 UUID 和精确版本查找，计划显示解析出的包名。命令仅接受完整 UUID，并拒绝歧义。模式 `0.2.4` 的依赖还要求所选发行版的 UUID 与声明一致。从本地清单与归档安装时，请先单独安装缺失的 UUID 依赖，再批准父包。参见[发行版依赖][doc:sdk.package.package-release-contract]。
-
-在第 2 版来源中，索引内精确匹配的 ID 和版本优先于包名重定向。已有签名包名历史时，UUID 和别名仅能选择该历史中有发布证明的发行版。登记前发布的发行版仍可通过其原始 ID 和精确版本选择。例如从 `vendor/camera` 更名为 `vendor/vision` 后，如果历史中包含相应证明，`isos pkg install vendor/vision@1.0.0 --center lab` 可以选中原始的 `vendor/camera@1.0.0`。计划和安装回执使用原始发行版 ID。已保存图和依赖引用保留其精确发行版 ID，使用别名不会选中其他版本。
-
-离线安装可通过 `--asset` 提供根软件包的精确归档，并在预览和批准时使用相同选项。IsOS 根据签名清单验证归档。已有匹配且经过验证的归档安装可复用于依赖。具名存储的每个精确 ID 和版本只有一个位置，同一引用的不同清单会引发冲突。通过签名安装的新回执记录其 Center 来源。使用 `pkg update --signed` 查看对应签名中心中的补丁候选。
-
-**UUID 存储。** 从签名 Center 安装时，在预览和批准两步都使用 `--uuid-store`。依赖闭包中的每个发行版都须声明规范的 UUID。IsOS 在首次安装成功后记录 Center ID 和签名密钥，作为该 UUID 跨版本的授权来源。此后，即使选择不同版本，也会拒绝来自其他 Center 或密钥的安装。每个已验证归档存放于 `<store>/.identity-v1/<uuid>/<version>`。包 ID 和版本相同的发行版在 UUID 不同时可以并存。安装回执保留原始 ID 和版本，并记录 `schema_version: 3` 及 Center 来源。清单和载荷继续使用原始包 ID。
-
-```sh
-isos pkg install vendor/camera@1.0.0 --center lab --uuid-store
-isos pkg install vendor/camera@1.0.0 --center lab --uuid-store --approve-plan <plan-digest>
-isos pkg identity list
-isos pkg identity verify <uuid> 1.0.0
-```
-
-`pkg identity list` 和 `pkg identity verify` 离线读取已验证的 UUID 回执。普通 `pkg list` 报告具名槽位。仅含 ID 和版本的已保存图使用具名槽位。
-
-UUID 存储支持安装带 UUID 的依赖使用历史名称的发行版。所选的第 2 版 Center 必须证明该名称和所声明 UUID 的精确发行版。优先检查索引中 ID 和版本完全匹配的发行版，UUID 冲突时拒绝安装计划。审批前查看父包安装计划中的 `dependency_aliases` 映射。父包的安装回执也记录该映射，因此已绑定的图可以离线验证其规范依赖。保存的节点锁定使用发行版的规范名称。
-
-如果已有签名并通过验证的具名回执记录了同一 UUID，首次安装到 UUID 存储时也须匹配该回执的 Center 和签名密钥。精确发行版的信任依据是签名 Center 对其 UUID 的声明。第 2 版 Center 的包名历史所涵盖的软件包还须提供对应发行版证明。
-
-```sh
-isos pkg install vendor/camera --version 1.0.0
+isos pkg install vendor/camera --version RELEASE
 isos pkg verify /absolute/release.json /absolute/payload.tar.gz
 isos pkg install --manifest /absolute/release.json --asset /absolute/payload.tar.gz --allow-unapproved
 ```
 
+<details>
+<summary>使用签名来源或 UUID 槽安装</summary>
+
+目录安装先预览精确资产，请求批准后下载。显式指定 `--center` 时，从该 Center 未过期且通过验证的缓存解析所选发行版及其全部依赖。所有引用都必须是同一快照中的精确版本。非交互安装使用 `--approve-plan` 批准绑定来源的完整计划。来源、公钥、签名快照或依赖计划变化后需要重新批准。
+
+```sh
+isos pkg index update lab
+isos pkg install vendor/camera@RELEASE --center lab
+isos pkg install vendor/camera@RELEASE --center lab --approve-plan <plan-digest>
+```
+
+已知 UUID 时，使用 `isos pkg install <uuid>@<version> --center <source>`。IsOS 在选中的快照内按完整 UUID 和精确版本查找，计划显示解析出的包名。命令仅接受完整 UUID，并拒绝歧义。带 UUID 的依赖要求所选发行版的 UUID 与声明一致。从本地清单与归档安装时，请先单独安装缺失的 UUID 依赖，再批准父包。参见[发行版依赖][doc:sdk.package.package-release-contract]。
+
+在签名来源中，索引内精确匹配的 ID 和版本优先于包名重定向。已有签名包名历史时，UUID 和别名仅能选择该历史中有发布证明的发行版。登记前发布的发行版仍可通过其原始 ID 和精确版本选择。例如从 `vendor/camera` 更名为 `vendor/vision` 后，如果历史中包含相应证明，`isos pkg install vendor/vision@RELEASE --center lab` 可以选中原始的 `vendor/camera@RELEASE`。计划和安装回执使用原始发行版 ID。已保存图和依赖引用保留其精确发行版 ID，使用别名不会选中其他版本。
+
+离线安装可通过 `--asset` 提供根软件包的精确归档，并在预览和批准时使用相同选项。IsOS 根据签名清单验证归档。已有匹配且经过验证的归档安装可复用于依赖。具名存储的每个精确 ID 和版本只有一个位置，同一引用的不同清单会引发冲突。通过签名安装的新回执记录其 Center 来源。使用 `pkg update --signed` 查看对应签名中心中的补丁候选。
+
+**UUID 存储。** 从签名 Center 安装时，在预览和批准两步都使用 `--uuid-store`。依赖闭包中的每个发行版都须声明规范的 UUID。IsOS 在首次安装成功后记录 Center ID 和签名密钥，作为该 UUID 跨版本的授权来源。此后，即使选择不同版本，也会拒绝来自其他 Center 或密钥的安装。每个已验证归档存放于 `<store>/.identity-v1/<uuid>/<version>`。包 ID 和版本相同的发行版在 UUID 不同时可以并存。安装回执保留原始 ID 和版本，并记录 Center 来源。清单和载荷继续使用原始包 ID。
+
+```sh
+isos pkg install vendor/camera@RELEASE --center lab --uuid-store
+isos pkg install vendor/camera@RELEASE --center lab --uuid-store --approve-plan <plan-digest>
+isos pkg identity list
+isos pkg identity verify <uuid> RELEASE
+```
+
+`pkg identity list` 和 `pkg identity verify` 离线读取已验证的 UUID 回执。普通 `pkg list` 报告具名槽位。仅含 ID 和版本的已保存图使用具名槽位。
+
+UUID 存储支持安装带 UUID 的依赖使用历史名称的发行版。所选的签名 Center 必须证明该名称和所声明 UUID 的精确发行版。优先检查索引中 ID 和版本完全匹配的发行版，UUID 冲突时拒绝安装计划。审批前查看父包安装计划中的 `dependency_aliases` 映射。父包的安装回执也记录该映射，因此已绑定的图可以离线验证其规范依赖。保存的节点锁定使用发行版的规范名称。
+
+如果已有签名并通过验证的具名回执记录了同一 UUID，首次安装到 UUID 存储时也须匹配该回执的 Center 和签名密钥。精确发行版的信任依据是签名 Center 对其 UUID 的声明。签名 Center 的包名历史所涵盖的软件包还须提供对应发行版证明。
+
+</details>
+
 `pkg verify` 验证传入的清单/归档组合，不修复已安装存储。Apply 和 Run 分别验证选中的已安装回执及字节。
 
-重复安装同一健康发行版会验证并复用其字节。修复损坏且无引用的发行版时，使用 `isos pkg install vendor/camera --version 1.0.0 --reinstall`，必须匹配原验证发行元数据与资产摘要。同一 ID/版本下变化的元数据会被拒绝。修复仍要求下载批准及引用保护；`--reinstall` 不能与 `--graph` 或 `--source` 同用。开发版本需要再次显式执行源码安装命令来准备修改后的文件。
+重复安装同一健康发行版会验证并复用其字节。修复损坏且无引用的发行版时，使用 `isos pkg install vendor/camera --version RELEASE --reinstall`，必须匹配原验证发行元数据与资产摘要。同一 ID/版本下变化的元数据会被拒绝。修复仍要求下载批准及引用保护；`--reinstall` 不能与 `--graph` 或 `--source` 同用。开发版本需要再次显式执行源码安装命令来准备修改后的文件。
 
 开发时可链接显式清单与载荷目录，或从源码检出安装：
 
 ```sh
-isos pkg link vendor/camera 1.0.0 /absolute/payload --manifest /absolute/release.json
+isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/release.json
 isos pkg add-path ./package-checkout --allow-source-build
 ```
 
@@ -207,8 +239,8 @@ isos pkg add-path ./package-checkout --allow-source-build
 
 ```sh
 # 替换示例软件包 ID、版本和包内图名称。
-isos pkg graphs vendor/camera 1.0.0
-isos pkg install-graph vendor/camera 1.0.0 demo --name camera-demo
+isos pkg graphs PACKAGE_ID RELEASE
+isos pkg install-graph PACKAGE_ID RELEASE GRAPH_ID --name local-demo
 ```
 
 管理器先展示合并安装预览并获得批准，准备图的软件包依赖，再创建新的图池文件。已有名称被拒绝，保留本地编辑。随后配置、验证草稿，按首次使用流程 Apply 保存修订并 Run；导入本身不 Apply 或 Run。
@@ -229,11 +261,16 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 `pkg install --graph` 与 `pkg sync --graph` 共用精确版本准备路径；图安装不可与单包安装参数组合。手工编辑图后，先执行 `isos pkg requirements --graph /absolute/path/to/graph.nodes.json` 显式刷新保存汇总。此命令原子更新需求，并拒绝冲突的软件包版本。
 
+<details>
+<summary>将发行版绑定到特定谱系</summary>
+
 选择并验证图的软件包后，运行 `isos pkg bind-lineage --graph FILE` 预览完整的软件包谱系和当前文件修订。将返回的修订作为 `--revision SHA256` 传入即可保存绑定。明确替换绑定的发行版或刷新本地源码后，应再次查看预览。此命令使用已验证的身份生成绑定，不安装包，也不修改节点上的包引用。若整个依赖闭包绑定同一个签名 Center，同步会根据固定密钥及绑定来源的批准，从该 Center 的已验证索引恢复缺失包。若依赖来自多个来源，请在同步前显式恢复缺失包。参见[图需求][doc:sdk.node.requirements]。
 
 对于已安装到 UUID 存储的依赖闭包，运行 `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` 预览，随后传入 `--revision SHA256` 保存。请先通过所选签名 Center 安装每个精确发行版。保存的固定引用仅使用发行清单中的规范名称。迁移已绑定的命名槽需要原有的已验证闭包，并比对原有 UUID、摘要及已固定的 Center 来源和密钥。
 
 升级已绑定到 UUID 存储的图时，先安装目标发行版，再在单独的草稿中修改软件包引用。运行 `isos pkg bind-lineage --graph FILE --from-draft DRAFT --uuid-store --center SOURCE` 预览。把返回的两个摘要分别作为 `--revision SHA256 --draft-revision SHA256` 传入，以替换保存文件。保留的包名须继续使用同一 UUID。保留的 UUID 须继续使用同一 Center 和密钥，包括通过已审核的包名变更进行升级。Run 前先 Sync 并 Apply 更新后的图。
+
+</details>
 
 Sync 读取图，不修改文件字节或版本引用。它验证已安装发行版，并安装缺失的精确版本；不会解析 `latest` 或升级版本引用。缺失目录包沿用现有精确工件预览与摘要批准，非交互批准使用 `--approve-download '<approval-digest>'`，可重复传入以批准多个精确工件。
 
@@ -256,15 +293,17 @@ isos pkg add-path /absolute/new-checkout --allow-source-build \
 
 ## 配置与组合
 
-部署本地软件包 TOML 位于已验证载荷外，并按精确引用隔离。已验证描述符定义允许值与服务。可使用编辑助手或带修订检查的导入：
+运行 `isos pkg configure ID@RELEASE`，在文本编辑器中打开部署本地的 TOML。服务声明了已验证的安装助手时，缺少所需路径且在交互终端传入 `--service SERVICE` 会提示运行助手。需要逐字段表单时，使用工作台的 **软件包配置**。管理器按同一个已验证配置描述符校验两种方式。
+
+以下命令用于查看、验证或导入配置草稿：
 
 ```sh
-isos pkg configure vendor/camera@1.0.0
-isos pkg config show vendor/camera@1.0.0
-isos pkg config validate vendor/camera@1.0.0 /absolute/local.toml
+isos pkg configure vendor/camera@RELEASE
+isos pkg config show vendor/camera@RELEASE
+isos pkg config validate vendor/camera@RELEASE /absolute/local.toml
 # 将此值替换为 config show 返回的当前配置修订。
 PACKAGE_CONFIG_REVISION="REPLACE_WITH_CURRENT_REVISION"
-isos pkg config import vendor/camera@1.0.0 /absolute/local.toml \
+isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
   --revision "$PACKAGE_CONFIG_REVISION"
 ```
 
@@ -278,6 +317,9 @@ isos pkg config import vendor/camera@1.0.0 /absolute/local.toml \
 
 若软件包声明了检查器文件输入，在对应字段中填写绝对路径。Check 读取本地文件，并向软件包检查器提供只读快照。即使已保存的 TOML 修订未变，就地修改文件也可能使状态从 **已检查** 变为 **未检查**。Run 前须通过 Apply 验证新输入。参见[软件包配置契约][doc:sdk.package.configuration]。
 
+<details>
+<summary>配置迁移与部署切换</summary>
+
 对于 UUID 存储中的发行版，`pkg configure` 和 `pkg config` 使用 `<uuid>@<version>`。TOML 中的 `[package].id` 仍使用原始清单 ID。配置和经批准的设置输出按已验证 UUID 和精确版本分别保存。已有保存的覆盖配置时，先在部署选用的 profile 中运行 `isos pkg config migrate NAME@VERSION UUID@VERSION`，再将图绑定到 UUID 存储。两个槽位必须包含同一已验证归档。签名授权方须一致，或 UUID 槽位中的旧发行版已通过记录的继任交接恢复。此操作可离线执行，每次处理一个部署中的一个精确引用。
 
 先运行命令预览，再使用返回的 `approval` 作为 `--approve-plan SHA256` 重跑。预览包含部署作用域、输入摘要及目标状态。批准时重新检查回执与配置字节是否匹配，再将源覆盖配置逐字节保存为私有副本。源配置变化后需要重新预览。若目标已包含相同的覆盖配置且批准的输入仍匹配，可以重复使用同一批准。目标已保存不同内容时，命令保留该内容并报告冲突。具名覆盖配置继续可用。若需主动修改配置，请使用带修订检查的导入。
@@ -290,17 +332,19 @@ isos pkg config import vendor/camera@1.0.0 /absolute/local.toml \
 
 激活中断后，profile 进入恢复状态。在原操作完成前，Run、Restart 以及图和软件包的修改均被拒绝。Stop 和状态查询仍可使用。选择待处理计划中的一个目标，使用原有 `--approve-plan` 重试 `graph cutover`。恢复日志已记录完整目标集合，因此可以省略 `--also`。IsOS 验证已准备好的生成产物，并在完成前检查每个激活文件是否仍与原始字节或目标字节匹配。文件在 IsOS 外被修改时，先恢复记录的输入，再重试。
 
+</details>
+
 **组合预览。** 在目标图上预览软件包节点集：
 
 ```sh
 # 替换软件包、节点集、目标图及值文件；无需覆盖值时省略 --values。
-isos pkg preview-set vendor/camera 1.0.0 camera-set /absolute/graph.nodes.json \
+isos pkg preview-set PACKAGE_ID RELEASE NODE_SET_ID /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
 预览保留已有节点身份；新增身份冲突时加后缀，并改写新增集合内部引用。预览不发布图，也不证明就绪。按 [IsOS 首次使用][doc:isos.first-use]验证、保存、Apply，检查归属方状态与日志后再使用选中节点，最后执行受治理 Stop。
 
-<a id="updates-upgrades-and-removal"></a>
+<a id="updates-upgrades-and-removal"></a><a id="updates-upgrades-and-removal"></a>
 
 ## 更新、升级与删除
 
@@ -311,9 +355,9 @@ isos pkg preview-set vendor/camera 1.0.0 camera-set /absolute/graph.nodes.json \
 ```sh
 isos pkg update
 isos pkg upgrade vendor/camera
-isos pkg uninstall vendor/camera 1.0.0
+isos pkg uninstall vendor/camera RELEASE
 # 现有等价命令：
-isos pkg remove vendor/camera 1.0.0
+isos pkg remove vendor/camera RELEASE
 ```
 
 卸载从存储移除未引用的精确发行版。已登记 profile 选中、已应用部署或活动运行使用的版本会被拒绝；无法检查引用状态时也拒绝。移除不编辑图，不自动选择其他版本。
@@ -328,20 +372,36 @@ isos pkg remove vendor/camera 1.0.0
 
 产品更新独立：`isos update` 查询统一产品已发布版本，`isos upgrade [version]` 安装其中一个。它们不证明任意图或软件包兼容。产品包资格和不可变标签见[发布][doc:release]，已记录版本变更见[变更记录][doc:versions]。
 
-<a id="qualification-and-publication"></a><a id="doc-packages-qualification-and-publication"></a>
+<a id="qualification-and-publication"></a><a id="package-authoring"></a>
+
+## 编写与构建
+
+先在本地开发软件包，再向软件包中心提交一份生成的发行清单。清单标识精确发行版、描述软件包贡献并绑定下载归档。实现、配置模板和资格验证输入保存在软件包源码与归档中。中心接收的字段见[发行清单契约][doc:sdk.package.package-release-contract]。
+
+使用 `isos pkg new ID --language LANGUAGE --output DIRECTORY` 创建脚手架。需要配置检查器时添加 `--with-check`。使用 `isos pkg sdk [TYPE_ID]` 查看官方数据类型，用 `isos pkg bindings DESCRIPTOR --output DIRECTORY` 生成软件包自有绑定。添加 `--check` 可确认已有生成文件与描述符一致。
+
+运行 `isos pkg prepare-checker-runtime --output DIRECTORY`，从本地 CPython 准备 Python 检查器运行时，或传入 `--kit FILE --sha256 DIGEST` 导入已验证的套件。使用未过期的签名索引运行 `isos pkg dep add ID --version RELEASE --center SOURCE`，在脚手架中记录精确且已验证的依赖。
+
+运行 `isos pkg build --source CHECKOUT --output DIRECTORY` 从脚手架构建归档。软件包有专用构建入口时，请按该包的编写指南操作。归档构建和资格验证是两个操作。参见[软件包编写契约][doc:sdk.package]。
+
+<a id="doc-packages-qualification-and-publication"></a>
 
 ## 资格检查与发布
 
-通过 `pkg release --checked` 发布时，清单必须采用模式 `0.2.4`，软件包版本必须为规范 `0.2.x`。选择包仓库连续 `v0.2.x` 的下一补丁（从 `0.2.0` 开始），并证明精确目录版本未被使用；下例使用首个候选 `0.2.0`；已有包需替换为允许的下一补丁。此限制属于检查发布流程，独立于产品版本和一般清单示例。作者使用预期图和部署本地配置，在隔离输出目录中检查候选：
+1. **声明并构建。** 用 `pkg new` 创建脚手架，或使用自己的构建工具。当前脚手架读取 `isos-package.toml`。自定义构建可自行组织源码目录，并输出符合相同契约的归档和 `release.json`。记录软件包 ID、精确发行版本、GitHub 仓库、许可证、贡献及兼容范围。构建工具在支持时推导发行 URL，并从暂存文件和归档计算摘要。
+2. **本地检查。** 使用干净检出、预期图和所需部署 TOML 运行 `pkg check`。IsOS 构建并验证归档、检查引用文件，再验证选中的归属方与服务。按[当前发布规则][doc:versions.current-version-identities]选择下一个未使用的版本。
+3. **发布通过检查的发行版。** 登录后，把检查目录交给 `pkg release --checked`。IsOS 请求官方中心预检，准备 GitHub 发行版，验证下载字节并再次执行资格验证，然后提交同一份已检查清单。中心检查发布权限、清单元数据、仓库与发行 URL 的一致性及精确依赖。开发者提交通过后可直接获批，会员提交须经独立审核。
+4. **发现已批准的发行版。** 中心将符合条件的已批准发行版加入在线目录和签名索引。用 `pkg search`、`pkg info` 在线查找，或用 `pkg index update SOURCE` 刷新已配置的签名来源。安装时选择精确引用，下载宿主资产并按清单验证。这与刷新软件包仓库列表类似。发布者提交发行版，列表由中心维护。
 
 ```sh
-isos pkg check --source /absolute/package-checkout --version 0.2.0 \
+isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
   --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
   --package-config /absolute/local.toml
+isos auth login
 isos pkg release --checked /absolute/empty-check-directory
 ```
 
-候选清单声明软件包配置或运行服务时，传入 `--package-config`。当前模式的清单两者都未声明时，省略该选项。本地 Check 仍按原有配置规则支持较早的清单。
+候选清单声明软件包配置或运行服务时，传入 `--package-config`。当前模式的清单两者都未声明时，省略该选项。
 
 ```mermaid
 flowchart TD
@@ -357,7 +417,7 @@ flowchart TD
     H --> I["缺少精确记录时向 Center 提交"]
 ```
 
-带依赖的模式 `0.2.4` 候选应在运行 Check 前将精确依赖归档安装到选中的软件包存储。使用签名 Center 时，先将精确的依赖闭包安装到 UUID 存储，并为 Check 添加 `--center SOURCE`，以解析该 Center 的名称及已验证历史名称。为检查发布保留检查目录及其中的 `isolated-store`。依赖凭据绑定的内容见[软件包契约][doc:sdk.package.verified-package-admission]。
+带依赖的候选应在运行 Check 前将精确依赖归档安装到选中的软件包存储。使用签名 Center 时，先将精确的依赖闭包安装到 UUID 存储，并为 Check 添加 `--center SOURCE`，以解析该 Center 的名称及已验证历史名称。为检查发布保留检查目录及其中的 `isolated-store`。依赖凭据绑定的内容见[软件包契约][doc:sdk.package.verified-package-admission]。
 
 目录缺少精确记录时，`pkg release --checked` 会在创建或更新 GitHub 发行版前，向官方 Package Center 确认当前登录的发布者能否提交这份清单。首次使用 UUID 时，请先由 Center 登记人员核验归档并登记发布者与仓库。若 Center 报告依赖不可用，请先在该 Center 发布或恢复精确的依赖版本，再重试。Center 会在实际提交时再次验证。预检被拒绝或接口不可用时，命令会在向 GitHub 写入前停止。本地 `pkg check` 仍可离线验证候选版本。
 
@@ -372,6 +432,37 @@ flowchart TD
 如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。[SDK 软件包契约][doc:sdk.package.qualification]定义必需的预设覆盖和证据。
 
 编写变更时遵守 [SDK 软件包契约][doc:sdk.package.qualification]与[仓库贡献流程][doc:contributing]。
+
+<a id="package-release-design"></a>
+
+### 单一 JSON 编写流程
+
+**目标设计 — 尚未实现。** 作者维护一份软件包 JSON，构建后生成一份提交给中心的 `release.json`，每项元数据只编写一次。源码 JSON 描述软件包 ID、版本、GitHub 仓库、能力以及软件包提供的文件和入口。节点定义、数据类型描述符和配置描述符可以保存在包内独立文件中。构建工具读取这些文件，生成现有中心所需的清单，作者无需手动维护第二份目录元数据。
+
+下例用于说明提案。服务声明了启动目标。配置覆盖 TOML 模板路径，描述符使用默认路径。此处的字段名和默认值均为设计示例。
+
+```json
+{
+  "id": "vendor/camera",
+  "version": "1.2.3",
+  "source_url": "https://github.com/vendor/camera",
+  "launch": [{"id": "camera", "owner": "eos", "target": "camera-service"}],
+  "configuration": {
+    "template": "config/camera.toml"
+  }
+}
+```
+
+| 作者声明 | CLI 解析与检查 |
+| --- | --- |
+| 软件包 ID、版本、GitHub 仓库和发行元数据 | 构建工具可推导时，根据仓库和精确发行标签解析发行与资产 URL，再从实际构建输出生成资产长度和摘要。 |
+| 节点、数据类型、图或资源贡献 | 只读取已声明的贡献文件。已启用的贡献省略路径时，使用对应的文档默认值。显式的包内相对路径优先。 |
+| 启动职责及服务依赖 | 使用声明的归属方、可执行目标和服务依赖。已声明目标可使用默认暂存位置。CLI 检查归档中是否存在解析出的入口。 |
+| 软件包配置 | 可配置软件包可以使用默认的描述符和 TOML 模板路径，也可用相对于包根的路径覆盖。部署专用的值由操作者另行提供。 |
+
+`pkg new` 生成的模板演示默认路径并提供初始配置。软件包只需声明如何构建及暂存文件，即可自行组织源码。默认值仅适用于已经声明的功能。显式路径无效，或声明文件在默认位置缺失时，报告对应声明和路径。CLI 不搜索替代文件，也不自行推断要启动的可执行文件。
+
+发布前，CLI 应从精确构建的候选中展示解析出的软件包 ID、版本、GitHub 链接、贡献类型、启动入口、配置文件及归档摘要。中心继续校验提交元数据和发布者权限。当前中心检查 GitHub URL 的格式与一致性，无需获取仓库或资产。归档验证与受管启动回放由 IsOS 完成。中心仅将已获批准的发行版加入发现结果。
 
 <a id="authentication"></a>
 
@@ -391,6 +482,44 @@ flowchart TD
 
 资格重放在 Run 成功后立即保证尝试受治理 Stop，包括写入重放证据期间发生的失败。命令携带精确声明的 Dispatcher 与部件身份。各重放作用域仅回收自己启动的归属方服务（包括尚待完成的启动）；已连接的现有归属方仍由原管理器监督。
 
+<a id="package-command-map"></a>
+
+## 软件包命令索引
+
+| 任务 | `isos pkg` 命令 |
+| --- | --- |
+| 查找发行版与查看安装 | `search`、`info`、`list` |
+| 安装软件包与准备图 | `install`、`sync`、`graphs`、`install-graph` |
+| 配置与检查已安装的软件包 | `configure`、`config show`、`config check` |
+| 维护安装 | `update`、`upgrade`、`uninstall` |
+| 构建、验证与发布 | `new`、`build`、`check`、`release` |
+
+使用 `isos pkg --help` 查看命令，使用 `isos pkg COMMAND --help` 查看参数。
+
+<details>
+<summary>完整命令参考与计划工作</summary>
+
+| 流程 | `isos pkg` 命令 | 用途 |
+| --- | --- | --- |
+| [发现](#discover-and-inspect) | `search`, `info`, `list` | 查询官方目录或查看已安装的命名回执。 |
+| [管理可信来源](#discover-and-inspect) | `sources add`, `sources list`, `sources remove`, `index update`, `index import` | 管理本地信任，刷新或导入已验证快照。 |
+| [浏览签名发行版](#discover-and-inspect) | `index list`, `index search`, `index info` | 离线浏览已验证缓存。 |
+| [检查签名证据](#discover-and-inspect) | `index lineage`, `index transfer`, `index origin-proof`, `index historical-proof` | 验证精确发行版、发布者转移、中心交接或历史审查证据。 |
+| [安装与验证](#install-link-verify) | `install`, `verify`, `link`, `add-path` | 批准发行版安装、验证清单和归档、链接已验证文件或登记开发检出。 |
+| [管理谱系](#install-link-verify) | `identity list`, `identity verify`, `identity authority`, `identity transfer`, `identity adopt`, `identity historical-evidence`, `identity remove` | 查看或接纳 UUID 槽、转移权限、导出证据或删除精确槽。 |
+| [选择软件包](#doc-packages-sync-exact-graph-pins) | `sync`, `requirements`, `bind-lineage` | 准备图的精确引用、刷新需求或保存已验证谱系绑定。 |
+| [配置](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | 编辑、查看、验证、检查、导入或迁移软件包配置，并查看检查记录。 |
+| [组合](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | 查找可复用节点与完整图、预览节点集或导入图。 |
+| [维护](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | 审查更新、安装可用升级或删除精确命名槽。`remove` 是别名。 |
+| [编写](#package-authoring) | `new`, `build`, `sdk`, `bindings`, `prepare-checker-runtime`, `dep add` | 生成脚手架并构建软件包、检查或生成绑定、准备检查器运行时或固定依赖。 |
+| [验证与发布](#doc-packages-qualification-and-publication) | `check`, `release` | 执行隔离验证并向官方中心提交通过检查的归档。 |
+
+精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。相关命令包括用于[发布](#authentication)的 `isos auth login`、`auth whoami` 和 `auth logout`，用于[选择 profile](#launch-profiles) 的 `isos profile create`、`profile list` 和 `profile show`，以及用于[切换已验证软件包绑定][doc:packages.configure-and-compose]的 `isos graph cutover`。完成软件包准备后，使用[部署命令][doc:isos.first-deployment]验证、Apply、启动、查看并 Stop。
+
+**计划中。** 内置贡献与已验证软件包贡献将共用注册和检查路径，图路线将按已声明能力准入。这些变更会影响软件包和图的检查结果及 Check。路线图尚未为这项工作指定新的软件包子命令。官方中心的签名索引运行及首次检查发布也仍需完成生产环境资格验证。
+
+</details>
+
 <!-- doc-navigation:start -->
 <details>
 <summary>目录：start/cli</summary>
@@ -404,7 +533,6 @@ flowchart TD
   - [通过 CLI 调试节点](debug_cn.md)
   - [EI 首次使用](ei_cn.md)
   - [EOS 首次使用](eos_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
 
 </details>
 <!-- doc-navigation:end -->
@@ -415,10 +543,10 @@ flowchart TD
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
+[doc:packages.qualification-and-publication]: <packages_cn.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages_cn.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:en]: <../../../docs/start/cli/packages.md>
 [doc:release]: <../../release_cn.md>
-[doc:sdk]: <../../api/node/authoring_cn.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
@@ -427,4 +555,5 @@ flowchart TD
 [doc:sdk.package.qualification]: <../../api/package/qualification_cn.md>
 [doc:sdk.package.verified-package-admission]: <../../api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 [doc:versions]: <../../changelog_cn.md>
+[doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

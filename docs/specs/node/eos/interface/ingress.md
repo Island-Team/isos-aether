@@ -28,7 +28,7 @@ EOS receives the [button activation payload][doc:types.button-activation] with r
 
 ## eos.interface.ingress.command@v0.2
 
-The MuJoCo graph selects `eos.interface.ingress.command_event@v0.2`, with the same settings and port names. Both `command` ports use `robot_command@v0.2`; ingress preserves `event_id` and connects to `eos.dispatcher.parts.control_event@v0.2`. The original `eos.interface.ingress.command@v0.2` uses the following v0.1 payload.
+The event-based robot graph selects `eos.interface.ingress.command_event@v0.2`, with the same settings and port names. Both `command` ports use `robot_command@v0.2`; ingress preserves `event_id` and connects to `eos.dispatcher.parts.control_event@v0.2`. The original `eos.interface.ingress.command@v0.2` uses the following v0.1 payload.
 
 This executable EOS SDK node receives `command: robot_command@v0.1` from the EI command bridge over the run-fenced Unix carrier, validates the envelope and publishes the same command through its in-process `command` output. Connect that output to the selected Dispatcher’s `request` input. Ingress does not invoke Dispatcher admission or emit receipts. The Dispatcher’s separate `receipt` output returns the actual admission outcome to EI context.
 

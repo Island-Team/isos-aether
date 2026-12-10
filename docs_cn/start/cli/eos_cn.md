@@ -129,7 +129,6 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
   - [CLI 配置与本地文件](configuration_cn.md)
   - [通过 CLI 调试节点](debug_cn.md)
   - [EI 首次使用](ei_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
   - [IsOS 软件包管理器](packages_cn.md)
 
 </details>

@@ -79,10 +79,6 @@ isos deployment stop
 
 用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。旧绑定可以使用唯一已知的 Apply 修订。若无唯一匹配项，请在工作台选择一张图。
 
-## 可选仿真硬件演示
-
-仿真部署的前提条件、软件包安装与运行步骤见[演示指南][doc:isos.first-use.vision-model-robot-graph]。
-
 <a id="doc-isos-cli"></a><a id="clients"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="doc-isos-first-use-debug-graph-nodes"></a><a id="可变数据目录"></a><a id="configuration"></a>
 
 ## 可选设置
@@ -93,7 +89,7 @@ IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[E
 
 ## 客户端与软件包
 
-按任务查找命令、设置、客户端和恢复步骤，见[命令行指南][doc:isos.commands]。模拟器配置见[视觉模型机器人图][doc:isos.first-use.vision-model-robot-graph]；观察端口见[图节点调试][doc:isos.first-use.debug-graph-nodes]。
+按任务查找命令、设置、客户端和恢复步骤，见[命令行指南][doc:isos.commands]。观察端口见[图节点调试][doc:isos.first-use.debug-graph-nodes]。
 
 在首页使用 **发现软件包** 安装其他签名发行版并选择其精确配置。按[软件包操作指南][doc:packages]将 UUID 发行版绑定到图。
 
@@ -121,8 +117,6 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 **配置。** 选择主目录、启动模式和覆盖项。 [配置与本地状态][doc:isos.cli.settings]
 
 **软件包。** 安装、绑定并配置精确发行版。 [软件包操作][doc:packages]
-
-**仿真。** 准备模拟器、机器人资源和模型服务。 [准备 MuJoCo 演示][doc:isos.first-use.vision-model-robot-graph]
 
 **调试。** 检查运行中的端口和归属方已准入的操作。 [调试图节点][doc:isos.first-use.debug-graph-nodes]
 
@@ -209,7 +203,6 @@ TUI 是用于在终端查看 IsOS 部署及其归属方状态的客户端。先�
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.first-use:en]: <../docs/start.md>
 [doc:isos.installation]: <start_cn.md#doc-isos-installation>
 [doc:packages]: <start/cli/packages_cn.md>

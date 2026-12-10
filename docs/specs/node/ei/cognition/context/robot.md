@@ -2,7 +2,7 @@
 
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-The MuJoCo graph uses `ei.cognition.context.robot_event@v0.2`. It accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and correlates successful, failed, and uncertain outcomes using `event_id`. Its settings, other ports, and Stop behavior match the original controller.
+The event-based robot graph uses `ei.cognition.context.robot_event@v0.2`. It accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and correlates successful, failed, and uncertain outcomes using `event_id`. Its settings, other ports, and Stop behavior match the original controller.
 
 The demo's explicit System-1 context session reads the authored combined EOS snapshot and selected agent image, retains the operator goal, and publishes context for a separate llama node. It constructs no model client and submits no hardware commands. The legacy encapsulated robot node remains available for existing saved graphs.
 
@@ -63,7 +63,6 @@ ei/.venv/bin/python -m pytest -q \
   ei/tests/ei/test_motion_session.py \
   ei/tests/ei/test_model_input.py \
   ei/tests/ei/test_robot_control.py
-./isos graph check demo-mujoco
 ```
 
 ## Observation–action task mode

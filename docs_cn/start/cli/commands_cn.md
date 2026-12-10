@@ -71,11 +71,11 @@ stateDiagram-v2
 | `isos profile create <name> [--path <absolute-home>] [--store <absolute-store>] [--graph <file>]` | 创建隔离主目录，可绑定已保存的图。 |
 | `isos profile list` | 列出已有 profile。 |
 | `isos profile show <name>` | 显示指定 profile 的主目录与存储位置。 |
-| `isos graph new <name> [--template demo\|demo-mujoco]` | 在图池中以新名称创建文件。默认模板为 `demo`。 |
+| `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
 | `isos graph check <name>` | 验证已保存的图并为本部署记录其确切修订。 |
 | `isos graph apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。 |
 | `isos graph cutover <name> [--revision <sha256>] [--also <deployment=graph>]… [--approve-plan <sha256>]` | 为已停止的部署预览或启用同一发行版的 UUID 绑定。具名 profile 使用 `--also` 指定其他每个受影响的部署。 |
-| `isos config init [--template demo\|demo-mujoco] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
+| `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |
 | `isos config validate <file>` | 检查图准入条件并输出警告。 |
 | `isos config apply <file> --revision <sha256>` | 用必需的 SHA-256 修订值应用池内已保存的图文件。 |
@@ -130,7 +130,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg index update <source> [--via <mirror>]` | 通过已配置的传输来源或显式指定的镜像刷新已验证的原始来源缓存。 |
 | `isos pkg index import <source> <file>` | 验证磁盘中的签名索引响应并离线更新原始来源缓存。 |
 | `isos pkg index search <source> [query]` | 浏览一个签名 Center 缓存的精确发行版。 |
-| `isos pkg index info <source> <id> <version>` | 查看缓存的精确发行版，第 2 版来源支持有证明的别名。 |
+| `isos pkg index info <source> <id> <version>` | 查看缓存的精确发行版，可使用已获签名证明的别名。 |
 | `isos pkg index lineage <source> <id> <version>` | 使用选定 Center 和缓存验证精确发行版的签名谱系声明。 |
 | `isos pkg index transfer <source> <uuid> <revision> [--statement <file>]` | 使用配置的 Center 密钥验证一条精确的发布者转移记录。 |
 | `isos pkg install <id> --version <version> --center <source> [--approve-plan <digest>]` | 从已验证的签名 Center 选择精确版本及完整依赖。 |
@@ -220,7 +220,6 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
   - [通过 CLI 调试节点](debug_cn.md)
   - [EI 首次使用](ei_cn.md)
   - [EOS 首次使用](eos_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
   - [IsOS 软件包管理器](packages_cn.md)
 
 </details>

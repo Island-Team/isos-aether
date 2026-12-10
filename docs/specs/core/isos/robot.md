@@ -4,7 +4,7 @@ The first delivery is a graph in which an operator supplies a goal, a vision-cap
 
 [中文][doc:design.isos.robot:zh] · [Architecture][doc:system.overview] · [EOS pools][doc:design.eos.pools] · [Hardware][doc:design.eos.hardware] · [Vision canvas][doc:design.isos.ui.webui]
 
-The MuJoCo demo is `config/graph-pool/demo-mujoco.nodes.json`. Select it explicitly after preparing the exact simulator package. It selects PandaOmron/CloseFridge as a concrete discovery result. To use another robot or controller, regenerate the hardware fragment and compose it. CLI initialization and the missing-file draft use the software-only `demo` graph by default.
+Use the verified simulator package for the exact hardware selected by the graph. To change the robot or controller, regenerate its discovery fragment and compose the graph from the resulting declarations.
 
 ## Explicit SDK graph
 
@@ -80,7 +80,7 @@ Stop cancels pending inference and prevents new submissions. Hardware motion mus
 
 Camera nodes own their adjustable render settings: `camera_width` and `camera_height` default to 1280×720, `capture_frequency_hz` defaults to 30, and `jpeg_quality` defaults to 80. Their verified declaration exposes the defaults, types and bounds in the node inspector. The compositor preserves operator values; it never forces a smaller resolution to satisfy transport. The hardware node's `observation.max_payload_bytes`, pool capacities and model byte budgets remain explicit admission limits. Apply and Run after changing camera settings. Render tuning does not change actuator-control semantics or their manifest digest.
 
-The MuJoCo graph keeps each available agent camera in its own vision pool. `eos/interface/egress/model_image.resources.data.pool` chooses one agent pool for the model. The composer defaults to the first agent view in stable ID order; `--model-camera DEVICE_ID` selects another while composing. This intentionally sends one selected view per inference for lower latency, as selected by the operator. No spectator camera is substituted for an absent agent view. The UI binds only the independent free spectator camera through Vision flow; agent views are not added as UI monitors by this example. Discovery supplies explicit camera roles rather than guessing from IDs. The example keeps all cameras' declared settings, including operator overrides, and derives pool byte reservations from each source node's admitted payload bound.
+The event-based robot graph keeps each available agent camera in its own vision pool. `eos/interface/egress/model_image.resources.data.pool` chooses one agent pool for the model. The composer defaults to the first agent view in stable ID order; `--model-camera DEVICE_ID` selects another while composing. This intentionally sends one selected view per inference for lower latency, as selected by the operator. No spectator camera is substituted for an absent agent view. The UI binds only the independent free spectator camera through Vision flow; agent views are not added as UI monitors by this example. Discovery supplies explicit camera roles rather than guessing from IDs. The example keeps all cameras' declared settings, including operator overrides, and derives pool byte reservations from each source node's admitted payload bound.
 
 ## Human viewing and later optimization
 

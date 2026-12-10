@@ -6,19 +6,7 @@ Version identities describe the current source. The dated entries record reposit
 
 ## Current version identities
 
-| Identity | Current source value | Authority and meaning |
-| --- | --- | --- |
-| Unified product/source | `0.2.3` | Rust workspace, EI distribution and UI source versions move together for product release. |
-| Saved graph target | `0.2.1` | Flat nodes, robot/EOS instance bindings and graph requirements; old saved formats require explicit conversion. |
-| Owner-local profile | `0.2.1` in current readers | IsOS projects each selected owner/instance into its accepted runtime representation. |
-| Node type suffix | `@v0.2` | Full registered type identity; suffix equality alone does not prove execution support. |
-| IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |
-| Package identity/schema | `isos.package@v1`, `0.2.4` for UUID-bearing dependencies | Older exact pins with supported `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` manifests remain readable. |
-| External package release | Exact `{id,version}` plus digests | Independent immutable release; installation does not change graph pins. |
-| Native plugin ABI | Explicit `isos_node_v1` or `isos_node_v2` | Callback compatibility; v2 is not a generic replacement for v1 software input. |
-| Shared foundation ABI | `1` | [Native Rust/Python foundation][doc:sdk.foundation]; independent of the node-plugin ABI, product version and graph format. |
-| Payload and service protocol | Their exact registered ID/version | Schema/semantic and wire compatibility are owned independently. |
-| Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
+See the [root README][doc:versions.current-version-identities] for current version and compatibility information.
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
@@ -30,7 +18,7 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 The IsOS API and bundled workbench share loopback port `17000` by default. Standalone EI listens on `17001` and its live profile expects an external EOS gRPC endpoint on `17002`. Existing explicit port overrides remain supported. See [default ports][doc:isos.cli.default-ports].
 
-The default `demo` graph runs without EOS instances or a simulator. `demo-mujoco` remains the hardware demonstration and uses the verified simulator package. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
+The default `demo` graph runs without EOS instances or a simulator. Existing saved deployments retain their graph selection. Source setup can run without a `.env` file; optional variables and selected TOML files override the shipped defaults. See [first use][doc:isos.first-use].
 
 ## 2026-12-08
 
@@ -60,7 +48,7 @@ Built-in and external nodes can emit attributed diagnostics through their owner 
 
 IsOS admits one EOS instance per deployment. Multi-EOS placement and wiring are reserved in the deployment topology. EOS package ports can reference exact datatypes from verified dependencies, and the workbench suggests `arm-0`, `arm-1`, and subsequent IDs for manipulator nodes. See [IsOS runtime][doc:design.isos.runtime], [datatype registration][doc:sdk.node.unified-datatype-registration], and the [graph editor][doc:design.isos.ui.webui].
 
-The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. MuJoCo is the first-use deployment under `demo-mujoco`; `demo-temp` is a software-only editor draft. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
+The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
 
 **Card inputs:** The node card shows a small set of settings inferred from the node type's own declarations: settings with a `selector` fill the primary slot and allowlisted `string`/`endpoint` settings fill the environment slot, at most three each, in declaration order. The card and the inspector edit the same graph draft, so an edit in either place is reflected in the other. No contract, Rust or Python change. Verification: UI typecheck, the new card-field tests, the existing card tests and the local bundle build.
 
@@ -110,7 +98,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-23-canonical-robot-demo-migration"></a>
 
-**Canonical robot demo migration:** The saved `demo` graph, fresh `isos init` / `isos config init`, missing-file draft and UI demo loader now use the same 15-node MuJoCo robot-control graph. The prior mock/context graph moves to `examples/mock-control.nodes.json`; select it explicitly with `isos config init --template mock` in a fresh home. Existing authored files remain unchanged until explicitly replaced and Applied. The former separate `examples/mujoco-robot.nodes.json` is consolidated into the canonical demo. Apply requires the exact configured MuJoCo candidate; there is no automatic mock fallback. See [first use][doc:isos.first-deployment] and [verification][doc:contributing.verify-the-changed-boundary].
+**Canonical robot demo migration:** At this point in the release history the default graph and first-use entry points switched to a simulator-backed robot-control graph. Existing saved deployments retained their graph selections.
 
 <a id="2026-11-23-configurable-full-resolution-robot-camera-paths"></a>
 
@@ -297,4 +285,5 @@ Browse documents and subfolders here.
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

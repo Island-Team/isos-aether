@@ -139,7 +139,7 @@ When connecting EI-local SDK event ports, select matching payload/protocol/carri
 
 For single-file node authoring, generated schemas and runnable examples, see the [EI SDK cookbook][doc:sdk.ei.authoring.node-authoring].
 
-The current [robot demo](../../../config/graph-pool/demo-mujoco.nodes.json) connects separate context, inference, command translation and EOS Dispatcher nodes. Use [IsOS robot setup][doc:isos.first-use.vision-model-robot-graph] for configuration and operation.
+The [robot graph design][doc:design.isos.robot] explains how to connect context, inference, command translation, and the EOS Dispatcher.
 
 <!-- doc-navigation:start -->
 <details>
@@ -153,7 +153,6 @@ Browse documents and subfolders here.
   - [CLI configuration and local files](configuration.md)
   - [Debug nodes from the CLI](debug.md)
   - [EOS first use](eos.md)
-  - [MuJoCo vision model demo](mujoco.md)
   - [IsOS package manager](packages.md)
 
 </details>
@@ -162,6 +161,7 @@ Browse documents and subfolders here.
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos.robot]: <../../specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench.md>
 [doc:eos.first-use]: <eos.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../../api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
@@ -169,7 +169,6 @@ Browse documents and subfolders here.
 [doc:interfaces.server.ei.northbound-websocket-api]: <../../api/server/ei.md#doc-interfaces-server-ei-northbound-websocket-api>
 [doc:interfaces.server.ei.persistent-owner-control-socket]: <../../api/server/ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
 [doc:isos.first-use]: <../../start.md>
-[doc:isos.first-use.vision-model-robot-graph]: <mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>

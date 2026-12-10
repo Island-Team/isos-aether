@@ -94,7 +94,7 @@ version = "1.1.0"
 uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
 ```
 
-New `pkg build` outputs use manifest schema `0.2.4`, including packages with no dependencies. Each declared dependency must include its verified `uuid`.
+`pkg build` emits the current manifest format. Each declared dependency contains its verified `uuid`.
 
 To populate a UUID pin from a configured Center, run the following command in the package checkout.
 

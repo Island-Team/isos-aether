@@ -4,7 +4,7 @@
 
 [English][doc:design.isos.robot:en] · [系统架构][doc:system.overview] · [EOS 池][doc:design.eos.pools] · [硬件][doc:design.eos.hardware] · [视觉画布][doc:design.isos.ui.webui]
 
-MuJoCo 演示图为 `config/graph-pool/demo-mujoco.nodes.json`。准备好精确版本的模拟器软件包后，显式选择该图。它使用具体发现结果 PandaOmron/CloseFridge。更换机器人或控制器时，重新生成并组合硬件片段。CLI 初始化及缺文件草稿默认使用纯软件图 `demo`。
+为图选中的硬件安装精确版本的已验证仿真包。更换机器人或控制器时，重新生成发现片段，并使用其声明组合图。
 
 ## 显式 SDK 图
 
@@ -80,7 +80,7 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 
 相机节点拥有可调渲染设置：`camera_width`、`camera_height` 默认 1280×720，`capture_frequency_hz` 默认 30，`jpeg_quality` 默认 80。经过验证的节点声明在配置面板暴露默认值、类型及上下限。组合器保留操作者设置，不会为满足传输而强制缩小分辨率。硬件节点的 `observation.max_payload_bytes`、池容量和模型字节预算仍为显式准入限制。修改相机设置后 Apply 并重新 Run。渲染调优不会改变执行器控制语义或其清单摘要。
 
-MuJoCo 图将各个可用智能体相机放入独立视觉池。`eos/interface/egress/model_image.resources.data.pool` 选择一个池给模型，组合器默认按稳定 ID 顺序选择第一个智能体视图，也可通过 `--model-camera DEVICE_ID` 指定另一个。按操作者选择，每次推理只发送一个视图以降低延迟。缺少智能体视图时不会用旁观相机替代。UI 仅通过 Vision 流绑定独立自由旁观相机，此示例不会为智能体视图添加 UI monitor。发现元数据显式声明视图角色，不根据 ID 猜测。示例保留所有相机声明设置和操作者覆盖值，并依据每个源节点准入的 payload 上限计算池字节预留。
+事件型机器人图将各个可用智能体相机放入独立视觉池。`eos/interface/egress/model_image.resources.data.pool` 选择一个池给模型，组合器默认按稳定 ID 顺序选择第一个智能体视图，也可通过 `--model-camera DEVICE_ID` 指定另一个。按操作者选择，每次推理只发送一个视图以降低延迟。缺少智能体视图时不会用旁观相机替代。UI 仅通过 Vision 流绑定独立自由旁观相机，此示例不会为智能体视图添加 UI monitor。发现元数据显式声明视图角色，不根据 ID 猜测。示例保留所有相机声明设置和操作者覆盖值，并依据每个源节点准入的 payload 上限计算池字节预留。
 
 ## 人类观察与后续优化
 

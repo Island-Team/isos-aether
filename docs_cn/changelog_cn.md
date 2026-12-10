@@ -6,19 +6,7 @@
 
 ## 当前版本身份
 
-| 身份 | 当前源码值 | 权威与含义 |
-| --- | --- | --- |
-| 统一产品/源码 | `0.2.3` | 产品发布时 Rust 工作区、EI／foundation Python 分发和 UI 源码版本一同更新。 |
-| 保存图目标 | `0.2.1` | 扁平节点、机器人/EOS 实例绑定和图需求；旧保存格式需显式转换。 |
-| 归属方本地 profile | 当前读取器 `0.2.1` | IsOS 将选中归属方/实例投影为其接受的运行时表示。 |
-| 节点类型后缀 | `@v0.2` | 完整注册类型身份；后缀相同不证明支持执行。 |
-| IsOS HTTP schema | `0.1.0` | 本地客户端信封；不同于 schema-1 归属方套接字信封及 schema-3 配置操作。 |
-| 软件包身份/模式 | 带 UUID 的依赖使用 `isos.package@v1`、`0.2.4` | 支持的旧精确引用 `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` 清单仍可读取。 |
-| 外部包版本 | 精确 `{id,version}` 加摘要 | 独立不可变版本；安装不改变图引用。 |
-| 原生插件 ABI | 显式 `isos_node_v1` 或 `isos_node_v2` | 回调兼容性；v2 不能通用替代 v1 软件输入。 |
-| 共享基础 ABI | `1` | [原生 Rust/Python 基础][doc:sdk.foundation]；独立于节点插件 ABI、产品版本及图格式。 |
-| 载荷与服务协议 | 各自精确注册 ID/版本 | 独立拥有模式/语义与线兼容性。 |
-| 图修订/源码提交 | 保存字节 SHA-256/Git 提交 | 并发与运行隔离/源码来源；两者都不是语义版本。 |
+当前版本和兼容范围见[根 README][doc:versions.current-version-identities]。
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
 
@@ -30,7 +18,7 @@
 
 IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `17001`，其 Live 配置使用 `17002` 上的外部 EOS gRPC 端点。仍支持已有的显式端口覆盖。参见[默认端口][doc:isos.cli.default-ports]。
 
-默认图 `demo` 无需 EOS 实例或仿真器即可运行。`demo-mujoco` 是硬件演示，使用经验证的仿真软件包。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
+默认图 `demo` 无需 EOS 实例或仿真器即可运行。已有部署保留原图选择。源码安装无需 `.env` 即可运行；可选变量与所选 TOML 文件覆盖随附默认值。见[首次使用][doc:isos.first-use]。
 
 ## 2026-12-08
 
@@ -60,7 +48,7 @@ IsOS 在 Graph 页头显示 EI 和 EOS 的配置服务及运行时启动状态�
 
 IsOS 每个部署只允许一个 EOS 实例，多 EOS 布局和布线预留在部署拓扑中。EOS 软件包端口可以引用已验证依赖包中的精确数据类型。工作台为机械臂节点建议 `arm-0`、`arm-1` 等 ID。见 [IsOS 运行时][doc:design.isos.runtime]、[数据类型注册][doc:sdk.node.unified-datatype-registration]和[图编辑器][doc:design.isos.ui.webui]。
 
-SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。首次部署使用 MuJoCo 图 `demo-mujoco`，`demo-temp` 则是纯软件编辑草稿。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
+SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
 
 **卡片输入：** 节点卡片显示一小批由节点类型自身声明推导出的设置：带 `selector` 的进入主配置槽位，白名单内的 `string`/`endpoint` 设置进入环境配置槽位，各自最多三个，按声明顺序。卡片与检查器编辑同一份图草稿，任一入口的修改都会立即反映到另一处。不改契约、不改 Rust、不改 Python。验证：UI 类型检查、新增的卡片字段测试、既有卡片测试与本地打包。
 
@@ -110,7 +98,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-23唯一机器人演示图迁移"></a>
 
-**唯一机器人演示图迁移：** 保存的 `demo`、全新 `isos init` / `isos config init`、缺文件草稿及 UI 演示载入器现在使用同一份 15 节点 MuJoCo 机器人控制图。旧 mock／上下文图移至 `examples/mock-control.nodes.json`，可在全新主目录用 `isos config init --template mock` 显式选择。已有作者文件保持不变，直至显式替换并 Apply。原独立 `examples/mujoco-robot.nodes.json` 合并到唯一演示图。Apply 需要已配置的精确 MuJoCo 候选，不自动回退到 mock。参见[首次使用][doc:isos.first-deployment]及[验证][doc:contributing.verify-the-changed-boundary]。
+**标准机器人演示迁移：** 在此发行阶段，默认图与首次使用入口切换到由仿真器支持的机器人控制图。已有部署保留原图选择。
 
 <a id="2026-11-23可配置完整分辨率机器人相机链"></a>
 
@@ -297,4 +285,5 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

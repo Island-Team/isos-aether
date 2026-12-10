@@ -71,11 +71,11 @@ stateDiagram-v2
 | `isos profile create <name> [--path <absolute-home>] [--store <absolute-store>] [--graph <file>]` | Create an isolated home and optionally bind a saved graph. |
 | `isos profile list` | List known profiles. |
 | `isos profile show <name>` | Show one profile’s home and store. |
-| `isos graph new <name> [--template demo\|demo-mujoco]` | Create a pool file under a new name. The default template is `demo`. |
+| `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
 | `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
 | `isos graph apply <name>` | Apply the checked revision. Check again after editing the file. |
 | `isos graph cutover <name> [--revision <sha256>] [--also <deployment=graph>]… [--approve-plan <sha256>]` | Preview or activate same-release UUID bindings for a stopped deployment. For named profiles, include every other affected deployment with `--also`. |
-| `isos config init [--template demo\|demo-mujoco] [--output <path>]` | Initialize a graph; demo is the default and existing files are preserved. |
+| `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
 | `isos config validate <file>` | Check graph admission and print warnings. |
 | `isos config apply <file> --revision <sha256>` | Apply the saved pool file using its required SHA-256 revision. |
@@ -130,7 +130,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg index update <source> [--via <mirror>]` | Refresh the verified origin cache through the configured transport or an explicit mirror. |
 | `isos pkg index import <source> <file>` | Verify a signed index response from disk and update the origin cache offline. |
 | `isos pkg index search <source> [query]` | Browse one signed Center’s cached exact releases. |
-| `isos pkg index info <source> <id> <version>` | Inspect an exact cached release, including by attested alias on a version 2 source. |
+| `isos pkg index info <source> <id> <version>` | Inspect an exact cached release, including by a signed alias. |
 | `isos pkg index lineage <source> <id> <version>` | Verify an exact release’s signed lineage statement against the selected Center and cache. |
 | `isos pkg index transfer <source> <uuid> <revision> [--statement <file>]` | Verify one exact publisher transfer using the configured Center key. |
 | `isos pkg install <id> --version <version> --center <source> [--approve-plan <digest>]` | Select an exact release and dependency closure from a verified signed Center. |
@@ -220,7 +220,6 @@ Browse documents and subfolders here.
   - [Debug nodes from the CLI](debug.md)
   - [EI first use](ei.md)
   - [EOS first use](eos.md)
-  - [MuJoCo vision model demo](mujoco.md)
   - [IsOS package manager](packages.md)
 
 </details>

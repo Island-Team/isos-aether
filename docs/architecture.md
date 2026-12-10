@@ -42,7 +42,7 @@ Guided and advanced workflows share the owner interfaces. The Web package editor
 
 **Lifecycle and authority:** IsOS publishes saved graphs and immutable applied projections. Each process supervises its direct workers; IsOS also supervises selected package services. Graphs select capabilities and connections, but owners admit each generation and supported route. A model answer, declaration or compatible payload grants no actuator route; Dispatcher retains final command authority.
 
-**Current paths:** Managed owner execution, compatible local publication and selected cross-owner routes are available. See [simulator composition][doc:design.isos.robot] and [setup][doc:isos.first-use.vision-model-robot-graph]. Direct library calls and process-local composition do not qualify additional graph routes.
+**Current paths:** Managed owner execution, compatible local publication and selected cross-owner routes are available. See [simulator composition][doc:design.isos.robot]. Direct library calls and process-local composition do not qualify additional graph routes.
 
 **Shared contracts:** Owners share contracts and selected transports, retaining separate state and authority. The [datatype guide][doc:types.descriptors] maps shared payloads to their sources. The [SDK][doc:sdk] and [servers][doc:interfaces.servers] define the interfaces and their versioning.
 
@@ -169,7 +169,6 @@ Browse documents and subfolders here.
 [doc:interfaces.server.isos.node-events]: <api/server/isos.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.servers]: <api.md#doc-api-servers>
 [doc:isos.first-use]: <start.md>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:nodes.ei]: <specs.md#doc-specs-nodes-ei>
 [doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
 [doc:packages]: <start/cli/packages.md>

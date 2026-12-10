@@ -67,20 +67,30 @@ flowchart LR
   EOS -->|"已准入命令"| H
 ```
 
-<a id="当前聚焦"></a><a id="当前基础"></a>
+<a id="当前聚焦"></a><a id="当前基础"></a><a id="doc-versions-current-version-identities"></a>
 
 ## 版本
 
 IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产品、保存图格式、选中的软件包和所用接口。
 
-| 版本身份 | 示例 | 含义 |
+| 身份 | 当前源码值 | 权威与含义 |
 | --- | --- | --- |
-| 产品与源码 | `0.2.3` | 管理器、EI、EOS 与客户端共同发布的版本。当前源码仍在进行发行资格验证。 |
-| 保存图格式 | `0.2.1` | 磁盘上部署图的结构。 |
-| 软件包发行版与清单 | `{id,version}`、清单模式 `0.2.4` | 精确软件包锁定选择发行版；清单模式定义如何读取其元数据。 |
-| 节点、载荷及运行接口 | 节点类型 `@v0.2`、IsOS HTTP `0.1.0` | 节点、载荷、协议和原生 ABI 分别使用各自的接口版本。 |
+| 统一产品/源码 | `0.2.3` | 产品发布时 Rust 工作区、EI／foundation Python 分发和 UI 源码版本一同更新。 |
+| 保存图目标 | `0.2.1` | 扁平节点、机器人/EOS 实例绑定和图需求；旧保存格式需显式转换。 |
+| 归属方本地 profile | 当前读取器 `0.2.1` | IsOS 将选中归属方/实例投影为其接受的运行时表示。 |
+| 节点类型后缀 | `@v0.2` | 完整注册类型身份；后缀相同不证明支持执行。 |
+| IsOS HTTP schema | `0.1.0` | 本地客户端信封；不同于 schema-1 归属方套接字信封及 schema-3 配置操作。 |
+| 外部包版本 | 精确 `{id,version}` 加摘要 | 独立不可变版本；安装不改变图引用。 |
+| 原生插件 ABI | 显式 `isos_node_v1` 或 `isos_node_v2` | 回调兼容性；v2 不能通用替代 v1 软件输入。 |
+| 共享基础 ABI | `1` | [原生 Rust/Python 基础][doc:sdk.foundation]；独立于节点插件 ABI、产品版本及图格式。 |
+| 载荷与服务协议 | 各自精确注册 ID/版本 | 独立拥有模式/语义与线兼容性。 |
+| 图修订/源码提交 | 保存字节 SHA-256/Git 提交 | 并发与运行隔离/源码来源；两者都不是语义版本。 |
 
-图修订标识精确的保存字节，源码提交标识精确的构建源码。参见[当前版本身份][doc:versions.current-version-identities]和 [SDK 兼容性规则][doc:sdk.compatibility]。
+**软件包兼容性。** 当前清单为 `isos.package@v1` 模式 `0.2.4`。官方软件包中心的在线目录、签名索引及检查发布均要求该模式。某个精确发行版被拒绝时，以服务器返回的诊断为准。本地验证和独立来源仍可使用模式为 `0.2.3`、`0.2.2`、`0.2.1`、`0.2.0` 和 `0.1.0` 的精确引用，前提是所选归属方和贡献受支持。这些较早模式无法通过官方中心的发行准入。
+
+**签名索引兼容性。** 官方中心使用 v2 签名索引，v1 路由已停用。独立来源可使用 v1 或 v2。镜像、签名包名历史和发行证明需要 v2。首个官方 v2 快照的修订号必须高于本地保留且已验证的 v1 修订号。
+
+**检查发布。** 从 `0.2.0` 开始，使用软件包仓库中下一个连续的规范 `0.2.x` 版本，对应标签为 `v0.2.x`，且精确目录引用须尚未使用。当前清单声明配置或运行时服务时，Check 要求部署本地软件包配置。对较早的输入，模式 `0.2.1` 始终要求该配置，`0.2.2` 和 `0.2.3` 遵循当前规则，`0.2.0` 和 `0.1.0` 则拒绝该配置。软件包发行版本独立于 IsOS 产品版本。
 
 ## 开始使用
 
@@ -139,11 +149,19 @@ isos deployment stop
 
 运行 `isos` 打开 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。[命令行参考][doc:isos.cli]
 
-<a id="setup-simulator"></a>
+<a id="setup-simulator"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="视觉模型机器人图"></a>
 
-### 可选演示
+### 演示模板
 
-[仿真硬件演示][doc:isos.first-use.vision-model-robot-graph]有独立的准备步骤。
+IsOS 维护两个随附演示模板。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 使用 MuJoCo 仿真器作为硬件。
+
+通过软件包中心安装仿真软件包：
+
+```sh
+isos pkg install island/mujoco-sim
+```
+
+目录须有可用发行版。使用随附图时，按[软件包 CLI 的源码安装流程][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。[机器人图设计][doc:design.isos.robot]介绍模型与硬件接线。
 
 ## 接入自己的硬件
 
@@ -171,6 +189,7 @@ isos deployment stop
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:conventions.documentation-structure-and-writing]: <docs_cn/conventions.v2.0.3_cn.md#doc-conventions-documentation-structure-and-writing>
 [doc:design]: <docs_cn/specs_cn.md>
+[doc:design.isos.robot]: <docs_cn/specs/core/isos/robot_cn.md>
 [doc:docs]: <docs_cn/README_cn.md>
 [doc:eos.first-use]: <docs_cn/start/cli/eos_cn.md>
 [doc:examples]: <examples/README_cn.md>
@@ -179,20 +198,20 @@ isos deployment stop
 [doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <docs_cn/start_cn.md>
-[doc:isos.first-use.vision-model-robot-graph]: <docs_cn/start/cli/mujoco_cn.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:isos.installation]: <docs_cn/start_cn.md#doc-isos-installation>
 [doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
 [doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs_cn/specs/node/ei/mission/decision_cn.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
+[doc:packages]: <docs_cn/start/cli/packages_cn.md>
 [doc:packages.configure-and-compose]: <docs_cn/start/cli/packages_cn.md#doc-packages-configure-and-compose>
 [doc:project:en]: <README.md>
-[doc:sdk.compatibility]: <docs_cn/api/node/authoring_cn.md#doc-sdk-compatibility>
 [doc:sdk.ei.authoring]: <docs_cn/specs/core/ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <docs_cn/specs/core/ei/library_cn.md>
 [doc:sdk.eos.hardware]: <docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.rust-skill-executable-contract]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.eos.start-with-one-file]: <docs_cn/specs/core/eos/node-sdk_cn.md#doc-sdk-eos-start-with-one-file>
+[doc:sdk.foundation]: <docs_cn/api/node/foundation_cn.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs_cn/api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
-[doc:versions.current-version-identities]: <docs_cn/changelog_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

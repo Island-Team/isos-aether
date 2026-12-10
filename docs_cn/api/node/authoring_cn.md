@@ -87,5 +87,5 @@ IsOS 软件包提供版本化声明与实现。作者可在本仓库之外开发
 [doc:sdk.package.reader-and-feature-preflight]: <../server/package-admission_cn.md#doc-sdk-package-reader-and-feature-preflight>
 [doc:sdk:en]: <../../../docs/api/node/authoring.md>
 [doc:types]: <../../api_cn.md#doc-api-datatypes>
-[doc:versions.current-version-identities]: <../../changelog_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

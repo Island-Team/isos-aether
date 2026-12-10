@@ -230,7 +230,7 @@ The package profile CLI suite exercises a copied UUID under the original and a d
 
 **Graph package verification:** `cargo test -p isos --test graph_requirements_cli --test package_profiles_cli` passed for portable requirements, isolated selections, exact-version removal, and legacy-home protection. A fresh profile also passed exact-revision Apply, automatic `run --no-ui`, and confirmed deployment Stop through real EI and EOS mock owners. Incompatible product ranges and stale Apply revisions were rejected. These checks establish the mock runtime boundary; retain full commands and owner receipts in ignored `data/test/graph-package-profiles/`.
 
-**Demo migration acceptance:** Run `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos --bin isos -- --test-threads=1` and `ei/.venv/bin/python scripts/test_robot_graph.py` after building the current owners. These checks compare CLI and API drafts to the canonical demo node map, preserve existing saved files and verify layout coverage, camera paths and graph composition. For package admission, use an isolated home with the current verified MuJoCo candidate, then validate and Apply the exact initialized graph revision through the [first-use workflow][doc:isos.first-use.vision-model-robot-graph]. This admission check does not start the simulator or model service and does not qualify physical execution. EOS profile tests cover fractional camera rates and declared numeric bounds. Retain complete output in ignored `data/test/<run-id>/`.
+**Demo migration acceptance:** Run `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos --bin isos -- --test-threads=1` and `ei/.venv/bin/python scripts/test_robot_graph.py` after building the current owners. These checks compare CLI and API drafts to the canonical demo node map, preserve existing saved files and verify layout coverage, camera paths and graph composition. For package admission, use an isolated home with the current verified simulator candidate, then validate and Apply the exact initialized graph revision through the [first-use workflow][doc:isos.first-deployment]. This admission check does not start the simulator or model service and does not qualify physical execution. EOS profile tests cover fractional camera rates and declared numeric bounds. Retain complete output in ignored `data/test/<run-id>/`.
 
 **Demo disk-loading acceptance:** Run `cargo test --locked -p isos domain::graph::starter::tests`, `cargo test --locked -p isos app::server::routes::graph_pool::tests`, and `cd ui && npm test -- src/components/isos/NodeGraphManager.selected-catalog.test.tsx`. These unit and mocked-client checks passed for disk graph/settings and position/mirror reloads, exact-revision saves to `demo`, stale-write rejection, missing files and Git conflict markers without replacing the source files. They do not start hardware. Retain full logs under ignored `data/test/<run-id>/`.
 
@@ -293,8 +293,8 @@ Browse documents and subfolders here.
 [doc:docs]: <README.md>
 [doc:ei.first-use]: <start/cli/ei.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README.md>
+[doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
-[doc:isos.first-use.vision-model-robot-graph]: <start/cli/mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:release]: <release.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.node]: <api.md#doc-api-nodes>
@@ -302,5 +302,5 @@ Browse documents and subfolders here.
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
-[doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

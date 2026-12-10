@@ -87,5 +87,5 @@ Browse documents and subfolders here.
 [doc:sdk.package.reader-and-feature-preflight]: <../server/package-admission.md#doc-sdk-package-reader-and-feature-preflight>
 [doc:sdk:zh]: <../../../docs_cn/api/node/authoring_cn.md>
 [doc:types]: <../../api.md#doc-api-datatypes>
-[doc:versions.current-version-identities]: <../../changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

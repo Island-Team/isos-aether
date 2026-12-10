@@ -246,7 +246,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
   - [通过 CLI 调试节点](debug_cn.md)
   - [EI 首次使用](ei_cn.md)
   - [EOS 首次使用](eos_cn.md)
-  - [MuJoCo 视觉模型演示](mujoco_cn.md)
   - [IsOS 软件包管理器](packages_cn.md)
 
 </details>

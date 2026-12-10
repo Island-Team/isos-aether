@@ -18,7 +18,7 @@ The writer passes the complete domain payload unchanged. It performs no image co
 
 Connect a producer output to `data`, then select/create the destination pool on the writer card. This edits the EOS instance's ordinary `pools` declaration with `source_node` set to the writer and `source_port` set to `data`. The declaration remains the only publication binding. Multiple writers cannot concurrently own one pool. Separate pools may select the same output and each pay its reservation.
 
-In the [demo graph](../../../../../config/graph-pool/demo-mujoco.nodes.json), the `agent_image_0` writer takes `frame` from the `agentview-left` camera. The pool selects the writer’s `data` output. The `model_image` egress node reads this pool, so the model receives a cached camera sample with its original timestamp.
+For an agent camera, the `agent_image_0` writer takes `frame` from the `agentview-left` camera. The pool selects the writer’s `data` output. The `model_image` egress node reads this pool, so the model receives a cached camera sample with its original timestamp.
 
 Apply rejects ambiguous/missing inputs, incompatible descriptors, cycles, cross-instance sources and insufficient budgets. Direct owner input cannot inject data into the writer: publication must arrive on its admitted graph route. Source timestamps and original host receive age survive writer forwarding. Pool cursors identify the configured writer and the pool's producer epoch; they do not expose an additional original-hardware epoch field.
 

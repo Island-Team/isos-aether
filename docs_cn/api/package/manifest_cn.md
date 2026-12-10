@@ -6,14 +6,14 @@
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
 
-`isos.package@v1` 是活动的 IsOS 贡献身份。发行模式 `0.2.4` 支持带 UUID 的依赖。官方 Package Center 仅交换模式 `0.2.4` 的清单。本地验证和独立来源仍可读取较早受支持的 `0.2.3`、`0.2.2`、`0.2.1`、`0.2.0` 和 `0.1.0`，并保留其原有锁定语义。`node_contributions` 声明注册节点类型、Linux `.so` 库、外部接口、路由、进程、资源、数据类型和节点集。IsOS 仅通过精确 `{id,version}` 锁定读取发行包。选中的软件包类型在 Apply、Run 或 Restart 前必须由该已验证发行包声明；运行时服务的类型列表本身不会注册类型。含有通用 EOS 硬件名称的历史发行包仍可读取，但 Apply 需要实际的已验证类型声明。
+`isos.package@v1` 标识软件包发行版。当前中心和本地兼容范围见[根 README][doc:versions.current-version-identities]。`node_contributions` 声明注册节点类型、Linux `.so` 库、外部接口、路由、进程、资源、数据类型和节点集。IsOS 仅通过精确 `{id,version}` 锁定读取发行包。选中的软件包类型在 Apply、Run 或 Restart 前必须由该已验证发行包声明；运行时服务的类型列表本身不会注册类型。含有通用 EOS 硬件名称的历史发行包仍可读取，但 Apply 需要实际的已验证类型声明。
 
 含节点扩展类型的发行版必须使用清单 schema `0.2.2` 至 `0.2.4`，并在 `compatibility.required_owner_capabilities` 中为每个受影响类型核心要求 `node-extensions-v1`。schema `0.2.2` 要求严格节点扩展准入，旧管理器在忽略未知声明字段之前就会因不支持清单 schema 而拒绝。能力检查进一步阻止新配置契约交付给不支持的归属方，见[节点扩展][doc:sdk.node.versioned-node-extensions]。旧部署保留原精确 pin。
 
 | 字段 | 类型 / 单位 | 用途与验证 | 缺省值 |
 | --- | --- | --- | --- |
 | `contract` | 字符串 / 身份 | 必须为 `isos.package@v1`。 | 必填。 |
-| `schema_version` | 字符串 / 版本 | 带 UUID 的依赖使用 `0.2.4`。较早受支持的模式为 `0.2.3`、`0.2.2`、`0.2.1`、`0.2.0` 和 `0.1.0`。 | 必填。 |
+| `schema_version` | 字符串 / 版本 | 选择清单字段规则。参见[当前兼容范围][doc:versions.current-version-identities]。 | 必填。 |
 | `id`, `version` | 字符串 / 精确软件包锁定 | 规范包 ID 和精确发行版本；不推断最新版。 | 必填。 |
 | `kind` | 字符串 / 目录类别 | 用于发现的有界稳定描述符；仅为元数据，不选择行为或解析器。 | 必填。 |
 | `source_commit` | 40 位十六进制字符串 / Git 提交 | 发布来源；独立于载荷摘要。 | 必填。 |
@@ -97,4 +97,5 @@
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:en]: <../../../docs/api/package/manifest.md>
+[doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

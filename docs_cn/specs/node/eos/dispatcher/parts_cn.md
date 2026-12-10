@@ -29,7 +29,7 @@ Stop 使用现有所有者局部停止操作，先关闭本节点的 Dispatcher 
 
 ## `eos.dispatcher.parts.control@v0.2`
 
-MuJoCo 图选用事件变体。其 `request` 和 `receipt` 端口使用 `robot_command@v0.2` 和 `command_receipt@v0.2`，携带同一个 `event_id`。载体、设置、准入和 Stop 与原变体一致。下文描述原变体的 v0.1 端口。Dispatcher 私有日志保留调用方提供的精确 ID。
+事件型机器人图选用事件变体。其 `request` 和 `receipt` 端口使用 `robot_command@v0.2` 和 `command_receipt@v0.2`，携带同一个 `event_id`。载体、设置、准入和 Stop 与原变体一致。下文描述原变体的 v0.1 端口。Dispatcher 私有日志保留调用方提供的精确 ID。
 
 一个 Dispatcher 服务一个机器人的多个硬件部件。每个所选部件具有同名输入与输出，例如 `base`、`arm_left`、`arm_right`、`torso`、`head` 和 `gripper`。这些名字是部件端口示例，不是固定端口集合。一个机器人可以有多个 Dispatcher；每个硬件部件只有一个 Dispatcher 所有者。
 
