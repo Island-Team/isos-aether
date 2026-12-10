@@ -23,7 +23,7 @@ Development source installation accepts a regular source directory without Git a
 
 ## Check and replay
 
-Current checked publication accepts canonical `0.2.x` versions and requires the next contiguous `v0.2.x` tag sequence, starting at `0.2.0`, with the exact catalog version unused. Source/release URLs identify the package GitHub repository and exact immutable version tag. `pkg check` requires an empty absolute output directory, captures `build.log`, verifies and installs the archive in an isolated store, and performs the required ABI/admission/runtime replays. It emits qualification evidence only after all gates pass. Schema `0.2.1` candidates require `--package-config`; replay graphs must cover every declared runtime service. Older schema checks reject that option. Schemas `0.2.2` through `0.2.4` require `--package-config` when the manifest declares `package_config` or runtime services. Other candidates on these schemas must omit the option. Checked publication selects the replay for the declared owner contributions.
+Source and release URLs identify the package repository and exact immutable tag. For current publication and configuration compatibility, see the [root README][doc:versions.current-version-identities]. `pkg check` requires an empty absolute output directory, captures `build.log`, verifies and installs the archive in an isolated store, and emits evidence after the required ABI, admission, and runtime replays pass. Replay graphs must cover the declared runtime services and owner contributions.
 
 Service qualification uses saved graph `0.2.1` with exactly one EOS instance per replay graph. The replay verifies the complete selected service preset, applies canonical saved bytes, and routes readiness, observations, commands, and logs to that instance. Readiness, observations, and command receipts must confirm the selected EOS core session from the manager’s active run receipt. Each replay graph may select multiple services on that EOS instance and must include every device in every selected service preset. Select each dependent with its providers. Repeat `--graph` as needed to cover all declared services. Legacy schema `0.2.0` process replay retains its `0.2.1` owner projection; it does not establish service qualification.
 
@@ -105,7 +105,7 @@ For schema `0.2.4` with dependencies, qualification requires every exact depende
 
 With `pkg check --center SOURCE`, install the exact dependency closure in UUID storage from the selected signed source before Check. Check verifies the current signed name and release bindings against the installed archives and preserves each original manifest, receipt and Center authority record in the isolated store. The `isos.package-qualification@v3` dependency proof binds the source, index revision and exact staged archive and authority digests. Checked release uses the sealed copies for both replays, so dependency resolution works after the original store or index cache is removed. The candidate keeps its authored dependency IDs.
 
-`pkg release --checked` consumes and rechecks the recorded candidate rather than rebuilding different bytes. Direct `upload` and `publish` accept legacy schemas only. Official checked publication requires manifest schema `0.2.4`. Local Check continues to accept older manifests on supported qualification paths. Commands, authentication and recovery are in [package operations][doc:packages.qualification-and-publication]. The main SDK's native example verifies local registration, not publication or a runnable graph route.
+`pkg release --checked` consumes and rechecks the recorded candidate. Commands, authentication and recovery are in [package operations][doc:packages.qualification-and-publication]. The main SDK's native example verifies local registration, not publication or a runnable graph route.
 
 <!-- doc-navigation:start -->
 <details>
@@ -132,4 +132,5 @@ Browse documents and subfolders here.
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.qualification:zh]: <../../../docs_cn/api/package/qualification_cn.md>
 [doc:sdk.package.scaffolds]: <scaffolds.md>
+[doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

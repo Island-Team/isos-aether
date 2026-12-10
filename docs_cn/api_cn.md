@@ -233,5 +233,5 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:types.descriptors]: <api/type/descriptors_cn.md>
 [doc:types.hardware]: <api/type/hardware_cn.md>
 [doc:types.scene]: <api/type/scene_cn.md>
-[doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

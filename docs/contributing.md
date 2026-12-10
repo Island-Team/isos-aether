@@ -302,5 +302,5 @@ Browse documents and subfolders here.
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
-[doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

@@ -23,7 +23,7 @@
 
 ## 检查与重放
 
-当前检查发布只接受规范 `0.2.x`，要求从 `0.2.0` 开始连续的 `v0.2.x` 下一标签，且精确目录版本未被使用。源码/发布 URL 标明包 GitHub 仓库及精确不可变版本标签。`pkg check` 要求空绝对输出目录，记录 `build.log`，验证并安装到隔离存储，执行必需 ABI/准入/运行重放；全部门槛通过后才生成资格证据。schema `0.2.1` 候选要求 `--package-config`，重放图覆盖所有声明的运行服务；旧 schema 检查拒绝该选项。模式 `0.2.2` 至 `0.2.4` 在清单声明 `package_config` 或运行服务时要求 `--package-config`，否则拒绝该选项。检查发布按声明的归属方贡献选择对应的托管重放。
+源码和发行 URL 标识软件包仓库及精确的不可变标签。当前发布与配置的兼容范围见[根 README][doc:versions.current-version-identities]。`pkg check` 要求空的绝对输出目录，记录 `build.log`，在隔离存储验证并安装归档，并在所需 ABI、准入和运行回放通过后输出证据。回放图须覆盖声明的运行时服务和归属方贡献。
 
 服务资格重放使用保存格式 `0.2.1`，每个重放图恰有一个 EOS 实例。重放验证所选服务预设的完整设备集合，Apply 规范保存字节，并将就绪、观测、命令及日志请求路由到该实例。就绪、观测及命令回执均须确认管理器运行记录中选定的 EOS 核心会话。每个重放图可选择该 EOS 实例上的多项服务。纳入每项已选服务的全部预设设备，并让依赖方与提供方处于同一图中。重复 `--graph` 以覆盖所有声明服务。旧 schema `0.2.0` 进程重放保留 `0.2.1` 归属方投影，不构成服务资格。
 
@@ -105,7 +105,7 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 
 使用 `pkg check --center SOURCE` 前，应从所选签名源将精确的依赖闭包安装到 UUID 存储。Check 根据已安装归档验证当前签名的名称与发行版绑定，并在隔离存储中保留原始清单、回执及 Center 授权记录。`isos.package-qualification@v3` 依赖凭据绑定源、索引修订和暂存归档及授权记录的精确摘要。检查发布的两次重放均使用这些已封存的副本，因此移除原始存储或索引缓存后仍可解析依赖。候选保留作者声明的依赖 ID。
 
-`pkg release --checked` 消费并复查记录的候选，不重建不同字节。直接 `upload` 与 `publish` 仅支持旧版模式。官方检查发布要求清单模式为 `0.2.4`。本地 Check 继续支持其资格检查路径仍受支持的较早清单。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
+`pkg release --checked` 使用并复查已记录的候选。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
 
 <!-- doc-navigation:start -->
 <details>
@@ -132,4 +132,5 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.qualification:en]: <../../../docs/api/package/qualification.md>
 [doc:sdk.package.scaffolds]: <scaffolds_cn.md>
+[doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

@@ -1089,7 +1089,7 @@ page = "system.overview"
 anchor = "doc-system-overview-eos"
 
 [topics."versions.current-version-identities"]
-page = "versions"
+page = "project"
 anchor = "doc-versions-current-version-identities"
 
 [topics."versions.retired-dispatcher-docs"]

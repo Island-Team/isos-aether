@@ -67,20 +67,30 @@ flowchart LR
   EOS -->|"Admitted commands"| H
 ```
 
-<a id="current-focus"></a><a id="current-foundation"></a>
+<a id="current-focus"></a><a id="current-foundation"></a><a id="doc-versions-current-version-identities"></a>
 
 ## Versions
 
 IsOS versions its artifacts and interfaces independently. When checking compatibility, verify the installed product, saved graph format, selected packages, and interfaces in use.
 
-| Version identity | Example | What it identifies |
+| Identity | Current source value | Authority and meaning |
 | --- | --- | --- |
-| Product and source | `0.2.3` | The unified version for the manager, EI, EOS, and clients. The current source is undergoing release qualification. |
-| Saved graph format | `0.2.1` | The structure of the deployment graph on disk. |
-| Package release and manifest | `{id,version}`, manifest schema `0.2.4` | An exact pin selects the release. The manifest schema defines how to read its metadata. |
-| Node, payload, and runtime interfaces | Node type `@v0.2`, IsOS HTTP `0.1.0` | Node types, payloads, protocols, and native ABIs carry their own interface versions. |
+| Unified product/source | `0.2.3` | The Rust workspace, Python distributions, and UI share this product version. |
+| Saved graph target | `0.2.1` | Flat nodes, robot/EOS instance bindings and graph requirements; old saved formats require explicit conversion. |
+| Owner-local profile | `0.2.1` in current readers | IsOS projects each selected owner/instance into its accepted runtime representation. |
+| Node type suffix | `@v0.2` | Full registered type identity; suffix equality alone does not prove execution support. |
+| IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |
+| External package release | Exact `{id,version}` plus digests | Independent immutable release; installation does not change graph pins. |
+| Native plugin ABI | Explicit `isos_node_v1` or `isos_node_v2` | Callback compatibility; use the ABI declared by the selected implementation. |
+| Shared foundation ABI | `1` | [Native Rust/Python foundation][doc:sdk.foundation]; independent of the node-plugin ABI, product version and graph format. |
+| Payload and service protocol | Their exact registered ID/version | Schema/semantic and wire compatibility are owned independently. |
+| Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
 
-A graph revision identifies the exact saved bytes, and a source commit identifies the exact source used for a build. See [current version identities][doc:versions.current-version-identities] and [SDK compatibility rules][doc:sdk.compatibility].
+**Package compatibility.** The current manifest is `isos.package@v1` schema `0.2.4`. The official Package Center’s live catalog, signed index and checked publication require that schema. Use any rejection returned by the server to diagnose an exact release. Local verification and independent sources can still use exact pins with schemas `0.2.3`, `0.2.2`, `0.2.1`, `0.2.0`, and `0.1.0` where the selected owner and contributions are supported. These older schemas do not qualify a release for the official Center.
+
+**Signed index compatibility.** The official Center uses index v2 and has retired its v1 routes. Independent sources can use v1 or v2. Mirrors, signed name history and release attestations require v2. The first official v2 snapshot must advance beyond any retained verified v1 revision.
+
+**Checked publication.** Use the next contiguous canonical `0.2.x` package version in the package repository, starting at `0.2.0`. The corresponding tag is `v0.2.x`, and the exact catalog pin must be unused. For current manifests, Check requires deployment-local package configuration when the manifest declares configuration or runtime services. For older inputs, schema `0.2.1` always requires it, schemas `0.2.2` and `0.2.3` follow the current rule, and schemas `0.2.0` and `0.1.0` reject it. The package release version is independent of the IsOS product version.
 
 ## Get started
 
@@ -185,14 +195,14 @@ Follow [contributing][doc:contributing] and [documentation conventions][doc:conv
 [doc:nodes.ei.mission.eimissiondecisionplannerv02]: <docs/specs/node/ei/mission/decision.md#doc-nodes-ei-mission-eimissiondecisionplannerv02>
 [doc:packages.configure-and-compose]: <docs/start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:project:zh]: <README_cn.md>
-[doc:sdk.compatibility]: <docs/api/node/authoring.md#doc-sdk-compatibility>
 [doc:sdk.ei.authoring]: <docs/specs/core/ei/node-sdk.md>
 [doc:sdk.ei.library]: <docs/specs/core/ei/library.md>
 [doc:sdk.eos.hardware]: <docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.rust-skill-executable-contract]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.eos.start-with-one-file]: <docs/specs/core/eos/node-sdk.md#doc-sdk-eos-start-with-one-file>
+[doc:sdk.foundation]: <docs/api/node/foundation.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <docs/api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:system.overview]: <docs/architecture.md>
-[doc:versions.current-version-identities]: <docs/changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

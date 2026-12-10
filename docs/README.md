@@ -117,5 +117,5 @@ Browse documents and subfolders here.
 [doc:start.tui]: <start.md#doc-start-tui>
 [doc:system.overview]: <architecture.md>
 [doc:types]: <api.md#doc-api-datatypes>
-[doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

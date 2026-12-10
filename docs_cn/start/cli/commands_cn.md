@@ -130,7 +130,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg index update <source> [--via <mirror>]` | 通过已配置的传输来源或显式指定的镜像刷新已验证的原始来源缓存。 |
 | `isos pkg index import <source> <file>` | 验证磁盘中的签名索引响应并离线更新原始来源缓存。 |
 | `isos pkg index search <source> [query]` | 浏览一个签名 Center 缓存的精确发行版。 |
-| `isos pkg index info <source> <id> <version>` | 查看缓存的精确发行版，第 2 版来源支持有证明的别名。 |
+| `isos pkg index info <source> <id> <version>` | 查看缓存的精确发行版，可使用已获签名证明的别名。 |
 | `isos pkg index lineage <source> <id> <version>` | 使用选定 Center 和缓存验证精确发行版的签名谱系声明。 |
 | `isos pkg index transfer <source> <uuid> <revision> [--statement <file>]` | 使用配置的 Center 密钥验证一条精确的发布者转移记录。 |
 | `isos pkg install <id> --version <version> --center <source> [--approve-plan <digest>]` | 从已验证的签名 Center 选择精确版本及完整依赖。 |

@@ -1,21 +1,39 @@
 # IsOS package manager
 
-IsOS installs and verifies exact package releases, exposes their node and resource declarations, and admits selected contributions into a graph. Installation does not select nodes, Apply a graph, start a worker, or authorize movement. A saved graph pins one exact `{id,version}` release; the owning EI or EOS runtime separately verifies its implementation and routes. This guide explains manager behavior and the CLI. Package authors start with the SDK; exact manifest fields are defined once in the authoring contract.
+Use `isos pkg` to find, install, configure, and update packages. Start with a package ID such as `island/mujoco-sim` and use the exact release version shown by the catalog. The IsOS manager verifies the release before a graph can use it.
 
-[Write a package][doc:sdk] · [Manifest and contribution contracts][doc:sdk.package] · [First use][doc:isos.first-use] · [中文][doc:packages:zh]
+<details>
+<summary>Modules and identifiers</summary>
 
-External packages have their own releases and are selected for a home or deployment separately from the IsOS product bundle. IsOS installation and the default `demo` require none of the steps below. Use this guide when a saved graph declares an external contribution.
+## How the parts fit together
 
-**Use a package in a graph**
+Authors use the **SDK** to declare package contributions such as nodes, datatypes, services, adapters, node sets, and complete graphs. A release manifest describes those contributions and binds the archive. GitHub hosts release assets. The **Package Center** approves releases, serves the live catalog, and publishes a signed index. The **IsOS manager** verifies releases, installs them in a local store, and records receipts. A saved graph selects installed contributions. At Check, Apply, and Run, the manager and the selected owners admit the graph and its routes. The IsOS owner handles UI workers, EI handles cognition and execution workflows, and EOS handles devices and command admission.
 
-1. [Install or link the exact release](#install-link-verify).
-2. [Sync the graph’s exact pins][doc:packages.sync-exact-graph-pins].
-3. [Configure the selection and compose the graph][doc:packages.configure-and-compose].
-4. Follow [first deployment][doc:isos.first-deployment] to Check, Apply, Run, and Stop.
+| Identifier | What it selects |
+| --- | --- |
+| Package ID, such as `island/mujoco-sim` | A package under a publishing namespace. An exact pin pairs the ID with a release version. A registered development checkout uses the `source` selector. |
+| Package UUID | A stable lineage across reviewed name changes. A named store slot uses the exact ID and version. A UUID slot uses the UUID and version and retains its verified Center authority. |
+| Center source ID, such as `lab` | A locally configured Center with a trusted signing key and an allowed set of package namespaces. A mirror carries the origin’s signed snapshot. |
+| Node type, datatype, and node path | The type declares an owner (`isos`, `ei`, or `eos`) and its interface. A datatype identifies the payload. A node path selects an instance in the graph, such as `eos/primary/hardware/base/mobile-base`. |
+| Service, resource, and node-set IDs | Package-local names for managed entrypoints, declared resources, and reusable groups of nodes. A package-relative path selects a file inside the archive. |
+| Home, profile, and deployment | The home holds local state. A profile selects a home and package pins from a shared store. A deployment binds a saved graph and its local package configuration. |
+
+[Identifier scopes][doc:sdk.node.namespaces] · [Package contract][doc:sdk.package] · [Current versions and compatibility][doc:versions.current-version-identities] · [中文][doc:packages:zh]
+
+</details>
+
+## Package workflows
+
+The default `demo` uses built-in nodes. Use the [MuJoCo demo guide][doc:isos.first-use.vision-model-robot-graph] for an external package example.
+
+1. **Find an exact release.** [Search the official Center or inspect a signed source](#discover-and-inspect).
+2. **Prepare the package.** [Review and approve installation, verify a local archive, or build a registered checkout](#install-link-verify).
+3. **Prepare the graph.** [Sync exact pins][doc:packages.sync-exact-graph-pins], then [configure services and compose the graph][doc:packages.configure-and-compose].
+4. **Deploy and maintain.** [Check, Apply, Run, and Stop][doc:isos.first-deployment]. Use [updates and removal](#updates-upgrades-and-removal) when changing or retiring a selection.
+
+To publish, [author and build](#package-authoring), [sign in](#authentication), then [qualify and publish][doc:packages.qualification-and-publication]. See the [command map](#package-command-map) for the full CLI surface and planned work.
 
 ## Verification and selection
-
-Package names use a publisher/package namespace, for example `vendor/custom`; an exact release is selected by `{id, version}`. This is separate from the execution owner and node placement: that package can declare supported types under `ei` or `eos` without changing its package ID. A payload-relative path such as `lib/custom.so` is a file inside the package, not a node path. See [identifier scopes][doc:sdk.node.namespaces] and the [release contract][doc:sdk.package.package-release-contract].
 
 The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
 
@@ -58,20 +76,25 @@ Installation checks the running IsOS version against graph requirements and veri
 
 After installation, configure packages, validate, Apply the saved revision and Run through [first use][doc:isos.first-use]. All applied deployments in a profile must agree on package versions. Change selections only while stopped and Apply again before Run. Only the selected package version is available to profile catalogs and execution. `pkg list` remains a shared-store inventory and can show additional installed versions; visibility there does not select them. Failed installation preserves prior selections, although completed independent downloads may remain cached.
 
+<a id="discover-and-inspect"></a>
+
 ## Discover and inspect
 
-The examples use an illustrative package ID; substitute a real verified release. `latest` is a discovery convenience, not a saved graph pin.
+Use MuJoCo to try live discovery. Replace `RELEASE` with the exact version shown by search. If the catalog has no eligible release, use the [MuJoCo development checkout workflow][doc:isos.first-use.vision-model-robot-graph].
 
 ```sh
-isos pkg search camera --limit 10
-isos pkg info vendor/camera --version 1.0.0
+isos pkg search mujoco --limit 10
+isos pkg info island/mujoco-sim --version RELEASE
 isos pkg list --json
 isos pkg node-sets
 ```
 
-`pkg search` and `pkg info` query the official Package Center live. The official live catalog and its signed index accept only manifest schema `0.2.4`. If an exact release is retired, rebuild and qualify it with the current manifest schema and publish a new exact version. Local `pkg list` reports installed receipts. Search returns `items` and `next_offset`. Pass a non-null `next_offset` as `--offset` to continue the same query. Page size defaults to 20 and can be set up to 50. Online discovery is separate from local compatibility. Read the selected release's platform, provenance, contracts, and owner requirements before installing. Local validation uses the build-bundled support map and selected owner capability replies; it does not need a GitHub query to decide compatibility.
+`pkg search` and `pkg info` query the official Package Center live. If the server rejects a release, use its diagnostic to resolve the issue. Local `pkg list` reports installed receipts. Search returns `items` and `next_offset`. Pass a non-null `next_offset` as `--offset` to continue the same query. Page size defaults to 20 and can be set up to 50. Online discovery is separate from local compatibility. Read the selected release's platform, provenance, contracts, and owner requirements before installing. Local validation uses the build-bundled support map and selected owner capability replies; it does not need a GitHub query to decide compatibility.
 
 In the workbench, open Home and use **Discover packages**. Open release details to inspect platforms and dependencies. **Use this release** fills the exact pin in the same install form used for manual entry. **Install from catalog** then opens the download approval.
+
+<details>
+<summary>Signed sources, lineage, and recovery</summary>
 
 Choose an enabled signed Package Center in **Discover packages** to browse its verified local cache. An expired index remains browsable. Use **Refresh signed index** before selecting a release for installation. The selected Center stays visible in the install form and download approval. Choose **Use official live catalog** to return to the default source for manual pins.
 
@@ -94,18 +117,18 @@ Use `isos pkg sources remove lab` or **Remove source** in **Manage Package Cente
 
 **Advanced source configuration.** Edit the `[[sources]]` entries in `config/package-centers.toml` for provisioning or changing existing settings. The required fields are `id`, `url`, `public_key` and `namespaces`. Use the optional `enabled`, `index_schema`, `mirror`, `rotation_proof_file` and `refresh_interval_seconds` fields as needed. The CLI exposes the same choices when adding a source. Set `enabled = false` to keep an entry visible in source management while excluding it from discovery and refresh.
 
-**Mirrors and offline snapshots.** Define a second source entry for the HTTPS carrier. Port mirrors require the origin to serve a v2 signed index. Keep the origin entry’s trusted key and namespaces. Run `isos pkg index update ORIGIN --via MIRROR` for one refresh, or set `mirror = "MIRROR"` in the origin entry to use that carrier for CLI and Web refreshes. A failed mirrored refresh preserves the previous verified index under the origin. The refresh uses the origin’s source ID, index schema, signing key, namespaces and revision checks. To update offline, save the Center’s complete signed index JSON response and run `isos pkg index import ORIGIN FILE`. Browse or install using the origin ID. Installation verifies the original manifest and archive digests for a download or a local `--asset FILE`.
+**Mirrors and offline snapshots.** Define a second source entry for the HTTPS carrier. Keep the origin entry’s trusted key and namespaces. Run `isos pkg index update ORIGIN --via MIRROR` for one refresh, or set `mirror = "MIRROR"` in the origin entry to use that carrier for CLI and Web refreshes. A failed mirrored refresh preserves the previous verified index under the origin. The refresh uses the origin’s source ID, index schema, signing key, namespaces and revision checks. To update offline, save the Center’s complete signed index JSON response and run `isos pkg index import ORIGIN FILE`. Browse or install using the origin ID. Installation verifies the original manifest and archive digests for a download or a local `--asset FILE`.
 
 Use `isos pkg index search <source> [query]` for a paginated offline list of matching exact releases. Search matches package IDs, publication namespaces, descriptions, contributed node and type IDs, and verified historical package names. Filter by owner (`isos`, `ei` or `eos`), contribution (`node`, `type`, `service`, `adapter` or `graph`), or whether the current product host has a selectable asset. Filters apply before pagination. The signed Center in **Discover packages** offers the same filters.
 
 ```sh
 isos pkg index search lab camera --owner eos --contribution node --compatible-only
-isos pkg index info lab vendor/camera 1.0.0
+isos pkg index info lab vendor/camera RELEASE
 ```
 
 Exact details include the approved manifest and the most recent exact releases from the same signed Center and verified name history. Current host availability checks the manifest, product version and asset selection. Package Preview and Apply still check dependencies and owner requirements. An expired verified index and legacy manifests remain browsable. Search and details include the source, signed revision, generation time and expiry.
 
-**Signed package names.** For a Center that serves `/api/packages/v2/index`, select signed index version 2 in the Web form or use `--index-schema 2` when adding the source. Set `index_schema = 2` to update an existing entry, then refresh. New CLI source registrations default to v2. Official source entries use v2 automatically and keep the configured public key. The first official v2 snapshot must advance beyond any verified v1 revision retained locally. Existing third-party entries retain their configured index schema. Version 2 caches separately as `<source>.v2.json` and includes the Center’s signed name history and publication attestations. IsOS checks the history against the source’s configured key and namespaces. Search matches current and previous names for attested releases and displays the original release ID. Exact inspection first matches the requested ID and version directly, then checks signed name history for that exact version. Browsing and inspection can use an expired verified snapshot. Installation and dependency authoring require a fresh snapshot.
+**Signed package names.** Sources that publish signed name history and release attestations can resolve reviewed aliases. Match the source’s index schema using `--index-schema` or `index_schema`. The manager verifies the configured key, namespaces, and retained revision floor. Search matches current and previous names for attested releases and displays the original release ID. Exact inspection first matches the requested ID and version directly, then checks signed name history for that exact version. Browsing and inspection can use an expired verified snapshot. Installation and dependency authoring require a fresh snapshot.
 
 Use `isos pkg index lineage SOURCE ID VERSION` to verify an exact release’s signed publisher binding. The command uses the key configured for that Center and compares the attested UUID, repository and manifest digest with the cached exact release. If the release is installed, its verified UUID and release digest must match. This inspection fetches a fresh statement from the Center.
 
@@ -143,57 +166,66 @@ Before handing off a reviewed historical release, export its evidence from the v
 isos pkg identity historical-evidence UUID VERSION > historical-review.json
 ```
 
-The Centers jointly sign a version 2 origin handoff. Put the exported `receipt_manifest_sha256` in the `releases` map and `review_sha256` in the `historical_reviews` map under the exact version. Both Centers publish the handoff before the successor reviewer imports the binding. Keep every previously committed review for later handoffs.
+The Centers jointly sign an origin handoff that carries historical reviews. Put the exported `receipt_manifest_sha256` in the `releases` map and `review_sha256` in the `historical_reviews` map under the exact version. Both Centers publish the handoff before the successor reviewer imports the binding. Keep every previously committed review for later handoffs.
 
 Record the handoff in an existing IsOS UUID store with `pkg identity transfer`. To restore an evicted archive, refresh or import the successor's signed index and preview and approve `pkg identity adopt ID VERSION --center SUCCESSOR`. Provide its proof and original archive files for offline recovery. An installed copy remains tied to its receipt. A replacement from the authorized successor can satisfy the original saved graph after IsOS checks the exact UUID, manifest, asset, payload and review. Sync retains the saved graph bytes. Run Check and Apply before starting a deployment whose installed inputs changed.
+
+</details>
 
 <a id="install-link-verify"></a>
 
 ## Install, link, and verify
 
-Catalog installation previews the exact asset and asks for consent before download. An explicit `--center` resolves the selected release and every dependency from that Center's fresh verified cache. All pins must be exact and present in that one snapshot. Approve the whole source-bound plan with `--approve-plan` for a noninteractive installation. A changed source, key, signed snapshot or dependency plan requires new approval.
+Install the exact release by package ID and approve the download plan when prompted. The other commands below verify or install an archive you already have.
 
 ```sh
-isos pkg index update lab
-isos pkg install vendor/camera@1.0.0 --center lab
-isos pkg install vendor/camera@1.0.0 --center lab --approve-plan <plan-digest>
-```
-
-When you already know the UUID, use `isos pkg install <uuid>@<version> --center <source>`. IsOS resolves the full UUID and exact version in the selected snapshot and prints the resulting package name in the plan. The command rejects ambiguous UUIDs and requires the full UUID. Schema `0.2.4` dependencies also require the declared UUID to match the selected release. When installing from a local manifest and archive, install any missing UUID-bound dependencies separately before approving the parent. See [release dependencies][doc:sdk.package.package-release-contract].
-
-On a version 2 source, an exact ID and version in the index takes precedence over a name redirect. If a package has a signed name history, UUID and alias lookup select only releases attested in that history. A release published before registration can still be selected by its original exact ID and version. For example, after a rename from `vendor/camera` to `vendor/vision`, `isos pkg install vendor/vision@1.0.0 --center lab` can select the original `vendor/camera@1.0.0` when the history attests to that release. The plan and installed receipt use the original release ID. Saved graphs and dependency pins retain their exact release IDs, and selecting an alias never selects a different version.
-
-For an offline install, supply the exact root archive with `--asset` and make the same choice at preview and approval. IsOS verifies it against the signed manifest. Dependencies already installed from matching verified archives can be reused. The named store has one slot per exact ID and version, so a different manifest for the same pin fails with a conflict. New signed installations record their Center provenance in the receipt. Use `pkg update --signed` to review patch candidates in their signed Centers.
-
-**UUID storage.** Add `--uuid-store` to both preview and approval for a signed Center installation. Every release in the closure needs a canonical UUID claim. IsOS records the first successful installation’s Center ID and signing key as the authority for that UUID across versions. A later install from a different Center or key is rejected, even at a different version. Each verified archive occupies `<store>/.identity-v1/<uuid>/<version>`. Releases with the same package ID and version can coexist when their UUIDs differ. The receipt retains the original ID and version, with `schema_version: 3` and Center provenance. The package ID in the manifest and payload stays the same.
-
-```sh
-isos pkg install vendor/camera@1.0.0 --center lab --uuid-store
-isos pkg install vendor/camera@1.0.0 --center lab --uuid-store --approve-plan <plan-digest>
-isos pkg identity list
-isos pkg identity verify <uuid> 1.0.0
-```
-
-`pkg identity list` and `pkg identity verify` read verified UUID receipts offline. Ordinary `pkg list` reports named slots. Saved graphs with only an ID and version select named slots.
-
-UUID storage can install a release whose UUID-bearing dependency uses a historical name. The selected version 2 Center must attest both that name and the exact release for the declared UUID. An exact matching ID and version in the index is checked first and a conflicting UUID rejects the plan. Review the `dependency_aliases` map in the parent’s install plan. The installed parent receipt records the same map so a bound graph can verify its canonical dependencies offline. Saved node pins use canonical release names.
-
-When an existing verified signed named receipt records the same UUID, its Center and key constrain the first UUID install. The signed Center’s UUID claim is the trust basis for an exact release. A version 2 Center’s recorded name history also requires release attestation for lineages covered by that history.
-
-```sh
-isos pkg install vendor/camera --version 1.0.0
+isos pkg install island/mujoco-sim --version RELEASE
 isos pkg verify /absolute/release.json /absolute/payload.tar.gz
 isos pkg install --manifest /absolute/release.json --asset /absolute/payload.tar.gz --allow-unapproved
 ```
 
+<details>
+<summary>Install from a signed Center or UUID slot</summary>
+
+Catalog installation previews the exact asset and asks for consent before download. An explicit `--center` resolves the selected release and every dependency from that Center's fresh verified cache. All pins must be exact and present in that one snapshot. Approve the whole source-bound plan with `--approve-plan` for a noninteractive installation. A changed source, key, signed snapshot or dependency plan requires new approval.
+
+```sh
+isos pkg index update lab
+isos pkg install vendor/camera@RELEASE --center lab
+isos pkg install vendor/camera@RELEASE --center lab --approve-plan <plan-digest>
+```
+
+When you already know the UUID, use `isos pkg install <uuid>@<version> --center <source>`. IsOS resolves the full UUID and exact version in the selected snapshot and prints the resulting package name in the plan. The command rejects ambiguous UUIDs and requires the full UUID. A UUID-bearing dependency must match the selected release’s UUID. When installing from a local manifest and archive, install any missing UUID-bound dependencies separately before approving the parent. See [release dependencies][doc:sdk.package.package-release-contract].
+
+An exact ID and version in the signed index takes precedence over a name redirect. If a package has a signed name history, UUID and alias lookup select only releases attested in that history. A release published before registration can still be selected by its original exact ID and version. For example, after a rename from `vendor/camera` to `vendor/vision`, `isos pkg install vendor/vision@RELEASE --center lab` can select the original `vendor/camera@RELEASE` when the history attests to that release. The plan and installed receipt use the original release ID. Saved graphs and dependency pins retain their exact release IDs, and selecting an alias never selects a different version.
+
+For an offline install, supply the exact root archive with `--asset` and make the same choice at preview and approval. IsOS verifies it against the signed manifest. Dependencies already installed from matching verified archives can be reused. The named store has one slot per exact ID and version, so a different manifest for the same pin fails with a conflict. New signed installations record their Center provenance in the receipt. Use `pkg update --signed` to review patch candidates in their signed Centers.
+
+**UUID storage.** Add `--uuid-store` to both preview and approval for a signed Center installation. Every release in the closure needs a canonical UUID claim. IsOS records the first successful installation’s Center ID and signing key as the authority for that UUID across versions. A later install from a different Center or key is rejected, even at a different version. Each verified archive occupies `<store>/.identity-v1/<uuid>/<version>`. Releases with the same package ID and version can coexist when their UUIDs differ. The receipt retains the original ID and version, with Center provenance. The package ID in the manifest and payload stays the same.
+
+```sh
+isos pkg install vendor/camera@RELEASE --center lab --uuid-store
+isos pkg install vendor/camera@RELEASE --center lab --uuid-store --approve-plan <plan-digest>
+isos pkg identity list
+isos pkg identity verify <uuid> RELEASE
+```
+
+`pkg identity list` and `pkg identity verify` read verified UUID receipts offline. Ordinary `pkg list` reports named slots. Saved graphs with only an ID and version select named slots.
+
+UUID storage can install a release whose UUID-bearing dependency uses a historical name. The selected signed Center must attest both that name and the exact release for the declared UUID. An exact matching ID and version in the index is checked first and a conflicting UUID rejects the plan. Review the `dependency_aliases` map in the parent’s install plan. The installed parent receipt records the same map so a bound graph can verify its canonical dependencies offline. Saved node pins use canonical release names.
+
+When an existing verified signed named receipt records the same UUID, its Center and key constrain the first UUID install. The signed Center’s UUID claim is the trust basis for an exact release. A Center’s signed name history also requires release attestation for lineages covered by that history.
+
+</details>
+
 `pkg verify` verifies the supplied manifest/archive pair. It is not a command to repair an installed store. Apply and Run independently verify selected installed receipts and bytes.
 
-Repeated installation of the same healthy release verifies and reuses its bytes. To repair a damaged unreferenced release, use `isos pkg install vendor/camera --version 1.0.0 --reinstall` with the same verified release metadata and asset digest. Changed metadata under the same ID/version is rejected. Repair retains download approval and reference protection; `--reinstall` cannot be combined with `--graph` or `--source`. Repeat the explicit source-install command to prepare changed development files.
+Repeated installation of the same healthy release verifies and reuses its bytes. To repair a damaged unreferenced release, use `isos pkg install vendor/camera --version RELEASE --reinstall` with the same verified release metadata and asset digest. Changed metadata under the same ID/version is rejected. Repair retains download approval and reference protection; `--reinstall` cannot be combined with `--graph` or `--source`. Repeat the explicit source-install command to prepare changed development files.
 
 For development, link an explicit manifest and payload directory or install from a source checkout:
 
 ```sh
-isos pkg link vendor/camera 1.0.0 /absolute/payload --manifest /absolute/release.json
+isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/release.json
 isos pkg add-path ./package-checkout --allow-source-build
 ```
 
@@ -207,8 +239,8 @@ A link records accepted metadata and a payload fingerprint; changing linked byte
 
 ```sh
 # Replace the example package ID, version and package-provided graph name.
-isos pkg graphs vendor/camera 1.0.0
-isos pkg install-graph vendor/camera 1.0.0 demo --name camera-demo
+isos pkg graphs vendor/camera RELEASE
+isos pkg install-graph vendor/camera RELEASE demo --name camera-demo
 ```
 
 The manager prepares the graph’s package dependencies after the combined installation preview and approval, then creates a new graph-pool file. Existing names are rejected, preserving local edits. Configure and validate the draft, then Apply its saved revision and Run using the first-use workflow. Import itself does not Apply or Run.
@@ -229,11 +261,16 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 `pkg install --graph` and `pkg sync --graph` share the same exact-version preparation path; graph installation cannot be combined with individual-package install arguments. For hand-edited files, first refresh the saved summary explicitly with `isos pkg requirements --graph /absolute/path/to/graph.nodes.json`. This command updates only requirements atomically and rejects conflicting package versions.
 
+<details>
+<summary>Bind releases to a specific lineage</summary>
+
 After selecting and verifying a graph’s packages, run `isos pkg bind-lineage --graph FILE` to preview its complete package lineage and the current file revision. Pass the returned revision as `--revision SHA256` to write the bindings. Inspect the preview again when deliberately replacing a bound release or refreshing a local source. The command binds verified identities without installing packages or changing the package references on nodes. If the complete closure binds one signed Center, Sync restores missing packages from that Center’s verified index using its pinned key and a source-bound approval. Restore missing packages for a mixed-source closure explicitly before Sync. See [graph requirements][doc:sdk.node.requirements].
 
 For an installed UUID closure, preview with `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` and pass `--revision SHA256` to save it. Install each exact release through the selected signed Center first. Only canonical release manifest names can appear in the saved pins. Migration from previously bound named slots requires the original verified closure and matches its existing UUIDs, digests and any pinned Center source/key.
 
 To upgrade an already bound UUID graph, install the intended release and edit the package references in a separate draft. Preview with `isos pkg bind-lineage --graph FILE --from-draft DRAFT --uuid-store --center SOURCE`. Pass both returned digests as `--revision SHA256 --draft-revision SHA256` to replace the saved file. Retained names keep their UUID. Retained UUIDs keep their Center and key, including when upgrading through a reviewed rename. Sync the updated graph and apply it before Run.
+
+</details>
 
 Sync reads the graph without changing its bytes or pins. It verifies installed releases and installs missing exact versions; it never resolves `latest` or upgrades a pin. Missing catalog packages use the existing exact-asset preview and digest approval, including repeatable `--approve-download '<approval-digest>'` arguments for noninteractive approval of multiple exact assets.
 
@@ -259,12 +296,12 @@ Synchronization is an explicit preparation step; preview and manager Apply do no
 Deployment-local package TOML is outside the verified payload and scoped to the exact package pin. The verified descriptor defines allowed values and services. Use the editor helper or a revision-checked import:
 
 ```sh
-isos pkg configure vendor/camera@1.0.0
-isos pkg config show vendor/camera@1.0.0
-isos pkg config validate vendor/camera@1.0.0 /absolute/local.toml
+isos pkg configure vendor/camera@RELEASE
+isos pkg config show vendor/camera@RELEASE
+isos pkg config validate vendor/camera@RELEASE /absolute/local.toml
 # Replace this value with the current revision returned by config show.
 PACKAGE_CONFIG_REVISION="REPLACE_WITH_CURRENT_REVISION"
-isos pkg config import vendor/camera@1.0.0 /absolute/local.toml \
+isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
   --revision "$PACKAGE_CONFIG_REVISION"
 ```
 
@@ -278,6 +315,9 @@ When Check has passed for a graph selection, IsOS can reuse the result for the s
 
 If the package declares checker file inputs, enter their absolute paths in the declared fields. Check opens those local files and supplies read-only snapshots to the package checker. Editing a file in place can make **Checked** change to **Unchecked** with the same saved TOML revision. Apply verifies the new inputs before Run. See the [package configuration contract][doc:sdk.package.configuration].
 
+<details>
+<summary>Configuration migration and deployment cutover</summary>
+
 For a UUID-store release, use `<uuid>@<version>` with `pkg configure` or `pkg config`. Keep `[package].id` in the TOML equal to the original manifest ID. Configuration and approved setup outputs are scoped to the verified UUID and exact version. For an existing saved override, use `isos pkg config migrate NAME@VERSION UUID@VERSION` before binding the graph to UUID storage. Run it in the deployment's selected profile. Both slots must contain the same verified archive. The signing authority must match, or the UUID slot must contain a historical release restored through the recorded successor handoff. The operation works offline and applies to one exact pin and one deployment.
 
 Run the command to preview, then rerun it with `--approve-plan SHA256` using the returned `approval`. The preview contains deployment-scope and input digests and the destination state. Approval checks the same receipt and configuration bytes before saving a private, byte-for-byte copy of the source override. A changed source needs a fresh preview. Retrying the same approval succeeds if the destination now contains the identical override and the approved inputs still match. A different saved destination is preserved and reported as a conflict. The named override remains available. For a deliberate configuration edit, use revision-checked import.
@@ -290,24 +330,28 @@ Cutover needs both verified archive closures and works offline once the target g
 
 If activation is interrupted, the profile enters recovery. It rejects Run, Restart and graph or package changes until the original operation completes. Stop and status remain available. Retry `graph cutover` for a target in the pending plan using its original `--approve-plan`. During recovery the journal supplies the full target set, so you may omit `--also`. IsOS verifies the prepared generations and checks that each activation file still matches either the original or intended bytes before finishing. If a file changed outside IsOS, restore the recorded inputs before retrying.
 
+</details>
+
 **Composition preview.** Preview a package node set against a target graph:
 
 ```sh
 # Replace package, set, graph and values file; omit --values when no overrides are needed.
-isos pkg preview-set vendor/camera 1.0.0 camera-set /absolute/graph.nodes.json \
+isos pkg preview-set vendor/camera RELEASE camera-set /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
 Existing node identities are preserved; colliding added identities get suffixes and references within the added set are rewritten. Preview does not publish a graph or prove readiness. Validate, save, and Apply through the [IsOS first-use workflow][doc:isos.first-use], then inspect owner status and logs before exercising the selected node. Finish with governed Stop.
+
+<a id="updates-upgrades-and-removal"></a>
 
 ## Updates, upgrades, and removal
 
 ```sh
 isos pkg update
 isos pkg upgrade vendor/camera
-isos pkg uninstall vendor/camera 1.0.0
+isos pkg uninstall vendor/camera RELEASE
 # Existing equivalent:
-isos pkg remove vendor/camera 1.0.0
+isos pkg remove vendor/camera RELEASE
 ```
 
 Uninstall removes an unreferenced exact release from the store. It rejects a release selected by a registered profile, used by an applied deployment or active run, or whose reference state cannot be checked. Removing a release does not edit graphs or silently choose another version.
@@ -326,20 +370,32 @@ Choose **Review update** to open the exact download and dependency preview. CLI 
 
 Product updates are separate: `isos update` checks the unified product's published releases and `isos upgrade [version]` installs one. Neither establishes compatibility for an arbitrary graph or package. Product bundle qualification and immutable release tags belong to [release][doc:release]; recorded version changes belong to [changelog][doc:versions].
 
+<a id="package-authoring"></a>
+
+## Author and build
+
+Use `isos pkg new ID --language LANGUAGE --output DIRECTORY` to create a scaffold. Add `--with-check` for a configuration checker. Use `isos pkg sdk [TYPE_ID]` to inspect official datatypes and `isos pkg bindings DESCRIPTOR --output DIRECTORY` to generate package-owned bindings. Add `--check` to confirm existing generated files match.
+
+Use `isos pkg prepare-checker-runtime --output DIRECTORY` to stage a Python checker runtime from local CPython, or supply `--kit FILE --sha256 DIGEST` to import a verified kit. Use `isos pkg dep add ID --version RELEASE --center SOURCE` with a fresh signed index to record the exact verified dependency in the scaffold.
+
+Run `isos pkg build --source CHECKOUT --output DIRECTORY` to assemble an archive from a scaffold. If the package has its own build entry point, follow its authoring instructions. Archive construction and qualification are separate operations. See the [package authoring contract][doc:sdk.package].
+
 <a id="doc-packages-qualification-and-publication"></a>
 
 ## Qualification and publication
 
-Publish through `pkg release --checked` with a schema `0.2.4` manifest and a canonical `0.2.x` package version. Choose the next contiguous `v0.2.x` patch in the package repository (starting at `0.2.0`), with the exact catalog version unused. The example uses the first candidate `0.2.0`; replace it with the next permitted patch for an existing package. This restriction belongs to the checked publication workflow, independently of the product version or general manifest examples. Authors qualify a candidate in an isolated output directory using the intended graphs and deployment-local configuration:
+Qualify the candidate in an empty output directory using the intended graphs and deployment-local configuration. Use the next unused release pin under the [current publication rules][doc:versions.current-version-identities]. Then publish with `pkg release --checked`.
 
 ```sh
-isos pkg check --source /absolute/package-checkout --version 0.2.0 \
+isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
   --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
   --package-config /absolute/local.toml
 isos pkg release --checked /absolute/empty-check-directory
 ```
 
-Pass `--package-config` when the candidate declares package configuration or runtime services. Omit it for a current manifest with neither. Local Check also supports older manifests under their original configuration rules.
+Pass `--package-config` when the candidate declares package configuration or runtime services. Omit it for a current manifest with neither.
+
+For MuJoCo, pass `--graph` for both the native and RoboCasa service graphs with the candidate pin, and pass their deployment-local TOML with `--package-config`.
 
 ```mermaid
 flowchart TD
@@ -355,7 +411,7 @@ flowchart TD
     H --> I["Submit to the Center if the exact record is absent"]
 ```
 
-For a schema `0.2.4` candidate with dependencies, install the exact dependency archives in the selected package store before running Check. If the candidate uses a signed Center, preinstall the exact closure in UUID storage and add `--center SOURCE` to Check to resolve names against that Center, including verified historical names. Retain the check directory, including its `isolated-store`, for checked release. See the [package contract][doc:sdk.package.verified-package-admission] for what the dependency attestation binds.
+For a candidate with dependencies, install the exact dependency archives in the selected package store before running Check. If the candidate uses a signed Center, preinstall the exact closure in UUID storage and add `--center SOURCE` to Check to resolve names against that Center, including verified historical names. Retain the check directory, including its `isolated-store`, for checked release. See the [package contract][doc:sdk.package.verified-package-admission] for what the dependency attestation binds.
 
 When the exact catalog record is absent, `pkg release --checked` asks the official Package Center whether the signed-in publisher can submit the manifest before creating or updating the GitHub release. For a new UUID, have the Center registrar verify the archive and register the publisher and repository first. If the Center reports an unavailable dependency, publish or restore the exact dependency there before retrying. The Center repeats its checks at submission. A preflight rejection or unavailable endpoint stops the command before any GitHub write. Local `pkg check` can still qualify a candidate offline.
 
@@ -389,6 +445,44 @@ Keep credentials, real hardware identities, calibration, private endpoints, capt
 
 Qualification arms governed Stop as soon as Run succeeds, including failures while writing replay evidence. Commands carry the exact declared Dispatcher and part identity. Each replay scope reaps only owner services it started, including pending launches; existing attached owners remain supervised by their original manager.
 
+<a id="package-command-map"></a>
+
+## Package command map
+
+| Task | `isos pkg` commands |
+| --- | --- |
+| Find a release and inspect installations | `search`, `info`, `list` |
+| Install packages and prepare a graph | `install`, `sync`, `graphs`, `install-graph` |
+| Configure and check installed packages | `configure`, `config show`, `config check` |
+| Maintain installations | `update`, `upgrade`, `uninstall` |
+| Build, qualify, and publish a package | `new`, `build`, `check`, `release` |
+
+Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
+
+<details>
+<summary>Full command reference and planned work</summary>
+
+| Workflow | `isos pkg` commands | Purpose |
+| --- | --- | --- |
+| [Discover](#discover-and-inspect) | `search`, `info`, `list` | Query the official catalog or inspect installed named receipts. |
+| [Trust sources](#discover-and-inspect) | `sources add`, `sources list`, `sources remove`, `index update`, `index import` | Manage local trust and refresh or import verified snapshots. |
+| [Browse signed releases](#discover-and-inspect) | `index list`, `index search`, `index info` | Browse a verified cache offline. |
+| [Inspect signed evidence](#discover-and-inspect) | `index lineage`, `index transfer`, `index origin-proof`, `index historical-proof` | Verify exact release, publisher transfer, Center handoff, or historical review evidence. |
+| [Install and verify](#install-link-verify) | `install`, `verify`, `link`, `add-path` | Approve a release, verify a manifest and archive, link verified files, or register a development checkout. |
+| [Manage lineage](#install-link-verify) | `identity list`, `identity verify`, `identity authority`, `identity transfer`, `identity adopt`, `identity historical-evidence`, `identity remove` | Inspect, adopt, transfer authority for, export evidence from, or remove exact UUID slots. |
+| [Select packages](#doc-packages-sync-exact-graph-pins) | `sync`, `requirements`, `bind-lineage` | Prepare exact graph pins, refresh graph requirements, or save verified lineage bindings. |
+| [Configure](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | Edit, inspect, validate, check, import, or migrate package configuration and inspect Check history. |
+| [Compose](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | Discover reusable nodes and full graphs, preview a node set, or import a graph. |
+| [Maintain](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | Review updates, install eligible upgrades, or remove an exact named slot. `remove` is an alias. |
+| [Author](#package-authoring) | `new`, `build`, `sdk`, `bindings`, `prepare-checker-runtime`, `dep add` | Scaffold and build packages, inspect or generate bindings, prepare a checker runtime, or pin a dependency. |
+| [Qualify and publish](#doc-packages-qualification-and-publication) | `check`, `release` | Run isolated qualification and submit the checked archive to the official Center. |
+
+Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. Related commands are `isos auth login`, `auth whoami`, and `auth logout` for [publication](#authentication), `isos profile create`, `profile list`, and `profile show` for [profile selection](#launch-profiles), and `isos graph cutover` for [changing a verified package binding][doc:packages.configure-and-compose]. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
+
+**Planned.** Built-in and verified package contributions are planned to share one registration and inspection path. Graph route admission will use declared capabilities. These changes affect the results available to package and graph inspection and Check. The roadmap specifies no new package subcommands for this work. Signed-index operation and the first checked publication against the official Center also remain production qualification gates.
+
+</details>
+
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: start/cli</summary>
@@ -412,11 +506,12 @@ Browse documents and subfolders here.
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
+[doc:isos.first-use.vision-model-robot-graph]: <mujoco.md#doc-isos-first-use-vision-model-robot-graph>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
+[doc:packages.qualification-and-publication]: <packages.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
 [doc:release]: <../../release.md>
-[doc:sdk]: <../../api/node/authoring.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.requirements]: <../../api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
@@ -425,4 +520,5 @@ Browse documents and subfolders here.
 [doc:sdk.package.qualification]: <../../api/package/qualification.md>
 [doc:sdk.package.verified-package-admission]: <../../api/server/package-admission.md#doc-sdk-package-verified-package-admission>
 [doc:versions]: <../../changelog.md>
+[doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

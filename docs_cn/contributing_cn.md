@@ -302,5 +302,5 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:sdk.package.generated-payload-bindings]: <api/package/bindings_cn.md#doc-sdk-package-generated-payload-bindings>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
-[doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

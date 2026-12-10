@@ -240,5 +240,5 @@ Browse documents and subfolders here.
 [doc:types.descriptors]: <api/type/descriptors.md>
 [doc:types.hardware]: <api/type/hardware.md>
 [doc:types.scene]: <api/type/scene.md>
-[doc:versions.current-version-identities]: <changelog.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

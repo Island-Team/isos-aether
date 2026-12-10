@@ -6,19 +6,7 @@
 
 ## 当前版本身份
 
-| 身份 | 当前源码值 | 权威与含义 |
-| --- | --- | --- |
-| 统一产品/源码 | `0.2.3` | 产品发布时 Rust 工作区、EI／foundation Python 分发和 UI 源码版本一同更新。 |
-| 保存图目标 | `0.2.1` | 扁平节点、机器人/EOS 实例绑定和图需求；旧保存格式需显式转换。 |
-| 归属方本地 profile | 当前读取器 `0.2.1` | IsOS 将选中归属方/实例投影为其接受的运行时表示。 |
-| 节点类型后缀 | `@v0.2` | 完整注册类型身份；后缀相同不证明支持执行。 |
-| IsOS HTTP schema | `0.1.0` | 本地客户端信封；不同于 schema-1 归属方套接字信封及 schema-3 配置操作。 |
-| 软件包身份/模式 | 带 UUID 的依赖使用 `isos.package@v1`、`0.2.4` | 支持的旧精确引用 `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` 清单仍可读取。 |
-| 外部包版本 | 精确 `{id,version}` 加摘要 | 独立不可变版本；安装不改变图引用。 |
-| 原生插件 ABI | 显式 `isos_node_v1` 或 `isos_node_v2` | 回调兼容性；v2 不能通用替代 v1 软件输入。 |
-| 共享基础 ABI | `1` | [原生 Rust/Python 基础][doc:sdk.foundation]；独立于节点插件 ABI、产品版本及图格式。 |
-| 载荷与服务协议 | 各自精确注册 ID/版本 | 独立拥有模式/语义与线兼容性。 |
-| 图修订/源码提交 | 保存字节 SHA-256/Git 提交 | 并发与运行隔离/源码来源；两者都不是语义版本。 |
+当前版本和兼容范围见[根 README][doc:versions.current-version-identities]。
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
 
@@ -297,4 +285,5 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

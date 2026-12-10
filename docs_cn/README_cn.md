@@ -117,5 +117,5 @@
 [doc:start.tui]: <start_cn.md#doc-start-tui>
 [doc:system.overview]: <architecture_cn.md>
 [doc:types]: <api_cn.md#doc-api-datatypes>
-[doc:versions.current-version-identities]: <changelog_cn.md#doc-versions-current-version-identities>
+[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

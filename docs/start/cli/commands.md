@@ -130,7 +130,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg index update <source> [--via <mirror>]` | Refresh the verified origin cache through the configured transport or an explicit mirror. |
 | `isos pkg index import <source> <file>` | Verify a signed index response from disk and update the origin cache offline. |
 | `isos pkg index search <source> [query]` | Browse one signed Center’s cached exact releases. |
-| `isos pkg index info <source> <id> <version>` | Inspect an exact cached release, including by attested alias on a version 2 source. |
+| `isos pkg index info <source> <id> <version>` | Inspect an exact cached release, including by a signed alias. |
 | `isos pkg index lineage <source> <id> <version>` | Verify an exact release’s signed lineage statement against the selected Center and cache. |
 | `isos pkg index transfer <source> <uuid> <revision> [--statement <file>]` | Verify one exact publisher transfer using the configured Center key. |
 | `isos pkg install <id> --version <version> --center <source> [--approve-plan <digest>]` | Select an exact release and dependency closure from a verified signed Center. |

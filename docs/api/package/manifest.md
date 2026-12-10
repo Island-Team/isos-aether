@@ -6,14 +6,14 @@ Start here to declare an exact release, its assets, provenance and dependencies.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 
-`isos.package@v1` is the active IsOS contribution identity. Release schema `0.2.4` adds UUID-bearing dependencies. The official Package Center exchanges only schema `0.2.4` manifests. For local and independent-source verification, releases with earlier supported schemas `0.2.3`, `0.2.2`, `0.2.1`, `0.2.0`, and `0.1.0` retain their existing pin semantics. `node_contributions` declares registered node types, Linux `.so` libraries, external interfaces, routes, processes, resources, data types, and node sets. IsOS reads a release only through an exact `{id,version}` pin. A selected package type must be declared in that verified release before Apply, Run, or Restart; a runtime service list alone does not register a type. Historical releases with general EOS hardware names remain readable, but Apply requires an actual verified type declaration.
+`isos.package@v1` identifies a package release. See the [root README][doc:versions.current-version-identities] for current Center and local compatibility. `node_contributions` declares registered node types, Linux `.so` libraries, external interfaces, routes, processes, resources, data types, and node sets. IsOS reads a release only through an exact `{id,version}` pin. A selected package type must be declared in that verified release before Apply, Run, or Restart; a runtime service list alone does not register a type. Historical releases with general EOS hardware names remain readable, but Apply requires an actual verified type declaration.
 
 A release with extension-bearing node types must use manifest schema `0.2.2` through `0.2.4` and require `node-extensions-v1` for each affected type core in `compatibility.required_owner_capabilities`. Schema `0.2.2` requires strict node extension admission: older managers reject the unsupported manifest schema before they can ignore unknown declaration fields. The capability check additionally prevents a new configuration contract from reaching an unsupported owner; see [node extensions][doc:sdk.node.versioned-node-extensions]. Keep legacy deployments on their original exact pins.
 
 | Field | Type / unit | Purpose and validation | Absence/default |
 | --- | --- | --- | --- |
 | `contract` | string / identity | Must equal `isos.package@v1`. | Required. |
-| `schema_version` | string / version | Use `0.2.4` for UUID-bearing dependencies. Earlier supported schemas are `0.2.3`, `0.2.2`, `0.2.1`, `0.2.0`, and `0.1.0`. | Required. |
+| `schema_version` | string / version | Selects the manifest field rules. See [current compatibility][doc:versions.current-version-identities]. | Required. |
 | `id`, `version` | strings / exact package pin | Canonical package ID and exact release version; never infer latest. | Required. |
 | `kind` | string / catalog class | Bounded stable descriptor for discovery; it is metadata and does not select behavior or a parser. | Required. |
 | `source_commit` | 40-hex string / Git commit | Publisher provenance; independent of payload digest. | Required. |
@@ -97,4 +97,5 @@ Browse documents and subfolders here.
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>
 [doc:sdk.package.manifest:zh]: <../../../docs_cn/api/package/manifest_cn.md>
+[doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

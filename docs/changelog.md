@@ -6,19 +6,7 @@ Version identities describe the current source. The dated entries record reposit
 
 ## Current version identities
 
-| Identity | Current source value | Authority and meaning |
-| --- | --- | --- |
-| Unified product/source | `0.2.3` | Rust workspace, EI distribution and UI source versions move together for product release. |
-| Saved graph target | `0.2.1` | Flat nodes, robot/EOS instance bindings and graph requirements; old saved formats require explicit conversion. |
-| Owner-local profile | `0.2.1` in current readers | IsOS projects each selected owner/instance into its accepted runtime representation. |
-| Node type suffix | `@v0.2` | Full registered type identity; suffix equality alone does not prove execution support. |
-| IsOS HTTP schema | `0.1.0` | Local client envelopes; distinct from schema-1 owner socket envelopes and schema-3 setup operations. |
-| Package identity/schema | `isos.package@v1`, `0.2.4` for UUID-bearing dependencies | Older exact pins with supported `0.2.3`/`0.2.2`/`0.2.1`/`0.2.0`/`0.1.0` manifests remain readable. |
-| External package release | Exact `{id,version}` plus digests | Independent immutable release; installation does not change graph pins. |
-| Native plugin ABI | Explicit `isos_node_v1` or `isos_node_v2` | Callback compatibility; v2 is not a generic replacement for v1 software input. |
-| Shared foundation ABI | `1` | [Native Rust/Python foundation][doc:sdk.foundation]; independent of the node-plugin ABI, product version and graph format. |
-| Payload and service protocol | Their exact registered ID/version | Schema/semantic and wire compatibility are owned independently. |
-| Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
+See the [root README][doc:versions.current-version-identities] for current version and compatibility information.
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
@@ -297,4 +285,5 @@ Browse documents and subfolders here.
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->
