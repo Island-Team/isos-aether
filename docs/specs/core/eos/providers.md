@@ -18,7 +18,7 @@ Health describes the node/worker lifecycle. A failed call returns a bounded erro
 
 ## Supported transport and extension boundary
 
-HTTP(S) buffered JSON inference is implemented. WebSocket/gRPC transport, incremental streaming, automatic ArcFace scheduling, vendor adapters, file-reading VLM helpers and targeted posture/grasp algorithms remain unimplemented. The retained private protobuf in `contract/proto/external/models/model_provider.proto` is a future adapter contract and does not advertise an executable service. Capability schemas remain under `contract/schemas/models/`; owning node pages link to the schemas they actually use.
+HTTP(S) buffered JSON inference is implemented. WebSocket/gRPC transport, incremental streaming, automatic ArcFace scheduling, vendor adapters, file-reading VLM helpers and targeted posture/grasp algorithms remain unimplemented. Capability schemas remain under `contract/schemas/models/`; owning node pages link to the schemas they actually use.
 
 Add another transport behind the same bounded provider interface and qualify cancellation, response bounds and failure behavior before advertising it. Add a new algorithm through a node definition and factory, with typed graph ports and schema tests; do not add algorithm dispatch or data transformation to this transport module.
 

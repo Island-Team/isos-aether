@@ -218,14 +218,12 @@
         "eos"
       ],
       "domains": [
-        "external-http",
-        "model-provider"
+        "external-http"
       ],
       "paths": [
-        "proto/external/http/*.proto",
-        "proto/external/models/*.proto"
+        "proto/external/http/*.proto"
       ],
-      "purpose": "Define HTTP adapter and private model-provider transports.",
+      "purpose": "Define HTTP route annotations for Protobuf services.",
       "origin": "authored"
     },
     {
@@ -242,6 +240,22 @@
         "schemas/models/*.json"
       ],
       "purpose": "Validate provider-neutral requests and responses at the EOS model boundary.",
+      "origin": "authored"
+    },
+    {
+      "id": "model-schema-compatibility",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "eos"
+      ],
+      "domains": [
+        "model-provider"
+      ],
+      "paths": [
+        "schemas/compat/models/*.json"
+      ],
+      "purpose": "Preserve pinned model schema identities outside the active node schema directory.",
       "origin": "authored"
     },
     {
