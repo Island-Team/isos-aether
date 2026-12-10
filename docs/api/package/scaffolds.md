@@ -44,6 +44,8 @@ This source entry links a node inventory and a managed service plan. Its empty `
 
 A package can link an inventory and launch plan without adopting the scaffold’s source layout. Every linked file path is relative to the checkout root. The launch file uses the existing service schema, with archive-relative entrypoints and `depends_on` for providers that must be ready first. Providers must be selected from the same verified release on the same EOS instance. File order and service declaration order do not grant priority. The manager uses the admitted dependency graph and stops services in reverse startup order. Runtime configuration, selected node bindings, and owner readiness still determine whether a service starts.
 
+The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the [custom build workflow][doc:sdk.package.qualification].
+
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
 **Existing checkouts.** The builder and dependency editor continue to accept a lone `isos-package.toml` in an older scaffold. To migrate, convert its tables and arrays to the equivalent JSON object in `isos-package.json`, keep the same package UUID, and remove the former entry from that checkout. A checkout with both names fails rather than picking one.
