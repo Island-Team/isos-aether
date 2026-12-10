@@ -1,25 +1,66 @@
 # Package scaffolds
 
-[中文][doc:sdk.package.scaffolds:zh] · [Package overview][doc:sdk.package]
+Create a buildable SDK package with `isos pkg new`. The scaffold includes an editable `isos-package.json`, starter source, and an owner-specific qualification probe.
 
-Create and customize a package scaffold, including checkers and release metadata.
+[中文][doc:sdk.package.scaffolds:zh] · [Package overview][doc:sdk.package] · [Qualify and publish a candidate][doc:sdk.package.qualification]
 
-[Qualify and publish a candidate][doc:sdk.package.qualification]
+## Create a package
+
+Run `isos pkg new` from the directory where you want the package folder. By default, the last part of the package ID names a new folder inside the terminal's current directory. For example, `vendor/counter` creates `./counter/`. Use `--output PATH` to select another fresh directory. Relative paths resolve from the terminal's current directory. The parent must exist.
+
+```sh
+isos pkg new vendor/counter
+isos pkg new vendor/counter --output ./counter-dev
+```
+
+### Files created by default
+
+The default language is Rust. With the installed SDK, the scaffold creates these files.
+
+| Path | Purpose |
+| --- | --- |
+| `isos-package.json` | The package source entry read by the SDK builder. |
+| `Cargo.toml`, `Cargo.lock`, `.cargo/config.toml` | Cargo project, pinned dependencies, and offline SDK configuration. With an explicit `--sdk-source`, the scaffold writes `Cargo.toml` with a dependency on that SDK checkout. |
+| `src/main.rs` | Starter implementation with the `isos-worker` Cargo binary. |
+| `qualification/isos-ui.json` | Probe cases for the IsOS UI worker. |
+| `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
+
+Use `--language python` or `--language cpp` for language-specific starter files. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
 
 ## Package source entry
 
-`pkg new` creates a single [`isos-package.json` entry](../../../contract/schemas/isos/package-source.v1.json). This JSON identifies the package and selects its build inputs. Keep node and datatype descriptors in JSON, where the SDK schemas apply. Keep deployment values in TOML, where operators can edit settings and retain comments. The generated `release.json` and archive are build outputs. The Center receives the release manifest, whose asset metadata binds the archive.
+The [source entry schema](../../../contract/schemas/isos/package-source.v1.json) defines `isos-package.json`. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
 
-```sh
-isos pkg new vendor/camera --language cpp --with-check
-isos pkg build --source camera --output camera/dist
-isos pkg add-path "$PWD/camera" --allow-source-build
+```json
+{
+  "package": {
+    "id": "vendor/counter",
+    "version": "0.2.0",
+    "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
+    "kind": "component"
+  },
+  "nodes": [{"language": "rust", "target": "isos-worker"}]
+}
 ```
+
+### Package identity
+
+- `package.id` is the package ID passed to the command.
+- `package.version` is the starting version for builds.
+- `package.uuid` is the package's durable identity. Keep it across releases.
+- `package.kind` is the catalog category. The scaffold uses `component`.
+
+### Node build targets
+
+- `nodes[].language` selects the SDK build path. The default is `rust`.
+- `nodes[].target` identifies the SDK target. For Rust, `isos-worker` is the Cargo binary.
+
+### Optional build inputs
+
+Add the entries below when the package needs more than the default target. Keep declaration files in JSON and operator configuration values in TOML.
 
 | Entry field | Use |
 | --- | --- |
-| `package` | Package ID, exact version and UUID. Add the GitHub repository, description and license for publication. |
-| `nodes` | SDK language targets. The builder exports node and datatype declarations, and binds each executable or library through its owner’s interface. |
 | `contributions` | Optional path to a JSON object using the existing [node contribution fields][doc:sdk.package.contributions]. It may declare additional node types, datatypes, node sets or implementations. |
 | `launch` | Optional path to a JSON array of [runtime service declarations][doc:sdk.package.runtime-service-fields]. Put managed services here. A package that needs only a library or data can omit this field. SDK worker targets retain their owner-managed lifecycle. |
 | `files` | Additional regular files to archive at the same relative paths, such as service entrypoints, libraries, and resources. The builder verifies the resulting archive against its declarations. |
@@ -163,7 +204,7 @@ isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
 ```
 
-`pkg new` requires a fresh output directory and defaults to the final component of the package name. It writes `isos-package.json`, a Cargo package and a node wrapper. The source UUID is generated once and scopes the generated example payload ID.
+The source UUID scopes the Rust scaffold’s example payload ID.
 
 `pkg build` compiles the named binary and runs its SDK `export` mode. It turns the exported node and type inventory into verified-manifest inputs and writes a host archive and `release.json`. List additional Rust Cargo binaries in separate `nodes` entries. Each target exports exactly one unique node type. Identical datatype descriptors are shared, and conflicting descriptors for an exact ID fail the build. A single target uses `bin/node`. Multiple targets use `bin/<target>` in the archive with one verified process binding per node. Existing output artifacts are rejected. The scaffold produces a local artifact with a placeholder asset URL. See [EI node authoring][doc:sdk.ei.authoring.node-authoring] for Python package scaffolding. Follow the release and qualification rules below for public publication.
 

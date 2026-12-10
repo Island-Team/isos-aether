@@ -1,25 +1,66 @@
 # 软件包脚手架
 
-[English][doc:sdk.package.scaffolds:en] · [软件包概览][doc:sdk.package]
+使用 `isos pkg new` 创建可构建的 SDK 软件包。脚手架包含可编辑的 `isos-package.json`、起始源码和归属方专用的资格检查用例。
 
-创建并自定义软件包脚手架，包括检查器和发行元数据。
+[English][doc:sdk.package.scaffolds:en] · [软件包概览][doc:sdk.package] · [验证并发布候选版本][doc:sdk.package.qualification]
 
-[验证并发布候选版本][doc:sdk.package.qualification]
+## 创建软件包
+
+在希望放置软件包目录的位置运行 `isos pkg new`。默认使用软件包 ID 的最后一段，在终端当前目录下新建子目录。例如，`vendor/counter` 创建 `./counter/`。使用 `--output PATH` 可指定其他新目录。相对路径以终端当前目录为基准，目标的父目录须已存在。
+
+```sh
+isos pkg new vendor/counter
+isos pkg new vendor/counter --output ./counter-dev
+```
+
+### 默认生成的文件
+
+默认语言为 Rust。使用已安装的 SDK 时，脚手架生成以下文件。
+
+| 路径 | 用途 |
+| --- | --- |
+| `isos-package.json` | SDK 构建器读取的软件包源码入口。 |
+| `Cargo.toml`、`Cargo.lock`、`.cargo/config.toml` | Cargo 项目、锁定的依赖和离线 SDK 配置。显式使用 `--sdk-source` 时，脚手架在 `Cargo.toml` 中声明对应的 SDK 检出依赖。 |
+| `src/main.rs` | 提供 `isos-worker` Cargo 二进制目标的起始实现。 |
+| `qualification/isos-ui.json` | IsOS UI 工作进程的探测用例。 |
+| `.gitignore` | 忽略本地构建产物和 Python 字节码的规则。 |
+
+使用 `--language python` 或 `--language cpp` 生成对应语言的起始文件。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
 
 ## 软件包源码入口
 
-`pkg new` 创建唯一的 [`isos-package.json` 入口](../../../contract/schemas/isos/package-source.v1.json)。JSON 标识软件包并选择构建输入。节点与数据类型描述符使用 SDK 模式约束的 JSON。部署值使用便于操作者编辑并保留注释的 TOML。`release.json` 与归档由构建生成。中心接收发行清单，清单的资产元数据绑定归档。
+[源码入口模式](../../../contract/schemas/isos/package-source.v1.json)定义了 `isos-package.json` 的结构。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
 
-```sh
-isos pkg new vendor/camera --language cpp --with-check
-isos pkg build --source camera --output camera/dist
-isos pkg add-path "$PWD/camera" --allow-source-build
+```json
+{
+  "package": {
+    "id": "vendor/counter",
+    "version": "0.2.0",
+    "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
+    "kind": "component"
+  },
+  "nodes": [{"language": "rust", "target": "isos-worker"}]
+}
 ```
+
+### 软件包身份
+
+- `package.id` 是传给命令的软件包 ID。
+- `package.version` 是用于构建的起始版本。
+- `package.uuid` 是软件包的持久身份，跨发行版保留。
+- `package.kind` 是目录类别，脚手架使用 `component`。
+
+### 节点构建目标
+
+- `nodes[].language` 选择 SDK 构建方式，默认使用 `rust`。
+- `nodes[].target` 标识 SDK 目标。对 Rust 而言，`isos-worker` 是 Cargo 二进制目标。
+
+### 可选构建输入
+
+当软件包需要默认目标之外的内容时，可添加下列条目。声明文件使用 JSON，操作员配置值使用 TOML。
 
 | 入口字段 | 用途 |
 | --- | --- |
-| `package` | 包 ID、精确版本及 UUID。发布时还需要 GitHub 仓库、描述和许可证。 |
-| `nodes` | SDK 语言目标。构建器导出节点与数据类型声明，并通过归属方接口绑定可执行文件或库。 |
 | `contributions` | 可选 JSON 对象路径，使用现有[节点贡献字段][doc:sdk.package.contributions]。可声明额外的节点类型、数据类型、节点集或实现。 |
 | `launch` | 可选 [运行时服务声明][doc:sdk.package.runtime-service-fields] JSON 数组路径。受管服务在这里声明。只提供库或数据的软件包可省略此字段。SDK 工作进程仍由归属方管理生命周期。 |
 | `files` | 要以相同相对路径写入归档的其他常规文件，例如服务入口、库和资源。构建器按声明验证生成的归档。 |
@@ -163,7 +204,7 @@ isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
 ```
 
-`pkg new` 要求全新的输出目录，默认使用包名最后一段。命令写入 `isos-package.json`、Cargo 软件包和节点封装。源码 UUID 只生成一次，并限定示例载荷 ID 的作用域。
+源码 UUID 限定 Rust 脚手架示例载荷 ID 的作用域。
 
 `pkg build` 编译指定二进制程序并运行其 SDK `export` 模式，把导出的节点与类型清单转换为发行清单输入，写入主机归档与 `release.json`。可以在单独的 `nodes` 条目中指定其他 Rust Cargo 二进制程序。每个目标导出一种唯一节点类型。相同的数据类型描述符共享，精确 ID 对应的描述符发生冲突时构建失败。单一目标使用 `bin/node`。多个目标在归档中使用 `bin/<target>`，每个节点都有一个经验证的进程绑定。已有输出产物会使构建被拒绝。脚手架生成带占位资产 URL 的本地产物。Python 软件包模板见 [EI 节点开发][doc:sdk.ei.authoring.node-authoring]。公开发布依照下述发行与资格规则。
 
