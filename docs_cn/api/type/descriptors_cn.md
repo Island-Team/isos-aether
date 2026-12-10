@@ -108,6 +108,18 @@ IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI
 
 EOS 生成资源在源码检出中被忽略，并随产品交付到 `share/isos/contract/` 中的固定路径。全新检出须先 Build，再检查目录、指纹与生成产物。`--no-build` 安装校验现有文件。Check、Apply 和 Run 使用已有文件。
 
+**查看规范类型。** 使用 `isos type list` 列出精确 ID，使用 `isos type list --json` 获取 JSON 数组，或使用 `isos type info joint_state@v0.2` 查看完整描述符。这些命令离线读取编译后的规范注册表。官方 SDK 文件见[软件包负载绑定][doc:sdk.package.bindings]，软件包贡献的端口类型可通过所属节点的查看命令获取。
+
+**构建契约产物。** 确保 PATH 中有 `protoc` 并准备好 EI 构建环境，然后从仓库根目录运行。
+
+```sh
+cmake --preset default
+cmake --build build/aether --target contract_proto
+cmake --build build/aether --target contract_schemas
+```
+
+`contract_proto` 将 `contract/proto/` 中的源文件及导入定义编译为 `build/aether/contracts/sources.pb`。`contract_schemas` 在 `data/generated/contracts/installer/schemas/` 下生成 EOS action、body 和 world 的 JSON Schema、清单以及 North HTTP OpenAPI。两个目标可独立运行。从源码安装时，安装器使用相同的生成器，并按照审阅过的契约清单组装安装目录。`--no-build` 要求生成物已准备且通过清单校验。已固定但没有节点使用的模型 schema 保存在 `contract/schemas/compat/models/`，保留原有身份和字节。
+
 <a id="doc-contract-node-source"></a><a id="isos-节点契约源码"></a>
 
 **节点模式版本。** `saved-node-instance.schema.json` 描述图格式 `0.2.1` 以及早期开发格式 `0.3.0`、`0.3.1` 的扁平节点值，由映射键提供保存实例 ID。`node-instance.schema.json` 描述包含显式 `id` 的规范化 `0.2.1` 归属方投影。`node-instance.v2.schema.json` 和 `saved-node-instance.v2.schema.json` 增加可选的[调试输入准入][doc:sdk.node.debug-input-admission]。`node-type.v2.schema.json` 声明端点。`node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json` 增加端点准入。模式版本与保存图格式独立演进。[原生 ABI 参考][doc:sdk.native]链接至定义布局的头文件。
@@ -183,6 +195,7 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
+[doc:sdk.package.bindings]: <../package/bindings_cn.md>
 [doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene_cn.md#doc-types-scene-eos-physical-scene-data>

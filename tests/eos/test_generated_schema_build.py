@@ -118,6 +118,8 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     scripts.mkdir()
     for name in (
         "generate_eos_contracts.py",
+        "generate_north_http_openapi.py",
+        "stage_install_contracts.py",
         "proto_schema.py",
         "contract_manifest.py",
         "check_contract_catalog.py",
@@ -165,7 +167,36 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     result = package(1)
     assert result.returncode == 0, result.stderr
     assert package(0).returncode == 0
-    item = contract / "schemas/actions/arm_movej.v1.json"
+    generated_schemas = root / "data/generated/contracts/installer/schemas"
+    assert not any((contract / name).exists() for name in generated)
+    (contract / "obsolete.json").write_text("{}")
+
+    def stage(name):
+        return subprocess.run(
+            [
+                sys.executable,
+                str(scripts / "stage_install_contracts.py"),
+                "--source",
+                str(contract),
+                "--generated-schemas",
+                str(generated_schemas),
+                "--output",
+                str(root / name),
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+    result = stage("release")
+    assert result.returncode == 0, result.stderr
+    assert not (root / "release/obsolete.json").exists()
+    assert (root / "release/schemas/actions/arm_movej.v1.json").is_file()
+    assert (root / "release/schemas/north-http.openapi.json").is_file()
+    openapi = generated_schemas / "north-http.openapi.json"
+    openapi.write_text("{}")
+    assert stage("damaged-release").returncode != 0
+
+    item = generated_schemas / "actions/arm_movej.v1.json"
     original = item.read_bytes()
     item.unlink()
     assert package(0).returncode != 0
@@ -179,9 +210,9 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
             sys.executable,
             str(scripts / "contract_manifest.py"),
             "--root",
-            str(contract / "schemas"),
+            str(generated_schemas),
             "--output",
-            str(contract / "schemas/eos.manifest.json"),
+            str(generated_schemas / "eos.manifest.json"),
         ],
         check=True,
         capture_output=True,

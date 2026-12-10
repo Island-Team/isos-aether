@@ -44,3 +44,28 @@ if(ISLAND_BUILD_ISOSUI)
     COMMENT "Building both IsOS UI clients"
     USES_TERMINAL VERBATIM)
 endif()
+
+set(ISLAND_CONTRACT_PYTHON "${CMAKE_SOURCE_DIR}/ei/.venv/bin/python"
+  CACHE FILEPATH "Python interpreter with the EOS contract generation dependencies")
+set(contract_proto_root "${CMAKE_SOURCE_DIR}/contract/proto")
+set(contract_output "${CMAKE_CURRENT_BINARY_DIR}/contracts")
+set(contract_schema_output "${CMAKE_SOURCE_DIR}/data/generated/contracts/installer/schemas")
+file(GLOB_RECURSE contract_proto_sources CONFIGURE_DEPENDS
+  "${contract_proto_root}/*.proto")
+
+add_custom_target(contract_proto
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${contract_output}"
+  COMMAND protoc --experimental_allow_proto3_optional
+    "--proto_path=${contract_proto_root}" --include_imports
+    "--descriptor_set_out=${contract_output}/sources.pb" ${contract_proto_sources}
+  COMMENT "Compile the authored Protobuf sources into a descriptor set"
+  VERBATIM)
+
+add_custom_target(contract_schemas
+  COMMAND "${ISLAND_CONTRACT_PYTHON}" "${CMAKE_SOURCE_DIR}/scripts/generate_eos_contracts.py"
+    --proto-root "${contract_proto_root}" --output "${contract_schema_output}"
+  COMMAND "${ISLAND_CONTRACT_PYTHON}" "${CMAKE_SOURCE_DIR}/scripts/generate_north_http_openapi.py"
+    --proto-root "${contract_proto_root}" --runtime-root "${contract_schema_output}"
+    --output "${contract_schema_output}/north-http.openapi.json"
+  COMMENT "Generate EOS JSON Schemas and HTTP OpenAPI for installation"
+  VERBATIM)

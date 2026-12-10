@@ -66,7 +66,9 @@ if [[ -z "$BUNDLE" ]]; then
   fi
   [[ -x "$CARGO_BIN" ]] || { echo "missing build tool: cargo (checked PATH and $CARGO_BIN)" >&2; exit 127; }
   if (( BUILD )); then
-    command -v npm >/dev/null || { echo 'missing build tool: npm' >&2; exit 127; }
+    for command_name in npm protoc; do
+      command -v "$command_name" >/dev/null || { echo "missing build tool: $command_name" >&2; exit 127; }
+    done
   fi
 fi
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
@@ -104,16 +106,17 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   log_install info build_completed
 fi
 # Prepare EOS contract resources for source packaging.
+CONTRACT_SCHEMAS="$ROOT/data/generated/contracts/installer/schemas"
 if [[ -z "$BUNDLE" ]]; then
   if (( BUILD )); then
-    # Prepare contract resources even when an existing EI wheel was reused.
     uv run --project "$ROOT/ei" --locked --all-extras --no-install-project \
-      python "$ROOT/scripts/generate_eos_contracts.py"
+      python "$ROOT/scripts/generate_eos_contracts.py" --output "$CONTRACT_SCHEMAS"
+    uv run --project "$ROOT/ei" --locked --all-extras --no-install-project \
+      python "$ROOT/scripts/generate_north_http_openapi.py" --runtime-root "$CONTRACT_SCHEMAS" \
+      --output "$CONTRACT_SCHEMAS/north-http.openapi.json"
   fi
-  # --no-build must consume a complete, reviewed Build; never package absent
-  # or modified generated resources. Bundle installation uses its sealed manifest.
-  python3.12 "$ROOT/scripts/contract_manifest.py" --root "$ROOT/contract/schemas" \
-    --output "$ROOT/contract/schemas/eos.manifest.json" \
+  python3.12 "$ROOT/scripts/contract_manifest.py" --root "$CONTRACT_SCHEMAS" \
+    --output "$CONTRACT_SCHEMAS/eos.manifest.json" \
     --lock "$ROOT/contract/manifest.lock.json" --check
 fi
 # End EOS contract resource preparation.
@@ -183,7 +186,8 @@ done
 cp "$TARGET_DIR/release/libaether_runtime.so" "$STAGE/libexec/libaether_runtime.so"
 cp -a "$ROOT/ui/dist/local" "$STAGE/share/isos/ui/web"
 cp -a "$ROOT/ui/dist/tui" "$STAGE/share/isos/ui/tui"
-cp -a "$ROOT/contract" "$STAGE/share/isos/contract"
+python3.12 "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" \
+  --generated-schemas "$CONTRACT_SCHEMAS" --output "$STAGE/share/isos/contract"
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
 mkdir -p "$SDK/include"

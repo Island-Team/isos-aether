@@ -33,6 +33,13 @@ class ProductInstallerTest(unittest.TestCase):
     # The installer validates the separate EOS contract build before staging.
     # This fixture supplies stub build outputs for the packaging boundary.
     (self.checkout / "scripts/contract_manifest.py").write_text("pass\n")
+    (self.checkout / "scripts/stage_install_contracts.py").write_text(
+      "from pathlib import Path\n"
+      "from shutil import copytree\n"
+      "import sys\n"
+      "args = sys.argv\n"
+      "copytree(Path(args[args.index('--source') + 1]), Path(args[args.index('--output') + 1]))\n"
+    )
     (self.checkout / "scripts/stage_rust_authoring_sdk.py").write_text(
       "from pathlib import Path\n"
       "import sys\n"
