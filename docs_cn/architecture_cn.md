@@ -65,7 +65,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 <a id="doc-system-overview-time-trace"></a><a id="以时间为主线的部署与数据追踪"></a>
 
-[运行设计规格][doc:design.core]解释各核心如何实现这些边界，包括[部署与数据追踪][doc:system.overview.time-trace]。
+[运行设计规格](#doc-specs-core)解释各核心如何实现这些边界，包括[部署与数据追踪][doc:system.overview.time-trace]。
 
 <a id="doc-documentation-map"></a><a id="文档"></a>
 
@@ -79,7 +79,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 - **[首次使用][doc:isos.first-use]。** 安装、配置、运行和停止部署。
 - **[API][doc:interfaces]。** 查阅公开契约。
-- **[运行时规格][doc:design]。** 按归属方查找实现细节。
+- **[运行时规格](#doc-runtime-specifications)。** 按归属方查找实现细节。
 - **项目开发。** [贡献指南][doc:contributing]介绍变更与检查，[示例][doc:examples]展示图组合与编写。
 - **交付。** 根目录的 `roadmap_cn.md` 记录里程碑及验收标准。[发行指南][doc:release]介绍发布，[变更记录][doc:versions.current-version-identities]记录版本与已完成变更。
 
@@ -153,9 +153,9 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 内置节点是 IsOS 随附的图组件。先按用途选择节点，再查阅可用性、输入输出、设置和 Stop 行为，最后连线。下列目录分别说明哪些节点由哪个组件托管。
 
-- [工作台控件与监视器][doc:nodes.isos]涵盖操作员触发、文本目标、相机画面和模型结果。
-- [认知与任务执行][doc:nodes.ei]涵盖上下文组装、模型推理、任务选择，以及将结果转换为命令提案。
-- [硬件、观测与命令分发][doc:nodes.eos]涵盖模拟硬件、资源池、传感数据处理与执行器准入。
+- [工作台控件与监视器](#doc-specs-nodes-isos)涵盖操作员触发、文本目标、相机画面和模型结果。
+- [认知与任务执行](#doc-specs-nodes-ei)涵盖上下文组装、模型推理、任务选择，以及将结果转换为命令提案。
+- [硬件、观测与命令分发](#doc-specs-nodes-eos)涵盖模拟硬件、资源池、传感数据处理与执行器准入。
 
 要将节点加入图，请先了解[保存的实例如何选择类型和输入][doc:sdk.node.saved-node-instance]。[共享载荷参考][doc:types]定义端口传输的数据。按节点参考确认所支持的路由后，即可[验证并运行图][doc:isos.first-use]。要提供新的实现，请从[软件包与节点开发][doc:sdk]开始。
 
@@ -220,7 +220,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:contributing]: <contributing_cn.md>
 [doc:contributing.documentation-ownership]: <contributing_cn.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design]: <#运行时实现规格>
 [doc:design.core]: <#核心模块>
 [doc:design.ei]: <specs/core/ei_cn.md>
 [doc:design.ei.cognition.model]: <specs/core/ei/inference_cn.md>
@@ -236,20 +235,17 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>
 [doc:node.isos-ui]: <specs/node/isos/ui_cn.md>
 [doc:nodes]: <#内置节点>
-[doc:nodes.ei]: <#ei-节点>
 [doc:nodes.ei.bridge]: <specs/node/ei/bridge_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission_cn.md>
-[doc:nodes.eos]: <#eos-节点>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware_cn.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference_cn.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface_cn.md>
 [doc:nodes.eos.pool]: <specs/node/eos/pool_cn.md>
 [doc:nodes.eos.skill]: <specs/node/eos/skill_cn.md>
-[doc:nodes.isos]: <#isos-节点>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button_cn.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor_cn.md>
 [doc:project]: <../README_cn.md>

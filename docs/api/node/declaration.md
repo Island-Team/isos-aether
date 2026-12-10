@@ -52,12 +52,12 @@ A registered type fixes `core`, `layer`, `group`, settings, ports, capabilities,
 | `endpoints` | Each entry names a unique endpoint, its `role` (service or action), registered request `input` and result `output`. An action can name an optional `feedback` output. The type must declare the corresponding interaction role. |
 | `capabilities` | Owner-advertised functions; an empty array is valid. |
 | `settings` | Allowed instance values and defaults. |
-| `extensions` | Optional versioned configuration and editor descriptors; see [extensions][doc:sdk.node.versioned-node-extensions]. |
+| `extensions` | Optional versioned configuration and editor descriptors; see [extensions](#doc-sdk-node-versioned-node-extensions). |
 | `inputs`, `outputs` | Declared input and output ports. Each live port names a data type, carrier, delivery mode and versioned protocol. |
 | `deprecated` | Legacy type remains valid for saved graphs but is hidden from IsosUI's add menus. |
 | `implementation`, `service_inputs`, `service_outputs` | Optional owner implementation and service declarations; a declaration alone does not enable a route. |
 
-The fields above define the type declaration for readers; [ports][doc:sdk.node.node-ports] and [edges][doc:sdk.node.graph-edges] explain how it connects. Contributors maintaining validation can find the machine-readable definition in [`contract/node/`][doc:contract.node].
+The fields above define the type declaration for readers; [ports](#doc-sdk-node-node-ports) and [edges][doc:sdk.node.graph-edges] explain how it connects. Contributors maintaining validation can find the machine-readable definition in [`contract/node/`][doc:contract.node].
 
 `interaction_roles` describes how a registered type participates in communication; it is not a transport, graph edge, or authority grant. A publisher emits typed data and a subscriber consumes it. A service handles a bounded request and reply. An action represents a command with admission, progress or result, and Stop semantics. A processing node may declare both publisher and subscriber. The four roles apply across IsOS, EI, and EOS. The owner still declares exact ports, delivery mode, carrier, and route proof separately. An omitted role list keeps existing type declarations readable; readers derive publisher and subscriber presentation from live output and input ports, but never infer service or action authority from a port name.
 
@@ -65,7 +65,7 @@ The fields above define the type declaration for readers; [ports][doc:sdk.node.n
 
 ## Node ports
 
-[中文][doc:sdk.node.node-ports:zh] · [Type][doc:sdk.node.type] · [Edges][doc:sdk.node.graph-edges]
+[中文][doc:sdk.node.node-ports:zh] · [Type](#doc-sdk-node-type) · [Edges][doc:sdk.node.graph-edges]
 
 An input port receives and an output port sends. A live port declares a communication channel in `transport`, a delivery mode, an exact registered payload `data_type`, and a protocol `contract` with `owner`, `id`, and `version`. Both ends must agree. When both ports declare `data_class`, their classes must also agree. IsOS admits the edge only when an owner-supported route implements it: the generic EI publication capability or an exact route claim, as defined under [edges][doc:sdk.node.graph-edges]. A matching payload name alone does not establish delivery.
 
@@ -116,7 +116,7 @@ IsosUI renders provider-backed choices from the declaration. Graph, package, and
 
 ## Versioned node extensions
 
-[中文][doc:sdk.node.versioned-node-extensions:zh] · [Settings][doc:sdk.node.settings-and-selectors] · [Package compatibility][doc:sdk.package.verified-package-admission]
+[中文][doc:sdk.node.versioned-node-extensions:zh] · [Settings](#doc-sdk-node-settings-and-selectors) · [Package compatibility][doc:sdk.package.verified-package-admission]
 
 A registered type may declare `extensions`; an omitted list means no extensions and preserves the existing declaration behavior. Extensions belong to the verified type, not the saved instance. They add validated configuration or editor descriptions without changing graph `0.2.1`, native ABI v1/v2, or owner worker protocols. They cannot add executable ports, handlers, routes, or actuator authority. Those require implementation support and the existing exact port and admission contracts.
 
@@ -183,7 +183,7 @@ With a sink, the SDK host reports start, failures during construction and callba
 
 ## Node declaration rules
 
-[中文][doc:sdk.node.node-declaration-rules:zh] · [Profile][doc:sdk.node.node-profile-in-the-saved-graph] · [Type][doc:sdk.node.type]
+[中文][doc:sdk.node.node-declaration-rules:zh] · [Profile][doc:sdk.node.node-profile-in-the-saved-graph] · [Type](#doc-sdk-node-type)
 
 Choose a current execution path before writing the graph:
 
@@ -214,15 +214,11 @@ The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admiss
 [doc:sdk.node.declaration:zh]: <../../../docs_cn/api/node/declaration_cn.md>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-declaration-rules:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-declaration-rules>
-[doc:sdk.node.node-ports]: <#node-ports>
 [doc:sdk.node.node-ports:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-node-ports>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.saved-node-instance]: <saved-instances.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.settings-and-selectors]: <#settings-and-selectors>
 [doc:sdk.node.settings-and-selectors:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type]: <#registered-node-type>
 [doc:sdk.node.type:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.node.versioned-node-extensions]: <#versioned-node-extensions>
 [doc:sdk.node.versioned-node-extensions:zh]: <../../../docs_cn/api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package.generic-package-resources]: <../package/contributions.md#doc-sdk-package-generic-package-resources>
 [doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>

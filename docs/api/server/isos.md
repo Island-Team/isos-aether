@@ -8,13 +8,13 @@ The IsOS manager serves HTTP and WebSocket clients and coordinates private excha
 
 The manager resolves catalog entries and package pins while preparing a graph, then applies the saved revision and coordinates owners during the run.
 
-**Graph and catalog.** The [catalog][doc:interfaces.server.isos.catalog-http-api] resolves node declarations. The [graph API][doc:interfaces.server.isos.graph-api-v1] checks and applies a saved revision.
+**Graph and catalog.** The [catalog](#doc-interfaces-server-isos-catalog-http-api) resolves node declarations. The [graph API](#doc-interfaces-server-isos-graph-api-v1) checks and applies a saved revision.
 
-**Packages.** The [package routes][doc:interfaces.server.isos.packages-http-api] manage verified releases and package configuration selected by a graph.
+**Packages.** The [package routes](#doc-interfaces-server-isos-packages-http-api) manage verified releases and package configuration selected by a graph.
 
-**Runtime.** The [runtime API][doc:interfaces.server.isos.runtime-api-v1] exposes deployment control, status, and logs.
+**Runtime.** The [runtime API](#doc-interfaces-server-isos-runtime-api-v1) exposes deployment control, status, and logs.
 
-**Owner coordination.** IsOS uses the [core setup interfaces][doc:interfaces.server.isos.cores-api-v1] to prepare a run and coordinates cleanup through the [dependent Stop contract][doc:interfaces.server.isos.dependent-stop-contract].
+**Owner coordination.** IsOS uses the [core setup interfaces](#doc-interfaces-server-isos-cores-api-v1) to prepare a run and coordinates cleanup through the [dependent Stop contract](#doc-interfaces-server-isos-dependent-stop-contract).
 
 <a id="http"></a><a id="http--local-http-routes"></a>
 
@@ -175,7 +175,7 @@ The loopback API exposes several domains under `/api/isos/v1/`. Each handler ret
 
 This page is for implementers of the IsOS loopback API. The current listener binds to `127.0.0.1` on `ISOS_HTTP_PORT` (default `17000`). The bundled workbench shares this listener by default. Before a route runs, the transport checks that `Host` equals the configured loopback host and port. A supplied `Origin` must be the local IsOS origin, the configured IsosUI origin, or one of the hosted UI origins. A cross-site `sec-fetch-site` request without `Origin` is rejected. Current local requests do not carry an owner bearer token.
 
-CORS preflight requires `Origin`; allowed requested methods are `GET`, `POST`, and `PUT`, and the only permitted requested header is `Content-Type`. A rejected Host, Origin, or preflight returns 403 before graph or runtime mutation. Individual routes still validate payload, run fence, and graph authority. The [node-event contract][doc:interfaces.server.isos.node-events] gives the first UI control request.
+CORS preflight requires `Origin`; allowed requested methods are `GET`, `POST`, and `PUT`, and the only permitted requested header is `Content-Type`. A rejected Host, Origin, or preflight returns 403 before graph or runtime mutation. Individual routes still validate payload, run fence, and graph authority. The [node-event contract](#doc-interfaces-server-isos-node-events) gives the first UI control request.
 
 For a preflight from an approved local or hosted IsosUI origin with `Access-Control-Request-Private-Network: true`, the API returns `Access-Control-Allow-Private-Network: true`. Other origins receive no private-network grant.
 
@@ -232,7 +232,7 @@ An internal operation failure uses the same `correlation_id` in its HTTP respons
 <a id="http_envelope--routes"></a>
 **Routes:**
 
-[Version](isos.md#http_version), [graph](isos.md#http_graph), [catalog](isos.md#http_catalog), [packages](isos.md#http_packages), [cores](isos.md#http_cores), [runtime](isos.md#http_runtime), and [presentations](isos.md#http_presentations) define their route payloads and side effects. The [node-event contract][doc:interfaces.server.isos.node-events] defines the eighth domain. The router is the source of truth for method/path pairs.
+[Version](isos.md#http_version), [graph](isos.md#http_graph), [catalog](isos.md#http_catalog), [packages](isos.md#http_packages), [cores](isos.md#http_cores), [runtime](isos.md#http_runtime), and [presentations](isos.md#http_presentations) define their route payloads and side effects. The [node-event contract](#doc-interfaces-server-isos-node-events) defines the eighth domain. The router is the source of truth for method/path pairs.
 
 <a id="http_graph_pool"></a><a id="http_graph_pool--graph-pool-api-v1"></a><a id="doc-interfaces-server-isos-graph-pool-api-v1"></a>
 
@@ -794,7 +794,7 @@ The private `GET /v1/processes` returns the owner’s launch inventory even whil
 
 ### Owner node debugging
 
-The private owner accepts `POST /v1/debug-read` and `POST /v1/debug-pub`, with numeric `schema_version:1`, its own `core`, matching `op`, exact `run_id`/`revision`, owner-local `node`, registered `port`, `after_sequence` and `payload`. IsOS selects the owner; each owner interface defines its local node-path form. These calls are not browser routes. The [IsOS debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns the public fields and replies; the [instance allowlist][doc:sdk.node.debug-input-admission] owns publication admission. The runtime reads existing retained publications or admits normal typed software input; hardware and Dispatcher inputs cannot be directly debug-published. Stop and stale identities reject. An unavailable or unsupported output is explicit rather than an invented empty observation.
+The private owner accepts `POST /v1/debug-read` and `POST /v1/debug-pub`, with numeric `schema_version:1`, its own `core`, matching `op`, exact `run_id`/`revision`, owner-local `node`, registered `port`, `after_sequence` and `payload`. IsOS selects the owner; each owner interface defines its local node-path form. These calls are not browser routes. The [IsOS debug contract](#doc-interfaces-server-isos-post-apiisosv1nodesdebug) owns the public fields and replies; the [instance allowlist][doc:sdk.node.debug-input-admission] owns publication admission. The runtime reads existing retained publications or admits normal typed software input; hardware and Dispatcher inputs cannot be directly debug-published. Stop and stale identities reject. An unavailable or unsupported output is explicit rather than an invented empty observation.
 
 <a id="core_control_grants"></a><a id="core_control_grants--control-grant-boundary"></a><a id="doc-interfaces-server-isos-control-grant-boundary"></a>
 
@@ -1179,27 +1179,19 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
 [doc:interfaces.server.isos]: <isos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:interfaces.server.isos.catalog-http-api]: <#catalog-http-api>
 [doc:interfaces.server.isos.catalog-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.control-grant-boundary:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-control-grant-boundary>
-[doc:interfaces.server.isos.cores-api-v1]: <#cores-api-v1>
 [doc:interfaces.server.isos.cores-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-cores-api-v1>
-[doc:interfaces.server.isos.dependent-stop-contract]: <#dependent-stop-contract>
 [doc:interfaces.server.isos.dependent-stop-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:interfaces.server.isos.graph-api-v1]: <#graph-api-v1>
 [doc:interfaces.server.isos.graph-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.graph-pool-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-graph-pool-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.server.isos.local-http-envelope-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-local-http-envelope-v1>
 [doc:interfaces.server.isos.manager-ipc-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.node-events]: <#node-event-http-routes>
 [doc:interfaces.server.isos.node-events:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.owner-control-projection:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-owner-control-projection>
-[doc:interfaces.server.isos.packages-http-api]: <#packages-http-api>
 [doc:interfaces.server.isos.packages-http-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <#post-apiisosv1nodesdebug>
 [doc:interfaces.server.isos.presentation-http-route:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.runtime-api-v1]: <#runtime-api-v1>
 [doc:interfaces.server.isos.runtime-api-v1:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-runtime-api-v1>
 [doc:interfaces.server.isos.selected-core-setup-adapter:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-selected-core-setup-adapter>
 [doc:interfaces.server.isos.version-and-health-api:zh]: <../../../docs_cn/api/server/isos_cn.md#doc-interfaces-server-isos-version-and-health-api>

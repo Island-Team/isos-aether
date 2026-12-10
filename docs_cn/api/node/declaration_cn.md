@@ -57,7 +57,7 @@
 | `deprecated` | 旧版类型仍可用于已保存图，但不出现在 IsosUI 的添加菜单中。 |
 | `implementation`、`service_inputs`、`service_outputs` | 可选的归属方实现和服务声明；仅声明不会启用路由。 |
 
-上表定义读者需要的类型声明字段；[端口][doc:sdk.node.node-ports]和[连接][doc:sdk.node.graph-edges]说明连接方式。维护验证器的贡献者可在 [`contract/node/`][doc:contract.node] 找到机器可读的定义。
+上表定义读者需要的类型声明字段；[端口](#doc-sdk-node-node-ports)和[连接][doc:sdk.node.graph-edges]说明连接方式。维护验证器的贡献者可在 [`contract/node/`][doc:contract.node] 找到机器可读的定义。
 
 `interaction_roles` 描述注册类型参与通信的方式，不是传输、图边或权限授予。publisher 发出类型化数据，subscriber 消费数据；service 处理有界请求与应答；action 表示具有准入、进度或结果以及 Stop 语义的命令。处理节点可同时声明 publisher 和 subscriber。这四种角色适用于 IsOS、EI 与 EOS。归属方仍须分别声明准确端口、投递模式、载体和路由证明。省略角色列表时，旧类型声明仍可读取；读取方可根据实时输入与输出端口推导 subscriber 与 publisher 的展示角色，但不得根据端口名称推断 service 或 action 权限。
 
@@ -65,7 +65,7 @@
 
 ## 节点端口
 
-[English][doc:sdk.node.node-ports:en] · [类型][doc:sdk.node.type] · [连接][doc:sdk.node.graph-edges]
+[English][doc:sdk.node.node-ports:en] · [类型](#doc-sdk-node-type) · [连接][doc:sdk.node.graph-edges]
 
 输入端口负责接收，输出端口负责发送。实时端口通过 `transport` 声明通信通道，并声明投递模式、准确注册的负载 `data_type`，以及包含 `owner`、`id`、`version` 的协议 `contract`。两端必须一致。若两端都声明 `data_class`，类别也必须一致。IsOS 仅在归属方支持实际路由时准入连接：使用[连接][doc:sdk.node.graph-edges]定义的通用 EI 发布能力或精确路由声明。仅负载名称相同不能保证投递。
 
@@ -116,7 +116,7 @@ IsosUI 根据声明渲染提供者选项。图、软件包和归属方选项只�
 
 ## 版本化节点扩展
 
-[English][doc:sdk.node.versioned-node-extensions:en] · [设置][doc:sdk.node.settings-and-selectors] · [软件包兼容性][doc:sdk.package.verified-package-admission]
+[English][doc:sdk.node.versioned-node-extensions:en] · [设置](#doc-sdk-node-settings-and-selectors) · [软件包兼容性][doc:sdk.package.verified-package-admission]
 
 注册类型可声明 `extensions`；省略列表表示没有扩展，保留现有声明行为。扩展属于已验证类型，不属于保存实例。它们添加可验证配置或编辑器描述，不改变图 `0.2.1`、原生 ABI v1/v2 或归属方工作进程协议。扩展不能添加可执行端口、处理器、路由或执行器权限；这些仍需要实现支持、精确端口及现有准入契约。
 
@@ -183,7 +183,7 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 
 ## 节点声明规则
 
-[English][doc:sdk.node.node-declaration-rules:en] · [配置形态][doc:sdk.node.node-profile-in-the-saved-graph] · [类型][doc:sdk.node.type]
+[English][doc:sdk.node.node-declaration-rules:en] · [配置形态][doc:sdk.node.node-profile-in-the-saved-graph] · [类型](#doc-sdk-node-type)
 
 编写图之前，先选择当前可执行的路径：
 
@@ -214,13 +214,10 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 [doc:sdk.node.declaration:en]: <../../../docs/api/node/declaration.md>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-declaration-rules:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-declaration-rules>
-[doc:sdk.node.node-ports]: <#节点端口>
 [doc:sdk.node.node-ports:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
 [doc:sdk.node.saved-node-instance]: <saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.settings-and-selectors]: <#设置与选择器>
 [doc:sdk.node.settings-and-selectors:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type]: <#注册节点类型>
 [doc:sdk.node.type:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-type>
 [doc:sdk.node.versioned-node-extensions]: <#版本化节点扩展>
 [doc:sdk.node.versioned-node-extensions:en]: <../../../docs/api/node/declaration.md#doc-sdk-node-versioned-node-extensions>

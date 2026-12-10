@@ -19,8 +19,8 @@ The release parser rejects unknown fields; an omitted defaulted collection is em
 | `data_types` | Exact payload identity, version, purpose, media type, codec, JSON Schema and bound; [descriptors][doc:sdk.node.node-data-types]. |
 | `port_routes`, `bridge_adapters` | Exact implemented delivery routes and owner bridge capabilities; [edge admission][doc:sdk.node.graph-edges]. A declaration cannot manufacture an owner implementation. |
 | `safety_adapters`, `adapter_families` | Owner-admitted safety and hardware adapter declarations; [EOS contributions][doc:sdk.eos]. |
-| `processes` | Registered process type, verified entrypoint, lifecycle adapter, arguments, resources and host inputs; [process contract][doc:sdk.package.generic-process-contribution]. |
-| `runtime_services` | Selected service executable, node types, local configuration and resource requirements; [service fields][doc:sdk.package.runtime-service-fields]. |
+| `processes` | Registered process type, verified entrypoint, lifecycle adapter, arguments, resources and host inputs; [process contract](#doc-sdk-package-generic-process-contribution). |
+| `runtime_services` | Selected service executable, node types, local configuration and resource requirements; [service fields](#doc-sdk-package-runtime-service-fields). |
 | `node_sets` | Reusable declared node templates and parameter bindings. They are authoring material and do not replace validation of the resulting graph. Exact `NodeSet`, `NodeParameter`, and `NodeTemplate` fields are defined in the linked source. |
 
 A receipt is manager-owned verification evidence, not another publisher-authored manifest. Its current representation is [`Receipt`](../../../crates/isos/src/domain/packages/mod.rs); package authors supply release metadata and payload bytes, and IsOS writes the receipt only after verification. Never hand-edit a receipt to accept changed bytes. The [package guide][doc:packages] explains install, local linking, source refresh, and recovery. The [registry design][doc:design.isos.pkg] explains staging and atomic publication internally.
@@ -119,6 +119,4 @@ A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` 
 [doc:sdk.node.type]: <../node/declaration.md#doc-sdk-node-type>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions:zh]: <../../../docs_cn/api/package/contributions_cn.md>
-[doc:sdk.package.generic-process-contribution]: <#generic-process-contribution>
-[doc:sdk.package.runtime-service-fields]: <#runtime-service-fields-021>
 <!-- doc-links:end -->

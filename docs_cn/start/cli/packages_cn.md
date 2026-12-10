@@ -30,7 +30,7 @@ IsOS 软件包管理器为图准备可用的精确发行版。先使用 `vendor/
 
 1. **查找精确发行版。** [搜索官方中心或查看签名来源](#discover-and-inspect)。
 2. **准备软件包。** [审查并批准安装、验证本地归档或构建已登记的检出](#install-link-verify)。
-3. **准备图。** [同步精确引用][doc:packages.sync-exact-graph-pins]，再[配置服务并组合图][doc:packages.configure-and-compose]。
+3. **准备图。** [同步精确引用](#doc-packages-sync-exact-graph-pins)，再[配置服务并组合图][doc:packages.configure-and-compose]。
 4. **部署与维护。** 执行 [Check、Apply、Run 和 Stop][doc:isos.first-deployment]。变更或停用选择时参见[更新与删除](#updates-upgrades-and-removal)。
 
 开始编写软件包时参见[创建软件包脚手架](#package-authoring)。操作者命令见[命令索引](#package-command-map)。

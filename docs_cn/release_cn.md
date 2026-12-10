@@ -13,7 +13,7 @@ IsOS 交付一个带版本的产品发行包。通过资格验证的发行包包
 1. 选择准确的候选提交。
 2. [在两个目标架构上验证候选版本](#qualify-candidate)。
 3. [发布带标签的产品](#publish-tagged-product)。
-4. [安装并验证已发布包][doc:release.install-and-verify-a-published-bundle]。
+4. [安装并验证已发布包](#doc-release-install-and-verify-a-published-bundle)。
 
 从公开仓库中经审查的提交开始。记录完整提交 SHA、工具链版本、契约版本、支持平台和预定标签。检查受跟踪的文件和归档，确认包含安装和运行该提交所需的代码、文档和可移植配置。发布前对已暂存的公开文件运行 `python3 scripts/public_snapshot_policy.py .`，审查可达历史并检查导出的归档。
 
@@ -157,7 +157,6 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification_cn.md#doc-packages-qualification-and-publication>
-[doc:release.install-and-verify-a-published-bundle]: <#安装并验证已发布包>
 [doc:release:en]: <../docs/release.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:system.overview]: <architecture_cn.md>

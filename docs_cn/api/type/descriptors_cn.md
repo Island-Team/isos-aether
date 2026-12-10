@@ -6,7 +6,7 @@
 
 **描述符。** 描述符确定载荷的版本化标识、编码、模式和字节上限。端口引用其精确 ID。
 
-**内置类型。** [描述符目录][doc:design.catalog-types]列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
+**内置类型。** [描述符目录](#doc-built-in-descriptors)列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
 
 **契约源码。** 从[编写的源码][doc:contracts]修改模式。产品在构建时生成资源，并按共享锁文件核对。
 
@@ -64,7 +64,7 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 
 这些名称表示不同含义，不是别名。EI 拥有认知和提案语义；EI 运动提案绝不是 EOS 命令。EOS 拥有测量、物理状态、证据来源和 Dispatcher 准入。直接处理器的验证、不可用状态和 Stop 行为见 [EI 隔离库][doc:sdk.ei.library.isolated-ei-cognition-nodes]及 [EOS 隔离库][doc:sdk.eos.library.isolated-eos-node-library]。仅描述符类型及其限制见 [EOS 场景数据契约][doc:types.scene.eos-physical-scene-data]。
 
-mock 图使用 JSON v1 [激活][doc:types.button-activation]和[关节位置命令][doc:types.hardware.jointpositioncommandv02]描述符。命令准入见 [EOS 机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]。
+mock 图使用 JSON v1 [激活](#doc-types-button-activation)和[关节位置命令][doc:types.hardware.jointpositioncommandv02]描述符。命令准入见 [EOS 机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]。
 
 通用 EOS 硬件声明新增 `image_frame@v0.2`、`base_state@v0.2`、`joint_state@v0.2`、`base_twist_command@v0.2` 和 `joint_position_command@v0.2`。它们使用 JSON v1 描述符和准确的边类型身份。其语义及命令准入边界见 [EOS 通用硬件契约][doc:sdk.eos.hardware.general-eos-hardware-declarations]。
 
@@ -170,7 +170,6 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 <!-- doc-links:start -->
 [doc:contracts]: <#契约源码>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.catalog-types]: <#内置描述符>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
@@ -185,7 +184,6 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:types.button-activation]: <#激活事件>
 [doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene_cn.md#doc-types-scene-eos-physical-scene-data>

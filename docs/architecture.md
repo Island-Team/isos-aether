@@ -65,7 +65,7 @@ EOS owns hardware drivers, safety, and low-level reflexes where a deployment use
 
 <a id="doc-system-overview-time-trace"></a><a id="time-oriented-deployment-and-data-trace"></a>
 
-The [runtime design specs][doc:design.core] explain how the cores implement these boundaries, including [deployment and data trace][doc:system.overview.time-trace].
+The [runtime design specs](#doc-specs-core) explain how the cores implement these boundaries, including [deployment and data trace][doc:system.overview.time-trace].
 
 <a id="doc-documentation-map"></a><a id="documentation"></a>
 
@@ -79,7 +79,7 @@ The major branches below follow the reader’s path from the repository introduc
 
 - **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
 - **[API][doc:interfaces].** Read the public contracts.
-- **[Runtime specifications][doc:design].** Look up implementation details by owner.
+- **[Runtime specifications](#doc-runtime-specifications).** Look up implementation details by owner.
 - **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
 - **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the [changelog][doc:versions.current-version-identities] records versions and completed changes.
 
@@ -129,11 +129,11 @@ The runtime specifications trace a graph from deployment preparation through cog
 
 Each core owns reusable runtime mechanisms. Its built-in nodes expose concrete behavior that a graph can select and connect.
 
-**Core modules.** Use the [owner guides][doc:design.core] to trace deployment, cognition and task execution, or hardware and command admission through the runtime.
+**Core modules.** Use the [owner guides](#doc-specs-core) to trace deployment, cognition and task execution, or hardware and command admission through the runtime.
 
 **Shared types and package nodes.** Follow [package node setup][doc:design.isos.runtime.package-node-setup] from payload registration and package selection through native or worker startup.
 
-**Built-in nodes.** Use the [node catalog][doc:nodes] to find shipped components by core, layer, and group. Each node reference covers ports, settings, availability, and Stop behavior.
+**Built-in nodes.** Use the [node catalog](#doc-specs-nodes) to find shipped components by core, layer, and group. Each node reference covers ports, settings, availability, and Stop behavior.
 
 <a id="doc-specs-core"></a><a id="core-modules"></a>
 
@@ -153,9 +153,9 @@ The first part of a node type ID is its core namespace, which identifies the exe
 
 A built-in node is a graph component supplied with IsOS. Choose a capability below, then check the node’s availability, inputs and outputs, settings and Stop behavior before connecting it. Each catalog names the component that hosts its nodes.
 
-- [Workbench controls and monitors][doc:nodes.isos] cover operator activation, text goals, camera views and model results.
-- [Cognition and task execution][doc:nodes.ei] cover context assembly, model inference, task selection and translating results into command proposals.
-- [Hardware, observations and command dispatch][doc:nodes.eos] cover mock hardware, resource pools, sensor processing and actuator admission.
+- [Workbench controls and monitors](#doc-specs-nodes-isos) cover operator activation, text goals, camera views and model results.
+- [Cognition and task execution](#doc-specs-nodes-ei) cover context assembly, model inference, task selection and translating results into command proposals.
+- [Hardware, observations and command dispatch](#doc-specs-nodes-eos) cover mock hardware, resource pools, sensor processing and actuator admission.
 
 To place a node in a graph, read how a [saved instance selects its type and inputs][doc:sdk.node.saved-node-instance]. The [shared payload reference][doc:types] defines the data carried by ports. Check the supported route in the node reference before you [validate and run the graph][doc:isos.first-use]. To contribute a new implementation, start with [package and node authoring][doc:sdk].
 
@@ -220,8 +220,6 @@ For package-supplied cameras, bases, manipulators, grippers, torsos and gimbals,
 [doc:contributing]: <contributing.md>
 [doc:contributing.documentation-ownership]: <contributing.md#doc-contributing-documentation-ownership>
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design]: <#runtime-specifications>
-[doc:design.core]: <#core-modules>
 [doc:design.ei]: <specs/core/ei.md>
 [doc:design.ei.cognition.model]: <specs/core/ei/inference.md>
 [doc:design.eos]: <specs/core/eos.md>
@@ -235,21 +233,17 @@ For package-supplied cameras, bases, manipulators, grippers, torsos and gimbals,
 [doc:isos.first-use]: <start.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition.md>
 [doc:node.isos-ui]: <specs/node/isos/ui.md>
-[doc:nodes]: <#built-in-nodes>
-[doc:nodes.ei]: <#ei-nodes>
 [doc:nodes.ei.bridge]: <specs/node/ei/bridge.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <specs/node/ei/mission.md>
-[doc:nodes.eos]: <#eos-nodes>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <specs/node/eos/hardware.md>
 [doc:nodes.eos.inference]: <specs/node/eos/inference.md>
 [doc:nodes.eos.interface]: <specs/node/eos/interface.md>
 [doc:nodes.eos.pool]: <specs/node/eos/pool.md>
 [doc:nodes.eos.skill]: <specs/node/eos/skill.md>
-[doc:nodes.isos]: <#isos-nodes>
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor.md>
 [doc:project]: <../README.md>

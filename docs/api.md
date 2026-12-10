@@ -26,13 +26,13 @@ flowchart TD
 
 Built-in types and external package types enter the same selected catalog through different paths. An instance selects a built-in type by its type ID. An external type also requires the exact package pin. The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
 
-**Packages.** An [external package][doc:sdk.package] supplies versioned declarations and implementations. IsOS verifies the release selected by the graph.
+**Packages.** An [external package](#doc-api-packages) supplies versioned declarations and implementations. IsOS verifies the release selected by the graph.
 
-**Nodes.** A [node type][doc:sdk.node] declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
+**Nodes.** A [node type](#doc-api-nodes) declares behavior, settings, and ports. The graph selects a type and records each instance’s configuration.
 
-**Datatypes.** A [datatype descriptor][doc:types] defines payload meaning, encoding, schema, and size bounds.
+**Datatypes.** A [datatype descriptor](#doc-api-datatypes) defines payload meaning, encoding, schema, and size bounds.
 
-**Servers.** The [server interfaces][doc:interfaces.servers] expose catalog and deployment operations to clients and define exchanges among IsOS, EI, and EOS.
+**Servers.** The [server interfaces](#doc-api-servers) expose catalog and deployment operations to clients and define exchanges among IsOS, EI, and EOS.
 
 The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [configuration file layout][doc:design.isos.runtime.config-layout] shows where shared profiles, verified packages and generated owner inputs belong in a source checkout and in a prebuilt installation. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
 
@@ -88,7 +88,7 @@ flowchart LR
 
 <a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-**Declarations**. The package ID and version identify a release. A [node][doc:sdk.node] type ID identifies a registered implementation under its execution core, and a [datatype][doc:types] ID identifies the payload contract shared by ports. Built-ins and external types use the same selected catalog. Source filenames and archive paths identify files within the package.
+**Declarations**. The package ID and version identify a release. A [node](#doc-api-nodes) type ID identifies a registered implementation under its execution core, and a [datatype](#doc-api-datatypes) ID identifies the payload contract shared by ports. Built-ins and external types use the same selected catalog. Source filenames and archive paths identify files within the package.
 
 <a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--generic-package-resources"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
@@ -266,7 +266,7 @@ Use the [datatype contracts guide][doc:types.descriptors] for registration rules
 2. **Declare the ports.** Set `data_type` to the same exact ID on the output and the receiving input. Each port also declares its transport and delivery contract.
 3. **Connect and check.** In the saved graph, point the receiving input at the source node and output port. IsOS checks port compatibility and route availability using the [connection rules][doc:sdk.node.graph-edges]. At runtime, the receiving owner checks the payload against the descriptor and its admission rules.
 
-For example, the IsOS button publishes [`button_activation@v0.2`][doc:types.button-activation] on its `activation` output. The demo graph connects it to the EI trigger’s `activation` input. The shared ID defines what both ports mean by the payload. Delivery also depends on the supported transport and owner admission for that route. See the [saved graph example][doc:sdk.node.node-profile-in-the-saved-graph].
+For example, the IsOS button publishes [`button_activation@v0.2`][doc:types.button-activation] on its `activation` output. The demo graph connects it to the EI trigger’s `activation` input. The shared ID defines what both ports mean by the payload. Delivery also depends on the supported transport and owner admission for that route. See the [saved graph example](#doc-sdk-node-node-profile-in-the-saved-graph).
 
 <a id="doc-api-servers"></a><a id="server-interfaces"></a>
 
@@ -296,24 +296,20 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:interfaces.server.eos]: <api/server/eos.md>
 [doc:interfaces.server.isos]: <api/server/isos.md>
 [doc:interfaces.server.isos.owner-session]: <api/server/isos.md#doc-interfaces-server-isos-owner-session>
-[doc:interfaces.servers]: <#servers>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
 [doc:nodes]: <architecture.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
-[doc:sdk.node]: <#nodes>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>
 [doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.declaration]: <api/node/declaration.md>
 [doc:sdk.node.graph-edges]: <api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <#node-profile-in-the-saved-graph>
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances.md>
 [doc:sdk.node.settings-and-selectors]: <api/node/declaration.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.package]: <#packages>
 [doc:sdk.package.bindings]: <api/package/bindings.md>
 [doc:sdk.package.configuration]: <api/package/configuration.md>
 [doc:sdk.package.contributions]: <api/package/contributions.md>
@@ -325,7 +321,6 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:system.overview]: <architecture.md>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture.md#doc-system-overview-unified-extensions>
-[doc:types]: <#datatypes>
 [doc:types.button-activation]: <api/type/descriptors.md#doc-types-button-activation>
 [doc:types.cognition]: <api/type/cognition.md>
 [doc:types.descriptors]: <api/type/descriptors.md>

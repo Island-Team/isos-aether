@@ -8,17 +8,17 @@ The bundled software demo verifies that the IsOS manager can apply a saved graph
 
 The demo uses the bundled programs and default settings. It needs no external package, simulator, or model service. The GUI, CLI, and TUI operate the same manager.
 
-**Set up IsOS.** [Install a verified release bundle][doc:isos.production] for regular use, or [build from source][doc:isos.development] for development.
+**Set up IsOS.** [Install a verified release bundle](#doc-isos-production) for regular use, or [build from source](#doc-isos-development) for development.
 
-**First deployment.** [Check and Apply the bundled graph][doc:isos.first-deployment], run it, inspect its status, and Stop.
+**First deployment.** [Check and Apply the bundled graph](#doc-isos-first-deployment), run it, inspect its status, and Stop.
 
 For other graph choices, see the [graph pool guide][doc:start.graph-pool].
 
-**GUI.** Edit and run the graph or inspect the deployment in the [browser Workbench][doc:start.gui].
+**GUI.** Edit and run the graph or inspect the deployment in the [browser Workbench](#doc-start-gui).
 
-**CLI.** Use [shell commands][doc:isos.commands] for deployment control, status, and logs.
+**CLI.** Use [shell commands](#doc-start-cli) for deployment control, status, and logs.
 
-**TUI.** Monitor the deployment and use runtime controls in the [interactive terminal][doc:start.tui].
+**TUI.** Monitor the deployment and use runtime controls in the [interactive terminal](#doc-start-tui).
 
 <a id="installation"></a><a id="doc-isos-installation"></a>
 
@@ -97,7 +97,7 @@ IsOS starts with its bundled defaults. The comments in [IsOS settings](../config
 
 ## Clients and packages
 
-See the [CLI guide][doc:isos.commands] for command groups, settings, clients and recovery, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
+See the [CLI guide](#doc-start-cli) for command groups, settings, clients and recovery, or [node debugging][doc:isos.first-use.debug-graph-nodes] for observing ports.
 
 Use Home’s **Discover packages** to install another signed release and select its exact configuration. Follow the [package operations guide][doc:packages] to bind a UUID release to a graph.
 
@@ -176,7 +176,7 @@ For browser monitoring, open `isos` after Apply and before `isos deployment star
 
 ### Web and terminal clients
 
-Use the [GUI][doc:start.gui] for the Workbench or the [TUI][doc:start.tui] for terminal monitoring and controls. The CLI can manage deployments and inspect their diagnostics directly.
+Use the [GUI](#doc-start-gui) for the Workbench or the [TUI](#doc-start-tui) for terminal monitoring and controls. The CLI can manage deployments and inspect their diagnostics directly.
 
 **Operation tracking.** Copy an operation correlation ID from its diagnostic record into the current-log API or Web correlation filter. New [foundation IDs][doc:sdk.foundation] include indexed ancestry; selecting a canonical parent includes its descendant records, while legacy identities remain exact matches. Preserve the selected run and source filters. A matching trace never substitutes for the actual EOS command receipt.
 
@@ -186,7 +186,7 @@ Use the [GUI][doc:start.gui] for the Workbench or the [TUI][doc:start.tui] for t
 
 ## TUI
 
-The terminal client displays deployment and owner status. Run `isos tui` to open it. The built client also accepts `--origin` and `--locale en|cn`. Check and Apply the graph through the [CLI][doc:isos.commands].
+The terminal client displays deployment and owner status. Run `isos tui` to open it. The built client also accepts `--origin` and `--locale en|cn`. Check and Apply the graph through the [CLI](#doc-start-cli).
 
 <a id="doc-start-tui-controls"></a>
 
@@ -206,18 +206,12 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:isos.cli]: <start/cli/commands.md#doc-isos-cli>
 [doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/cli/configuration.md#doc-isos-cli-settings>
-[doc:isos.commands]: <#cli>
-[doc:isos.development]: <#build-from-source>
-[doc:isos.first-deployment]: <#apply-and-launch-the-software-demo>
 [doc:isos.first-use.debug-graph-nodes]: <start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
-[doc:isos.production]: <#install-a-release>
 [doc:packages]: <start/cli/packages.md>
 [doc:packages.configure-and-compose]: <start/cli/packages.md#doc-packages-configure-and-compose>
 [doc:project]: <../README.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
 [doc:start.graph-pool]: <../config/graph-pool/README.md>
-[doc:start.gui]: <#gui>
-[doc:start.tui]: <#tui>
 <!-- doc-links:end -->

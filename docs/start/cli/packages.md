@@ -30,7 +30,7 @@ The default `demo` uses built-in nodes. Use the package workflow below for deplo
 
 1. **Find an exact release.** [Search the official Center or inspect a signed source](#discover-and-inspect).
 2. **Prepare the package.** [Review and approve installation, verify a local archive, or build a registered checkout](#install-link-verify).
-3. **Prepare the graph.** [Sync exact pins][doc:packages.sync-exact-graph-pins], then [configure services and compose the graph][doc:packages.configure-and-compose].
+3. **Prepare the graph.** [Sync exact pins](#doc-packages-sync-exact-graph-pins), then [configure services and compose the graph](#doc-packages-configure-and-compose).
 4. **Deploy and maintain.** [Check, Apply, Run, and Stop][doc:isos.first-deployment]. Use [updates and removal](#updates-upgrades-and-removal) when changing or retiring a selection.
 
 See [create a package scaffold](#package-authoring) to begin authoring or the [command map](#package-command-map) for operator commands.
@@ -100,7 +100,7 @@ In the workbench, open Home and use **Discover packages**. Open release details 
 
 Choose an enabled signed Package Center in **Discover packages** to browse its verified local cache. An expired index remains browsable. Use **Refresh signed index** before selecting a release for installation. The selected Center stays visible in the install form and download approval. Choose **Use official live catalog** to return to the default source for manual pins.
 
-Select **Install by UUID** in the signed Center’s install form when packages with the same name and version need separate slots. Review the Center, UUID and dependency plan in the approval dialog. In **Package configuration**, select the installed release by its Center and UUID, then edit it in **Form** or **TOML**. Use the [saved graph binding workflow][doc:packages.sync-exact-graph-pins] to select the installed release for execution.
+Select **Install by UUID** in the signed Center’s install form when packages with the same name and version need separate slots. Review the Center, UUID and dependency plan in the approval dialog. In **Package configuration**, select the installed release by its Center and UUID, then edit it in **Form** or **TOML**. Use the [saved graph binding workflow](#doc-packages-sync-exact-graph-pins) to select the installed release for execution.
 
 **Manage signed Centers.** Open **Manage Package Centers** in **Discover packages**, or use the CLI. Obtain the Center's source ID, HTTPS origin, trusted 32-byte Ed25519 public key in hexadecimal and authorized namespace slugs from your administrator. The source ID and signed index version must match the snapshot.
 
@@ -427,7 +427,7 @@ Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 | [Maintain](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | Review updates, install eligible upgrades, or remove an exact named slot. `remove` is an alias. |
 | [Author](#package-authoring) | `new` | Create a package scaffold. |
 
-Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover][doc:packages.configure-and-compose] for changing a verified package binding. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
+Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover](#doc-packages-configure-and-compose) for changing a verified package binding. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
 
 </details>
 
@@ -435,9 +435,7 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
-[doc:packages.configure-and-compose]: <#configure-and-compose>
 [doc:packages.qualification-and-publication]: <../../api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:packages.sync-exact-graph-pins]: <#sync-exact-graph-pins>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
 [doc:release]: <../../release.md>
 [doc:sdk.node.namespaces]: <../../api/node/declaration.md#doc-sdk-node-namespaces>

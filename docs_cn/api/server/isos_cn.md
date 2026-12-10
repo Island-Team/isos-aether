@@ -8,11 +8,11 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 管理器在准备图时解析目录条目和软件包锁定，随后对已保存修订执行 Apply，并在运行期间协调各归属方。
 
-**图与目录。** [目录][doc:interfaces.server.isos.catalog-http-api]解析节点声明，[图 API][doc:interfaces.server.isos.graph-api-v1]检查并应用已保存的修订。
+**图与目录。** [目录](#doc-interfaces-server-isos-catalog-http-api)解析节点声明，[图 API](#doc-interfaces-server-isos-graph-api-v1)检查并应用已保存的修订。
 
-**软件包。** [软件包路由][doc:interfaces.server.isos.packages-http-api]管理已验证发行版及图选用的软件包配置。
+**软件包。** [软件包路由](#doc-interfaces-server-isos-packages-http-api)管理已验证发行版及图选用的软件包配置。
 
-**运行。** [运行时 API][doc:interfaces.server.isos.runtime-api-v1]提供部署控制、状态和日志。
+**运行。** [运行时 API](#doc-interfaces-server-isos-runtime-api-v1)提供部署控制、状态和日志。
 
 **归属方协调。** IsOS 通过[核心配置接口][doc:interfaces.server.isos.cores-api-v1]准备运行，并按[依赖 Stop 契约][doc:interfaces.server.isos.dependent-stop-contract]协调清理。
 
@@ -175,7 +175,7 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 本页面向 IsOS 回环 API 的实现者。当前监听器绑定 `127.0.0.1`，端口由 `ISOS_HTTP_PORT` 指定（默认 `17000`）。随附 Web 工作台默认共用此监听器。路由执行前，传输层检查 `Host` 是否与配置的回环主机及端口完全一致。提供的 `Origin` 必须是本地 IsOS 来源、配置的 IsosUI 来源或允许的托管 UI 来源。跨站 `sec-fetch-site` 请求缺少 `Origin` 时会被拒绝。当前本地请求不携带归属方 bearer 令牌。
 
-CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，允许的请求头只有 `Content-Type`。Host、Origin 或预检被拒绝时，在图或运行时变更前返回 403。每条路由仍需验证负载、运行围栏和图权限。[节点事件契约][doc:interfaces.server.isos.node-events]给出首个 UI 控制请求。
+CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，允许的请求头只有 `Content-Type`。Host、Origin 或预检被拒绝时，在图或运行时变更前返回 403。每条路由仍需验证负载、运行围栏和图权限。[节点事件契约](#doc-interfaces-server-isos-node-events)给出首个 UI 控制请求。
 
 当预检来自获准的本地或托管 IsosUI 来源且包含 `Access-Control-Request-Private-Network: true` 时，API 返回 `Access-Control-Allow-Private-Network: true`。其他来源不会获得私有网络准入。
 
@@ -232,7 +232,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，�
 <a id="http_envelope--路由"></a>
 **路由：**
 
-[版本](isos_cn.md#http_version)、[图](isos_cn.md#http_graph)、[目录](isos_cn.md#http_catalog)、[包](isos_cn.md#http_packages)、[core](isos_cn.md#http_cores)、[运行时](isos_cn.md#http_runtime) 与[呈现](isos_cn.md#http_presentations)定义各自载荷和副作用。[节点事件契约][doc:interfaces.server.isos.node-events]定义第八个域。路由器是方法/路径对的真实来源。
+[版本](isos_cn.md#http_version)、[图](isos_cn.md#http_graph)、[目录](isos_cn.md#http_catalog)、[包](isos_cn.md#http_packages)、[core](isos_cn.md#http_cores)、[运行时](isos_cn.md#http_runtime) 与[呈现](isos_cn.md#http_presentations)定义各自载荷和副作用。[节点事件契约](#doc-interfaces-server-isos-node-events)定义第八个域。路由器是方法/路径对的真实来源。
 
 <a id="http_graph_pool"></a><a id="http_graph_pool--图库-api-v1"></a><a id="doc-interfaces-server-isos-graph-pool-api-v1"></a>
 
@@ -796,7 +796,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ### 归属方节点调试
 
-私有归属方接收 POST /v1/debug-read 和 POST /v1/debug-pub，请求包含数值 schema_version:1、自身 core、匹配的 op、精确 run_id/revision、归属方本地 node、注册 port、after_sequence 和 payload。IsOS 选择归属方；路径形式由各归属方接口定义。这些不是浏览器路由。[IsOS 调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]拥有公共字段和回复定义；[实例允许列表][doc:sdk.node.debug-input-admission]拥有发布准入定义。运行时读取已有保留发布，或接纳正常类型化软件输入；不能直接向硬件及 Dispatcher 输入调试发布。Stop 和过期身份拒绝；输出不可用或不受支持时明确报告，不伪造空观测。
+私有归属方接收 POST /v1/debug-read 和 POST /v1/debug-pub，请求包含数值 schema_version:1、自身 core、匹配的 op、精确 run_id/revision、归属方本地 node、注册 port、after_sequence 和 payload。IsOS 选择归属方；路径形式由各归属方接口定义。这些不是浏览器路由。[IsOS 调试契约](#doc-interfaces-server-isos-post-apiisosv1nodesdebug)拥有公共字段和回复定义；[实例允许列表][doc:sdk.node.debug-input-admission]拥有发布准入定义。运行时读取已有保留发布，或接纳正常类型化软件输入；不能直接向硬件及 Dispatcher 输入调试发布。Stop 和过期身份拒绝；输出不可用或不受支持时明确报告，不伪造空观测。
 
 <a id="core_control_grants"></a><a id="core_control_grants--控制授权边界"></a><a id="doc-interfaces-server-isos-control-grant-boundary"></a>
 
@@ -1181,27 +1181,21 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.eos.typed-browser-request]: <eos_cn.md#doc-interfaces-server-eos-typed-browser-request>
 [doc:interfaces.server.isos]: <isos_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:interfaces.server.isos.catalog-http-api]: <#目录-http-api>
 [doc:interfaces.server.isos.catalog-http-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.control-grant-boundary:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-control-grant-boundary>
 [doc:interfaces.server.isos.cores-api-v1]: <#core-api-v1>
 [doc:interfaces.server.isos.cores-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-cores-api-v1>
 [doc:interfaces.server.isos.dependent-stop-contract]: <#依赖停止契约>
 [doc:interfaces.server.isos.dependent-stop-contract:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
-[doc:interfaces.server.isos.graph-api-v1]: <#graph-api-v1>
 [doc:interfaces.server.isos.graph-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.graph-pool-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-graph-pool-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.server.isos.local-http-envelope-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-local-http-envelope-v1>
 [doc:interfaces.server.isos.manager-ipc-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.node-events]: <#节点事件-http-路由>
 [doc:interfaces.server.isos.node-events:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.owner-control-projection:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-owner-control-projection>
-[doc:interfaces.server.isos.packages-http-api]: <#软件包-http-api>
 [doc:interfaces.server.isos.packages-http-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <#post-apiisosv1nodesdebug>
 [doc:interfaces.server.isos.presentation-http-route:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.runtime-api-v1]: <#运行时-api-v1>
 [doc:interfaces.server.isos.runtime-api-v1:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-runtime-api-v1>
 [doc:interfaces.server.isos.selected-core-setup-adapter:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-selected-core-setup-adapter>
 [doc:interfaces.server.isos.version-and-health-api:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-version-and-health-api>

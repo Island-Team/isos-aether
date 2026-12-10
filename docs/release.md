@@ -13,7 +13,7 @@ Qualification follows one exact commit from candidate selection through publicat
 1. Select the exact candidate commit.
 2. [Qualify the candidate on both target architectures](#qualify-candidate).
 3. [Publish the tagged product](#publish-tagged-product).
-4. [Install and verify the published bundle][doc:release.install-and-verify-a-published-bundle].
+4. [Install and verify the published bundle](#doc-release-install-and-verify-a-published-bundle).
 
 Start from a reviewed commit on the public repository. Record its full commit SHA, toolchain versions, contract versions, supported platforms, and intended tag. Check that the tracked tree and bundle contain the code, documentation, and portable configuration needed to install and operate that commit. Run `python3 scripts/public_snapshot_policy.py .` against the staged public tree, review its reachable history and inspect the exported archive before publication.
 
@@ -157,7 +157,6 @@ Release notes state version and date, operator-visible changes, supported interf
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:release.install-and-verify-a-published-bundle]: <#install-and-verify-a-published-bundle>
 [doc:release:zh]: <../docs_cn/release_cn.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:system.overview]: <architecture.md>

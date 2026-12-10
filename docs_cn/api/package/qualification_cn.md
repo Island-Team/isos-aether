@@ -6,7 +6,7 @@
 
 检查发布从源码构建和精确归档开始。资格检查使用实际归属方运行时验证该归档，并记录检查发布所需的证据。
 
-[脚手架入门][doc:sdk.package.scaffolds] · [操作流程][doc:packages.qualification-and-publication] · [重放机制][doc:design.isos.pkg]
+[脚手架入门][doc:sdk.package.scaffolds] · [操作流程](#doc-packages-qualification-and-publication) · [重放机制][doc:design.isos.pkg]
 
 <a id="source-build"></a>
 

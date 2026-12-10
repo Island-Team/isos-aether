@@ -8,13 +8,13 @@ The EOS owner uses private Unix-socket HTTP for graph lifecycle and runtime exch
 
 The selected graph and package inventory determine which workers EOS can start. The running owner exposes observations to readers and accepts command requests through Dispatcher admission.
 
-**Setup and lifecycle.** EOS reads the [selected graph projection][doc:interfaces.server.eos.eos-configuration-projection] and reports readiness and Stop through its [owner interface][doc:interfaces.server.eos.eos-owner-lifecycle].
+**Setup and lifecycle.** EOS reads the [selected graph projection](#doc-interfaces-server-eos-eos-configuration-projection) and reports readiness and Stop through its [owner interface](#doc-interfaces-server-eos-eos-owner-lifecycle).
 
-**Control.** [Dispatcher admission][doc:interfaces.server.eos.eos-control-admission] checks requests before device writes. The [loopback bridge][doc:interfaces.server.eos.eos-loopback-http-bridge] provides the browser HTTP path.
+**Control.** [Dispatcher admission](#doc-interfaces-server-eos-eos-control-admission) checks requests before device writes. The [loopback bridge](#doc-interfaces-server-eos-eos-loopback-http-bridge) provides the browser HTTP path.
 
-**Observations.** [Pool origin][doc:interfaces.server.eos.pool-origin] identifies the owner and source of retained samples. [Camera subscriptions][doc:interfaces.server.eos.camera-frame-subscription] expose admitted frames.
+**Observations.** [Pool origin](#doc-interfaces-server-eos-pool-origin) identifies the owner and source of retained samples. [Camera subscriptions](#doc-interfaces-server-eos-camera-frame-subscription) expose admitted frames.
 
-**Package workers.** [Package contributions][doc:interfaces.server.eos.eos-package-node-contributions] define the implementations and resource bindings that EOS can admit for a run.
+**Package workers.** [Package contributions](#doc-interfaces-server-eos-eos-package-node-contributions) define the implementations and resource bindings that EOS can admit for a run.
 
 <a id="configuration"></a><a id="configuration--eos-configuration-reference"></a><a id="doc-interfaces-server-eos-eos-configuration-projection"></a>
 
@@ -576,26 +576,19 @@ EOS uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node
 [doc:design.eos.pools]: <../../specs/core/eos/pools.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:interfaces]: <../../api.md>
-[doc:interfaces.server.eos.camera-frame-subscription]: <#camera-frame-subscription>
-[doc:interfaces.server.eos.eos-configuration-projection]: <#eos-configuration-projection>
 [doc:interfaces.server.eos.eos-configuration-projection:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-configuration-projection>
-[doc:interfaces.server.eos.eos-control-admission]: <#eos-control-admission>
 [doc:interfaces.server.eos.eos-control-admission:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.eos-demo-arm-activation:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.eos.eos-loopback-http-bridge]: <#eos-loopback-http-bridge>
 [doc:interfaces.server.eos.eos-loopback-http-bridge:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-loopback-http-bridge>
 [doc:interfaces.server.eos.eos-mock-arm-observation:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <#eos-owner-lifecycle>
 [doc:interfaces.server.eos.eos-owner-lifecycle:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.eos-package-node-contributions]: <#eos-package-node-contributions>
 [doc:interfaces.server.eos.eos-package-node-contributions:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.eos.eos-reader-identity:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-reader-identity>
 [doc:interfaces.server.eos.eos-setup-exchange:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-eos-setup-exchange>
 [doc:interfaces.server.eos.owner-package-process-handoff:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:zh]: <../../../docs_cn/api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:interfaces.server.eos.pool-origin]: <#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.eos:zh]: <../../../docs_cn/api/server/eos_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>

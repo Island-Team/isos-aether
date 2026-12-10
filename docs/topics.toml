@@ -1180,10 +1180,6 @@ anchor = "doc-packages-configure-and-compose"
 page = "sdk.package.qualification"
 anchor = "doc-packages-qualification-and-publication"
 
-[topics."release.install-and-verify-a-published-bundle"]
-page = "release"
-anchor = "doc-release-install-and-verify-a-published-bundle"
-
 [topics."eos.first-use.inspect-observation-delivery"]
 page = "eos.first-use"
 anchor = "doc-eos-first-use-inspect-observation-delivery"
@@ -1454,10 +1450,6 @@ anchor = "doc-start-cli"
 [topics."start.tui"]
 page = "isos.first-use"
 anchor = "doc-start-tui"
-
-[topics."design.catalog-types"]
-page = "types.descriptors"
-anchor = "doc-built-in-descriptors"
 
 [topics."contracts"]
 page = "types.descriptors"

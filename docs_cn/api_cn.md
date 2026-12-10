@@ -26,13 +26,13 @@ flowchart TD
 
 内置类型与外部软件包类型通过不同的入口进入同一个选定目录。实例按类型 ID 选择内置类型，选择外部类型时还需锁定精确软件包版本。IsOS 管理器验证所选软件包并应用保存图。各执行核心托管其已准入的节点。数据类型匹配是端口连接的条件之一，归属方还会检查投递契约和路由。
 
-**软件包。** [外部软件包][doc:sdk.package]提供带版本的声明与实现。IsOS 验证图选用的发行版。
+**软件包。** [外部软件包](#doc-api-packages)提供带版本的声明与实现。IsOS 验证图选用的发行版。
 
-**节点。** [节点类型][doc:sdk.node]声明行为、设置与端口。图选用类型并记录各实例的配置。
+**节点。** [节点类型](#doc-api-nodes)声明行为、设置与端口。图选用类型并记录各实例的配置。
 
-**数据类型。** [数据类型描述符][doc:types]定义载荷含义、编码、模式与大小上限。
+**数据类型。** [数据类型描述符](#doc-api-datatypes)定义载荷含义、编码、模式与大小上限。
 
-**服务器。** [服务器接口][doc:interfaces.servers]向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
+**服务器。** [服务器接口](#doc-api-servers)向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
 
 软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。[配置文件布局][doc:design.isos.runtime.config-layout]说明共享配置、已验证软件包和生成的归属方输入在源码检出与预构建安装中的位置。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
 
@@ -88,7 +88,7 @@ flowchart LR
 
 <a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-**声明**。软件包 ID 和版本标识发行版，[节点][doc:sdk.node]的类型 ID 标识归属核心下的注册实现，[数据类型][doc:types]的 ID 标识端口使用的载荷契约。两类节点共用选定目录，包内文件名不构成任何一种注册身份。
+**声明**。软件包 ID 和版本标识发行版，[节点](#doc-api-nodes)的类型 ID 标识归属核心下的注册实现，[数据类型](#doc-api-datatypes)的 ID 标识端口使用的载荷契约。两类节点共用选定目录，包内文件名不构成任何一种注册身份。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
@@ -296,14 +296,12 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces.server.eos]: <api/server/eos_cn.md>
 [doc:interfaces.server.isos]: <api/server/isos_cn.md>
 [doc:interfaces.server.isos.owner-session]: <api/server/isos_cn.md#doc-interfaces-server-isos-owner-session>
-[doc:interfaces.servers]: <#服务器>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:en]: <../docs/api.md>
 [doc:nodes]: <architecture_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
-[doc:sdk.node]: <#节点>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>
 [doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.declaration]: <api/node/declaration_cn.md>
@@ -313,7 +311,6 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances_cn.md>
 [doc:sdk.node.settings-and-selectors]: <api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.package]: <#软件包>
 [doc:sdk.package.bindings]: <api/package/bindings_cn.md>
 [doc:sdk.package.configuration]: <api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <api/package/contributions_cn.md>
@@ -325,7 +322,6 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:system.overview]: <architecture_cn.md>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>
-[doc:types]: <#数据类型>
 [doc:types.button-activation]: <api/type/descriptors_cn.md#doc-types-button-activation>
 [doc:types.cognition]: <api/type/cognition_cn.md>
 [doc:types.descriptors]: <api/type/descriptors_cn.md>

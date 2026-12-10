@@ -10,11 +10,11 @@ EOS 归属方通过 Unix socket 上的私有 HTTP 处理图生命周期和运行
 
 **配置与生命周期。** EOS 读取[选定的图投影][doc:interfaces.server.eos.eos-configuration-projection]，通过[归属方接口][doc:interfaces.server.eos.eos-owner-lifecycle]报告就绪和 Stop。
 
-**控制。** [Dispatcher 准入][doc:interfaces.server.eos.eos-control-admission]在写入设备前检查请求。[回环桥接][doc:interfaces.server.eos.eos-loopback-http-bridge]提供浏览器 HTTP 路径。
+**控制。** [Dispatcher 准入](#doc-interfaces-server-eos-eos-control-admission)在写入设备前检查请求。[回环桥接](#doc-interfaces-server-eos-eos-loopback-http-bridge)提供浏览器 HTTP 路径。
 
-**观测。** [池样本来源][doc:interfaces.server.eos.pool-origin]标识保留样本的归属方与来源。[相机订阅][doc:interfaces.server.eos.camera-frame-subscription]提供已准入的帧。
+**观测。** [池样本来源](#doc-interfaces-server-eos-pool-origin)标识保留样本的归属方与来源。[相机订阅](#doc-interfaces-server-eos-camera-frame-subscription)提供已准入的帧。
 
-**软件包工作进程。** [软件包贡献][doc:interfaces.server.eos.eos-package-node-contributions]定义 EOS 可为一次运行准入的实现与资源绑定。
+**软件包工作进程。** [软件包贡献](#doc-interfaces-server-eos-eos-package-node-contributions)定义 EOS 可为一次运行准入的实现与资源绑定。
 
 <a id="configuration_cn"></a><a id="configuration_cn--eos-配置参考"></a><a id="doc-interfaces-server-eos-eos-configuration-projection"></a>
 
@@ -578,26 +578,21 @@ EOS 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugg
 [doc:design.eos.pools]: <../../specs/core/eos/pools_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:interfaces]: <../../api_cn.md>
-[doc:interfaces.server.eos.camera-frame-subscription]: <#相机画面订阅>
 [doc:interfaces.server.eos.eos-configuration-projection]: <#eos-配置投影>
 [doc:interfaces.server.eos.eos-configuration-projection:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-configuration-projection>
-[doc:interfaces.server.eos.eos-control-admission]: <#eos-控制准入>
 [doc:interfaces.server.eos.eos-control-admission:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.eos-demo-arm-activation:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.eos.eos-loopback-http-bridge]: <#eos-回环-http-bridge>
 [doc:interfaces.server.eos.eos-loopback-http-bridge:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-loopback-http-bridge>
 [doc:interfaces.server.eos.eos-mock-arm-observation:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <#eos-所有者生命周期>
 [doc:interfaces.server.eos.eos-owner-lifecycle:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.eos-package-node-contributions]: <#eos-软件包节点贡献>
 [doc:interfaces.server.eos.eos-package-node-contributions:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:interfaces.server.eos.eos-reader-identity:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-reader-identity>
 [doc:interfaces.server.eos.eos-setup-exchange:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-eos-setup-exchange>
 [doc:interfaces.server.eos.owner-package-process-handoff:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-owner-package-process-handoff>
 [doc:interfaces.server.eos.package-observer-runtime:en]: <../../../docs/api/server/eos.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:interfaces.server.eos.pool-origin]: <#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.eos:en]: <../../../docs/api/server/eos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
