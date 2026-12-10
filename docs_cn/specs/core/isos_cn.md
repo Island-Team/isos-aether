@@ -10,7 +10,7 @@ Island OS（IsOS）管理器将保存的图转为受监督的部署。它负责 
 
 **部署。** 管理器负责初始化、准入与监督。
 
-- **[架构][doc:system.overview.isos]。** 平台中管理器与各执行归属方的职责。
+- **架构。** 平台中管理器与各执行归属方的职责。
 - **[部署生命周期][doc:design.isos.runtime]。** 构建清单、Check、Apply、Run、就绪、进程监督与 Stop。
 
 **托管与软件包。** 管理器检查软件贡献并监督已验证的工作进程。
@@ -42,5 +42,4 @@ Island OS（IsOS）管理器将保存的图转为受监督的部署。它负责 
 [doc:sdk.isos]: <isos/node-sdk_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:system.overview]: <../../architecture_cn.md>
-[doc:system.overview.isos]: <../../architecture_cn.md#doc-system-overview-isos>
 <!-- doc-links:end -->

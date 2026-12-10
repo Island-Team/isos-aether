@@ -4,7 +4,7 @@
 
 机械臂命令载荷描述关节空间或工具端运动。关节增量由 Dispatcher 接收并转换为绝对关节位置。草案描述请求意图及候选输入，类型标识、编码、校验和路由尚待确定。
 
-通用定义见[共享硬件载荷][doc:types.hardware]。`pose_state`, `normalized_axes_command`, `control_mode_command`。
+通用定义见共享硬件载荷。`pose_state`, `normalized_axes_command`, `control_mode_command`。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |

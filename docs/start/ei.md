@@ -2,13 +2,13 @@
 
 [中文][doc:ei.first-use:zh] | [IsOS first use][doc:isos.first-use] > EI first use
 
-EI owns cognition and execution state. In a managed deployment, IsOS starts EI with the read-only configuration produced by Apply. This guide covers preparing EI and diagnosing its connection to an external EOS endpoint. Standalone diagnostics grant neither run nor actuator authority. See the [deployment walkthrough][doc:isos.first-use], [development checks][doc:contributing], and [authoring SDK][doc:sdk] for those workflows.
+EI owns cognition and execution state. In a managed deployment, IsOS starts EI with the read-only configuration produced by Apply. This guide covers preparing EI and diagnosing its connection to an external EOS endpoint. Standalone diagnostics grant neither run nor actuator authority. See the deployment walkthrough, [development checks][doc:contributing], and [authoring SDK][doc:sdk] for those workflows.
 
 <a id="ei-preparation-and-diagnostics"></a>
 
 ## Managed Agent startup
 
-[Install a verified release][doc:isos.production] to use its bundled EI runtime, or [build from source][doc:isos.development] for development. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following [first deployment][doc:isos.first-use]. Use EOS Mock for development; EI does not embed a simulator.
+[Install a verified release][doc:isos.production] to use its bundled EI runtime, or build from source for development. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following first deployment. Use the software demo for a first run. For hardware workflows, configure the external EOS endpoint in the selected profile.
 
 The standalone Agent pipeline, disconnected northbound API and ready-empty launch are retired. `ei/bin/ei --mode live` now rejects and directs operators to IsOS. The manager uses the private EI owner to create and connect verified nodes; `--managed --health-only` is only its supervised liveness child. No automatic model, mission queue or memory loop starts from legacy `ei.toml` pipeline settings. Configure actual Agent behavior on the graph nodes.
 
@@ -16,9 +16,9 @@ Use IsOS status and logs to inspect the exact Run and graph revision. Stop throu
 
 **Web task channel.** The existing robot text panel can queue ordinary goals and answer parameter questions when the selected Context has single-request task mode enabled. Configure the node and graph bindings in the [robot Context interface][doc:nodes.ei.cognition.context], validate, Apply and start a fresh Run. Send a goal, then Start; use Answer current question for a clarification and Send goal for independent queued work. Status distinguishes planning, execution, effect verification and unsupported tasks. A completed plan's checked effects are not independent proof of overall goal success. Without model/device readiness, the channel can report failures but cannot demonstrate physical execution.
 
-While the task session is active, Send goal queues independent work; do not press Start again for each queued goal. If the queue has drained and the session is idle, send a goal and Start processing again. A blocked execution or Stop closes admission until a new deployment Run; an explicit input-budget preparation rejection does not permanently close admission. Stop control is terminal, not pause. The task format supports bounded waiting and retains matching command receipts; physical effects remain unverified unless effect verification is explicitly enabled. See the [Context lifecycle and limits][doc:nodes.ei.cognition.context] and [Web interaction][doc:design.isos.ui.webui]. The [external simulator integration graph][doc:start.graph-pool] enables task processing and effect verification.
+While the task session is active, Send goal queues independent work; do not press Start again for each queued goal. If the queue has drained and the session is idle, send a goal and Start processing again. A blocked execution or Stop closes admission until a new deployment Run; an explicit input-budget preparation rejection does not permanently close admission. Stop control is terminal, not pause. The task format supports bounded waiting and retains matching command receipts; physical effects remain unverified unless effect verification is explicitly enabled. See the Context lifecycle and limits and [Web interaction][doc:design.isos.ui.webui]. The [external simulator integration graph][doc:start.graph-pool] enables task processing and effect verification.
 
-**Task context budget:** Connect Context `request` to model `request`, select an explicit model alias and `model_input/1`. Task input has no independent token cap: input plus reserved output must fit the 128K-token client window, preserving complete capabilities and necessary observations. There is no extra per-task transmission-byte cap; shared carrier/SDK bounds remain. Existing graphs need Check, Apply and a new Run. See the [model node][doc:nodes.ei.cognition.model] for exact settings, counting-service requirements and diagnostics, and [robot Context][doc:nodes.ei.cognition.context] for compact text and continuous tasks.
+**Task context budget:** Connect Context `request` to model `request`, select an explicit model alias and `model_input/1`. Task input has no independent token cap: input plus reserved output must fit the 128K-token client window, preserving complete capabilities and necessary observations. There is no extra per-task transmission-byte cap; shared carrier/SDK bounds remain. Existing graphs need Check, Apply and a new Run. See the [model node][doc:nodes.ei.cognition.model] for exact settings, counting-service requirements and diagnostics, and robot Context for compact text and continuous tasks.
 
 <a id="ei-command-reference"></a>
 
@@ -77,17 +77,17 @@ Poll the same request until settlement; replace `poll` with `cancel` to cancel:
 
 Requests are explicit; this service does not connect the planner automatically. Stop the deployment through IsOS. A source-only live verification command is in [contributing][doc:contributing.verify-the-changed-boundary].
 
-On Linux the owner also creates a private `.bridge` sibling socket for EI–EOS input. Keep its parent directory private and allow the selected owners to share the same UID. Lifecycle commands continue to use the owner socket. After a transport timeout, inspect the same run and event identity before recovery; the [owner exchange][doc:interfaces.server.ei.persistent-owner-control-socket] bounds incomplete clients and does not replay uncertain requests. See [CPU bridge support and compatibility][doc:sdk.infra] for limits and legacy-owner fallback.
+On Linux the owner also creates a private `.bridge` sibling socket for EI–EOS input. Keep its parent directory private and allow the selected owners to share the same UID. Lifecycle commands continue to use the owner socket. After a transport timeout, inspect the same run and event identity before recovery; the owner exchange bounds incomplete clients and does not replay uncertain requests. See [CPU bridge support and compatibility][doc:sdk.infra] for limits and legacy-owner fallback.
 
 <a id="doc-ei-first-use-part-context-and-semantic-actions"></a>
 
 ## Part context and semantic actions
 
-Use the context chain in the [context test fixture](../../tests/fixtures/graph/mock-control.nodes.json); it shares the same graph as the activation and monitoring paths. Configure the part/source identity, inference endpoint and exact translator binding before validation and Apply. Deliver fresh `part_status@v0.1` to the part node `status`, and an operator `text_message@v0.1` to compiler `goal`, through the current private owner node-input boundary. Send compiler `compile` a new `{request_id}`; its request goes to inference and arms the translator. Poll the inference node with that same ID until settlement. A valid completed semantic action emits one primitive proposal, observable through owner output. This context branch does not submit it to EOS or move MuJoCo hardware; the fixture’s activation path is separate. Stop through IsOS; restart requires fresh context and explicit requests. See [context][doc:nodes.ei.cognition.context] and [translation][doc:nodes.ei.bridge.command] for schemas, limits and rejection behavior.
+Use the context chain in the [context test fixture](../../tests/fixtures/graph/mock-control.nodes.json); it shares the same graph as the activation and monitoring paths. Configure the part/source identity, inference endpoint and exact translator binding before validation and Apply. Deliver fresh `part_status@v0.1` to the part node `status`, and an operator `text_message@v0.1` to compiler `goal`, through the current private owner node-input boundary. Send compiler `compile` a new `{request_id}`; its request goes to inference and arms the translator. Poll the inference node with that same ID until settlement. A valid completed semantic action emits one primitive proposal, observable through owner output. This context branch does not submit it to EOS or move MuJoCo hardware; the fixture’s activation path is separate. Stop through IsOS; restart requires fresh context and explicit requests. See context and [translation][doc:nodes.ei.bridge.command] for schemas, limits and rejection behavior.
 
 When connecting EI-local SDK event ports, select matching payload/protocol/carrier declarations and validate through IsOS; no node-pair route entry is needed for the advertised generic publication capability. Outputs broadcast to every connected input, and multiple producers share the destination input's FIFO queue. Configure each instance's `settings.execution` queue budgets and publication timeout before Apply; see [execution settings][doc:sdk.ei.authoring.graph-connections-and-execution-settings]. A slow consumer applies backpressure. Reapply after changing settings or connections, then Run and confirm Stop. Cross-core and package-worker boundaries retain their documented route restrictions.
 
-For single-file node authoring, generated schemas and runnable examples, see the [EI SDK cookbook][doc:sdk.ei.authoring.node-authoring].
+For single-file node authoring, generated schemas and runnable examples, see the EI SDK cookbook.
 
 The [robot graph design][doc:design.isos.robot] explains how to connect context, inference, command translation, and the EOS Dispatcher.
 
@@ -99,8 +99,6 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:ei.first-use:zh]: <../../docs_cn/start/ei_cn.md>
 [doc:interfaces.server.ei.ei-setup-exchange]: <../api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
-[doc:interfaces.server.ei.persistent-owner-control-socket]: <../api/server/ei.md#doc-interfaces-server-ei-persistent-owner-control-socket>
-[doc:isos.development]: <../start.md#doc-isos-development>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command.md>

@@ -8,8 +8,7 @@ JSON 夹具用于验证 EOS 对 IsOS 所拥有的 0.2.0 图格式及唯一 isos 
 
 | 夹具 | 契约 |
 | --- | --- |
-| valid_evidence.json | 用于类型化图验证的相机和原语声明。 |
-| valid_bindings.json | 固定的底盘和机械臂各有一个与 Dispatcher 准入一致的原语绑定。 |
+| valid_bindings.json | 用于类型化图验证的相机和原语声明。固定的底盘和机械臂各有一个与 Dispatcher 准入一致的原语绑定。 |
 
 变异测试对无效的数据类型、传输、基数、QoS、命令来源和环路报告精确的图指针。
 

@@ -8,7 +8,7 @@ The IsOS CLI controls the selected deployment through its manager. This referenc
 
 ## Deployment lifecycle
 
-Use the [first deployment][doc:isos.first-deployment] sequence for execution and `isos --help` / `<subcommand> --help` for exact options. Commands address the selected home and manager.
+Use the first deployment sequence for execution and `isos --help` / `<subcommand> --help` for exact options. Commands address the selected home and manager.
 
 Apply requires the graph-pool file’s exact current revision. The diagram shows which commands leave the manager running and which shut it down.
 
@@ -212,7 +212,6 @@ Use `pkg install` for graph preparation, local builds and signed Center installa
 
 <!-- doc-links:start -->
 [doc:isos.commands]: <../start.md#doc-start-cli>
-[doc:isos.first-deployment]: <../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../start.md>
 [doc:packages]: <packages.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>

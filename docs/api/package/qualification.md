@@ -54,13 +54,13 @@ For a Python EI worker package, use a saved Mock EOS graph that selects the cand
 
 For an EOS native software package, use the Mock EOS graph and select the exact native node and package pin. Admit the probe port on that software node through `debug_inputs`. Commit its probe with the package source. The C++ scaffold includes a counter probe that expects the first input to produce a count of one.
 
-For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the [SDK package contract][doc:sdk.package.qualification] for case fields.
+For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the SDK package contract for case fields.
 
-For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The [SDK package contract][doc:sdk.package.qualification] defines probe isolation and the evidence required for release.
+For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The SDK package contract defines probe isolation and the evidence required for release.
 
-For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The [SDK package contract][doc:sdk.package.qualification] specifies required preset coverage and evidence.
+For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The SDK package contract specifies required preset coverage and evidence.
 
-Follow the [SDK package contract][doc:sdk.package.qualification] and [repository contribution workflow][doc:contributing] when preparing an authoring change.
+Follow the SDK package contract and [repository contribution workflow][doc:contributing] when preparing an authoring change.
 
 <a id="authentication"></a>
 

@@ -2,7 +2,7 @@
 
 [中文][doc:types.hardware.auxiliary:zh] | [Shared hardware payloads][doc:types.hardware] > Torso, lift and gimbal
 
-Current adapters move torso, lift, and gimbal axes through the [normalized-axis command][doc:types.hardware]. Registered physical-unit payloads describe targets and rates and currently have no node ports. The table also identifies draft requests. See the [EOS hardware SDK][doc:sdk.eos.hardware] for adapter bindings.
+Current adapters move torso, lift, and gimbal axes through the normalized-axis command. Registered physical-unit payloads describe targets and rates and currently have no node ports. The table also identifies draft requests. See the [EOS hardware SDK][doc:sdk.eos.hardware] for adapter bindings.
 
 | Request | Inputs | Status |
 | --- | --- | --- |

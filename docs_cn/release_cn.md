@@ -40,7 +40,7 @@ python3 crates/isos/tools/check_isos_docs.py
 将候选归档安装到新的前缀后，使用一次性模拟部署验证随包启动器。测试运行 `isos doctor`，启动已安装的 EI 和 EOS 归属方，执行 Check、Apply 和 Run，并要求 Stop 得到确认。测试使用环回端点、全新的 IsOS 数据目录，以及包内默认配置和归属方路径。模拟器和硬件结果需分别保存在候选版本的证据中。
 
 ```sh
-python3 crates/isos/tests/mock_product_lifecycle.py \
+python3 tests/rust/isos/mock_product_lifecycle.py \
   --product-prefix /absolute/candidate-prefix --evidence data/test/candidate-mock
 ```
 
@@ -90,7 +90,7 @@ done
 
 只读验证作业通过后，下载 `verified-checker-kits`。该作业将 `checker-kit-x86_64` 和 `checker-kit-aarch64` 中的两个运行时归档及各自的源码归档与对应产品和安装态资格验证对照。将 `external-package/external-checker-kit.json` 中的套件摘要与 `*-provenance.json` 中的运行时归档对照，并将该清单的提交与架构同 `installed-release.json` 对照。独立源码归档包含运行时清单、许可声明及精确的 Ubuntu 源码描述符和对应文件。审查时将两个归档、相邻校验和及来源清单一并保留。
 
-在 Ubuntu Noble 上捕获本地候选产物时，先用已安装的管理器准备运行时，再运行 `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`。三个 `scripts/test_*checker_kit*.py` 模块验证清单和源码不符时的拒绝行为、归档完整性，以及文件权限变化时的可复现性。
+在 Ubuntu Noble 上捕获本地候选产物时，先用已安装的管理器准备运行时，再运行 `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`。三个 `tests/test_*checker_kit*.py` 模块验证清单和源码不符时的拒绝行为、归档完整性，以及文件权限变化时的可复现性。
 
 <a id="publish-tagged-product"></a>
 

@@ -94,7 +94,7 @@ mock 图使用 JSON v1 [激活](#doc-types-button-activation)和[关节位置命
 
 <a id="doc-contract-source-tree"></a><a id="契约源码"></a>
 
-IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI 和 EOS 读取这些资源。[节点声明][doc:sdk.node]和[服务器消息][doc:interfaces.servers]的公开含义由所属接口定义。下表标明定义或生成契约的文件位置。
+IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI 和 EOS 读取这些资源。[节点声明][doc:sdk.node]和服务器消息的公开含义由所属接口定义。下表标明定义或生成契约的文件位置。
 
 | 范围 | 权威输入与派生产物 |
 | --- | --- |
@@ -172,7 +172,6 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:sdk.ei.library.isolated-ei-cognition-nodes]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-isolated-ei-cognition-nodes>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>

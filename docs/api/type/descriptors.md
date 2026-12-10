@@ -94,7 +94,7 @@ The registered JSON v1 encoding is bounded to 1,024 bytes. See the [canonical pa
 
 <a id="doc-contract-source-tree"></a><a id="contract-source"></a>
 
-IsOS maintains the shared machine-readable definitions under [`contract/`](../../../contract). EI and EOS read these resources. The public meanings of [node declarations][doc:sdk.node] and [server messages][doc:interfaces.servers] belong to their interfaces. Use the source table to locate the files that define or generate the contracts.
+IsOS maintains the shared machine-readable definitions under [`contract/`](../../../contract). EI and EOS read these resources. The public meanings of [node declarations][doc:sdk.node] and server messages belong to their interfaces. Use the source table to locate the files that define or generate the contracts.
 
 | Area | Authoritative inputs and derived outputs |
 | --- | --- |
@@ -171,7 +171,6 @@ EI checks loaded contract JSON against the compiled manifest fingerprint and pin
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:sdk.ei.library.isolated-ei-cognition-nodes]: <../../specs/core/ei/library.md#doc-sdk-ei-library-isolated-ei-cognition-nodes>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>

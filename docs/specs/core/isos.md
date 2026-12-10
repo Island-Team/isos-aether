@@ -10,7 +10,7 @@ Public contracts live in [the application programming interface (API)][doc:inter
 
 **Deployment.** The manager owns initialization, admission and supervision.
 
-- **[Architecture][doc:system.overview.isos].** Manager and owner responsibilities across the platform.
+- **Architecture.** Manager and owner responsibilities across the platform.
 - **[Deployment lifecycle][doc:design.isos.runtime].** Build inventories, Check, Apply, Run, readiness, supervision, and Stop.
 
 **Hosting and packages.** The manager checks software contributions and supervises verified workers.
@@ -42,5 +42,4 @@ Public contracts live in [the application programming interface (API)][doc:inter
 [doc:sdk.isos]: <isos/node-sdk.md>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:system.overview]: <../../architecture.md>
-[doc:system.overview.isos]: <../../architecture.md#doc-system-overview-isos>
 <!-- doc-links:end -->

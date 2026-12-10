@@ -136,7 +136,7 @@ mod tests {
       let intent = json!({"op":"stop",(wire.id_field()):id,"dispatcher":dispatcher});
       let envelope = json!({"node":source,"receipt_port":"receipt","dispatcher_intent":intent});
       assert_eq!(
-        validate_sdk_dispatcher_batch(&[envelope.clone()], &grants, &registry),
+        validate_sdk_dispatcher_batch(std::slice::from_ref(&envelope), &grants, &registry),
         Ok(())
       );
       let mut mixed = envelope;

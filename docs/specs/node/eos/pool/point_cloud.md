@@ -4,7 +4,7 @@
 
 <a id="poolpoint_cloud"></a>
 
-Point-cloud export nodes expose point-cloud samples through typed read-only outputs. The [shared pool export contract][doc:node.eos-pool.export] defines how each export binds its resource.
+Point-cloud export nodes expose point-cloud samples through typed read-only outputs. The shared pool export contract defines how each export binds its resource.
 
 | Node type | Resource and output datatype |
 | --- | --- |

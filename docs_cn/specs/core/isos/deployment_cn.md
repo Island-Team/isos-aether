@@ -142,7 +142,7 @@ Run 重新检查保存图、可用归属方身份、源码安装包、生成输�
 
 管理器启动后开放本地监听器，并发启动空闲的 EI 和 EOS 设置服务。EOS 使用绑定图中受支持的实例；没有实例图时使用旧版 EOS 端点。管理器记录启动失败并继续处理请求。Run 启动部署工作进程，并可请求部署所选的设置服务。缺少 UI 包时 API 与 manager 仍可用。快速归属方健康及身份检查与昂贵的目录、图就绪评估分离。监听器可用不等于部署就绪。
 
-同一图及 IsOS 路径的相同所选目录读取共享一个尚未完成的验证，避免分别占用目录执行名额。完成后移除共享读取，不缓存成功结果或故障。后续读取重新检查软件包及所属进程状态，命令准入独立验证。取消某个 HTTP 消费者不会取消仍服务其他消费者的工作。[运行时日志接口][doc:interfaces.server.isos]定义阶段耗时记录，以分别诊断 Run 准备、服务启动与所属进程启动。
+同一图及 IsOS 路径的相同所选目录读取共享一个尚未完成的验证，避免分别占用目录执行名额。完成后移除共享读取，不缓存成功结果或故障。后续读取重新检查软件包及所属进程状态，命令准入独立验证。取消某个 HTTP 消费者不会取消仍服务其他消费者的工作。运行时日志接口定义阶段耗时记录，以分别诊断 Run 准备、服务启动与所属进程启动。
 
 CLI 复用通过私有 manager 比较服务身份与 API 来源；开发模式还比较运行程序路径和摘要。仍活动的孤立套接字阻止启动替代 manager。启动超时仅说明未观察到就绪，不证明子进程死亡。
 
@@ -184,7 +184,7 @@ Stop 先请求所有者关闭，再终止包服务。缺少所有者证明或包
 
 就绪由所有者验证。就绪失败或停止不确定不能变成成功运行。
 
-**节点调试。** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见[公共调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]及[操作命令][doc:isos.first-use.debug-graph-nodes]。
+**节点调试。** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见公共调试契约及[操作命令][doc:isos.first-use.debug-graph-nodes]。
 
 Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探测均有超时限制；不可用实例共享一个超时窗口，不相互串行阻塞。EOS setup 身份检查使用图中每个选定实例的 socket，而非旧的单 owner socket。
 
@@ -195,10 +195,8 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:design.isos.runtime:en]: <../../../../docs/specs/core/isos/deployment.md>
 [doc:design.isos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:nodes.isos]: <../../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:packages.configure-and-compose]: <../../../start/packages_cn.md#doc-packages-configure-and-compose>

@@ -18,3 +18,51 @@ base64 = "0.22"
 
 [dev-dependencies]
 tempfile = "3"
+
+[[test]]
+name = "capability"
+path = "../../../tests/rust/aether-profile/capability.rs"
+
+[[test]]
+name = "edge_contract"
+path = "../../../tests/rust/aether-profile/edge_contract.rs"
+
+[[test]]
+name = "inference"
+path = "../../../tests/rust/aether-profile/inference.rs"
+
+[[test]]
+name = "isolated_library"
+path = "../../../tests/rust/aether-profile/isolated_library.rs"
+
+[[test]]
+name = "media_admission"
+path = "../../../tests/rust/aether-profile/media_admission.rs"
+
+[[test]]
+name = "native_contribution"
+path = "../../../tests/rust/aether-profile/native_contribution.rs"
+
+[[test]]
+name = "pool"
+path = "../../../tests/rust/aether-profile/pool.rs"
+
+[[test]]
+name = "profile"
+path = "../../../tests/rust/aether-profile/profile.rs"
+
+[[test]]
+name = "reader_features"
+path = "../../../tests/rust/aether-profile/reader_features.rs"
+
+[[test]]
+name = "registry_memory"
+path = "../../../tests/rust/aether-profile/registry_memory.rs"
+
+[[test]]
+name = "scene_data"
+path = "../../../tests/rust/aether-profile/scene_data.rs"
+
+[[test]]
+name = "status_pool"
+path = "../../../tests/rust/aether-profile/status_pool.rs"

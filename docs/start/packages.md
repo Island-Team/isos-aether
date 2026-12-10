@@ -74,7 +74,7 @@ Named profile homes default to `${XDG_DATA_HOME:-~/.local/share}/island/isos/pro
 
 Installation checks the running IsOS version against graph requirements and verifies each package's declared compatibility. `-v`, `-V` and `--version` report the product version; help and version exit without initializing a home. A profile selects packages for the current product binary; use explicit [product upgrades](#updates-upgrades-and-removal) when another compatible IsOS binary is needed.
 
-After installation, configure packages, validate, Apply the saved revision and Run through [first use][doc:isos.first-use]. All applied deployments in a profile must agree on package versions. Change selections only while stopped and Apply again before Run. Only the selected package version is available to profile catalogs and execution. `pkg list` remains a shared-store inventory and can show additional installed versions; visibility there does not select them. Failed installation preserves prior selections, although completed independent downloads may remain cached.
+After installation, configure packages, validate, Apply the saved revision and Run through first use. All applied deployments in a profile must agree on package versions. Change selections only while stopped and Apply again before Run. Only the selected package version is available to profile catalogs and execution. `pkg list` remains a shared-store inventory and can show additional installed versions; visibility there does not select them. Failed installation preserves prior selections, although completed independent downloads may remain cached.
 
 <a id="discover-and-inspect"></a>
 
@@ -344,7 +344,7 @@ isos pkg preview-set PACKAGE_ID RELEASE NODE_SET_ID /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
-Existing node identities are preserved; colliding added identities get suffixes and references within the added set are rewritten. Preview does not publish a graph or prove readiness. Validate, save, and Apply through the [IsOS first-use workflow][doc:isos.first-use], then inspect owner status and logs before exercising the selected node. Finish with governed Stop.
+Existing node identities are preserved; colliding added identities get suffixes and references within the added set are rewritten. Preview does not publish a graph or prove readiness. Validate, save, and Apply through the IsOS first-use workflow, then inspect owner status and logs before exercising the selected node. Finish with governed Stop.
 
 <a id="updates-upgrades-and-removal"></a>
 
@@ -425,7 +425,7 @@ Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 | [Maintain](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | Review updates, install eligible upgrades, or remove an exact named slot. `remove` is an alias. |
 | [Author](#package-authoring) | `new` | Create a package scaffold. |
 
-Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover](#doc-packages-configure-and-compose) for changing a verified package binding. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
+Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover](#doc-packages-configure-and-compose) for changing a verified package binding. After package preparation, use the deployment commands to validate, Apply, start, inspect, and Stop.
 
 </details>
 

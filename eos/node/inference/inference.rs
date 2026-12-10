@@ -425,6 +425,7 @@ fn semantic(value: &Value) -> Result<(), String> {
 }
 
 #[cfg(test)]
+#[path = "../../../tests/rust/aether-node/inference_unit.rs"]
 mod tests;
 
 include!(concat!(env!("OUT_DIR"), "/inference_modules.rs"));

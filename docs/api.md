@@ -34,7 +34,7 @@ Built-in types and external package types enter the same selected catalog throug
 
 **Servers.** The [server interfaces](#doc-api-servers) expose catalog and deployment operations to clients and define exchanges among IsOS, EI, and EOS.
 
-The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [configuration file layout][doc:design.isos.runtime.config-layout] shows where shared profiles, verified packages and generated owner inputs belong in a source checkout and in a prebuilt installation. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
+The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [configuration file layout][doc:design.isos.runtime.config-layout] shows where shared profiles, verified packages and generated owner inputs belong in a source checkout and in a prebuilt installation. The runtime specifications document current owner bindings and shipped implementations.
 
 <a id="doc-api-packages"></a><a id="package-interfaces"></a><a id="package-authoring-and-registry-contracts"></a>
 
@@ -151,7 +151,7 @@ flowchart LR
 
 A node is a thin interface wrapper around an algorithm or capability and a checkpoint in the data graph. Its named inputs and outputs show what data reaches that step and what it produces. For example, you can follow an observation from a device through processing to a decision, then open the corresponding implementation to see how it works. The algorithm lives behind the wrapper in the owning core or package.
 
-A node type declares the wrapper’s interface. A saved node profile selects one instance of that type and records its settings and connections. Use this contract to read a profile, declare a type or check what the selected owner can execute. The [built-in node reference][doc:nodes] describes individual behaviors.
+A node type declares the wrapper’s interface. A saved node profile selects one instance of that type and records its settings and connections. Use this contract to read a profile, declare a type or check what the selected owner can execute. The built-in node reference describes individual behaviors.
 
 ### Built-in node workflow
 
@@ -219,7 +219,7 @@ flowchart LR
 }
 ```
 
-`node_type` selects the registered type. `label` and `description` provide display text, `settings` supplies declared [setting values][doc:sdk.node.settings-and-selectors], and `inputs` maps each receiving input to a source node and output port. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
+`node_type` selects the registered type. `label` and `description` provide display text, `settings` supplies declared setting values, and `inputs` maps each receiving input to a source node and output port. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
 
 External types select their exact release in `package`. `resources` and `service_bindings` select owner-supported resources and services. `hardware_id` and `adapter` select robot-local hardware and its [adapter][doc:sdk.eos.hardware]. `debug_inputs` and `debug_endpoints` allow selected inputs and calls under the [debug admission rules][doc:sdk.node.debug-input-admission].
 
@@ -266,7 +266,7 @@ Use the [datatype contracts guide][doc:types.descriptors] for registration rules
 2. **Declare the ports.** Set `data_type` to the same exact ID on the output and the receiving input. Each port also declares its transport and delivery contract.
 3. **Connect and check.** In the saved graph, point the receiving input at the source node and output port. IsOS checks port compatibility and route availability using the [connection rules][doc:sdk.node.graph-edges]. At runtime, the receiving owner checks the payload against the descriptor and its admission rules.
 
-For example, the IsOS button publishes [`button_activation@v0.2`][doc:types.button-activation] on its `activation` output. The demo graph connects it to the EI trigger’s `activation` input. The shared ID defines what both ports mean by the payload. Delivery also depends on the supported transport and owner admission for that route. See the [saved graph example](#doc-sdk-node-node-profile-in-the-saved-graph).
+For example, the IsOS button publishes `button_activation@v0.2` on its `activation` output. The demo graph connects it to the EI trigger’s `activation` input. The shared ID defines what both ports mean by the payload. Delivery also depends on the supported transport and owner admission for that route. See the [saved graph example](#doc-sdk-node-node-profile-in-the-saved-graph).
 
 <a id="doc-api-servers"></a><a id="server-interfaces"></a>
 
@@ -281,12 +281,12 @@ The IsOS manager serves operator clients and coordinates deployments. EI and EOS
 | [EOS][doc:interfaces.server.eos] | Private owner HTTP, resource/service exchange and compatibility transports | Setup, command admission, results, observations and Stop |
 
 <a id="identity-admission-and-failure"></a>
-**Identity and admission:** Follow the receiving server's public or owner-local path form and transport checks. [Graph naming][doc:sdk.node.namespaces] defines identities; [architecture][doc:system.overview] defines collaboration. A shared payload does not establish an executable route.
+**Identity and admission:** Follow the receiving server's public or owner-local path form and transport checks. Graph naming defines identities; architecture defines collaboration. A shared payload does not establish an executable route.
 
 <a id="doc-interfaces-servers-versions-and-compatibility"></a><a id="versions-and-compatibility"></a>
 **Compatibility:** Each interface states its accepted protocol and capability requirements. [Version identities][doc:versions.current-version-identities] are independent; product upgrades do not select new package pins or silently migrate saved graphs.
 
-The [shared owner contract][doc:interfaces.server.isos.owner-session] covers session fencing, setup identity, and launch inventory. The [owner debugging contract][doc:interfaces.servers.owner-node-debugging] covers run-bound reads and software input. The [deployment and data trace][doc:system.overview.time-trace] explains how run and publication identities relate.
+The [shared owner contract][doc:interfaces.server.isos.owner-session] covers session fencing, setup identity, and launch inventory. The owner debugging contract covers run-bound reads and software input. The [deployment and data trace][doc:system.overview.time-trace] explains how run and publication identities relate.
 
 ## Authoring and verification guides
 
@@ -296,17 +296,14 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:crates.isos.tests.fixtures.package-verification]: <../crates/isos/tests/fixtures/package_verification/README.md>
-[doc:crates.isos.tests.fixtures.reader-features]: <../crates/isos/tests/fixtures/reader_features/README.md>
-[doc:design]: <architecture.md#doc-runtime-specifications>
+[doc:crates.isos.tests.fixtures.package-verification]: <../tests/rust/isos/fixtures/package_verification/README.md>
+[doc:crates.isos.tests.fixtures.reader-features]: <../tests/rust/isos/fixtures/reader_features/README.md>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei.md>
 [doc:interfaces.server.eos]: <api/server/eos.md>
 [doc:interfaces.server.isos]: <api/server/isos.md>
 [doc:interfaces.server.isos.owner-session]: <api/server/isos.md#doc-interfaces-server-isos-owner-session>
-[doc:interfaces.servers.owner-node-debugging]: <api/server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
-[doc:nodes]: <architecture.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages.md>
 [doc:sdk]: <api/node/authoring.md>
@@ -318,7 +315,6 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances.md>
-[doc:sdk.node.settings-and-selectors]: <api/node/declaration.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package.bindings]: <api/package/bindings.md>
 [doc:sdk.package.configuration]: <api/package/configuration.md>
 [doc:sdk.package.contributions]: <api/package/contributions.md>

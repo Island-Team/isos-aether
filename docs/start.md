@@ -130,7 +130,7 @@ Use the CLI to prepare a saved graph, manage its deployment, and inspect status 
 
 **Configuration.** Choose a home, launch mode, and overrides. [Configuration and local state][doc:isos.cli.settings]
 
-**Packages.** Install, bind, and configure exact releases. [Package operations][doc:packages]
+**Packages.** Install, bind, and configure exact releases. Package operations
 
 **Debugging.** Inspect live ports and owner-approved operations. [Debug graph nodes][doc:isos.first-use.debug-graph-nodes]
 

@@ -47,11 +47,11 @@ These `@v0.2` values are reused by multiple direct EI cognition nodes. They use 
 | `grounded_goal@v0.2` | `goal_id`, `target_id`, `model_version` (each 1–128 characters), `confidence` (0–1), future `expires_at`. | VLA output and both System 1 inputs. |
 | `motion_proposal@v0.2` | `proposal_id`, `target_id`, `resource_id`, `model_version` (each 1–128 characters), `horizon_ms` (1–1000), `delta_rad` (1–32 finite radian values, each within ±0.25), future `expires_at`. This is a proposal, never a command. | Both System 1 outputs and predictor input. |
 
-The node-specific [policy][doc:sdk.ei.library.direct-call-policies], [predictor][doc:sdk.ei.library.direct-call-prediction], and [memory][doc:sdk.ei.library.direct-call-memory] contracts define their own remaining payload fields, settings, and effects.
+The node-specific [policy][doc:sdk.ei.library.direct-call-policies], [predictor][doc:sdk.ei.library.direct-call-prediction], and memory contracts define their own remaining payload fields, settings, and effects.
 
 ## Schema authority and example time
 
-The executable JSON Schemas are [`grounded_goal.v0.2.schema.json`](../../../contract/schemas/node/grounded_goal.v0.2.schema.json) and [`motion_proposal.v0.2.schema.json`](../../../contract/schemas/node/motion_proposal.v0.2.schema.json); `node/node.py` loads their canonical descriptors; [`test_isolated.py`](../../../ei/tests/ei/test_isolated.py) validates the examples against them. The examples below use the fixture clock `2026-01-01T00:00:00+00:00`; replace the source times and future expiry when invoking a live node. All listed fields are required, and unknown fields reject.
+The executable JSON Schemas are [`grounded_goal.v0.2.schema.json`](../../../contract/schemas/node/grounded_goal.v0.2.schema.json) and [`motion_proposal.v0.2.schema.json`](../../../contract/schemas/node/motion_proposal.v0.2.schema.json); `node/node.py` loads their canonical descriptors; [`test_isolated.py`](../../../tests/ei/ei/test_isolated.py) validates the examples against them. The examples below use the fixture clock `2026-01-01T00:00:00+00:00`; replace the source times and future expiry when invoking a live node. All listed fields are required, and unknown fields reject.
 
 | Shared field | JSON type / unit | Purpose | Absence / validation |
 | --- | --- | --- | --- |
@@ -153,14 +153,13 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 
 ## EI owner and Mission objects
 
-`gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], [health monitor][doc:nodes.ei.bridge], [Mission queue][doc:nodes.ei.mission] or [gated planner][doc:nodes.ei.mission] contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.
+`gateway_endpoint@v0.2`, `discovery_result@v0.2`, `operation_result@v0.2`, `health_status@v0.2`, `mission_intent@v0.2`, `mission_lifecycle@v0.2` and `plan_state@v0.2` retain their existing catalog identities. Their canonical descriptors now live in the [payload catalog](../../../contract/schemas/node/payloads.json). Each is a JSON object using `json_v1`, `application/json`, version `0.2`, with a 65,536-byte encoded limit (65,561 bytes for `health_status`, allowing a maximum-size health update plus its fixed wrapper); unknown object properties are permitted at the envelope boundary. The envelope supplies no defaults, units, execution authority or new route. Receivers validate their domain fields using the owning [gateway][doc:nodes.ei.bridge], health monitor, [Mission queue][doc:nodes.ei.mission] or gated planner contract. Gateway configuration and Mission intent remain owner-injected, and planner graph execution remains unavailable. These envelopes are independent of the `ei.stage.*@v0.1` managed-runtime values.
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission.md>
-[doc:sdk.ei.library.direct-call-memory]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-memory>
 [doc:sdk.ei.library.direct-call-policies]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-policies>
 [doc:sdk.ei.library.direct-call-prediction]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-prediction>
 [doc:types.cognition:zh]: <../../../docs_cn/api/type/cognition_cn.md>

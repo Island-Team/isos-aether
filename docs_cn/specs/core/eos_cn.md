@@ -6,7 +6,7 @@
 
 硬件适配器、类型化池和 Dispatcher 将运行中的图连接到设备和仿真器。具身操作系统（EOS）在 `eos` 节点命名空间内负责这些机制。适配器采集观测，池为读取者保留样本，Dispatcher 在命令送达执行器前执行准入。
 
-[架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。[节点][doc:nodes.eos]负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
+[架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。节点负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
 
 **运行时。** 归属方监督工作进程并管理准入、观测与外部交换。
 
@@ -20,7 +20,7 @@
 
 **编写与直接调用。** SDK 提供适配器、原生工作进程及进程内调用方使用的接口。
 
-- **[EOS 节点与技能软件开发工具包（SDK）][doc:sdk.eos]。** 软件节点声明、原生回调与代理技能。
+- **EOS 节点与技能软件开发工具包（SDK）。** 软件节点声明、原生回调与代理技能。
 - **[EOS 硬件适配器][doc:sdk.eos.hardware]。** 适配器声明、绑定与设备能力。
 - **[EOS 节点直接调用库][doc:sdk.eos.library]。** 隔离节点调用与验证。
 - **[EOS 池 SDK][doc:sdk.eos.pools]。** 节点访问池资源与类型化导出。
@@ -61,7 +61,6 @@ Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权�
 [doc:design.eos:en]: <../../../docs/specs/core/eos.md>
 [doc:eos.first-use]: <../../start/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
-[doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk_cn.md>
 [doc:sdk.eos.hardware]: <eos/adapters_cn.md>
 [doc:sdk.eos.library]: <eos/library_cn.md>

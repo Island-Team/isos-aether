@@ -6,7 +6,7 @@
 
 Hardware adapters, typed pools, and the Dispatcher connect a running graph to devices and simulators. Embodied OS (EOS) owns these mechanisms in the `eos` node namespace. Adapters collect observations, pools retain samples for readers, and the Dispatcher checks commands before delivery to an actuator.
 
-The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. [Nodes][doc:nodes.eos] own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
+The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. Nodes own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
 
 **Runtime.** The owner supervises workers and controls admission, observations and external exchange.
 
@@ -20,7 +20,7 @@ The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first
 
 **Authoring and direct calls.** The SDK exposes the interfaces used by adapters, native workers and in-process callers.
 
-- **[EOS node and skill software development kit (SDK)][doc:sdk.eos].** Software declarations, native callbacks, and brokered skills.
+- **EOS node and skill software development kit (SDK).** Software declarations, native callbacks, and brokered skills.
 - **[EOS hardware adapters][doc:sdk.eos.hardware].** Adapter declarations, bindings, and device capabilities.
 - **[EOS direct-call node library][doc:sdk.eos.library].** Isolated node calls and their validation.
 - **[EOS pool SDK][doc:sdk.eos.pools].** Node access to pool resources and typed exports.
@@ -61,7 +61,6 @@ Profile validation is a reusable SDK/owner mechanism, not a new graph node or an
 [doc:design.eos:zh]: <../../../docs_cn/specs/core/eos_cn.md>
 [doc:eos.first-use]: <../../start/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
-[doc:nodes.eos]: <../../architecture.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk.md>
 [doc:sdk.eos.hardware]: <eos/adapters.md>
 [doc:sdk.eos.library]: <eos/library.md>

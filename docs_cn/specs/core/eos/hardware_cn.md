@@ -28,13 +28,13 @@ v2 原生工作进程在图路线计划之外处理 Dispatcher 命令回执。�
 
 当前演示图使用已注册的 EOS 模拟机械臂适配器和[激活契约][doc:interfaces.server.eos.eos-demo-arm-activation]。六关节状态只属于当前工作进程运行；Dispatcher 在更新前准入技能产生的标准绝对目标。
 
-所有者将只读 `ArmObserver` 实例绑定到图中零输入的硬件层观测源路径，并将该路径传给工作进程。所有者采样线程通过该实例读取，并将[类型化机械臂观测][doc:interfaces.server.eos.eos-mock-arm-observation]发布到独立的[硬件状态池][doc:nodes.eos.hardware.hardware-status-pool]。状态读取无需图回传路线。
+所有者将只读 `ArmObserver` 实例绑定到图中零输入的硬件层观测源路径，并将该路径传给工作进程。所有者采样线程通过该实例读取，并将类型化机械臂观测发布到独立的[硬件状态池][doc:nodes.eos.hardware.hardware-status-pool]。状态读取无需图回传路线。
 
 工作进程默认以 100 Hz 采样，并在每次准入运动后立即采样。图可通过模拟机械臂的高级设置覆盖 10 ms 采样间隔及 50 ms 新鲜度阈值。每个观测携带观测源路径、运行隔离、单调采样时间、序号、按图排列的关节名称和状态。所有者通过只读私有路由公开最新样本；样本过期或无效时阻止新运动，直到有效样本恢复就绪。
 
 ## 异步演示执行与监控
 
-EOS 工作进程在按运行 ID 命名的日志中同步记录命令保留后返回接收回执。单一执行线程按序执行已接收命令；结果查询使用事件 ID 取得当前或最终结果。重复事件 ID 不会产生第二次运动。Stop 关闭新准入并等待执行线程退出；进程丢失后的未确认结果保持不确定，不自动重放。机械臂采样线程独立维护最新观测及序号，多个读取者只读取该快照，不驱动采样。详细字段见[机械臂控制契约][doc:interfaces.server.eos.eos-demo-arm-activation]。
+EOS 工作进程在按运行 ID 命名的日志中同步记录命令保留后返回接收回执。单一执行线程按序执行已接收命令；结果查询使用事件 ID 取得当前或最终结果。重复事件 ID 不会产生第二次运动。Stop 关闭新准入并等待执行线程退出；进程丢失后的未确认结果保持不确定，不自动重放。机械臂采样线程独立维护最新观测及序号，多个读取者只读取该快照，不驱动采样。详细字段见机械臂控制契约。
 
 <a id="读取器预检设计"></a>
 
@@ -54,7 +54,6 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.hardware:en]: <../../../../docs/specs/core/eos/hardware.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

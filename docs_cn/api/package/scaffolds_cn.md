@@ -71,7 +71,7 @@ isos pkg new vendor/counter --output ./counter-dev
 | 入口字段 | 用途 |
 | --- | --- |
 | `contributions` | 指向可选的 JSON 对象，例如 `node.json`。它补充 SDK 导出的节点类型、数据类型、节点集或实现声明。构建器合并至 [`node_contributions`][doc:sdk.package.contributions]。 |
-| `launch` | 指向可选的 JSON 数组，例如 `launch.json`，声明包级运行服务。构建器将数组写入 `node_contributions.runtime_services`。每项服务的入口、依赖和载荷以[软件包贡献][doc:sdk.package.contributions]的契约为准。 |
+| `launch` | 指向可选的 JSON 数组，例如 `launch.json`，声明包级运行服务。构建器将数组写入 `node_contributions.runtime_services`。每项服务的入口、依赖和载荷以软件包贡献的契约为准。 |
 | `files` | 要以相同相对路径写入归档的其他常规文件，例如服务入口、库和资源。构建器按声明验证生成的归档。 |
 | `package_config` | 可选对象，描述 JSON 描述符、TOML 模板及检查器。对象存在时，省略 `descriptor` 和 `template` 分别使用 `config/descriptor.json` 和 `config/package.toml`。 |
 | `compatibility`、`dependencies` | 可选的归属方与产品兼容性声明，以及已验证的精确依赖引用。 |
@@ -94,7 +94,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 软件包可链接清单及启动配置，并自行组织源码。各链接文件路径相对于检出根目录。启动文件使用已有服务模式，入口路径相对于归档根，`depends_on` 声明须先就绪的提供者。提供者须来自同一已验证发行版，并在同一个 EOS 实例中选中。文件及服务声明顺序不决定优先级。管理器根据准入的依赖图启动，并按相反顺序停止服务。运行配置、所选节点绑定和归属方就绪状态决定服务能否启动。
 
-SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用[自定义构建流程][doc:sdk.package.qualification]。
+SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用自定义构建流程。
 
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
@@ -152,7 +152,7 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**自定义现有检出。** 在 `isos-package.json` 中添加 `package_config` 对象，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `package_config.checker` 对象。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。已有发行清单与归档生成流程的项目可使用[资格验证][doc:sdk.package.qualification]中的自定义构建路径。
+**自定义现有检出。** 在 `isos-package.json` 中添加 `package_config` 对象，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `package_config.checker` 对象。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。已有发行清单与归档生成流程的项目可使用资格验证中的自定义构建路径。
 
 ## 为脚手架添加公开发行元数据
 
@@ -198,9 +198,9 @@ sha256sum checker-kit.tar.gz
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入 `isos-package.json`，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见[软件包操作][doc:packages]。
+使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入 `isos-package.json`，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见软件包操作。
 
-编写依赖时，可以用[签名包名历史][doc:packages]中的别名查找有发布证明的精确发行版。命令记录发行版的原始 ID。对于已使用别名锁定的相同 UUID 和版本，可使用别名或原始 ID 再次运行命令来规范化名称。所选签名索引必须能证明该别名，命令只编辑现有依赖的 ID 字符串。
+编写依赖时，可以用签名包名历史中的别名查找有发布证明的精确发行版。命令记录发行版的原始 ID。对于已使用别名锁定的相同 UUID 和版本，可使用别名或原始 ID 再次运行命令来规范化名称。所选签名索引必须能证明该别名，命令只编辑现有依赖的 ID 字符串。
 
 ## 为本地 Rust 工作进程生成脚手架
 

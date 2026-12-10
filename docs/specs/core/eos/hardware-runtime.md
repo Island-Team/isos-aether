@@ -40,7 +40,7 @@ For the older package-contributed topology, a node type must match its `isos.eos
 
 **Rust EOS services.** The persistent EOS owner supervises its runtime worker. IsOS supplies a verified graph projection and selected package handoffs; EOS constructs declared adapters, admits commands through Dispatcher, and reports health and Stop for the active run.
 
-Invocation and private control fields are defined in the [SDK][doc:interfaces.server.eos.runtime-service-invocation].
+Invocation and private control fields are defined in the SDK.
 
 **Node diagnostics and recovery.** On a successful Run the owner records admission for each selected node. A confirmed Stop records retirement. The native worker records start, callback and health transitions, and Stop for hosted SDK nodes, pool implementations, inference workers and native package nodes. The mock worker records arm and observer lifecycle and arm sampling transitions. The owner records a lost verified package service against its bound node. Catalog-only definitions produce no runtime records.
 
@@ -65,7 +65,6 @@ The current EOS worker executes one built-in demo skill: an admitted button acti
 [doc:design.eos.runtime:zh]: <../../../../docs_cn/specs/core/eos/hardware-runtime_cn.md>
 [doc:design.isos.runtime]: <../isos/deployment.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.package.package-release-contract]: <../../../api/package/manifest.md#doc-sdk-package-package-release-contract>

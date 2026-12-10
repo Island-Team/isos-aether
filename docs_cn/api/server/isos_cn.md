@@ -323,7 +323,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `POST /api/isos/v1/graph/connection` 预览一条草稿连接。草稿包含该输入引用后，请求携带 `{schema_version, graph, source, output, target, input}`。`source` 与 `target` 是规范节点路径（IsOS、EI 为四段，EOS 为五段）；`output` 与 `input` 是端口名。响应为包含准确 `source`、`output`、`target`、`input`、路由类别、通道及 QoS 字段的 `{allowed:true, edge}`，或 `{allowed:false, diagnostic}`。预览期间其他必需输入和固定绑定目标可以尚未连接。选定目录不可用时返回 503，API 版本错误返回 400。该读取不保存草稿，Apply 会重新执行完整准入。
 
-当前保存图格式为 `0.2.1`。节点位置及精确的软件包引用见[保存的节点实例][doc:sdk.node.saved-instances]。纯软件演示不导入软件包、不选择 EOS 实例。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
+当前保存图格式为 `0.2.1`。节点位置及精确的软件包引用见保存的节点实例。纯软件演示不导入软件包、不选择 EOS 实例。init 保留已有图文件。通过部署状态读取工作进程的实时健康。
 
 <a id="ei-eos-projection"></a><a id="doc-interfaces-server-isos-ei-to-eos-projection-compatibility"></a>
 
@@ -341,7 +341,7 @@ IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei
 
 ## 所有者控制投影
 
-[HTTP 路由](isos_cn.md)
+HTTP 路由
 
 <a id="http_owners--概述"></a>
 **概述：**
@@ -356,7 +356,7 @@ IsOS 管理 EI 和 EOS 服务的启动，并为 Web UI 提供选中 EOS 公共�
 <a id="http_owners--接口"></a>
 **接口：**
 
-EOS 控制路由的请求和响应使用 JSON。IsOS [封套](isos_cn.md#http_envelope)的 schema 为 `0.1.0`；其中 `data` 是有界 EOS 公共响应，保留 EOS 的 `ok` 和操作字段。请求体最多 20,480 字节，所有者响应最多 65,536 字节。操作只能是 `discover`、`status`、`health`、`observe`、`time`、`result`、`primitive`、`primitive_typed` 或 `manual`。顶层 `grant`、`token` 和 `endpoint` 字段会被拒绝。操作专属字段与验证由 [EOS 控制契约][doc:interfaces.server.eos.eos-control-admission]定义。
+EOS 控制路由的请求和响应使用 JSON。IsOS 封套的 schema 为 `0.1.0`；其中 `data` 是有界 EOS 公共响应，保留 EOS 的 `ok` 和操作字段。请求体最多 20,480 字节，所有者响应最多 65,536 字节。操作只能是 `discover`、`status`、`health`、`observe`、`time`、`result`、`primitive`、`primitive_typed` 或 `manual`。顶层 `grant`、`token` 和 `endpoint` 字段会被拒绝。操作专属字段与验证由 [EOS 控制契约][doc:interfaces.server.eos.eos-control-admission]定义。
 
 <a id="http_owners--路由"></a>
 **路由：**
@@ -377,7 +377,7 @@ IsOS Web UI 发送包含 EOS 公共操作的 JSON 对象。例如 `{"op":"time"}
 
 ## 软件包 HTTP API
 
-[封套](isos_cn.md#http_envelope)
+封套
 
 所有路由要求回环 Host/Origin 准入。请求和响应使用 `schema_version:"0.1.0"`。安装、链接和预览不更改保存的图或活动运行。软件包 ID 是数据，不是解析器开关。
 
@@ -439,23 +439,23 @@ IsOS 服务端按照已验证的配置描述和精确软件包 ID 检查草稿�
 
 如果软件包中心根据已审核的名称历史，将精确依赖解析到另一个清单名称，签名 UUID 安装计划中的对应项包含 `dependency_aliases`。映射的键为该项清单中声明的依赖名称，值为解析出的清单名称。UUID 回执保留相同映射以供离线验证。依赖身份与精确名称优先规则参见[软件包依赖][doc:sdk.package.package-release-contract]。
 
-签名 Center 使用第 2 版索引时，索引搜索和发行版查看支持[签名包名][doc:packages]。签名预览和安装接受有发布证明的别名及精确版本。计划和安装回执保留原始发行版 ID。安装时请提交预览请求中的同一 ID、版本、Center 和存储模式，以及预览返回的批准摘要。UUID 清单直接读取磁盘，无需连接 Center。若槽位的回执或载荷验证失败，清单略过该槽位。
+签名 Center 使用第 2 版索引时，索引搜索和发行版查看支持签名包名。签名预览和安装接受有发布证明的别名及精确版本。计划和安装回执保留原始发行版 ID。安装时请提交预览请求中的同一 ID、版本、Center 和存储模式，以及预览返回的批准摘要。UUID 清单直接读取磁盘，无需连接 Center。若槽位的回执或载荷验证失败，清单略过该槽位。
 
 链接成功返回 `{"schema_version":"0.1.0","ok":true,"data":{"verified":true,"source_kind":"local_link"},"error":null}`，另有契约定义的收据和清单字段。缺少必要注册声明的贡献无法通过准入。移除软件包拒绝保存或活动的精确锁定引用。发行包、收据、资源和诊断的字段以[软件包接口][doc:sdk.package]为准。
 
-批准摘要绑定软件包 ID、版本、来源提交与 URL，以及选定工件的 URL、大小和 SHA-256。安装时检查当前在线目录元数据或重新读取选中的已验证索引，在下载前拒绝失效的批准。CLI 批准方式和离线归档选项见[软件包指南][doc:packages]。
+批准摘要绑定软件包 ID、版本、来源提交与 URL，以及选定工件的 URL、大小和 SHA-256。安装时检查当前在线目录元数据或重新读取选中的已验证索引，在下载前拒绝失效的批准。CLI 批准方式和离线归档选项见软件包指南。
 
 <a id="http_presentations"></a><a id="http_presentations--展示-http-路由"></a><a id="doc-interfaces-server-isos-presentation-http-route"></a>
 
 ## 展示 HTTP 路由
 
-本契约面向请求活动图某个输出表示形式的本地客户端。路由已实现，但当前没有归属方注册已验证的公开描述符，因此有效的当前请求返回 503。[数据类型][doc:sdk.isos.generic-output-data-selection]和[描述符][doc:sdk.isos.presentation-descriptor-boundary]契约定义内部选择边界。
+本契约面向请求活动图某个输出表示形式的本地客户端。路由已实现，但当前没有归属方注册已验证的公开描述符，因此有效的当前请求返回 503。[数据类型][doc:sdk.isos.generic-output-data-selection]和描述符契约定义内部选择边界。
 
 <a id="http_presentations--认证与请求"></a>
 
 ### 认证与请求
 
-`POST /api/isos/v1/presentations/select` 要求回环 Host/Origin 准入。它接受 `schema_version: "0.1.0"` 的 JSON 主体；未知字段和畸形 JSON 均失败。共享[信封](isos_cn.md#http_envelope)定义错误和关联 ID。
+`POST /api/isos/v1/presentations/select` 要求回环 Host/Origin 准入。它接受 `schema_version: "0.1.0"` 的 JSON 主体；未知字段和畸形 JSON 均失败。共享信封定义错误和关联 ID。
 
 | 字段 | 类型／单位 | 用途与验证 | 缺省值 |
 | --- | --- | --- | --- |
@@ -513,7 +513,7 @@ IsOS 服务端按照已验证的配置描述和精确软件包 ID 检查草稿�
 
 每个进程条目包含必需的数字 `restarts`。owner 管理及软件包服务条目在运行内不会自动重启，因此为 `0`；若存在显式计数则保留。软件包图及实时状态流沿用同一客户端契约。
 
-返回管理器状态，包括保存及活动修订、进程状态、run ID 和保留的终态结果。响应形状示例：`{"schema_version":"0.1.0","ok":true,"data":{"state":"stopped","run_id":null,"processes":[],"packages":[]},"error":null}`。`packages` 是精确 `{id,version,path}` 图锁定数组；空数组表示未选择锁定。其他健康字段见[状态契约](isos_cn.md#core_dependent_stop)。
+返回管理器状态，包括保存及活动修订、进程状态、run ID 和保留的终态结果。响应形状示例：`{"schema_version":"0.1.0","ok":true,"data":{"state":"stopped","run_id":null,"processes":[],"packages":[]},"error":null}`。`packages` 是精确 `{id,version,path}` 图锁定数组；空数组表示未选择锁定。其他健康字段见状态契约。
 
 Run 或 Restart 验证磁盘上已安装的软件包文件并启动 owner 时，管理器保持状态查询可响应。这些命令复用已验证的软件包，不重新构建源码包。启动期间返回 `state:"starting"`、表示当前步骤的 `startup_phase`，例如 `waiting_for_setup`、`validating_graph`、`starting_package_services`、`starting_owner:eos-primary` 或 `confirming_run`，以及空的 `run_id` 和 `active_revision`。Stop 对启动设置围栏，完成前状态为 `state:"stopping"`。同一部署的并发只读状态查询共享一个待处理请求。命令完成后，部分启动或不可用的 owner 以 `state:"degraded"` 和进程详情报告。管理器停止或无响应时返回 503。客户端使用 `run_id` 和 `active_revision` 对每次读取设置围栏，并在命令回复后刷新。
 
@@ -596,7 +596,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 IsOS 在启动子进程前发布新运行范围。`/run_id` 上的 HTTP 500 `log_scope_publish_failed` 表示范围发布不确定，不能据此认定旧运行仍为当前运行。选择运行前重新读取进程状态和 `view=current`；该错误不证明子进程就绪。
 
-**索引操作追踪：** 现有 `correlation_id` 筛选接受[规范 foundation 作用域][doc:sdk.foundation]，返回所选来源／Run 中该作用域及其后代。例如查询 `id1_0123456789abcdef0123456789abcdef_1` 可包含 `_1_2`，但不包含同级 `_10` 或其他 root。匹配比较解析后的完整段，不使用原始字符串前缀。未知／格式错误的候选身份不能扩大作用域，非规范旧查询仍精确匹配。游标继续绑定原查询／筛选，切换作用域需要新游标。HTTP 标记 `correlation_unavailable` 不是追踪作用域。
+**索引操作追踪：** 现有 `correlation_id` 筛选接受规范 foundation 作用域，返回所选来源／Run 中该作用域及其后代。例如查询 `id1_0123456789abcdef0123456789abcdef_1` 可包含 `_1_2`，但不包含同级 `_10` 或其他 root。匹配比较解析后的完整段，不使用原始字符串前缀。未知／格式错误的候选身份不能扩大作用域，非规范旧查询仍精确匹配。游标继续绑定原查询／筛选，切换作用域需要新游标。HTTP 标记 `correlation_unavailable` 不是追踪作用域。
 
 ### POST /api/isos/v1/runtime/logs/browser
 
@@ -629,7 +629,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 }
 ```
 
-`operation` 必须是 `run`、`start`、`stop`、`stop_dispatcher` 或 `restart`；`run` 与 `start` 选择同一管理器启动操作。`revision` 是精确已保存字节栅栏，在局部 Dispatcher Stop 时必填。`cursor` 不透明，`limit` 是有上限的记录数。控制成功响应将管理器操作数据放入共享封装。示例中的关联 ID 在每次失败时生成；通用封装字段和状态映射见 [HTTP](isos_cn.md#http_envelope)。
+`operation` 必须是 `run`、`start`、`stop`、`stop_dispatcher` 或 `restart`；`run` 与 `start` 选择同一管理器启动操作。`revision` 是精确已保存字节栅栏，在局部 Dispatcher Stop 时必填。`cursor` 不透明，`limit` 是有上限的记录数。控制成功响应将管理器操作数据放入共享封装。示例中的关联 ID 在每次失败时生成；通用封装字段和状态映射见 HTTP。
 
 <a id="http_version"></a><a id="http_version--版本与健康-api"></a><a id="doc-interfaces-server-isos-version-and-health-api"></a>
 
@@ -676,7 +676,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 }
 ```
 
-此路由无请求体或查询字段。示例中的关联 ID 在每次失败时生成；通用封装字段和状态映射见 [HTTP](isos_cn.md#http_envelope)。
+此路由无请求体或查询字段。示例中的关联 ID 在每次失败时生成；通用封装字段和状态映射见 HTTP。
 
 <a id="http_version--get-apiisosv1systemhealth"></a>
 
@@ -688,7 +688,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 
 ## 管理器 IPC v1
 
-[边界索引](isos_cn.md) · [运行时 HTTP](isos_cn.md#http_runtime)
+边界索引 · [运行时 HTTP](isos_cn.md#http_runtime)
 
 <a id="manager_protocol--概览"></a>
 **概览：**
@@ -750,7 +750,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ### 操作
 
-无载荷操作：`manager_identity`、`manager_shutdown`、`services_list`、`services_validate`、`services_status`。部署操作：`deployment_start`、`deployment_restart`、`deployment_stop` 使用 `deployment` 和可选 `revision`；`deployment_status`、`deployment_active_packages` 仅使用 `deployment`。服务写操作 `services_start`、`services_stop`、`services_restart` 使用 `service_id`；`services_logs` 增加可选 `cursor` 和 `limit`。在 `deployment_stop` 中添加 `service_id` 等跨操作字段无效。停止只在 owner 证明后确认；见[依赖停止](isos_cn.md#core_dependent_stop)。
+无载荷操作：`manager_identity`、`manager_shutdown`、`services_list`、`services_validate`、`services_status`。部署操作：`deployment_start`、`deployment_restart`、`deployment_stop` 使用 `deployment` 和可选 `revision`；`deployment_status`、`deployment_active_packages` 仅使用 `deployment`。服务写操作 `services_start`、`services_stop`、`services_restart` 使用 `service_id`；`services_logs` 增加可选 `cursor` 和 `limit`。在 `deployment_stop` 中添加 `service_id` 等跨操作字段无效。停止只在 owner 证明后确认；见依赖停止。
 
 `deployment_stop_dispatcher` 必须提供 `deployment`、精确活动 `revision`、`eos_instance` ID 和 `dispatcher` 节点 ID。管理器验证已保存图在所选 EOS 实例中包含该 Dispatcher，并将本地身份 `eos/dispatcher/parts/<dispatcher>` 转发给该 EOS 所有者。它返回所有者针对该 Dispatcher 的 Stop 结果。
 
@@ -768,9 +768,9 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 **[控制授权](isos_cn.md#core_control_grants)：** 传递归属方范围内的控制许可；图边本身不能授予驱动权。
 
-**[依赖停止](isos_cn.md#core_dependent_stop)：** 要求终止证据，IsOS 才会将停止视为完成或允许替换。
+**依赖停止：** 要求终止证据，IsOS 才会将停止视为完成或允许替换。
 
-私有管理器 IPC 和服务配置位于[开发](isos_cn.md)。
+私有管理器 IPC 和服务配置位于开发。
 
 <a id="doc-interfaces-server-isos-owner-session"></a>
 
@@ -782,7 +782,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 私有 HTTP 接口 `GET /v1/setup-identity` 返回配置服务的 `core` 和产品 `version`，无需等待运行时生命周期操作。
 
-私有 HTTP 接口 `GET /v1/processes` 在所选运行时启动期间仍可返回归属方的启动目标清单。IsOS 通过[系统健康与状态流][doc:interfaces.server.isos]提供该清单。
+私有 HTTP 接口 `GET /v1/processes` 在所选运行时启动期间仍可返回归属方的启动目标清单。IsOS 通过系统健康与状态流提供该清单。
 
 <a id="doc-interfaces-servers-owner-node-debugging"></a><a id="共享归属方节点调试"></a>
 
@@ -848,7 +848,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 本地核心日志契约
 
-每个核心写入私有运行 `.log` 及同名 UTF-8 JSONL 诊断文件。可读日志保留进程里程碑、状态变化、警告和错误；显式调试级别也启用调试状态。标记的数据及流细节按[共享策略][doc:sdk.foundation]仅写 JSONL。文本格式为 `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message`，嵌入控制字符会转义；JSON 规范来源身份仍用 `@aether-v0.2.3`。终端和 Web 视图共用头部，默认 INFO，仅为严重性着色：错误红色、警告黄色、信息绿色、调试蓝色。文件保持纯文本。EOS/EI 经私有 `GET /v1/logs` 提供运行状态记录，IsOS 验证并保留有界分核心池供 API 和工作台读取。日志不能证明健康或执行器状态，部署状态及 owner 回复仍为权威。
+每个核心写入私有运行 `.log` 及同名 UTF-8 JSONL 诊断文件。可读日志保留进程里程碑、状态变化、警告和错误；显式调试级别也启用调试状态。标记的数据及流细节按共享策略仅写 JSONL。文本格式为 `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message`，嵌入控制字符会转义；JSON 规范来源身份仍用 `@aether-v0.2.3`。终端和 Web 视图共用头部，默认 INFO，仅为严重性着色：错误红色、警告黄色、信息绿色、调试蓝色。文件保持纯文本。EOS/EI 经私有 `GET /v1/logs` 提供运行状态记录，IsOS 验证并保留有界分核心池供 API 和工作台读取。日志不能证明健康或执行器状态，部署状态及 owner 回复仍为权威。
 
 | 字段 | 类型 | 规则 |
 | --- | --- | --- |
@@ -884,7 +884,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 绑定的软件包进程交接
 
-[核心目录](isos_cn.md)
+核心目录
 
 `isos.package-process@v1` 交接是一条有界、私有且绑定运行的 JSON 消息。只有在验证精确锁定发行包、载荷、注册类型、资源和所有者能力后才写入。选定所有者必须在就绪前重验其适配器及软件包特定语义。未知所有者或适配器在启动前拒绝。
 
@@ -996,7 +996,7 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 `POST /api/isos/v1/nodes/events/result` 读取关联结果，不会重新提交运动。准确请求是 `{schema_version:"0.2.0",source_node,run_id,active_revision,event_id}`，身份与提交相同。IsOS 验证活动运行、已保存节点图和声明路径，向 EI 查询结果，并在回复前重新检查运行。响应包含 `event_id`、`command_id` 和 `status`：`accepted`、`running`、`succeeded`、`failed`、`cancelled` 或 `outcome_unknown`。只有 `succeeded` 包含六个有限的 `joint_positions_rad` 值。IsosUI 读取此接口，直到得到终态或达到有界等待时间；后续查询继续使用相同事件 ID。
 
-工作台用 [Foundation 标识格式][doc:sdk.foundation]生成新的按钮 `event_id`。现有按钮 API 保留原有的事件查询及 `command_id` 返回字段。
+工作台用 Foundation 标识格式生成新的按钮 `event_id`。现有按钮 API 保留原有的事件查询及 `command_id` 返回字段。
 
 ```json
 {
@@ -1036,15 +1036,15 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 ## 浏览器命令转发
 
-图绑定的 IsOS [所有者控制路由](#http_owners)向 EOS 转发准入的类型化请求。[EOS 类型化请求][doc:interfaces.server.eos.typed-browser-request]及[结果契约][doc:interfaces.server.eos.authorized-browser-result]定义字段、状态与错误。IsOS 检查保存／活动运行及修订并补充私有权限，调用者不能提供 grant。[Stop 契约](#core_dependent_stop)拥有终态证明。客户端请求跟踪及展示属于 [GUI][doc:design.isos.ui.webui]。
+图绑定的 IsOS [所有者控制路由](#http_owners)向 EOS 转发准入的类型化请求。[EOS 类型化请求][doc:interfaces.server.eos.typed-browser-request]及结果契约定义字段、状态与错误。IsOS 检查保存／活动运行及修订并补充私有权限，调用者不能提供 grant。[Stop 契约](#core_dependent_stop)拥有终态证明。客户端请求跟踪及展示属于 GUI。
 
 <a id="graph_loading"></a><a id="graph_loading--节点图加载与状态展示"></a>
 
-**客户端图与订阅行为：** [GUI][doc:design.isos.ui.webui].
+**客户端图与订阅行为：** GUI.
 
 <a id="workspace_panels"></a><a id="workspace_panels--u03-工作区面板契约"></a>
 
-**客户端图与订阅行为：** [GUI][doc:design.isos.ui.webui].
+**客户端图与订阅行为：** GUI.
 
 ## 独立服务定义
 
@@ -1086,7 +1086,7 @@ target = "127.0.0.1:18003"
 
 经过本机认证的 UI 经 IsOS 将保留目标及显式会话控制传给 EI。请求上限为 65,536 字节。版本 1 的格式为 `{schema_version:1,run_id,active_revision,node,op,request_id,text?}`。`op` 为 `goal`、`start`、`stop`、`status` 之一。`request_id` 为 1–128 个 ASCII 字母、数字、`._-`，首字符必须为字母或数字。仅 `goal` 允许 `text`，遵循[文本节点边界][doc:nodes.isos.ui.input]。[客户端类型](../../../contract/client/robot.v0.1.ts)定义字段。
 
-当前工作台发送 [版本 2 请求](../../../contract/client/robot.v0.2.ts)，使用 `schema_version:2` 和符合 [Foundation 标识格式][doc:sdk.foundation]的 `event_id` 字段。字段 `request_id` 仅用于版本 1。IsOS 原样向 EI 转发标识，并在成功响应中回显 `event_id`。重试同一目标时使用原标识及文本。两个版本共用保留的目标记录。
+当前工作台发送 [版本 2 请求](../../../contract/client/robot.v0.2.ts)，使用 `schema_version:2` 和符合 Foundation 标识格式的 `event_id` 字段。字段 `request_id` 仅用于版本 1。IsOS 原样向 EI 转发标识，并在成功响应中回显 `event_id`。重试同一目标时使用原标识及文本。两个版本共用保留的目标记录。
 
 对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配并保存来源载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
 
@@ -1158,10 +1158,8 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:design.isos.ui.webui]: <../../specs/core/isos/workbench_cn.md>
 [doc:interfaces]: <../../api_cn.md>
-[doc:interfaces.server.eos.authorized-browser-result]: <eos_cn.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-control-admission]: <eos_cn.md#doc-interfaces-server-eos-eos-control-admission>
 [doc:interfaces.server.eos.typed-browser-request]: <eos_cn.md#doc-interfaces-server-eos-typed-browser-request>
-[doc:interfaces.server.isos]: <isos_cn.md>
 [doc:interfaces.server.isos.cores-api-v1]: <#core-api-v1>
 [doc:interfaces.server.isos.dependent-stop-contract]: <#依赖停止契约>
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
@@ -1173,10 +1171,8 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
-[doc:sdk.isos.presentation-descriptor-boundary]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-presentation-descriptor-boundary>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.requirements]: <../node/saved-instances_cn.md#doc-sdk-node-requirements>
-[doc:sdk.node.saved-instances]: <../node/saved-instances_cn.md>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>

@@ -4330,8 +4330,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
       std::thread::sleep(Duration::from_millis(10));
     }
     let jpeg = std::fs::read(
-      Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../crates/aether-node/tests/fixtures/camera.jpg"),
+      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/media/camera.jpg"),
     )
     .unwrap();
     let mut publish = UnixStream::connect(&socket).unwrap();
@@ -4403,7 +4402,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     }
     let jpeg = std::fs::read(
       Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../ei/tests/fixtures/media/camera-1280x720.jpg"),
+        .join("../../../tests/ei/fixtures/media/camera-1280x720.jpg"),
     )
     .unwrap();
     let mut publish = UnixStream::connect(&socket).unwrap();

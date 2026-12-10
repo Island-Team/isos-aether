@@ -81,7 +81,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 - **[API][doc:interfaces]。** 查阅公开契约。
 - **[运行时规格](#doc-runtime-specifications)。** 按归属方查找实现细节。
 - **项目开发。** [贡献指南][doc:contributing]介绍变更与检查，[示例][doc:examples]展示图组合与编写。
-- **交付。** 根目录的 `roadmap_cn.md` 记录里程碑及验收标准。[发行指南][doc:release]介绍发布，[变更记录][doc:versions.current-version-identities]记录版本与已完成变更。
+- **交付。** 根目录的 `roadmap_cn.md` 记录里程碑及验收标准。[发行指南][doc:release]介绍发布，变更记录记录版本与已完成变更。
 
 **归属：** 架构说明系统设计和实现状态，`api/` 定义公开接口，`specs/node/` 记录内置节点，`specs/core/` 说明各归属方的实现，`start/` 给出操作流程。[贡献指南][doc:contributing.documentation-ownership]定义编辑与合并规则。
 
@@ -91,17 +91,17 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 以下目录分别承载部署管理、认知、硬件执行、用户界面及共享契约。
 
-**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 [图部署与进程监督][doc:design.isos]。
+**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 图部署与进程监督。
 
 **`crates/isos-node/`：** IsOS 内置节点的声明及具体行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
 
 **`crates/isos-node-sdk/`：** IsOS 节点的编写与外部工作进程 SDK，将共享节点声明连接到 IsOS 归属的工作进程宿主，让包作者与内置节点使用同一接口，见 [IsOS SDK][doc:sdk.isos]。
 
-**`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由[节点契约][doc:sdk.node]维护。
+**`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由节点契约维护。
 
-**`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 [上下文、推理与任务执行][doc:design.ei]。
+**`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 上下文、推理与任务执行。
 
-**[`eos/`][doc:eos]。** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 [硬件资源与命令准入][doc:design.eos]。
+**[`eos/`][doc:eos]。** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 硬件资源与命令准入。
 
 **`ui/`：** React 浏览器工作台、Ink 终端界面及其共享客户端服务。客户端通过服务端 API 检查和操作部署，部署与执行器准入仍由各归属方负责，见[工作台设计][doc:design.isos.ui.webui]。
 
@@ -111,7 +111,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 **`examples/`：** 聚焦图组合、节点和软件包编写的示例。每个示例说明准备步骤与支持范围，并链接所演示的接口。
 
-**`scripts/`、`tests/`：** 仓库级生成器、格式化与检查工具，以及跨组件测试和夹具。组件特有测试也保留在所属 Rust crate 或 Python 包旁。根据[开发检查][doc:contributing.verify-the-changed-boundary]选择所改边界需要的验证。
+**`scripts/`、`tests/`：** 仓库级生成器、格式化与检查工具，以及跨组件测试和夹具。组件特有测试也保留在所属 Rust crate 或 Python 包旁。根据开发检查选择所改边界需要的验证。
 
 **`docs/`、`docs_cn/`：** 英文文档及中文镜像。API 页定义公开契约，节点参考描述内置节点，Core 页解释实现，首次使用指南说明操作。
 
@@ -131,7 +131,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 **核心模块。** 按[归属方指南][doc:design.core]追踪部署、认知与任务执行，或硬件与命令准入的运行机制。
 
-**共享类型与软件包节点。** 参阅[软件包节点设置][doc:design.isos.runtime.package-node-setup]，了解从载荷注册、软件包选择到原生节点或工作进程启动的流程。
+**共享类型与软件包节点。** 参阅软件包节点设置，了解从载荷注册、软件包选择到原生节点或工作进程启动的流程。
 
 **内置节点。** 按核心、层与组在[节点目录][doc:nodes]中查找随附组件。各节点参考说明端口、设置、可用性和 Stop 行为。
 
@@ -141,11 +141,11 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 节点类型 ID 的第一段是核心命名空间，用来标识执行归属方。各归属方的指南将运行机制和开发接口对应到具体模块。
 
-**[Island OS（IsOS）管理器][doc:design.isos]。** `isos` 核心验证软件包，将保存的图转化为受监督的部署。
+**Island OS（IsOS）管理器。** `isos` 核心验证软件包，将保存的图转化为受监督的部署。
 
-**[具身智能（EI，Embodied Intelligence）][doc:design.ei]。** `ei` 核心将观测和操作员目标转化为上下文、计划与动作请求。
+**具身智能（EI，Embodied Intelligence）。** `ei` 核心将观测和操作员目标转化为上下文、计划与动作请求。
 
-**[具身操作系统（EOS，Embodied OS）][doc:design.eos]。** `eos` 核心将图连接到设备和模拟器，保留观测并负责执行器命令准入。
+**具身操作系统（EOS，Embodied OS）。** `eos` 核心将图连接到设备和模拟器，保留观测并负责执行器命令准入。
 
 <a id="doc-specs-nodes"></a><a id="内置节点"></a>
 
@@ -157,7 +157,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 - [认知与任务执行](#doc-specs-nodes-ei)涵盖上下文组装、模型推理、任务选择，以及将结果转换为命令提案。
 - [硬件、观测与命令分发](#doc-specs-nodes-eos)涵盖模拟硬件、资源池、传感数据处理与执行器准入。
 
-要将节点加入图，请先了解[保存的实例如何选择类型和输入][doc:sdk.node.saved-node-instance]。[共享载荷参考][doc:types]定义端口传输的数据。按节点参考确认所支持的路由后，即可[验证并运行图][doc:isos.first-use]。要提供新的实现，请从[软件包与节点开发][doc:sdk]开始。
+要将节点加入图，请先了解[保存的实例如何选择类型和输入][doc:sdk.node.saved-node-instance]。共享载荷参考定义端口传输的数据。按节点参考确认所支持的路由后，即可[验证并运行图][doc:isos.first-use]。要提供新的实现，请从[软件包与节点开发][doc:sdk]开始。
 
 <a id="doc-specs-nodes-isos"></a><a id="工作台控件与监视器"></a>
 
@@ -221,7 +221,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contributing]: <contributing_cn.md>
 [doc:contributing.documentation-ownership]: <contributing_cn.md#doc-contributing-documentation-ownership>
-[doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributors]: <../CONTRIBUTORS_cn.md>
 [doc:design.core]: <#核心模块>
 [doc:design.ei]: <specs/core/ei_cn.md>
@@ -229,7 +228,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:design.eos]: <specs/core/eos_cn.md>
 [doc:design.isos]: <specs/core/isos_cn.md>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
-[doc:design.isos.runtime.package-node-setup]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-package-node-setup>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:eos]: <../eos/README_cn.md>
 [doc:examples]: <../examples/README_cn.md>
@@ -257,12 +255,9 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:sdk.ei.library]: <specs/core/ei/library_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
-[doc:sdk.node]: <api_cn.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.saved-node-instance]: <api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview:en]: <../docs/architecture.md>
-[doc:types]: <api_cn.md#doc-api-datatypes>
 [doc:versions]: <changelog_cn.md>
-[doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

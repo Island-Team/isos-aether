@@ -123,7 +123,7 @@ $$ \mathrm{pending.score} - \mathrm{running.score} \ge \mathrm{preempt\_margin} 
 
 **完成与连续性。** `completed` 只表示 Mission 协议进入有效终态，不证明物理成功；当前 `complete()` 入口始终令 `verified_success` 保持 false。该字段由进程内的[验证完成门控](#verified-completion)管理。默认图与串行 `DecisionPlanner` 尚未通过此会话自动迭代、与 Bridge 交换或执行 EOS 操作。
 
-**验证。** `ei/tests/ei/test_missions.py` 覆盖生命周期转换、确定性身份、过期与冲突轮次、Plan 幂等与冲突、字节上限、历史裁剪及终态行为。这些是领域测试，不代表真实模型、Bridge 或 EOS 边界已取得资格。
+**验证。** `tests/ei/ei/test_missions.py` 覆盖生命周期转换、确定性身份、过期与冲突轮次、Plan 幂等与冲突、字节上限、历史裁剪及终态行为。这些是领域测试，不代表真实模型、Bridge 或 EOS 边界已取得资格。
 
 <a id="mission-working-todo"></a>
 
@@ -177,7 +177,7 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 
 <a id="mission-validation-matrix_cn"></a>
 
-**Task 8 验证矩阵。** `ei/tests/ei/test_mission_validation.py` 在不增加测试依赖的前提下增加确定性 seed 操作序列。固定 seed 重放生命周期、Plan、Todo、Working Memory、结果与 Gate 操作；每个成功操作后检查身份、历史、active 工作数量、容量、TTL、Context 分区和终态不变量。拒绝操作必须保持序列化 Session 状态完全不变。
+**Task 8 验证矩阵。** `tests/ei/ei/test_mission_validation.py` 在不增加测试依赖的前提下增加确定性 seed 操作序列。固定 seed 重放生命周期、Plan、Todo、Working Memory、结果与 Gate 操作；每个成功操作后检查身份、历史、active 工作数量、容量、TTL、Context 分区和终态不变量。拒绝操作必须保持序列化 Session 状态完全不变。
 
 矩阵联合压测 Plan、Turn、Todo、Working Memory 与 Context 接近各自上限的组合；覆盖连续十二个目标代际；注入重复、冲突、迟到、跨 Mission 和跨 Run 结果；拒绝伪造 Attention、Context 与 `verified_success` 快照；确认终态和预算耗尽的写入 fail closed；使用注入时间运行 bounded soak。Mission Core seam 文件同时检查不导入具体 Bridge、System 和 Node。真实硬件、物理 Stop 延迟、Bridge/EOS 端到端、模型质量与 durable restart recovery 仍不属于 Task 8。
 

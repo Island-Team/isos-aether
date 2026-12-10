@@ -2,7 +2,7 @@
 
 [English][doc:eos.first-use:en] | [IsOS 首次使用][doc:isos.first-use] > EOS 首次使用
 
-EOS 通过适配器连接部署与硬件或仿真器。IsOS 使用只读 Apply 投影启动 EOS。本页介绍开发构建、选择适配器、检查观测和确认 Stop。独立诊断不授予运行或执行器权限。相关说明见[部署教程][doc:isos.first-use]、[硬件检查][doc:contributing]、[服务器接口][doc:interfaces.servers]和[编写 SDK][doc:sdk]。
+EOS 通过适配器连接部署与硬件或仿真器。IsOS 使用只读 Apply 投影启动 EOS。本页介绍开发构建、选择适配器、检查观测和确认 Stop。独立诊断不授予运行或执行器权限。相关说明见部署教程、[硬件检查][doc:contributing]、[服务器接口][doc:interfaces.servers]和[编写 SDK][doc:sdk]。
 
 <a id="arm64-build"></a><a id="eos-构建与-arm64-设置"></a>
 
@@ -64,7 +64,7 @@ Rust 软件节点见[单文件节点编写][doc:sdk.eos]。C++ 软件节点使�
 isos status --json
 ```
 
-对于起始图，EOS 有一个持久的 `aether-profile` 所有者及一个 `aether-runtime` 机械臂工作进程。受管 EOS 在 [IsOS 启动策略][doc:isos.first-use]选择的具体目录写入 `eos-<instance>.log` 及其 JSONL 配套文件。独立 EOS 安全追加到 `data/log/eos.log` 和 `eos.jsonl`。路径解析到所选根数据目录，从组件目录启动不会创建嵌套数据树；绝对路径 `ISOS_LOG_DIR` 可选择其他目录，已解析的 `EOS_LOG_STEM` 区分 owner 实例。IsOS 通过私有所有者日志接口获取有界记录，并保存到持久 EOS 日志池供日志面板读取。所有者回复传递 Run、Status、激活和 Stop 结果。每条 JSONL 记录包含 UTC `timestamp`、小写 `level`、`source`、`event_code` 和 `message`；来源包括 `eos.aether_profile.owner@aether-v0.2.3`、`eos.aether_runtime.worker@aether-v0.2.3` 及 `eos.hardware.mock.arm@aether-v0.2.3`。应比较同一次运行的状态与日志；单条日志不能证明就绪。
+所选图包含 EOS 实例时，IsOS 启动该实例的持久化 `aether-profile` 所有者进程。所有者按该实例的图启动所需工作进程。受管 EOS 在 IsOS 启动策略选择的具体目录写入 `eos-<instance>.log` 及其 JSONL 配套文件。独立 EOS 安全追加到 `data/log/eos.log` 和 `eos.jsonl`。路径解析到所选根数据目录，从组件目录启动不会创建嵌套数据树；绝对路径 `ISOS_LOG_DIR` 可选择其他目录，已解析的 `EOS_LOG_STEM` 区分 owner 实例。IsOS 通过私有所有者日志接口获取有界记录，并保存到持久 EOS 日志池供日志面板读取。所有者回复传递 Run、Status、激活和 Stop 结果。每条 JSONL 记录包含 UTC `timestamp`、小写 `level`、`source`、`event_code` 和 `message`；来源包括 `eos.aether_profile.owner@aether-v0.2.3`、`eos.aether_runtime.worker@aether-v0.2.3` 及 `eos.hardware.mock.arm@aether-v0.2.3`。应比较同一次运行的状态与日志；单条日志不能证明就绪。
 
 > **提示：** **Activate** 失败时，先比较事件 ID、运行修订与所有者状态。过时身份在移动前被拒绝。
 
@@ -74,9 +74,9 @@ isos status --json
 | `joint_limit` | 检查下一个绝对目标是否超过模拟机械臂配置限值或 ±3.14 rad。 |
 | `outcome_unknown` | 工作进程可能已经执行动作；查询同一事件，不能以新事件 ID 自动重试。 |
 
-成功结果返回六个以弧度计的模拟关节位置。不同的已接受激活根据当前快照计算连续的绝对目标；重复同一事件 ID 不会再次移动。EOS 独立于 UI 读取者采样模拟机械臂，并通过运行期状态池提供最新观测。精确值由[机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]和[机械臂监控][doc:interfaces.server.eos.eos-mock-arm-observation]契约定义。
+成功结果返回六个以弧度计的模拟关节位置。不同的已接受激活根据当前快照计算连续的绝对目标；重复同一事件 ID 不会再次移动。EOS 独立于 UI 读取者采样模拟机械臂，并通过运行期状态池提供最新观测。精确值由[机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]和机械臂监控契约定义。
 
-> **提示：** 私有所有者连接超时时，先检查所有者健康状态及匹配的运行身份。请求尚未收全的客户端不会占住生命周期处理器，连接队列满时按[所有者传输限制][doc:interfaces.server.eos.eos-owner-lifecycle]及时失败。命令回复丢失后仍须查询结果，不能重放可能已经准入的运动。
+> **提示：** 私有所有者连接超时时，先检查所有者健康状态及匹配的运行身份。请求尚未收全的客户端不会占住生命周期处理器，连接队列满时按所有者传输限制及时失败。命令回复丢失后仍须查询结果，不能重放可能已经准入的运动。
 
 普通受管 Stop 使用 `isos deployment stop`，随后检查 `isos status --json`。EOS 关闭准入、等待工作进程退出，并为匹配的运行 ID 与修订提供终态证据；已失败的子进程仍会被回收。超时、断连、取消或未经确认的 Stop 都使物理结果保持未知，直到 EOS 提供终态结果。仅在先前的所有者运行停止后再次 Run。`isos stop` 是独立的工作区紧急停止命令。模拟机械臂不连接实体硬件。
 
@@ -84,7 +84,7 @@ isos status --json
 
 ## 检查观测交付
 
-对于池中的观测，使用[发布来源][doc:interfaces.server.eos.pool-origin]追踪多次交付中的同一份数据，并用返回的游标继续读取目标池。
+对于池中的观测，使用发布来源追踪多次交付中的同一份数据，并用返回的游标继续读取目标池。
 
 1. 安装相机软件包，在图中连接帧输出和 Vision 输入。
 2. 验证并 Apply 图，然后启动部署以检查相机健康与帧交付。
@@ -92,7 +92,7 @@ isos status --json
 
 IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interface.egress.camera_flow@v0.2` 路线。仅限所有者的套接字提供当前运行时代的 `route_status`。
 
-安装并验证相机软件包，在 IsOS 图中选择其帧输出与 Vision 出站输入，然后按[快速入门][doc:isos.first-use]校验并应用。相机输出可声明官方 `frequency_hz`；Vision 输入可用 `desired_rate_hz.max` 声明交付上限。原生 Vision 采集优先使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值；没有此设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，范围为 `(0, 1000]` Hz。软件包输出端口的官方频率本身不会调度采集。优先级详见[采集设置][doc:nodes.eos.interface]。图作者设置的边 `frequency_hz` 会被拒绝。Apply 成功表示声明已准入；Run 时再检查相机健康和帧交付。
+相机输出可声明官方 `frequency_hz`；Vision 输入可用 `desired_rate_hz.max` 声明交付上限。原生 Vision 采集优先使用节点声明的 `settings.capture_frequency_hz` 值或注册默认值；没有此设置声明的节点类型使用旧的 `node.adapter.settings.frequency_hz`，范围为 `(0, 1000]` Hz。软件包输出端口的官方频率本身不会调度采集。优先级详见[采集设置][doc:nodes.eos.interface]。图作者设置的边 `frequency_hz` 会被拒绝。Apply 成功表示声明已准入；Run 时再检查相机健康和帧交付。
 
 检查过载时，在同一个运行时代比较 `delivered_count`、`cap_wait_count`、`replaced_count`、`overflow_count`、`consumer_error_count`、`cancelled_count` 和 `gap_count`。限速可能增加等待但不造成丢失。新图像替换保留图像会增加替换及间断计数。停止时关闭证据准入，在等待证据线程前调用 Dispatcher 紧急停止，并取消排队证据、记录间断。停机期间及结束后所有者套接字不再提供 `route_status`；停止前检查计数，之后使用 IsOS 状态和运行事件。命令结果、健康和停止由原有所有者负责，不进入这些队列。用 IsOS 的当前运行日志找到首个就绪或故障事件，再与所有者状态关联；不能从路线行推断健康。运行时重启后计数重置；即使投影摘要不变，也须用 IsOS 运行及进程身份区分不同代。
 
@@ -108,7 +108,7 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 
 对于已验证的二进制相机／处理包，选择其声明的 `isos_node_v3` 实现，并将来源接入同一个 writer。处理节点通过复制的图像池资源绑定，选择 latest／newer。样本限制应覆盖原始图像字节和数据包元数据；JSON 快照／导出客户端仍需要 base64 转换工作区。v3 相机／软件节点没有运动权限。见[媒体 ABI][doc:sdk.native.binary-media-abi-v3]与[资源预算][doc:sdk.eos.pools.binary-image-resources]。
 
-新软件节点参见[单文件节点编写][doc:sdk.eos]，再遵循普通包验证与 Apply 流程。池和执行器需求仍须通过现有所有者准入。
+新软件节点参见单文件节点编写，再遵循普通包验证与 Apply 流程。池和执行器需求仍须通过现有所有者准入。
 
 **新增或更新包动作。** 遵循 [Proto payload 生命周期][doc:sdk.node.protobuf]和[命令注册][doc:sdk.eos.hardware.protobuf-commands]。
 
@@ -128,9 +128,6 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 [doc:eos.first-use:en]: <../../docs/start/eos.md>
 [doc:interfaces.server.eos]: <../api/server/eos_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.pool-origin]: <../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.servers]: <../api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>

@@ -2,7 +2,7 @@
 
 [English][doc:types.hardware.auxiliary:en] | [共享硬件载荷][doc:types.hardware] > 躯干、升降机构与云台
 
-现有适配器通过[归一化轴命令][doc:types.hardware]驱动躯干、升降机构和云台。已注册的物理单位载荷描述目标和速度，目前没有节点端口。下表也标出评审中的请求草案。适配器绑定见 [EOS 硬件 SDK][doc:sdk.eos.hardware]。
+现有适配器通过归一化轴命令驱动躯干、升降机构和云台。已注册的物理单位载荷描述目标和速度，目前没有节点端口。下表也标出评审中的请求草案。适配器绑定见 [EOS 硬件 SDK][doc:sdk.eos.hardware]。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |

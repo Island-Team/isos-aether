@@ -34,7 +34,7 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 
 **Cursor recovery.** IsOS merges accepted manager and owner records by timestamp. Signed opaque continuations bind the filter, run, file identity and byte offsets; rotation or run changes resume from a safe boundary with a gap diagnostic. Owner pools and their source cursors survive manager-session diagnostic reset. Readers reject symlinks, malformed or oversized records and mismatched source cores. Idle scope retains prior owner history but restricts manager records to its current session; deployment scope selects one exact run across all cores.
 
-**Verification.** Reproduce layout, retention, reattachment and Stop checks with `cargo test -p isos runtime::logs -- --test-threads=1`, `cargo test -p isos --test log_layout_cli -- --test-threads=1`, and `ei/.venv/bin/python -m pytest crates/isos/tests/test_launcher_stop.py -q`. The real-process layout test starts idle owners without applying a graph or commanding hardware. Local evidence is retained in ignored `data/test/runtime-logging/` and `data/test/logging-cleanup/`; rotation and sampling are tested with bounded fixtures rather than an eight-hour hardware run.
+**Verification.** Reproduce layout, retention, reattachment and Stop checks with `cargo test -p isos runtime::logs -- --test-threads=1`, `cargo test -p isos --test log_layout_cli -- --test-threads=1`, and `ei/.venv/bin/python -m pytest tests/rust/isos/test_launcher_stop.py -q`. The real-process layout test starts idle owners without applying a graph or commanding hardware. Local evidence is retained in ignored `data/test/runtime-logging/` and `data/test/logging-cleanup/`; rotation and sampling are tested with bounded fixtures rather than an eight-hour hardware run.
 
 **Catalog failure checks.** `cargo test -p isos --bin isos node_options` passes 15 prerequisite and pin-selection tests; `cargo test -p isos --bin isos manager_log` passes the nested-error/redaction regression; `cargo test -p isos-foundation --lib` passes 61 shared primitive tests. The manager unit suite passes 550 tests with three explicit environment-dependent skips. Commands and output for this repair are retained in ignored `data/test/demo-runtime-repair/`.
 
@@ -49,17 +49,17 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 - [P07 IsosUI log cursor fixtures][doc:ui.tests.fixtures.log-cursors]
 
 <!-- doc-links:start -->
-[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../crates/isos/tests/fixtures/jsonl_events/README.md>
-[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../crates/isos/tests/fixtures/log_cursors/README.md>
+[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../tests/rust/isos/fixtures/jsonl_events/README.md>
+[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../tests/rust/isos/fixtures/log_cursors/README.md>
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.logger:zh]: <../../../../docs_cn/specs/core/isos/logs_cn.md>
 [doc:design.isos.runtime.deployment-id]: <deployment.md#doc-design-isos-runtime-deployment-id>
-[doc:ei.tests.fixtures.jsonl-events]: <../../../../ei/tests/fixtures/jsonl_events/README.md>
+[doc:ei.tests.fixtures.jsonl-events]: <../../../../tests/ei/fixtures/jsonl_events/README.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:isos.first-use]: <../../../start.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README.md>
-[doc:ui.tests.fixtures.log-cursors]: <../../../../ui/tests/fixtures/log_cursors/README.md>
+[doc:ui.tests.fixtures.log-cursors]: <../../../../tests/ui/fixtures/log_cursors/README.md>
 [doc:versions]: <../../../changelog.md>
 <!-- doc-links:end -->

@@ -2,7 +2,7 @@
 
 [中文][doc:eos.first-use:zh] | [IsOS first use][doc:isos.first-use] > EOS first use
 
-EOS connects the deployment to hardware or simulation through adapters. IsOS starts EOS with a read-only Apply projection. This guide covers building EOS for development, selecting an adapter, inspecting observations, and confirming Stop. Standalone diagnostics grant neither run nor actuator authority. See the [deployment walkthrough][doc:isos.first-use], [hardware checks][doc:contributing], [server interfaces][doc:interfaces.servers], and [authoring SDK][doc:sdk].
+EOS connects the deployment to hardware or simulation through adapters. IsOS starts EOS with a read-only Apply projection. This guide covers building EOS for development, selecting an adapter, inspecting observations, and confirming Stop. Standalone diagnostics grant neither run nor actuator authority. See the deployment walkthrough, [hardware checks][doc:contributing], [server interfaces][doc:interfaces.servers], and [authoring SDK][doc:sdk].
 
 <a id="arm64-build"></a><a id="eos-build-and-arm64-setup"></a>
 
@@ -64,7 +64,7 @@ Inspect the active graph revision and owner status:
 isos status --json
 ```
 
-EOS has one persistent `aether-profile` owner and one `aether-runtime` arm worker for the starter graph. Managed EOS writes `eos-<instance>.log` and its JSONL companion in the concrete directory selected by the [IsOS launch policy][doc:isos.first-use]. Standalone EOS appends safely to `data/log/eos.log` and `eos.jsonl`. Paths resolve under the selected root data tree, including when launched from a component directory; absolute `ISOS_LOG_DIR` selects another directory, and the resolved `EOS_LOG_STEM` distinguishes owner instances. IsOS obtains bounded records through the private owner log interface and stores a durable EOS log pool for its log panel. Owner replies carry Run, Status, activation, and Stop results. Each JSONL record has a UTC `timestamp`, lowercase `level`, `source`, `event_code`, and `message`; sources include `eos.aether_profile.owner@aether-v0.2.3`, `eos.aether_runtime.worker@aether-v0.2.3`, and `eos.hardware.mock.arm@aether-v0.2.3`. Compare status and logs for the same run; one log record does not prove readiness.
+When the selected graph contains an EOS instance, IsOS starts its persistent `aether-profile` owner. The owner starts the workers required by that instance’s graph. Managed EOS writes `eos-<instance>.log` and its JSONL companion in the concrete directory selected by the IsOS launch policy. Standalone EOS appends safely to `data/log/eos.log` and `eos.jsonl`. Paths resolve under the selected root data tree, including when launched from a component directory; absolute `ISOS_LOG_DIR` selects another directory, and the resolved `EOS_LOG_STEM` distinguishes owner instances. IsOS obtains bounded records through the private owner log interface and stores a durable EOS log pool for its log panel. Owner replies carry Run, Status, activation, and Stop results. Each JSONL record has a UTC `timestamp`, lowercase `level`, `source`, `event_code`, and `message`; sources include `eos.aether_profile.owner@aether-v0.2.3`, `eos.aether_runtime.worker@aether-v0.2.3`, and `eos.hardware.mock.arm@aether-v0.2.3`. Compare status and logs for the same run; one log record does not prove readiness.
 
 > **Tip:** When **Activate** fails, first compare its event ID and run revision with owner status. Stale identities are rejected before movement.
 
@@ -74,9 +74,9 @@ EOS has one persistent `aether-profile` owner and one `aether-runtime` arm worke
 | `joint_limit` | Check the next absolute target against the mock arm's configured limit or ±3.14 rad. |
 | `outcome_unknown` | The worker may have acted; look up the same event instead of automatically retrying with a new ID. |
 
-A successful result returns six mock joint positions in radians. Distinct accepted activations compute successive absolute targets from the current snapshot; repeating one event ID does not move the arm again. EOS samples the mock arm independently of UI readers and publishes its latest observation through the run-scoped status pool. The [arm control][doc:interfaces.server.eos.eos-demo-arm-activation] and [arm monitor][doc:interfaces.server.eos.eos-mock-arm-observation] contracts own exact values.
+A successful result returns six mock joint positions in radians. Distinct accepted activations compute successive absolute targets from the current snapshot; repeating one event ID does not move the arm again. EOS samples the mock arm independently of UI readers and publishes its latest observation through the run-scoped status pool. The [arm control][doc:interfaces.server.eos.eos-demo-arm-activation] and arm monitor contracts own exact values.
 
-> **Tip:** If a private owner connection times out, first inspect owner health and the matching run identity. A partial client cannot hold the lifecycle actor, and full connection queues fail within the [owner transport limits][doc:interfaces.server.eos.eos-owner-lifecycle]. A lost command reply still requires result lookup; do not replay a possibly admitted movement.
+> **Tip:** If a private owner connection times out, first inspect owner health and the matching run identity. A partial client cannot hold the lifecycle actor, and full connection queues fail within the owner transport limits. A lost command reply still requires result lookup; do not replay a possibly admitted movement.
 
 Use `isos deployment stop` for the ordinary managed Stop, then inspect `isos status --json`. EOS closes admission, waits for worker exit, and reports terminal evidence for the matching run ID and revision; a failed child is still reaped. Timeout, disconnect, cancellation, or an unconfirmed Stop leaves the physical outcome unknown until EOS reports a terminal result. Run again only after the prior owner run stops. `isos stop` is the separate workspace emergency-stop command. The mock arm has no physical hardware connection.
 
@@ -84,7 +84,7 @@ Use `isos deployment stop` for the ordinary managed Stop, then inspect `isos sta
 
 ## Inspect observation delivery
 
-For pooled observations, use the [publication origin][doc:interfaces.server.eos.pool-origin] to follow the same data across deliveries and the returned cursor to continue reading a destination pool.
+For pooled observations, use the publication origin to follow the same data across deliveries and the returned cursor to continue reading a destination pool.
 
 1. Install the camera package and connect its frame output to the Vision input.
 2. Validate and Apply the graph, then start the deployment to check camera health and frame delivery.
@@ -92,7 +92,7 @@ For pooled observations, use the [publication origin][doc:interfaces.server.eos.
 
 IsOS owns graph admission and Apply. EOS admits the declared camera frame → `eos.interface.egress.camera_flow@v0.2` route. The owner socket exposes `route_status` for the current runtime generation.
 
-Install and verify the camera package, select its frame output and the Vision egress input in the IsOS graph, then Validate and Apply as described in [first use][doc:isos.first-use]. The camera output may declare an official `frequency_hz`; the Vision input may declare `desired_rate_hz.max` as its delivery cap. Native Vision capture uses the declared `settings.capture_frequency_hz` value or registered default when the node exposes it; node types without that setting use legacy `node.adapter.settings.frequency_hz` within `(0, 1000]` Hz. The registered output frequency alone does not schedule capture. See the [capture setting precedence][doc:nodes.eos.interface]. Authored edge `frequency_hz` is rejected. A successful Apply admits the declaration; camera health and frame delivery are checked at Run.
+The camera output may declare an official `frequency_hz`; the Vision input may declare `desired_rate_hz.max` as its delivery cap. Native Vision capture uses the declared `settings.capture_frequency_hz` value or registered default when the node exposes it; node types without that setting use legacy `node.adapter.settings.frequency_hz` within `(0, 1000]` Hz. The registered output frequency alone does not schedule capture. See the [capture setting precedence][doc:nodes.eos.interface]. Authored edge `frequency_hz` is rejected. A successful Apply admits the declaration; camera health and frame delivery are checked at Run.
 
 To inspect an overload, compare `delivered_count`, `cap_wait_count`, `replaced_count`, `overflow_count`, `consumer_error_count`, `cancelled_count`, and `gap_count` within one runtime generation. A rate cap can increase waiting without loss. A new image replacing a retained image increases replacement and gap counts. Stop closes evidence admission, invokes Dispatcher emergency stop before waiting on evidence workers, and cancels pending evidence with a gap. The owner socket no longer serves `route_status` during or after shutdown; inspect counters before stopping and use IsOS status and run events afterward. Command results, health, and stop come from their existing owners and remain outside these queues. Use IsOS run-bound logs to find the first ready or failure event, then correlate with owner status; do not infer health from a route row. A restarted runtime resets counters; use IsOS run and process identity to distinguish generations even if the projection digest is unchanged.
 
@@ -126,9 +126,6 @@ Continue with [EOS source][doc:eos].
 [doc:eos.first-use:zh]: <../../docs_cn/start/eos_cn.md>
 [doc:interfaces.server.eos]: <../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.pool-origin]: <../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.servers]: <../api.md#doc-api-servers>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>

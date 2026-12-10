@@ -18,7 +18,7 @@
     "build": "npm run typecheck && npm run build:local && npm run build:hosted && node scripts/verify-bundles.mjs && npm run build:tui",
     "build:tui": "node scripts/build-tui.mjs",
     "contracts:check": "node ../scripts/generate_client_contracts.mjs --check",
-    "contracts:test": "node --test ../scripts/test_client_contracts.mjs"
+    "contracts:test": "node --test ../tests/test_client_contracts.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.3.1",

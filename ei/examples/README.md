@@ -17,7 +17,7 @@ PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/single_file.py
 PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node inspect single_file
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/context_chain.py
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/library_usage.py
-ei/.venv/bin/python -m pytest ei/tests/ei/test_sdk_definition.py ei/tests/ei/test_sdk_context_example.py ei/tests/ei/test_sdk_library_example.py -q
+ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_context_example.py tests/ei/ei/test_sdk_library_example.py -q
 ```
 
 <a id="single-file"></a><a id="doc-ei-examples-singlefilepy"></a>

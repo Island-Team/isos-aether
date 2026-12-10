@@ -17,53 +17,53 @@ en = "README.md"
 zh = "README_cn.md"
 
 [pages."crates.isos.tests.fixtures.control-grants"]
-en = "crates/isos/tests/fixtures/control_grants/README.md"
-zh = "crates/isos/tests/fixtures/control_grants/README_cn.md"
+en = "tests/rust/isos/fixtures/control_grants/README.md"
+zh = "tests/rust/isos/fixtures/control_grants/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.dependent-stop"]
-en = "crates/isos/tests/fixtures/dependent_stop/README.md"
-zh = "crates/isos/tests/fixtures/dependent_stop/README_cn.md"
+en = "tests/rust/isos/fixtures/dependent_stop/README.md"
+zh = "tests/rust/isos/fixtures/dependent_stop/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.ei-stage-reader"]
-en = "crates/isos/tests/fixtures/ei_stage_reader/README.md"
-zh = "crates/isos/tests/fixtures/ei_stage_reader/README_cn.md"
+en = "tests/rust/isos/fixtures/ei_stage_reader/README.md"
+zh = "tests/rust/isos/fixtures/ei_stage_reader/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.generated-config-preflight"]
-en = "crates/isos/tests/fixtures/generated_config_preflight/README.md"
-zh = "crates/isos/tests/fixtures/generated_config_preflight/README_cn.md"
+en = "tests/rust/isos/fixtures/generated_config_preflight/README.md"
+zh = "tests/rust/isos/fixtures/generated_config_preflight/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.jsonl-events"]
-en = "crates/isos/tests/fixtures/jsonl_events/README.md"
-zh = "crates/isos/tests/fixtures/jsonl_events/README_cn.md"
+en = "tests/rust/isos/fixtures/jsonl_events/README.md"
+zh = "tests/rust/isos/fixtures/jsonl_events/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."crates.isos.tests.fixtures.log-cursors"]
-en = "crates/isos/tests/fixtures/log_cursors/README.md"
-zh = "crates/isos/tests/fixtures/log_cursors/README_cn.md"
+en = "tests/rust/isos/fixtures/log_cursors/README.md"
+zh = "tests/rust/isos/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."crates.isos.tests.fixtures.package-verification"]
-en = "crates/isos/tests/fixtures/package_verification/README.md"
-zh = "crates/isos/tests/fixtures/package_verification/README_cn.md"
+en = "tests/rust/isos/fixtures/package_verification/README.md"
+zh = "tests/rust/isos/fixtures/package_verification/README_cn.md"
 parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.r04-skill-events"]
-en = "crates/isos/tests/fixtures/r04_skill_events/README.md"
-zh = "crates/isos/tests/fixtures/r04_skill_events/README_cn.md"
+en = "tests/rust/isos/fixtures/r04_skill_events/README.md"
+zh = "tests/rust/isos/fixtures/r04_skill_events/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.reader-features"]
-en = "crates/isos/tests/fixtures/reader_features/README.md"
-zh = "crates/isos/tests/fixtures/reader_features/README_cn.md"
+en = "tests/rust/isos/fixtures/reader_features/README.md"
+zh = "tests/rust/isos/fixtures/reader_features/README_cn.md"
 parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.skill-selection"]
-en = "crates/isos/tests/fixtures/skill_selection/README.md"
-zh = "crates/isos/tests/fixtures/skill_selection/README_cn.md"
+en = "tests/rust/isos/fixtures/skill_selection/README.md"
+zh = "tests/rust/isos/fixtures/skill_selection/README_cn.md"
 parent = "contributing"
 
 [pages."interfaces"]
@@ -493,13 +493,13 @@ zh = "ei/examples/README_cn.md"
 parent = "examples"
 
 [pages."ei.tests.benchmarks"]
-en = "ei/tests/benchmarks/README.md"
-zh = "ei/tests/benchmarks/README_cn.md"
+en = "tests/ei/benchmarks/README.md"
+zh = "tests/ei/benchmarks/README_cn.md"
 parent = "contributing"
 
 [pages."ei.tests.fixtures.jsonl-events"]
-en = "ei/tests/fixtures/jsonl_events/README.md"
-zh = "ei/tests/fixtures/jsonl_events/README_cn.md"
+en = "tests/ei/fixtures/jsonl_events/README.md"
+zh = "tests/ei/fixtures/jsonl_events/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."eos"]
@@ -547,14 +547,9 @@ en = "tests/fixtures/r03_admission_revision/README.md"
 zh = "tests/fixtures/r03_admission_revision/README_cn.md"
 parent = "contributing"
 
-[pages."ui.tests.fixtures.browser-results"]
-en = "ui/tests/fixtures/browser_results/README.md"
-zh = "ui/tests/fixtures/browser_results/README_cn.md"
-parent = "contributing"
-
 [pages."ui.tests.fixtures.log-cursors"]
-en = "ui/tests/fixtures/log_cursors/README.md"
-zh = "ui/tests/fixtures/log_cursors/README_cn.md"
+en = "tests/ui/fixtures/log_cursors/README.md"
+zh = "tests/ui/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."start.cli.commands"]

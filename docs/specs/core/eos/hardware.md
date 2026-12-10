@@ -28,13 +28,13 @@ The registered node type controls placement, capabilities, settings, ports, and 
 
 The current demo graph uses the registered EOS mock arm adapter and [activation contract][doc:interfaces.server.eos.eos-demo-arm-activation]. Its six-joint state is per worker run; Dispatcher admits the skill-generated standard absolute target before any update.
 
-The owner binds a read-only `ArmObserver` instance to the graph's zero-input hardware-layer source path and passes that path to the worker. The owner sampler reads through this instance and publishes a [typed arm observation][doc:interfaces.server.eos.eos-mock-arm-observation] to the independent [hardware status pool][doc:nodes.eos.hardware.hardware-status-pool]. Status reads require no graph return route.
+The owner binds a read-only `ArmObserver` instance to the graph's zero-input hardware-layer source path and passes that path to the worker. The owner sampler reads through this instance and publishes a typed arm observation to the independent [hardware status pool][doc:nodes.eos.hardware.hardware-status-pool]. Status reads require no graph return route.
 
 The worker samples at 100 Hz by default and immediately after each admitted movement. The graph may override the 10 ms sample interval and 50 ms freshness timeout through the mock arm’s Advanced settings. Each observation carries the observer path, run fence, monotonic sample time, sequence, graph-ordered joint names, and state. The owner exposes the latest sample through a read-only private route; a stale or invalid sample blocks new movement until a valid sample restores readiness.
 
 ## Asynchronous demo execution and monitoring
 
-The EOS worker synchronously records each command reservation in a run-named journal before returning an acceptance receipt. One executor processes accepted commands in order; result lookup uses the event ID to retrieve progress or a terminal result. Repeated event IDs never cause another movement. Stop closes admission and joins the executor; unconfirmed results after worker loss remain uncertain and are not replayed automatically. The arm sampler independently maintains the latest observation and sequence, so multiple readers consume that snapshot without driving sampling. See the [arm control contract][doc:interfaces.server.eos.eos-demo-arm-activation] for fields.
+The EOS worker synchronously records each command reservation in a run-named journal before returning an acceptance receipt. One executor processes accepted commands in order; result lookup uses the event ID to retrieve progress or a terminal result. Repeated event IDs never cause another movement. Stop closes admission and joins the executor; unconfirmed results after worker loss remain uncertain and are not replayed automatically. The arm sampler independently maintains the latest observation and sequence, so multiple readers consume that snapshot without driving sampling. See the arm control contract for fields.
 
 <a id="reader-preflight-design"></a>
 
@@ -54,7 +54,6 @@ The owner waits at most two seconds for a complete native-worker Stop proof, bou
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/hardware_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos.md#doc-interfaces-server-eos-package-observer-runtime>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>

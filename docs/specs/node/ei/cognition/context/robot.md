@@ -60,11 +60,11 @@ Rejected or uncertain released attempts retain their actual receipt, exact error
 
 ```bash
 ei/.venv/bin/python -m pytest -q \
-  ei/tests/ei/test_explicit_robot_chain.py \
-  ei/tests/ei/test_periodic_robot_context.py \
-  ei/tests/ei/test_motion_session.py \
-  ei/tests/ei/test_model_input.py \
-  ei/tests/ei/test_robot_control.py
+  tests/ei/ei/test_explicit_robot_chain.py \
+  tests/ei/ei/test_periodic_robot_context.py \
+  tests/ei/ei/test_motion_session.py \
+  tests/ei/ei/test_model_input.py \
+  tests/ei/ei/test_robot_control.py
 ```
 
 ## Observation–action task mode

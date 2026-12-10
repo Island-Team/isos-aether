@@ -26,7 +26,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 验证
 
-从仓库根目录运行 `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/tests/ei/test_launch_routing.py ei/tests/ei/test_owner_transport.py ei/tests/ei/test_owner_bridge.py ei/tests/ei/test_robot_tasks.py ei/tests/ei/test_robot_commands.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
+从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
 
 **整合验证。** 从仓库根目录运行 `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks`。2026-12-10，该命令通过格式、Ruff、Pyright、全部九项导入契约及 1,577 项测试，另有六项跳过。`cargo test -p isos-foundation --locked` 通过 62 项测试，`cargo clippy -p isos-foundation --all-targets --locked` 通过。证据保留在被忽略的 `data/test/ei-graph-pr650/` 目录。
 

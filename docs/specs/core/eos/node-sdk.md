@@ -94,7 +94,7 @@ The `contract/proto/` schema source defines `island.eos.v1` gRPC services in `ga
 
 ## EOS contract sources
 
-> Historical contract. This interface is not implemented by the current button-to-mock-arm graph. See [arm control][doc:interfaces.server.eos.eos-demo-arm-activation] for the active data and command path and [owner lifecycle][doc:interfaces.server.eos.eos-owner-lifecycle] for setup, Run, Status, and Stop.
+> Historical contract. This interface is not implemented by the current button-to-mock-arm graph. See [arm control][doc:interfaces.server.eos.eos-demo-arm-activation] for the active data and command path and owner lifecycle for setup, Run, Status, and Stop.
 
 IsOS maintains the authoritative shared source for EOS protobuf and JSON Schemas in `contract/proto/`. EOS compiles and validates against these definitions; its runtime still owns hardware behavior and Dispatcher admission. `gateway.proto`, `skills.proto`, and `capabilities.proto` define the process-facing service messages used by the current Rust runtime. Domain folders such as `robot/`, `perception/`, `skills/`, `actions/`, `body/`, and `world/` define payloads and validation annotations. The [Rust skill executable contract](#skills_rust) defines the separate worker protocol.
 
@@ -245,7 +245,7 @@ The following sidecar shape illustrates an unrelated EOS package; the complete t
 
 `data_types` is an optional array of `DataTypeDescriptor` entries. Each entry has `id` (string, unique versioned identifier such as `vendor.camera.depth@v0.2`), `version` (string, `0.2`, matching the ID suffix), `purpose` (nonempty description string), `media_type` (nonempty MIME string), `codec` (nonempty registered runtime codec ID), `schema` (JSON object describing logical fields, including `description`, `x-unit`, and JSON Schema validation keywords), and `max_payload_bytes` (positive integer, bytes). Built-in IDs remain snake case, such as `camera_frame` and `vision_frame`. A contributed port can reference a data type only when its codec is compiled into EOS. `json_v1` and `vision_frame_jpeg_v1` are built-in codecs. EOS exposes the combined catalog through `aether-profile catalog` and `GET /api/eos/v2/data-types` on the config server.
 
-An edge requires the exact same registered `data_type` ID at its source and input. Its schema's `x-unit` annotations describe payload fields for display and validation within that type; they do not make two different type IDs interchangeable. No implicit unit conversion occurs on a graph edge. A contributed descriptor cannot redefine a registered ID with different units; duplicate IDs fail registration. IsOS owns edge-addressed Apply diagnostics, while EOS owns runtime health after launch. The [hardware edge contract][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] defines source QoS, route classification, transport and safety restrictions. A package-contributed port cannot claim a command route merely by setting `data_class: "command"` or matching a built-in movement type: a hardware command input accepts only its selected Dispatcher output with the exact bound hardware node, input, and named part port.
+An edge requires the exact same registered `data_type` ID at its source and input. Its schema's `x-unit` annotations describe payload fields for display and validation within that type; they do not make two different type IDs interchangeable. No implicit unit conversion occurs on a graph edge. A contributed descriptor cannot redefine a registered ID with different units; duplicate IDs fail registration. IsOS owns edge-addressed Apply diagnostics, while EOS owns runtime health after launch. The hardware edge contract defines source QoS, route classification, transport and safety restrictions. A package-contributed port cannot claim a command route merely by setting `data_class: "command"` or matching a built-in movement type: a hardware command input accepts only its selected Dispatcher output with the exact bound hardware node, input, and named part port.
 
 `adapter_families` is an optional array. Each descriptor requires `id` (valid family segment), `device_kinds` (nonempty list of `camera`, `base`, `manipulator`, `gripper`, `torso`, or `gimbal`), `transport` (one of `in_process`, `unix_socket`, `websocket`, or `ros2`), and `description` (nonblank string). Optional `settings_schema` is a JSON object; optional `supported_primitives` is an array of registered `<name>@<version>` strings. The sidecar's outer `package` supplies exact provenance. Package authors cannot set `compiled`; EOS derives it from its compiled adapter factory and exposes `compiled` and `reason` in the catalog. Generic hardware instances carry this package in `node.adapter.package`, independently of the built-in node type.
 
@@ -271,7 +271,7 @@ New contributed `@v0.2` node types require a nonblank `description` explaining t
 
 ### Target setting selector
 
-`Setting.selector` is an optional JSON object on new type definitions. It describes where IsOS obtains options; it never embeds executable code or an arbitrary filesystem path. Existing `name`, `data_type`, `required`, `description`, `unit`, bounds, and static choices retain the rules in [hardware][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary].
+`Setting.selector` is an optional JSON object on new type definitions. It describes where IsOS obtains options; it never embeds executable code or an arbitrary filesystem path. Existing `name`, `data_type`, `required`, `description`, `unit`, bounds, and static choices retain the rules in hardware.
 
 | Field | JSON type and unit | Purpose, default, validation, compatibility |
 | --- | --- | --- |
@@ -308,7 +308,6 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:design.eos.sdk]: <node-host.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-owner-lifecycle>
 [doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware.md>

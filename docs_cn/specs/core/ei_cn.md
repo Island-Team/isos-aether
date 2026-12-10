@@ -6,7 +6,7 @@
 
 具身智能（EI）将已准入的观测和操作员目标转化为动作请求。Cognition 组织上下文并执行推理，Mission 调度和跟踪任务，Bridge 与已配置的具身操作系统（EOS）端点交换数据，System 监督运行时。EI 使用 `ei` 节点命名空间，其执行器请求由 EOS 准入。
 
-[架构][doc:system.overview.ei]定义系统边界，[首次使用][doc:ei.first-use]负责操作流程，[节点目录][doc:nodes.ei]负责具体端口和设置。
+[架构][doc:system.overview.ei]定义系统边界，[首次使用][doc:ei.first-use]负责操作流程，节点目录负责具体端口和设置。
 
 **Cognition。** 上下文与模型模块准备输入并运行推理。
 
@@ -65,7 +65,6 @@ flowchart TB
 [doc:design.ei.runtime.sdk]: <ei/node-host_cn.md>
 [doc:design.ei:en]: <../../../docs/specs/core/ei.md>
 [doc:ei.first-use]: <../../start/ei_cn.md>
-[doc:nodes.ei]: <../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>
 [doc:sdk.ei.worker]: <ei/worker_cn.md>

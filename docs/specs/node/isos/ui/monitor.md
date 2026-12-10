@@ -21,13 +21,13 @@ Use camera and model monitors to display outputs from an applied graph. The came
 
 The brief payload is an image-frame envelope containing source identity, sample timing/sequence, dimensions, encoding and the selected frame representation; the [camera schema][doc:types.hardware.imageframev02] defines exact fields and byte constraints. There are no output ports or node settings; the default settings object is empty. Protocol `eos/camera-flow-to-isos/1` has data class `image`. An omitted input rate request adds no cap. Where present, the lower downstream `desired_rate_hz.max` limits delivery; it does not schedule capture. The [node source](../../../../../crates/isos-node/ui/monitor/camera.rs) declares the port.
 
-The [camera node interface][doc:types.hardware.imageframev02] owns the `image_frame@v0.2` schema and example.
+The camera node interface owns the `image_frame@v0.2` schema and example.
 
 The [Monitor design][doc:design.isos.ui.webui] describes the camera canvas and floating data panels. For an owner-confirmed virtual free camera, the existing admitted binding also selects the bounded [camera control service][doc:interfaces.server.isos.post-apiisosv1visioncontrol]. Fixed cameras remain read-only; this service adds no actuator grant.
 
 The workbench lifecycle is internal (`isos.ui.node.v1`, adapter `isos-workbench`). This image consumer cannot authorize an actuator command. Binary JPEG transport framing and subscription deadlines belong to the [server contract][doc:interfaces.server.isos].
 
-A subscription is bound to one active monitor path, run ID, saved revision, transfer path, and source path. Stop or any changed binding invalidates the stream. The [Vision server contract][doc:interfaces.server.isos] defines the text subscription and binary JPEG frame envelope.
+A subscription is bound to one active monitor path, run ID, saved revision, transfer path, and source path. Stop or any changed binding invalidates the stream. The Vision server contract defines the text subscription and binary JPEG frame envelope.
 
 ## Detailed references
 

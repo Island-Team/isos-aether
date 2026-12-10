@@ -18,7 +18,7 @@ Two shared interfaces support the three execution owners. These five parts descr
 
 **EOS.** The [EOS SDK][doc:sdk.eos] authors software nodes, skills, and native adapters through Rust `eos-node-sdk`.
 
-Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. [Shared payload definitions][doc:types] live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Core services require a declared, versioned dependency. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
+Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. Shared payload definitions live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Core services require a declared, versioned dependency. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
 
 <a id="doc-sdk-choose-an-implementation"></a>
 
@@ -30,13 +30,13 @@ Choose the behavior your node supplies. Start with the corresponding example or 
 | --- | --- |
 | A workbench input or readout | [Run a single-file Rust worker][doc:sdk.isos.run-the-single-file-example]. The IsOS external UI host accepts explicit input and read calls. Generic graph edges to contributed UI nodes remain unavailable. |
 | A Python node for cognition or task processing | [Declare, inspect and run an EI node locally][doc:sdk.ei.authoring]. For deployment, select a supported [native or external worker host][doc:sdk.ei.worker]. The synchronous external protocol has no background publication. |
-| A software processing node or skill for EOS | [Run a single-file Rust node][doc:sdk.eos.start-with-one-file]. Read the [execution interfaces][doc:sdk.eos] for hosting limits and the [pool dependency contract][doc:sdk.eos.pools] for admitted resource access. |
+| A software processing node or skill for EOS | [Run a single-file Rust node][doc:sdk.eos.start-with-one-file]. Read the execution interfaces for hosting limits and the [pool dependency contract][doc:sdk.eos.pools] for admitted resource access. |
 | A hardware adapter | [Declare a hardware adapter contribution][doc:sdk.eos.hardware]. The package service implements the device, EOS owns its lifecycle, and Dispatcher admits each actuator command. |
 | A direct library call | Use the [Cognition and Mission library interfaces][doc:sdk.ei.library] or [EOS software library interfaces][doc:sdk.eos.library] for the selected capability. |
 
 The host calls the implementation lifecycle. Graph ports describe data the node can exchange on an admitted route. A [native plugin][doc:sdk.native] exports a C ABI table and receives bounded host callbacks. Package verification and route admission remain separate checks.
 
-Follow [external package authoring][doc:sdk.package.authoring] to build, select, and qualify an implementation.
+Follow external package authoring to build, select, and qualify an implementation.
 
 <a id="doc-sdk-compatibility"></a><a id="compatibility"></a>
 
@@ -62,9 +62,7 @@ Follow [external package authoring][doc:sdk.package.authoring] to build, select,
 [doc:sdk.node.namespaces]: <declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-declaration-rules]: <declaration.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package.authoring]: <../../api.md#doc-sdk-package-authoring>
 [doc:sdk.package.reader-and-feature-preflight]: <../server/package-admission.md#doc-sdk-package-reader-and-feature-preflight>
 [doc:sdk:zh]: <../../../docs_cn/api/node/authoring_cn.md>
-[doc:types]: <../../api.md#doc-api-datatypes>
 [doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

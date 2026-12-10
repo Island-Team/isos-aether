@@ -34,7 +34,7 @@ flowchart TD
 
 **服务器。** [服务器接口](#doc-api-servers)向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
 
-软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。[配置文件布局][doc:design.isos.runtime.config-layout]说明共享配置、已验证软件包和生成的归属方输入在源码检出与预构建安装中的位置。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
+软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。[配置文件布局][doc:design.isos.runtime.config-layout]说明共享配置、已验证软件包和生成的归属方输入在源码检出与预构建安装中的位置。当前支持的归属方绑定及内置实现见运行时规格。
 
 <a id="doc-api-packages"></a><a id="软件包接口"></a><a id="软件包编写与注册契约"></a>
 
@@ -151,7 +151,7 @@ flowchart LR
 
 节点为算法或能力包一层轻量接口，也是数据图中的观察点。具名输入和输出说明这一步收到了什么数据、产出了什么结果。例如，可以沿设备观测追踪数据如何经过处理并形成决策，再打开相应实现了解具体工作方式。算法实现在所属核心或软件包中。
 
-节点类型声明这层接口。保存图中的节点配置选定该类型的一个实例，并记录设置与连接。此契约用于读取配置、声明类型或确认所选归属方可执行的功能。具体节点的行为见[内置节点参考][doc:nodes]。
+节点类型声明这层接口。保存图中的节点配置选定该类型的一个实例，并记录设置与连接。此契约用于读取配置、声明类型或确认所选归属方可执行的功能。具体节点的行为见内置节点参考。
 
 ### 内置节点流程
 
@@ -219,7 +219,7 @@ flowchart LR
 }
 ```
 
-`node_type` 选择注册类型，`label` 与 `description` 提供显示文本。`settings` 填写已声明的[设置值][doc:sdk.node.settings-and-selectors]，`inputs` 将目标输入连接到来源节点和输出端口。其他绑定形式见[端口连接][doc:sdk.node.data-and-connections]。
+`node_type` 选择注册类型，`label` 与 `description` 提供显示文本。`settings` 填写已声明的设置值，`inputs` 将目标输入连接到来源节点和输出端口。其他绑定形式见[端口连接][doc:sdk.node.data-and-connections]。
 
 外部类型通过 `package` 选择精确发行版。`resources` 与 `service_bindings` 选择归属方支持的资源及服务。`hardware_id` 与 `adapter` 选择机器人本地硬件及其[适配器][doc:sdk.eos.hardware]。`debug_inputs` 与 `debug_endpoints` 记录经[调试准入][doc:sdk.node.debug-input-admission]允许的输入和调用端点。
 
@@ -266,7 +266,7 @@ flowchart LR
 2. **声明端口。** 输出端口与接收它的输入端口在 `data_type` 中声明同一个精确 ID。端口另外声明各自的传输与交付契约。
 3. **连接并检查。** 在保存图中将目标输入指向源节点的输出。IsOS 按[连接规则][doc:sdk.node.graph-edges]检查端口兼容性和路由可用性。运行时，接收归属方按描述符和自身准入规则校验载荷。
 
-例如，IsOS 按钮在 `activation` 输出发布 [`button_activation@v0.2`][doc:types.button-activation]，演示图将它连接到 EI 触发节点的 `activation` 输入。共享 ID 约束两端对载荷的理解，实际交付仍依赖该路由支持的传输与归属方准入。参见[保存图示例][doc:sdk.node.node-profile-in-the-saved-graph]。
+例如，IsOS 按钮在 `activation` 输出发布 `button_activation@v0.2`，演示图将它连接到 EI 触发节点的 `activation` 输入。共享 ID 约束两端对载荷的理解，实际交付仍依赖该路由支持的传输与归属方准入。参见[保存图示例][doc:sdk.node.node-profile-in-the-saved-graph]。
 
 <a id="doc-api-servers"></a><a id="服务器接口"></a>
 
@@ -281,12 +281,12 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 | [EOS][doc:interfaces.server.eos] | 私有所有者 HTTP、资源／服务交换及兼容传输 | 配置、命令准入、结果、观测及 Stop |
 
 <a id="identity-admission-and-failure"></a>
-**身份与准入：** 遵循接收服务器规定的公开或所有者局部路径形式及传输检查。[图命名][doc:sdk.node.namespaces]定义身份，[架构][doc:system.overview]定义协作。共享载荷不建立可执行路由。
+**身份与准入：** 遵循接收服务器规定的公开或所有者局部路径形式及传输检查。图命名定义身份，架构定义协作。共享载荷不建立可执行路由。
 
 <a id="doc-interfaces-servers-versions-and-compatibility"></a><a id="versions-and-compatibility"></a>
 **兼容性：** 各接口说明接受的协议与能力要求。[版本身份][doc:versions.current-version-identities]相互独立，产品升级不会选择新包固定版本或隐式迁移保存图。
 
-[共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。[归属方调试契约][doc:interfaces.servers.owner-node-debugging]涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
+[共用归属方契约][doc:interfaces.server.isos.owner-session]涵盖会话隔离、设置身份与启动清单。归属方调试契约涵盖限定运行的读取和软件输入。[部署与数据追踪][doc:system.overview.time-trace]说明运行与发布标识的关系。
 
 ## 编写与验证指南
 
@@ -296,17 +296,14 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:crates.isos.tests.fixtures.package-verification]: <../crates/isos/tests/fixtures/package_verification/README_cn.md>
-[doc:crates.isos.tests.fixtures.reader-features]: <../crates/isos/tests/fixtures/reader_features/README_cn.md>
-[doc:design]: <architecture_cn.md#doc-runtime-specifications>
+[doc:crates.isos.tests.fixtures.package-verification]: <../tests/rust/isos/fixtures/package_verification/README_cn.md>
+[doc:crates.isos.tests.fixtures.reader-features]: <../tests/rust/isos/fixtures/reader_features/README_cn.md>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:interfaces.server.ei]: <api/server/ei_cn.md>
 [doc:interfaces.server.eos]: <api/server/eos_cn.md>
 [doc:interfaces.server.isos]: <api/server/isos_cn.md>
 [doc:interfaces.server.isos.owner-session]: <api/server/isos_cn.md#doc-interfaces-server-isos-owner-session>
-[doc:interfaces.servers.owner-node-debugging]: <api/server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:en]: <../docs/api.md>
-[doc:nodes]: <architecture_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
@@ -319,7 +316,6 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.node.node-profile-in-the-saved-graph]: <#保存图中的节点配置>
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances_cn.md>
-[doc:sdk.node.settings-and-selectors]: <api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
 [doc:sdk.package.bindings]: <api/package/bindings_cn.md>
 [doc:sdk.package.configuration]: <api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <api/package/contributions_cn.md>

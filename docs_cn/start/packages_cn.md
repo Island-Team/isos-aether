@@ -74,7 +74,7 @@ isos --profile demo config validate /absolute/demo.nodes.json
 
 安装将当前 IsOS 版本与图需求比较，并验证各包声明的兼容性。`-v`、`-V` 和 `--version` 报告产品版本；帮助和版本命令不初始化 home。profile 为当前产品程序选择软件包；需要其他兼容 IsOS 程序时显式执行[产品升级](#updates-upgrades-and-removal)。
 
-安装后按[首次使用][doc:isos.first-use]配置软件包、验证、Apply 已保存修订，再 Run。同一 profile 的所有已应用部署必须使用一致的软件包版本。只能在停止时更改选择，更改后需重新 Apply。profile 的目录和执行只接受选中版本。`pkg list` 仍是共享存储清单，可显示其他已安装版本；出现在清单中并不表示选中。安装失败保留先前选择，但已完成的独立下载可保留在缓存中。
+安装后按首次使用配置软件包、验证、Apply 已保存修订，再 Run。同一 profile 的所有已应用部署必须使用一致的软件包版本。只能在停止时更改选择，更改后需重新 Apply。profile 的目录和执行只接受选中版本。`pkg list` 仍是共享存储清单，可显示其他已安装版本；出现在清单中并不表示选中。安装失败保留先前选择，但已完成的独立下载可保留在缓存中。
 
 <a id="discover-and-inspect"></a>
 
@@ -344,7 +344,7 @@ isos pkg preview-set PACKAGE_ID RELEASE NODE_SET_ID /absolute/graph.nodes.json \
   --values /absolute/values.json
 ```
 
-预览保留已有节点身份；新增身份冲突时加后缀，并改写新增集合内部引用。预览不发布图，也不证明就绪。按 [IsOS 首次使用][doc:isos.first-use]验证、保存、Apply，检查归属方状态与日志后再使用选中节点，最后执行受治理 Stop。
+预览保留已有节点身份；新增身份冲突时加后缀，并改写新增集合内部引用。预览不发布图，也不证明就绪。按 IsOS 首次使用验证、保存、Apply，检查归属方状态与日志后再使用选中节点，最后执行受治理 Stop。
 
 <a id="updates-upgrades-and-removal"></a><a id="updates-upgrades-and-removal"></a>
 
@@ -427,7 +427,7 @@ CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。�
 | [维护](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | 审查更新、安装可用升级或删除精确命名槽。`remove` 是别名。 |
 | [编写](#package-authoring) | `new` | 创建软件包脚手架。 |
 
-精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。切换已验证软件包绑定时，参见[选择 profile](#launch-profiles)与[图切换][doc:packages.configure-and-compose]。完成软件包准备后，使用[部署命令][doc:isos.first-deployment]验证、Apply、启动、查看并 Stop。
+精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。切换已验证软件包绑定时，参见[选择 profile](#launch-profiles)与[图切换][doc:packages.configure-and-compose]。完成软件包准备后，使用部署命令验证、Apply、启动、查看并 Stop。
 
 </details>
 

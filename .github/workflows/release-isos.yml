@@ -167,7 +167,7 @@ jobs:
           cp dist/*.sha256 "$evidence/"
           stage="$(mktemp -d "$RUNNER_TEMP/isos-bundle-qualification.XXXXXX")"
           mkdir "$stage/home"
-          cp crates/isos/tests/{installed_product_qualification.sh,mock_product_lifecycle.py,installed_offline_sdk.py} "$stage/"
+          cp tests/rust/isos/{installed_product_qualification.sh,mock_product_lifecycle.py,installed_offline_sdk.py} "$stage/"
           python=/usr/bin/python3.12
           kit="$stage/checker-runtime.tar.gz"
           env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$RUNNER_TEMP/verify/bin/isos" \

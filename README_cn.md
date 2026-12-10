@@ -31,7 +31,7 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 | **组（group）** | `button` | 同一层内的一组相关节点类型。 |
 | **类型与版本** | `trigger@v0.2` | 本地类型名及其接口版本。 |
 
-示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/mock/arm`。
+示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/manipulator/arm`。
 
 <a id="运行时"></a>
 
@@ -69,7 +69,7 @@ isos doctor
 
 ### 开发模式：从源码运行
 
-准备[源码开发前提][doc:isos.development]，在仓库根目录运行：
+准备源码开发前提，在仓库根目录运行：
 
 ```sh
 ./install_dev.sh
@@ -82,7 +82,7 @@ isos doctor
 
 ### 配置并运行演示
 
-**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见[首次使用][doc:isos.first-deployment]。
+**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见首次使用。
 
 ```bash
 isos graph check demo &&
@@ -103,9 +103,9 @@ isos logs --current
 isos deployment stop
 ```
 
-快速开始使用随附设置，无需创建 `.env`。覆盖方式见[首次使用][doc:isos.first-use]。
+快速开始使用随附设置，无需创建 `.env`。覆盖方式见首次使用。
 
-运行 `isos` 打开位于 `127.0.0.1:17000` 的 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。[CLI 指南][doc:isos.commands]
+运行 `isos` 打开位于 `127.0.0.1:17000` 的 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。CLI 指南
 
 <a id="当前聚焦"></a><a id="当前基础"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -140,7 +140,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ### 演示模板
 
-图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 使用 MuJoCo 仿真器作为硬件。
+图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 用于集成外部安装的 MuJoCo 软件包及服务。
 
 通过软件包中心安装仿真软件包：
 
@@ -148,25 +148,25 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 isos pkg install island/mujoco-sim
 ```
 
-目录须有可用发行版。使用随附图时，按[CLI 指南中的软件包操作][doc:isos.commands]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。从 [IsOS 架构章节][doc:system.overview.isos]进入机器人图设计。
+目录须有可用发行版。使用随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。从 IsOS 架构章节进入机器人图设计。
 
 ### 接入自己的硬件
 
-选择 EOS 适配器包，安装并配置，在 Graph 中连接已声明的观测／命令端口，再验证、Apply、Run，检查健康与 Stop 结果。见[CLI 指南中的软件包操作][doc:isos.commands]及 [EOS 架构指南][doc:system.overview.eos]。
+选择 EOS 适配器包，安装并配置，在 Graph 中连接已声明的观测／命令端口，再验证、Apply、Run，检查健康与 Stop 结果。
 
 新设备通过 EOS 适配器接入，明确单位、限制和 Stop 行为。每条执行器命令都由 EOS Dispatcher 准入；端口匹配本身不授予运动权限。
 
 ### 构建自己的规划与反射行为
 
-**EI 规划：** 使用 [EI 架构指南][doc:system.overview.ei]介绍的工具实现任务选择、模型推理和执行记账。
+**EI 规划：** 使用 EI 架构指南介绍的工具实现任务选择、模型推理和执行记账。
 
-**EOS 反射：** 通过软件节点和受代理的 Rust 技能将观测转为有界动作决策。参阅 [EOS 内置节点概览][doc:nodes.eos]。
+**EOS 反射：** 通过软件节点和受代理的 Rust 技能将观测转为有界动作决策。参阅 EOS 内置节点概览。
 
 > **说明：** 内置 Mission 规划器缺少已验证模型包接线，拒绝图选择。自定义行为仍须具备已准入路由及 Stop 处理。
 
 ### 理解与扩展
 
-[架构][doc:system.overview] · [操作指南][doc:isos.first-use] · [公开接口][doc:interfaces] · [运行时实现规格][doc:design] · [示例][doc:examples]。
+架构 · 操作指南 · [公开接口][doc:interfaces] · 运行时实现规格 · [示例][doc:examples]。
 
 ### 参与贡献
 
@@ -174,21 +174,14 @@ isos pkg install island/mujoco-sim
 
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
-[doc:design]: <docs_cn/architecture_cn.md#doc-runtime-specifications>
 [doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
 [doc:examples]: <examples/README_cn.md>
 [doc:interfaces]: <docs_cn/api_cn.md>
-[doc:isos.commands]: <docs_cn/start_cn.md#doc-start-cli>
-[doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <docs_cn/start_cn.md>
 [doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
-[doc:nodes.eos]: <docs_cn/architecture_cn.md#doc-specs-nodes-eos>
+[doc:packages]: <docs_cn/start/packages_cn.md>
 [doc:project:en]: <README.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
-[doc:system.overview.ei]: <docs_cn/architecture_cn.md#doc-system-overview-ei>
-[doc:system.overview.eos]: <docs_cn/architecture_cn.md#doc-system-overview-eos>
-[doc:system.overview.isos]: <docs_cn/architecture_cn.md#doc-system-overview-isos>
 [doc:versions.current-version-identities]: <#版本>
 <!-- doc-links:end -->

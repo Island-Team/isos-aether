@@ -838,7 +838,7 @@ pub(crate) mod tests {
   #[test]
   fn published_setting_descriptor_matches_frozen_catalog_fixture() {
     let frozen: Value = serde_json::from_slice(include_bytes!(
-      "../../../tests/fixtures/skill_selection/catalog-setting.example.json"
+      "../../../../../tests/rust/isos/fixtures/skill_selection/catalog-setting.example.json"
     ))
     .unwrap();
     assert_eq!(setting_descriptor(), frozen);

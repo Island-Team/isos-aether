@@ -81,7 +81,7 @@ The major branches below follow the reader’s path from the repository introduc
 - **[API][doc:interfaces].** Read the public contracts.
 - **[Runtime specifications](#doc-runtime-specifications).** Look up implementation details by owner.
 - **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
-- **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the [changelog][doc:versions.current-version-identities] records versions and completed changes.
+- **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the changelog records versions and completed changes.
 
 **Ownership:** Architecture explains system design and implementation status. API guides define public interfaces. Node specs document built-ins, Core specs explain runtime mechanisms, and start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
 
@@ -91,17 +91,17 @@ The major branches below follow the reader’s path from the repository introduc
 
 The directories below separate deployment management, cognition, hardware execution, user interfaces and shared contracts.
 
-**`crates/isos/`:** The Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. Start here for deployment lifecycle or server changes; see [Graph deployment and process supervision][doc:design.isos].
+**`crates/isos/`:** The Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. Start here for deployment lifecycle or server changes; see Graph deployment and process supervision.
 
 **`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node’s ports and settings belong with its declaration.
 
 **`crates/isos-node-sdk/`:** The authoring and external-worker SDK for IsOS nodes. It connects shared node declarations to IsOS-owned worker hosting so package authors can use the same interfaces as built-ins; see [IsOS SDK][doc:sdk.isos].
 
-**`crates/node-sdk/`:** Shared Rust node infrastructure used through the IsOS and EOS SDKs. It provides declarations, datatype registration and validation, and local lifecycle/delivery mechanisms. Reusable payload definitions come from `contract/`; the [node contract][doc:sdk.node] defines their public rules.
+**`crates/node-sdk/`:** Shared Rust node infrastructure used through the IsOS and EOS SDKs. It provides declarations, datatype registration and validation, and local lifecycle/delivery mechanisms. Reusable payload definitions come from `contract/`; the node contract defines their public rules.
 
-**`ei/`:** The Python cognition and execution-bookkeeping component. `ei/node/` contains concrete nodes, `ei/lib/node/` supplies their SDK, and `ei/core/` contains reusable Cognition, Mission, Bridge and lifecycle services. Node-specific behavior stays with its node; shared algorithms and owner services belong in [Context, inference and mission execution][doc:design.ei].
+**`ei/`:** The Python cognition and execution-bookkeeping component. `ei/node/` contains concrete nodes, `ei/lib/node/` supplies their SDK, and `ei/core/` contains reusable Cognition, Mission, Bridge and lifecycle services. Node-specific behavior stays with its node; shared algorithms and owner services belong in Context, inference and mission execution.
 
-**[`eos/`][doc:eos].** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see [Hardware resources and command admission][doc:design.eos].
+**[`eos/`][doc:eos].** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see Hardware resources and command admission.
 
 **`ui/`:** The React browser workbench and Ink terminal interface, together with their shared client services. These clients inspect and operate deployments through server APIs; deployment and actuator admission remain with their owners. See [Workbench design][doc:design.isos.ui.webui].
 
@@ -111,7 +111,7 @@ The directories below separate deployment management, cognition, hardware execut
 
 **`examples/`:** Focused examples for graph composition and node/package authoring. Each example explains its setup and supported scope and links to the interfaces it demonstrates.
 
-**`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the [development checks][doc:contributing.verify-the-changed-boundary] to choose validation for the boundary you change.
+**`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the development checks to choose validation for the boundary you change.
 
 **`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts, node specs document built-ins, Core specs explain implementation, and start guides cover operation.
 
@@ -131,7 +131,7 @@ Each core owns reusable runtime mechanisms. Its built-in nodes expose concrete b
 
 **Core modules.** Use the [owner guides](#doc-specs-core) to trace deployment, cognition and task execution, or hardware and command admission through the runtime.
 
-**Shared types and package nodes.** Follow [package node setup][doc:design.isos.runtime.package-node-setup] from payload registration and package selection through native or worker startup.
+**Shared types and package nodes.** Follow package node setup from payload registration and package selection through native or worker startup.
 
 **Built-in nodes.** Use the [node catalog](#doc-specs-nodes) to find shipped components by core, layer, and group. Each node reference covers ports, settings, availability, and Stop behavior.
 
@@ -141,11 +141,11 @@ Each core owns reusable runtime mechanisms. Its built-in nodes expose concrete b
 
 The first part of a node type ID is its core namespace, which identifies the execution owner. Each owner guide maps its runtime mechanisms and authoring interfaces to the module pages.
 
-**[Island OS (IsOS) manager][doc:design.isos].** The `isos` core verifies packages and turns saved graphs into supervised deployments.
+**Island OS (IsOS) manager.** The `isos` core verifies packages and turns saved graphs into supervised deployments.
 
-**[Embodied Intelligence (EI)][doc:design.ei].** The `ei` core turns observations and operator goals into context, plans, and action requests.
+**Embodied Intelligence (EI).** The `ei` core turns observations and operator goals into context, plans, and action requests.
 
-**[Embodied OS (EOS)][doc:design.eos].** The `eos` core connects graphs to devices and simulators, retains observations, and admits actuator commands.
+**Embodied OS (EOS).** The `eos` core connects graphs to devices and simulators, retains observations, and admits actuator commands.
 
 <a id="doc-specs-nodes"></a><a id="built-in-nodes"></a>
 
@@ -157,7 +157,7 @@ A built-in node is a graph component supplied with IsOS. Choose a capability bel
 - [Cognition and task execution](#doc-specs-nodes-ei) cover context assembly, model inference, task selection and translating results into command proposals.
 - [Hardware, observations and command dispatch](#doc-specs-nodes-eos) cover mock hardware, resource pools, sensor processing and actuator admission.
 
-To place a node in a graph, read how a [saved instance selects its type and inputs][doc:sdk.node.saved-node-instance]. The [shared payload reference][doc:types] defines the data carried by ports. Check the supported route in the node reference before you [validate and run the graph][doc:isos.first-use]. To contribute a new implementation, start with [package and node authoring][doc:sdk].
+To place a node in a graph, read how a [saved instance selects its type and inputs][doc:sdk.node.saved-node-instance]. The shared payload reference defines the data carried by ports. Check the supported route in the node reference before you [validate and run the graph][doc:isos.first-use]. To contribute a new implementation, start with [package and node authoring][doc:sdk].
 
 <a id="doc-specs-nodes-isos"></a><a id="workbench-controls-and-monitors"></a>
 
@@ -221,14 +221,12 @@ Continue with [Contributors][doc:contributors].
 [doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
 [doc:contributing]: <contributing.md>
 [doc:contributing.documentation-ownership]: <contributing.md#doc-contributing-documentation-ownership>
-[doc:contributing.verify-the-changed-boundary]: <contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:contributors]: <../CONTRIBUTORS.md>
 [doc:design.ei]: <specs/core/ei.md>
 [doc:design.ei.cognition.model]: <specs/core/ei/inference.md>
 [doc:design.eos]: <specs/core/eos.md>
 [doc:design.isos]: <specs/core/isos.md>
 [doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
-[doc:design.isos.runtime.package-node-setup]: <specs/core/isos/deployment.md#doc-design-isos-runtime-package-node-setup>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
 [doc:eos]: <../eos/README.md>
 [doc:examples]: <../examples/README.md>
@@ -255,12 +253,9 @@ Continue with [Contributors][doc:contributors].
 [doc:sdk.ei.library]: <specs/core/ei/library.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk.md>
-[doc:sdk.node]: <api.md#doc-api-nodes>
 [doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.saved-node-instance]: <api/node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview:zh]: <../docs_cn/architecture_cn.md>
-[doc:types]: <api.md#doc-api-datatypes>
 [doc:versions]: <changelog.md>
-[doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

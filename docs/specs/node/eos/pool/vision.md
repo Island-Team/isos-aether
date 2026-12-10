@@ -4,7 +4,7 @@
 
 <a id="poolvision"></a>
 
-Vision export nodes expose retained visual samples through typed read-only outputs. The [shared pool export contract][doc:node.eos-pool.export] defines how each export binds its resource.
+Vision export nodes expose retained visual samples through typed read-only outputs. The shared pool export contract defines how each export binds its resource.
 
 | Node type | Resource and output datatype |
 | --- | --- |

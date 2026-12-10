@@ -39,7 +39,7 @@ Rust and Python use the same native parser/generator. Root generation currently 
 | Reference | Owning contract |
 | --- | --- |
 | `event_id` identifies one request, activation, or executable command. Related operations can use child IDs. | [Robot command flow][doc:design.isos.robot] |
-| `run_id` identifies a deployment attempt. `session_id` identifies an active core instance in that run. | [IsOS runtime][doc:design.isos.runtime] |
+| `run_id` identifies a deployment attempt. `session_id` identifies an active core instance in that run. | IsOS runtime |
 | Saved node paths and declared port names identify graph endpoints. Settings belong to the saved node in its revision. | [Saved node instances][doc:sdk.node.saved-node-instance] |
 | `robot_id` and `hardware_id` select a managed hardware binding. | [EOS hardware SDK][doc:sdk.eos.hardware] |
 | A publication origin identifies one retained sample across pool aliases. The destination cursor advances that pool's read position. | [EOS publication origin][doc:interfaces.server.eos.pool-origin] |
@@ -189,7 +189,6 @@ The [shared conformance fixtures](../../../contract/fixtures/foundation/conforma
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:design.isos.robot]: <../../specs/core/isos/robot.md>
-[doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.eos.pool-origin]: <../server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../server/isos.md>

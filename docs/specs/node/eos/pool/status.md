@@ -4,7 +4,7 @@
 
 <a id="poolstatus"></a>
 
-Status export nodes expose retained device observations through typed read-only outputs. The [shared pool export contract][doc:node.eos-pool.export] defines how each export binds its resource.
+Status export nodes expose retained device observations through typed read-only outputs. The shared pool export contract defines how each export binds its resource.
 
 | Node type | Resource and output datatype |
 | --- | --- |

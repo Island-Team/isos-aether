@@ -10,7 +10,7 @@ The reusable `ei.lib` interfaces support explicit Python callers. Each caller co
 
 For node composition, file placement and registration, follow the [authoring cookbook][doc:sdk.ei.authoring.node-authoring]. This page owns the foundation APIs and their usage boundaries.
 
-Node authors can also import the existing HTTP, clock and diagnostic helpers from `ei.lib.node.services`: `HttpCall`, `HttpLimits`, `HttpResponse`, `HttpError`, `Clock`, `SYSTEM_CLOCK`, `utc_timestamp`, scoped correlation helpers and logging functions. These are direct aliases of the owning leaf modules below, with the same limits and resource ownership. They introduce no second transport or logging implementation. `Node.clock` and `Node.logger` provide injected local time and a node logger after runtime initialization; the application still configures log sinks once. See the [single-file SDK][doc:sdk.ei.authoring.node-authoring] for bounded `spawn` and Stop; each task must cancel and close its owned `HttpCall`.
+Node authors can also import the existing HTTP, clock and diagnostic helpers from `ei.lib.node.services`: `HttpCall`, `HttpLimits`, `HttpResponse`, `HttpError`, `Clock`, `SYSTEM_CLOCK`, `utc_timestamp`, scoped correlation helpers and logging functions. These are direct aliases of the owning leaf modules below, with the same limits and resource ownership. They introduce no second transport or logging implementation. `Node.clock` and `Node.logger` provide injected local time and a node logger after runtime initialization; the application still configures log sinks once. See the single-file SDK for bounded `spawn` and Stop; each task must cancel and close its owned `HttpCall`.
 
 <a id="foundation-choose-a-foundation"></a><a id="choose-a-foundation"></a>
 
@@ -35,10 +35,10 @@ Copy the complete `library_usage.py` block from the [example README][doc:ei.exam
 
 ```bash
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/library_usage.py --log-dir data/test/sdk-library/log
-PYTHONPATH=. ei/.venv/bin/python -m pytest ei/tests/ei/test_sdk_library_example.py -q
+PYTHONPATH=. ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_library_example.py -q
 ```
 
-The [runnable example][doc:ei.examples.libraryusagepy] starts an HTTP health service on a dynamically assigned loopback port, reads it with `HttpCall`, validates its JSON in `fetch_health`, and prints the parsed health, UTC timestamp, local elapsed nanoseconds and correlation context. It shuts down the listener, closes its socket and joins its serving thread on both success and exception. It starts no owner or graph node and needs no external endpoint or model. The [example tests](../../../../ei/tests/ei/test_sdk_library_example.py) verify clock injection, context restoration and cleanup after an HTTP response budget rejection.
+The runnable example starts an HTTP health service on a dynamically assigned loopback port, reads it with `HttpCall`, validates its JSON in `fetch_health`, and prints the parsed health, UTC timestamp, local elapsed nanoseconds and correlation context. It shuts down the listener, closes its socket and joins its serving thread on both success and exception. It starts no owner or graph node and needs no external endpoint or model. The [example tests](../../../../tests/ei/ei/test_sdk_library_example.py) verify clock injection, context restoration and cleanup after an HTTP response budget rejection.
 
 `main()` configures logging once and logs only readiness and elapsed time. `fetch_health(endpoint, *, clock=SYSTEM_CLOCK, limits=HEALTH_LIMITS)` accepts its dependencies without reconfiguring logging. The example's two-second deadline and 1 KiB byte limits are explicit application choices; the table below describes transport defaults.
 
@@ -86,7 +86,7 @@ The asynchronous `VLMClient` retains its existing injected planner protocol and 
 
 ## Inject time without changing source time
 
-`ei.lib.clock` re-exports `Clock`, `SystemClock`, `SYSTEM_CLOCK` and `utc_timestamp` from the shared [clock contract][doc:sdk.foundation]. Existing EI imports remain valid, but there is one native implementation rather than an EI-specific system clock. Injected test clocks remain supported.
+`ei.lib.clock` re-exports `Clock`, `SystemClock`, `SYSTEM_CLOCK` and `utc_timestamp` from the shared clock contract. Existing EI imports remain valid, but there is one native implementation rather than an EI-specific system clock. Injected test clocks remain supported.
 
 Pass the same clock to a component and its owned HTTP calls. Measure local intervals by subtracting readings from its monotonic domain; format persisted event times with UTC. A test can provide an independently controlled clock to verify deadlines and timestamps without changing host time. A clock injection does not convert EOS simulation timestamps to host monotonic time. Retain the original source clock and timestamp; an ingress receipt timestamp can describe receipt freshness only. See the [clock foundation][doc:design.ei.runtime.runtime.local-clock-foundation].
 
@@ -105,7 +105,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
   logger.info("health_checked", ready=True, elapsed_ns=250000)
 ```
 
-The application entry calls `configure_logging(log_dir, config, *, level=None, run_id=None, managed=False, clock=SYSTEM_CLOCK)` once, before obtaining loggers with `get_logger(name)`. Configuration is process-wide and later calls are no-ops. A managed caller supplies its validated run identity. Reusable nodes and libraries use the existing configuration rather than selecting new sinks. The EI adapter delegates common sanitization and formatting to the [foundation][doc:sdk.foundation]; EI retains reviewed event policy and its stricter metadata exclusions. Prefer useful scalar metadata and do not rely on sanitization to make a raw response suitable for logging. `log_once(logger, level, event, *, key=None, **kwargs)` suppresses repeated diagnostics for that process/dedupe key, so it is unsuitable for counting individual requests.
+The application entry calls `configure_logging(log_dir, config, *, level=None, run_id=None, managed=False, clock=SYSTEM_CLOCK)` once, before obtaining loggers with `get_logger(name)`. Configuration is process-wide and later calls are no-ops. A managed caller supplies its validated run identity. Reusable nodes and libraries use the existing configuration rather than selecting new sinks. The EI adapter delegates common sanitization and formatting to the foundation; EI retains reviewed event policy and its stricter metadata exclusions. Prefer useful scalar metadata and do not rely on sanitization to make a raw response suitable for logging. `log_once(logger, level, event, *, key=None, **kwargs)` suppresses repeated diagnostics for that process/dedupe key, so it is unsuitable for counting individual requests.
 
 Console severity inherits the resolved logging level unless `logging.console.level` is explicitly authored. Setting the main level to DEBUG therefore enables blue debug status without a second console override; explicitly setting a stricter console level still narrows display.
 
@@ -166,7 +166,7 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 
 | Module | Calls and responsibility |
 | --- | --- |
-| `ei.lib.node` | `Node`, `Setup`, `Payload`, `Settings`, `Field`, `node`, `payload`, `shared_payload`, `Reject`, `start`; see [single-file authoring][doc:sdk.ei.authoring.node-authoring]. |
+| `ei.lib.node` | `Node`, `Setup`, `Payload`, `Settings`, `Field`, `node`, `payload`, `shared_payload`, `Reject`, `start`; see single-file authoring. |
 | `ei.node.node` | `validate_value`, `IsolatedNode`; direct invocation only, no graph execution route |
 | `ei.core.mission.queue` | `MissionQueue`, `MissionStore`, document types and typed mutation errors |
 | `ei.core.mission.memory` | `EpisodicStore`, `WorkingStore`, `ReferenceStore`, `LocalMemoryStore`, `RecallService`, lazy `SqliteVecIndex` |
@@ -366,7 +366,7 @@ World, detection, and speech resource paths and versioned payloads are defined i
 
 The capability is joined to Gateway discovery by robot ID, primitive, exact version, and device ID. Schemas describe valid arguments; they do not independently admit actions. Device-scoped calls require the exact discovered device, while runtime-scoped actions have an empty device ID.
 
-**Related.** [EOS operation handling][doc:design.ei.runtime.bridge], [execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation], and [mission recovery][doc:design.ei.mission.missions].
+**Related.** EOS operation handling, execution, and [mission recovery][doc:design.ei.mission.missions].
 
 <a id="skills"></a><a id="skills-1"></a>
 
@@ -394,7 +394,7 @@ EI registers six direct-call `@v0.2` cognition node types. They have no `port_ro
 
 The [shared cognition types][doc:types.cognition] define attribution fields and values used across those groups. The six earlier pipeline data IDs (`resource_bundle`, `observation_set`, `context_snapshot`, `selected_mission`, `primitive_proposal`, and `health_update`, each `@v0.2`) still have broad object schemas. Their current stage outputs use different legacy payload shapes, so strict descriptors cannot be registered until handlers and direct fixtures emit the same attributed, bounded wire values. They are not validated by the direct cognition validator.
 
-Built-ins now use [unified descriptor discovery and lazy factories][doc:sdk.ei.authoring.compiled-definitions]; reusable transport interfaces are in the [foundation library SDK](#foundation). The owner no longer maintains a separate built-in construction conditional.
+Built-ins now use unified descriptor discovery and lazy factories; reusable transport interfaces are in the [foundation library SDK](#foundation). The owner no longer maintains a separate built-in construction conditional.
 
 `ei.node.node.IsolatedNode` owns shared direct-host admission and lifecycle. Per-node handlers and declarations live under `ei/node/cognition/{policy,world}/` and `ei/node/mission/memory/`; policy group reuse is `policy/policy.py`, and memory group reuse is `memory/memory.py`. Native loading remains a generic owner service. No direct handler remains in `core/system/`.
 
@@ -402,7 +402,7 @@ Built-ins now use [unified descriptor discovery and lazy factories][doc:sdk.ei.a
 
 ## Verification
 
-`ei/tests/ei/test_isolated.py` is a direct fixture unit test for schema admission, model availability, equivalent System 1 behavior, VLA output rejection, shadow prediction, memory policy, health, and Stop. `ei/tests/ei/test_isolated_native.py` compiles a fixture `isos_node_v1` library and checks native input/output and Stop through the EI host. Run `PYTHONPATH=ei ei/.venv/bin/python -m pytest ei/tests/ei/test_isolated.py ei/tests/ei/test_isolated_native.py -q` from the repository root. These tests use a fixed clock and no physical device or model weight.
+`tests/ei/ei/test_isolated.py` is a direct fixture unit test for schema admission, model availability, equivalent System 1 behavior, VLA output rejection, shadow prediction, memory policy, health, and Stop. `tests/ei/ei/test_isolated_native.py` compiles a fixture `isos_node_v1` library and checks native input/output and Stop through the EI host. Run `PYTHONPATH=ei ei/.venv/bin/python -m pytest tests/ei/ei/test_isolated.py tests/ei/ei/test_isolated_native.py -q` from the repository root. These tests use a fixed clock and no physical device or model weight.
 
 <a id="direct-policy"></a><a id="direct-call-policies"></a><a id="doc-sdk-ei-library-direct-call-policies"></a>
 
@@ -422,13 +422,13 @@ The model nodes require `model_resource_id`, a nonempty resource selector of at 
 
 ### VLA input payload
 
-`vla_input@v0.2` uses the [shared attribution fields][doc:types.cognition] and requires `image`, `language`, and `robot_state` objects. `image` carries resource ID, SHA-256 digest, source time, frame, width and height of 1–8192 pixels, `jpeg` or `rgb8` encoding, and calibration ID. `language` carries `text` (1–4096 characters) and `language` (2–16 characters); the same two fields define `language_instruction@v0.2`. `robot_state` carries source time, frame, 1–64 unique joint names, equally many finite `position_rad` values within ±12.57, and model version. Image and robot times must each be fresh, and their frames must match the outer frame. Image bytes are not embedded: the direct validator checks reference metadata and digest syntax but does not fetch the bytes or verify their digest or calibration.
+`vla_input@v0.2` uses the shared attribution fields and requires `image`, `language`, and `robot_state` objects. `image` carries resource ID, SHA-256 digest, source time, frame, width and height of 1–8192 pixels, `jpeg` or `rgb8` encoding, and calibration ID. `language` carries `text` (1–4096 characters) and `language` (2–16 characters); the same two fields define `language_instruction@v0.2`. `robot_state` carries source time, frame, 1–64 unique joint names, equally many finite `position_rad` values within ±12.57, and model version. Image and robot times must each be fresh, and their frames must match the outer frame. Image bytes are not embedded: the direct validator checks reference metadata and digest syntax but does not fetch the bytes or verify their digest or calibration.
 
 <a id="policy-vlainputv02-schema"></a><a id="vla_inputv02-schema"></a>
 
 #### `vla_input@v0.2` schema
 
-The authoritative executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The outer object also requires the [shared attribution fields][doc:types.cognition]. Every field below is required; nested objects reject additional fields.
+The authoritative executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The outer object also requires the shared attribution fields. Every field below is required; nested objects reject additional fields.
 
 | Field | JSON type / unit | Purpose | Absence / validation |
 | --- | --- | --- | --- |
@@ -447,7 +447,7 @@ The authoritative executable descriptor is [`DATA_TYPES` in `node/node.py`](../.
 | `robot_state.position_rad` | array of numbers / rad | Joint positions in matching order. | Required; same length as names, 1–64 finite values, each −12.57 to 12.57. |
 | `robot_state.model_version` | string / — | Robot model version. | Required; 1–128 characters. |
 
-This [fixture input](../../../../ei/tests/ei/test_isolated.py) is valid at the fixture time `2026-01-01T00:00:00+00:00`:
+This [fixture input](../../../../tests/ei/ei/test_isolated.py) is valid at the fixture time `2026-01-01T00:00:00+00:00`:
 
 ```json
 {
@@ -510,7 +510,7 @@ These types accept in-process direct calls only, with no declared graph carrier 
 
 ### Prediction payload and behavior
 
-`prediction@v0.2` uses the [shared attribution fields][doc:types.cognition] plus `target_id`, finite `predicted_value`, `unit:"rad"`, nonnegative `uncertainty_rad`, and `shadow_mode:true`. It never replaces measured EOS state or issues an actuator command. `shadow_mode` defaults to true and must stay true. `max_input_age_ms` defaults to 5000 (1–60000), and `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, expired proposals, nonfinite values, and payloads over 65,536 bytes reject. The port declaration is optional; a direct caller chooses the `candidate` port and value. `read` returns the last prediction without invoking work; `health` includes generation and source time; `stop` closes input.
+`prediction@v0.2` uses the shared attribution fields plus `target_id`, finite `predicted_value`, `unit:"rad"`, nonnegative `uncertainty_rad`, and `shadow_mode:true`. It never replaces measured EOS state or issues an actuator command. `shadow_mode` defaults to true and must stay true. `max_input_age_ms` defaults to 5000 (1–60000), and `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, expired proposals, nonfinite values, and payloads over 65,536 bytes reject. The port declaration is optional; a direct caller chooses the `candidate` port and value. `read` returns the last prediction without invoking work; `health` includes generation and source time; `stop` closes input.
 
 For example, the predictor accepts this candidate:
 
@@ -550,7 +550,7 @@ It emits a shadow prediction with the same source identity:
 
 #### `prediction@v0.2` schema
 
-The executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The [shared attribution fields][doc:types.cognition] and every field below are required; unknown fields reject.
+The executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The shared attribution fields and every field below are required; unknown fields reject.
 
 | Field | JSON type / unit | Purpose | Absence / validation |
 | --- | --- | --- | --- |
@@ -560,7 +560,7 @@ The executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/nod
 | `uncertainty_rad` | number / rad | Prediction uncertainty. | Required; finite and at least 0. |
 | `shadow_mode` | boolean / — | Marks non-actuating prediction. | Required; exactly `true`. |
 
-> **Tip:** The candidate and prediction examples use the fixed [test fixture](../../../../ei/tests/ei/test_isolated.py) time. Update timestamps and expiry before a live call to avoid stale-input rejection.
+> **Tip:** The candidate and prediction examples use the fixed [test fixture](../../../../tests/ei/ei/test_isolated.py) time. Update timestamps and expiry before a live call to avoid stale-input rejection.
 
 <a id="predictor-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-1"></a>
 Invocation and timing follow the [common direct-call rules](#invocation-carrier-and-timing).
@@ -580,7 +580,7 @@ Both nodes are direct-call only; graph validation rejects them with `isolated_no
 
 ### Memory reference payload and behavior
 
-`memory_reference@v0.2` uses the [shared attribution fields][doc:types.cognition] plus `record_id` and `policy_id` (each 1–128 characters) and lowercase SHA-256 `digest`. A query must match the stored policy ID. The store remains EI cognition state, separate from EOS physical datasets. `max_records` defaults to 32 (1–256). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, and payloads over 65,536 bytes reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
+`memory_reference@v0.2` uses the shared attribution fields plus `record_id` and `policy_id` (each 1–128 characters) and lowercase SHA-256 `digest`. A query must match the stored policy ID. The store remains EI cognition state, separate from EOS physical datasets. `max_records` defaults to 32 (1–256). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, and payloads over 65,536 bytes reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
 
 <a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a>
 
@@ -592,7 +592,7 @@ Both nodes are direct-call only; graph validation rejects them with `isolated_no
 | `policy_id` | string / — | Policy scope for recall. | Required; 1–128 characters; must match stored record for a query. |
 | `digest` | string / — | Declared content SHA-256. | Required; exactly 64 lowercase hexadecimal characters. |
 
-At the [fixture](../../../../ei/tests/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, both `record` and matching `query` use:
+At the [fixture](../../../../tests/ei/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, both `record` and matching `query` use:
 
 ```json
 {
@@ -613,15 +613,12 @@ Invocation and timing follow the [common direct-call rules](#invocation-carrier-
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.memory.design]: <memory.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue.md>
-[doc:design.ei.runtime.bridge]: <bridge.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
-[doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library:zh]: <../../../../docs_cn/specs/core/ei/library_cn.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk.md>

@@ -36,29 +36,29 @@ IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `
 
 私有源码登记将软件包的已验证 UUID 与检出目录绑定。显式移动会先比对旧路径再更新绑定，Sync 会拒绝已登记检出产出的不同谱系。见[软件包操作][doc:packages]。
 
-IsOS 可生成 Rust、Python 和 C++ 软件包模板，并为支持嵌套记录和同类型数组的封闭 JSON 记录生成 Rust、Python 和 C++ 类型绑定。CLI 与 Web 支持通过绑定来源的批准安装精确的签名 Center 发行版。保存图可绑定已验证的软件包闭包，并从选定的 Center 恢复软件包。产品模式模拟部署测试覆盖检查、Apply、运行和确认 Stop。见[软件包操作][doc:packages]、[软件包 SDK][doc:sdk.package]及[图需求][doc:sdk.node.requirements]。
+IsOS 可生成 Rust、Python 和 C++ 软件包模板，并为支持嵌套记录和同类型数组的封闭 JSON 记录生成 Rust、Python 和 C++ 类型绑定。CLI 与 Web 支持通过绑定来源的批准安装精确的签名 Center 发行版。保存图可绑定已验证的软件包闭包，并从选定的 Center 恢复软件包。产品模式模拟部署测试覆盖检查、Apply、运行和确认 Stop。见软件包操作、[软件包 SDK][doc:sdk.package]及[图需求][doc:sdk.node.requirements]。
 
 ## 2026-12-06
 
-IsOS 在 Web 编辑器中校验软件包配置，并支持从 Web 和 CLI 显式检查。图 Apply 校验选中的配置，运行时验证已准入的输入。软件包 CLI 可生成 Rust 工作进程模板、构建归档和注册私有源码目录。工作台首页支持通过官方中心查找发行版，CLI 可查看已配置来源的已验证索引快照。见[软件包操作][doc:packages]和[软件包契约][doc:sdk.package]。
+IsOS 在 Web 编辑器中校验软件包配置，并支持从 Web 和 CLI 显式检查。图 Apply 校验选中的配置，运行时验证已准入的输入。软件包 CLI 可生成 Rust 工作进程模板、构建归档和注册私有源码目录。工作台首页支持通过官方中心查找发行版，CLI 可查看已配置来源的已验证索引快照。见软件包操作和软件包契约。
 
 ## 2026-12-04
 
 IsOS 在 Graph 页头显示 EI 和 EOS 的配置服务及运行时启动状态。程序身份与部署就绪检查独立加载；保存配置变化或操作员手动重新载入时刷新就绪检查。工作台合并浏览器和核心日志，按机器人记住浮动面板布局，并为按严重程度着色的消息保留固定一行。见 [Web 工作台][doc:design.isos.ui.webui]及[日志设计][doc:design.isos.logger]。
 
-内置和外部节点均可通过归属方 SDK 记录带节点归属的诊断信息。归属方报告生命周期与健康状态，并在交付和 Stop 限制内恢复符合条件的工作。EI 命令桥根据测量状态将有界模型目标转换为类型化 EOS 命令，EOS 保留最终准入权。见[节点编写][doc:sdk.node]与[命令桥][doc:nodes.ei.bridge.command]。
+内置和外部节点均可通过归属方 SDK 记录带节点归属的诊断信息。归属方报告生命周期与健康状态，并在交付和 Stop 限制内恢复符合条件的工作。EI 命令桥根据测量状态将有界模型目标转换为类型化 EOS 命令，EOS 保留最终准入权。见节点编写与[命令桥][doc:nodes.ei.bridge.command]。
 
 ## 2026-12-03
 
-IsOS 每个部署只允许一个 EOS 实例，多 EOS 布局和布线预留在部署拓扑中。EOS 软件包端口可以引用已验证依赖包中的精确数据类型。工作台为机械臂节点建议 `arm-0`、`arm-1` 等 ID。见 [IsOS 运行时][doc:design.isos.runtime]、[数据类型注册][doc:sdk.node.unified-datatype-registration]和[图编辑器][doc:design.isos.ui.webui]。
+IsOS 每个部署只允许一个 EOS 实例，多 EOS 布局和布线预留在部署拓扑中。EOS 软件包端口可以引用已验证依赖包中的精确数据类型。工作台为机械臂节点建议 `arm-0`、`arm-1` 等 ID。见 [IsOS 运行时][doc:design.isos.runtime]、[数据类型注册][doc:sdk.node.unified-datatype-registration]和图编辑器。
 
-SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。见[节点概览][doc:sdk.node]和[首次使用指南][doc:isos.first-deployment]。
+SDK 节点概览现链接到声明、数据类型、注册表和保存实例的独立参考。见节点概览和[首次使用指南][doc:isos.first-deployment]。
 
 **卡片输入：** 节点卡片显示一小批由节点类型自身声明推导出的设置：带 `selector` 的进入主配置槽位，白名单内的 `string`/`endpoint` 设置进入环境配置槽位，各自最多三个，按声明顺序。卡片与检查器编辑同一份图草稿，任一入口的修改都会立即反映到另一处。不改契约、不改 Rust、不改 Python。验证：UI 类型检查、新增的卡片字段测试、既有卡片测试与本地打包。
 
 ## 2026-12-01
 
-直接运行 `isos` 会启动管理器并打开 Web 工作台。管理器自动启动 EI 和 EOS 设置服务。使用 `isos status` 查看部署状态，脚本使用 `isos status --json`。具名图命令检查并应用已保存的修订，`isos deployment start` 启动已应用的图并返回终端。[首次部署][doc:isos.first-deployment]
+直接运行 `isos` 会启动管理器并打开 Web 工作台。管理器自动启动 EI 和 EOS 设置服务。使用 `isos status` 查看部署状态，脚本使用 `isos status --json`。具名图命令检查并应用已保存的修订，`isos deployment start` 启动已应用的图并返回终端。首次部署
 
 ## 2026-11-30
 
@@ -70,15 +70,15 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 ## 2026-11-26
 
-**文档规范 2.0.2：** JSON 示例中的每个数组均使用单行。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
+**文档规范 2.0.2：** JSON 示例中的每个数组均使用单行。参见写作规范。
 
-**文档规范 2.0.1：** 明确正文、图示、可复制示例、语义短注、列表、小表格及故障提示的适用方式，并应用到双语阅读指南。参见[写作规范][doc:conventions.documentation-structure-and-writing]。
+**文档规范 2.0.1：** 明确正文、图示、可复制示例、语义短注、列表、小表格及故障提示的适用方式，并应用到双语阅读指南。参见写作规范。
 
 **源码开发与软件包图：** 图可从显式注册的本地目录选择 `source`，包括未提交文件。软件包清单 `0.2.3` 增加完整图贡献及精确依赖；安装先解析闭包，再展示下载量与磁盘估计并请求批准。参见[软件包操作][doc:packages.profiles]。
 
 **已发布图基线：** 公开产品标签 `v0.2.1` 的 `config/version-support.toml` 记录保存图 `0.2.0`。本次将此保存契约递增到 `0.2.1`；当前源码/产品仍为 `0.2.3`。下文较早的 `0.3.0`/`0.3.1` 条目描述开发历史，并非已发布图基线。归属方本地 profile `0.2.1` 是另一种嵌套表示；版本文字相同不代表与保存的扁平图格式相同。
 
-**图需求与启动 profile：** 保存图 `0.2.1` 记录 IsOS 兼容范围及自动生成的精确软件包汇总。隔离启动 profile 在共享并排存储上为每个软件包 ID 选择一个版本。[软件包 CLI][doc:packages.profiles]提供从图安装与受引用保护的精确版本卸载；[SDK 需求][doc:sdk.node.requirements]定义保存字段和迁移。源码/产品 `0.2.3`、归属方本地投影及线协议版本保持独立。
+**图需求与启动 profile：** 保存图 `0.2.1` 记录 IsOS 兼容范围及自动生成的精确软件包汇总。隔离启动 profile 在共享并排存储上为每个软件包 ID 选择一个版本。软件包 CLI提供从图安装与受引用保护的精确版本卸载；[SDK 需求][doc:sdk.node.requirements]定义保存字段和迁移。源码/产品 `0.2.3`、归属方本地投影及线协议版本保持独立。
 
 ## 2026-11-24
 
@@ -94,11 +94,11 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-23dispatcher-图命令路径"></a>
 
-**Dispatcher 图命令路径：** 机器人演示现将 EOS 入口的 `command` 连接到 Dispatcher 的 `request`；入口仅转发跨核心命令封装。Dispatcher 准入所选硬件命令，并由自身 `receipt` 将实际结果返回 EI。编辑器同时保留静态端口与硬件派生部件端口，修改绑定时保留请求边。已有仅 API 或类型化部件图保持请求输入可选。参见[节点契约][doc:nodes.eos.dispatcher]及[验证][doc:contributing.verify-the-changed-boundary]。本次变更不发布仿真软件包。
+**Dispatcher 图命令路径：** 机器人演示现将 EOS 入口的 `command` 连接到 Dispatcher 的 `request`；入口仅转发跨核心命令封装。Dispatcher 准入所选硬件命令，并由自身 `receipt` 将实际结果返回 EI。编辑器同时保留静态端口与硬件派生部件端口，修改绑定时保留请求边。已有仅 API 或类型化部件图保持请求输入可选。参见[节点契约][doc:nodes.eos.dispatcher]及验证。本次变更不发布仿真软件包。
 
 <a id="2026-11-23显式推理与池写入图"></a>
 
-**显式推理与池写入图：** 唯一机器人演示图现在显示上下文 → llama 专用推理 → EI 命令翻译 → 类型化 EI/EOS 入口 → SDK Dispatcher 准入。文本端口共享 `text_message@v0.1`，图像保留独立端口。七个现有写入器显式展示硬件到池的发布关系，保留生产者精确类型与时钟。默认图具有 25 个节点；更换机器人硬件不要求新增推理或翻译节点。SDK 增加归属方授权的延迟 Dispatcher 能力，回执记录实际准入结果。参见[当前图][doc:isos.first-deployment]及[验证][doc:contributing.verify-the-changed-boundary]。本次源码变更不发布模拟器候选。
+**显式推理与池写入图：** 唯一机器人演示图现在显示上下文 → llama 专用推理 → EI 命令翻译 → 类型化 EI/EOS 入口 → SDK Dispatcher 准入。文本端口共享 `text_message@v0.1`，图像保留独立端口。七个现有写入器显式展示硬件到池的发布关系，保留生产者精确类型与时钟。默认图具有 25 个节点；更换机器人硬件不要求新增推理或翻译节点。SDK 增加归属方授权的延迟 Dispatcher 能力，回执记录实际准入结果。参见当前图及验证。本次源码变更不发布模拟器候选。
 
 <a id="2026-11-23唯一机器人演示图迁移"></a>
 
@@ -106,21 +106,21 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-23可配置完整分辨率机器人相机链"></a>
 
-**可配置完整分辨率机器人相机链：** MuJoCo 相机节点默认采用可调整的 1280×720；机器人图保留全部智能体视觉池，选择一个供模型推理，仅将独立自由相机暴露给 Vision。EI 通过现有有栅栏二进制媒体通道读取有界 JPEG，并使用独立可配置的直接推理预算。通用节点检查器公开资源／池／硬件上限、默认值／覆盖值来源、契约边界及完整可编辑配置。参见[组合设计][doc:design.isos.robot]及[验证][doc:contributing.verify-the-changed-boundary]。相机移动控制仍为目标，0.2.8 候选尚未发布。
+**可配置完整分辨率机器人相机链：** MuJoCo 相机节点默认采用可调整的 1280×720；机器人图保留全部智能体视觉池，选择一个供模型推理，仅将独立自由相机暴露给 Vision。EI 通过现有有栅栏二进制媒体通道读取有界 JPEG，并使用独立可配置的直接推理预算。通用节点检查器公开资源／池／硬件上限、默认值／覆盖值来源、契约边界及完整可编辑配置。参见[组合设计][doc:design.isos.robot]及验证。相机移动控制仍为目标，0.2.8 候选尚未发布。
 
 ## 2026-11-22
 
 <a id="2026-11-22紧凑机器人模型控制图"></a>
 
-**紧凑机器人模型控制图：** 源码增加异构合并 EOS 状态快照和图像导出、通用有界 EI 观测/推理/控制会话，以及带运行栅栏和显式开始/停止的操作者文本。直接与思考模式复用现有推理设置，命令回执进入动态上下文后缀。视觉页具有无边框固定画布、单视图填满、拖动/缩放、填满窗口及全屏。MuJoCo 0.2.8 候选迁移到当前节点/包接口，发现受支持的 RoboCasa 全身部件。Stop 在对应 EOS owner 证明停止前保留包服务。见[设计][doc:design.isos.robot]、[视觉目标][doc:design.isos.ui.webui]和[验证][doc:contributing.verify-the-changed-boundary]。旁观相机控制及调试 CLI 为文档目标。本次是源码变更和本地合格候选，不是包发布。
+**紧凑机器人模型控制图：** 源码增加异构合并 EOS 状态快照和图像导出、通用有界 EI 观测/推理/控制会话，以及带运行栅栏和显式开始/停止的操作者文本。直接与思考模式复用现有推理设置，命令回执进入动态上下文后缀。视觉页具有无边框固定画布、单视图填满、拖动/缩放、填满窗口及全屏。MuJoCo 0.2.8 候选迁移到当前节点/包接口，发现受支持的 RoboCasa 全身部件。Stop 在对应 EOS owner 证明停止前保留包服务。见[设计][doc:design.isos.robot]、视觉目标和验证。旁观相机控制及调试 CLI 为文档目标。本次是源码变更和本地合格候选，不是包发布。
 
 <a id="2026-11-22--isos-节点-sdk未发布"></a>
 
-**IsOS 节点 SDK（未发布）：** IsOS 与 EOS 现在共享不绑定所有者的 Rust 声明、验证及本地宿主基础。类型化 IsOS Button、Vision 叶节点保留公开目录及已验证路线。IsOS 门面新增有界外部工作进程，提供运行围栏、设置、经过验证的输入／读取和可重试 Stop。15 节点 SDK 演示在现有 14 节点模拟演示中增加独立软件包节点；默认演示仍无需软件包。见[编写指南][doc:sdk.isos]及[验证][doc:contributing.verify-the-changed-boundary]。本源码变更不发布软件包，也不增加通用图传输。
+**IsOS 节点 SDK（未发布）：** IsOS 与 EOS 现在共享不绑定所有者的 Rust 声明、验证及本地宿主基础。类型化 IsOS Button、Vision 叶节点保留公开目录及已验证路线。IsOS 门面新增有界外部工作进程，提供运行围栏、设置、经过验证的输入／读取和可重试 Stop。15 节点 SDK 演示在现有 14 节点模拟演示中增加独立软件包节点；默认演示仍无需软件包。见[编写指南][doc:sdk.isos]及验证。本源码变更不发布软件包，也不增加通用图传输。
 
 <a id="2026-11-22--当前源码对齐未发布"></a>
 
-**当前源码对齐（未发布）：** 开发脚本适配当前 owner 路径与自定义 Cargo 目标目录；已移除的 sandbox／safety 默认配置链接不再阻断安装。仓库默认演示使用内置 mock 控制及 EI 认知／Mission 节点，相机软件包示例独立保留。IsOS 向 EOS 投影时保留规范 EI 转发器来源，并区分领域版本设置与软件包固定版本。服务端路由引用及双语 SDK 阅读路径已对齐；被取代的纯直接调用片段已合并。可读运行日志以 INFO 及以上为主，JSONL 保留为调试配套；持久化 UI 诊断共享所选根数据目录。参见[验证][doc:contributing.verify-the-changed-boundary]及[日志契约][doc:interfaces.server.isos.local-core-log-contract]。
+**当前源码对齐（未发布）：** 开发脚本适配当前 owner 路径与自定义 Cargo 目标目录；已移除的 sandbox／safety 默认配置链接不再阻断安装。仓库默认演示使用内置 mock 控制及 EI 认知／Mission 节点，相机软件包示例独立保留。IsOS 向 EOS 投影时保留规范 EI 转发器来源，并区分领域版本设置与软件包固定版本。服务端路由引用及双语 SDK 阅读路径已对齐；被取代的纯直接调用片段已合并。可读运行日志以 INFO 及以上为主，JSONL 保留为调试配套；持久化 UI 诊断共享所选根数据目录。参见验证及[日志契约][doc:interfaces.server.isos.local-core-log-contract]。
 
 <a id="2026-11-22ei-图发布基础设施"></a>
 
@@ -128,7 +128,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-22eos-节点-sdk-与源码归属"></a>
 
-**EOS 节点 SDK 与源码归属：** EOS 源码现遵循 `eos/node/<layer>/<group>/<node>.rs`，通用编写框架位于 `eos/lib/node/`，所有者/profile/broker 服务位于 `eos/core/`。单文件 Rust SDK 从设置/载荷派生 schema、端口和工厂，支持受信任编译发现、原生软件导出及兼容同步软件路由生成。现有节点、数据类型、图、ABI 和可执行文件身份保持稳定；池存储、授权、历史/媒体限制及 Stop 记账保留原所有者。参见[编写][doc:sdk.eos]、[运行时][doc:design.eos.sdk]和[验证][doc:contributing.verify-the-changed-boundary]。通用软件宿主拒绝不支持的池依赖和启动发布；仅直接调用处理器保留门控。本次为源码变更，不是包发布。
+**EOS 节点 SDK 与源码归属：** EOS 源码现遵循 `eos/node/<layer>/<group>/<node>.rs`，通用编写框架位于 `eos/lib/node/`，所有者/profile/broker 服务位于 `eos/core/`。单文件 Rust SDK 从设置/载荷派生 schema、端口和工厂，支持受信任编译发现、原生软件导出及兼容同步软件路由生成。现有节点、数据类型、图、ABI 和可执行文件身份保持稳定；池存储、授权、历史/媒体限制及 Stop 记账保留原所有者。参见[编写][doc:sdk.eos]、[运行时][doc:design.eos.sdk]和验证。通用软件宿主拒绝不支持的池依赖和启动发布；仅直接调用处理器保留门控。本次为源码变更，不是包发布。
 
 <a id="2026-11-22ei-单文件节点-sdk"></a>
 
@@ -200,7 +200,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="2026-11-18机器人绑定保存图-031"></a>
 
-**机器人绑定保存图 `0.3.1`：** 源码变更 `a2829f3f7` 将 starter 和图池迁移为多 EOS 保存格式。图声明 `robots`、`eos_instances`，EOS 节点路径增加实例段。显式转换改写引用和选定旧 Dispatcher 绑定，保留精确软件包引用。归属方本地 profile `0.2.1` 仍是独立身份。见[图迁移][doc:sdk.node.migrate-a-saved-profile-or-package-implementation]和 [IsOS 转换端点][doc:interfaces.server.isos.graph-api-v1]。
+**机器人绑定保存图 `0.3.1`：** 源码变更 `a2829f3f7` 将 starter 和图池迁移为多 EOS 保存格式。图声明 `robots`、`eos_instances`，EOS 节点路径增加实例段。显式转换改写引用和选定旧 Dispatcher 绑定，保留精确软件包引用。归属方本地 profile `0.2.1` 仍是独立身份。见图迁移和 IsOS 转换端点。
 
 ## 2026-11-11
 
@@ -212,7 +212,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 
 <a id="isosui-交付"></a>
 
-**IsosUI 交付：** 已交付图编辑、类型化控制／结果查询、当前运行日志及共享 Web／TUI 客户端。当前交互与限制由[客户端指南][doc:design.isos.ui.webui]定义。
+**IsosUI 交付：** 已交付图编辑、类型化控制／结果查询、当前运行日志及共享 Web／TUI 客户端。当前交互与限制由客户端指南定义。
 
 <a id="v021-仅源码-beta-候选"></a>
 
@@ -238,7 +238,6 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:ei.first-use]: <start/ei_cn.md>
 [doc:eos.first-use]: <start/eos_cn.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
-[doc:interfaces.server.isos.graph-api-v1]: <api/server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api_cn.md#doc-interfaces-servers-versions-and-compatibility>
 [doc:isos.cli.default-ports]: <start/configuration_cn.md#doc-isos-cli-default-ports>
@@ -259,8 +258,6 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <api/node/native_cn.md>
-[doc:sdk.node]: <api_cn.md#doc-api-nodes>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.protobuf]: <api/node/protobuf_cn.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections_cn.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances_cn.md#doc-sdk-node-requirements>

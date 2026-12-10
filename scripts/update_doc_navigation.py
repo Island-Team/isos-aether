@@ -9,9 +9,12 @@ import re
 import sys
 from pathlib import Path
 
-from doc_topics import Registry, generated_blocks
-
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.doc_topics import Registry, generated_blocks
+
 START = "<!-- doc-navigation:start -->"
 END = "<!-- doc-navigation:end -->"
 TREES = (ROOT / "docs", ROOT / "docs_cn")

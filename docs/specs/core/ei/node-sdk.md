@@ -24,7 +24,7 @@ PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node inspect s
 PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node export single_file --output data/test/sdk-single-file/export
 ```
 
-The [single-file example][doc:ei.examples.singlefilepy] is the runnable starting point. The [context example][doc:ei.examples.contextchainpy] also reads the existing demo's part/compiler declarations and unchanged section binding; it supplies attributed synthetic status, explicitly compiles a model request and stops the local nodes. Neither example executes inference, contacts EOS, or creates a saved graph. The [library example][doc:ei.examples.libraryusagepy] demonstrates bounded HTTP, clocks and diagnostics separately.
+The single-file example is the runnable starting point. The [context example][doc:ei.examples.contextchainpy] also reads the existing demo's part/compiler declarations and unchanged section binding; it supplies attributed synthetic status, explicitly compiles a model request and stops the local nodes. Neither example executes inference, contacts EOS, or creates a saved graph. The library example demonstrates bounded HTTP, clocks and diagnostics separately.
 
 `inspect` imports the explicitly selected trusted module and prints deterministic metadata without calling `on_start`. Module import and declaration code still execute Python, so keep them free of I/O. `export` writes a reviewable catalog, settings schema, node configuration, schemas for inline payloads and a hashed manifest to the requested local directory. It never writes root `contract/`. Repeating an identical export is a no-op; changing an existing SDK-managed export requires review and `--update`. Unmanaged entries and symlinked output paths reject. Export does not install or release a package, register a graph instance, or publish a shared contract.
 
@@ -107,7 +107,7 @@ The decorator accepts `graph_error=None`, `availability=None`, `package_required
 
 **Service and action handlers.** The EI owner runs each admitted operation as a supervised SDK task. Define a synchronous bound method `handler(self, value, context)` that returns the typed result. The SDK validates the input, result and optional `context.feedback(sample)` against their port codecs. The handler shares node state with other tasks and callbacks and must synchronize concurrent writes. Use `context.deadline` as a host-monotonic deadline. For cancellation, observe `context.cancel`, finish cleanup, then raise `ei.lib.node.Cancelled`. Stop signals the same token and waits for owned tasks within the configured Stop timeout.
 
-The active run retains up to 1,024 operation IDs per node. A duplicate submission with the same endpoint, payload and deadline duration returns its retained operation. Conflicting reuse rejects. Up to 16 operations can run concurrently, subject to the node's effective task limit. Configure `debug_endpoints` on the saved instance and Apply before probing a service or action. The owner reports live operations for each ready node. Native and synchronous external-worker v1 hosts cannot execute these handlers. See the [shared node interface][doc:sdk.node] for endpoint declarations and operation semantics.
+The active run retains up to 1,024 operation IDs per node. A duplicate submission with the same endpoint, payload and deadline duration returns its retained operation. Conflicting reuse rejects. Up to 16 operations can run concurrently, subject to the node's effective task limit. Configure `debug_endpoints` on the saved instance and Apply before probing a service or action. The owner reports live operations for each ready node. Native and synchronous external-worker v1 hosts cannot execute these handlers. See the shared node interface for endpoint declarations and operation semantics.
 
 <a id="execution-settings"></a><a id="graph-connections-and-execution-settings"></a><a id="doc-sdk-ei-authoring-graph-connections-and-execution-settings"></a>
 
@@ -183,7 +183,7 @@ The full EOS hardware→EI built-in context→model→Mission→Bridge→EOS loo
 
 ## Completion checks
 
-Verify typed success, malformed/oversized input, recoverable rejection, unavailable dependencies, callback failure, bounded overload, task/timer cancellation and Stop at the intended host boundary. Tests under `ei/tests/ei/test_sdk_runtime.py` exercise the local runtime; worker and owner integration need their own real-boundary evidence. Run the relevant checks in [contributing][doc:contributing], then `ei/.venv/bin/python scripts/format.py --scope ei` and its `--check` form. Generated tables/navigation come from compiled metadata; do not edit those blocks by hand.
+Verify typed success, malformed/oversized input, recoverable rejection, unavailable dependencies, callback failure, bounded overload, task/timer cancellation and Stop at the intended host boundary. Tests under `tests/ei/ei/test_sdk_runtime.py` exercise the local runtime; worker and owner integration need their own real-boundary evidence. Run the relevant checks in [contributing][doc:contributing], then `ei/.venv/bin/python scripts/format.py --scope ei` and its `--check` form. Generated tables/navigation come from compiled metadata; do not edit those blocks by hand.
 
 <a id="doc-sdk-ei-authoring-ei-and-eos-authoring-shape"></a><a id="ei-and-eos-authoring-shape"></a>
 **EI and EOS authoring shape:**
@@ -246,31 +246,31 @@ Construction must release acquired resources if it raises before returning. A re
 | Type | Layer / group | Graph execution |
 | --- | --- | --- |
 | [ei.bridge.command.dispatch@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
-| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
-| [ei.bridge.command.robot@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
-| [ei.bridge.command.translator@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
+| ei.bridge.command.dispatch_event@v0.2 | bridge/command | available |
+| ei.bridge.command.robot@v0.2 | bridge/command | available |
+| ei.bridge.command.translator@v0.2 | bridge/command | available |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input.md) | bridge/input | available |
-| [ei.bridge.input.trigger@v0.2](../../node/ei/bridge/input.md) | bridge/input | available |
+| ei.bridge.input.trigger@v0.2 | bridge/input | available |
 | [ei.bridge.link.gateway@v0.2](../../node/ei/bridge/link.md) | bridge/link | available |
 | [ei.bridge.monitor.arm_status@v0.2](../../node/ei/bridge/monitor.md) | bridge/monitor | available |
-| [ei.bridge.monitor.health@v0.2](../../node/ei/bridge/monitor.md) | bridge/monitor | available |
+| ei.bridge.monitor.health@v0.2 | bridge/monitor | available |
 | [ei.bridge.output.forwarder@v0.2](../../node/ei/bridge/output.md) | bridge/output | available |
-| [ei.bridge.output.model_monitor@v0.2](../../node/ei/bridge/output.md) | bridge/output | available |
+| ei.bridge.output.model_monitor@v0.2 | bridge/output | available |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context.md) | cognition/context | available |
-| [ei.cognition.context.part@v0.2](../../node/ei/cognition/context.md) | cognition/context | available |
+| ei.cognition.context.part@v0.2 | cognition/context | available |
 | [ei.cognition.context.robot@v0.2](../../node/ei/cognition/context/robot.md) | cognition/context | available |
-| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot.md) | cognition/context | available |
+| ei.cognition.context.robot_event@v0.2 | cognition/context | available |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
-| [ei.cognition.model.infer@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
-| [ei.cognition.model.llama@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
-| [ei.cognition.model.openai@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
+| ei.cognition.model.infer@v0.2 | cognition/model | available |
+| ei.cognition.model.llama@v0.2 | cognition/model | available |
+| ei.cognition.model.openai@v0.2 | cognition/model | available |
 | [ei.cognition.policy.system1_native@v0.2](library.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.policy.system1_python@v0.2](library.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.policy.vla@v0.2](library.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.world.predictor@v0.2](library.md) | cognition/world | isolated_node_only |
+| ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
+| ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
+| ei.cognition.world.predictor@v0.2 | cognition/world | isolated_node_only |
 | [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision.md) | mission/decision | missing_model_package |
-| [ei.mission.memory.recall@v0.2](library.md) | mission/memory | isolated_node_only |
-| [ei.mission.memory.remember@v0.2](library.md) | mission/memory | isolated_node_only |
+| ei.mission.memory.recall@v0.2 | mission/memory | isolated_node_only |
+| ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue.md) | mission/queue | available |
 
 <!-- ei-builtins:end -->
@@ -298,7 +298,6 @@ For an SDK output whose cross-owner delivery should be driven directly by author
 [doc:design.ei.runtime.bridge]: <bridge.md>
 [doc:design.ei.runtime.sdk]: <node-host.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README.md#doc-ei-examples-contextchainpy>
-[doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/ei.md>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>

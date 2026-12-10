@@ -39,7 +39,7 @@ Rust 和 Python 调用同一原生解析／生成机制。根生成目前使用 
 | 引用 | 归属契约 |
 | --- | --- |
 | `event_id` 标识一次请求、触发或可独立执行的命令，相关操作可使用子标识。 | [机器人命令流][doc:design.isos.robot] |
-| `run_id` 标识一次部署尝试，`session_id` 标识该运行中的活动核心实例。 | [IsOS 运行时][doc:design.isos.runtime] |
+| `run_id` 标识一次部署尝试，`session_id` 标识该运行中的活动核心实例。 | IsOS 运行时 |
 | 保存的节点路径与声明的端口名标识图端点。设置归属于指定图修订中的保存节点。 | [保存的节点实例][doc:sdk.node.saved-node-instance] |
 | `robot_id` 和 `hardware_id` 选择托管硬件绑定。 | [EOS 硬件 SDK][doc:sdk.eos.hardware] |
 | 发布来源标识同一份样本，即使它在池中有多个别名。目标游标用于推进对应池的读取位置。 | [EOS 发布来源][doc:interfaces.server.eos.pool-origin] |
@@ -189,7 +189,6 @@ cargo test --locked -p isos-foundation
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
-[doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.eos.pool-origin]: <../server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../server/isos_cn.md>

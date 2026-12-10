@@ -40,7 +40,7 @@
 
 **Rust EOS 服务。** 持久化 EOS 所有者监管运行时工作进程。IsOS 提供已验证的图投影和所选软件包交接；EOS 构建声明的适配器，通过 Dispatcher 准入命令，并报告活动运行的健康与 Stop。
 
-调用方式及私有控制字段由 [SDK][doc:interfaces.server.eos.runtime-service-invocation] 定义。
+调用方式及私有控制字段由 SDK 定义。
 
 **节点诊断与恢复。** Run 成功后，所有者记录每个所选节点的准入，确认 Stop 后记录退役。原生工作进程记录 SDK 节点、池实现、推理工作进程和原生软件包节点的启动、回调和健康状态变化，以及 Stop。Mock 工作进程记录机械臂和观测节点的生命周期，以及机械臂采样状态变化。所有者将已验证软件包服务丢失的诊断归属到绑定节点。仅列入目录的定义不产生运行记录。
 
@@ -67,7 +67,6 @@
 [doc:design.eos.runtime:en]: <../../../../docs/specs/core/eos/hardware-runtime.md>
 [doc:design.isos.runtime]: <../isos/deployment_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.package.package-release-contract]: <../../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>

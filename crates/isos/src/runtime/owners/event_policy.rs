@@ -111,7 +111,7 @@ fn ei_policy() -> &'static Value {
   static POLICY: OnceLock<Value> = OnceLock::new();
   POLICY.get_or_init(|| {
     serde_json::from_str(include_str!(
-      "../../../tests/fixtures/jsonl_events/ei-role-policy.json"
+      "../../../../../tests/ei/fixtures/jsonl_events/ei-role-policy.json"
     ))
     .expect("reviewed EI role policy fixture")
   })
@@ -853,7 +853,7 @@ mod tests {
   #[test]
   fn reviewed_bridge_result_policy_is_closed() {
     let fixture: Value = serde_json::from_str(include_str!(
-      "../../../tests/fixtures/jsonl_events/bridge-primitive-result.json"
+      "../../../../../tests/rust/isos/fixtures/jsonl_events/bridge-primitive-result.json"
     ))
     .unwrap();
     let base = &fixture["base"];
@@ -926,7 +926,7 @@ mod tests {
   #[test]
   fn reviewed_r04_skill_child_matrix() {
     let fixture: Value = serde_json::from_str(include_str!(
-      "../../../tests/fixtures/r04_skill_events/cases.json"
+      "../../../../../tests/rust/isos/fixtures/r04_skill_events/cases.json"
     ))
     .unwrap();
     let pins = BTreeSet::from([(

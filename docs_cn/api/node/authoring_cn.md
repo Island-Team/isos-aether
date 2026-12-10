@@ -18,7 +18,7 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 **EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-sdk` 编写软件节点、技能与原生适配器。
 
-导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。[共享载荷定义][doc:types]位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
+导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。共享载荷定义位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
 
 <a id="doc-sdk-choose-an-implementation"></a>
 
@@ -30,13 +30,13 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 | --- | --- |
 | 工作台输入或数据显示 | [运行单文件 Rust worker][doc:sdk.isos.run-the-single-file-example]。IsOS 外部 UI 宿主接收显式输入与读取调用；扩展 UI 节点尚不支持通用图边。 |
 | 用于认知或任务处理的 Python 节点 | [在本地声明、检查并运行 EI 节点][doc:sdk.ei.authoring]。部署时选择受支持的[原生或外部 worker 宿主][doc:sdk.ei.worker]。同步外部协议不支持后台发布。 |
-| EOS 软件处理节点或技能 | [运行单文件 Rust 节点][doc:sdk.eos.start-with-one-file]。托管限制见[执行接口][doc:sdk.eos]，访问已准入资源所需的声明见[池依赖契约][doc:sdk.eos.pools]。 |
+| EOS 软件处理节点或技能 | [运行单文件 Rust 节点][doc:sdk.eos.start-with-one-file]。托管限制见执行接口，访问已准入资源所需的声明见[池依赖契约][doc:sdk.eos.pools]。 |
 | 硬件适配器 | [声明硬件适配器扩展][doc:sdk.eos.hardware]。包服务实现设备接口，EOS 管理生命周期，Dispatcher 准入每条执行器命令。 |
 | 直接库调用 | 根据所需能力使用 [Cognition 与 Mission 库接口][doc:sdk.ei.library]或 [EOS 软件库接口][doc:sdk.eos.library]。 |
 
 宿主调用实现的生命周期接口。图端口描述节点可在已准入路由上交换的数据。[原生插件][doc:sdk.native]导出 C ABI 函数表并接收有界的宿主回调。软件包验证与路由准入仍分别检查。
 
-[开发外部软件包][doc:sdk.package.authoring]包含构建、选择与验证流程。
+开发外部软件包包含构建、选择与验证流程。
 
 <a id="doc-sdk-compatibility"></a><a id="compatibility"></a>
 
@@ -62,9 +62,7 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 [doc:sdk.node.namespaces]: <declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-declaration-rules]: <declaration_cn.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package.authoring]: <../../api_cn.md#doc-sdk-package-authoring>
 [doc:sdk.package.reader-and-feature-preflight]: <../server/package-admission_cn.md#doc-sdk-package-reader-and-feature-preflight>
 [doc:sdk:en]: <../../../docs/api/node/authoring.md>
-[doc:types]: <../../api_cn.md#doc-api-datatypes>
 [doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

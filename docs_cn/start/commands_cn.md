@@ -8,7 +8,7 @@ IsOS CLI 通过管理器控制选定的部署。本页按任务组织命令，�
 
 ## 部署生命周期
 
-可执行顺序见[首次部署][doc:isos.first-deployment]，准确选项见 `isos --help`／`<子命令> --help`。命令操作选定 home 与管理器。
+可执行顺序见首次部署，准确选项见 `isos --help`／`<子命令> --help`。命令操作选定 home 与管理器。
 
 Apply 要求图池文件当前字节的精确修订。下图区分保留管理器和关闭管理器的命令。
 
@@ -212,7 +212,6 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 
 <!-- doc-links:start -->
 [doc:isos.commands]: <../start_cn.md#doc-start-cli>
-[doc:isos.first-deployment]: <../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:packages]: <packages_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>

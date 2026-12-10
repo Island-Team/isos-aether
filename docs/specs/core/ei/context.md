@@ -143,7 +143,7 @@ Its request keeps instructions and admitted capability definitions first, retain
 
 Large object/detection summaries report an exact omitted count rather than creating retrieval handles.
 
-The opt-in robot task consumer uses lossless compact model records and a dedicated large request carrier. Its model-token admission is separate from transport bytes; complete capabilities, necessary observations and baseline evidence remain available. See the owning [robot context interface][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02] for protocol, graph migration and failure behavior.
+The opt-in robot task consumer uses lossless compact model records and a dedicated large request carrier. Its model-token admission is separate from transport bytes; complete capabilities, necessary observations and baseline evidence remain available. See the owning robot context interface for protocol, graph migration and failure behavior.
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>

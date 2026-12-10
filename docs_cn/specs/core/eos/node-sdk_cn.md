@@ -96,7 +96,7 @@ Setup 校验选定提供方的身份与能力，不发送推理。Run 再次校�
 
 ## EOS 契约源码
 
-> 历史契约：当前按钮到模拟机械臂图未实现此接口。当前数据及命令路径参见[机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]；设置、Run、Status 和 Stop 参见[所有者生命周期][doc:interfaces.server.eos.eos-owner-lifecycle]。
+> 历史契约：当前按钮到模拟机械臂图未实现此接口。当前数据及命令路径参见机械臂控制；设置、Run、Status 和 Stop 参见所有者生命周期。
 
 IsOS 在 `contract/proto/` 维护共享 EOS protobuf 与 JSON Schema 的权威源码。EOS 编译并据此校验，运行时仍负责硬件行为与 Dispatcher 准入。`gateway.proto`、`skills.proto` 与 `capabilities.proto` 定义当前 Rust 运行时使用的面向进程的服务消息。`robot/`、`perception/`、`skills/`、`actions/`、`body/` 和 `world/` 等领域目录定义载荷与校验注解。[Rust 技能可执行文件契约](#skills_rust_cn)定义独立的工作进程协议。
 
@@ -121,7 +121,7 @@ python3 scripts/check_doc_links.py --all
 
 检查生成差异；公开契约变更应加入请求、成功、拒绝和故障夹具。传输边界以下的硬件样本与命令保持类型化 Rust 值。
 
-[本地控制与启动协议][doc:interfaces.server.eos.runtime-service-invocation]。
+本地控制与启动协议。
 
 <a id="native-worker"></a><a id="原生回调与工作进程接口"></a><a id="doc-sdk-eos-native-callbacks-and-worker-interface"></a>
 
@@ -249,7 +249,7 @@ IsOS 通过可重复的 `--node-types <absolute-path>` 参数把已验证的侧�
 
 可选的 `data_types` 是 `DataTypeDescriptor` 数组。每项包含 `id`（字符串，唯一且带版本，例如 `vendor.camera.depth@v0.2`）、`version`（字符串，`0.2`，与 ID 后缀一致）、`purpose`（非空用途说明字符串）、`media_type`（非空 MIME 字符串）、`codec`（非空运行时编解码器 ID）、`schema`（描述逻辑字段的 JSON 对象，使用 `description`、`x-unit` 和 JSON Schema 校验关键字）、`max_payload_bytes`（正整数，字节）。内置 ID 继续使用 snake case，例如 `camera_frame` 和 `vision_frame`。贡献端口引用的数据类型必须拥有已编译进 EOS 的编解码器。内置编解码器 ID 为 `json_v1` 和 `vision_frame_jpeg_v1`。`aether-profile catalog` 和配置服务器的 `GET /api/eos/v2/data-types` 暴露合并目录。
 
-连线的来源与输入必须使用完全相同的已注册 `data_type` ID。schema 的 `x-unit` 注释描述该类型中载荷字段的单位，用于显示和类型内部的校验；不同类型 ID 即使单位相同也不能互换。图连线不做隐式单位转换。贡献描述符不能以不同单位重定义已注册 ID；重复 ID 在注册时拒绝。IsOS 拥有指向具体连线的 Apply 诊断；EOS 拥有启动后的实时健康。[硬件连线契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]规定来源 QoS、路由分类、传输和安全限制。软件包贡献端口不能仅通过设置 `data_class: "command"` 或匹配内置运动类型取得命令路径：硬件命令输入只接受选定 Dispatcher 的输出，且必须精确匹配绑定的硬件节点、输入及具名部件端口。
+连线的来源与输入必须使用完全相同的已注册 `data_type` ID。schema 的 `x-unit` 注释描述该类型中载荷字段的单位，用于显示和类型内部的校验；不同类型 ID 即使单位相同也不能互换。图连线不做隐式单位转换。贡献描述符不能以不同单位重定义已注册 ID；重复 ID 在注册时拒绝。IsOS 拥有指向具体连线的 Apply 诊断；EOS 拥有启动后的实时健康。硬件连线契约规定来源 QoS、路由分类、传输和安全限制。软件包贡献端口不能仅通过设置 `data_class: "command"` 或匹配内置运动类型取得命令路径：硬件命令输入只接受选定 Dispatcher 的输出，且必须精确匹配绑定的硬件节点、输入及具名部件端口。
 
 可选的 `adapter_families` 数组声明适配器族。每项必填 `id`（有效族名段）、`device_kinds`（非空的 `camera`、`base`、`manipulator`、`gripper`、`torso` 或 `gimbal` 列表）、`transport`（`in_process`、`unix_socket`、`websocket` 或 `ros2`）和 `description`（非空说明）。可选 `settings_schema` 为 JSON 对象；可选 `supported_primitives` 是已注册 `<名称>@<版本>` 字符串数组。侧文件外层的 `package` 提供精确来源。软件包作者不能设置 `compiled`；EOS 根据实际已编译的工厂计算该字段，并在目录中暴露 `compiled` 与 `reason`。通用硬件实例把软件包引用写在 `node.adapter.package`，与内置节点类型独立。
 
@@ -275,7 +275,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 
 ### 目标设置选择器
 
-`Setting.selector` 是新类型定义中的可选 JSON 对象，说明 IsOS 从何处取得选项，不包含可执行代码或任意文件路径。现有 `name`、`data_type`、`required`、`description`、`unit`、边界和静态选项规则见[硬件契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]。
+`Setting.selector` 是新类型定义中的可选 JSON 对象，说明 IsOS 从何处取得选项，不包含可执行代码或任意文件路径。现有 `name`、`data_type`、`required`、`description`、`unit`、边界和静态选项规则见硬件契约。
 
 | 字段 | JSON 类型与单位 | 用途、默认值、校验与兼容性 |
 | --- | --- | --- |
@@ -311,9 +311,6 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:nodes.eos]: <../../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>

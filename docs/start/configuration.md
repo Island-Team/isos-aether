@@ -8,7 +8,7 @@ Launch mode determines where IsOS finds its executables and defaults. The select
 
 ## Launch modes
 
-Follow the [release installation guide][doc:isos.production] to install a published bundle. The checkout paths below apply after [building from source][doc:isos.development].
+Follow the [release installation guide][doc:isos.production] to install a published bundle. The checkout paths below apply after building from source.
 
 ```sh
 # install_dev.sh selects this checkout's programs:
@@ -242,7 +242,6 @@ After an interrupted migration, inspect `.migration-pending` and remove it befor
 [doc:contributing.evidence-retention]: <../contributing.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../specs/core/eos/providers.md>
 [doc:ei.first-use]: <ei.md>
-[doc:isos.development]: <../start.md#doc-isos-development>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../specs/node/eos/inference.md>

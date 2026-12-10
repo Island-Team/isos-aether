@@ -71,7 +71,7 @@ Add the entries below when the package needs more than the default target. Keep 
 | Entry field | Use |
 | --- | --- |
 | `contributions` | Optional path to a JSON object such as `node.json`. It adds node types, datatypes, node sets, or implementation declarations to the SDK exports. The builder merges them into [`node_contributions`][doc:sdk.package.contributions]. |
-| `launch` | Optional path to a JSON array such as `launch.json` for package-level runtime services. The builder writes the array to `node_contributions.runtime_services`. See [package contributions][doc:sdk.package.contributions] for service entrypoints, dependencies, and resources. |
+| `launch` | Optional path to a JSON array such as `launch.json` for package-level runtime services. The builder writes the array to `node_contributions.runtime_services`. See package contributions for service entrypoints, dependencies, and resources. |
 | `files` | Additional regular files to archive at the same relative paths, such as service entrypoints, libraries, and resources. The builder verifies the resulting archive against its declarations. |
 | `package_config` | Optional object for a JSON descriptor, a TOML template, and a checker. When the object is present, omitted `descriptor` and `template` use `config/descriptor.json` and `config/package.toml`. |
 | `compatibility`, `dependencies` | Optional owner and product compatibility declarations and exact verified dependency pins. |
@@ -94,7 +94,7 @@ This source entry uses `node.json` for additional catalog declarations and `laun
 
 A package can link an inventory and launch plan without adopting the scaffold’s source layout. Every linked file path is relative to the checkout root. The launch file uses the existing service schema, with archive-relative entrypoints and `depends_on` for providers that must be ready first. Providers must be selected from the same verified release on the same EOS instance. File order and service declaration order do not grant priority. The manager uses the admitted dependency graph and stops services in reverse startup order. Runtime configuration, selected node bindings, and owner readiness still determine whether a service starts.
 
-The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the [custom build workflow][doc:sdk.package.qualification].
+The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the custom build workflow.
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
@@ -152,7 +152,7 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**Customize an existing checkout.** Add a `package_config` object in `isos-package.json` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `package_config.checker` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. A project that produces its own release manifest and archive can use the custom build workflow described in [qualification][doc:sdk.package.qualification].
+**Customize an existing checkout.** Add a `package_config` object in `isos-package.json` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `package_config.checker` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. A project that produces its own release manifest and archive can use the custom build workflow described in qualification.
 
 ## Add public metadata to a scaffold
 
@@ -198,9 +198,9 @@ To populate a UUID pin from a configured Center, run the following command in th
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in `isos-package.json`. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See [package operations][doc:packages] for index refresh and installation.
+Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in `isos-package.json`. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See package operations for index refresh and installation.
 
-An alias from [signed package name history][doc:packages] can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
+An alias from signed package name history can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
 
 ## Scaffold a local Rust worker
 

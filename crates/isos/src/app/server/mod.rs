@@ -837,7 +837,8 @@ mod tests {
       },
       deployment: "default".into(),
     });
-    let bytes = include_bytes!("../../../tests/fixtures/graph_compat/future_2_0_0.json");
+    let bytes =
+      include_bytes!("../../../../../tests/rust/isos/fixtures/graph_compat/future_2_0_0.json");
     let path = app.paths.node_graph_path("default");
     config::atomic_write(&path, bytes).unwrap();
     let request = Request::builder()

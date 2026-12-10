@@ -142,7 +142,7 @@ Current rollout uses timestamped manager deployment IDs, authored node paths and
 
 Starting the manager opens its local listeners and starts the idle EI and EOS setup services concurrently. EOS uses the bound graph’s supported instance, or the legacy EOS endpoint when no instance graph is available. The manager logs startup failures and keeps serving requests. Run starts the deployment workers and can request any setup service selected by the deployment. A missing UI bundle leaves API and manager available. Quick owner health and identity checks are separate from expensive catalog and graph-readiness evaluation. A listener being available does not establish deployment readiness.
 
-Identical selected-catalog reads for the same graph and IsOS paths share one unfinished verification instead of occupying separate catalog slots. Completion removes the shared read; successful results and failures are not retained as a cache. A later read rechecks packages and owner state, and command admission performs its own verification. Cancelling one HTTP consumer does not cancel work still serving another consumer. The [runtime log interface][doc:interfaces.server.isos] defines stage timing records for diagnosing Run preparation, service startup and owner startup separately.
+Identical selected-catalog reads for the same graph and IsOS paths share one unfinished verification instead of occupying separate catalog slots. Completion removes the shared read; successful results and failures are not retained as a cache. A later read rechecks packages and owner state, and command admission performs its own verification. Cancelling one HTTP consumer does not cancel work still serving another consumer. The runtime log interface defines stage timing records for diagnosing Run preparation, service startup and owner startup separately.
 
 CLI reuse checks service identity and API origin against the private manager. Development reuse additionally compares the running executable's path and digest. An orphaned active socket blocks launching a replacement manager. A startup timeout means readiness was not observed; it does not prove child death.
 
@@ -184,7 +184,7 @@ Package service Unix sockets use a short Linux runtime path under `/tmp/isos-pac
 
 Readiness is owner-verified. Failed readiness or unknown stop cannot become a successful run.
 
-**Node debugging.** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the [public debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] and [operating commands][doc:isos.first-use.debug-graph-nodes].
+**Node debugging.** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the public debug contract and [operating commands][doc:isos.first-use.debug-graph-nodes].
 
 Owner health probes run concurrently in stable owner order with bounded per-probe timeouts, so unavailable instances share one timeout window rather than delaying each other. EOS setup identity uses each graph-selected instance socket instead of the legacy single-owner socket.
 
@@ -195,10 +195,8 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:design.isos.runtime:zh]: <../../../../docs_cn/specs/core/isos/deployment_cn.md>
 [doc:design.isos.sdk]: <node-host.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
-[doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:nodes.isos]: <../../../architecture.md#doc-specs-nodes-isos>
 [doc:packages.configure-and-compose]: <../../../start/packages.md#doc-packages-configure-and-compose>

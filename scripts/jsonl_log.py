@@ -10,7 +10,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from log_directory import settings
+if __package__:
+    from .log_directory import settings
+else:
+    from log_directory import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 

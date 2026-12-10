@@ -18,3 +18,10 @@ dangle_parens = true
 
 [tool.ruff]
 cache-dir = "data/cache/tools/ruff-root"
+
+[tool.pytest.ini_options]
+cache_dir = "data/cache/tools/pytest-ei"
+asyncio_mode = "auto"
+testpaths = ["tests"]
+# Private EI programs and the shared Python foundation are source import roots.
+pythonpath = [".", "ei", "ei/package", "crates/isos-foundation/python"]

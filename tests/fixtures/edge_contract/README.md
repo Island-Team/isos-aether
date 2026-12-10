@@ -8,8 +8,7 @@ The JSON fixtures exercise EOS validation of IsOS-owned format `0.2.0` graphs wi
 
 | Fixture | Contract |
 | --- | --- |
-| `valid_evidence.json` | Camera and primitive declarations used for typed graph validation. |
-| `valid_bindings.json` | Pinned base and manipulator each have one matching primitive binding under Dispatcher admission. |
+| `valid_bindings.json` | Camera and primitive declarations for typed graph validation. The pinned base and manipulator each have one matching primitive binding under Dispatcher admission. |
 
 Mutation tests report precise graph pointers for invalid data types, transports, cardinality, QoS, command sources, and cycles.
 

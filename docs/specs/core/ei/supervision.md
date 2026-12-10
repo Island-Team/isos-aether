@@ -26,7 +26,7 @@ Use foundation time and diagnostics through EI injection and event policy. Measu
 
 ## Verification
 
-From repository root run `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/tests/ei/test_launch_routing.py ei/tests/ei/test_owner_transport.py ei/tests/ei/test_owner_bridge.py ei/tests/ei/test_robot_tasks.py ei/tests/ei/test_robot_commands.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
+From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
 
 **Integration verification.** Run `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks` from the repository root. On 2026-12-10 this passed formatting, Ruff, Pyright, all nine import contracts and 1,577 tests, with six skipped. `cargo test -p isos-foundation --locked` passed 62 tests and `cargo clippy -p isos-foundation --all-targets --locked` passed. Evidence is in the ignored `data/test/ei-graph-pr650/` directory.
 

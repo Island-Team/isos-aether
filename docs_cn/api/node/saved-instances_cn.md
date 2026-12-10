@@ -49,9 +49,9 @@
 
 产品边界使用 SemVer，包含下界、不包含上界。新图及显式迁移默认从当前 IsOS 版本到下一补丁版（不含）；保存保留已编写的范围。无软件包的图使用空 `packages` 映射。产品、图和软件包版本相互独立。
 
-软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见[启动 profile][doc:packages.profiles]。
+软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见启动 profile。
 
-保存图也可声明 `requirements.package_lineage`，包含 `schema_version: "0.1.0"` 和以软件包限定名称为键的 `packages` 映射。每条记录绑定精确的 `version`、已验证的 UUIDv4 `uuid` 和规范的 `release_sha256`。本地链接及源码选择还通过 `local_payload_sha256` 绑定已验证的文件树。来自签名 Center 的绑定使用谱系架构 `0.1.1`，并在 `center` 中记录配置的 `source` 和 `key_id`。条目覆盖完整依赖闭包，管理器会在归属方准入前比对。同步会在获取前拒绝发行摘要不一致或缺失的已绑定本地包。旧版读取器拒绝未知需求字段。预览与记录绑定见[软件包操作指南][doc:packages]。
+保存图也可声明 `requirements.package_lineage`，包含 `schema_version: "0.1.0"` 和以软件包限定名称为键的 `packages` 映射。每条记录绑定精确的 `version`、已验证的 UUIDv4 `uuid` 和规范的 `release_sha256`。本地链接及源码选择还通过 `local_payload_sha256` 绑定已验证的文件树。来自签名 Center 的绑定使用谱系架构 `0.1.1`，并在 `center` 中记录配置的 `source` 和 `key_id`。条目覆盖完整依赖闭包，管理器会在归属方准入前比对。同步会在获取前拒绝发行摘要不一致或缺失的已绑定本地包。旧版读取器拒绝未知需求字段。预览与记录绑定见软件包操作指南。
 
 谱系架构 `0.1.2` 为整个依赖闭包选择 UUID 存储。每条记录保留限定清单名称、精确发行版、UUID、清单摘要与签名 Center 来源，并添加选定归档的 `asset_sha256` 与已验证安装文件树的 `payload_sha256`。Check、Apply 与 Run 从精确的已安装 UUID 槽读取，无需连接 Center。具有相同名称与版本的命名槽不能替代缺失或无效的 UUID 槽。同步仅能从匹配的签名来源恢复缺失的发行版，并检查批准的制品摘要。一个依赖闭包使用同一种存储。
 
@@ -107,7 +107,6 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:packages.configure-and-compose]: <../../start/packages_cn.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../start/packages_cn.md#doc-packages-profiles>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.choose-the-abi]: <native_cn.md#doc-sdk-native-choose-the-abi>

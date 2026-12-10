@@ -4,7 +4,7 @@
 
 The current mobile-base velocity payload carries a leased twist. Lateral movement depends on the base capability, and an all-zero twist requests zero velocity for the lease. The owner handles run Stop. Draft requests describe intent and candidate inputs while their type IDs, encoding, validation, and routes are pending.
 
-See [shared hardware payloads][doc:types.hardware] for `normalized_axes_command`.
+See shared hardware payloads for `normalized_axes_command`.
 
 | Request | Inputs | Status |
 | --- | --- | --- |

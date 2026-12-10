@@ -4,7 +4,7 @@
 
 Manipulator command payloads express arm motion in joint space or at the tool. Joint increments enter the Dispatcher, which converts them to absolute joint positions. Draft requests describe intent and candidate inputs while their type IDs, encoding, validation, and routes are pending.
 
-See [shared hardware payloads][doc:types.hardware] for `pose_state`, `normalized_axes_command`, `control_mode_command`.
+See shared hardware payloads for `pose_state`, `normalized_axes_command`, `control_mode_command`.
 
 | Request | Inputs | Status |
 | --- | --- | --- |

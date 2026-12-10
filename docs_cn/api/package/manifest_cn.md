@@ -113,9 +113,9 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 移交经审查的旧发行版时使用 `isos.package-origin-transfer@v2`，保留原有字段并增加必需的 `historical_reviews` 映射。键为已出现在 `releases` 中的精确版本。值是紧凑且按键排序的 JSON 的小写 SHA-256，JSON 仅包含获批绑定中的 `id`、`version`、`uuid`、`manifest_sha256`、`review_id` 和 `evidence_sha256`。原清单由其摘要覆盖。后续交接均须保留已接受的映射。第 1 版读取器拒绝第 2 版，不含审查承诺的交接仍可使用第 1 版。
 
-使用两把密钥对确切的 UTF-8 载荷字节签名。JSON 封装中的 `payload`、`from_signature` 和 `to_signature` 使用带填充的标准 base64，`from_public_key` 和 `to_public_key` 使用小写十六进制。IsOS 报告的证明摘要按 `payload`、`from_public_key`、`to_public_key`、`from_signature`、`to_signature` 字段顺序对紧凑封装求哈希。证明不能把授权交回已退役的来源与密钥组合。IsOS 以 UUID 存储原有的信任根验证链，并将链保留在授权记录中。已交接的存储需要支持授权记录模式 2 的读取器。批准与精确图绑定恢复见[软件包操作][doc:packages]。
+使用两把密钥对确切的 UTF-8 载荷字节签名。JSON 封装中的 `payload`、`from_signature` 和 `to_signature` 使用带填充的标准 base64，`from_public_key` 和 `to_public_key` 使用小写十六进制。IsOS 报告的证明摘要按 `payload`、`from_public_key`、`to_public_key`、`from_signature`、`to_signature` 字段顺序对紧凑封装求哈希。证明不能把授权交回已退役的来源与密钥组合。IsOS 以 UUID 存储原有的信任根验证链，并将链保留在授权记录中。已交接的存储需要支持授权记录模式 2 的读取器。批准与精确图绑定恢复见软件包操作。
 
-移动检出目录或通过克隆向上游包贡献时，请保留 UUID。独立派生的软件包使用独立的软件包 ID 和 UUID。IsOS 在私有检出绑定中记录已验证的 UUID。移动已登记检出目录的操作见[软件包操作][doc:packages]。
+移动检出目录或通过克隆向上游包贡献时，请保留 UUID。独立派生的软件包使用独立的软件包 ID 和 UUID。IsOS 在私有检出绑定中记录已验证的 UUID。移动已登记检出目录的操作见软件包操作。
 
 **磁盘上界。** 每个资产可声明无符号字节上界 `unpacked_size_bytes`，解包时强制执行。省略表示未知，不表示零。安装预览汇总下载量和可用空间；任何选中归档缺少上界时，安装及峰值空间上界均未知。源码构建空间未知。先解析依赖并展示完整下载/磁盘预览，再请求批准；批准摘要绑定所选计划。
 
@@ -123,7 +123,7 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 发行包可在有界的所有者扩展中包含不透明元数据。IsOS 不把这些元数据解释为场景、设备、运行库或适配器权限。所属核心在宣布就绪前验证其语义。[进程契约][doc:sdk.package.generic-process-contribution]定义通用贡献字段。
 
-软件包 ID 是稳定的 `namespace/name`，版本是精确锁定。新版本拥有独立的收据和载荷，因此安装新版本不会替换旧锁定或改写已保存图。软件包类别与发布者名称不选择运行时解析器。贡献节点类型的核心前缀须与声明的所有者一致；托管进程位于自身核心的 `process` 层。受限支持的 IsOS 外部 UI 工作进程改用[进程贡献][doc:sdk.package.generic-process-contribution]所述的 `isos/ui` 位置。历史收据仍可读取，但跨所有者的进程位置会在准入时被拒绝。
+软件包 ID 是稳定的 `namespace/name`，版本是精确锁定。新版本拥有独立的收据和载荷，因此安装新版本不会替换旧锁定或改写已保存图。软件包类别与发布者名称不选择运行时解析器。贡献节点类型的核心前缀须与声明的所有者一致；托管进程位于自身核心的 `process` 层。受限支持的 IsOS 外部 UI 工作进程改用进程贡献所述的 `isos/ui` 位置。历史收据仍可读取，但跨所有者的进程位置会在准入时被拒绝。
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>

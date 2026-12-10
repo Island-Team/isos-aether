@@ -40,7 +40,7 @@ With `ISLAND_BUILD_TESTS=ON`, root CTest runs the `aether-runtime` Rust tests as
 After installing the candidate archive into a fresh prefix, exercise the shipped launcher with the disposable Mock qualification fixture. The harness runs `isos doctor`, starts the installed EI and EOS owners, runs Check, Apply and Run, and requires a confirmed Stop. It uses loopback endpoints, a new IsOS home, and the installed defaults and owner paths. Save simulator and hardware results separately with the candidate evidence.
 
 ```sh
-python3 crates/isos/tests/mock_product_lifecycle.py \
+python3 tests/rust/isos/mock_product_lifecycle.py \
   --product-prefix /absolute/candidate-prefix --evidence data/test/candidate-mock
 ```
 
@@ -90,7 +90,7 @@ For checker kit review, add `--raw-field checker_kit_assets=true` to the candida
 
 Download `verified-checker-kits` after its read-only verification job passes. That job checks both kit archives and their companions from `checker-kit-x86_64` and `checker-kit-aarch64` against the matching product and installed qualification. Match the installed kit digest in `external-package/external-checker-kit.json` to the runtime archive in `*-provenance.json`, and match that manifest’s commit and architecture to `installed-release.json`. The separate source archive contains the runtime inventory, notices and exact Ubuntu source descriptors and their files. Keep the two archives, their adjacent checksums and provenance together for review.
 
-To capture a local candidate on Ubuntu Noble with the same checks, prepare a runtime with the installed manager, then run `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`. The three `scripts/test_*checker_kit*.py` modules exercise inventory and source mismatches, archive integrity and reproducibility across file modes.
+To capture a local candidate on Ubuntu Noble with the same checks, prepare a runtime with the installed manager, then run `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`. The three `tests/test_*checker_kit*.py` modules exercise inventory and source mismatches, archive integrity and reproducibility across file modes.
 
 <a id="publish-tagged-product"></a>
 

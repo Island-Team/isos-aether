@@ -8,7 +8,7 @@
 
 ## 启动模式
 
-安装已发布的发行包请参阅[发行版安装指南][doc:isos.production]。下方源码目录路径适用于[从源码构建][doc:isos.development]后的开发环境。
+安装已发布的发行包请参阅[发行版安装指南][doc:isos.production]。下方源码目录路径适用于从源码构建后的开发环境。
 
 ```sh
 # install_dev.sh 选择当前工作区的程序：
@@ -242,7 +242,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:contributing.evidence-retention]: <../contributing_cn.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../specs/core/eos/providers_cn.md>
 [doc:ei.first-use]: <ei_cn.md>
-[doc:isos.development]: <../start_cn.md#doc-isos-development>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../specs/node/eos/inference_cn.md>

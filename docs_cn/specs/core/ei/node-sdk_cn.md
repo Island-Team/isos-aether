@@ -24,7 +24,7 @@ PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node inspect s
 PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node export single_file --output data/test/sdk-single-file/export
 ```
 
-[单文件示例][doc:ei.examples.singlefilepy]是可运行的起点。[上下文示例][doc:ei.examples.contextchainpy]还读取现有 demo 的部件/编译器声明及原样 section 连接，提供带来源的合成状态、显式编译模型请求，并停止本地节点。两者都不执行推理、不连接 EOS、不创建保存图。[基础库示例][doc:ei.examples.libraryusagepy]分别演示有界 HTTP、时钟和诊断。
+单文件示例是可运行的起点。[上下文示例][doc:ei.examples.contextchainpy]还读取现有 demo 的部件/编译器声明及原样 section 连接，提供带来源的合成状态、显式编译模型请求，并停止本地节点。两者都不执行推理、不连接 EOS、不创建保存图。基础库示例分别演示有界 HTTP、时钟和诊断。
 
 `inspect` 导入明确选择的可信模块，打印确定性元数据，不调用 `on_start`。模块导入和声明仍执行 Python，所以不得在其中进行 I/O。`export` 将可审阅的目录、设置 schema、节点配置、内联载荷 schema 和带哈希清单写入指定本地目录，绝不写入根 `contract/`。重复相同导出不修改文件；已存在 SDK 管理导出有变化时，需要审阅后使用 `--update`。非托管文件和带符号链接的输出路径会被拒绝。导出不安装或发布软件包、不注册图实例，也不发布共享契约。
 
@@ -105,7 +105,7 @@ finally:
 
 **服务与动作处理器。** EI owner 将每个获准的操作作为受监督的 SDK 任务运行。同步绑定方法 `handler(self, value, context)` 返回类型化结果。SDK 按端口编解码器验证输入、结果及可选的 `context.feedback(sample)`。处理器与其他任务和回调共享节点状态，并发写入需要同步。使用 `context.deadline` 作为主机单调时钟截止时间。处理取消时，检查 `context.cancel`，完成清理后抛出 `ei.lib.node.Cancelled`。Stop 触发同一取消标记，并在已配置的 Stop 时限内等待自有任务结束。
 
-每个节点在一次运行中最多保留 1,024 个操作 ID。以相同端点、载荷和截止时长重复提交可取得已保留的操作，冲突的 ID 复用会被拒绝。最多可同时运行 16 个操作，实际并发还受节点有效任务上限约束。在保存的实例中配置 `debug_endpoints` 并 Apply 后，才可调试服务或动作。Owner 按就绪节点报告当前可执行的操作。原生宿主与同步外部 worker v1 无法执行这些处理器。端点声明和操作语义见[共享节点接口][doc:sdk.node]。
+每个节点在一次运行中最多保留 1,024 个操作 ID。以相同端点、载荷和截止时长重复提交可取得已保留的操作，冲突的 ID 复用会被拒绝。最多可同时运行 16 个操作，实际并发还受节点有效任务上限约束。在保存的实例中配置 `debug_endpoints` 并 Apply 后，才可调试服务或动作。Owner 按就绪节点报告当前可执行的操作。原生宿主与同步外部 worker v1 无法执行这些处理器。端点声明和操作语义见共享节点接口。
 
 <a id="execution-settings"></a><a id="图连接与执行设置"></a><a id="doc-sdk-ei-authoring-graph-connections-and-execution-settings"></a>
 
@@ -181,7 +181,7 @@ Owner 提供私有 worker socket 和运行身份。此命令实现现有[外部�
 
 ## 完成检查
 
-在目标宿主边界验证类型化成功、畸形/过大输入、可恢复拒绝、依赖不可用、回调故障、有界过载、任务/定时取消及 Stop。`ei/tests/ei/test_sdk_runtime.py` 测试本地运行时；worker 和 owner 集成需要各自真实边界证据。运行[贡献指南][doc:contributing]对应检查，然后执行 `ei/.venv/bin/python scripts/format.py --scope ei` 及其 `--check` 形式。生成表格/导航来自编译元数据，不手改生成块。
+在目标宿主边界验证类型化成功、畸形/过大输入、可恢复拒绝、依赖不可用、回调故障、有界过载、任务/定时取消及 Stop。`tests/ei/ei/test_sdk_runtime.py` 测试本地运行时；worker 和 owner 集成需要各自真实边界证据。运行[贡献指南][doc:contributing]对应检查，然后执行 `ei/.venv/bin/python scripts/format.py --scope ei` 及其 `--check` 形式。生成表格/导航来自编译元数据，不手改生成块。
 
 未显式指定时，端口契约由载荷身份和版本派生，因此同类型的不同名称端口能够匹配。已有内置契约保留其明确声明。[运行时设计][doc:design.ei.runtime.sdk] 说明发现、并发和所有者围栏。
 
@@ -248,31 +248,31 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | 类型 | 层 / 组 | 图执行 |
 | --- | --- | --- |
 | [ei.bridge.command.dispatch@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
-| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
-| [ei.bridge.command.robot@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
-| [ei.bridge.command.translator@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
+| ei.bridge.command.dispatch_event@v0.2 | bridge/command | 可用 |
+| ei.bridge.command.robot@v0.2 | bridge/command | 可用 |
+| ei.bridge.command.translator@v0.2 | bridge/command | 可用 |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input_cn.md) | bridge/input | 可用 |
-| [ei.bridge.input.trigger@v0.2](../../node/ei/bridge/input_cn.md) | bridge/input | 可用 |
+| ei.bridge.input.trigger@v0.2 | bridge/input | 可用 |
 | [ei.bridge.link.gateway@v0.2](../../node/ei/bridge/link_cn.md) | bridge/link | 可用 |
 | [ei.bridge.monitor.arm_status@v0.2](../../node/ei/bridge/monitor_cn.md) | bridge/monitor | 可用 |
-| [ei.bridge.monitor.health@v0.2](../../node/ei/bridge/monitor_cn.md) | bridge/monitor | 可用 |
+| ei.bridge.monitor.health@v0.2 | bridge/monitor | 可用 |
 | [ei.bridge.output.forwarder@v0.2](../../node/ei/bridge/output_cn.md) | bridge/output | 可用 |
-| [ei.bridge.output.model_monitor@v0.2](../../node/ei/bridge/output_cn.md) | bridge/output | 可用 |
+| ei.bridge.output.model_monitor@v0.2 | bridge/output | 可用 |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context_cn.md) | cognition/context | 可用 |
-| [ei.cognition.context.part@v0.2](../../node/ei/cognition/context_cn.md) | cognition/context | 可用 |
+| ei.cognition.context.part@v0.2 | cognition/context | 可用 |
 | [ei.cognition.context.robot@v0.2](../../node/ei/cognition/context/robot_cn.md) | cognition/context | 可用 |
-| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot_cn.md) | cognition/context | 可用 |
+| ei.cognition.context.robot_event@v0.2 | cognition/context | 可用 |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
-| [ei.cognition.model.infer@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
-| [ei.cognition.model.llama@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
-| [ei.cognition.model.openai@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
+| ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
+| ei.cognition.model.llama@v0.2 | cognition/model | 可用 |
+| ei.cognition.model.openai@v0.2 | cognition/model | 可用 |
 | [ei.cognition.policy.system1_native@v0.2](library_cn.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.policy.system1_python@v0.2](library_cn.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.policy.vla@v0.2](library_cn.md) | cognition/policy | isolated_node_only |
-| [ei.cognition.world.predictor@v0.2](library_cn.md) | cognition/world | isolated_node_only |
+| ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
+| ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
+| ei.cognition.world.predictor@v0.2 | cognition/world | isolated_node_only |
 | [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | missing_model_package |
-| [ei.mission.memory.recall@v0.2](library_cn.md) | mission/memory | isolated_node_only |
-| [ei.mission.memory.remember@v0.2](library_cn.md) | mission/memory | isolated_node_only |
+| ei.mission.memory.recall@v0.2 | mission/memory | isolated_node_only |
+| ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue_cn.md) | mission/queue | 可用 |
 
 <!-- ei-builtins:end -->
@@ -300,7 +300,6 @@ SDK 输出如需由图连接直接驱动跨所有者投递，使用 `setup.route
 [doc:design.ei.runtime.bridge]: <bridge_cn.md>
 [doc:design.ei.runtime.sdk]: <node-host_cn.md>
 [doc:ei.examples.contextchainpy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-contextchainpy>
-[doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:ei.first-use]: <../../../start/ei_cn.md>
 [doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>

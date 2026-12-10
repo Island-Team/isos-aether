@@ -31,7 +31,7 @@ A node type ID has the form `<core>.<layer>.<group>.<type>@<version>`. For examp
 | **Group** | `button` | A family of related node types within that layer. |
 | **Type and version** | `trigger@v0.2` | The local type name and the version of its interface. |
 
-In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/mock/arm`.
+In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/manipulator/arm`.
 
 <a id="runtime"></a>
 
@@ -69,7 +69,7 @@ isos doctor
 
 ### Development mode: run from source
 
-Prepare the [source prerequisites][doc:isos.development], then run at the repository root:
+Prepare the source prerequisites, then run at the repository root:
 
 ```sh
 ./install_dev.sh
@@ -82,7 +82,7 @@ Prepare the [source prerequisites][doc:isos.development], then run at the reposi
 
 ### Configure and run the demo
 
-**Workbench:** `Home: readiness` → `Graph: configure, check, save, Apply` → `Run` → `Monitor` → `Stop`. Follow [first use][doc:isos.first-deployment] for setup and exact revisions.
+**Workbench:** `Home: readiness` → `Graph: configure, check, save, Apply` → `Run` → `Monitor` → `Stop`. Follow first use for setup and exact revisions.
 
 ```bash
 isos graph check demo &&
@@ -103,9 +103,9 @@ When finished, stop the deployment.
 isos deployment stop
 ```
 
-The quick start uses the shipped settings with no `.env` required. See [first use][doc:isos.first-use] for configuration overrides.
+The quick start uses the shipped settings with no `.env` required. See first use for configuration overrides.
 
-Run `isos` to open the Web workbench at `127.0.0.1:17000`, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
+Run `isos` to open the Web workbench at `127.0.0.1:17000`, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. CLI guide
 
 <a id="current-focus"></a><a id="current-foundation"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -140,7 +140,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 
 ### Demo templates
 
-The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) uses the MuJoCo simulator as its hardware.
+The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service.
 
 Install the simulator package from the Package Center:
 
@@ -148,25 +148,25 @@ Install the simulator package from the Package Center:
 isos pkg install island/mujoco-sim
 ```
 
-This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin with the [CLI guide’s package operations][doc:isos.commands]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The [IsOS architecture section][doc:system.overview.isos] leads to the robot graph design.
+This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The IsOS architecture section leads to the robot graph design.
 
 ### Connect your own hardware
 
-Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results. Follow the [CLI guide’s package operations][doc:isos.commands] and the [EOS architecture guide][doc:system.overview.eos].
+Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results.
 
 For a new device, implement an EOS adapter with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
 
 ### Build your own planning and reflex behavior
 
-**EI planning:** Build task selection, model reasoning and execution bookkeeping with the tools introduced in the [EI architecture guide][doc:system.overview.ei].
+**EI planning:** Build task selection, model reasoning and execution bookkeeping with the tools introduced in the EI architecture guide.
 
-**EOS reflexes:** Turn observations into bounded action decisions with software nodes and brokered Rust skills. See the [EOS built-in node overview][doc:nodes.eos].
+**EOS reflexes:** Turn observations into bounded action decisions with software nodes and brokered Rust skills. See the EOS built-in node overview.
 
 > **Note:** The built-in Mission planner lacks verified model-package wiring and rejects graph selection. Custom behavior still requires admitted routes and Stop handling.
 
 ### Understand and extend
 
-[Architecture][doc:system.overview] · [Operation guides][doc:isos.first-use]
+Architecture · Operation guides
 
 ### Contributing
 
@@ -175,17 +175,11 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:docs]: <docs/architecture.md#doc-documentation-map>
-[doc:isos.commands]: <docs/start.md#doc-start-cli>
-[doc:isos.development]: <docs/start.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <docs/start.md>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
-[doc:nodes.eos]: <docs/architecture.md#doc-specs-nodes-eos>
+[doc:packages]: <docs/start/packages.md>
 [doc:project:zh]: <README_cn.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:system.overview]: <docs/architecture.md>
-[doc:system.overview.ei]: <docs/architecture.md#doc-system-overview-ei>
-[doc:system.overview.eos]: <docs/architecture.md#doc-system-overview-eos>
-[doc:system.overview.isos]: <docs/architecture.md#doc-system-overview-isos>
 [doc:versions.current-version-identities]: <#versions>
 <!-- doc-links:end -->

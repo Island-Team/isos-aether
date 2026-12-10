@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import tomllib
-from check_doc_links import (
+from scripts.check_doc_links import (
     HEADING,
     HTML_ANCHOR,
     anchors,
@@ -17,7 +17,7 @@ from check_doc_links import (
     visible_lines,
     without_inline_code,
 )
-from check_doc_links import (
+from scripts.check_doc_links import (
     reference_uses as markdown_references,
 )
 
