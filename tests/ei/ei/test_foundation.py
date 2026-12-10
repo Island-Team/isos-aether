@@ -22,7 +22,6 @@ from isos_foundation.logging import (
   render_record,
   sanitize_value,
 )
-
 from isos_foundation.transport.lines import read_line
 
 
@@ -252,6 +251,7 @@ def test_missing_utc_drops_logging_without_fabricating_time_or_failing_owner_wor
   import logging
 
   import structlog
+
   from ei.lib.observability import logging as diagnostics
 
   class MissingUtc:
