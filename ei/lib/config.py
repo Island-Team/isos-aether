@@ -795,7 +795,7 @@ def _builtin_settings() -> dict[str, Any]:
             name=f"robot {index}",
             gateway=GatewayConfig(host="127.0.0.1", grpc_port=port),
           )
-          for index, port in ((1, 16013), (2, 16023))
+          for index, port in ((1, 17013), (2, 17023))
         ],
       ),
     )
@@ -1060,7 +1060,7 @@ def load_mode_config(
   modes_doc = _settings_doc(root, "modes.toml", factory_root)
   if not modes_doc:
     raise ConfigError(f"EI mode settings not found in {root} or {factory_root}")
-  selected = mode or str(modes_doc.get("default", "sim"))
+  selected = mode or str(modes_doc.get("default", "live"))
   if selected == "sandbox":
     raise ConfigError("sandbox mode was removed; select an external EOS profile")
   # Built-in inline modes must not hide an explicitly selected legacy factory

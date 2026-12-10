@@ -1,16 +1,19 @@
 # Node registry and inspection
 
-Use this reference to understand how verified packages and owner claims become a selected catalog, and how to inspect or debug an instance.
+[中文][doc:sdk.node.registry-and-inspection:zh] | [API][doc:interfaces] > Node registry and inspection
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.registry-and-inspection:zh]
+IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging.
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
 ## Custom node registry (v0.2.3)
 
-[中文][doc:sdk.node.custom-node-registry-v023:zh] · [Node interfaces][doc:nodes] · [Package release][doc:sdk.package.package-release-contract]
+IsOS assembles one selected catalog for the graph from its local declarations and the selected EI and EOS owner catalogs. Both registration paths use the same node declaration and port contracts.
 
-IsOS assembles a graph-specific registry from its own UI declarations and the selected EI and EOS owner catalogs. A package contributes declarations through `node_contributions`; its exact `{id,version}` pin selects verified bytes. Registration does not grant execution. IsOS requires owner catalog claims for a cross-core route before graph admission.
+- **Built-in nodes.** In this repository, add the SDK declaration beside its implementation in the owning core’s node tree. Rust discovery generates the IsOS and EOS registries and bindings at build time. EI discovers its shipped Python declarations at runtime. A saved instance selects a built-in type by its registered type ID without a package pin.
+- **External packages.** Declare types in the release’s `node_contributions`. The manager verifies the exact selected `{id,version}` release and its package files, and the selected owner must support the declared implementation. The instance selects the type by its registered ID and exact package pin. An external declaration that conflicts with a built-in type ID is rejected.
+
+The selected catalog is the common input to type lookup and graph admission. Each route still needs the applicable owner claims, and each implementation must meet its owner’s readiness checks.
 
 <a id="registry--package-and-core-registry-boundary"></a>
 
@@ -73,35 +76,12 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs.md#doc-specs-nodes>
 [doc:sdk.native]: <native.md>
-[doc:sdk.node]: <../../api.md#doc-api-nodes>
-[doc:sdk.node.custom-node-registry-v023:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.registry-and-inspection:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.type]: <declaration.md#doc-sdk-node-type>
-[doc:sdk.package.package-release-contract]: <../package/manifest.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

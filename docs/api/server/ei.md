@@ -1,12 +1,12 @@
 # EI server interfaces
 
-EI exposes private owner HTTP over a Unix socket. The old standalone northbound Agent WebSocket listener is retired. Use IsOS graph inputs and node inspection for Agent operation. Owner access is controlled by local filesystem permissions.
+[中文][doc:interfaces.server.ei:zh] | [API][doc:interfaces] > EI server interfaces
+
+The EI owner exposes private HTTP over a Unix socket and controls access through local filesystem permissions. Agent callers use IsOS graph inputs and node inspection. The standalone northbound Agent WebSocket listener is retired.
 
 <a id="interface-modules"></a><a id="runtime"></a><a id="runtime--northbound-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a><a id="runtime--routes"></a><a id="runtime--stream-behavior"></a><a id="runtime--backend-status"></a><a id="runtime--primitive-catalog"></a><a id="runtime--native-skills"></a><a id="runtime--operator-primitive-invocation"></a><a id="runtime--hearing-missions-and-perception"></a><a id="runtime--mission-commands"></a><a id="events"></a><a id="events--ei-local-diagnostics"></a><a id="doc-interfaces-server-ei-ei-local-diagnostics"></a>
 
 ## EI local diagnostics
-
-[中文][doc:interfaces.server.ei.ei-local-diagnostics:zh] · [Logging design][doc:design.ei.runtime.runtime] · [First use][doc:isos.first-use]
 
 EI writes `ei.log` and `ei.jsonl` in the concrete directory selected by the [shared launch policy][doc:design.isos.logger]. Standalone tools append to the resolved shared log root; `ISOS_LOG_DIR` explicitly selects an absolute private directory. IsOS collects bounded operational records through the private owner `/v1/logs` interface; lifecycle and health replies remain separate.
 
@@ -52,7 +52,7 @@ The EI owner's private `POST /v1/node-input` accepts `schema_version:1`, `core:"
 
 ## EI reader identity
 
-[中文][doc:interfaces.server.ei.ei-reader-identity:zh] · [Setup exchange](ei.md#setup) · [Pipeline][doc:design.ei.runtime.sdk]
+[Setup exchange](ei.md#setup)
 
 The selected `ei-config` identity reports product `0.2.3`, graph `0.2.1`, node type `0.2`, `supported_graph_versions:["0.2.1"]`, `supported_node_type_versions:["0.2"]`, sorted graph-selectable stage types, and setup schema `3`. Direct-only cognition types appear in the catalog but are omitted from `supported_node_types` because normal graph setup rejects them. Its features include `setup-v3`, `catalog`, `custom-node-v1`, `graph-0.2-ei-projection`, `health-only-owner-v1`, `activation-owner-v1`.
 
@@ -64,7 +64,7 @@ EI rejects unsupported graph envelopes at `/graph/version`, unknown stage types,
 
 ## EI setup exchange
 
-[中文][doc:interfaces.server.ei.ei-setup-exchange:zh] · [Reader identity](ei.md#reader_features) · [Pipeline][doc:design.ei.runtime.sdk]
+[Reader identity](ei.md#reader_features)
 
 IsOS invokes the selected `ei-config` process with one bounded JSON request for `identity`, `catalog`, `options`, `validate`, or `render`. The managed setup envelope uses numeric `schema_version: 3` and `core: "ei"`. EI accepts an isolated `cores.ei` projection from graph format `0.2.1`. It validates registered built-in stage nodes and package-contributed EI node declarations against their registered placement, settings, ports, and implementation. Legacy health and declaration-only node types are rejected. IsOS owns saved revisions, package verification, and publication of returned files.
 
@@ -124,31 +124,12 @@ EI accepts the shared single source, source array, and `sources`/`desired_rate_h
 
 EI uses the [shared owner-debugging contract][doc:interfaces.servers.owner-node-debugging] with `core:"ei"` and EI owner-local node paths.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS server interfaces](eos.md)
-  - [IsOS server interfaces](isos.md)
-  - [Verified package admission](package-admission.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision.md>
-[doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
-[doc:interfaces.server.ei.ei-local-diagnostics:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-local-diagnostics>
-[doc:interfaces.server.ei.ei-reader-identity:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-reader-identity>
-[doc:interfaces.server.ei.ei-setup-exchange:zh]: <../../../docs_cn/api/server/ei_cn.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces]: <../../api.md>
+[doc:interfaces.server.ei:zh]: <../../../docs_cn/api/server/ei_cn.md>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos.md#doc-interfaces-servers-owner-node-debugging>
-[doc:isos.first-use]: <../../start.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>

@@ -8,13 +8,16 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import tomllib
-from check_doc_links import (
+from scripts.check_doc_links import (
+    HEADING,
+    HTML_ANCHOR,
     anchors,
+    slug,
     link_destinations,
     visible_lines,
     without_inline_code,
 )
-from check_doc_links import (
+from scripts.check_doc_links import (
     reference_uses as markdown_references,
 )
 
@@ -69,6 +72,24 @@ def block(source: str, name: str, body: str) -> str:
     return source[:first] + f"{start}\n{body}\n{end}" + source[last:]
 
 
+def local_heading_fragments(source: str) -> dict[str, str]:
+    """Map anchors immediately before a heading to its Markdown fragment."""
+    fragments = {}
+    counts: dict[str, int] = {}
+    pending: set[str] = set()
+    for _, line in visible_lines(source):
+        heading = HEADING.match(line)
+        if heading:
+            base = slug(heading[1])
+            count = counts.get(base, 0)
+            counts[base] = count + 1
+            fragment = f"{base}-{count}" if count else base
+            fragments.update(dict.fromkeys(pending, fragment))
+        if line.strip():
+            pending = set(HTML_ANCHOR.findall(line))
+    return fragments
+
+
 class Registry:
     def __init__(self, root: Path, data: dict):
         self.root = root.resolve()
@@ -90,7 +111,7 @@ class Registry:
     def _validate(self) -> None:
         roots = []
         for identity, page in self.pages.items():
-            if not isinstance(page.get("folder_navigation", True), bool):
+            if not isinstance(page.get("folder_navigation", False), bool):
                 self.errors.append(f"Invalid folder navigation setting for {identity}")
             if not IDENTITY.fullmatch(identity):
                 self.errors.append(f"Invalid page ID: {identity}")
@@ -195,19 +216,24 @@ class Registry:
 
     def includes_folder_navigation(self, path: Path) -> bool:
         entry = self.paths.get(path.resolve())
-        return entry is None or self.pages[entry[0]].get("folder_navigation", True)
+        return entry is not None and self.pages[entry[0]].get(
+            "folder_navigation", False
+        )
 
     def render(self, path: Path, source: str) -> str:
         entry = self.paths.get(path.resolve())
         language = entry[1] if entry else "en"
         uses = reference_uses(source)
         definitions = []
+        local_fragments = local_heading_fragments(source)
         for reference in sorted(uses):
             identity, selected, fragment = self.resolve(reference, language)
-            relative = Path(
-                os.path.relpath(self.root / self.pages[identity][selected], path.parent)
-            ).as_posix()
-            destination = relative + (f"#{fragment}" if fragment else "")
+            target = self.root / self.pages[identity][selected]
+            if fragment and target == path:
+                destination = f"#{local_fragments.get(fragment, fragment)}"
+            else:
+                relative = Path(os.path.relpath(target, path.parent)).as_posix()
+                destination = relative + (f"#{fragment}" if fragment else "")
             definitions.append(f"[{reference}]: <{destination}>")
         if definitions or "<!-- doc-links:start -->" in source:
             source = block(source, "doc-links", "\n".join(definitions))

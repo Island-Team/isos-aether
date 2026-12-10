@@ -1,14 +1,14 @@
 # 记忆与召回
 
-Mission 记忆保留工作、情景及参考记录以供召回。整理服务持久保存已准入的证据，操作员审阅路径记录对过去结果的判断。
+[English][doc:design.ei.mission.memory:en] | [上下文、推理与任务执行][doc:design.ei] > 记忆与召回
 
-**运行范围：** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+Mission 记忆保留工作、情节和参考记录以供检索。巩固过程持久化已准入的证据，操作员审查记录对既往结果的判断。
 
-[English][doc:design.ei.mission.memory:en]
+**运行范围。** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
 
 <a id="目录"></a>
 
-[架构](memory_cn.md#架构) · [SDK][doc:sdk.ei.library.memory-stores-recall] · [设计](memory_cn.md#设计) · [验证][doc:contributing.verify-the-changed-boundary]
+[架构](memory_cn.md#架构) · [设计](memory_cn.md#设计)
 
 <a id="概述"></a>
 
@@ -156,30 +156,9 @@ ORDER BY v.distance
 
 **验证入口。** 可复现检查见 [EI 开发验证][doc:contributing.verify-the-changed-boundary]，历史结果见[变更记录][doc:versions]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:design.ei.mission.memory:en]: <../../../../docs/specs/core/ei/memory.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>

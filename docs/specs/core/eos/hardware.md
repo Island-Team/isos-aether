@@ -2,11 +2,9 @@
 
 # Hardware adapter selection and sampling
 
-EOS selects adapters from the admitted graph, samples their typed observations and tracks live device health. Dispatcher owns command admission before an adapter can write to hardware.
+[中文][doc:design.eos.hardware:zh] | [Hardware resources and command admission][doc:design.eos] > Hardware adapter selection and sampling
 
-[中文][doc:design.eos.hardware:zh] · [Hardware resources and command admission][doc:design.eos]
-
-[Hardware contract][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
+EOS uses the admitted graph to select device adapters. Each adapter samples typed observations and reports live health. Dispatcher checks commands before an adapter writes them to the device.
 
 ## Ownership and data flow
 
@@ -30,13 +28,13 @@ The registered node type controls placement, capabilities, settings, ports, and 
 
 The current demo graph uses the registered EOS mock arm adapter and [activation contract][doc:interfaces.server.eos.eos-demo-arm-activation]. Its six-joint state is per worker run; Dispatcher admits the skill-generated standard absolute target before any update.
 
-The owner binds a read-only `ArmObserver` instance to the graph's zero-input hardware-layer source path and passes that path to the worker. The owner sampler reads through this instance and publishes a [typed arm observation][doc:interfaces.server.eos.eos-mock-arm-observation] to the independent [hardware status pool][doc:nodes.eos.hardware.hardware-status-pool]. Status reads require no graph return route.
+The owner binds a read-only `ArmObserver` instance to the graph's zero-input hardware-layer source path and passes that path to the worker. The owner sampler reads through this instance and publishes a typed arm observation to the independent [hardware status pool][doc:nodes.eos.hardware.hardware-status-pool]. Status reads require no graph return route.
 
 The worker samples at 100 Hz by default and immediately after each admitted movement. The graph may override the 10 ms sample interval and 50 ms freshness timeout through the mock arm’s Advanced settings. Each observation carries the observer path, run fence, monotonic sample time, sequence, graph-ordered joint names, and state. The owner exposes the latest sample through a read-only private route; a stale or invalid sample blocks new movement until a valid sample restores readiness.
 
 ## Asynchronous demo execution and monitoring
 
-The EOS worker synchronously records each command reservation in a run-named journal before returning an acceptance receipt. One executor processes accepted commands in order; result lookup uses the event ID to retrieve progress or a terminal result. Repeated event IDs never cause another movement. Stop closes admission and joins the executor; unconfirmed results after worker loss remain uncertain and are not replayed automatically. The arm sampler independently maintains the latest observation and sequence, so multiple readers consume that snapshot without driving sampling. See the [arm control contract][doc:interfaces.server.eos.eos-demo-arm-activation] for fields.
+The EOS worker synchronously records each command reservation in a run-named journal before returning an acceptance receipt. One executor processes accepted commands in order; result lookup uses the event ID to retrieve progress or a terminal result. Repeated event IDs never cause another movement. Stop closes admission and joins the executor; unconfirmed results after worker loss remain uncertain and are not replayed automatically. The arm sampler independently maintains the latest observation and sequence, so multiple readers consume that snapshot without driving sampling. See the arm control contract for fields.
 
 <a id="reader-preflight-design"></a>
 
@@ -52,36 +50,11 @@ The owner waits at most two seconds for a complete native-worker Stop proof, bou
 
 **Declared status sampling.** For a service-backed native v2 actuator with an IsOS `1.1` command input, owner startup enables periodic observation when at least one declared in-process observation output is the direct source of a matching status pool. The cadence comes from the node's applied `observation.max_rate_hz`, capped at 1000 Hz. A pool whose source is only an ingest writer does not satisfy this startup condition. Bind the status pool directly to the declared hardware output when using this sampling path; health readiness alone does not prove that a downstream snapshot has samples. Validate an advancing source cursor after Run.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
-[doc:design.eos.dispatcher]: <dispatcher.md>
 [doc:design.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/hardware_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 <!-- doc-links:end -->

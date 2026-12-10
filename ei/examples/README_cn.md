@@ -1,6 +1,8 @@
 # EI SDK 示例
 
-[SDK 架构与阅读顺序][doc:sdk.ei.authoring] · [编写指南][doc:sdk.ei.authoring.node-authoring] · [基础库参考][doc:sdk.ei.library.foundation] · [English][doc:ei.examples:en]
+[English][doc:ei.examples:en] | [示例][doc:examples] > EI SDK 示例
+
+通过三个可执行示例编写单文件 EI 节点、连接上下文链，并使用 SDK 的 HTTP、时钟和诊断库。在源码目录中准备好 EI 环境后运行示例。
 
 以下三个完整示例直接写在本文的 Python 代码块中。它们需要源码检出和已准备的 EI Python 环境，不新增注册节点或保存图。测试提取并运行这里的代码，同时检查中英文代码块一致。
 
@@ -15,7 +17,7 @@ PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/single_file.py
 PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node inspect single_file
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/context_chain.py
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/library_usage.py
-ei/.venv/bin/python -m pytest ei/tests/ei/test_sdk_definition.py ei/tests/ei/test_sdk_context_example.py ei/tests/ei/test_sdk_library_example.py -q
+ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_context_example.py tests/ei/ei/test_sdk_library_example.py -q
 ```
 
 <a id="single-file"></a><a id="doc-ei-examples-singlefilepy"></a>
@@ -310,15 +312,7 @@ if __name__ == "__main__":
   main()
 ```
 
-<!-- doc-reading:start -->
-**上一级：** [项目 README][doc:project] → [示例][doc:examples]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:ei.examples:en]: <README.md>
 [doc:examples]: <../../examples/README_cn.md>
-[doc:project]: <../../README_cn.md>
-[doc:sdk.ei.authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md>
-[doc:sdk.ei.authoring.node-authoring]: <../../docs_cn/specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <../../docs_cn/specs/core/ei/library_cn.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

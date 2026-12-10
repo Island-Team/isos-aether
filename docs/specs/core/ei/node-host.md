@@ -2,9 +2,11 @@
 
 # Python node discovery and local routing
 
-The public `ei.lib.node` package compiles an authored Python node into the existing node catalog and runs it through EI ownership. The [single-file example][doc:ei.examples.singlefilepy] contains its payload types, settings, setup declarations and behavior in one source file. All 11 executable built-ins use this path in `ei.node`; the seven gated or direct-only entries use the same compiler and retain their execution rejection codes. Public identities, settings, exact routes and owner-input restrictions are preserved. Graph declarations, settings, direct adapters and node-specific inference/translation behavior live under `ei/node/<layer>/<group>/`. Reusable context builders, model clients, EOS clients, Mission services and owner composition stay in Core; the generic SDK owns graph lifecycle.
+[中文][doc:design.ei.runtime.sdk:zh] | [Context, inference and mission execution][doc:design.ei] > Python node discovery and local routing
 
-[EI SDK][doc:sdk.ei.authoring] · [Authoring API][doc:sdk.ei.authoring.node-authoring] · [中文][doc:design.ei.runtime.sdk:zh]
+The public `ei.lib.node` package compiles a Python declaration into the node catalog and runs it under EI ownership. The [single-file example][doc:ei.examples.singlefilepy] combines payload types, settings, setup declarations, and behavior. All 11 executable built-ins use this path in `ei.node`. The seven gated or direct-only entries use the same compiler and keep their execution rejection codes, public identities, settings, exact routes, and owner-input restrictions.
+
+Graph declarations, settings, direct-call adapters, and node-specific inference and translation live under `ei/node/<layer>/<group>/`. Core provides reusable context builders, model and EOS clients, Mission services, and owner composition. The generic SDK owns graph lifecycle.
 
 ## Setup, build and publication
 
@@ -13,6 +15,8 @@ The public `ei.lib.node` package compiles an authored Python node into the exist
 **Datatype registry.** `ei/lib/node/datatype.py` owns descriptor composition and offline schema-reference admission for declarations, package export and the System catalog. It uses the declared `jsonschema[format-nongpl]` dependency for schema dialects and format checks; typed adapters and owner semantic validation remain separate. The [shared datatype contract][doc:sdk.node.unified-datatype-registration] owns public descriptor and collision rules.
 
 Installed modules under `ei.node` are trusted built-in discovery inputs. Discovery imports their decorated classes without opening runtime resources. It does not scan arbitrary working directories. Importing Python executes its module code, so setup purity and module trust remain author responsibilities. Package verification and Apply continue to control deployment.
+
+**Planned registration binding.** Use the [shared Rust registration validator][doc:design.isos.pkg.shared-registration] from the Python SDK at export, discovery and Apply. The existing Python runtime continues to own callbacks, scheduling and cancellation. It can consume generated Python types and use the shipped foundation facade for shared operations.
 
 ## Graph publication routing
 
@@ -46,8 +50,6 @@ The external `ei.owner.stage.v1` worker adapter supports direct synchronous exch
 
 ## Discovery and composition
 
-[Runtime][doc:design.ei.runtime.runtime] · [中文][doc:design.ei.runtime.sdk:zh] · [Built-in SDK][doc:sdk.ei.authoring.compiled-definitions] · [Library SDK][doc:sdk.ei.library.foundation]
-
 System recursively discovers decorated classes only from the trusted installed `ei.node` package once at startup. The SDK compiles their resource-free setup into `NodeDefinition` metadata. Definitions are sorted and validated before a read-only inventory is published; an invalid descriptor prevents a partial inventory. Setup catalog, placement lookup, settings admission, graph availability, bridge/route/schema claims and runtime construction consume this same inventory. Package contributions still enter only through IsOS-verified package stores and retain their ABI/worker protocol.
 
 Each Run validates the immutable graph projection, constructs selected instances with the current run/revision and effective settings, and checks readiness. Availability codes preserve planner and direct-only rejection. The owner callback preserves existing output routing; metadata does not synthesize new edges. Startup rollback and Stop retain existing cleanup and unconfirmed-stop behavior. Discovery never probes a backend and does not load native libraries or model weights.
@@ -76,38 +78,13 @@ Task feedback is owned explicitly by Robot Context and bounded task iterations; 
 
 **Debug snapshots.** The System owner's `node_debug.py` registers the selected runtime ports before start, captures one bounded immutable snapshot per output from the normal publication callback and assigns a per-port sequence under its own short lock. Reads never call a node callback. Media/large payloads retain summaries. Debug publication requires the instance allowlist and uses ordinary typed runtime input admission. Lifecycle fencing and worker liveness are checked before access; IsOS rechecks the run after delivery. [The server contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] owns exact fields and errors.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <supervision.md>
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.runtime.sdk:zh]: <../../../../docs_cn/specs/core/ei/node-host_cn.md>
+[doc:design.isos.pkg.shared-registration]: <../isos/packages.md#doc-design-isos-pkg-shared-registration>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:sdk.ei.authoring]: <node-sdk.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk.md#doc-sdk-ei-authoring-compiled-definitions>
-[doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <library.md#doc-sdk-ei-library-foundation>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

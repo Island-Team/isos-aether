@@ -14,6 +14,7 @@ pub use worker::IsolatedJob;
 pub use types::*;
 
 #[cfg(test)]
+#[path = "../../../../../tests/rust/aether-system/pool_unit.rs"]
 mod tests;
 
 pub(crate) use broker::SharedSample;

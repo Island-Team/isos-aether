@@ -155,7 +155,7 @@ mod tests {
   }
 
   #[test]
-  fn dangling_software_demo_does_not_fall_back_to_mujoco() {
+  fn default_graph_selection_requires_explicit_mujoco_binding() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(&temp);
     crate::app::config::atomic_write(
@@ -163,6 +163,8 @@ mod tests {
       include_bytes!("../../../../../config/graph-pool/demo-mujoco.nodes.json"),
     )
     .unwrap();
+    assert_eq!(paths.bound_graph_name("default"), "demo");
+    assert!(draft(&paths, "default").is_ok());
     std::os::unix::fs::symlink("missing.nodes.json", paths.graph_pool_path("demo")).unwrap();
     assert_eq!(paths.default_graph_name(), "demo");
     assert!(draft(&paths, "default").is_err());

@@ -38,7 +38,7 @@ pub(super) fn scaffold(
     }),
   )?;
   Ok(NodeTarget {
-    language: Language::Python,
+    interface: TargetInterface::EiWorker,
     target: "worker".into(),
     python: interpreter,
   })

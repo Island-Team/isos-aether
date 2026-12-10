@@ -1,14 +1,14 @@
 # Mission scheduling and lifecycle
 
-Mission schedules admitted work and tracks its lifecycle. The queue orders pending work, the decision loop selects one Mission at a time, and work sessions retain goal, Plan and Turn state.
+[中文][doc:design.ei.mission.missions:zh] | [Context, inference and mission execution][doc:design.ei] > Mission scheduling and lifecycle
 
-**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
+Mission tracks admitted work from queueing through execution. The queue orders pending work, the decision loop selects one Mission at a time, and the work session retains its goal, Plan, and Turn state.
 
-[中文][doc:design.ei.mission.missions:zh]
+**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
 <a id="contents"></a>
 
-[Architecture](mission-queue.md#architecture) · [SDK][doc:sdk.ei.library.missionqueue-missionstore] · [Design](mission-queue.md#design) · [Testing][doc:contributing.verify-the-changed-boundary]
+[Architecture](mission-queue.md#architecture) · [Design](mission-queue.md#design)
 
 ## Architecture
 
@@ -123,7 +123,7 @@ Everything runs on one event loop with no locks. `submit`, `resubmit`, and the m
 
 **Completion and continuity.** `completed` means that the Mission protocol reached a valid terminal phase; it does not prove physical success. The current `complete()` entry always leaves `verified_success` false. The process-local [verified completion gate](#verified-completion) owns that flag. The default graph and serial `DecisionPlanner` do not use this session for automatic iteration, Bridge exchange, or EOS execution.
 
-**Verification.** `ei/tests/ei/test_missions.py` covers lifecycle transitions, deterministic identities, stale and conflicting turns, Plan idempotency and conflicts, byte bounds, history trimming, and terminal behavior. These are domain tests; they do not qualify a real model, Bridge, or EOS boundary.
+**Verification.** `tests/ei/ei/test_missions.py` covers lifecycle transitions, deterministic identities, stale and conflicting turns, Plan idempotency and conflicts, byte bounds, history trimming, and terminal behavior. These are domain tests; they do not qualify a real model, Bridge, or EOS boundary.
 
 <a id="mission-working-todo"></a>
 
@@ -177,34 +177,12 @@ The Frame Gate requires `running`, the exact active Turn, contiguous settled Tur
 
 <a id="mission-validation-matrix"></a>
 
-**Task 8 validation matrix.** `ei/tests/ei/test_mission_validation.py` adds deterministic seeded operation sequences without a new test dependency. Fixed seeds replay lifecycle, Plan, Todo, Working Memory, result and Gate operations; after every accepted operation the suite checks identity, histories, active-work count, capacity, TTL, Context partitions and terminal invariants. Rejected operations must leave serialized Session state unchanged.
+**Task 8 validation matrix.** `tests/ei/ei/test_mission_validation.py` adds deterministic seeded operation sequences without a new test dependency. Fixed seeds replay lifecycle, Plan, Todo, Working Memory, result and Gate operations; after every accepted operation the suite checks identity, histories, active-work count, capacity, TTL, Context partitions and terminal invariants. Rejected operations must leave serialized Session state unchanged.
 
 The matrix combines Plan, Turn, Todo, Working Memory and Context near their joint bounds; exercises twelve consecutive goal generations; injects duplicate, conflicting, stale, cross-Mission and cross-Run results; rejects forged Attention, Context and `verified_success` snapshots; verifies terminal and exhausted-budget writes fail closed; and runs bounded soak cycles using injected time. Mission Core seam files are also checked for concrete Bridge, System and Node imports. Real hardware, physical Stop latency, Bridge/EOS end-to-end behavior, model quality and durable restart recovery remain outside Task 8.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.missions:zh]: <../../../../docs_cn/specs/core/ei/mission-queue_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library.md#doc-sdk-ei-library-missionqueue-missionstore>

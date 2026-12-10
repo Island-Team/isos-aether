@@ -1,15 +1,17 @@
 # IsOS 统一发布
 
-本仓库只产出一个带版本的 IsOS 产品发布。取得完整资格的安装包发布包含 IsOS manager、EOS 程序及其实际调用的适配器、EI 程序及依赖，以及 Web 和终端客户端。EI 和 EOS 是该发布的组成部分，不作为独立产品分别取得发布资格。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。[IsOS 软件包发行契约][doc:sdk.package.package-release-contract]定义经验证的外部软件包精确锁定，不是本产品的发布流程。
+[English][doc:release:en] | [系统架构][doc:system.overview] > IsOS 统一发布
 
-[English][doc:release:en] · [IsOS 设计][doc:design.isos] · [安装与升级][doc:isos.first-use]
+IsOS 交付一个带版本的产品发行包。通过资格验证的发行包包含管理器、EOS 程序及其调用的适配器、EI 程序及其依赖，以及 Web 和终端客户端。发布流程将 EI 和 EOS 作为发行包的组成部分进行验证。源码版本、图格式、HTTP 模式、protobuf 服务、节点类型 ID 和外部软件包身份各自独立版本化。发布和精确锁定外部软件包时，遵循[软件包发行契约][doc:sdk.package.package-release-contract]。
 
 ## 准备候选版本
+
+从选择候选版本到发布与安装，资格验证始终对应同一个精确提交。
 
 1. 选择准确的候选提交。
 2. [在两个目标架构上验证候选版本](#qualify-candidate)。
 3. [发布带标签的产品](#publish-tagged-product)。
-4. [安装并验证已发布包][doc:release.install-and-verify-a-published-bundle]。
+4. [安装并验证已发布包](#doc-release-install-and-verify-a-published-bundle)。
 
 从公开仓库中经审查的提交开始。记录完整提交 SHA、工具链版本、契约版本、支持平台和预定标签。检查受跟踪的文件和归档，确认包含安装和运行该提交所需的代码、文档和可移植配置。发布前对已暂存的公开文件运行 `python3 scripts/public_snapshot_policy.py .`，审查可达历史并检查导出的归档。
 
@@ -38,7 +40,7 @@ python3 crates/isos/tools/check_isos_docs.py
 将候选归档安装到新的前缀后，使用一次性模拟部署验证随包启动器。测试运行 `isos doctor`，启动已安装的 EI 和 EOS 归属方，执行 Check、Apply 和 Run，并要求 Stop 得到确认。测试使用环回端点、全新的 IsOS 数据目录，以及包内默认配置和归属方路径。模拟器和硬件结果需分别保存在候选版本的证据中。
 
 ```sh
-python3 crates/isos/tests/mock_product_lifecycle.py \
+python3 tests/rust/isos/mock_product_lifecycle.py \
   --product-prefix /absolute/candidate-prefix --evidence data/test/candidate-mock
 ```
 
@@ -88,7 +90,7 @@ done
 
 只读验证作业通过后，下载 `verified-checker-kits`。该作业将 `checker-kit-x86_64` 和 `checker-kit-aarch64` 中的两个运行时归档及各自的源码归档与对应产品和安装态资格验证对照。将 `external-package/external-checker-kit.json` 中的套件摘要与 `*-provenance.json` 中的运行时归档对照，并将该清单的提交与架构同 `installed-release.json` 对照。独立源码归档包含运行时清单、许可声明及精确的 Ubuntu 源码描述符和对应文件。审查时将两个归档、相邻校验和及来源清单一并保留。
 
-在 Ubuntu Noble 上捕获本地候选产物时，先用已安装的管理器准备运行时，再运行 `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`。三个 `scripts/test_*checker_kit*.py` 模块验证清单和源码不符时的拒绝行为、归档完整性，以及文件权限变化时的可复现性。
+在 Ubuntu Noble 上捕获本地候选产物时，先用已安装的管理器准备运行时，再运行 `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`。三个 `tests/test_*checker_kit*.py` 模块验证清单和源码不符时的拒绝行为、归档完整性，以及文件权限变化时的可复现性。
 
 <a id="publish-tagged-product"></a>
 
@@ -132,6 +134,8 @@ isos doctor # 然后验证已安装 Web 与 TUI 的连接。
 
 ## 安装并验证已发布包
 
+日常使用请按[操作员安装指南][doc:isos.production]安装发行版。发布验证在全新的安装前缀下执行相同步骤，并记录已发布发行包的精确身份。
+
 导出已取得资格的产品，并保留相邻 `.sha256` 作为外部校验和：
 
 ```sh
@@ -142,41 +146,15 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
   "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}.tar.gz"
 ```
 
-操作者的校验、安装及升级步骤由[发布版安装][doc:isos.production]统一维护。在全新安装前缀中，对已发布字节运行 `isos doctor` 并完成 [Apply → Run → Stop 回放][doc:isos.first-deployment]，将所选发布身份与完整结果保存在发布回执中。确认损坏归档被拒绝时不会改变当前安装。
+在全新安装前缀中，对已发布字节运行 `isos doctor` 并完成 [Apply → Run → Stop 回放][doc:isos.first-deployment]，将所选发布身份与完整结果保存在发布回执中。确认损坏归档被拒绝时不会改变当前安装。
 
 发布说明按版本和日期、操作者可见变化、支持的接口、安装或升级步骤、已知限制及可复现验证编写。已发布标签和产物保持不可变。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
-
-浏览本目录的文档及下级目录。
-
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [API](api_cn.md)
-  - [系统架构](architecture_cn.md)
-  - [仓库变更记录](changelog_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.isos]: <specs/core/isos_cn.md>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <start_cn.md>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification_cn.md#doc-packages-qualification-and-publication>
-[doc:release.install-and-verify-a-published-bundle]: <release_cn.md#doc-release-install-and-verify-a-published-bundle>
 [doc:release:en]: <../docs/release.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
+[doc:system.overview]: <architecture_cn.md>
 <!-- doc-links:end -->

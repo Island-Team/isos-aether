@@ -2,11 +2,13 @@
 
 # 硬件资源与命令准入
 
-具身操作系统（EOS，Embodied OS，节点命名空间为 `eos`）将运行中的图连接到设备和模拟器。适配器采集观测，数据池为读取方保留类型化数据，Dispatcher 在命令到达执行器前负责准入。
+[English][doc:design.eos:en] | [系统架构][doc:system.overview] > 硬件资源与命令准入
 
-[架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。[节点][doc:nodes.eos]负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
+硬件适配器、类型化池和 Dispatcher 将运行中的图连接到设备和仿真器。具身操作系统（EOS）在 `eos` 节点命名空间内负责这些机制。适配器采集观测，池为读取者保留样本，Dispatcher 在命令送达执行器前执行准入。
 
-**运行时。** 归属方监督工作进程并管理准入、观测与外部交换。
+[架构][doc:system.overview.eos]定义 EOS 职责；[首次使用][doc:eos.first-use]负责操作。节点负责具体端口、设置和可用性；[节点开发接口][doc:sdk.eos]与[硬件服务端应用程序接口（API）][doc:interfaces.server.eos]负责外部契约。
+
+**运行时。** EOS 从管理器的已验证清单解析软件包类型和适配器绑定。原生回调在 EOS 工作进程内执行。v1 C ABI 用于同步软件节点，v2 用于具备执行器 Stop 证明的硬件适配器，v3 用于准入的二进制图像处理。归属方监督受支持的直属软件包工作进程，并接收 IsOS 为图中所选软件包服务传入的运行绑定私有端点。两种进程拓扑下，Dispatcher 准入与设备 Stop 证明均属于 EOS 硬件路径。
 
 - **[硬件工作进程的就绪与关闭][doc:design.eos.runtime]。** worker 监督、就绪、隔离及关闭。
 - **[命令准入与分派][doc:design.eos.dispatcher]。** 持久准入、释放屏障与路由调度。
@@ -18,7 +20,7 @@
 
 **编写与直接调用。** SDK 提供适配器、原生工作进程及进程内调用方使用的接口。
 
-- **[EOS 节点与技能软件开发工具包（SDK）][doc:sdk.eos]。** 软件节点声明、原生回调与代理技能。
+- **EOS 节点与技能软件开发工具包（SDK）。** 软件节点声明、原生回调与代理技能。
 - **[EOS 硬件适配器][doc:sdk.eos.hardware]。** 适配器声明、绑定与设备能力。
 - **[EOS 节点直接调用库][doc:sdk.eos.library]。** 隔离节点调用与验证。
 - **[EOS 池 SDK][doc:sdk.eos.pools]。** 节点访问池资源与类型化导出。
@@ -47,24 +49,6 @@ flowchart TB
 
 Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权限。Availability 反映必要反馈与合格 Stop 能力。第二机器人改变显式 adapter/profile 绑定，共用 EI harness 保持相同接口。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [上下文、推理与任务执行](ei_cn.md)
-  - [图部署与进程监督](isos_cn.md)
-- 下级目录：
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
 [doc:design.eos.dispatcher]: <eos/dispatcher_cn.md>
@@ -74,12 +58,13 @@ Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权�
 [doc:design.eos.providers]: <eos/providers_cn.md>
 [doc:design.eos.runtime]: <eos/hardware-runtime_cn.md>
 [doc:design.eos.sdk]: <eos/node-host_cn.md>
-[doc:eos.first-use]: <../../start/cli/eos_cn.md>
+[doc:design.eos:en]: <../../../docs/specs/core/eos.md>
+[doc:eos.first-use]: <../../start/eos_cn.md>
 [doc:interfaces.server.eos]: <../../api/server/eos_cn.md>
-[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk_cn.md>
 [doc:sdk.eos.hardware]: <eos/adapters_cn.md>
 [doc:sdk.eos.library]: <eos/library_cn.md>
 [doc:sdk.eos.pools]: <eos/pool-sdk_cn.md>
+[doc:system.overview]: <../../architecture_cn.md>
 [doc:system.overview.eos]: <../../architecture_cn.md#doc-system-overview-eos>
 <!-- doc-links:end -->

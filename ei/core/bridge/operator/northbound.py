@@ -412,7 +412,7 @@ class NorthboundServer:
     port: int = DEFAULT_EI_PORT,
     *,
     status_frequency_hz: float = 0.5,
-    mode: str = "sim",
+    mode: str = "live",
     context_store: ContextStore | None = None,
     part_stores: Mapping[ResourceKind, PartStore] | None = None,
     missions: MissionQueue | None = None,

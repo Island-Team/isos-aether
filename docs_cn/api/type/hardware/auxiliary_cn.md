@@ -1,6 +1,8 @@
 # 躯干、升降机构与云台
 
-本页介绍躯干、升降机构和云台的命令载荷。现有适配器接口使用[共享归一化轴命令][doc:types.hardware]，具体绑定见 [EOS 硬件 SDK][doc:sdk.eos.hardware]。已注册的物理单位载荷目前没有节点端口。草案条目供评审。
+[English][doc:types.hardware.auxiliary:en] | [共享硬件载荷][doc:types.hardware] > 躯干、升降机构与云台
+
+现有适配器通过归一化轴命令驱动躯干、升降机构和云台。已注册的物理单位载荷描述目标和速度，目前没有节点端口。下表也标出评审中的请求草案。适配器绑定见 [EOS 硬件 SDK][doc:sdk.eos.hardware]。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |
@@ -71,24 +73,9 @@
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [灵巧手与夹爪](hand_cn.md)
-  - [机械臂](manipulator_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:sdk.eos.hardware]: <../../../specs/core/eos/adapters_cn.md>
 [doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.auxiliary:en]: <../../../../docs/api/type/hardware/auxiliary.md>
 [doc:types.hardware.motion-lease]: <../hardware_cn.md#doc-types-hardware-motion-lease>
 <!-- doc-links:end -->

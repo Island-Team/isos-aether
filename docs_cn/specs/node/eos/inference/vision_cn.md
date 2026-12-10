@@ -1,8 +1,12 @@
 # 视觉推理节点
 
+[English][doc:node.eos-inference.vision:en] | [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference] > 视觉推理节点
+
 <a id="inferencevision-分组"></a>
 
-这些软件节点解释明确提供的图像，不采集相机、不读取文件、不决定对谁采取动作，也不控制硬件。所有节点使用[共享请求／结果信封与设置][doc:nodes.eos.inference.envelope]。除类型化 `request` 入口外，各节点还接受来自已声明相机的本地可选 `frame: image_frame@v0.2`。帧必须是 JPEG，编码字节有效且与声明尺寸一致。节点构造规范图像请求，保留来源样本；人脸帧调用选择 `recognize`。需要选项或其他支持操作时使用 `request`。规范图像请求同样只接受 JPEG；若提供媒体类型，必须是 `image/jpeg`。解码图像缓冲最多 24 MiB，每轴尺寸最多 8192 像素。尚未实现 RGB8 转换或深度推理；深度输入明确拒绝。
+EOS 视觉推理节点使用[共享请求／结果信封与设置][doc:nodes.eos.inference.envelope]解读传入的图像。需要指定选项或支持的操作时，提供类型化 `request`。需要相机输入时，从已声明的相机连接可选的本地 `frame: image_frame@v0.2`。
+
+帧路由保留来源样本并构造规范的 JPEG 请求。帧须包含有效编码字节，且实际尺寸须与声明一致。帧方式的人脸推理使用 `recognize`。规范图像请求也要求使用 JPEG，若声明媒体类型，只接受 `image/jpeg`。解码缓冲上限为 24 MiB，每轴最多 8192 像素。节点拒绝深度输入，RGB8 转换和深度推理仍不可用。图像采集、文件读取、决定是否对人员执行动作，以及硬件命令均不属于这些节点的职责。硬件命令仍须通过 EOS 准入。
 
 | 节点类型 | 能力 | 请求／结果载荷 ID |
 | --- | --- | --- |
@@ -70,20 +74,8 @@
 
 节点不隐式增加人体存在门控或自动 ArcFace 请求调度。生产者明确选择请求；通用工作进程限制交付，Stop 对结果施加栅栏。启用修改操作前须配置并授权外部身份库。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/inference</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [音频推理节点](audio_cn.md)
-  - [语言推理节点](language_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.eos-inference.vision:en]: <../../../../../docs/specs/node/eos/inference/vision.md>
+[doc:nodes.eos.inference]: <../inference_cn.md>
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>
 <!-- doc-links:end -->

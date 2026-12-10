@@ -1,0 +1,123 @@
+{
+  "version": "0.2.0",
+  "robot": {},
+  "cores": {
+    "isos": {
+      "layers": {
+        "ei_cognition": {
+          "groups": {
+            "context": {
+              "nodes": {
+                "builder": {
+                  "description": "Renders a deterministic bounded context snapshot from evidence.",
+                  "id": "builder",
+                  "inputs": {
+                    "observations": {
+                      "node": "isos/ei_bridge/observations/admission",
+                      "output": "observations"
+                    }
+                  },
+                  "node_type": "isos.ei_cognition.builder@v0.2",
+                  "settings": {}
+                }
+              }
+            }
+          }
+        },
+        "ei_bridge": {
+          "groups": {
+            "link": {
+              "nodes": {
+                "gateway": {
+                  "description": "Connects a stable backend alias to verified EOS discovery and operation results.",
+                  "id": "gateway",
+                  "inputs": {},
+                  "node_type": "isos.ei_bridge.gateway@v0.2",
+                  "settings": {
+                    "backend_alias": "robot-a",
+                    "gateway": {
+                      "host": "127.0.0.1",
+                      "port": 17002,
+                      "transport": "tcp"
+                    }
+                  }
+                }
+              }
+            },
+            "monitor": {
+              "nodes": {
+                "health": {
+                  "description": "Reports backend health without action policy.",
+                  "id": "health",
+                  "inputs": {
+                    "health": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "health"
+                    }
+                  },
+                  "node_type": "isos.ei_bridge.health@v0.2",
+                  "settings": {}
+                }
+              }
+            },
+            "observations": {
+              "nodes": {
+                "admission": {
+                  "description": "Validates and bounds attributed EOS and operator evidence.",
+                  "id": "admission",
+                  "inputs": {
+                    "resource": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "resource"
+                    },
+                    "result": {
+                      "node": "isos/ei_bridge/link/gateway",
+                      "output": "result"
+                    }
+                  },
+                  "node_type": "isos.ei_bridge.admission@v0.2",
+                  "settings": {}
+                }
+              }
+            }
+          }
+        },
+        "ei_mission": {
+          "groups": {
+            "queue": {
+              "nodes": {
+                "queue": {
+                  "description": "Owns mission admission, selection, revisions, and durable lifecycle.",
+                  "id": "queue",
+                  "inputs": {},
+                  "node_type": "isos.ei_mission.queue@v0.2",
+                  "settings": {}
+                }
+              }
+            },
+            "decision": {
+              "nodes": {
+                "planner": {
+                  "description": "Produces typed primitive proposals and plan state from a mission and context.",
+                  "id": "planner",
+                  "inputs": {
+                    "selected": {
+                      "node": "isos/ei_mission/queue/queue",
+                      "output": "selected"
+                    },
+                    "snapshot": {
+                      "node": "isos/ei_cognition/context/builder",
+                      "output": "snapshot"
+                    }
+                  },
+                  "node_type": "isos.ei_mission.planner@v0.2",
+                  "settings": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,8 @@
 # EI 网关链路
 
-EI 网关链路通过 Bridge 本地接口传递显式提供的 EOS 记录。
+[English][doc:node.ei-bridge.link:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > EI 网关链路
+
+网关链路允许显式调用方通过 EI 本地 Bridge 接口交换 EOS 记录。调用方负责提供待传输的记录。
 
 <a id="bridge_link_cn"></a><a id="bridge_link_cn--bridge--link"></a><a id="bridge--link"></a><a id="bridge_link_cn--gateway"></a><a id="gateway"></a><a id="bridge_link_cn--eibridgelinkgatewayv02"></a><a id="eibridgelinkgatewayv02"></a>
 
@@ -23,22 +25,8 @@ Gateway 转发显式提供的 EOS 资源、健康与操作结果，不主动轮�
 
 Stop 关闭输入。直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/bridge</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [转换模型答案并提交机器人命令](command_cn.md)
-  - [EI Bridge 输入](input_cn.md)
-  - [EI Bridge 监控](monitor_cn.md)
-  - [EI Bridge 输出](output_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.ei-bridge.link:en]: <../../../../../docs/specs/node/ei/bridge/link.md>
+[doc:nodes.ei.bridge]: <../bridge_cn.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

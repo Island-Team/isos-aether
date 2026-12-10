@@ -35,8 +35,8 @@ def main() -> None:
             "island.eos.v2.CapabilityService",
         }
         defaults = call(executable, "defaults")["data"]
-        assert defaults["grpc_port"] == 16200
-        assert defaults["north_http_port"] == 16201
+        assert defaults["grpc_port"] == 17002
+        assert defaults["north_http_port"] == 17006
         assert defaults["binding_backend"] == "bindings/isos-demo.toml"
         assert defaults["binding_profile"] == "isos-demo"
         profiles = call(executable, "profiles")["data"]["profiles"]

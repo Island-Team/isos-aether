@@ -10,71 +10,66 @@ parent = "isos.first-use"
 [pages."contributors"]
 en = "CONTRIBUTORS.md"
 zh = "CONTRIBUTORS_cn.md"
-parent = "docs"
+parent = "system.overview"
 
 [pages."project"]
 en = "README.md"
 zh = "README_cn.md"
 
 [pages."crates.isos.tests.fixtures.control-grants"]
-en = "crates/isos/tests/fixtures/control_grants/README.md"
-zh = "crates/isos/tests/fixtures/control_grants/README_cn.md"
+en = "tests/rust/isos/fixtures/control_grants/README.md"
+zh = "tests/rust/isos/fixtures/control_grants/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.dependent-stop"]
-en = "crates/isos/tests/fixtures/dependent_stop/README.md"
-zh = "crates/isos/tests/fixtures/dependent_stop/README_cn.md"
+en = "tests/rust/isos/fixtures/dependent_stop/README.md"
+zh = "tests/rust/isos/fixtures/dependent_stop/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.ei-stage-reader"]
-en = "crates/isos/tests/fixtures/ei_stage_reader/README.md"
-zh = "crates/isos/tests/fixtures/ei_stage_reader/README_cn.md"
+en = "tests/rust/isos/fixtures/ei_stage_reader/README.md"
+zh = "tests/rust/isos/fixtures/ei_stage_reader/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.generated-config-preflight"]
-en = "crates/isos/tests/fixtures/generated_config_preflight/README.md"
-zh = "crates/isos/tests/fixtures/generated_config_preflight/README_cn.md"
+en = "tests/rust/isos/fixtures/generated_config_preflight/README.md"
+zh = "tests/rust/isos/fixtures/generated_config_preflight/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.jsonl-events"]
-en = "crates/isos/tests/fixtures/jsonl_events/README.md"
-zh = "crates/isos/tests/fixtures/jsonl_events/README_cn.md"
+en = "tests/rust/isos/fixtures/jsonl_events/README.md"
+zh = "tests/rust/isos/fixtures/jsonl_events/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."crates.isos.tests.fixtures.log-cursors"]
-en = "crates/isos/tests/fixtures/log_cursors/README.md"
-zh = "crates/isos/tests/fixtures/log_cursors/README_cn.md"
+en = "tests/rust/isos/fixtures/log_cursors/README.md"
+zh = "tests/rust/isos/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."crates.isos.tests.fixtures.package-verification"]
-en = "crates/isos/tests/fixtures/package_verification/README.md"
-zh = "crates/isos/tests/fixtures/package_verification/README_cn.md"
+en = "tests/rust/isos/fixtures/package_verification/README.md"
+zh = "tests/rust/isos/fixtures/package_verification/README_cn.md"
 parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.r04-skill-events"]
-en = "crates/isos/tests/fixtures/r04_skill_events/README.md"
-zh = "crates/isos/tests/fixtures/r04_skill_events/README_cn.md"
+en = "tests/rust/isos/fixtures/r04_skill_events/README.md"
+zh = "tests/rust/isos/fixtures/r04_skill_events/README_cn.md"
 parent = "contributing"
 
 [pages."crates.isos.tests.fixtures.reader-features"]
-en = "crates/isos/tests/fixtures/reader_features/README.md"
-zh = "crates/isos/tests/fixtures/reader_features/README_cn.md"
+en = "tests/rust/isos/fixtures/reader_features/README.md"
+zh = "tests/rust/isos/fixtures/reader_features/README_cn.md"
 parent = "interfaces"
 
 [pages."crates.isos.tests.fixtures.skill-selection"]
-en = "crates/isos/tests/fixtures/skill_selection/README.md"
-zh = "crates/isos/tests/fixtures/skill_selection/README_cn.md"
+en = "tests/rust/isos/fixtures/skill_selection/README.md"
+zh = "tests/rust/isos/fixtures/skill_selection/README_cn.md"
 parent = "contributing"
-
-[pages."docs"]
-en = "docs/README.md"
-zh = "docs_cn/README_cn.md"
-parent = "project"
 
 [pages."interfaces"]
 en = "docs/api.md"
 zh = "docs_cn/api_cn.md"
-parent = "docs"
+parent = "system.overview"
 
 [pages."sdk"]
 en = "docs/api/node/authoring.md"
@@ -261,6 +256,11 @@ en = "docs/api/type/scene.md"
 zh = "docs_cn/api/type/scene_cn.md"
 parent = "interfaces"
 
+[pages."foundation.design"]
+en = "foundation_design.md"
+zh = "foundation_design_cn.md"
+parent = "system.overview"
+
 [pages."system.overview"]
 en = "docs/architecture.md"
 zh = "docs_cn/architecture_cn.md"
@@ -269,7 +269,7 @@ parent = "project"
 [pages."versions"]
 en = "docs/changelog.md"
 zh = "docs_cn/changelog_cn.md"
-parent = "docs"
+parent = "system.overview"
 
 [pages."contributing"]
 en = "docs/contributing.md"
@@ -282,15 +282,10 @@ zh = "docs_cn/conventions.v2.0.3_cn.md"
 parent = "contributing"
 folder_navigation = false
 
-[pages."design"]
-en = "docs/specs.md"
-zh = "docs_cn/specs_cn.md"
-parent = "docs"
-
 [pages."design.ei"]
 en = "docs/specs/core/ei.md"
 zh = "docs_cn/specs/core/ei_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."design.ei.cognition.context"]
 en = "docs/specs/core/ei/context.md"
@@ -335,7 +330,7 @@ parent = "design.ei"
 [pages."design.eos"]
 en = "docs/specs/core/eos.md"
 zh = "docs_cn/specs/core/eos_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."design.eos.dispatcher"]
 en = "docs/specs/core/eos/dispatcher.md"
@@ -375,7 +370,7 @@ parent = "design.eos"
 [pages."design.isos"]
 en = "docs/specs/core/isos.md"
 zh = "docs_cn/specs/core/isos_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."design.isos.logger"]
 en = "docs/specs/core/isos/logs.md"
@@ -410,7 +405,7 @@ parent = "design.isos"
 [pages."nodes.ei.bridge"]
 en = "docs/specs/node/ei/bridge.md"
 zh = "docs_cn/specs/node/ei/bridge_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.ei.bridge.command"]
 en = "docs/specs/node/ei/bridge/command.md"
@@ -430,37 +425,37 @@ parent = "node.ei-cognition"
 [pages."nodes.ei.mission"]
 en = "docs/specs/node/ei/mission.md"
 zh = "docs_cn/specs/node/ei/mission_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.dispatcher"]
 en = "docs/specs/node/eos/dispatcher.md"
 zh = "docs_cn/specs/node/eos/dispatcher_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.hardware"]
 en = "docs/specs/node/eos/hardware.md"
 zh = "docs_cn/specs/node/eos/hardware_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.inference"]
 en = "docs/specs/node/eos/inference.md"
 zh = "docs_cn/specs/node/eos/inference_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.interface"]
 en = "docs/specs/node/eos/interface.md"
 zh = "docs_cn/specs/node/eos/interface_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.pool"]
 en = "docs/specs/node/eos/pool.md"
 zh = "docs_cn/specs/node/eos/pool_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.eos.skill"]
 en = "docs/specs/node/eos/skill.md"
 zh = "docs_cn/specs/node/eos/skill_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."nodes.isos.ui.input"]
 en = "docs/specs/node/isos/ui/button.md"
@@ -473,23 +468,23 @@ zh = "docs_cn/specs/node/isos/ui/monitor_cn.md"
 parent = "node.isos-ui"
 
 [pages."packages"]
-en = "docs/start/cli/packages.md"
-zh = "docs_cn/start/cli/packages_cn.md"
+en = "docs/start/packages.md"
+zh = "docs_cn/start/packages_cn.md"
 parent = "isos.first-use"
 
 [pages."release"]
 en = "docs/release.md"
 zh = "docs_cn/release_cn.md"
-parent = "docs"
+parent = "system.overview"
 
 [pages."ei.first-use"]
-en = "docs/start/cli/ei.md"
-zh = "docs_cn/start/cli/ei_cn.md"
+en = "docs/start/ei.md"
+zh = "docs_cn/start/ei_cn.md"
 parent = "isos.first-use"
 
 [pages."eos.first-use"]
-en = "docs/start/cli/eos.md"
-zh = "docs_cn/start/cli/eos_cn.md"
+en = "docs/start/eos.md"
+zh = "docs_cn/start/eos_cn.md"
 parent = "isos.first-use"
 
 [pages."isos.first-use"]
@@ -503,13 +498,13 @@ zh = "ei/examples/README_cn.md"
 parent = "examples"
 
 [pages."ei.tests.benchmarks"]
-en = "ei/tests/benchmarks/README.md"
-zh = "ei/tests/benchmarks/README_cn.md"
+en = "tests/ei/benchmarks/README.md"
+zh = "tests/ei/benchmarks/README_cn.md"
 parent = "contributing"
 
 [pages."ei.tests.fixtures.jsonl-events"]
-en = "ei/tests/fixtures/jsonl_events/README.md"
-zh = "ei/tests/fixtures/jsonl_events/README_cn.md"
+en = "tests/ei/fixtures/jsonl_events/README.md"
+zh = "tests/ei/fixtures/jsonl_events/README_cn.md"
 parent = "design.isos.logger"
 
 [pages."eos"]
@@ -520,7 +515,7 @@ parent = "eos.first-use"
 [pages."examples"]
 en = "examples/README.md"
 zh = "examples/README_cn.md"
-parent = "docs"
+parent = "system.overview"
 
 [pages."examples.eos-capability"]
 en = "examples/eos-capability/README.md"
@@ -557,39 +552,24 @@ en = "tests/fixtures/r03_admission_revision/README.md"
 zh = "tests/fixtures/r03_admission_revision/README_cn.md"
 parent = "contributing"
 
-[pages."ui.tests.fixtures.browser-results"]
-en = "ui/tests/fixtures/browser_results/README.md"
-zh = "ui/tests/fixtures/browser_results/README_cn.md"
-parent = "contributing"
-
 [pages."ui.tests.fixtures.log-cursors"]
-en = "ui/tests/fixtures/log_cursors/README.md"
-zh = "ui/tests/fixtures/log_cursors/README_cn.md"
+en = "tests/ui/fixtures/log_cursors/README.md"
+zh = "tests/ui/fixtures/log_cursors/README_cn.md"
 parent = "design.isos.logger"
 
-[pages."start.gui.monitor"]
-en = "docs/start/gui/monitor.md"
-zh = "docs_cn/start/gui/monitor_cn.md"
-parent = "isos.first-use"
-
-[pages."start.tui.controls"]
-en = "docs/start/tui/controls.md"
-zh = "docs_cn/start/tui/controls_cn.md"
-parent = "isos.first-use"
-
 [pages."start.cli.commands"]
-en = "docs/start/cli/commands.md"
-zh = "docs_cn/start/cli/commands_cn.md"
+en = "docs/start/commands.md"
+zh = "docs_cn/start/commands_cn.md"
 parent = "isos.first-use"
 
 [pages."start.cli.configuration"]
-en = "docs/start/cli/configuration.md"
-zh = "docs_cn/start/cli/configuration_cn.md"
+en = "docs/start/configuration.md"
+zh = "docs_cn/start/configuration_cn.md"
 parent = "isos.first-use"
 
 [pages."start.cli.debug"]
-en = "docs/start/cli/debug.md"
-zh = "docs_cn/start/cli/debug_cn.md"
+en = "docs/start/debug.md"
+zh = "docs_cn/start/debug_cn.md"
 parent = "isos.first-use"
 
 [topics."sdk.choose-an-implementation"]
@@ -627,10 +607,6 @@ anchor = "doc-sdk-ei-library-memory-stores-recall"
 [topics."sdk.ei.library.sqlitevecindex-embedtext"]
 page = "sdk.ei.library"
 anchor = "doc-sdk-ei-library-sqlitevecindex-embedtext"
-
-[topics."sdk.ei.library.eos-client-calls"]
-page = "sdk.ei.library"
-anchor = "doc-sdk-ei-library-eos-client-calls"
 
 [topics."sdk.ei.library.isolated-ei-cognition-nodes"]
 page = "sdk.ei.library"
@@ -740,10 +716,6 @@ anchor = "doc-sdk-node-inspection"
 page = "sdk.node.saved-instances"
 anchor = "doc-sdk-node-saved-node-instance"
 
-[topics."sdk.node.robot-bound-graph-031"]
-page = "sdk.node.saved-instances"
-anchor = "doc-sdk-node-robot-bound-graph-031"
-
 [topics."sdk.node.graph-edges"]
 page = "sdk.node.data-and-connections"
 anchor = "doc-sdk-node-graph-edges"
@@ -832,21 +804,9 @@ anchor = "doc-sdk-package-minimal-native-release-example"
 page = "interfaces"
 anchor = "doc-interfaces-servers-versions-and-compatibility"
 
-[topics."interfaces.server.ei.northbound-websocket-api"]
-page = "interfaces.server.ei"
-anchor = "doc-interfaces-server-ei-northbound-websocket-api"
-
-[topics."interfaces.server.ei.ei-local-diagnostics"]
-page = "interfaces.server.ei"
-anchor = "doc-interfaces-server-ei-ei-local-diagnostics"
-
 [topics."interfaces.server.ei.persistent-owner-control-socket"]
 page = "interfaces.server.ei"
 anchor = "doc-interfaces-server-ei-persistent-owner-control-socket"
-
-[topics."interfaces.server.ei.ei-reader-identity"]
-page = "interfaces.server.ei"
-anchor = "doc-interfaces-server-ei-ei-reader-identity"
 
 [topics."interfaces.server.ei.ei-setup-exchange"]
 page = "interfaces.server.ei"
@@ -892,18 +852,6 @@ anchor = "doc-interfaces-server-eos-eos-owner-lifecycle"
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-package-observer-runtime"
 
-[topics."interfaces.server.eos.owner-package-process-handoff"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-owner-package-process-handoff"
-
-[topics."interfaces.server.eos.eos-reader-identity"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-reader-identity"
-
-[topics."interfaces.server.eos.eos-setup-exchange"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-setup-exchange"
-
 [topics."interfaces.server.eos.eos-demo-arm-activation"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-eos-demo-arm-activation"
@@ -911,10 +859,6 @@ anchor = "doc-interfaces-server-eos-eos-demo-arm-activation"
 [topics."interfaces.server.eos.eos-mock-arm-observation"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-eos-mock-arm-observation"
-
-[topics."interfaces.server.eos.eos-loopback-http-bridge"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-eos-loopback-http-bridge"
 
 [topics."interfaces.server.eos.startup-and-local-control-fields"]
 page = "interfaces.server.eos"
@@ -928,10 +872,6 @@ anchor = "doc-interfaces-server-eos-runtime-service-invocation"
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-camera-frame-subscription"
 
-[topics."interfaces.server.eos.grpc-r02-frozen-rust-subset"]
-page = "interfaces.server.eos"
-anchor = "doc-interfaces-server-eos-grpc-r02-frozen-rust-subset"
-
 [topics."interfaces.server.eos.grpc-r03-governed-actuator-admission-target-contract"]
 page = "interfaces.server.eos"
 anchor = "doc-interfaces-server-eos-grpc-r03-governed-actuator-admission-target-contract"
@@ -943,14 +883,6 @@ anchor = "doc-interfaces-server-isos-catalog-http-api"
 [topics."interfaces.server.isos.cores-api-v1"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-cores-api-v1"
-
-[topics."interfaces.server.isos.local-http-envelope-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-local-http-envelope-v1"
-
-[topics."interfaces.server.isos.graph-pool-api-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-graph-pool-api-v1"
 
 [topics."interfaces.server.isos.get-apiisosv1graph-poolnamelayout"]
 page = "interfaces.server.isos"
@@ -964,14 +896,6 @@ anchor = "doc-interfaces-server-isos-graph-api-v1"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-ei-to-eos-projection-compatibility"
 
-[topics."interfaces.server.isos.owner-control-projection"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-owner-control-projection"
-
-[topics."interfaces.server.isos.node-events"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-node-events"
-
 [topics."interfaces.server.isos.packages-http-api"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-packages-http-api"
@@ -980,21 +904,9 @@ anchor = "doc-interfaces-server-isos-packages-http-api"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-presentation-http-route"
 
-[topics."interfaces.server.isos.runtime-api-v1"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-runtime-api-v1"
-
-[topics."interfaces.server.isos.version-and-health-api"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-version-and-health-api"
-
 [topics."interfaces.server.isos.manager-ipc-v1"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-manager-ipc-v1"
-
-[topics."interfaces.server.isos.control-grant-boundary"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-control-grant-boundary"
 
 [topics."interfaces.server.isos.dependent-stop-contract"]
 page = "interfaces.server.isos"
@@ -1008,17 +920,9 @@ anchor = "doc-interfaces-server-isos-local-core-log-contract"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-bound-package-process-handoff"
 
-[topics."interfaces.server.isos.selected-core-setup-adapter"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-selected-core-setup-adapter"
-
 [topics."interfaces.server.isos.vision-bindings-and-websocket-frames"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-vision-bindings-and-websocket-frames"
-
-[topics."interfaces.server.isos.browser-command-forwarding"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-browser-command-forwarding"
 
 [topics."interfaces.server.isos.post-apiisosv1visioncontrol"]
 page = "interfaces.server.isos"
@@ -1028,17 +932,9 @@ anchor = "doc-interfaces-server-isos-post-apiisosv1visioncontrol"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-post-apiisosv1nodesdebug"
 
-[topics."interfaces.server.isos.managerlogcursors"]
-page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-managerlogcursors"
-
 [topics."interfaces.server.isos.logcursors"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-logcursors"
-
-[topics."types.cognition.context-and-semantic-action-values"]
-page = "types.cognition"
-anchor = "doc-types-cognition-context-and-semantic-action-values"
 
 [topics."types.cognition.model-inference-values"]
 page = "types.cognition"
@@ -1076,6 +972,18 @@ anchor = "doc-types-scene-eos-physical-scene-data"
 page = "system.overview"
 anchor = "doc-system-overview-unified-extensions"
 
+[topics."system.overview.package-execution"]
+page = "system.overview"
+anchor = "doc-system-overview-package-execution"
+
+[topics."design.isos.pkg.build-registration"]
+page = "design.isos.pkg"
+anchor = "doc-design-isos-pkg-build-registration"
+
+[topics."design.isos.pkg.shared-registration"]
+page = "design.isos.pkg"
+anchor = "doc-design-isos-pkg-shared-registration"
+
 [topics."system.overview.isos"]
 page = "system.overview"
 anchor = "doc-system-overview-isos"
@@ -1091,10 +999,6 @@ anchor = "doc-system-overview-eos"
 [topics."versions.current-version-identities"]
 page = "project"
 anchor = "doc-versions-current-version-identities"
-
-[topics."versions.retired-dispatcher-docs"]
-page = "versions"
-anchor = "doc-versions-retired-dispatcher-docs"
 
 [topics."contracts.unified-contract-validation"]
 page = "types.descriptors"
@@ -1124,14 +1028,6 @@ anchor = "doc-conventions-change-and-release-workflow"
 page = "design.ei.mission.memory"
 anchor = "doc-design-ei-mission-memory-design"
 
-[topics."design.ei.runtime.bridge.discovery-and-registry"]
-page = "design.ei.runtime.bridge"
-anchor = "doc-design-ei-runtime-bridge-discovery-and-registry"
-
-[topics."design.ei.runtime.bridge.observation-admission"]
-page = "design.ei.runtime.bridge"
-anchor = "doc-design-ei-runtime-bridge-observation-admission"
-
 [topics."design.ei.runtime.bridge.operation-identity-and-reconciliation"]
 page = "design.ei.runtime.bridge"
 anchor = "doc-design-ei-runtime-bridge-operation-identity-and-reconciliation"
@@ -1143,14 +1039,6 @@ anchor = "doc-design-ei-runtime-bridge-cpu-owner-data-lane"
 [topics."design.ei.runtime.runtime.local-clock-foundation"]
 page = "design.ei.runtime.runtime"
 anchor = "doc-design-ei-runtime-runtime-local-clock-foundation"
-
-[topics."design.ei.runtime.runtime.event-mapping-and-durable-recovery"]
-page = "design.ei.runtime.runtime"
-anchor = "doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"
-
-[topics."design.eos.dispatcher.eos-local-logs"]
-page = "design.eos.dispatcher"
-anchor = "doc-design-eos-dispatcher-eos-local-logs"
 
 [topics."design.eos.runtime.eos-runtime-foundation"]
 page = "design.eos.runtime"
@@ -1167,10 +1055,6 @@ anchor = "doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"
 [topics."nodes.ei.cognition.context.bounded-target-execution"]
 page = "node.ei-cognition.context.target"
 anchor = "doc-nodes-ei-cognition-context-bounded-target-execution"
-
-[topics."nodes.ei.mission.eimissiondecisionplannerv02"]
-page = "node.ei-mission.decision"
-anchor = "doc-nodes-ei-mission-eimissiondecisionplannerv02"
 
 [topics."nodes.eos.dispatcher.dispatcherparts-group"]
 page = "node.eos-dispatcher.parts"
@@ -1220,29 +1104,13 @@ anchor = "doc-packages-configure-and-compose"
 page = "sdk.package.qualification"
 anchor = "doc-packages-qualification-and-publication"
 
-[topics."release.install-and-verify-a-published-bundle"]
-page = "release"
-anchor = "doc-release-install-and-verify-a-published-bundle"
-
-[topics."ei.first-use.part-context-and-semantic-actions"]
-page = "ei.first-use"
-anchor = "doc-ei-first-use-part-context-and-semantic-actions"
-
 [topics."eos.first-use.inspect-observation-delivery"]
 page = "eos.first-use"
 anchor = "doc-eos-first-use-inspect-observation-delivery"
 
-[topics."isos.installation"]
-page = "isos.first-use"
-anchor = "doc-isos-installation"
-
 [topics."isos.first-deployment"]
 page = "isos.first-use"
 anchor = "doc-isos-first-deployment"
-
-[topics."isos.cli.packages"]
-page = "start.cli.commands"
-anchor = "doc-isos-cli-packages"
 
 [topics."isos.cli.default-ports"]
 page = "start.cli.configuration"
@@ -1255,10 +1123,6 @@ anchor = "doc-isos-cli-settings"
 [topics."isos.cli"]
 page = "start.cli.commands"
 anchor = "doc-isos-cli"
-
-[topics."isos.first-use.vision-model-robot-graph"]
-page = "project"
-anchor = "doc-isos-first-use-vision-model-robot-graph"
 
 [topics."isos.first-use.debug-graph-nodes"]
 page = "start.cli.debug"
@@ -1305,12 +1169,20 @@ page = "types.hardware"
 anchor = "doc-types-hardware-sample"
 
 [topics."system.overview.time-trace"]
-page = "system.overview"
+page = "design.isos.runtime"
 anchor = "doc-system-overview-time-trace"
 
 [topics."design.isos.runtime.deployment-id"]
 page = "design.isos.runtime"
 anchor = "doc-design-isos-runtime-deployment-id"
+
+[topics."design.isos.runtime.config-layout"]
+page = "design.isos.runtime"
+anchor = "doc-design-isos-runtime-config-layout"
+
+[topics."design.isos.runtime.package-node-setup"]
+page = "design.isos.runtime"
+anchor = "doc-design-isos-runtime-package-node-setup"
 
 [topics."interfaces.server.eos.pool-origin"]
 page = "interfaces.server.eos"
@@ -1424,12 +1296,12 @@ parent = "nodes.ei.cognition.context"
 [pages."node.ei-cognition"]
 en = "docs/specs/node/ei/cognition.md"
 zh = "docs_cn/specs/node/ei/cognition_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."node.isos-ui"]
 en = "docs/specs/node/isos/ui.md"
 zh = "docs_cn/specs/node/isos/ui_cn.md"
-parent = "design"
+parent = "system.overview"
 
 [pages."node.ei-cognition.context.target"]
 en = "docs/specs/node/ei/cognition/context/target.md"
@@ -1472,23 +1344,23 @@ page = "interfaces"
 anchor = "doc-api-servers"
 
 [topics."design.core"]
-page = "design"
+page = "system.overview"
 anchor = "doc-specs-core"
 
 [topics."nodes"]
-page = "design"
+page = "system.overview"
 anchor = "doc-specs-nodes"
 
 [topics."nodes.isos"]
-page = "design"
+page = "system.overview"
 anchor = "doc-specs-nodes-isos"
 
 [topics."nodes.ei"]
-page = "design"
+page = "system.overview"
 anchor = "doc-specs-nodes-ei"
 
 [topics."nodes.eos"]
-page = "design"
+page = "system.overview"
 anchor = "doc-specs-nodes-eos"
 
 [topics."start.gui"]
@@ -1503,41 +1375,17 @@ anchor = "doc-start-cli"
 page = "isos.first-use"
 anchor = "doc-start-tui"
 
-[topics."design.catalog-types"]
-page = "types.descriptors"
-anchor = "doc-built-in-descriptors"
-
 [topics."contracts"]
 page = "types.descriptors"
 anchor = "doc-contract-sources"
-
-[topics."contracts.resources"]
-page = "types.descriptors"
-anchor = "doc-contract-source-tree"
 
 [topics."contract.node"]
 page = "types.descriptors"
 anchor = "doc-contract-node-source"
 
-[topics."contract.proto"]
-page = "types.descriptors"
-anchor = "doc-contract-proto-source"
-
-[topics."contract.proto.southbound"]
-page = "types.descriptors"
-anchor = "doc-contract-southbound-source"
-
 [topics."contributing.evidence-retention"]
 page = "contributing"
 anchor = "doc-contributing-evidence-retention"
-
-[topics."design.isos.init"]
-page = "design.isos.runtime"
-anchor = "doc-design-isos-init"
-
-[topics."types.hardware.chore"]
-page = "types.hardware"
-anchor = "doc-types-hardware-chore"
 
 [topics."interfaces.server.isos.owner-session"]
 page = "interfaces.server.isos"
@@ -1550,3 +1398,11 @@ anchor = "doc-sdk-package-initialization"
 [topics."sdk.package.authoring"]
 page = "interfaces"
 anchor = "doc-sdk-package-authoring"
+
+[topics."docs"]
+page = "system.overview"
+anchor = "doc-documentation-map"
+
+[topics."design"]
+page = "system.overview"
+anchor = "doc-runtime-specifications"

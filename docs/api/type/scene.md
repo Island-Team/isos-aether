@@ -1,12 +1,12 @@
 # Scene data types
 
-Scene datatypes describe EOS physical-source metadata and references through shared payload contracts.
+[中文][doc:types.scene:zh] | [API][doc:interfaces] > Scene data types
+
+EOS scene datatypes carry metadata and references for physical sources. A producer uses the shared payload contracts to publish source identity, observations, and references without embedding artifacts in these metadata records.
 
 <a id="scene_data"></a><a id="scene_data--eos-physical-scene-data"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
 ## EOS physical scene data
-
-[中文][doc:types.scene.eos-physical-scene-data:zh] · [EOS interfaces][doc:nodes.eos] · [General hardware][doc:sdk.eos.hardware.general-eos-hardware-declarations]
 
 EOS registers nine JSON v1 metadata and reference types for isolated physical sources. They declare payload meaning only: no new node, graph route, decoder, physical driver, or artifact read endpoint is registered here. A producer must prove its real device or selected package separately. A reference carries an owner-controlled artifact ID and SHA-256, never a host path, credential, socket, or inline media. The source remains authoritative for capture time, coordinate frame, calibration and validity. EI may derive task-level meaning without changing these EOS source records.
 
@@ -67,29 +67,11 @@ For example, one depth reference and one physical detection are:
 }
 ```
 
-The [fixture test](../../../eos/core/profile/tests/scene_data.rs) provides a valid example for each of the nine IDs and rejects missing source identity, wrong frame/calibration, stale source time, over-limit JSON size, unsafe artifact ID, and an invalid unit, shape, range or encoding for each family. Run `cargo test -p aether-node-profile --test scene_data`. These descriptors alone do not prove referenced bytes match the digest; a governed artifact reader must verify bytes and authorization before opening an artifact. Binary codecs and raw media delivery require a separate owner interface and decoder.
+The [fixture test](../../../tests/rust/aether-profile/scene_data.rs) provides a valid example for each of the nine IDs and rejects missing source identity, wrong frame/calibration, stale source time, over-limit JSON size, unsafe artifact ID, and an invalid unit, shape, range or encoding for each family. Run `cargo test -p aether-node-profile --test scene_data`. These descriptors alone do not prove referenced bytes match the digest; a governed artifact reader must verify bytes and authorization before opening an artifact. Binary codecs and raw media delivery require a separate owner interface and decoder.
 
 For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_scene_payload` also requires `byte_length` to equal width × height × 2, width × height, and point count × 12 respectively. Audio byte length is bounded but is not inferred from rounded millisecond duration. The reference contract does not establish an artifact reader or a physical capture path.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Shared EI cognition data types](cognition.md)
-  - [Datatype contracts](descriptors.md)
-  - [Shared hardware payloads](hardware.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
-[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types.scene.eos-physical-scene-data:zh]: <../../../docs_cn/api/type/scene_cn.md#doc-types-scene-eos-physical-scene-data>
+[doc:interfaces]: <../../api.md>
+[doc:types.scene:zh]: <../../../docs_cn/api/type/scene_cn.md>
 <!-- doc-links:end -->

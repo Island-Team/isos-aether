@@ -1,12 +1,12 @@
 # EI 服务接口
 
-EI 通过 Unix socket 提供私有 owner HTTP。旧独立 Agent 北向 WebSocket 监听器已退役；Agent 操作使用 IsOS 图输入与节点检查。owner 访问由本地文件权限控制。
+[English][doc:interfaces.server.ei:en] | [API][doc:interfaces] > EI 服务接口
+
+EI 归属方通过 Unix socket 提供私有 HTTP，并以本地文件权限控制访问。Agent 调用者使用 IsOS 图输入和节点检查。原独立 Agent 北向 WebSocket 监听器已退役。
 
 <a id="接口模块"></a><a id="runtime_cn"></a><a id="runtime_cn--北向-websocket-api"></a><a id="doc-interfaces-server-ei-northbound-websocket-api"></a><a id="runtime_cn--路由"></a><a id="runtime_cn--stream-行为"></a><a id="runtime_cn--backend-状态"></a><a id="runtime_cn--primitive-catalog"></a><a id="runtime_cn--native-skill"></a><a id="runtime_cn--operator-primitive-调用"></a><a id="runtime_cn--hearingmission-与-perception"></a><a id="runtime_cn--mission-command"></a><a id="events_cn"></a><a id="events_cn--ei-本地诊断"></a><a id="doc-interfaces-server-ei-ei-local-diagnostics"></a>
 
 ## EI 本地诊断
-
-[English][doc:interfaces.server.ei.ei-local-diagnostics:en] · [日志设计][doc:design.ei.runtime.runtime] · [首次使用][doc:isos.first-use]
 
 EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `ei.log` 和 `ei.jsonl`。独立工具追加到已解析的共享日志根目录；`ISOS_LOG_DIR` 显式选择绝对私有目录。IsOS 通过私有 owner `/v1/logs` 接口收集有界运行状态记录；生命周期和健康回复保持独立。
 
@@ -54,7 +54,7 @@ EI 所有者的私有 `POST /v1/node-input` 接受 `schema_version:1`、`core:"e
 
 ## EI 读取器身份
 
-[English][doc:interfaces.server.ei.ei-reader-identity:en] · [Setup 交换](ei_cn.md#setup_cn) · [阶段管线][doc:design.ei.runtime.sdk]
+[Setup 交换](ei_cn.md#setup_cn)
 
 选定的 `ei-config` 身份报告产品版本 `0.2.3`、图格式 `0.2.1`、节点类型版本 `0.2`、`supported_graph_versions:["0.2.1"]`、`supported_node_type_versions:["0.2"]`、排序后的可在图中选择的阶段类型，以及 setup 模式 `3`。仅供直接调用的认知类型列于目录，但不列于 `supported_node_types`，因为普通图设置会拒绝这些类型。其特性包含 `setup-v3`、`catalog`、`custom-node-v1`、`graph-0.2-ei-projection`、`health-only-owner-v1`、`activation-owner-v1`。
 
@@ -66,7 +66,7 @@ EI 在 `/graph/version` 拒绝不支持的图 envelope，并以有界诊断拒�
 
 ## EI setup 交换
 
-[English][doc:interfaces.server.ei.ei-setup-exchange:en] · [读取器身份](ei_cn.md#reader_features_cn) · [阶段管线][doc:design.ei.runtime.sdk]
+[读取器身份](ei_cn.md#reader_features_cn)
 
 IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作为 `identity`、`catalog`、`options`、`validate` 或 `render`。托管 setup envelope 使用数字 `schema_version: 3` 和 `core: "ei"`。EI 接受图格式 `0.2.1` 的独立 `cores.ei` 投影；EI 核心根据注册的位置、设置、端口和实现验证已注册的内置阶段节点及软件包贡献的 EI 节点声明。旧健康状态节点和仅声明型节点将被拒绝。IsOS 管理保存的修订、软件包验证及返回文件的发布。
 
@@ -126,31 +126,12 @@ EI 接受共享单来源、来源数组以及 `sources`/`desired_rate_hz` 包装
 
 EI 使用[共享归属方调试契约][doc:interfaces.servers.owner-node-debugging]，`core` 为 `ei`，节点路径使用 EI 归属方本地形式。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/server</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 服务端接口](eos_cn.md)
-  - [IsOS 服务端接口](isos_cn.md)
-  - [已验证软件包准入](package-admission_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <../../specs/core/ei/supervision_cn.md>
-[doc:design.ei.runtime.sdk]: <../../specs/core/ei/node-host_cn.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
-[doc:interfaces.server.ei.ei-local-diagnostics:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-local-diagnostics>
-[doc:interfaces.server.ei.ei-reader-identity:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-reader-identity>
-[doc:interfaces.server.ei.ei-setup-exchange:en]: <../../../docs/api/server/ei.md#doc-interfaces-server-ei-ei-setup-exchange>
+[doc:interfaces]: <../../api_cn.md>
+[doc:interfaces.server.ei:en]: <../../../docs/api/server/ei.md>
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.servers.owner-node-debugging]: <isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.bridge.command.eibridgecommandrobotv02]: <../../specs/node/ei/bridge/command_cn.md#doc-nodes-ei-bridge-command-eibridgecommandrobotv02>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>

@@ -1,6 +1,8 @@
 # EOS egress nodes
 
-EOS egress nodes deliver observations from the selected graph to declared consumers. Camera flow streams frames, while status and image snapshots read retained pool data.
+[中文][doc:node.eos-interface.egress:zh] | [Receive commands and export EOS observations][doc:nodes.eos.interface] > EOS egress nodes
+
+Egress nodes deliver the selected graph’s observations to declared consumers. Camera flow streams frames; the status and image snapshot nodes read retained samples from pools.
 
 <a id="interface_egress"></a><a id="interface_egress--interfaceegress-group"></a><a id="interfaceegress-group"></a><a id="interface_egress--vision"></a><a id="vision"></a><a id="interface_egress--eos-v2-vision-interface"></a><a id="eos-v2-vision-interface"></a><a id="interface_egress--graph-vision-transfer-graph-021"></a><a id="graph-camera-transfer-graph-031"></a><a id="interface_egress--camera-flow"></a><a id="camera-flow"></a><a id="interface_egress--eosinterfaceegressvisionflowv02"></a><a id="eosinterfaceegresscamera_flowv02"></a><a id="interface_egress--node-behavior-1"></a><a id="interface_egress--owner-and-lifecycle-1"></a><a id="doc-nodes-eos-interface-eosinterfaceegresscameraflowv02"></a>
 
@@ -53,22 +55,11 @@ The explicit EOS-to-EI route is `snapshot` → `ei.bridge.command.robot@v0.2.sna
 
 Model camera media uses the same bounded binary `vision_subscribe` framing as the UI media lane. For `image_snapshot`, both ticket paths are the interface node itself and the source port is `frame`; EOS validates the active run and admitted interface. The native worker reads the bound vision pool with the resource's freshness and copy grant, then releases the immutable resource before sending JPEG bytes. EI reads one frame and closes the subscription before inference. Camera resolution and JPEG quality are preserved. The 32768-byte semantic/status export bound does not apply to this binary image path; pool sample bounds, source output bounds, and the model node's image/request limits all remain enforced. Image bindings do not continuously push base64 JSON into EI.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/interface</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS ingress nodes](ingress.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.camera-frame-subscription]: <../../../../api/server/eos.md#doc-interfaces-server-eos-camera-frame-subscription>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../../api/server/isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
+[doc:node.eos-interface.egress:zh]: <../../../../../docs_cn/specs/node/eos/interface/egress_cn.md>
+[doc:nodes.eos.interface]: <../interface.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

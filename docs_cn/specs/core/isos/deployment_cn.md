@@ -2,9 +2,9 @@
 
 # 图准入与部署生命周期
 
-IsOS 管理器准入已保存的图修订并监督其选定的进程。Apply 发布归属方输入，Run 重新检查并激活所选修订，Stop 协调关闭。
+[English][doc:design.isos.runtime:en] | [图部署与进程监督][doc:design.isos] > 图准入与部署生命周期
 
-[图部署与进程监督][doc:design.isos] · [目标架构][doc:system.overview.isos] · [服务契约][doc:interfaces.server.isos]
+IsOS 管理器检查保存的图修订并通过 Apply 准入后，图即可部署。Apply 发布选定的归属方输入；Run 在启动选定进程前复查这些输入，Stop 协调进程关闭。
 
 <a id="doc-design-isos-init"></a><a id="isos-构建与部署准备"></a>
 
@@ -16,7 +16,37 @@ Build 生成可复用的产物与目录。Apply 发布部署选中的精确输�
 
 源码构建生成可执行文件与构建产物。IsOS 与 EOS 的构建脚本从可信声明生成 Rust 模块连接及编译后的内置节点清单。EI 当前在选中的 Python 宿主初始化时，从可信节点包编译其内置目录。外部软件包在自身构建流程中导出声明，管理器安装并验证后才将其纳入所选目录。参见[IsOS 发现][doc:design.isos.sdk]、[EOS 发现][doc:design.eos.sdk]与[EI 发现][doc:design.ei.runtime.sdk]。
 
-Build 生成可复用的产物与注册输入。预构建发行版已自带产品构建产物。部署所选的配置，包括精确软件包版本、图设置与主机路径，在 Apply 时才绑定到生成代次。
+<a id="doc-design-isos-runtime-config-layout"></a>
+
+### 配置文件布局
+
+三个核心共用节点配置模式。每份配置描述保存图中的一个节点实例，包括类型、设置和输入连接。[节点契约][doc:sdk.node.saved-instances]定义具体字段。IsOS 管理保存图及向归属方发布的配置代次。产品文件、已安装的软件包与可编辑的部署输入各有独立的根目录。
+
+| 文件 | 源码检出 | 预构建用户安装 |
+| --- | --- | --- |
+| 共享节点模式与规范数据类型定义 | 仓库根目录下的 `contract/node/` 与 `contract/schemas/node/` | `<release>/share/isos/contract/`，保持相同的相对路径 |
+| 随产品交付的服务设置与入门图 | `config/*.toml` 和纳入版本管理的 `config/graph-pool/` 入门图 | 设置位于 `<release>/share/isos/config/`，入门图内嵌于管理器 |
+| 构建产物 | Rust 归属方可执行文件及编译后的注册清单位于默认的 `target/`，EI 与 UI 产物各在自己的构建目录 | `<release>/libexec/`，以及 `<release>/share/isos/` 下的归属方资源 |
+| 保存图与部署绑定 | `config/graph-pool/` 与 `config/deployments/` | `<config-root>/graph-pool/` 与 `<config-root>/deployments/` |
+| 已验证的外部软件包 | `<data-root>/state/packages/` | `<data-root>/state/packages/` |
+| 保存的软件包配置 | `<data-root>/state/package-config/<deployment>/` | `<data-root>/state/package-config/<deployment>/` |
+| 生成的归属方配置 | `<data-root>/state/generated/<deployment>/` | `<data-root>/state/generated/<deployment>/` |
+
+安装方式下，`<release>` 默认为 `~/.local/isos/current` 选中的发行版，`<config-root>` 默认为 `${XDG_CONFIG_HOME:-~/.config}/isos`。源码检出的 `<data-root>` 为 `data/isos/`，用户安装的 `<data-root>` 为 `${XDG_DATA_HOME:-~/.local/share}/island/isos`。具名 profile 各自保存图、软件包配置与生成状态，并可共享已验证的软件包存储。覆盖方式与系统安装路径见[启动与数据目录][doc:start.cli.configuration]和[具名 profile][doc:packages.profiles]。
+
+**Apply 产物。** IsOS 发布新代次的文件，再在 `selection.json` 中为该图修订记录所选代次。这些私有文件由管理器管理。启用 EI 与具名 EOS 实例的部署包含以下主要路径。
+
+```text
+<data-root>/state/generated/<deployment>/
+├── selection.json
+└── v2/<revision>/<generation>/
+    ├── manifest.json
+    ├── core-setup/launch-inputs.json
+    ├── ei/profiles/isos.toml
+    └── eos-<instance>/graph.json
+```
+
+**外部软件包。** 管理器将已验证的 `release.json`、`receipt.json` 和载荷文件写入 `<store>/<namespace>/<name>/<version>/` 或 `<store>/.identity-v1/<uuid>/<version>/`。图中的精确选择决定使用哪个槽位。槽位缺失或验证失败会阻止图准入。软件包节点、数据类型声明及可复用的 `node_sets` 通过[发行贡献契约][doc:sdk.package.contributions]进入目录。已验证的软件包也可以提供可导入的图模板。IsOS 将导入后的图保存到普通图库，并通过[软件包配置接口][doc:sdk.package.configuration]写入操作员设置。兼容的源码构建与预构建发行版可使用同一份软件包归档。已安装的用户软件包存储位于版本化的产品目录之外，切换当前发行版会保留已安装的软件包与保存配置。
 
 ### Check 与 Apply
 
@@ -26,7 +56,37 @@ Build 生成可复用的产物与注册输入。预构建发行版已自带产�
 
 ### 当前设置服务
 
-管理器使用各自的私有 EI 和 EOS 设置接口获取精确选中读取器的目录与能力，并请求归属方验证。[部署交接目标][doc:system.overview.isos]说明规划中的统一设置入口。
+管理器使用各自的私有 EI 和 EOS 设置接口获取精确选中读取器的目录与能力，并请求归属方验证。
+
+<a id="doc-design-isos-runtime-package-node-setup"></a>
+
+### 共享类型与软件包节点设置
+
+IsOS 根据完整的 `node_type` 和精确的 `package` 锁定解析软件包贡献的实例。已验证的发行版在 `node_contributions.node_types` 中声明该类型。每个端口选定一个精确的 `data_type`。`implementation` 选定原生库及其 ABI，或工作进程接口及其生命周期适配器。管理器依据这些标识从声明中生成目录与归属方输入。参阅[软件包贡献][doc:sdk.package.contributions]和[节点声明][doc:sdk.node.declaration]。
+
+**载荷注册。** `crates/node-sdk/` 中的 Rust SDK 与 `ei/lib/node/` 中的 Python SDK 实现同一数据类型注册契约。在设置阶段，选定目录使用由 `contract/` 随产品交付的规范描述符，以及图所选已验证软件包依赖闭包中的描述符，解析每个端口。一个 ID 对应唯一的模式、编解码方式与字节上限。软件包引用规范 ID，并在自己的命名空间内为新类型声明带版本的 ID。给已有 ID 注册不同的描述符会失败。开发者可使用已安装的规范绑定，或为受支持的软件包 JSON 结构生成 Rust、Python 和 C++ 绑定。运行时使用新选定的软件包类型时，可直接按其描述符校验数据。参阅[数据类型注册][doc:sdk.node.unified-datatype-registration]和[载荷绑定][doc:sdk.package.bindings]。
+
+**从 Protobuf 派生的类型。** 软件包构建时，`ei.lib.node.proto` 将编译后的描述符集合写入 `contracts.pb`，并将受支持的消息及约束投影到 `data_types.json`，供 `node_contributions.data_types` 使用。设置阶段按精确的数据类型 ID 动态查找生成的描述符。Rust 和 Python 使用 `json_v1` 编解码方式，并按该描述符的模式校验有字节上限的 JSON 载荷。此投影所用的 Protobuf 编译与消息反射在构建阶段完成。参阅[软件包 Protobuf 数据类型][doc:sdk.node.protobuf]。
+
+**归属方启动。** 管理器验证所选软件包，并请求归属方校验实现支持与路由。Apply 将已验证的输入记录在配置代次中。Run 复核这些输入，再由各归属核心启动已准入的实现。
+
+| 执行归属方 | 软件包节点托管 |
+| --- | --- |
+| IsOS | 启动 `isos.ui.external.v1` 工作进程，通过私有 Unix 套接字转发已准入的工作台请求。工作进程可在自己的进程内调用 C 库。IsOS 托管工作进程协议。 |
+| EI | 通过 Python `ctypes` 加载 Linux 上的 `isos_node_v1` 插件，或启动受监督的 `ei.owner.stage.v1` 工作进程，通过其私有 Unix 套接字通信。 |
+| EOS | 软件节点使用 `isos_node_v1`，服务绑定的硬件适配器使用 `isos_node_v2`，由资源池提供数据的媒体节点使用 `isos_node_v3`。执行器命令经 Dispatcher 准入后才到达适配器。 |
+
+对于原生节点，归属方宿主验证声明的包内相对库路径及摘要，解析导出的 C 符号，并检查 ABI 版本、函数表大小和必需回调。插件在归属方进程中运行。宿主创建实例，为本次运行保留不透明句柄及回调，并传递有界字节区间。投递前，宿主检查就绪状态和已准入路由。Stop 要求插件停止活动后，宿主才销毁句柄。服务绑定的执行器适配器还必须返回与本次运行绑定的 Stop 证明。参阅[原生 C ABI][doc:sdk.native]、[EI 工作进程契约][doc:sdk.ei.worker.package-contributed-ei-nodes]和 [EOS 软件包节点契约][doc:interfaces.server.eos.eos-package-node-contributions]。
+
+**查看所选实现。** [目录 API][doc:interfaces.server.isos.catalog-http-api]列出注册类型、可用性及其软件包锁定。对保存的实例运行 `isos node info <instance-path> --json`，可查看选定的 `definition`、其中的 `implementation`、端口类型和传输契约，以及解析得到的 `data_types`。例如，`isos_node_v1` 标识原生入口表，`joint_state@v0.2` 标识端口传递的载荷。[节点检查参考][doc:sdk.node.inspection]说明如何将这些声明与正在运行的归属方核对。
+
+### 部署交接目标
+
+统一设置入口和单一编译运行计划仍属于目标。目标布局将可复用的内置节点配置放在仓库的 `contract/node/profiles/<core>/<layer>/<group>/<profile>.json`。每份配置选择精确的内置节点类型，并提供可复用的保存节点设置。归属方 SDK 声明定义设置的缺省值与约束。主机路径与秘密值属于本地部署输入。产品构建按声明和共享模式校验这些配置，并随发行版交付到 `share/isos/contract/node/profiles/`。
+
+构建还将从 IsOS、EI 与 EOS 的 SDK 声明导出共享内置清单。源码构建在默认构建目录下生成 `target/isos/contract/node/builtins.json`。预构建发行版将其放到 `share/isos/contract/node/builtins.json`，并纳入发行版的完整性清单。它记录节点类型、精确的数据类型引用、可复用的配置和受支持的能力，并绑定到提供归属方实现的产品构建。源码构建与预构建安装以同一种清单格式供 IsOS 读取。
+
+IsOS 将这份清单与图所选的已验证软件包依赖闭包合并，通过工作台和 API 展示选定目录。操作员可以用模板创建保存实例，再在图库中编辑设置和连接。Check 验证保存修订与所选能力。Apply 发布只读代次，清单将保存图、构建身份、软件包回执与归属方输入绑定在一起。Run 时，IsOS 复查该代次，并将各核心的配置投影与已验证软件包引用交付给相应核心。EI 与 EOS 在设置阶段读取和校验输入，然后启动已准入的节点。各归属方监督自己的直属工作进程。EOS 负责 Dispatcher 准入。
 
 ## 准入与状态归属
 
@@ -38,7 +98,7 @@ Build 生成可复用的产物与注册输入。预构建发行版已自带产�
 
 manager 的独立套接字读取线程限制未完成连接，并将完整请求排队交给串行分派。前一个领域操作执行时仍继续接收；排队等待不消耗接收截止时间。关闭时会在返回前释放读取线程与排队连接。[manager 传输契约][doc:interfaces.server.isos.manager-ipc-v1] 定义容量与截止时间数值。
 
-Run 重新检查保存图、可用归属方身份、源码安装包、生成输入和所选归属方能力。在写入运行回执或启动软件包服务前再次检查归属方。监管器创建运行身份并绑定应用修订。复查可发现 Apply 后的变化，但会产生文件系统及目录检查开销；Run 使用已验证的安装包文件，不重新构建源码包。IsOS 尚未将全部准入决定编译为[目标架构][doc:system.overview.isos]中的单一可移植计划。
+Run 重新检查保存图、可用归属方身份、源码安装包、生成输入和所选归属方能力。在写入运行回执或启动软件包服务前再次检查归属方。监管器创建运行身份并绑定应用修订。复查可发现 Apply 后的变化，但会产生文件系统及目录检查开销；Run 使用已验证的安装包文件，不重新构建源码包。IsOS 尚未将全部准入决定编译为[部署交接目标](#部署交接目标)中的单一可移植计划。
 
 <a id="doc-design-isos-runtime-deployment-id"></a>
 
@@ -58,11 +118,31 @@ Run 重新检查保存图、可用归属方身份、源码安装包、生成输�
 
 模拟观测器向 EOS 本地状态池写入。IsOS 读取所选新鲜快照用于展示，无需 EI 返回链。视觉流沿相机 → EOS 传输 → IsOS 监控器流动。观测路由使用运行／修订围栏与有界传递，执行器本地安全观测不依赖缓慢 UI。端口模式、速率和设置归[节点契约][doc:nodes.isos]所有。
 
+<a id="doc-system-overview-time-trace"></a>
+
+### 部署与数据追踪
+
+下表描述目标中的标识关系。当前运行使用的引用见本节末段。
+
+| 引用 | 作用域与含义 |
+| --- | --- |
+| 部署 | 管理器签发的带时间戳标识对应一次部署尝试。部署记录绑定图格式版本、精确图摘要和软件包锁定版本。 |
+| 节点 | 图内已注册的节点类型和持久化实例索引。删除节点时保留其他实例的索引。运行中的节点由部署和节点引用共同确定。 |
+| 端口 | 节点、方向、精确数据类型和稳定槽位。保留声明名称供操作者查询。 |
+| 边 | 输出端口和输入端口引用组成的有序对。已部署的图定义传输与交付策略。 |
+| 发布 | 部署、输出端口、生产者纪元和序号。边标识发往特定输入的交付。扇出时保留发布引用。 |
+
+发布记录包含源时间和时钟域。生产者纪元用于区分序号重置。仅在时钟身份和纪元允许时比较源时间。本地单调时钟用于调度、延迟和截止时间，UTC 用于操作者查询。在启用追踪的处理边界，记录生成输出时实际使用的输入发布。周期输出可以没有输入引用，融合输出可以引用多个不同时间的输入。
+
+在目标架构中，平台分配部署和节点两类标识。端口、边和发布使用作用域引用。节点内部记录保留在节点内，发布记录需要呈现关联时可携带相应引用。迁移期间现有图路径、所有者围栏、请求和命令契约继续有效。Dispatcher 继续负责持久化准入、重试和 Stop 决策。
+
+当前落地范围包括带时间戳的管理器部署标识、已验证边引用中的节点路径和声明端口名，以及 EOS 池读取中的保留发布来源。持久化图索引、跨所有者发布引用及变换输出的来源关系仍属于目标工作。
+
 ## 启动、就绪与重连
 
 管理器启动后开放本地监听器，并发启动空闲的 EI 和 EOS 设置服务。EOS 使用绑定图中受支持的实例；没有实例图时使用旧版 EOS 端点。管理器记录启动失败并继续处理请求。Run 启动部署工作进程，并可请求部署所选的设置服务。缺少 UI 包时 API 与 manager 仍可用。快速归属方健康及身份检查与昂贵的目录、图就绪评估分离。监听器可用不等于部署就绪。
 
-同一图及 IsOS 路径的相同所选目录读取共享一个尚未完成的验证，避免分别占用目录执行名额。完成后移除共享读取，不缓存成功结果或故障。后续读取重新检查软件包及所属进程状态，命令准入独立验证。取消某个 HTTP 消费者不会取消仍服务其他消费者的工作。[运行时日志接口][doc:interfaces.server.isos]定义阶段耗时记录，以分别诊断 Run 准备、服务启动与所属进程启动。
+同一图及 IsOS 路径的相同所选目录读取共享一个尚未完成的验证，避免分别占用目录执行名额。完成后移除共享读取，不缓存成功结果或故障。后续读取重新检查软件包及所属进程状态，命令准入独立验证。取消某个 HTTP 消费者不会取消仍服务其他消费者的工作。运行时日志接口定义阶段耗时记录，以分别诊断 Run 准备、服务启动与所属进程启动。
 
 CLI 复用通过私有 manager 比较服务身份与 API 来源；开发模式还比较运行程序路径和摘要。仍活动的孤立套接字阻止启动替代 manager。启动超时仅说明未观察到就绪，不证明子进程死亡。
 
@@ -77,8 +157,6 @@ Stop 关闭准入、请求归属方停止、记录证明并回收 IsOS 直接子
 活动归属方路由须有明确受支持实现；端口类型匹配不能自行建立通用传输。当前进程边界是 Linux 私有 Unix 套接字。跨平台启动、等效停止语义、通用外部节点桥接和单一编译运行计划仍是目标。
 
 ## 直接子进程监督
-
-[图部署与进程监督][doc:design.isos] · [服务定义契约][doc:sdk.isos]
 
 独立服务位于图外，仅在显式 manager 操作后启动，manager 关闭时停止。软件包服务则跟随所选部署生命周期。
 
@@ -106,40 +184,33 @@ Stop 先请求所有者关闭，再终止包服务。缺少所有者证明或包
 
 就绪由所有者验证。就绪失败或停止不确定不能变成成功运行。
 
-**节点调试。** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见[公共调试契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]及[操作命令][doc:isos.first-use.debug-graph-nodes]。
+**节点调试。** CLI 通过 IsOS HTTP 服务器执行按图选择的 list/info 和带 run 围栏的 echo/pub。IsOS 检查图/类型、解析 EOS 实例，并在归属方投递后复查身份。归属方运行时拥有被动最新输出读取和类型化软件输入准入；已应用实例携带显式调试输入允许列表。观察不会触发采集、改变图路由或跨越 Stop 存活。参见公共调试契约及[操作命令][doc:isos.first-use.debug-graph-nodes]。
 
 Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探测均有超时限制；不可用实例共享一个超时窗口，不相互串行阻塞。EOS setup 身份检查使用图中每个选定实例的 socket，而非旧的单 owner socket。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.sdk]: <../ei/node-host_cn.md>
 [doc:design.eos.sdk]: <../eos/node-host_cn.md>
 [doc:design.isos]: <../isos_cn.md>
+[doc:design.isos.runtime:en]: <../../../../docs/specs/core/isos/deployment.md>
 [doc:design.isos.sdk]: <node-host_cn.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
+[doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
-[doc:nodes.isos]: <../../../specs_cn.md#doc-specs-nodes-isos>
-[doc:packages.configure-and-compose]: <../../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
+[doc:nodes.isos]: <../../../architecture_cn.md#doc-specs-nodes-isos>
+[doc:packages.configure-and-compose]: <../../../start/packages_cn.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../../start/packages_cn.md#doc-packages-profiles>
+[doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
-[doc:sdk.isos]: <node-sdk_cn.md>
-[doc:system.overview.isos]: <../../../architecture_cn.md#doc-system-overview-isos>
+[doc:sdk.native]: <../../../api/node/native_cn.md>
+[doc:sdk.node.declaration]: <../../../api/node/declaration_cn.md>
+[doc:sdk.node.inspection]: <../../../api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
+[doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
+[doc:sdk.node.saved-instances]: <../../../api/node/saved-instances_cn.md>
+[doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.package.bindings]: <../../../api/package/bindings_cn.md>
+[doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
+[doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
+[doc:start.cli.configuration]: <../../../start/configuration_cn.md>
 <!-- doc-links:end -->

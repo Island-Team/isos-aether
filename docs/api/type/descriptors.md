@@ -1,14 +1,14 @@
 # Datatype contracts
 
-IsOS, EI, and EOS use the same datatype descriptor contract for graph payloads. Built-in descriptors come from the product's contract sources. Verified packages contribute namespaced descriptors through the same registry. Each owner validates the values and applies its own delivery and admission rules.
+[中文][doc:types.descriptors:zh] | [API][doc:interfaces] > Datatype contracts
+
+A datatype descriptor gives the IsOS, EI, and EOS cores one contract for the values that pass between ports. The shared registry combines built-in descriptors from the product contract sources with namespaced contributions from verified packages. Each owner validates values and applies its delivery and admission rules.
 
 **Descriptors.** A descriptor fixes a payload's versioned identity, encoding, schema, and byte bound. Ports use its exact ID.
 
-**Built-in types.** The [descriptor catalog][doc:design.catalog-types] lists owner-profile and scene IDs and links to their payload contracts.
+**Built-in types.** The [descriptor catalog](#doc-built-in-descriptors) lists owner-profile and scene IDs and links to their payload contracts.
 
-**Contract sources.** Schema development starts with the [authored sources][doc:contracts]. The product builds and checks generated resources against the shared lock.
-
-[中文][doc:types.descriptors:zh]
+**Contract sources.** Schema development starts with the [authored sources](#doc-contract-sources). The product builds and checks generated resources against the shared lock.
 
 <a id="datatype-descriptors-and-registration"></a><a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a>
 
@@ -64,7 +64,7 @@ The isolated node library uses the owner-profile representation `0.2.1` and node
 
 These names are distinct meanings, not aliases. EI owns cognition and proposal semantics; an EI motion proposal is never an EOS command. EOS owns measurements, physical status, evidence provenance, and Dispatcher admission. The [EI isolated library][doc:sdk.ei.library.isolated-ei-cognition-nodes] and [EOS isolated library][doc:sdk.eos.library.isolated-eos-node-library] specify direct handler validation, unavailable states, and Stop behavior. The [EOS scene data contract][doc:types.scene.eos-physical-scene-data] specifies the descriptor-only types and their limits.
 
-The mock graph uses the JSON v1 [activation][doc:types.button-activation] and [joint-position command][doc:types.hardware.jointpositioncommandv02] descriptors. See [EOS arm control][doc:interfaces.server.eos.eos-demo-arm-activation] for command admission.
+The mock graph uses the JSON v1 [activation](#doc-types-button-activation) and [joint-position command][doc:types.hardware.jointpositioncommandv02] descriptors. See [EOS arm control][doc:interfaces.server.eos.eos-demo-arm-activation] for command admission.
 
 The general EOS hardware declarations add `image_frame@v0.2`, `base_state@v0.2`, `joint_state@v0.2`, `base_twist_command@v0.2`, and `joint_position_command@v0.2`. They use JSON v1 descriptors and exact edge type identity. See the [EOS general hardware contract][doc:sdk.eos.hardware.general-eos-hardware-declarations] for their semantics and command admission boundary.
 
@@ -94,7 +94,7 @@ The registered JSON v1 encoding is bounded to 1,024 bytes. See the [canonical pa
 
 <a id="doc-contract-source-tree"></a><a id="contract-source"></a>
 
-IsOS maintains the shared machine-readable definitions under [`contract/`](../../../contract). EI and EOS read these resources. The public meanings of [node declarations][doc:sdk.node] and [server messages][doc:interfaces.servers] belong to their interfaces. Use the source table to locate the files that define or generate the contracts.
+IsOS maintains the shared machine-readable definitions under [`contract/`](../../../contract). EI and EOS read these resources. The public meanings of [node declarations][doc:sdk.node] and server messages belong to their interfaces. Use the source table to locate the files that define or generate the contracts.
 
 | Area | Authoritative inputs and derived outputs |
 | --- | --- |
@@ -167,29 +167,10 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI checks loaded contract JSON against the compiled manifest fingerprint and pinned artifact digest. The [CPU bridge session contract][doc:sdk.infra] defines when owners compare the full digest and reject incompatible peers. After changing authored inputs or generated consumers, run the contracts scope of the [repository checks][doc:contributing.verify-the-changed-boundary].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Shared EI cognition data types](cognition.md)
-  - [Shared hardware payloads](hardware.md)
-  - [Scene data types](scene.md)
-- Subfolders:
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:contracts]: <descriptors.md#doc-contract-sources>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.catalog-types]: <descriptors.md#doc-built-in-descriptors>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.servers]: <../../api.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:sdk.ei.library.isolated-ei-cognition-nodes]: <../../specs/core/ei/library.md#doc-sdk-ei-library-isolated-ei-cognition-nodes>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>
@@ -201,7 +182,6 @@ Browse documents and subfolders here.
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
-[doc:types.button-activation]: <descriptors.md#doc-types-button-activation>
 [doc:types.descriptors:zh]: <../../../docs_cn/api/type/descriptors_cn.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene.md#doc-types-scene-eos-physical-scene-data>

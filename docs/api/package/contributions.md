@@ -1,8 +1,8 @@
 # Package contributions
 
-[中文][doc:sdk.package.contributions:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.contributions:zh] | [API][doc:interfaces] > Package contributions
 
-Declare node contributions, resource files, processes and runtime services. The [owner handoff][doc:interfaces.server.isos.bound-package-process-handoff] binds a verified process to one run and revision.
+A package release declares the node types, resources, processes, and runtime services it contributes to a deployment. The [owner handoff][doc:interfaces.server.isos.bound-package-process-handoff] binds a verified process to one run and revision.
 
 <a id="contribution-fields"></a>
 
@@ -17,8 +17,8 @@ The release parser rejects unknown fields; an omitted defaulted collection is em
 | `data_types` | Exact payload identity, version, purpose, media type, codec, JSON Schema and bound; [descriptors][doc:sdk.node.node-data-types]. |
 | `port_routes`, `bridge_adapters` | Exact implemented delivery routes and owner bridge capabilities; [edge admission][doc:sdk.node.graph-edges]. A declaration cannot manufacture an owner implementation. |
 | `safety_adapters`, `adapter_families` | Owner-admitted safety and hardware adapter declarations; [EOS contributions][doc:sdk.eos]. |
-| `processes` | Registered process type, verified entrypoint, lifecycle adapter, arguments, resources and host inputs; [process contract][doc:sdk.package.generic-process-contribution]. |
-| `runtime_services` | Selected service executable, node types, local configuration and resource requirements; [service fields][doc:sdk.package.runtime-service-fields]. |
+| `processes` | Registered process type, verified entrypoint, lifecycle adapter, arguments, resources and host inputs; [process contract](#doc-sdk-package-generic-process-contribution). |
+| `runtime_services` | Selected service executable, node types, local configuration and resource requirements; [service fields](#doc-sdk-package-runtime-service-fields). |
 | `node_sets` | Reusable declared node templates and parameter bindings. They are authoring material and do not replace validation of the resulting graph. Exact `NodeSet`, `NodeParameter`, and `NodeTemplate` fields are defined in the linked source. |
 
 A receipt is manager-owned verification evidence, not another publisher-authored manifest. Its current representation is [`Receipt`](../../../crates/isos/src/domain/packages/mod.rs); package authors supply release metadata and payload bytes, and IsOS writes the receipt only after verification. Never hand-edit a receipt to accept changed bytes. The [package guide][doc:packages] explains install, local linking, source refresh, and recovery. The [registry design][doc:design.isos.pkg] explains staging and atomic publication internally.
@@ -104,36 +104,16 @@ Apply records the selected service instances and SHA-256 of their deployment-loc
 
 A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` or `directory`; `path` begins with `${config.host.<field>}` or `${config.service.<field>}` and may have a relative suffix. IsOS canonicalizes each selected path. For a file it records the content SHA-256 in the Apply generation and compares it at Run and Restart, so a local library replacement requires Apply again. This is generic package metadata; the package chooses which local files must be pinned.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../start/cli/packages.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.graph-edges]: <../node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.type]: <../node/declaration.md#doc-sdk-node-type>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.contributions:zh]: <../../../docs_cn/api/package/contributions_cn.md>
-[doc:sdk.package.generic-process-contribution]: <contributions.md#doc-sdk-package-generic-process-contribution>
-[doc:sdk.package.runtime-service-fields]: <contributions.md#doc-sdk-package-runtime-service-fields>
 <!-- doc-links:end -->

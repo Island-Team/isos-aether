@@ -1,8 +1,8 @@
 # 软件包载荷绑定
 
-[English][doc:sdk.package.bindings:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.bindings:en] | [API][doc:interfaces] > 软件包载荷绑定
 
-使用官方 SDK 绑定，或为软件包自有数据类型生成绑定。
+载荷绑定用 SDK 语言表示数据类型描述符。规范数据类型使用官方 SDK；软件包自有类型可从精确描述符生成 Rust、Python 或 C++ 绑定。
 
 ## 使用官方载荷绑定
 
@@ -89,29 +89,11 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 在节点声明中使用 `sample.declaration()` 和 `measured.declaration()`，并将填充后的 `Calibration` 实例传给 `host.emit(measured, value)`。C++ 字段标识符使用 `field_` 前缀，将下划线转义为 `Z5f`，将大写 `Z` 转义为 `Z5a`。整数与数值字段使用 `isos::eos::JsonNumber`，支持有符号整数、无符号整数或有限的 binary64 数值。`encode_json()` 将填充后的记录序列化。EOS 在图交付前，按已注册的模式与字节上限校验发出的值。在原生回调中使用 `sample.decode(envelope)`，或在直接 JSON 边界使用 `Calibration::decode_json(bytes)`。两者都返回拥有数据的 `std::optional<Calibration>`，并拒绝无效的 JSON、缺失必填字段、重复或额外字段、不兼容的字段类型和超出编码字节上限的载荷。直接解码检查生成的结构及字节上限。对于准入的图数据，EOS 宿主检查描述符中的数值范围、数组长度上限等约束。生成的头文件还公开精确的 `DESCRIPTOR_JSON` 以供检查。
 
-使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行[原生软件包测试][doc:sdk.native]，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
+使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行原生软件包测试，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
 
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.bindings:en]: <../../../docs/api/package/bindings.md>
 <!-- doc-links:end -->

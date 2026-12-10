@@ -2,7 +2,11 @@
 
 # Bounded target execution
 
-`target_control` defaults to `false`, which lets the model select one typed command per answer in the RoboCasa demo. To use target mode, enable it on both context and command bridge, and connect context `motion` output to bridge `motion` input. In target mode the model selects a bounded relative target; context executes that target using fresh measured feedback and sequenced standard hardware steps before requesting another model answer. No EOS hardware command or Dispatcher contract changes. Only controls with explicit capability motion metadata are eligible: EI never invents physical gains from normalized axes.
+[中文][doc:node.ei-cognition.context.target:zh] | [Robot context node][doc:node.ei-cognition.context.robot] > Bounded target execution
+
+In the RoboCasa demo, the default `target_control = false` gives the model one typed command per answer. Enable `target_control` in both the context node and the command bridge to let the model select a bounded relative target. Connect context `motion` output to bridge `motion` input. The context node tracks fresh measured feedback and sends standard hardware steps in sequence before it requests another model answer.
+
+Controls are eligible when their capability metadata declares the motion frames and conversions. EI relies on that metadata for physical gains. Commands continue through the existing EOS hardware and Dispatcher contracts.
 
 Base targets use `translation_m` (two components) and `yaw_rad`; arm targets use `translation_m` (three components) and `rotation_vector_rad` (three components); torso uses `delta_m`; gripper uses `action`. Base translation uses the initial local heading. Arm translation and axis-angle rotation use the advertised measured pose frame; absolute poses are not accepted. Motion metadata supplies the supported frames and conversions. Movement targets include normalized `effort` capped at 0.5 and a finite `timeout_seconds` of at most 20 seconds; gripper targets also have a timeout. Effort bounds controller input and does not guarantee a speed in metres per second. The command bridge owns target admission; see [command bridge][doc:nodes.ei.bridge.command].
 
@@ -21,19 +25,8 @@ The target loop reads measured state, computes remaining error and requests one 
 
 A goal replacement drops unsent target steps; an already admitted step settles before the next goal proceeds. The existing session iteration budget remains in force. The model does not select a new action during target execution. Stop remains final until a new Run.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/cognition/context</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Robot context node](robot.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.ei-cognition.context.robot]: <robot.md>
+[doc:node.ei-cognition.context.target:zh]: <../../../../../../docs_cn/specs/node/ei/cognition/context/target_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # 硬件工作进程的就绪与关闭
 
-`aether-runtime` 是持久化 EOS 所有者启动的私有 Rust 工作进程。它接收一份已验证的节点 profile，仅构建选定的适配器，打开持久命令日志，并在就绪检查后绑定仅所有者可访问的控制 socket。Dispatcher 始终是唯一命令路由。
+[English][doc:design.eos.runtime:en] | [硬件资源与命令准入][doc:design.eos] > 硬件工作进程的就绪与关闭
+
+常驻 EOS 归属方将 `aether-runtime` 启动为私有 Rust 工作进程。工作进程接收一份已验证的节点配置，构建选定的适配器并打开持久化命令日志。通过就绪检查后，它绑定仅供归属方使用的控制套接字，并通过 Dispatcher 接收命令。
 
 ## 进程与工作进程生命周期
 
@@ -38,7 +40,7 @@
 
 **Rust EOS 服务。** 持久化 EOS 所有者监管运行时工作进程。IsOS 提供已验证的图投影和所选软件包交接；EOS 构建声明的适配器，通过 Dispatcher 准入命令，并报告活动运行的健康与 Stop。
 
-调用方式及私有控制字段由 [SDK][doc:interfaces.server.eos.runtime-service-invocation] 定义。
+调用方式及私有控制字段由 SDK 定义。
 
 **节点诊断与恢复。** Run 成功后，所有者记录每个所选节点的准入，确认 Stop 后记录退役。原生工作进程记录 SDK 节点、池实现、推理工作进程和原生软件包节点的启动、回调和健康状态变化，以及 Stop。Mock 工作进程记录机械臂和观测节点的生命周期，以及机械臂采样状态变化。所有者将已验证软件包服务丢失的诊断归属到绑定节点。仅列入目录的定义不产生运行记录。
 
@@ -58,38 +60,13 @@
 
 ## 内置演示技能
 
-[EOS 架构][doc:design.eos] · [机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]
-
 当前 EOS 工作进程执行一个内置演示技能：已准入的按钮激活使技能在内部计算小幅变化，并输出共用机械臂契约定义的标准绝对关节位置目标。该技能编译在工作进程中，不加载软件包提供的 Rust 技能。其输出只有一条执行器路径，经过机械臂调度器到模拟适配器。通用技能宿主仍不属于当前图。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
+[doc:design.eos.runtime:en]: <../../../../docs/specs/core/eos/hardware-runtime.md>
 [doc:design.isos.runtime]: <../isos/deployment_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk_cn.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.package.package-release-contract]: <../../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>

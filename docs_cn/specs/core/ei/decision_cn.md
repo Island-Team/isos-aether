@@ -1,10 +1,10 @@
 # 决策：从 Mission 语义到原语执行
 
-决策子系统负责把已准入的 `MissionRecord` 转换为可编辑的语义 Plan、经过验证的原语屏障，以及持久化的 `PlanRecord`。其原始设计把**语义**与**动作**分离：模型可以理解目标并提出变更，但只有确定性代码能够解析、验证、调度、记录和发送动作。任何模型都不能直接与 EOS 通信。所有物理动作都遵循 `decision → execution bookkeeping → link → EOS`，确认结果再以 `result` 观测通过感知链路返回。
+[English][doc:design.ei.mission.decision:en] | [上下文、推理与任务执行][doc:design.ei] > 决策：从 Mission 语义到原语执行
 
-**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+Decision 将已准入的 `MissionRecord` 转为可编辑的语义 Plan、已验证的原语屏障和持久化的 `PlanRecord`。模型解释目标并提出变更，确定性代码解析、验证、调度、记录和发送动作。动作经 Decision、执行记账和连接链路送达 EOS，确认结果作为 `result` 观测经感知返回。
 
-[English][doc:design.ei.mission.decision:en]
+**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
 ## 设计与边界
 
@@ -208,29 +208,8 @@ Intake 取出 pending mission、标记 running，并发构建 profile。writer �
 
 任务接纳见 [Missions][doc:design.ei.mission.missions]，profile 校验见 [Decision](decision_cn.md)，最终权限见 [Execution][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.decision:en]: <../../../../docs/specs/core/ei/decision.md>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
 [doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge_cn.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>

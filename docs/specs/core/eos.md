@@ -2,11 +2,13 @@
 
 # Hardware resources and command admission
 
-Embodied OS (EOS, the `eos` node namespace) connects the running graph to devices and simulators. Its adapters sample observations, its pools retain typed data for readers, and its Dispatcher admits commands before they reach an actuator.
+[中文][doc:design.eos:zh] | [System architecture][doc:system.overview] > Hardware resources and command admission
 
-The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. [Nodes][doc:nodes.eos] own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
+Hardware adapters, typed pools, and the Dispatcher connect a running graph to devices and simulators. Embodied OS (EOS) owns these mechanisms in the `eos` node namespace. Adapters collect observations, pools retain samples for readers, and the Dispatcher checks commands before delivery to an actuator.
 
-**Runtime.** The owner supervises workers and controls admission, observations and external exchange.
+The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first use][doc:eos.first-use] owns operation. Nodes own concrete ports, settings and availability; [node authoring][doc:sdk.eos] and the [hardware server application programming interface (API)][doc:interfaces.server.eos] own external contracts.
+
+**Runtime.** EOS resolves package types and adapter bindings from the manager’s verified inventory. Native callbacks run in the EOS worker process. The v1 C ABI handles synchronous software nodes, v2 handles hardware adapters with actuator Stop proof, and v3 handles admitted binary image processing. The owner supervises supported direct package workers and accepts run-bound private endpoints from IsOS for graph-selected package services. Dispatcher admission and device Stop proof remain part of the EOS hardware route for both process topologies.
 
 - **[Hardware worker readiness and shutdown][doc:design.eos.runtime].** Worker supervision, readiness, confinement and shutdown.
 - **[Command admission and dispatch][doc:design.eos.dispatcher].** Durable admission, release barriers and route scheduling.
@@ -18,7 +20,7 @@ The [architecture][doc:system.overview.eos] defines EOS responsibilities; [first
 
 **Authoring and direct calls.** The SDK exposes the interfaces used by adapters, native workers and in-process callers.
 
-- **[EOS node and skill software development kit (SDK)][doc:sdk.eos].** Software declarations, native callbacks, and brokered skills.
+- **EOS node and skill software development kit (SDK).** Software declarations, native callbacks, and brokered skills.
 - **[EOS hardware adapters][doc:sdk.eos.hardware].** Adapter declarations, bindings, and device capabilities.
 - **[EOS direct-call node library][doc:sdk.eos.library].** Isolated node calls and their validation.
 - **[EOS pool SDK][doc:sdk.eos.pools].** Node access to pool resources and typed exports.
@@ -47,24 +49,6 @@ flowchart TB
 
 Profile validation is a reusable SDK/owner mechanism, not a new graph node or an actuator authority. Availability reflects required feedback and qualified Stop capability. A second robot changes explicit adapter/profile bindings, while the shared EI harness keeps the same interfaces.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Context, inference and mission execution](ei.md)
-  - [Graph deployment and process supervision](isos.md)
-- Subfolders:
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
 [doc:design.eos.dispatcher]: <eos/dispatcher.md>
@@ -74,12 +58,13 @@ Browse documents and subfolders here.
 [doc:design.eos.providers]: <eos/providers.md>
 [doc:design.eos.runtime]: <eos/hardware-runtime.md>
 [doc:design.eos.sdk]: <eos/node-host.md>
-[doc:eos.first-use]: <../../start/cli/eos.md>
+[doc:design.eos:zh]: <../../../docs_cn/specs/core/eos_cn.md>
+[doc:eos.first-use]: <../../start/eos.md>
 [doc:interfaces.server.eos]: <../../api/server/eos.md>
-[doc:nodes.eos]: <../../specs.md#doc-specs-nodes-eos>
 [doc:sdk.eos]: <eos/node-sdk.md>
 [doc:sdk.eos.hardware]: <eos/adapters.md>
 [doc:sdk.eos.library]: <eos/library.md>
 [doc:sdk.eos.pools]: <eos/pool-sdk.md>
+[doc:system.overview]: <../../architecture.md>
 [doc:system.overview.eos]: <../../architecture.md#doc-system-overview-eos>
 <!-- doc-links:end -->

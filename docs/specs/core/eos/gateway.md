@@ -2,13 +2,11 @@
 
 # Gateway transport and request isolation
 
-EOS currently exchanges owner requests over a private Unix socket. Its bounded loopback HTTP bridge forwards authorized browser requests to Dispatcher. The public gRPC gateway described below is a target design.
+[中文][doc:design.eos.gateway:zh] | [Hardware resources and command admission][doc:design.eos] > Gateway transport and request isolation
 
-[中文][doc:design.eos.gateway:zh] · [Hardware resources and command admission][doc:design.eos]
+EOS uses a private Unix socket for owner requests and a bounded loopback HTTP bridge for authorized browser requests to Dispatcher. The planned public gRPC gateway has its own transport and isolation design.
 
 ## Browser request and result routing
-
-[Owner control contract][doc:interfaces.server.eos.authorized-browser-result] · [Historical changes][doc:versions.retired-dispatcher-docs]
 
 The browser uses IsOS for the saved and active graph revision and the loopback HTTP bridge for a bounded `primitive_typed` request. EOS validates the run-scoped grant, one active target, typed payload, health, and revision before Dispatcher prepares a journal record. The browser cannot reach a raw actuator or another caller's result.
 
@@ -32,7 +30,7 @@ The bridge writes a sanitized result event under the current run after a valid p
 
 The bridge forwards typed browser control and authorized result follow-up to private runtime IPC, validates successful response identity and status, and emits a sanitized event. IsOS admits `bridge_primitive_result` through a dedicated policy that validates its correlation, message and status fields before including it in run logs.
 
-The bridge preserves the published 128-byte UTF-8 browser ID acceptance. It uses the exact command ID as event correlation when safe and a deterministic opaque token for other valid IDs, so existing same-run follow-up remains possible without logging arbitrary text. After a private response, it emits a result event only when `ok` is true, the result ID equals the request ID, and the status is in the published Dispatcher enum. It does not derive status from HTTP 200 or a request body. A bounded 1024-entry status cache suppresses repeated `InProgress` polls and terminal reads while retaining submit and first observed terminal transitions. The shared nonblocking event sink serializes bounded writes from client threads; a failed write is diagnostic loss, never command failure or a reason to replay movement. The [owner event contract][doc:interfaces.server.eos.eos-local-jsonl-log-contract] defines the token mapping, every field, and the safe response boundary.
+The bridge preserves the published 128-byte UTF-8 browser ID acceptance. It uses the exact command ID as event correlation when safe and a deterministic opaque token for other valid IDs, so existing same-run follow-up remains possible without logging arbitrary text. After a private response, it emits a result event only when `ok` is true, the result ID equals the request ID, and the status is in the published Dispatcher enum. It does not derive status from HTTP 200 or a request body. A bounded 1024-entry status cache suppresses repeated `InProgress` polls and terminal reads while retaining submit and first observed terminal transitions. The shared nonblocking event sink serializes bounded writes from client threads; a failed write is diagnostic loss, never command failure or a reason to replay movement. The owner event contract defines the token mapping, every field, and the safe response boundary.
 
 Boundary tests use a private runtime stub for immediate terminal, `InProgress` then `Completed`, wrong ID/status, missing grant, same-run 128-byte/non-ASCII IDs, duplicate follow-up, sustained polling, cache eviction, concurrent calls, and sink failure. Cross-owner integration compares the raw bridge event with IsOS's normalized line, current-run log page, UI-visible ID and one EOS journal outcome. The log proves correlation and admission of a sanitized owner event; the journal remains outcome authority.
 
@@ -40,11 +38,11 @@ Boundary tests use a private runtime stub for immediate terminal, `InProgress` t
 
 **Target.** This earlier design describes a public gateway. The current owner API uses the private Unix socket and loopback HTTP path above.
 
-[Owner contract][doc:interfaces.server.eos.grpc-r02-frozen-rust-subset] · [First-use replay](gateway.md#grpc-first-use) · [Machine cases][doc:tests.fixtures.r02-grpc-gateway]
+[First-use replay](gateway.md#grpc-first-use)
 
 ### Composition and publication
 
-Add a bounded `tonic`/`prost` server module to `aether-runtime` and generate Rust stubs from the existing checked-in protobuf files at build time. Pin generator versions and vendor or verify Google API imports; compare a descriptor set against the committed wire identities so a build cannot silently renumber fields. The private `aether-runtime` process remains selected by IsOS. CLI configuration adds a loopback gRPC port (default 16200) and optional owner-permissioned Unix path; these are distinct from the current private JSON-control socket. Reject wildcard binds unless an explicit deployment policy authorizes them. A duplicate or unsafe socket path fails before readiness.
+Add a bounded `tonic`/`prost` server module to `aether-runtime` and generate Rust stubs from the existing checked-in protobuf files at build time. Pin generator versions and vendor or verify Google API imports; compare a descriptor set against the committed wire identities so a build cannot silently renumber fields. The private `aether-runtime` process remains selected by IsOS. CLI configuration adds a loopback gRPC port (default 17002) and optional owner-permissioned Unix path; these are distinct from the current private JSON-control socket. Reject wildcard binds unless an explicit deployment policy authorizes them. A duplicate or unsafe socket path fails before readiness.
 
 The applied graph is read-only for this process; a new graph generation requires process restart, so the four startup discovery calls cannot straddle an in-process graph replacement. Live health and capability availability may change, but binding identity does not. If later hot refresh is added, it must publish a complete generation and provide a client retry boundary rather than returning a mixed set across separate RPCs.
 
@@ -68,34 +66,8 @@ The listener reads bounded retained health and status snapshots; HAL probes do n
 
 A pending `WatchOperation` sends current state and a terminal update if one arrives before the caller deadline. At the deadline it returns `DEADLINE_EXCEEDED`; clients use the same operation ID with `GetOperation`. A lost Submit response, cancelled watch, or deadline does not authorize another physical release.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.gateway:zh]: <../../../../docs_cn/specs/core/eos/gateway_cn.md>
-[doc:interfaces.server.eos.authorized-browser-result]: <../../../api/server/eos.md#doc-interfaces-server-eos-authorized-browser-result>
 [doc:interfaces.server.eos.eos-local-jsonl-log-contract]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-local-jsonl-log-contract>
-[doc:interfaces.server.eos.grpc-r02-frozen-rust-subset]: <../../../api/server/eos.md#doc-interfaces-server-eos-grpc-r02-frozen-rust-subset>
-[doc:tests.fixtures.r02-grpc-gateway]: <../../../../tests/fixtures/r02_grpc_gateway/README.md>
-[doc:versions.retired-dispatcher-docs]: <../../../changelog.md#doc-versions-retired-dispatcher-docs>
 <!-- doc-links:end -->

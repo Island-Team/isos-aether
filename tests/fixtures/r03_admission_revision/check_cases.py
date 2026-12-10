@@ -27,7 +27,7 @@ def check() -> None:
   assert 'id="grpc--r03-governed-actuator-admission-target-contract"' in grpc
   for term in ('id="admission-and-durable-identity"', "run_id", "OUTCOME_UNKNOWN"):
     assert term in dispatcher
-  first_use = (ROOT / "docs/start/cli/eos.md").read_text()
+  first_use = (ROOT / "docs/start/eos.md").read_text()
   assert "isos deployment stop" in first_use
   development = (ROOT / "docs/contributing.md").read_text()
   assert "scripts/check.py --scope rust" in development

@@ -1,6 +1,6 @@
 # Contributors
 
-[中文][doc:contributors:zh]
+[中文][doc:contributors:zh] | [System architecture][doc:system.overview] > Contributors
 
 Thank you to everyone who contributes to IslandOS and its cores. Add your name to the list when you contribute. See [Contributing][doc:contributing] ([中文][doc:contributing:zh]) for development and documentation conventions.
 
@@ -17,4 +17,5 @@ Thank you to everyone who contributes to IslandOS and its cores. Add your name t
 [doc:contributing]: <docs/contributing.md>
 [doc:contributing:zh]: <docs_cn/contributing_cn.md>
 [doc:contributors:zh]: <CONTRIBUTORS_cn.md>
+[doc:system.overview]: <docs/architecture.md>
 <!-- doc-links:end -->

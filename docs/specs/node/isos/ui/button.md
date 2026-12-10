@@ -2,7 +2,9 @@
 
 # Submit operator activations and text goals
 
-Use the button to publish a single activation, or the text source to submit an operator goal. Both deliver events for a specific run and graph revision.
+[中文][doc:nodes.isos.ui.input:zh] | [IsOS UI nodes][doc:node.isos-ui] > Submit operator activations and text goals
+
+The operator can publish one activation from a button or submit a goal from a text source. Each event belongs to a specific run and saved graph revision.
 
 <a id="isos-ui-button-group"></a>
 
@@ -37,24 +39,10 @@ IsOS accepts an activation only for the active run and exact saved revision. A d
 
 - [Text input node][doc:node.isos-ui.text]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Camera control node](control.md)
-  - [Model monitor node](model.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
+[doc:node.isos-ui]: <../ui.md>
 [doc:node.isos-ui.text]: <text.md>
+[doc:nodes.isos.ui.input:zh]: <../../../../../docs_cn/specs/node/isos/ui/button_cn.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 <!-- doc-links:end -->

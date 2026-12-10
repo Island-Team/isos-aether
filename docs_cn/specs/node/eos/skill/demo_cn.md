@@ -1,6 +1,8 @@
 # 演示技能节点
 
-演示技能根据激活事件和当前关节观测生成关节目标。
+[English][doc:node.eos-skill.demo:en] | [根据模拟机械臂激活事件生成关节目标][doc:nodes.eos.skill] > 演示技能节点
+
+演示技能用一次激活和机械臂当前的关节观测生成一个关节目标准备提交。
 
 <a id="skill_demo_cn"></a><a id="skill_demo_cn--skilldemo-分组"></a><a id="skilldemo-分组"></a><a id="skill_demo_cn--joint-position"></a><a id="joint-position"></a><a id="skill_demo_cn--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a>
 
@@ -26,19 +28,10 @@
 
 [机械臂控制接口][doc:interfaces.server.eos.eos-demo-arm-activation]说明 EOS 如何接纳激活事件；[机械臂类型][doc:types.hardware]定义命令字段和校验规则。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/skill</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
+[doc:node.eos-skill.demo:en]: <../../../../../docs/specs/node/eos/skill/demo.md>
+[doc:nodes.eos.skill]: <../skill_cn.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 [doc:types.hardware]: <../../../../api/type/hardware_cn.md>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>

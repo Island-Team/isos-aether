@@ -1,8 +1,8 @@
 # Workbench design
 
-The Workbench is the browser client for graph editing, deployment control and live monitoring. The browser owns draft edits and presentation, while IsOS and runtime owners supply saved, admitted and live state.
+[中文][doc:design.isos.ui.webui:zh] | [Graph deployment and process supervision][doc:design.isos] > Workbench design
 
-[Graph deployment and process supervision][doc:design.isos] · [First use][doc:isos.first-use] · [Server API][doc:interfaces.server.isos]
+The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
 ## Graph editor
 
@@ -46,7 +46,7 @@ Transport and payload descriptors, including nested schema bounds, are read-only
 
 The selected file and revision remain bound to the draft. Restoring the last browser-selected pool file falls back to the demo or first available file. Switching files or exact package pins protects unsaved work. Saving replaces the bound file; a missing file requires a new name. Applying validates and saves the exact draft before requesting Apply. A newer draft or validation refusal prevents that request. Returning browser focus or tab visibility preserves a healthy catalog, draft choices and graph-check results without another catalog request. An unavailable catalog retries on return through the same nonoverlapping recovery path as the five-second timer. Explicit reload and package-change events still refresh the catalog, preserving the canvas until a response passes revision checks; external package refresh does not replace unsaved graph bytes. A rendering failure keeps Logs and Retry display accessible without reloading the page.
 
-**Focus recovery verification (2026-11-29).** From `ui/`, `npm test -- --run src/components/isos/NodeGraphManager.selected-catalog.test.tsx` passed 39 cases, including unchanged focus/visibility, nonoverlapping unavailable-catalog recovery and package-change invalidation. The saved-graph subscription adds four cases for unchanged reconnects, changed revisions and offline recovery. The full UI suite passed 354 tests; `npm run build` passed type checking, both browser builds and the TUI build.
+**Focus recovery verification (2026-11-29).** From `ui/`, `npm test -- --run ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx` passed 39 cases, including unchanged focus/visibility, nonoverlapping unavailable-catalog recovery and package-change invalidation. The saved-graph subscription adds four cases for unchanged reconnects, changed revisions and offline recovery. The full UI suite passed 354 tests; `npm run build` passed type checking, both browser builds and the TUI build.
 
 **Inspection.** Hover opens a node information card after about half a second; focus or its information button opens it immediately. Touch uses the same button. Cards separate catalog and instance descriptions and show live health only when reported by its owner. They stay inside the viewport without blocking dragging or wiring. Selecting or dragging raises a node above its neighbors. R swaps the selected node's port sides and wire endpoints as local geometry only.
 
@@ -116,7 +116,7 @@ The workbench keeps a fixed-height message line at the bottom, including when em
 
 Camera viewing retains the admitted camera → Vision egress → `isos.ui.monitor.camera@v0.2` binding and binary JPEG subscription. Ordinary cameras remain read-only; only a source whose virtual-view capability EOS confirms can be controlled. Click a live free-camera image to acquire mouse capture and a short control session. Mouse movement changes direction, WASD translates relative to the view, Shift boosts speed and Escape exits. Control leaves physics stepping, agent cameras and actuators unchanged. Blur, hiding, capture loss, disconnect, Stop and run replacement clear input and release control; reconnect never resumes it automatically. Unsupported or denied mouse capture uses a focused WASD mode with drag-to-look; Escape still releases it.
 
-Input integrates monotonic frame time, normalizes diagonals and clamps suspended frame intervals to 50 ms. The browser follows the [camera control source rate bound][doc:nodes.isos.ui.monitor.camera-control-source], retaining one in-flight request and the latest local pose. The [IsOS server contract][doc:interfaces.server.isos.post-apiisosv1visioncontrol] owns the wire and lease rules. Camera sockets resolve the same runtime API origin as HTTP.
+Input integrates monotonic frame time, normalizes diagonals and clamps suspended frame intervals to 50 ms. The browser follows the [camera control source rate bound][doc:nodes.isos.ui.monitor.camera-control-source], retaining one in-flight request and the latest local pose. The IsOS server contract owns the wire and lease rules. Camera sockets resolve the same runtime API origin as HTTP.
 
 **Canvas layout.** One visible camera fills the viewport while preserving aspect ratio; multiple views retain draggable/resizable geometry. Locally stored normalized positions and dimensions are clamped on resize and scoped by robot/binding identity. Disconnect keeps the surface with visible stale state. Fill window and browser fullscreen retain access to deployment Stop; fullscreen and pointer capture require independent user gestures. Layout editing and camera input do not run simultaneously.
 
@@ -124,7 +124,7 @@ Input integrates monotonic frame time, normalizes diagonals and clamps suspended
 
 <a id="image-decoding-limits"></a>
 
-**Image decoding.** The browser validates packet framing, bounded headers, current binding/run, JPEG representation and output sequence before accepting a frame. It uses the selected source’s finite admitted byte bound rather than a fixed global media cap. Exact wire fields and bounds belong to the [Vision contract][doc:interfaces.server.isos.vision-bindings-and-websocket-frames].
+**Image decoding.** The browser validates packet framing, bounded headers, current binding/run, JPEG representation and output sequence before accepting a frame. It uses the selected source’s finite admitted byte bound rather than a fixed global media cap. Exact wire fields and bounds belong to the Vision contract.
 
 **Snapshot display.** The arm-status monitor is a snapshot consumer, not another hardware node. Its display preference is 1–5 Hz, default 5 Hz, and never changes hardware sampling.
 
@@ -132,9 +132,7 @@ Input integrates monotonic frame time, normalizes diagonals and clamps suspended
 
 <a id="limits-and-future-direction"></a>
 
-The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped per-stage/drop diagnostics are target work in the [whole-core architecture][doc:system.overview.isos], not current UI authority.
-
-[中文][doc:design.isos.ui.webui:zh]
+The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped stage and drop diagnostics remain target work.
 
 ## Application settings
 
@@ -162,37 +160,14 @@ The node card shows a small set of settings so an operator can adjust the usual 
 
 The card and the inspector edit the same graph draft through one `onChange({ settings })` path, so an edit or reset in either place is reflected in the other immediately. Validation, defaults and provenance are the inspector's existing logic; the card adds no rule. A node type with no matching setting renders exactly as before, and no error is reported for the absence. Fixed-value display and rejection of raw overrides remain separate work.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.ui.webui:zh]: <../../../../docs_cn/specs/core/isos/workbench_cn.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
-[doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
-[doc:isos.first-use]: <../../../start.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control.md#doc-nodes-isos-ui-monitor-camera-control-source>
-[doc:packages]: <../../../start/cli/packages.md>
-[doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>
+[doc:packages]: <../../../start/packages.md>
 <!-- doc-links:end -->

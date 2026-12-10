@@ -1,12 +1,12 @@
 # IsOS 共享基础
 
-[SDK 概览][doc:sdk] · [CPU bridge][doc:sdk.infra] · [日志聚合][doc:design.isos.logger] · [English][doc:sdk.foundation:en]
+[English][doc:sdk.foundation:en] | [编写节点与软件包扩展][doc:sdk] > IsOS 共享基础
 
 `isos-foundation` 拥有 IsOS 管理器、EI 和 EOS 共用的 Rust 原语：时钟与时钟域身份、有界诊断记录及本地写入器、有界 I/O、Unix 交换、CPU 共享内存和会话帧。Python `isos_foundation` 包通过同一原生库调用时间、记录处理和仿真时钟对齐。它是各进程中的库，不是第四个 owner、全局时钟守护进程，也不要求本地日志经过管理器。
 
 所属 owner 仍拥有准入、生命周期事件、资源预算、认证策略、节点行为及 Stop 证明。原生节点[插件 ABI][doc:sdk.native] 是另一接口；加载基础库不会注册图端口或授予硬件权限。`isos-infra` 保留给 ML 基础设施，不再拥有这些通用原语；此预留不提供已实现的 ML 服务。
 
-图与发布引用见[部署与数据追踪架构][doc:system.overview.time-trace]，受管 `run_id` 的格式见[管理器部署标识][doc:design.isos.runtime.deployment-id]。
+图与发布引用见[部署与数据追踪设计][doc:system.overview.time-trace]，受管 `run_id` 的格式见[管理器部署标识][doc:design.isos.runtime.deployment-id]。
 
 共享 Rust 构建在 JSON 编码和解码时保留有限的 binary64 值。类型化观测经过归属方与管理器的多次传输后，以 `f64` 表示的数值保持一致。
 
@@ -39,7 +39,7 @@ Rust 和 Python 调用同一原生解析／生成机制。根生成目前使用 
 | 引用 | 归属契约 |
 | --- | --- |
 | `event_id` 标识一次请求、触发或可独立执行的命令，相关操作可使用子标识。 | [机器人命令流][doc:design.isos.robot] |
-| `run_id` 标识一次部署尝试，`session_id` 标识该运行中的活动核心实例。 | [IsOS 运行时][doc:design.isos.runtime] |
+| `run_id` 标识一次部署尝试，`session_id` 标识该运行中的活动核心实例。 | IsOS 运行时 |
 | 保存的节点路径与声明的端口名标识图端点。设置归属于指定图修订中的保存节点。 | [保存的节点实例][doc:sdk.node.saved-node-instance] |
 | `robot_id` 和 `hardware_id` 选择托管硬件绑定。 | [EOS 硬件 SDK][doc:sdk.eos.hardware] |
 | 发布来源标识同一份样本，即使它在池中有多个别名。目标游标用于推进对应池的读取位置。 | [EOS 发布来源][doc:interfaces.server.eos.pool-origin] |
@@ -185,31 +185,10 @@ cargo test --locked -p isos-foundation
 
 [共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。基础迁移与之后的 EOS 源目录重构相互独立；此接口不要求移动 EOS crate 目录。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:design.isos.robot]: <../../specs/core/isos/robot_cn.md>
-[doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.eos.pool-origin]: <../server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../server/isos_cn.md>
@@ -219,5 +198,5 @@ cargo test --locked -p isos-foundation
 [doc:sdk.infra]: <infra_cn.md>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node.saved-node-instance]: <saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:system.overview.time-trace]: <../../architecture_cn.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <../../specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 <!-- doc-links:end -->

@@ -2,7 +2,9 @@
 
 # 提交操作员激活事件和文本目标
 
-按钮发布单次激活事件，文本输入则提交操作员目标。两者均针对指定运行及图修订交付事件。
+[English][doc:nodes.isos.ui.input:en] | [IsOS UI 节点][doc:node.isos-ui] > 提交操作员激活事件和文本目标
+
+操作员可通过按钮发布一次激活，或通过文本源提交目标。每个事件都对应一次特定运行和保存的图修订。
 
 <a id="isos-ui-按钮分组"></a>
 
@@ -37,24 +39,10 @@ IsOS 仅对活动运行和精确的保存修订接受激活。同一事件 ID �
 
 - [文本输入节点][doc:node.isos-ui.text]
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/isos/ui</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [相机控制节点](control_cn.md)
-  - [模型监控节点](model_cn.md)
-  - [在 IsOS 中监看相机画面与模型结果](monitor_cn.md)
-  - [文本输入节点](text_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos_cn.md>
+[doc:node.isos-ui]: <../ui_cn.md>
 [doc:node.isos-ui.text]: <text_cn.md>
+[doc:nodes.isos.ui.input:en]: <../../../../../docs/specs/node/isos/ui/button.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 <!-- doc-links:end -->

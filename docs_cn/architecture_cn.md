@@ -2,183 +2,286 @@
 
 # 系统架构
 
-IsOS 通过保存的图协调部署、认知和受控硬件执行。
+[English][doc:system.overview:en] | [IsOS][doc:project] > 系统架构
+
+保存的图将部署、认知和设备执行连接起来。Island OS（IsOS）管理器准备并监督部署。具身智能（Embodied Intelligence，EI）根据目标和观测提出动作，具身操作系统（Embodied OS，EOS）观测设备并决定哪些执行器命令可以准入。
 
 <a id="系统职责"></a>
 
-管理器准备并监督运行。EI 和 EOS 各自负责运行时及直属工作进程。EOS 向 EI 提供观测，并在命令请求到达设备前执行准入。
-
-**IsOS 管理器。** [部署管理器][doc:design.isos]负责保存图、已验证软件包、Apply、部署标识和本地操作员 API。
-
-**EI。** [认知与执行归属方][doc:design.ei]负责观测准入、上下文、Mission 工作及执行记账。
-
-**EOS。** [硬件归属方][doc:design.eos]管理设备、健康状态与观测资源，其 Dispatcher 负责执行器命令准入。
-
-[English][doc:system.overview:en]
-
 ## 部署与数据流
 
-CLI 命令和归属方契约中的 IsOS 指管理器。平台发行包还包含 EI、EOS 和客户端。
-
-外部软件包独立安装，由图显式选择，并在配置和运行时绑定到指定的归属方。系统自身可运行不含软件包依赖的图。
-
-**共享基础：** `isos-foundation` 为 IsOS、EI、EOS 提供通用时间、诊断、有界 I/O 和 CPU 传输机制。它由各 owner 加载，不是另一 owner，也不是本地日志必须依赖的中央服务。[基础契约][doc:sdk.foundation] 定义 Rust/Python 边界。准入、资源预算、生命周期策略及 Stop 证明仍由所属 owner 拥有。`isos-infra` 保留给 ML 基础设施；此预留不表示已经实现 ML provider。
-
-下图展示已支持的归属方路径，包括执行前的 EOS 准入。
+操作员通过 CLI、TUI 或工作台选择图。IsOS 管理器验证包、Apply 保存的修订，并为 EI 和 EOS 准备只读配置。运行时，EOS 向 EI 提供观测和回执，EI 向 EOS 提交命令请求，EOS 经 Dispatcher 准入后才向设备释放命令。
 
 ```mermaid
-flowchart LR
-  Operator[操作者: Web / TUI / CLI] --> IsOS[IsOS: 保存图与准入运行]
-  IsOS -->|只读已应用投影| EI[EI: 上下文与执行记账]
-  IsOS -->|只读已应用投影| EOS[EOS: 资源与 Dispatcher]
-  EOS -->|观测与回执| EI
-  EI -->|命令请求| EOS
-  EOS -->|Dispatcher 准入| Hardware[硬件或模拟器]
-  Hardware -->|样本| EOS
-  IsOS -->|选定服务生命周期| Services[已验证包服务]
+flowchart TD
+    Operator["操作员"] --> Manager["IsOS 管理器"]
+    Manager -->|应用配置| EI["EI"]
+    Manager -->|应用配置| EOS["EOS"]
+    EOS -->|观测与回执| EI
+    EI -->|命令请求| EOS
+    EOS -->|Dispatcher 准入| Device["设备或模拟器"]
+    Device -->|观测样本| EOS
 ```
 
-引导式和高级工作流共用归属方接口。Web 软件包编辑器和 CLI 可通过 IsOS 校验同一份配置。工作台可引导操作者完成图准入和启动，集成者也可使用明确的修订逐步执行并检查结果。软件包作者可生成受支持的节点模板，也可直接使用同一套 SDK 声明和生命周期契约。[软件包操作][doc:packages] · [节点开发][doc:sdk.node] · [服务接口][doc:interfaces.servers]
+管理器协调 Run 和 Stop。各核心监督自己的直属工作进程，IsOS 管理器还监督选定 EOS 硬件节点绑定的软件包服务。客户端可读取支持的 EOS 图像和状态，用于显示和诊断。
 
-**生命周期与权限：** IsOS 发布保存图和不可变已应用投影。各进程监督直属工作进程，IsOS 还监督选定包服务。图选择能力与连接，所有者准入每个代次及受支持路由。模型回答、声明或兼容载荷不授予执行器路由；Dispatcher 保留最终命令准入。
+<a id="扩展接口"></a><a id="doc-system-overview-unified-extensions"></a>
 
-**当前路径：** 已支持受管所有者执行、兼容本地发布及选定跨所有者路由。参见[模拟器组合][doc:design.isos.robot]。直接库调用及进程内组合不代表额外图路由获得资格。
+## 图与共享接口
 
-**共享契约：** 各所有者共用契约及选定传输，保持独立状态和权限。[数据类型指南][doc:types.descriptors]标明共享载荷与对应源码。[SDK][doc:sdk]和[服务器][doc:interfaces.servers]定义接口及各自的版本。
+图描述运行哪些实例，以及数据如何在实例间传递。选定的目录提供解释这张图所需的声明。
 
-## 扩展接口
+**节点与节点类型**。类型声明执行核心、端口、设置和实现。图中的节点是该类型的实例，有独立路径和配置。
 
-**当前基础。** 内置目录和已验证的软件包发行版共用[节点声明][doc:sdk.node]、[数据类型描述符][doc:types]和[软件包贡献契约][doc:sdk.package]。各归属方仍使用不同的实现适配器，部分图路由依赖具体内置节点 ID 或贡献来源。
+**端口与数据类型**。输入和输出端口引用版本化的数据类型，确定载荷的格式和含义。图中的边连接来源输出与接收输入。归属方依据投递契约和支持的路由决定能否准入。
 
-**当前边界缺口。** 管理器的[节点事件路由][doc:interfaces.server.isos.node-events]会检查一条由具体演示节点类型组成的链。外部 IsOS UI 工作进程接收工作台请求，图准入拒绝与这些节点相连的边。EI 归属方拒绝会替代内置交付的包路由声明。这些是当前执行限制。[共享数据类型注册表][doc:sdk.node.unified-datatype-registration]已共用描述符身份与冲突规则。
+**软件包**。外部软件包以精确发行版提供额外的节点类型、数据类型或实现。已验证的包贡献与内置声明进入同一选定目录。图通过类型 ID 选择内置类型。选择外部类型时还提供软件包锁定，由 IsOS 解析为精确的已验证发行版。
 
-<a id="doc-system-overview-unified-extensions"></a><a id="isos"></a><a id="核心整体目的与当前基础"></a><a id="预期系统结构"></a><a id="目标架构尚未实现"></a><a id="从图到执行的统一类型化计划"></a><a id="可移植性与开放软件包生态"></a><a id="可追踪性实验与仿真到实体迁移"></a><a id="ui-重点"></a><a id="跨所有者契约"></a><a id="doc-system-overview-isos"></a>
+[API 概览][doc:interfaces]定义节点、端口、数据类型和软件包的公开契约。
+
+<a id="doc-system-overview-package-execution"></a>
+
+### 软件包注册与执行
+
+**已实现。** 从源码构建的 IsOS 管理器与兼容发行包中的管理器使用同一套 `isos pkg` 流程。`pkg add-path` 授权构建软件包源码目录并验证产出的归档。`pkg install` 获取发行版，也可接收给定的清单和归档。两条路径进入同一验证存储，回执保留软件包身份和来源。图选择精确的存储槽位。Check 和 Apply 解析选中的声明及归属方能力。Run 在归属方加载或启动实现前复核已应用的绑定。解析与交接机制见[构建、注册与宿主选择][doc:design.isos.pkg.build-registration]。
+
+同一份发行清单可以提供多种实现。每项贡献的执行方式由其声明的归属方及版本化接口决定。
+
+| 归属方 | 已实现的软件包接口 | 执行位置 |
+| --- | --- | --- |
+| [IsOS](#doc-system-overview-isos) | 外部 UI 工作进程（`isos.ui.external.v1`） | 管理器将软件包可执行文件作为直属子进程启动，并通过私有 Unix 套接字调用。 |
+| [EI](#doc-system-overview-ei) | Linux C ABI（`isos_node_v1`）或外部阶段工作进程（`ei.owner.stage.v1`） | EI 在归属进程内加载已验证的库，或将可执行文件或 Python 阶段作为子进程启动，通过 Unix 套接字同步调用。 |
+| [EOS](#doc-system-overview-eos) | Linux 原生插件或归属方管理的进程 | EOS 运行时在准入的路由上调用已验证的 C ABI 库以运行软件、硬件或媒体实现。EOS 归属方使用已声明的生命周期适配器启动受支持的软件包进程。 |
+| 由软件包服务提供后端的 EOS 硬件 | 已验证的原生适配器与声明的 `runtime_services` 条目 | IsOS 监管服务进程。EOS 通过所选适配器使用私有端点，并保留 Dispatcher 准入与设备 Stop 权限。 |
+
+**计划中的注册与运行时划分。** 共用一套基础库提供通用原语。IsOS 和 EOS 使用其 Rust API 和共享 Rust 节点 SDK。发现与 Apply 阶段，EI 可通过轻量 Python 绑定调用同一个 Rust 注册验证器。Run 阶段，EI 保留 Python 节点宿主，并通过现有基础库绑定调用通用原语。具体边界和验证要求见[注册与运行时设计][doc:design.isos.pkg.shared-registration]。
+
+[基础库设计][doc:foundation.design]说明计划中的静态契约、生成目录、开发与发行版数据根目录及统一类型注册表。
+
+**计划。** 将源码和已安装发行版的验收扩展到每个受支持的软件包执行接口。发行门禁已重放随发行版运行的 EI 工作进程，软件包 Check 还支持其他归属方重放路径。要验证两种产品形式的一致性，每类接口都需要可复现的候选归档，并在两种产品形式中通过相同的软件包和图命令进行重放。在获得这些证据前，应分别说明运行时或源码构建器的支持范围，以及特定发行包的验收范围。
+
+<a id="isos"></a><a id="核心整体目的与当前基础"></a><a id="预期系统结构"></a><a id="目标架构尚未实现"></a><a id="从图到执行的统一类型化计划"></a><a id="可移植性与开放软件包生态"></a><a id="可追踪性实验与仿真到实体迁移"></a><a id="ui-重点"></a><a id="跨所有者契约"></a><a id="doc-system-overview-isos"></a>
 
 ## IsOS
 
-IsOS 管理部署生命周期，并向操作客户端提供部署状态。
+IsOS 管理器是整个部署的配置中心。它展示共享节点目录，管理保存图和部署身份，并将已验证软件包与图设置组合成各核心的运行输入。**UI 层**接收操作员输入并呈现部署状态。[IsOS 设计规格][doc:design.isos]
 
-**部署：** 验证选定图及包内容，创建已应用代次，协调 Run 与 Stop。安装、图准入与执行是不同操作。
+<a id="初始化到运行的交接"></a><a id="部署交接"></a>
 
-**客户端：** 编辑草稿并展示所有者投影；管理器拥有保存字节、修订校验和运行身份。
-
-**证据：** 状态、日志和样本各有含义，不能替代所有者的命令或 Stop 终态。
-
-**机制：** [运行时][doc:design.isos.runtime]、[包准入][doc:design.isos.pkg]、[日志][doc:design.isos.logger]、[节点宿主][doc:design.isos.sdk]、[UI][doc:design.isos.ui.webui]：**操作：** [软件包][doc:packages]、[首次使用][doc:isos.first-use]。
-
-<a id="初始化到运行的交接"></a>
-
-### 部署交接
-
-**部分实现。** Apply 验证并发布不可变配置。Run 复查已记录的输入，并启动选定的归属方和服务。Check 提前提供诊断。目标是补充绑定构建的清单，并通过 IsOS 统一设置入口。
-
-```mermaid
-flowchart LR
-  subgraph Init["初始化"]
-    B["目标 Build：生成产物与注册清单"]
-    C["保存的图与部署配置"]
-    A["Apply：验证并生成不可变配置"]
-    B --> A
-    C --> A
-  end
-  A --> P["已应用的部署"]
-  P --> R["Run：复查身份并启动归属方与服务"]
-  R --> T["运行时：现有 EI 与 EOS 执行路径"]
-```
-
-Build 输出绑定到产品或软件包构建的注册清单，包括节点与数据类型描述符及能力声明。Apply 使用已验证清单、精确软件包选择与保存配置，调用归属方验证并生成不可变部署配置。Run 复查已记录的修订与输入，按依赖顺序启动服务与归属方，等待其报告就绪。
+Apply 将保存图绑定到已验证的输入并生成归属方配置。Run 复核这一绑定后启动所选组件。[配置文件布局][doc:design.isos.runtime.config-layout]
 
 <a id="ei"></a><a id="核心整体结构"></a><a id="已实现的执行路径"></a><a id="算法限制与故障隔离"></a><a id="目标架构与交付顺序"></a><a id="doc-system-overview-ei"></a>
 
 ## EI
 
-EI 负责已准入任务的认知与执行记账。
+EI 聚焦通用决策系统运行框架和模型推理框架。决策框架连接 **Bridge** 的观测与对外 I/O、**Cognition** 的上下文与模型调用，以及 **Mission** 的任务、计划、记忆和执行状态。**System** 组合并监管这些层。[EI 设计规格][doc:design.ei]
 
-**领域：** Cognition 拥有模型及模型上下文；Mission 拥有调度、计划、记忆及执行状态；Bridge 拥有外部 I/O 与观测准入；System 组合生命周期。复用领域依赖受支持接口，节点和 System 拥有具体图组合。
-
-**当前执行：** EI 准入具有来源的观测，构建有界上下文并记录结果；它连接配置的外部 EOS 端点。上下文／推理／转换及已验证机器人会话可运行，Mission 编排和直接库组合保持各自可用边界。参见[算法][doc:design.ei]及[图可用性][doc:nodes.ei]。
+**推理框架目标。** 在 EI 的推理图中，节点表示模型权重及使用这些权重的计算，边在节点之间传递张量。推理图位于 EI 的推理实现内部，部署图声明推理能力及其公开端口。目标是用 Rust 实现决策框架与推理框架的共享基础设施，并将可复用的模型执行机制放在 `crates/isos-infra/`。当前已实现的推理节点调用外部 HTTP 模型服务，由该服务持有模型权重。[当前推理运行时][doc:design.ei.cognition.model]
 
 <a id="eos"></a><a id="全核心组成"></a><a id="已实现基础"></a><a id="未来重点"></a><a id="机器人控制图"></a><a id="doc-system-overview-eos"></a>
 
 ## EOS
 
-EOS 负责设备访问、观测资源与命令准入。
+EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardware** 接入设备或模拟器，**Pool** 保留类型化样本，**Interface** 暴露网关定义的观测和请求路由。网关路由和准入由 EOS 代码实现。**Inference** 处理受支持的传感输入，**Skill** 准备受约束的控制目标，**Dispatcher** 决定是否释放执行器命令。[EOS 设计规格][doc:design.eos]
 
-**运行时：** 验证选定实例，构造硬件／软件节点，管理有界观测及准入交换。
+<a id="doc-system-overview-time-trace"></a><a id="以时间为主线的部署与数据追踪"></a>
 
-**Dispatcher：** 在释放前检查权限和硬件条件，保留结果身份并隔离不确定执行。
+[运行设计规格](#doc-specs-core)解释各核心如何实现这些边界，包括[部署与数据追踪][doc:system.overview.time-trace]。
 
-**适配器与网关：** 通过现有执行器准入路径提供设备行为和传输。
+<a id="doc-documentation-map"></a><a id="文档"></a>
 
-**参考：** [运行机制][doc:design.eos]、[内置端口／设置][doc:nodes.eos]、[硬件扩展契约][doc:sdk.eos.hardware]。
+## 文档地图
 
-> **Tip：** 图无法运行时，按[首次使用][doc:isos.first-use]检查选定包及部署，并通过 [EI][doc:nodes.ei] 和 [EOS][doc:nodes.eos] 参考确认具体节点可用性；仅端口兼容不代表路由受支持。
+[仓库 README][doc:project]介绍 IsOS，并引导读者完成首次部署。按任务从本页进入对应指南，包括安装发行版、运行图、实现接口和验证变更。
 
-<a id="doc-system-overview-time-trace"></a>
+<a id="按任务阅读"></a><a id="文档树"></a>
 
-## 以时间为主线的部署与数据追踪
+以下主要分支从仓库介绍出发，引向操作说明、公开契约与实现细节。
 
-| 引用 | 作用域与含义 |
-| --- | --- |
-| 部署 | 管理器签发的带时间戳标识对应一次部署尝试。部署记录绑定图格式版本、精确图摘要和软件包锁定版本。 |
-| 节点 | 图内已注册的节点类型和持久化实例索引。删除节点时保留其他实例的索引。运行中的节点由部署和节点引用共同确定。 |
-| 端口 | 节点、方向、精确数据类型和稳定槽位。保留声明名称供操作者查询。 |
-| 边 | 输出端口和输入端口引用组成的有序对。已部署的图定义传输与交付策略。 |
-| 发布 | 部署、输出端口、生产者纪元和序号。边标识发往特定输入的交付。扇出时保留发布引用。 |
+- **[首次使用][doc:isos.first-use]。** 安装、配置、运行和停止部署。
+- **[API][doc:interfaces]。** 查阅公开契约。
+- **[运行时规格](#doc-runtime-specifications)。** 按归属方查找实现细节。
+- **项目开发。** [贡献指南][doc:contributing]介绍变更与检查，[示例][doc:examples]展示图组合与编写。
+- **交付。** 根目录的 `roadmap_cn.md` 记录里程碑及验收标准。[发行指南][doc:release]介绍发布，变更记录记录版本与已完成变更。
 
-发布记录包含源时间和时钟域。生产者纪元用于区分序号重置。仅在时钟身份和纪元允许时比较源时间。本地单调时钟用于调度、延迟和截止时间，UTC 用于操作者查询。在启用追踪的处理边界，记录生成输出时实际使用的输入发布。周期输出可以没有输入引用，融合输出可以引用多个不同时间的输入。
+**归属：** 架构说明系统设计和实现状态，`api/` 定义公开接口，`specs/node/` 记录内置节点，`specs/core/` 说明各归属方的实现，`start/` 给出操作流程。[贡献指南][doc:contributing.documentation-ownership]定义编辑与合并规则。
 
-在目标架构中，平台分配部署和节点两类标识。端口、边和发布使用作用域引用。节点内部记录保留在节点内，发布记录需要呈现关联时可携带相应引用。迁移期间现有图路径、所有者围栏、请求和命令契约继续有效。Dispatcher 继续负责持久化准入、重试和 Stop 决策。
+**名称：** 图路径、节点类型、软件包身份、端口和源码模块具有不同作用域，见[命名契约][doc:sdk.node.namespaces]。
 
-当前落地范围包括带时间戳的管理器部署标识、已验证边引用中的节点路径和声明端口名，以及 EOS 池读取中的保留发布来源。持久化图索引、跨所有者发布引用及变换输出的来源关系仍属于目标工作。
+### 仓库布局
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：docs_cn</summary>
+以下目录分别承载部署管理、认知、硬件执行、用户界面及共享契约。
 
-浏览本目录的文档及下级目录。
+**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 图部署与进程监督。
 
-- [仓库](../README_cn.md)
-- 同级文档：
-  - [文档地图](README_cn.md)
-  - [API](api_cn.md)
-  - [仓库变更记录](changelog_cn.md)
-  - [贡献指南](contributing_cn.md)
-  - [代码与文档规范](conventions.v2.0.3_cn.md)
-  - [IsOS 统一发布](release_cn.md)
-  - [运行时实现规格](specs_cn.md)
-  - [IsOS 首次使用](start_cn.md)
-- 下级目录：
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
+**`crates/isos-node/`：** IsOS 内置节点的声明及具体行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
 
-</details>
-<!-- doc-navigation:end -->
+**`crates/isos-node-sdk/`：** IsOS 节点的编写与外部工作进程 SDK，将共享节点声明连接到 IsOS 归属的工作进程宿主，让包作者与内置节点使用同一接口，见 [IsOS SDK][doc:sdk.isos]。
+
+**`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由节点契约维护。
+
+**`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 上下文、推理与任务执行。
+
+**[`eos/`][doc:eos]。** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 硬件资源与命令准入。
+
+**`ui/`：** React 浏览器工作台、Ink 终端界面及其共享客户端服务。客户端通过服务端 API 检查和操作部署，部署与执行器准入仍由各归属方负责，见[工作台设计][doc:design.isos.ui.webui]。
+
+**`contract/`：** 共享的机器可读接口，包括载荷模式、协议、原生头文件、一致性夹具和生成绑定。仓库拥有的可复用公开数据类型在此定义，并由 SDK 暴露；外部软件包通过同一注册表提供自己的命名空间描述符。仅供单个节点或 Core 模块使用的私有类型留在其归属旁。[契约源码地图][doc:contracts]区分编写源与生成消费者。
+
+**`config/`：** 随附配置默认值与图模板，包括演示图及其 UI 组合。这些文件提供受支持的配置起点。
+
+**`examples/`：** 聚焦图组合、节点和软件包编写的示例。每个示例说明准备步骤与支持范围，并链接所演示的接口。
+
+**`scripts/`、`tests/`：** 仓库级生成器、格式化与检查工具，以及跨组件测试和夹具。组件特有测试也保留在所属 Rust crate 或 Python 包旁。根据开发检查选择所改边界需要的验证。
+
+**`docs/`、`docs_cn/`：** 英文文档及中文镜像。API 页定义公开契约，节点参考描述内置节点，Core 页解释实现，首次使用指南说明操作。
+
+**`docs/assets/`：** 文档页面共用的图片及其他资源。两种语言引用同一资源；调整正文组织时保留资源路径。
+
+**`data/`：** 被忽略的本地工作数据，包括运行状态、用户内容、缓存和验证日志。这些是机器或运行特定的输出，不属于提交源码；开发验证证据保存在 `data/test/<run-id>/` 下。
+
+<a id="doc-runtime-specifications"></a><a id="core-运行机制"></a>
+
+## 运行时实现规格
+
+运行时规格沿部署准备、认知、设备执行和 Stop 追踪图的运行过程。核心指南说明各归属方运行的机制，节点指南说明图可以选用的具体行为。
+
+<a id="规格模块"></a>
+
+各核心负责可复用的运行机制。内置节点将具体行为提供给图，供其选用和连接。
+
+**核心模块。** 按[归属方指南][doc:design.core]追踪部署、认知与任务执行，或硬件与命令准入的运行机制。
+
+**共享类型与软件包节点。** 参阅软件包节点设置，了解从载荷注册、软件包选择到原生节点或工作进程启动的流程。
+
+**内置节点。** 按核心、层与组在[节点目录][doc:nodes]中查找随附组件。各节点参考说明端口、设置、可用性和 Stop 行为。
+
+<a id="doc-specs-core"></a><a id="核心模块"></a>
+
+### 核心模块
+
+节点类型 ID 的第一段是核心命名空间，用来标识执行归属方。各归属方的指南将运行机制和开发接口对应到具体模块。
+
+**Island OS（IsOS）管理器。** `isos` 核心验证软件包，将保存的图转化为受监督的部署。
+
+**具身智能（EI，Embodied Intelligence）。** `ei` 核心将观测和操作员目标转化为上下文、计划与动作请求。
+
+**具身操作系统（EOS，Embodied OS）。** `eos` 核心将图连接到设备和模拟器，保留观测并负责执行器命令准入。
+
+<a id="doc-specs-nodes"></a><a id="内置节点"></a>
+
+### 内置节点
+
+内置节点是 IsOS 随附的图组件。先按用途选择节点，再查阅可用性、输入输出、设置和 Stop 行为，最后连线。下列目录分别说明哪些节点由哪个组件托管。
+
+- [工作台控件与监视器](#doc-specs-nodes-isos)涵盖操作员触发、文本目标、相机画面和模型结果。
+- [认知与任务执行](#doc-specs-nodes-ei)涵盖上下文组装、模型推理、任务选择，以及将结果转换为命令提案。
+- [硬件、观测与命令分发](#doc-specs-nodes-eos)涵盖模拟硬件、资源池、传感数据处理与执行器准入。
+
+要将节点加入图，请先了解[保存的实例如何选择类型和输入][doc:sdk.node.saved-node-instance]。共享载荷参考定义端口传输的数据。按节点参考确认所支持的路由后，即可[验证并运行图][doc:isos.first-use]。要提供新的实现，请从[软件包与节点开发][doc:sdk]开始。
+
+<a id="doc-specs-nodes-isos"></a><a id="工作台控件与监视器"></a>
+
+#### IsOS 节点
+
+<a id="isos-内置节点"></a>
+
+IsOS 管理器托管的图节点将操作员工作台连接到部署。按操作员要发送或查看的内容选择参考页。
+
+<a id="节点层"></a>
+
+**[UI][doc:node.isos-ui]。** [操作员输入][doc:nodes.isos.ui.input]发送激活事件并保留文本目标。[监视器与相机控制][doc:nodes.isos.ui.monitor]显示相机流和模型结果，并控制虚拟相机。
+
+发往物理执行器的命令由 [EOS Dispatcher 准入][doc:nodes.eos.dispatcher]。
+
+<a id="doc-specs-nodes-ei"></a><a id="认知与任务执行"></a>
+
+#### EI 节点
+
+<a id="ei-内置节点"></a><a id="readme--bridge"></a><a id="readme--cognition"></a><a id="readme--mission"></a>
+
+EI 托管接收观测与目标、准备模型上下文及处理任务的节点。下面的参考页沿用注册声明中的层名 Bridge、Cognition 和 Mission。
+
+<a id="节点层-1"></a>
+
+**[Bridge][doc:nodes.ei.bridge]。** 接收激活事件与机械臂状态，监测健康并转发结果。[转换器][doc:nodes.ei.bridge.command]将模型结果转换为命令提案。执行器命令由 EOS Dispatcher 准入。
+
+**[Cognition][doc:node.ei-cognition]。** [上下文节点][doc:nodes.ei.cognition.context]组装观测和目标。[模型节点][doc:nodes.ei.cognition.model]运行推理并报告提供方的可用性，包括 llama 和兼容 OpenAI 的接口。
+
+**[Mission][doc:nodes.ei.mission]。** 按优先级选择待处理任务，并报告规划器的可用性。
+
+需要从代码直接调用时，请使用 [Cognition 与 Mission 库接口][doc:sdk.ei.library]。更新旧图时，请查阅[节点替换与迁移记录][doc:versions]。已移除的 ID 没有别名。
+
+<a id="doc-specs-nodes-eos"></a><a id="硬件观测与命令分发"></a>
+
+#### EOS 节点
+
+<a id="eos-内置节点"></a>
+
+EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，接口接收输入，可选的技能准备目标，Dispatcher 决定是否将命令交给硬件。
+
+<a id="节点层-2"></a>
+
+**[接口][doc:nodes.eos.interface]。** 接收命令，导出只读的相机和状态数据。
+
+**[技能][doc:nodes.eos.skill]。** 通过演示技能生成关节位置目标。
+
+**[Dispatcher][doc:nodes.eos.dispatcher]。** 检查执行器命令，通过部件和控制节点分发已准入的操作。
+
+**[硬件][doc:nodes.eos.hardware]。** 观测内置模拟机械臂，并提供最近状态。
+
+**[池][doc:nodes.eos.pool]。** 写入样本并导出只读资源。
+
+**[推理][doc:nodes.eos.inference]。** 通过配置的提供方处理视觉、音频和语言请求。
+
+由软件包提供的相机、底盘、机械臂、夹爪、躯干与云台，请参阅[硬件适配器扩展接口][doc:sdk.eos.hardware]。
+
+继续阅读 [贡献者][doc:contributors]。
 
 <!-- doc-links:start -->
+[doc:contracts]: <api/type/descriptors_cn.md#doc-contract-sources>
+[doc:contributing]: <contributing_cn.md>
+[doc:contributing.documentation-ownership]: <contributing_cn.md#doc-contributing-documentation-ownership>
+[doc:contributors]: <../CONTRIBUTORS_cn.md>
+[doc:design.core]: <#核心模块>
 [doc:design.ei]: <specs/core/ei_cn.md>
+[doc:design.ei.cognition.model]: <specs/core/ei/inference_cn.md>
 [doc:design.eos]: <specs/core/eos_cn.md>
 [doc:design.isos]: <specs/core/isos_cn.md>
-[doc:design.isos.logger]: <specs/core/isos/logs_cn.md>
-[doc:design.isos.pkg]: <specs/core/isos/packages_cn.md>
-[doc:design.isos.robot]: <specs/core/isos/robot_cn.md>
-[doc:design.isos.runtime]: <specs/core/isos/deployment_cn.md>
-[doc:design.isos.sdk]: <specs/core/isos/node-host_cn.md>
+[doc:design.isos.pkg.build-registration]: <specs/core/isos/packages_cn.md#doc-design-isos-pkg-build-registration>
+[doc:design.isos.pkg.shared-registration]: <specs/core/isos/packages_cn.md#doc-design-isos-pkg-shared-registration>
+[doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
-[doc:interfaces.server.isos.node-events]: <api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
-[doc:interfaces.servers]: <api_cn.md#doc-api-servers>
+[doc:eos]: <../eos/README_cn.md>
+[doc:examples]: <../examples/README_cn.md>
+[doc:foundation.design]: <../foundation_design_cn.md>
+[doc:interfaces]: <api_cn.md>
 [doc:isos.first-use]: <start_cn.md>
-[doc:nodes.ei]: <specs_cn.md#doc-specs-nodes-ei>
-[doc:nodes.eos]: <specs_cn.md#doc-specs-nodes-eos>
-[doc:packages]: <start/cli/packages_cn.md>
+[doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>
+[doc:node.isos-ui]: <specs/node/isos/ui_cn.md>
+[doc:nodes]: <#内置节点>
+[doc:nodes.ei.bridge]: <specs/node/ei/bridge_cn.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context_cn.md>
+[doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
+[doc:nodes.ei.mission]: <specs/node/ei/mission_cn.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
+[doc:nodes.eos.hardware]: <specs/node/eos/hardware_cn.md>
+[doc:nodes.eos.inference]: <specs/node/eos/inference_cn.md>
+[doc:nodes.eos.interface]: <specs/node/eos/interface_cn.md>
+[doc:nodes.eos.pool]: <specs/node/eos/pool_cn.md>
+[doc:nodes.eos.skill]: <specs/node/eos/skill_cn.md>
+[doc:nodes.isos.ui.input]: <specs/node/isos/ui/button_cn.md>
+[doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor_cn.md>
+[doc:project]: <../README_cn.md>
+[doc:release]: <release_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
+[doc:sdk.ei.library]: <specs/core/ei/library_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
-[doc:sdk.foundation]: <api/node/foundation_cn.md>
-[doc:sdk.node]: <api_cn.md#doc-api-nodes>
-[doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:sdk.isos]: <specs/core/isos/node-sdk_cn.md>
+[doc:sdk.node.namespaces]: <api/node/declaration_cn.md#doc-sdk-node-namespaces>
+[doc:sdk.node.saved-node-instance]: <api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
+[doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview:en]: <../docs/architecture.md>
-[doc:types]: <api_cn.md#doc-api-datatypes>
-[doc:types.descriptors]: <api/type/descriptors_cn.md>
+[doc:versions]: <changelog_cn.md>
 <!-- doc-links:end -->

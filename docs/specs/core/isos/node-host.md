@@ -2,9 +2,11 @@
 
 # Built-in discovery and external worker hosting
 
-IsOS separates compiled node declarations, generic lifecycle infrastructure and owner services. Built-in leaf modules under `crates/isos-node/<layer>/<group>/<node>.rs` own settings, ports and node-specific behavior. `crates/isos-node-sdk/` adapts shared Rust node infrastructure to IsOS declarations and the external UI worker protocol. `crates/isos/` retains saved graphs, verified packages, Apply, run identity, HTTP/WebSocket transport and direct-child supervision.
+[中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and external worker hosting
 
-[Graph deployment and process supervision][doc:design.isos] · [Node authoring][doc:sdk.isos] · [External worker][doc:sdk.isos] · [中文][doc:design.isos.sdk:zh]
+A built-in IsOS node declares its settings, ports, and concrete behavior in a leaf module under `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled declaration feeds discovery and lifecycle infrastructure. The same manager hosts external UI workers through a declared protocol.
+
+The `crates/isos-node-sdk/` facade adapts the shared Rust infrastructure to IsOS declarations and the external UI worker protocol. The manager in `crates/isos/` owns saved graphs, verified packages, Apply, run identity, HTTP and WebSocket transport, and direct-child supervision.
 
 ## Discovery and ownership
 
@@ -24,26 +26,7 @@ The manager captures bounded stdout and stderr from each external UI worker. It 
 
 The owner rechecks each live worker's health independently and records health transitions. Each health exchange has a 500 ms deadline. A timed-out observation can recover on the next successful probe. A failed or uncertain operation is returned to its caller without replay. An exited worker remains unavailable for the current Run. Stop attempts the remaining workers even when one worker's Stop is unconfirmed.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Graph admission and deployment lifecycle](deployment.md)
-  - [Log aggregation design](logs.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.sdk:zh]: <../../../../docs_cn/specs/core/isos/node-host_cn.md>
-[doc:sdk.isos]: <node-sdk.md>
 <!-- doc-links:end -->

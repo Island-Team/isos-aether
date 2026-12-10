@@ -1,8 +1,8 @@
 # Package payload bindings
 
-[中文][doc:sdk.package.bindings:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.bindings:zh] | [API][doc:interfaces] > Package payload bindings
 
-Use official SDK bindings or generate bindings for a package-owned datatype.
+A payload binding represents a datatype descriptor in an SDK language. Use the official SDK for canonical datatypes and generate Rust, Python, or C++ bindings from the exact descriptor for a package-owned datatype.
 
 ## Use official payload bindings
 
@@ -89,29 +89,11 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 Use `sample.declaration()` and `measured.declaration()` in the node declaration, and pass a populated `Calibration` instance to `host.emit(measured, value)`. C++ field identifiers use the prefix `field_` and escape each underscore as `Z5f` and each uppercase `Z` as `Z5a`. Integer and number fields use `isos::eos::JsonNumber`, which can hold a signed integer, an unsigned integer, or a finite binary64 value. `encode_json()` serializes a populated record. EOS validates emitted values against the registered schema and byte bound before graph delivery. Use `sample.decode(envelope)` in the native callback or `Calibration::decode_json(bytes)` at a direct JSON boundary. Both return an owned `std::optional<Calibration>` and reject invalid JSON, missing required fields, duplicate or extra fields, incompatible field types and oversized encoded payloads. Direct decoding checks the generated shape and byte bound. The EOS host checks descriptor constraints such as numeric ranges and array limits on admitted graph traffic. The generated header also exposes the exact `DESCRIPTOR_JSON` for inspection.
 
-Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compiler and the prepared EI Python interpreter. The test compiles the Rust and C++ bindings, loads the Python binding, and checks descriptor and digest parity for scalar and structured records. It compares omitted keys, explicit null, concrete nullable values, supported and rejected string choices, and typed and arbitrary JSON map values across all three bindings. Run the [native package test][doc:sdk.native] with EOS binaries to exercise nested nullable payload delivery, rejection and Stop using an installed archive.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
+Run `cargo test --locked -p isos --test package_bindings_cli` with a C++17 compiler and the prepared EI Python interpreter. The test compiles the Rust and C++ bindings, loads the Python binding, and checks descriptor and digest parity for scalar and structured records. It compares omitted keys, explicit null, concrete nullable values, supported and rejected string choices, and typed and arbitrary JSON map values across all three bindings. Run the native package test with EOS binaries to exercise nested nullable payload delivery, rejection and Stop using an installed archive.
 
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.bindings:zh]: <../../../docs_cn/api/package/bindings_cn.md>
 <!-- doc-links:end -->

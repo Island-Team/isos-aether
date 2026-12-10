@@ -1,6 +1,8 @@
 # EI SDK examples
 
-[SDK architecture and reading order][doc:sdk.ei.authoring] · [Authoring guide][doc:sdk.ei.authoring.node-authoring] · [Library reference][doc:sdk.ei.library.foundation] · [中文][doc:ei.examples:zh]
+[中文][doc:ei.examples:zh] | [Examples][doc:examples] > EI SDK examples
+
+Build on three executable examples to write a single-file EI node, connect a context chain, and use the SDK libraries for HTTP, clocks, and diagnostics. Run them in a prepared EI environment from a source checkout.
 
 All three complete examples are shown below as Python code blocks. They require a source checkout and the prepared EI Python environment. They add no registered nodes or saved graphs. Tests extract and execute these blocks and check that the English and Chinese code stays identical.
 
@@ -15,7 +17,7 @@ PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/single_file.py
 PYTHONPATH=.:data/test/sdk-examples ei/.venv/bin/python -m ei.lib.node inspect single_file
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/context_chain.py
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/library_usage.py
-ei/.venv/bin/python -m pytest ei/tests/ei/test_sdk_definition.py ei/tests/ei/test_sdk_context_example.py ei/tests/ei/test_sdk_library_example.py -q
+ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_context_example.py tests/ei/ei/test_sdk_library_example.py -q
 ```
 
 <a id="single-file"></a><a id="doc-ei-examples-singlefilepy"></a>
@@ -310,15 +312,7 @@ if __name__ == "__main__":
   main()
 ```
 
-<!-- doc-reading:start -->
-**Read before this:** [Project README][doc:project] → [Examples][doc:examples]
-<!-- doc-reading:end -->
-
 <!-- doc-links:start -->
 [doc:ei.examples:zh]: <README_cn.md>
 [doc:examples]: <../../examples/README.md>
-[doc:project]: <../../README.md>
-[doc:sdk.ei.authoring]: <../../docs/specs/core/ei/node-sdk.md>
-[doc:sdk.ei.authoring.node-authoring]: <../../docs/specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <../../docs/specs/core/ei/library.md#doc-sdk-ei-library-foundation>
 <!-- doc-links:end -->

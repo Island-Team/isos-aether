@@ -2,7 +2,9 @@
 
 # 在 EOS 池中写入与读取有类型的样本
 
-ingest writer 将已准入的图数据发布到池；vision、status 与 point-cloud export 提供只读的类型化访问。
+[English][doc:nodes.eos.pool:en] | [系统架构][doc:system.overview] > 在 EOS 池中写入与读取有类型的样本
+
+EOS 池通过类型化资源连接生产者和读取者。写入节点发布已准入的图数据，视觉、状态和点云导出节点提供只读样本访问。
 
 <a id="eos-资源导出层"></a>
 
@@ -14,35 +16,15 @@ ingest writer 将已准入的图数据发布到池；vision、status 与 point-c
 
 ## 本节节点
 
-**[池写入节点][doc:node.eos-pool.ingest]。** 向池发布已准入的图数据。 **[只读池导出节点][doc:node.eos-pool.export]。** 通过有类型的输出读取视觉、状态和点云样本。
+**[池写入节点][doc:node.eos-pool.ingest]。** 向池发布已准入的图数据。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [对机器人硬件命令执行准入检查](dispatcher_cn.md)
-  - [控制与观测模拟机械臂](hardware_cn.md)
-  - [在 EOS 中执行视觉、音频与语言推理](inference_cn.md)
-  - [接收命令并导出 EOS 观测](interface_cn.md)
-  - [根据模拟机械臂激活事件生成关节目标](skill_cn.md)
-- 下级目录：
-  - [dispatcher/](dispatcher/)
-  - [hardware/](hardware/)
-  - [inference/](inference/)
-  - [interface/](interface/)
-  - [pool/](pool/)
-  - [skill/](skill/)
-
-</details>
-<!-- doc-navigation:end -->
+**[只读池导出节点][doc:node.eos-pool.export]。** 通过有类型的输出读取视觉、状态和点云样本。
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../core/eos/pools_cn.md>
 [doc:node.eos-pool.export]: <pool/export_cn.md>
 [doc:node.eos-pool.ingest]: <pool/ingest_cn.md>
+[doc:nodes.eos.pool:en]: <../../../../docs/specs/node/eos/pool.md>
 [doc:sdk.eos.pools]: <../../core/eos/pool-sdk_cn.md>
+[doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

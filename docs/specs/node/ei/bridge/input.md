@@ -1,6 +1,8 @@
 # EI bridge inputs
 
-Bridge input nodes bring arm observations and operator activation events into EI on their declared routes.
+[中文][doc:node.ei-bridge.input:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge inputs
+
+EI receives arm observations and operator activations through Bridge input nodes. Each input admits its own event or observation on the declared route.
 
 <a id="bridge_input"></a><a id="bridge_input--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input--arm-status"></a><a id="arm-status"></a><a id="bridge_input--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a>
 
@@ -32,23 +34,9 @@ Receives the activation event at the EI owner boundary.
 
 The incoming event identifies the click. Its payload follows the [activation event contract][doc:types.button-activation].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/bridge</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Translate model answers and submit robot commands](command.md)
-  - [EI gateway link](link.md)
-  - [EI bridge monitors](monitor.md)
-  - [EI bridge outputs](output.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.ei-bridge.input:zh]: <../../../../../docs_cn/specs/node/ei/bridge/input_cn.md>
+[doc:nodes.ei.bridge]: <../bridge.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

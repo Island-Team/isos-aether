@@ -1,6 +1,8 @@
 # EOS 直接调用节点库
 
-EOS 直接调用库为应用调用方提供隔离的节点处理器。调用方提供运行上下文，各处理器按直接调用契约验证输入。
+[English][doc:sdk.eos.library:en] | [硬件资源与命令准入][doc:design.eos] > EOS 直接调用节点库
+
+应用程序调用方可通过 EOS 直接调用库运行隔离的节点处理器。调用方提供运行上下文，处理器依据直接调用契约验证输入。
 
 <a id="isolated_library_cn"></a><a id="isolated_library_cn--eos-隔离节点库"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
@@ -276,30 +278,10 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.eos]: <../eos_cn.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters_cn.md#doc-sdk-eos-hardware-direct-only-mock-camera>
+[doc:sdk.eos.library:en]: <../../../../docs/specs/core/eos/library.md>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

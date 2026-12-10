@@ -1,6 +1,8 @@
 # EI 库接口
 
-**运行范围：** 以下为可复用库接口。图 owner 不启动已退役管线，也不自动组合其中的模型、记忆、队列与操作服务；显式调用方负责构造和清理。
+[English][doc:sdk.ei.library:en] | [上下文、推理与任务执行][doc:design.ei] > EI 库接口
+
+可复用的 `ei.lib` 接口服务于显式 Python 调用方。调用方负责构建和清理所用服务。图归属方不启动已退役的流水线，也不自动连接其中的模型、记忆、队列或操作服务。
 
 <a id="doc-sdk-ei-library-foundation"></a><a id="foundation"></a>
 
@@ -8,7 +10,7 @@
 
 节点组合、文件放置与注册参见[编写实践][doc:sdk.ei.authoring.node-authoring]；本页拥有基础库 API 及其使用边界。
 
-节点作者也可从 `ei.lib.node.services` 导入现有 HTTP、时钟和诊断工具：`HttpCall`、`HttpLimits`、`HttpResponse`、`HttpError`、`Clock`、`SYSTEM_CLOCK`、`utc_timestamp`、作用域关联工具及日志函数。它们直接别名引用下方所属叶模块，限制与资源所有权保持相同，不引入第二套传输或日志实现。运行时初始化后，`Node.clock`、`Node.logger` 提供注入的本地时间及节点 logger；应用仍只初始化一次日志输出。有关有界 `spawn` 与 Stop，见[单文件 SDK][doc:sdk.ei.authoring.node-authoring]；每个任务必须取消并关闭自有 `HttpCall`。
+节点作者也可从 `ei.lib.node.services` 导入现有 HTTP、时钟和诊断工具：`HttpCall`、`HttpLimits`、`HttpResponse`、`HttpError`、`Clock`、`SYSTEM_CLOCK`、`utc_timestamp`、作用域关联工具及日志函数。它们直接别名引用下方所属叶模块，限制与资源所有权保持相同，不引入第二套传输或日志实现。运行时初始化后，`Node.clock`、`Node.logger` 提供注入的本地时间及节点 logger；应用仍只初始化一次日志输出。有关有界 `spawn` 与 Stop，见单文件 SDK；每个任务必须取消并关闭自有 `HttpCall`。
 
 <a id="foundation-选择基础模块"></a><a id="选择基础模块"></a>
 
@@ -33,10 +35,10 @@
 
 ```bash
 PYTHONPATH=. ei/.venv/bin/python data/test/sdk-examples/library_usage.py --log-dir data/test/sdk-library/log
-PYTHONPATH=. ei/.venv/bin/python -m pytest ei/tests/ei/test_sdk_library_example.py -q
+PYTHONPATH=. ei/.venv/bin/python -m pytest tests/ei/ei/test_sdk_library_example.py -q
 ```
 
-[可运行示例][doc:ei.examples.libraryusagepy] 在动态分配的本地回环端口启动 HTTP 健康服务，通过 `HttpCall` 读取，在 `fetch_health` 内验证 JSON，并输出解析后的健康状态、UTC 时间戳、本地纳秒耗时和关联上下文。成功与异常路径都会关闭监听、释放 socket 并等待服务线程退出。示例不启动 owner 或图节点，不需要外部端点或模型。[示例测试](../../../../ei/tests/ei/test_sdk_library_example.py) 验证时钟注入、上下文恢复，以及 HTTP 响应预算拒绝后的清理。
+可运行示例 在动态分配的本地回环端口启动 HTTP 健康服务，通过 `HttpCall` 读取，在 `fetch_health` 内验证 JSON，并输出解析后的健康状态、UTC 时间戳、本地纳秒耗时和关联上下文。成功与异常路径都会关闭监听、释放 socket 并等待服务线程退出。示例不启动 owner 或图节点，不需要外部端点或模型。[示例测试](../../../../tests/ei/ei/test_sdk_library_example.py) 验证时钟注入、上下文恢复，以及 HTTP 响应预算拒绝后的清理。
 
 `main()` 只配置一次日志，并仅记录就绪状态与耗时。`fetch_health(endpoint, *, clock=SYSTEM_CLOCK, limits=HEALTH_LIMITS)` 接受依赖，不重新配置日志。示例选择两秒截止时间与 1 KiB 字节上限，这是应用自己的决策；下表描述传输默认值。
 
@@ -84,7 +86,7 @@ with HttpCall(limits) as call:
 
 ## 注入本地时间，保留来源时间
 
-`ei.lib.clock` 从共享[时钟契约][doc:sdk.foundation]重新导出 `Clock`、`SystemClock`、`SYSTEM_CLOCK` 和 `utc_timestamp`。原有 EI 导入继续有效，但只有一个原生实现，不再保留 EI 专属系统时钟；仍支持注入测试时钟。
+`ei.lib.clock` 从共享时钟契约重新导出 `Clock`、`SystemClock`、`SYSTEM_CLOCK` 和 `utc_timestamp`。原有 EI 导入继续有效，但只有一个原生实现，不再保留 EI 专属系统时钟；仍支持注入测试时钟。
 
 向组件及其拥有的 HTTP 调用传入同一个时钟。仅在该单调时钟域内相减计算本地间隔，用 UTC 格式记录持久事件。测试可提供独立控制的时钟，验证截止时间与时间戳而不修改主机时钟。注入时钟不会将 EOS 仿真时间转换为主机单调时间。保留来源时钟与原始时间戳；入口接收时间只能说明接收新鲜度。参见[时钟基础][doc:design.ei.runtime.runtime.local-clock-foundation]。
 
@@ -103,7 +105,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
   logger.info("health_checked", ready=True, elapsed_ns=250000)
 ```
 
-应用入口在获取 `get_logger(name)` 前只调用一次 `configure_logging(log_dir, config, *, level=None, run_id=None, managed=False, clock=SYSTEM_CLOCK)`。配置是进程级的，后续调用不生效。受管调用者应提供已校验的运行身份。可复用节点与库使用已有配置，不另选日志输出。EI 适配器将通用清理和格式化委托给[基础库][doc:sdk.foundation]；EI 保留审核过的事件策略和更严格的元数据排除规则。优先记录有用的标量元数据，不应依靠自动清理使原始响应适合记录。`log_once(logger, level, event, *, key=None, **kwargs)` 会按进程与去重 key 抑制重复诊断，因此不适合逐请求计数。
+应用入口在获取 `get_logger(name)` 前只调用一次 `configure_logging(log_dir, config, *, level=None, run_id=None, managed=False, clock=SYSTEM_CLOCK)`。配置是进程级的，后续调用不生效。受管调用者应提供已校验的运行身份。可复用节点与库使用已有配置，不另选日志输出。EI 适配器将通用清理和格式化委托给基础库；EI 保留审核过的事件策略和更严格的元数据排除规则。优先记录有用的标量元数据，不应依靠自动清理使原始响应适合记录。`log_once(logger, level, event, *, key=None, **kwargs)` 会按进程与去重 key 抑制重复诊断，因此不适合逐请求计数。
 
 除非显式填写 `logging.console.level`，控制台严重性继承已解析日志级别。因此主级别设为 DEBUG 即启用蓝色调试状态，无需再次覆盖控制台；显式更严格的控制台级别仍可收窄显示。
 
@@ -164,7 +166,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 
 | 模块 | 调用与职责 |
 | --- | --- |
-| `ei.lib.node` | `Node`、`Setup`、`Payload`、`Settings`、`Field`、`node`、`payload`、`shared_payload`、`Reject`、`start`；见[单文件编写][doc:sdk.ei.authoring.node-authoring]。 |
+| `ei.lib.node` | `Node`、`Setup`、`Payload`、`Settings`、`Field`、`node`、`payload`、`shared_payload`、`Reject`、`start`；见单文件编写。 |
 | `ei.node.node` | `validate_value`, `IsolatedNode`; 仅直接调用，不提供图执行路由 |
 | `ei.core.mission.queue` | `MissionQueue`, `MissionStore`, 文档类型与类型化变更错误 |
 | `ei.core.mission.memory` | `EpisodicStore`, `WorkingStore`, `ReferenceStore`, `LocalMemoryStore`, `RecallService`, 延迟导入的 `SqliteVecIndex` |
@@ -354,7 +356,7 @@ index.close()
 
 ### Primitives
 
-能力通过机器人 ID、原语、精确版本和设备 ID 与 Gateway 发现结果关联。模式描述合法参数，不独立授予动作权限。设备作用域调用必须使用准确发现设备；运行时作用域动作使用空设备 ID。操作执行、恢复及不确定结果处理见 [EOS 操作处理][doc:design.ei.runtime.bridge]、[执行边界][doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]和[任务恢复][doc:design.ei.mission.missions]。
+能力通过机器人 ID、原语、精确版本和设备 ID 与 Gateway 发现结果关联。模式描述合法参数，不独立授予动作权限。设备作用域调用必须使用准确发现设备；运行时作用域动作使用空设备 ID。操作执行、恢复及不确定结果处理见 EOS 操作处理、执行边界和[任务恢复][doc:design.ei.mission.missions]。
 
 <a id="skills"></a><a id="skills-1"></a>
 
@@ -384,13 +386,13 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 [共享认知类型][doc:types.cognition]定义这些组复用的溯源字段和值。之前的六个流水线数据 ID（`resource_bundle`、`observation_set`、`context_snapshot`、`selected_mission`、`primitive_proposal`、`health_update`，均为 `@v0.2`）仍使用宽泛对象模式。现有阶段输出采用不同的旧载荷形状；只有处理器和直接测试统一输出带来源信息且有界的传输值后，才能注册严格描述符。直接认知验证器不验证这些值。
 
-内置节点现在使用[统一描述符发现与延迟工厂][doc:sdk.ei.authoring.compiled-definitions]，可复用传输见[基础库 SDK](#foundation)。owner 不再维护独立的内置构造条件分支。
+内置节点现在使用统一描述符发现与延迟工厂，可复用传输见[基础库 SDK](#foundation)。owner 不再维护独立的内置构造条件分支。
 
 <a id="hosting-验证"></a><a id="验证"></a>
 
 ## 验证
 
-`ei/tests/ei/test_isolated.py` 是直接调用的夹具单元测试，覆盖模式准入、模型可用性、两个 System 1 类型的等价行为、VLA 输出拒绝、影子预测、记忆策略、健康状态和 Stop。`ei/tests/ei/test_isolated_native.py` 编译夹具 `isos_node_v1` 库，并经 EI 宿主检查原生输入、输出与 Stop。从仓库根目录运行 `PYTHONPATH=ei ei/.venv/bin/python -m pytest ei/tests/ei/test_isolated.py ei/tests/ei/test_isolated_native.py -q`。测试使用固定时钟，不需要物理设备或模型权重。
+`tests/ei/ei/test_isolated.py` 是直接调用的夹具单元测试，覆盖模式准入、模型可用性、两个 System 1 类型的等价行为、VLA 输出拒绝、影子预测、记忆策略、健康状态和 Stop。`tests/ei/ei/test_isolated_native.py` 编译夹具 `isos_node_v1` 库，并经 EI 宿主检查原生输入、输出与 Stop。从仓库根目录运行 `PYTHONPATH=ei ei/.venv/bin/python -m pytest tests/ei/ei/test_isolated.py tests/ei/ei/test_isolated_native.py -q`。测试使用固定时钟，不需要物理设备或模型权重。
 
 <a id="direct-policy"></a><a id="直接调用策略"></a><a id="doc-sdk-ei-library-direct-call-policies"></a>
 
@@ -400,9 +402,9 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 | 节点类型 | 输入端口及类型 | 输出类型 | 可用性 |
 | --- | --- | --- | --- |
-| `ei.cognition.policy.system1_python@v0.2` | `input`：[grounded_goal@v0.2][doc:types.cognition] | [motion_proposal@v0.2][doc:types.cognition] | 需要已验证模型提供者。 |
-| `ei.cognition.policy.system1_native@v0.2` | `input`：[grounded_goal@v0.2][doc:types.cognition] | [motion_proposal@v0.2][doc:types.cognition] | 需要已验证模型提供者；`isos_node_v1` 原生夹具测试输入、输出及 Stop，但不证明安装包合格或延迟界限。 |
-| `ei.cognition.policy.vla@v0.2` | `input`：`vla_input@v0.2` | [grounded_goal@v0.2][doc:types.cognition] | 需要已验证模型提供者。 |
+| `ei.cognition.policy.system1_python@v0.2` | `input`：`grounded_goal@v0.2` | `motion_proposal@v0.2` | 需要已验证模型提供者。 |
+| `ei.cognition.policy.system1_native@v0.2` | `input`：`grounded_goal@v0.2` | `motion_proposal@v0.2` | 需要已验证模型提供者；`isos_node_v1` 原生夹具测试输入、输出及 Stop，但不证明安装包合格或延迟界限。 |
+| `ei.cognition.policy.vla@v0.2` | `input`：`vla_input@v0.2` | `grounded_goal@v0.2` | 需要已验证模型提供者。 |
 
 模型节点要求 `model_resource_id`，即不超过 128 字符的非空资源选择器。提供者只有在资源 ID、精确资源文件及 SHA-256 摘要匹配时才可注入；构造及每次输入时检查文件字节。缺少提供者时，`health` 返回 `unavailable`、原因 `missing_model`，`input` 拒绝。Python 与原生 System 1 共用输入、输出和拒绝夹具。`deadline_ms` 默认 1000（1–30000）；超时回复被拒绝。`max_output_bytes` 默认 65,536（1–65,536）。`max_rate_hz` 默认 20（正有限值，最大 100 Hz）。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、非有限值、过期或未来来源时间、已过期目标或提议、超大载荷均被拒绝。`read` 返回上次类型化输出而不执行工作；`health` 包含代次与源时间；`stop` 关闭输入并确认本地静止。
 
@@ -410,13 +412,13 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 ### VLA 输入载荷
 
-`vla_input@v0.2` 使用[共享溯源字段][doc:types.cognition]，并要求 `image`、`language`、`robot_state` 对象。`image` 包含资源 ID、SHA-256 摘要、源时间、坐标系、1–8192 像素的宽高、`jpeg` 或 `rgb8` 编码及标定 ID。`language` 包含 `text`（1–4096 字符）及 `language`（2–16 字符）；这两个字段也定义 `language_instruction@v0.2`。`robot_state` 包含源时间、坐标系、1–64 个不重复关节名、等量且在 ±12.57 内的有限 `position_rad` 值和模型版本。图像与机器人状态各自必须新鲜，坐标系必须匹配外层。图像不内嵌字节：直接验证器检查引用元数据及摘要格式，但不读取字节，也不验证其摘要或标定。
+`vla_input@v0.2` 使用共享溯源字段，并要求 `image`、`language`、`robot_state` 对象。`image` 包含资源 ID、SHA-256 摘要、源时间、坐标系、1–8192 像素的宽高、`jpeg` 或 `rgb8` 编码及标定 ID。`language` 包含 `text`（1–4096 字符）及 `language`（2–16 字符）；这两个字段也定义 `language_instruction@v0.2`。`robot_state` 包含源时间、坐标系、1–64 个不重复关节名、等量且在 ±12.57 内的有限 `position_rad` 值和模型版本。图像与机器人状态各自必须新鲜，坐标系必须匹配外层。图像不内嵌字节：直接验证器检查引用元数据及摘要格式，但不读取字节，也不验证其摘要或标定。
 
 <a id="policy-vlainputv02-结构"></a><a id="vla_inputv02-结构"></a>
 
 #### `vla_input@v0.2` 结构
 
-权威可执行描述符位于 [`node/node.py` 中的 `DATA_TYPES`](../../../../ei/node/node.py)。外层对象还需要[共享溯源字段][doc:types.cognition]. 以下字段全部必填；嵌套对象拒绝额外字段。
+权威可执行描述符位于 [`node/node.py` 中的 `DATA_TYPES`](../../../../ei/node/node.py)。外层对象还需要共享溯源字段. 以下字段全部必填；嵌套对象拒绝额外字段。
 
 | 字段 | JSON 类型 / 单位 | 用途 | 缺省 / 校验 |
 | --- | --- | --- | --- |
@@ -435,7 +437,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 | `robot_state.position_rad` | 数值数组 / 弧度 | 对应顺序的关节位置。 | 必填； 长度须与名称数组一致， 1–64 个有限数值，每个 −12.57 to 12.57. |
 | `robot_state.model_version` | 字符串 / — | 机器人模型版本。 | 必填； 1–128 字符。 |
 
-以下[夹具输入](../../../../ei/tests/ei/test_isolated.py) 在夹具时间有效： `2026-01-01T00:00:00+00:00`:
+以下[夹具输入](../../../../tests/ei/ei/test_isolated.py) 在夹具时间有效： `2026-01-01T00:00:00+00:00`:
 
 ```json
 {
@@ -492,13 +494,13 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 ## 直接调用预测器
 
-`ei.cognition.world.predictor@v0.2` 接受 `candidate`：[motion_proposal@v0.2][doc:types.cognition]，输出 `prediction@v0.2`。它是仅供直接单节点调用的确定性影子基线；图校验以 `isolated_node_only` 拒绝实例。
+`ei.cognition.world.predictor@v0.2` 接受 `candidate`：`motion_proposal@v0.2`，输出 `prediction@v0.2`。它是仅供直接单节点调用的确定性影子基线；图校验以 `isolated_node_only` 拒绝实例。
 
 <a id="predictor-预测载荷与行为"></a><a id="预测载荷与行为"></a>
 
 ### 预测载荷与行为
 
-`prediction@v0.2` 使用[共享溯源字段][doc:types.cognition]，另含 `target_id`、有限的 `predicted_value`、`unit:"rad"`、非负 `uncertainty_rad` 和 `shadow_mode:true`。它绝不替代 EOS 实测状态，也不发出执行器命令。`shadow_mode` 默认为 true 且必须保持 true。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、过期或未来来源时间、过期提议、非有限值及超过 65,536 字节的载荷均被拒绝。端口声明为可选；直接调用方选择 `candidate` 端口和值。`read` 返回上次预测而不执行工作；`health` 包含代次和源时间；`stop` 关闭输入。
+`prediction@v0.2` 使用共享溯源字段，另含 `target_id`、有限的 `predicted_value`、`unit:"rad"`、非负 `uncertainty_rad` 和 `shadow_mode:true`。它绝不替代 EOS 实测状态，也不发出执行器命令。`shadow_mode` 默认为 true 且必须保持 true。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、过期或未来来源时间、过期提议、非有限值及超过 65,536 字节的载荷均被拒绝。端口声明为可选；直接调用方选择 `candidate` 端口和值。`read` 返回上次预测而不执行工作；`health` 包含代次和源时间；`stop` 关闭输入。
 
 例如，预测器接受以下候选值：
 
@@ -538,7 +540,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 #### `prediction@v0.2` 结构
 
-可执行描述符位于 [`node/node.py` 中的 `DATA_TYPES`](../../../../ei/node/node.py)。[共享溯源字段][doc:types.cognition] 及以下全部字段均必填；未知字段被拒绝。
+可执行描述符位于 [`node/node.py` 中的 `DATA_TYPES`](../../../../ei/node/node.py)。共享溯源字段 及以下全部字段均必填；未知字段被拒绝。
 
 | 字段 | JSON 类型 / 单位 | 用途 | 缺省 / 校验 |
 | --- | --- | --- | --- |
@@ -548,7 +550,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 | `uncertainty_rad` | 数值 / 弧度 | 预测不确定度。 | 必填； 必须为不小于 0 的有限数值。 |
 | `shadow_mode` | 布尔值 / — | 标记非执行预测。 | 必填； 仅允许 `true`。 |
 
-> **提示：** 候选值及预测示例使用固定的[测试夹具](../../../../ei/tests/ei/test_isolated.py)时间。实际调用前更新源时间和过期时间，避免过期输入拒绝。
+> **提示：** 候选值及预测示例使用固定的[测试夹具](../../../../tests/ei/ei/test_isolated.py)时间。实际调用前更新源时间和过期时间，避免过期输入拒绝。
 
 <a id="predictor-调用载体与时序"></a><a id="调用载体与时序-1"></a>
 调用与时序约束见[共同规则](#invocation-carrier-and-timing)。
@@ -568,7 +570,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 ### 记忆引用载荷与行为
 
-`memory_reference@v0.2` 使用[共享溯源字段][doc:types.cognition]，另含 `record_id` 和 `policy_id`（各 1–128 字符）及小写 SHA-256 `digest`。查询必须与存储的策略 ID 匹配。此存储属于 EI 认知状态，与 EOS 物理数据集分离。`max_records` 默认 32（1–256）。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、过期或未来来源时间及超过 65,536 字节的载荷均被拒绝。`read` 返回上次类型化输出而不执行工作；`health` 包含代次和源时间；`stop` 关闭输入并确认本地静止。
+`memory_reference@v0.2` 使用共享溯源字段，另含 `record_id` 和 `policy_id`（各 1–128 字符）及小写 SHA-256 `digest`。查询必须与存储的策略 ID 匹配。此存储属于 EI 认知状态，与 EOS 物理数据集分离。`max_records` 默认 32（1–256）。`max_input_age_ms` 默认 5000（1–60000）；`frame_id` 约束输入坐标系。未知配置、错误类型、过期或未来来源时间及超过 65,536 字节的载荷均被拒绝。`read` 返回上次类型化输出而不执行工作；`health` 包含代次和源时间；`stop` 关闭输入并确认本地静止。
 
 <a id="memory-memoryreferencev02-结构"></a><a id="memory_referencev02-结构"></a>
 
@@ -580,7 +582,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 | `policy_id` | 字符串 / — | 召回的策略范围。 | 必填； 1–128 characters; 查询时须匹配已存记录。 |
 | `digest` | 字符串 / — | 声明的内容 SHA-256。 | 必填； exactly 64 个小写十六进制字符。 |
 
-在[夹具](../../../../ei/tests/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, 时，`record` 和匹配的 `query` 均使用：
+在[夹具](../../../../tests/ei/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, 时，`record` 和匹配的 `query` 均使用：
 
 ```json
 {
@@ -597,41 +599,18 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 <a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 调用与时序约束见[共同规则](#invocation-carrier-and-timing)。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.memory.design]: <memory_cn.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
-[doc:design.ei.runtime.bridge]: <bridge_cn.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
-[doc:design.ei.runtime.bridge.operation-identity-and-reconciliation]: <bridge_cn.md#doc-design-ei-runtime-bridge-operation-identity-and-reconciliation>
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision_cn.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
-[doc:nodes.ei]: <../../../specs_cn.md#doc-specs-nodes-ei>
+[doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
+[doc:sdk.ei.library:en]: <../../../../docs/specs/core/ei/library.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.infra]: <../../../api/node/infra_cn.md>

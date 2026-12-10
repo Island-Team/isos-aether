@@ -1,6 +1,8 @@
 # Mission decision nodes
 
-Mission decision nodes define how a selected task reaches a planner. The built-in planner requires verified model-package wiring before graph selection is available.
+[中文][doc:node.ei-mission.decision:zh] | [Select pending missions by priority][doc:nodes.ei.mission] > Mission decision nodes
+
+A Mission decision node connects a selected task to a planner. The built-in planner becomes selectable only with verified model-package wiring.
 
 <a id="mission_decision"></a><a id="mission_decision--cognition--decision"></a><a id="mission--decision"></a><a id="mission_decision--planner"></a><a id="planner"></a><a id="mission_decision--eimissiondecisionplannerv02"></a><a id="eimissiondecisionplannerv02"></a><a id="doc-nodes-ei-mission-eimissiondecisionplannerv02"></a>
 
@@ -21,19 +23,8 @@ Brief schema: `context_snapshot@v0.2`, `primitive_proposal@v0.2`, `selected_miss
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/mission</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Mission queue nodes](queue.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.ei-mission.decision:zh]: <../../../../../docs_cn/specs/node/ei/mission/decision_cn.md>
+[doc:nodes.ei.mission]: <../mission.md>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

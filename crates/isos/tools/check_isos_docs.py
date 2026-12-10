@@ -27,7 +27,6 @@ def layout_errors(tree: str) -> list[str]:
     suffix = "_cn" if tree == "docs_cn" else ""
     errors = []
     required = [
-        "README",
         "architecture",
         "contributing",
         "changelog",
@@ -43,8 +42,10 @@ def layout_errors(tree: str) -> list[str]:
         "api/server/ei",
         "api/server/eos",
         "start",
-        "start/cli/packages",
-        "specs",
+        *(
+            f"start/{name}"
+            for name in ("commands", "configuration", "debug", "ei", "eos", "packages")
+        ),
         "specs/core/ei",
         "specs/core/eos",
         "specs/core/isos",
@@ -60,7 +61,7 @@ def layout_errors(tree: str) -> list[str]:
             "doc-api-datatypes",
             "doc-api-servers",
         },
-        "specs": {"doc-specs-core", "doc-specs-nodes"},
+        "architecture": {"doc-documentation-map", "doc-specs-core", "doc-specs-nodes"},
         "start": {"doc-start-gui", "doc-start-cli", "doc-start-tui"},
     }
     for stem, section_ids in overview_sections.items():
@@ -73,7 +74,6 @@ def layout_errors(tree: str) -> list[str]:
 
     for section, children in (
         ("api", {"node", "package", "type", "server"}),
-        ("start", {"cli", "gui", "tui"}),
         ("specs", {"core", "node"}),
     ):
         directory = base / section

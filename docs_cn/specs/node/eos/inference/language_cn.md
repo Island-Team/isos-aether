@@ -1,8 +1,10 @@
 # 语言推理节点
 
+[English][doc:node.eos-inference.language:en] | [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference] > 语言推理节点
+
 <a id="inferencelanguage-分组"></a>
 
-`eos.inference.language.vlm@v0.2` 调用能力 `vision.vlm`。`request` 输入类型为 `inference_vlm_request@v0.2`，`result` 输出类型为 `inference_vlm_result@v0.2`，采用[共享契约][doc:nodes.eos.inference.envelope]。语言分组支持文本及明确提供的图像上下文，不采集相机、不读取资产 URI、不调用技能，也不控制硬件。
+语言推理节点 `eos.inference.language.vlm@v0.2` 将文本与显式提供的图像上下文发给 `vision.vlm` 能力。`request` 输入承载 `inference_vlm_request@v0.2`，`result` 输出按[共享契约][doc:nodes.eos.inference.envelope]承载 `inference_vlm_result@v0.2`。调用方显式提供输入数据。资源解析、相机采集、技能调用与硬件命令不属于该节点的职责。
 
 规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/vlm_request.v1.json)和[响应](../../../../../contract/schemas/models/vlm_response.v1.json)。
 
@@ -18,20 +20,8 @@
 
 提供方端点须直接接收此规范 JSON 请求。Gemma 专用转换、目标姿态分类及 `ReadVlmImage` 辅助接口尚未实现。生产者须明确提供自己的有界图像及来源。无效请求、提供方失败及无效响应均不产生结果；模型响应不能绕过 EI 治理或 EOS Dispatcher 准入。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/inference</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [音频推理节点](audio_cn.md)
-  - [视觉推理节点](vision_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.eos-inference.language:en]: <../../../../../docs/specs/node/eos/inference/language.md>
+[doc:nodes.eos.inference]: <../inference_cn.md>
 [doc:nodes.eos.inference.envelope]: <../inference_cn.md#doc-nodes-eos-inference-envelope>
 <!-- doc-links:end -->

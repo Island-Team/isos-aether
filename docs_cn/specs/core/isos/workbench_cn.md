@@ -1,8 +1,8 @@
 # 工作台设计
 
-工作台是用于编辑图、控制部署及实时监控的浏览器客户端。浏览器负责草稿编辑和展示，IsOS 与各运行时归属方提供已保存、已准入及实时状态。
+[English][doc:design.isos.ui.webui:en] | [图部署与进程监督][doc:design.isos] > 工作台设计
 
-[图部署与进程监督][doc:design.isos] · [首次使用][doc:isos.first-use] · [服务 API][doc:interfaces.server.isos]
+工作台为操作员提供用于编辑图、控制部署和监控运行的浏览器界面。浏览器负责草稿状态和数据显示，IsOS 与运行时归属方提供已保存、已准入及实时状态。
 
 ## 图编辑器
 
@@ -48,7 +48,7 @@ owner 报告 `task_blocked` 或操作者终止控制后，网页禁用发送目�
 
 所选文件与修订始终绑定草稿。恢复浏览器上次图库文件，失败时选择 demo 或首个可用文件。切换文件或精确包版本保护未保存工作。保存替换绑定文件；文件已消失时必须另命名。Apply 前先验证并保存精确草稿；验证拒绝或更新草稿会阻止请求。浏览器重新获得焦点或标签页恢复可见时，保留健康目录、草稿选项和图检查结果，不再请求目录。目录不可用时，恢复事件与五秒定时器共用不重叠的重试路径。显式重新载入和软件包变更事件仍刷新目录，在回复通过修订检查前保留当前画布；外部包刷新不替换未保存图。渲染失败保留日志与重试显示入口，不重载页面。
 
-**焦点恢复验证（2026-11-29）。** 在 `ui/` 中运行 `npm test -- --run src/components/isos/NodeGraphManager.selected-catalog.test.tsx`，39 项用例通过，涵盖无变更时恢复焦点或可见性、目录不可用时不重叠恢复，以及软件包变更后失效。保存图订阅另有四项用例，覆盖未变更重连、修订变更和离线恢复。完整 UI 测试共 354 项通过；`npm run build` 通过类型检查、两种浏览器构建及 TUI 构建。
+**焦点恢复验证（2026-11-29）。** 在 `ui/` 中运行 `npm test -- --run ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`，39 项用例通过，涵盖无变更时恢复焦点或可见性、目录不可用时不重叠恢复，以及软件包变更后失效。保存图订阅另有四项用例，覆盖未变更重连、修订变更和离线恢复。完整 UI 测试共 354 项通过；`npm run build` 通过类型检查、两种浏览器构建及 TUI 构建。
 
 **检查。** 悬停约半秒打开节点信息卡，焦点或信息按钮立即打开，触屏使用相同按钮。卡片区分目录和实例描述，只显示 owner 报告的实时健康，约束在视口内且不阻挡拖动与连线。选择或拖动将节点置于邻居上方。R 交换所选节点端口左右和连线端点，仅改变本地布局。
 
@@ -68,7 +68,7 @@ owner 报告 `task_blocked` 或操作者终止控制后，网页禁用发送目�
 
 从 **已安装** 使用[确认卸载流程][doc:packages]。管理器把批准绑定到所选具名或 UUID 槽位的回执。
 
-软件包配置编辑器在编辑暂停后向 IsOS 发起静态校验请求。编辑器丢弃旧草稿的回复，并在相应的表单输入旁显示字段诊断。TOML 编辑器列出诊断及其路径。参见[软件包配置 API][doc:interfaces.server.isos.packages-http-api]。
+软件包配置编辑器在编辑暂停后向 IsOS 发起静态校验请求。编辑器丢弃旧草稿的回复，并在相应的表单输入旁显示字段诊断。TOML 编辑器列出诊断及其路径。参见软件包配置 API。
 
 ## 客户端一致性
 
@@ -118,7 +118,7 @@ Home 独立请求图、包清单、设置、就绪、进程状态及快速归属
 
 相机仍使用已准入的相机 → Vision 出口 → `isos.ui.monitor.camera@v0.2` 绑定及二进制 JPEG 订阅。普通相机保持只读；只有 EOS 确认虚拟视角能力的来源可控制。点击实时自由相机画面获取鼠标捕获及短期控制会话，鼠标改变朝向，WASD 沿当前视角移动，Shift 加速，Escape 退出。控制不改变物理步进、智能体相机或执行器。失焦、隐藏、捕获丢失、断线、Stop 或运行切换会清除输入并释放控制；重连不自动恢复。浏览器不支持或拒绝鼠标捕获时使用聚焦的 WASD 模式，按住鼠标拖动转向；Escape 仍会释放控制。
 
-输入按单调帧时间积分，斜向归一化，挂起后的帧间隔限制为 50 ms；浏览器遵循[相机控制源频率上限][doc:nodes.isos.ui.monitor.camera-control-source]，并仅保留一个进行中请求和最新本地位姿。公开协议及租约规则属于 [IsOS 服务契约][doc:interfaces.server.isos.post-apiisosv1visioncontrol]。相机 socket 与 HTTP 使用相同运行时 API 地址。
+输入按单调帧时间积分，斜向归一化，挂起后的帧间隔限制为 50 ms；浏览器遵循[相机控制源频率上限][doc:nodes.isos.ui.monitor.camera-control-source]，并仅保留一个进行中请求和最新本地位姿。公开协议及租约规则属于 IsOS 服务契约。相机 socket 与 HTTP 使用相同运行时 API 地址。
 
 **画布布局。** 单个可见相机保持比例铺满视口；多个视图保留可拖动和调整尺寸的布局。本地保存的归一化位置与尺寸按机器人及绑定身份隔离，并在尺寸变化时约束到视口。断连保留显示面并显式显示过期状态。铺满窗口和浏览器全屏保留部署 Stop 入口；全屏与指针捕获分别需要用户手势。布局编辑与相机输入不会同时运行。
 
@@ -126,7 +126,7 @@ Home 独立请求图、包清单、设置、就绪、进程状态及快速归属
 
 <a id="图像解码上限"></a>
 
-**图像解码。** 浏览器在接受画面前验证封装、有界头部、当前绑定／运行、JPEG 表示及输出序列。它使用来源的有限准入字节上限，而非全局固定媒体上限。精确线字段与上限由[视觉契约][doc:interfaces.server.isos.vision-bindings-and-websocket-frames]定义。
+**图像解码。** 浏览器在接受画面前验证封装、有界头部、当前绑定／运行、JPEG 表示及输出序列。它使用来源的有限准入字节上限，而非全局固定媒体上限。精确线字段与上限由视觉契约定义。
 
 **快照显示。** 机械臂状态监视器是快照消费者，不是另一个硬件节点。显示偏好为 1–5 Hz，默认 5 Hz，绝不改变硬件采样。
 
@@ -134,9 +134,7 @@ Home 独立请求图、包清单、设置、就绪、进程状态及快速归属
 
 <a id="限制与未来方向"></a>
 
-浏览器是有独立故障模式的投影客户端。渲染错误边界保留外壳与日志入口；浏览器异常需浏览器诊断。API 健康不证明 React 视图呈现成功。展示描述符尚无经过验证的归属方发布者，因此通用展示路由不可用。更多验证资产选择器及运行范围阶段／丢帧诊断是[核心整体架构][doc:system.overview.isos]中的目标，不是当前 UI 权限。
-
-[English][doc:design.isos.ui.webui:en]
+浏览器是有独立故障模式的投影客户端。渲染错误边界保留外壳与日志入口；浏览器异常需浏览器诊断。API 健康不证明 React 视图呈现成功。展示描述符尚无经过验证的归属方发布者，因此通用展示路由不可用。更多已验证资产选择器以及按运行划分的阶段与丢帧诊断仍属于目标工作。
 
 ## 应用设置
 
@@ -164,38 +162,14 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 
 卡片与检查器通过同一条 `onChange({ settings })` 路径编辑同一份图草稿，任一入口编辑或重置后，另一处立即反映。校验、默认值与来源沿用检查器现有逻辑，卡片不新增规则。没有匹配字段的节点类型保持原样，也不因缺少字段报错。固定值的禁用显示与原始配置覆盖被拒属于另一项工作。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.ui.webui:en]: <../../../../docs/specs/core/isos/workbench.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
-[doc:interfaces.server.isos.packages-http-api]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-packages-http-api>
-[doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
-[doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
-[doc:isos.first-use]: <../../../start_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control_cn.md#doc-nodes-isos-ui-monitor-camera-control-source>
-[doc:packages]: <../../../start/cli/packages_cn.md>
-[doc:system.overview.isos]: <../../../architecture_cn.md#doc-system-overview-isos>
+[doc:packages]: <../../../start/packages_cn.md>
 <!-- doc-links:end -->

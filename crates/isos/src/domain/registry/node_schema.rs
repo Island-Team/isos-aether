@@ -699,13 +699,13 @@ mod tests {
       {"name":"gateway","data_type":"endpoint","required":true},
       {"name":"timeout","data_type":"positive_number","required":true}
     ]});
-    let valid = json!({"settings":{"gateway":{"transport":"tcp","host":"127.0.0.1","port":16200},"timeout":0.5}});
+    let valid = json!({"settings":{"gateway":{"transport":"tcp","host":"127.0.0.1","port":17002},"timeout":0.5}});
     validate_instance_settings(&valid, &definition).unwrap();
     for gateway in [
       json!({"transport":"tcp","host":"127.0.0.1","port":0}),
-      json!({"transport":"tcp","host":"127.0.0.1","port":16200,"path":"/tmp/socket"}),
+      json!({"transport":"tcp","host":"127.0.0.1","port":17002,"path":"/tmp/socket"}),
       json!({"transport":"uds","path":"relative/socket"}),
-      json!({"transport":"http","host":"127.0.0.1","port":16200}),
+      json!({"transport":"http","host":"127.0.0.1","port":17002}),
     ] {
       let mut invalid = valid.clone();
       invalid["settings"]["gateway"] = gateway;
@@ -732,7 +732,7 @@ mod tests {
     invalid["service_bindings"]["gateway"]["version"] = json!("2.0.0");
     assert!(validate_instance_settings(&invalid, &definition).is_err());
     invalid = node.clone();
-    invalid["settings"] = json!({"gateway":{"transport":"tcp","host":"127.0.0.1","port":16200}});
+    invalid["settings"] = json!({"gateway":{"transport":"tcp","host":"127.0.0.1","port":17002}});
     assert!(validate_instance_settings(&invalid, &definition).is_err());
     definition["service_inputs"]["gateway"]["carrier"] = json!("unix_socket");
     assert!(validate_instance_settings(&node, &definition).is_err());

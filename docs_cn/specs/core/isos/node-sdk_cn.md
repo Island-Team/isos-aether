@@ -1,6 +1,8 @@
 # IsOS 节点 SDK 与外部工作进程
 
-Rust `isos-node-sdk` crate 让一个叶文件拥有类型化设置、载荷、端口和行为。编译声明提供目录和运行时工厂。它通过 `crates/node-sdk/` 与 `eos-node-sdk` 共享所有者无关基础设施。IsOS 门面提供自身元数据和外部工作进程适配器；管理器继续负责图准入、已验证软件包及监督。
+[English][doc:sdk.isos:en] | [图部署与进程监督][doc:design.isos] > IsOS 节点 SDK 与外部工作进程
+
+使用 Rust `isos-node-sdk` crate，在叶源码文件中声明节点的类型化设置、载荷、端口和行为。编译后的声明同时提供目录条目和运行时工厂。此 SDK 通过 `crates/node-sdk/` 与 `eos-node-sdk` 共享归属方无关的基础设施，并提供 IsOS 元数据及外部工作进程适配器。管理器负责图准入、软件包验证和监督。
 
 <a id="选择宿主"></a><a id="choose-the-host"></a>
 
@@ -56,7 +58,7 @@ isos config validate tests/fixtures/graph/isos-sdk.nodes.json
 
 在目标宿主边界验证类型化成功、畸形设置、未知端口、畸形及过大值、过期 run/revision/path 围栏、回调失败与 Stop。迁移声明时比较内置目录身份、端口及精确路由声明。使用编译清单验证真实仓库演示，仅保留 JSON 形状并不足够。
 
-检查和导出不安装软件包或创建图实例。遵循[软件包契约][doc:sdk.package]准备已验证发行来源及主机资产，再 link/install、选择精确固定版本、验证、Apply、Run、检查并 Stop。[工作进程协议](#choose-the-host)拥有线交换，[服务器接口][doc:interfaces.server.isos]拥有独立输入／读取准入。检查与本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
+检查和导出不安装软件包或创建图实例。遵循[软件包契约][doc:sdk.package]准备已验证发行来源及主机资产，再 link/install、选择精确固定版本、验证、Apply、Run、检查并 Stop。[工作进程协议](#choose-the-host)拥有线交换，服务器接口拥有独立输入／读取准入。检查与本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
 
 贡献节点声明 `implementation:{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}`，并在精确的已验证软件包中声明入口。IsOS 以直属子进程启动它，传入 `ISOS_NODE_SOCKET`、`ISOS_NODE_PATH`、`ISOS_RUN_ID` 和 `ISOS_GRAPH_REVISION`。子进程绑定私有 Unix socket。每个连接交换一条以换行终止的 JSON 请求和应答；每条最多 64 KiB，普通 socket 操作的超时为两秒；服务等待使用调用时限。[管理器实现](../../../../crates/isos/src/runtime/manager/isos_external.rs)定义可执行的交换过程。
 
@@ -86,7 +88,7 @@ isos config validate tests/fixtures/graph/isos-sdk.nodes.json
 | `run_id`、`revision`、`node_path` | 字符串／— | 回显请求中的精确围栏和节点路径；不匹配则拒绝应答。 | 必填。 |
 | `payload` | JSON 值／— | `read` 时为所选已注册输出值；`health` 与 `stop` 不要求类型化值。 | 类型化 `read` 结果必填；其他情况由节点决定。 |
 
-工作进程必须使用所选端口已注册的数据类型。IsOS 在发送前校验 `input` 值，并在返回前校验 `read` 值。只有 `schema_version`、三个围栏及 `ok:true` 均匹配时，工作进程应答才被接受。缺失、超大、不完整、被拒绝或过期的应答都会使调用失败，不会成为类型化输出。[HTTP 外部节点路由][doc:interfaces.server.isos]及其[处理器](../../../../crates/isos/src/app/server/routes/nodes.rs)另行检查调用方，并在工作进程交换失败时返回 `503 owner_unavailable` 信封。输入要求部署正在运行；读取也允许降级状态。Stop 仅在收到带围栏的应答且子进程退出后完成。贡献的外部 UI 节点需要注册类型化交付桥接才能连接图边。
+工作进程必须使用所选端口已注册的数据类型。IsOS 在发送前校验 `input` 值，并在返回前校验 `read` 值。只有 `schema_version`、三个围栏及 `ok:true` 均匹配时，工作进程应答才被接受。缺失、超大、不完整、被拒绝或过期的应答都会使调用失败，不会成为类型化输出。HTTP 外部节点路由及其[处理器](../../../../crates/isos/src/app/server/routes/nodes.rs)另行检查调用方，并在工作进程交换失败时返回 `503 owner_unavailable` 信封。输入要求部署正在运行；读取也允许降级状态。Stop 仅在收到带围栏的应答且子进程退出后完成。贡献的外部 UI 节点需要注册类型化交付桥接才能连接图边。
 
 Rust 工作进程 SDK 将诊断记录写入标准错误流。每条记录占一行，以 `ISOS_NODE_LOG ` 开头，后接含 `level`、`event`、`message` 与 `port`（字符串或 null）的 JSON 对象。此通道独立于工作进程套接字。管理器根据受监管的启动记录附加身份。
 
@@ -174,30 +176,14 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 <a id="selection--可用性"></a><a id="可用性"></a>
 **可用性：**
 
-当前 IsOS 路由执行输入和 运行／修订检查后返回 503，因为选定 owner 尚未发布已验证公开描述符。精确请求和当前错误见[呈现][doc:interfaces.server.isos.presentation-http-route]。Stop、Restart 与 Apply 会使先前选择失效。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
+当前 IsOS 路由执行输入和 运行／修订检查后返回 503，因为选定 owner 尚未发布已验证公开描述符。精确请求和当前错误见呈现。Stop、Restart 与 Apply 会使先前选择失效。
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.isos]: <../isos_cn.md>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>

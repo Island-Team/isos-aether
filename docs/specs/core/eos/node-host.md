@@ -2,9 +2,11 @@
 
 # Hardware node discovery and construction
 
-EOS separates authored node behavior, generic node hosting and owner services. `eos/node/<layer>/<group>/<node>.rs` owns each built-in declaration and concrete algorithms. Layer and group helpers use namesake files; complex node helpers use a node prefix. `crates/node-sdk/` compiles typed settings and payloads, creates generic runtime factories, validates values and provides an explicit local router. `eos/lib/node/` remains the EOS facade and owns its native adapter; IsOS uses the same foundations through `isos-node-sdk`. `eos/core/` retains profile admission, owner/worker composition, broker resources, provider transport, Dispatcher and shutdown authority. Installed Cargo package, binary and shared-library names remain compatible.
+[中文][doc:design.eos.sdk:zh] | [Hardware resources and command admission][doc:design.eos] > Hardware node discovery and construction
 
-[Hardware resources and command admission][doc:design.eos] · [Node authoring][doc:sdk.eos] · [Pools][doc:design.eos.pools] · [中文][doc:design.eos.sdk:zh]
+EOS builds runtime nodes from authored declarations and hands them the resources and lifecycle the owner admits. A built-in file at `eos/node/<layer>/<group>/<node>.rs` owns the declaration and concrete algorithm. Layer and group helpers use namesake files, while complex node helpers use the node name as a prefix.
+
+The shared `crates/node-sdk/` compiles typed settings and payloads, creates runtime factories, validates values, and provides an explicit local router. The EOS facade in `eos/lib/node/` owns the native adapter. IsOS uses the shared foundation through `isos-node-sdk`. EOS Core owns profile admission, owner and worker composition, broker resources, provider transport, Dispatcher, and shutdown. Installed Cargo package, binary, and shared-library names remain compatible.
 
 ## Discovery and construction
 
@@ -28,32 +30,9 @@ The pool broker owns immutable generations, reservations, history, lease/copy gr
 
 A local SDK node may declare a named pool requirement and receive an owner-injected typed capability. The owner must enforce resource identity, scope, byte quotas, supported selection and revocation through the capability itself; an already-cloned handle must still obey broker generation and lease checks. Generic SDK/native graph hosts reject unsupported requirements. Existing pool resource consumers, writer aliases, exports and ABI3 media keep their current broker path, budgets, freshness rules and Stop proof. See the [pool design][doc:design.eos.pools] for storage algorithms and [pool contract][doc:sdk.eos.pools] for exact fields.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:design.eos.sdk:zh]: <../../../../docs_cn/specs/core/eos/node-host_cn.md>
-[doc:sdk.eos]: <node-sdk.md>
 [doc:sdk.eos.pools]: <pool-sdk.md>
 <!-- doc-links:end -->

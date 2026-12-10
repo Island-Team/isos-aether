@@ -1,8 +1,10 @@
 # Model monitor node
 
+[中文][doc:node.isos-ui.model:zh] | [IsOS UI nodes][doc:node.isos-ui] > Model monitor node
+
 <a id="isos-model-monitor"></a>
 
-`isos.ui.model.monitor@v0.2` is an IsOS-owned read-only monitor at `isos/ui/model/<id>`. Its two required inputs, `result` and `info`, both carry `model_result@v0.2` over Unix socket event delivery. Both must connect to the matching outputs of one `ei.bridge.output.model_monitor@v0.2` transfer; that transfer must consume the matching outputs of one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants no inference request or actuator authority.
+The read-only node `isos.ui.model.monitor@v0.2` displays retained model output at `isos/ui/model/<id>`. Its required `result` and `info` inputs carry `model_result@v0.2` as Unix socket events. Connect both inputs to matching outputs of the same `ei.bridge.output.model_monitor@v0.2` transfer. That transfer receives the corresponding outputs from one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants only read access.
 
 For example, a model monitoring graph can connect the llama node’s `result` and `info` to `ei/bridge/output/model_monitor`, then connect the same two ports to `isos/ui/model/monitor`.
 
@@ -10,22 +12,8 @@ The result contains the inference snapshot and generated text. Info contains the
 
 The [IsOS server contract][doc:interfaces.server.isos] owns the active-run projection and read admission. Stop fences subsequent reads and publications.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/isos/ui</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Submit operator activations and text goals](button.md)
-  - [Camera control node](control.md)
-  - [Monitor cameras and model results in IsOS](monitor.md)
-  - [Text input node](text.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.isos]: <../../../../api/server/isos.md>
+[doc:node.isos-ui]: <../ui.md>
+[doc:node.isos-ui.model:zh]: <../../../../../docs_cn/specs/node/isos/ui/model_cn.md>
 <!-- doc-links:end -->

@@ -1,16 +1,19 @@
 # 节点注册表与检查
 
-本页说明已验证的软件包和归属方声明如何形成选定目录，以及如何检查或调试实例。
+[English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.registry-and-inspection:en]
+IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
 ## 自定义节点注册表（v0.2.3）
 
-[English][doc:sdk.node.custom-node-registry-v023:en] · [节点接口][doc:nodes] · [软件包发布][doc:sdk.package.package-release-contract]
+IsOS 使用本地声明及所选 EI、EOS 归属方目录，为该图组成一个选定目录。两种注册入口遵循相同的节点声明和端口契约。
 
-IsOS 根据自身的 UI 声明及所选 EI、EOS 所有者目录，组合针对图的注册表。软件包通过 `node_contributions` 提交声明，并由精确的 `{id,version}` 固定版本选择已验证字节。注册本身不授予执行权限。图准入前，跨核心路由必须获得相关所有者的目录声明。
+- **内置节点。** 在本仓库中，将 SDK 声明与实现放在归属核心的节点目录中。Rust 在构建时通过发现机制生成 IsOS 和 EOS 的注册表及绑定。EI 在运行时发现随产品提供的 Python 声明。保存图中的实例通过注册类型 ID 选择内置类型，无需软件包锁定。
+- **外部软件包。** 在发行版的 `node_contributions` 中声明类型。管理器验证精确选定的 `{id,version}` 发行版及包内文件，所选归属方必须支持声明的实现。实例通过注册类型 ID 和精确软件包锁定选择类型。外部声明若与内置类型 ID 冲突，将被拒绝。
+
+类型查找和图准入都使用选定目录。每条路由仍须获得适用的归属方声明，每项实现也须通过归属方的就绪检查。
 
 <a id="registry--软件包与核心注册边界"></a>
 
@@ -73,35 +76,12 @@ isos node info ei/bridge/input/trigger --json
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
-[doc:nodes]: <../../specs_cn.md#doc-specs-nodes>
 [doc:sdk.native]: <native_cn.md>
-[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
-[doc:sdk.node.custom-node-registry-v023:en]: <../../../docs/api/node/registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>
 [doc:sdk.node.graph-edges]: <data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.registry-and-inspection:en]: <../../../docs/api/node/registry-and-inspection.md>
 [doc:sdk.node.type]: <declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.package.package-release-contract]: <../package/manifest_cn.md#doc-sdk-package-package-release-contract>
 <!-- doc-links:end -->

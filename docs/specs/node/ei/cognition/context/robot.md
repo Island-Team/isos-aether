@@ -1,8 +1,10 @@
 # Robot context node
 
+[中文][doc:node.ei-cognition.context.robot:zh] | [Build inference requests from robot state and goals][doc:nodes.ei.cognition.context] > Robot context node
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-The event-based robot graph uses `ei.cognition.context.robot_event@v0.2`. It accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and correlates successful, failed, and uncertain outcomes using `event_id`. Its settings, other ports, and Stop behavior match the original controller.
+The event-based robot graph uses `ei.cognition.context.robot_event@v0.2` to correlate a command with its receipt. The node accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and matches successful, failed, and uncertain outcomes by `event_id`. Its other ports, settings, and Stop behavior match the original controller.
 
 The demo's explicit System-1 context session reads the authored combined EOS snapshot and selected agent image, retains the operator goal, and publishes context for a separate llama node. It constructs no model client and submits no hardware commands. The legacy encapsulated robot node remains available for existing saved graphs.
 
@@ -58,11 +60,11 @@ Rejected or uncertain released attempts retain their actual receipt, exact error
 
 ```bash
 ei/.venv/bin/python -m pytest -q \
-  ei/tests/ei/test_explicit_robot_chain.py \
-  ei/tests/ei/test_periodic_robot_context.py \
-  ei/tests/ei/test_motion_session.py \
-  ei/tests/ei/test_model_input.py \
-  ei/tests/ei/test_robot_control.py
+  tests/ei/ei/test_explicit_robot_chain.py \
+  tests/ei/ei/test_periodic_robot_context.py \
+  tests/ei/ei/test_motion_session.py \
+  tests/ei/ei/test_model_input.py \
+  tests/ei/ei/test_robot_control.py
 ```
 
 ## Observation–action task mode
@@ -115,7 +117,7 @@ The whole answer is bounded by the model text budget, at most 16000 UTF-8 bytes.
 
 **Status and completion:** Status additionally exposes `task_control`, `task_verify_effects`, bounded `queued_tasks` previews, recent `task_history`, `question`/`clarification_request_id` while clarifying, the current proposed plan, action and bounded `last_action`, and `last_verification` when enabled. States are `planning`, `observing`, `waiting`, `awaiting_clarification`, `executing`, `model_done`, `verifying`, `task_completed`, `unsupported`, `failed` or `cancelled`. Command mode increments cumulative `accepted_actions` after a matching successful EOS receipt and continues the same goal; Bridge submission feedback alone cannot advance it. `effect_verified` and `verified_success` remain false. `command_outcome` is `awaiting_receipt`, `accepted`, `rejected` or `unknown`; the latest value is retained in task history. Missing/lost receipts and delivery uncertainty remain unknown, fence progression and never trigger replay. Explicit effect-verification mode retains `task_completed` and `effect_verified:true` only after its selected predicates match fresh evidence; this still does not independently prove the whole natural-language goal. Hardware standstill is not inferred from a check or receipt. Confirmed/uncertain Stop semantics remain unchanged; Stop is final within the Run and closes task/reply admission.
 
-The current default simulator graph retains its existing direct/target session. Task mode must be explicitly wired and Applied as above; it is not automatically enabled by a new UI build. Hardware adapters without posture controls cannot execute stand/prone merely because TeamHardware's separate native HTTP API supports them. Qualification of the complete graph and live model/hardware remains separate from the SDK stub tests.
+The external simulator integration graph retains its existing direct/target session. Task mode must be explicitly wired and Applied as above; it is not automatically enabled by a new UI build. Hardware adapters without posture controls cannot execute stand/prone merely because TeamHardware's separate native HTTP API supports them. Qualification of the complete graph and live model/hardware remains separate from the SDK stub tests.
 
 **Task verification:** From `ei/`, run `.venv/bin/python -m pytest -q tests/ei/test_robot_commands.py tests/ei/test_robot_tasks.py tests/ei/test_proto_capabilities.py tests/ei/test_robot_context_budget.py`. SDK/mock tests cover a multi-round compound goal, native operation observations, bounded waiting and Stop interruption, actual receipt/payload feedback, model completion without movement, missing new observations, schema rejection, lost/unknown receipts, delivery failure without fabricated receipts, and the retained opt-in effect-verification path. These tests perform no device I/O; complete live-model and physical-device qualification remains pending.
 
@@ -123,22 +125,11 @@ The current default simulator graph retains its existing direct/target session. 
 
 See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/cognition/context</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Bounded target execution](target.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench.md>
+[doc:node.ei-cognition.context.robot:zh]: <../../../../../../docs_cn/specs/node/ei/cognition/context/robot_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>
+[doc:nodes.ei.cognition.context]: <../context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

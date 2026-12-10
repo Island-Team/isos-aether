@@ -1,8 +1,10 @@
 # 机器人上下文节点
 
+[English][doc:node.ei-cognition.context.robot:en] | [根据机器人状态与目标构建推理请求][doc:nodes.ei.cognition.context] > 机器人上下文节点
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-事件型机器人图使用 `ei.cognition.context.robot_event@v0.2`。该节点接收 `eos.dispatcher.parts.control_event@v0.2` 发送的 `command_receipt@v0.2`，并通过 `event_id` 匹配成功、失败和不确定结果。设置、其他端口及 Stop 行为与原控制器相同。
+基于事件的机器人图使用 `ei.cognition.context.robot_event@v0.2` 将命令与回执关联。节点接收 `eos.dispatcher.parts.control_event@v0.2` 发来的 `command_receipt@v0.2`，按 `event_id` 匹配成功、失败和不确定结果。其余端口、设置和 Stop 行为与原控制器相同。
 
 演示图使用显式 System-1 上下文节点，读取 EOS 合并状态快照和选定的智能体相机，保留操作目标，再向独立 llama 节点发布上下文。此节点不创建推理客户端、不提交硬件命令；旧的封装式机器人节点仍可供已有图使用。
 
@@ -58,11 +60,11 @@
 
 ```bash
 ei/.venv/bin/python -m pytest -q \
-  ei/tests/ei/test_explicit_robot_chain.py \
-  ei/tests/ei/test_periodic_robot_context.py \
-  ei/tests/ei/test_motion_session.py \
-  ei/tests/ei/test_model_input.py \
-  ei/tests/ei/test_robot_control.py
+  tests/ei/ei/test_explicit_robot_chain.py \
+  tests/ei/ei/test_periodic_robot_context.py \
+  tests/ei/ei/test_motion_session.py \
+  tests/ei/ei/test_model_input.py \
+  tests/ei/ei/test_robot_control.py
 ```
 
 ## 观测—行动任务模式
@@ -115,7 +117,7 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 **状态与完成：** status 增加 `task_control`、`task_verify_effects`、有界 `queued_tasks` 预览、最近 `task_history`、追问时的 `question`／`clarification_request_id`、当前建议计划、动作和有界 `last_action`，以及开启验证时的 `last_verification`。状态为 `planning`、`observing`、`waiting`、`awaiting_clarification`、`executing`、`model_done`、`verifying`、`task_completed`、`unsupported`、`failed`、`cancelled`。命令模式在匹配成功 EOS 回执后累计增加 `accepted_actions` 并继续同一目标，Bridge 提交通知不能单独推动轮次；`effect_verified` 和 `verified_success` 始终为 false。`command_outcome` 为 `awaiting_receipt`、`accepted`、`rejected` 或 `unknown`，最新值也保存在任务历史中。回执缺失、丢失或投递不确定均保留为 unknown，阻止推进且不重放。显式效果验证模式仅在所选条件匹配新证据后保留 `task_completed`、`effect_verified:true`，仍不独立证明整个自然语言目标。不从条件或命令回执推断硬件静止。Stop 的确认／不确定语义不变，在 Run 内终态并关闭任务／回答准入。
 
-当前默认仿真图保留已有直接／目标会话；任务模式须按上述方式显式连线并 Apply，不会仅因更新 UI 就自动开启。硬件适配未暴露姿态控制时，不能因为 TeamHardware 独立原生 HTTP API 支持就执行站立／趴下。完整图、真实模型及硬件的资格验证仍与 SDK 桩测试分开。
+外部仿真器集成图保留已有直接／目标会话；任务模式须按上述方式显式连线并 Apply，不会仅因更新 UI 就自动开启。硬件适配未暴露姿态控制时，不能因为 TeamHardware 独立原生 HTTP API 支持就执行站立／趴下。完整图、真实模型及硬件的资格验证仍与 SDK 桩测试分开。
 
 **任务验证：** 在 `ei/` 运行 `.venv/bin/python -m pytest -q tests/ei/test_robot_commands.py tests/ei/test_robot_tasks.py tests/ei/test_proto_capabilities.py tests/ei/test_robot_context_budget.py`。SDK／模拟测试覆盖组合目标多轮推进、原生操作观测、有界等待及 Stop 中断、真实回执／payload 反馈、无需动作的模型结束、缺少新观测、参数拒绝、回执丢失／未知、投递失败且不伪造回执，以及保留的显式效果验证路径。测试不访问设备；完整真实模型及实体设备验收仍待执行。
 
@@ -123,22 +125,11 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/ei/cognition/context</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [有界目标执行](target_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench_cn.md>
+[doc:node.ei-cognition.context.robot:en]: <../../../../../../docs/specs/node/ei/cognition/context/robot.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../context_cn.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

@@ -1,12 +1,12 @@
 # 场景数据类型
 
-场景数据类型通过共享载荷契约描述 EOS 物理数据源的元数据与引用。
+[English][doc:types.scene:en] | [API][doc:interfaces] > 场景数据类型
+
+EOS 场景数据类型承载物理数据源的元数据和引用。生产者用共享载荷契约发布来源标识、观测信息和引用，元数据记录中无需嵌入制品。
 
 <a id="scene_data_cn"></a><a id="scene_data_cn--eos-物理场景数据"></a><a id="doc-types-scene-eos-physical-scene-data"></a>
 
 ## EOS 物理场景数据
-
-[English][doc:types.scene.eos-physical-scene-data:en] · [EOS 接口][doc:nodes.eos] · [通用硬件][doc:sdk.eos.hardware.general-eos-hardware-declarations]
 
 EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。它们只声明负载含义：这里不注册新节点、图路由、解码器、物理驱动或工件读取端点。生产者仍须单独证明其真实设备或所选软件包。引用携带所有者控制的工件 ID 和 SHA-256，不携带主机路径、凭据、套接字或内联媒体。来源对采集时间、坐标系、标定和有效性负责。EI 可以衍生任务层含义，但不改变这些 EOS 来源记录。
 
@@ -67,29 +67,11 @@ EOS 注册九个用于隔离物理来源的 JSON v1 元数据和引用类型。�
 }
 ```
 
-[夹具测试](../../../eos/core/profile/tests/scene_data.rs)为九个 ID 各提供一个有效示例，并拒绝缺失来源身份、坐标系/标定错误、过期源时间、超出限制的 JSON 大小、不安全的工件 ID，以及每个家族的错误单位、形状、范围或编码。运行 `cargo test -p aether-node-profile --test scene_data`。这些描述符本身不证明引用字节与摘要一致；受治理的工件读取器必须在打开工件前验证字节和授权。二进制编解码器和原始媒体传递需要单独的所有者接口和解码器。
+[夹具测试](../../../tests/rust/aether-profile/scene_data.rs)为九个 ID 各提供一个有效示例，并拒绝缺失来源身份、坐标系/标定错误、过期源时间、超出限制的 JSON 大小、不安全的工件 ID，以及每个家族的错误单位、形状、范围或编码。运行 `cargo test -p aether-node-profile --test scene_data`。这些描述符本身不证明引用字节与摘要一致；受治理的工件读取器必须在打开工件前验证字节和授权。二进制编解码器和原始媒体传递需要单独的所有者接口和解码器。
 
 对 `u16le` 深度图、`u8` 掩码和 `xyz_f32_le` 点云引用，`validate_scene_payload` 还要求 `byte_length` 分别等于宽 × 高 × 2、宽 × 高以及点数 × 12。音频字节长度受限，但不能从舍入到毫秒的时长推导。引用契约不提供工件读取器或物理采集路径。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 共享认知数据类型](cognition_cn.md)
-  - [数据类型契约](descriptors_cn.md)
-  - [共享硬件载荷](hardware_cn.md)
-- 下级目录：
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:nodes.eos]: <../../specs_cn.md#doc-specs-nodes-eos>
-[doc:sdk.eos.hardware.general-eos-hardware-declarations]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-general-eos-hardware-declarations>
-[doc:types.scene.eos-physical-scene-data:en]: <../../../docs/api/type/scene.md#doc-types-scene-eos-physical-scene-data>
+[doc:interfaces]: <../../api_cn.md>
+[doc:types.scene:en]: <../../../docs/api/type/scene.md>
 <!-- doc-links:end -->

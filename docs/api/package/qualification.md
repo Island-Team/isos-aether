@@ -1,10 +1,10 @@
 # Source build and checked publication
 
-Build from source, qualify the exact archive against its owning runtimes, and prepare checked publication.
+[中文][doc:sdk.package.qualification:zh] | [API][doc:interfaces] > Source build and checked publication
 
-[中文][doc:sdk.package.qualification:zh] · [Package overview][doc:sdk.package]
+A checked release begins with a source build and an exact archive. Qualification runs that archive against its owning runtimes and records the evidence checked publication needs.
 
-[Start with a scaffold][doc:sdk.package.scaffolds] · [Operator workflow][doc:packages.qualification-and-publication] · [Replay design][doc:design.isos.pkg]
+[Operator workflow](#doc-packages-qualification-and-publication)
 
 <a id="source-build"></a>
 
@@ -54,13 +54,13 @@ For a Python EI worker package, use a saved Mock EOS graph that selects the cand
 
 For an EOS native software package, use the Mock EOS graph and select the exact native node and package pin. Admit the probe port on that software node through `debug_inputs`. Commit its probe with the package source. The C++ scaffold includes a counter probe that expects the first input to produce a count of one.
 
-For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the [SDK package contract][doc:sdk.package.qualification] for case fields.
+For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the SDK package contract for case fields.
 
-For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The [SDK package contract][doc:sdk.package.qualification] defines probe isolation and the evidence required for release.
+For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The SDK package contract defines probe isolation and the evidence required for release.
 
-For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The [SDK package contract][doc:sdk.package.qualification] specifies required preset coverage and evidence.
+For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The SDK package contract specifies required preset coverage and evidence.
 
-Follow the [SDK package contract][doc:sdk.package.qualification] and [repository contribution workflow][doc:contributing] when preparing an authoring change.
+Follow the SDK package contract and [repository contribution workflow][doc:contributing] when preparing an authoring change.
 
 <a id="authentication"></a>
 
@@ -162,31 +162,11 @@ With `pkg check --center SOURCE`, install the exact dependency closure in UUID s
 
 `pkg release --checked` consumes and rechecks the recorded candidate. For installing a published release, see [package operations][doc:packages]. The main SDK's native example verifies local registration, not publication or a runnable graph route.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package configuration and checkers](configuration.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing.md>
-[doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
-[doc:packages]: <../../start/cli/packages.md>
-[doc:packages.qualification-and-publication]: <qualification.md#doc-packages-qualification-and-publication>
+[doc:interfaces]: <../../api.md>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.native]: <../node/native.md>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.qualification:zh]: <../../../docs_cn/api/package/qualification_cn.md>
 [doc:sdk.package.scaffolds]: <scaffolds.md>

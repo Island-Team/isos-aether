@@ -1,28 +1,16 @@
 # EI cognition nodes
 
-Cognition nodes build context from goals and observations and run model inference.
+[中文][doc:node.ei-cognition:zh] | [System architecture][doc:system.overview] > EI cognition nodes
 
-**[Context][doc:nodes.ei.cognition.context].** Assemble inference requests from robot state and goals. **[Models][doc:nodes.ei.cognition.model].** Run inference and retain results for readers.
+Cognition nodes turn goals and robot observations into model requests and inference results. Context nodes assemble the request, and model nodes run inference.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei</summary>
+**[Context][doc:nodes.ei.cognition.context].** Assemble inference requests from robot state and goals.
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Receive and forward EI observations and events](bridge.md)
-  - [Select pending missions by priority](mission.md)
-- Subfolders:
-  - [bridge/](bridge/)
-  - [cognition/](cognition/)
-  - [mission/](mission/)
-
-</details>
-<!-- doc-navigation:end -->
+**[Models][doc:nodes.ei.cognition.model].** Run inference and retain results for readers.
 
 <!-- doc-links:start -->
+[doc:node.ei-cognition:zh]: <../../../../docs_cn/specs/node/ei/cognition_cn.md>
 [doc:nodes.ei.cognition.context]: <cognition/context.md>
 [doc:nodes.ei.cognition.model]: <cognition/model.md>
+[doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

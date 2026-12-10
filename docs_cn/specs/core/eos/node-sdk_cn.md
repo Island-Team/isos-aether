@@ -1,8 +1,10 @@
 # EOS 节点与技能 SDK
 
-源码名称与图身份的区别见[文档入口][doc:sdk.node.namespaces]。
+[English][doc:sdk.eos:en] | [硬件资源与命令准入][doc:design.eos] > EOS 节点与技能 SDK
 
-EOS 当前提供 Rust crate 和 Linux 原生头文件，不提供供节点查询任意核心内部状态的通用 API。这些接口与 [HTTP 所有者和服务端路线][doc:interfaces.server.eos]以及[节点端口][doc:nodes.eos]分开。源码签名具有权威性；crate 版本用于源码兼容，与图及传输版本独立。
+EOS 为节点和技能作者提供 Rust crate 及 Linux 原生头文件。源码签名定义这些编写接口，crate 版本描述源码兼容性，与图格式和线上协议版本独立。
+
+SDK 提供特定的编写接口。向归属方发出请求时使用 [HTTP 归属方及服务端路由][doc:interfaces.server.eos]，为图连线时使用[节点端口契约][doc:nodes.eos]。源码名称与图身份见[命名空间][doc:sdk.node.namespaces]。
 
 <a id="单文件节点-sdk"></a>
 
@@ -94,11 +96,11 @@ Setup 校验选定提供方的身份与能力，不发送推理。Run 再次校�
 
 ## EOS 契约源码
 
-> 历史契约：当前按钮到模拟机械臂图未实现此接口。当前数据及命令路径参见[机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]；设置、Run、Status 和 Stop 参见[所有者生命周期][doc:interfaces.server.eos.eos-owner-lifecycle]。
+> 历史契约：当前按钮到模拟机械臂图未实现此接口。当前数据及命令路径参见机械臂控制；设置、Run、Status 和 Stop 参见所有者生命周期。
 
 IsOS 在 `contract/proto/` 维护共享 EOS protobuf 与 JSON Schema 的权威源码。EOS 编译并据此校验，运行时仍负责硬件行为与 Dispatcher 准入。`gateway.proto`、`skills.proto` 与 `capabilities.proto` 定义当前 Rust 运行时使用的面向进程的服务消息。`robot/`、`perception/`、`skills/`、`actions/`、`body/` 和 `world/` 等领域目录定义载荷与校验注解。[Rust 技能可执行文件契约](#skills_rust_cn)定义独立的工作进程协议。
 
-生成器在 `contract/schemas/` 下生成 JSON Schema 与清单。40 份 action／body／world JSON 和 `eos.manifest.json` 已从 Git 移除，属于忽略的 Build 产物；开发／EI 构建及源码产品打包在资源检查或复制前生成它们。安装包保留相同的逻辑资源路径。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`；`--check` 拒绝缺失、变化或多余的生成文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大 [Protobuf 数据类型契约][doc:sdk.node.protobuf]中有界软件包命令的支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
+生成器在 `contract/schemas/` 下生成 JSON Schema 与清单。40 份 action／body／world JSON 和 `eos.manifest.json` 已从 Git 移除，属于忽略的 Build 产物；开发／EI 构建及源码产品打包在资源检查或复制前生成它们。安装包保留相同的逻辑资源路径。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`；`--check` 拒绝缺失、变化或多余的生成文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大该契约定义的有界软件包命令支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
 
 <a id="contracts_cn--更新契约"></a><a id="更新契约"></a>
 
@@ -119,7 +121,7 @@ python3 scripts/check_doc_links.py --all
 
 检查生成差异；公开契约变更应加入请求、成功、拒绝和故障夹具。传输边界以下的硬件样本与命令保持类型化 Rust 值。
 
-[本地控制与启动协议][doc:interfaces.server.eos.runtime-service-invocation]。
+本地控制与启动协议。
 
 <a id="native-worker"></a><a id="原生回调与工作进程接口"></a><a id="doc-sdk-eos-native-callbacks-and-worker-interface"></a>
 
@@ -247,7 +249,7 @@ IsOS 通过可重复的 `--node-types <absolute-path>` 参数把已验证的侧�
 
 可选的 `data_types` 是 `DataTypeDescriptor` 数组。每项包含 `id`（字符串，唯一且带版本，例如 `vendor.camera.depth@v0.2`）、`version`（字符串，`0.2`，与 ID 后缀一致）、`purpose`（非空用途说明字符串）、`media_type`（非空 MIME 字符串）、`codec`（非空运行时编解码器 ID）、`schema`（描述逻辑字段的 JSON 对象，使用 `description`、`x-unit` 和 JSON Schema 校验关键字）、`max_payload_bytes`（正整数，字节）。内置 ID 继续使用 snake case，例如 `camera_frame` 和 `vision_frame`。贡献端口引用的数据类型必须拥有已编译进 EOS 的编解码器。内置编解码器 ID 为 `json_v1` 和 `vision_frame_jpeg_v1`。`aether-profile catalog` 和配置服务器的 `GET /api/eos/v2/data-types` 暴露合并目录。
 
-连线的来源与输入必须使用完全相同的已注册 `data_type` ID。schema 的 `x-unit` 注释描述该类型中载荷字段的单位，用于显示和类型内部的校验；不同类型 ID 即使单位相同也不能互换。图连线不做隐式单位转换。贡献描述符不能以不同单位重定义已注册 ID；重复 ID 在注册时拒绝。IsOS 拥有指向具体连线的 Apply 诊断；EOS 拥有启动后的实时健康。[硬件连线契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]规定来源 QoS、路由分类、传输和安全限制。软件包贡献端口不能仅通过设置 `data_class: "command"` 或匹配内置运动类型取得命令路径：硬件命令输入只接受选定 Dispatcher 的输出，且必须精确匹配绑定的硬件节点、输入及具名部件端口。
+连线的来源与输入必须使用完全相同的已注册 `data_type` ID。schema 的 `x-unit` 注释描述该类型中载荷字段的单位，用于显示和类型内部的校验；不同类型 ID 即使单位相同也不能互换。图连线不做隐式单位转换。贡献描述符不能以不同单位重定义已注册 ID；重复 ID 在注册时拒绝。IsOS 拥有指向具体连线的 Apply 诊断；EOS 拥有启动后的实时健康。硬件连线契约规定来源 QoS、路由分类、传输和安全限制。软件包贡献端口不能仅通过设置 `data_class: "command"` 或匹配内置运动类型取得命令路径：硬件命令输入只接受选定 Dispatcher 的输出，且必须精确匹配绑定的硬件节点、输入及具名部件端口。
 
 可选的 `adapter_families` 数组声明适配器族。每项必填 `id`（有效族名段）、`device_kinds`（非空的 `camera`、`base`、`manipulator`、`gripper`、`torso` 或 `gimbal` 列表）、`transport`（`in_process`、`unix_socket`、`websocket` 或 `ros2`）和 `description`（非空说明）。可选 `settings_schema` 为 JSON 对象；可选 `supported_primitives` 是已注册 `<名称>@<版本>` 字符串数组。侧文件外层的 `package` 提供精确来源。软件包作者不能设置 `compiled`；EOS 根据实际已编译的工厂计算该字段，并在目录中暴露 `compiled` 与 `reason`。通用硬件实例把软件包引用写在 `node.adapter.package`，与内置节点类型独立。
 
@@ -273,7 +275,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 
 ### 目标设置选择器
 
-`Setting.selector` 是新类型定义中的可选 JSON 对象，说明 IsOS 从何处取得选项，不包含可执行代码或任意文件路径。现有 `name`、`data_type`、`required`、`description`、`unit`、边界和静态选项规则见[硬件契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]。
+`Setting.selector` 是新类型定义中的可选 JSON 对象，说明 IsOS 从何处取得选项，不包含可执行代码或任意文件路径。现有 `name`、`data_type`、`required`、`description`、`unit`、边界和静态选项规则见硬件契约。
 
 | 字段 | JSON 类型与单位 | 用途、默认值、校验与兼容性 |
 | --- | --- | --- |
@@ -303,49 +305,26 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 
 **Proto 命令载体。** 新包命令可以显式选择 [IsOS 1.1 硬件命令注册][doc:sdk.eos.hardware.protobuf-commands]，使用生成的有界描述符，原样保留所选载荷，不增加动作名映射。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contracts]: <../../../api/type/descriptors_cn.md#doc-contract-sources>
 [doc:contracts.unified-contract-validation]: <../../../api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
+[doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-owner-lifecycle]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-owner-lifecycle>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
-[doc:nodes.eos]: <../../../specs_cn.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <../../../architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 [doc:nodes.eos.interface.eosinterfaceingresscommandv02]: <../../node/eos/interface/ingress_cn.md#doc-nodes-eos-interface-eosinterfaceingresscommandv02>
 [doc:nodes.eos.pool]: <../../node/eos/pool_cn.md>
-[doc:packages]: <../../../start/cli/packages_cn.md>
+[doc:packages]: <../../../start/packages_cn.md>
 [doc:sdk.ei.authoring.ei-and-eos-authoring-shape]: <../ei/node-sdk_cn.md#doc-sdk-ei-authoring-ei-and-eos-authoring-shape>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.eos.library]: <library_cn.md>
 [doc:sdk.eos.pools]: <pool-sdk_cn.md>
+[doc:sdk.eos:en]: <../../../../docs/specs/core/eos/node-sdk.md>
 [doc:sdk.isos]: <../isos/node-sdk_cn.md>
 [doc:sdk.node.namespaces]: <../../../api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>

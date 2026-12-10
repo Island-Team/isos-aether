@@ -15,11 +15,11 @@ PAYLOAD_CATALOG = Path("contract/schemas/node/payloads.json")
 SDK_FILES = (
     "LICENSE",
     "crates/isos-foundation/examples/bridge_peer.rs",
-    "crates/isos-foundation/tests/fixtures/identity.json",
+    "tests/rust/isos-foundation/fixtures/identity.json",
     "crates/isos-node-sdk/examples/isos_single_file.rs",
     "crates/node-sdk/build.rs",
     "crates/node-sdk/contract_data.rs",
-    "crates/node-sdk/tests/owners.rs",
+    "tests/rust/node-sdk/owners.rs",
     "contract/fixtures/foundation/conformance.json",
     "contract/node/datatype-registry-v1.fixture.json",
     "contract/node/node-type.v2.schema.json",

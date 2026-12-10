@@ -2,9 +2,11 @@
 
 # Python 节点发现与本地路由
 
-公开 `ei.lib.node` 将 Python 节点声明编译为既有目录，并通过 EI 所有者执行。[单文件示例][doc:ei.examples.singlefilepy]将载荷、设置、setup 与行为放在一个源文件中。全部 11 个可执行内置节点均采用 `ei.node` 中的 SDK 声明；7 个受门控或仅直接调用的条目也使用同一编译器，并保留执行拒绝码。公开身份、设置、精确路由与所有者输入限制保持不变。图声明、设置、直接适配器及节点专属推理／转换行为归 `ei/node/<layer>/<group>/`。可复用上下文构建器、模型客户端、EOS 客户端、Mission 服务及所有者组合留在 Core，通用 SDK 负责图生命周期。
+[English][doc:design.ei.runtime.sdk:en] | [上下文、推理与任务执行][doc:design.ei] > Python 节点发现与本地路由
 
-[EI SDK][doc:sdk.ei.authoring] · [编写接口][doc:sdk.ei.authoring.node-authoring] · [English][doc:design.ei.runtime.sdk:en]
+公开的 `ei.lib.node` 包将 Python 声明编译到节点目录，并由 EI 托管运行。[单文件示例][doc:ei.examples.singlefilepy]将载荷类型、设置、初始化声明和行为放在同一个源码文件中。`ei.node` 的 11 个可执行内置节点都使用此路径。七项受限或仅供直接调用的条目使用同一编译器，并保留执行拒绝码、公开身份、设置、精确路由与归属方输入限制。
+
+图声明、设置、直接调用适配器及节点专用推理和转换位于 `ei/node/<layer>/<group>/`。Core 提供可复用的上下文构建器、模型与 EOS 客户端、Mission 服务以及归属方组合。通用 SDK 负责图生命周期。
 
 ## 设置、构建与发布
 
@@ -13,6 +15,8 @@
 **数据类型注册表。** `ei/lib/node/datatype.py` 负责声明、包导出和 System 目录的描述符组合与离线模式引用准入。它通过显式声明的 `jsonschema[format-nongpl]` 依赖检查模式方言和格式；类型适配器及归属语义验证仍独立。[共享数据类型契约][doc:sdk.node.unified-datatype-registration]拥有公开描述符和冲突规则。
 
 已安装的 `ei.node` 模块是受信任的内置发现来源。发现过程导入带装饰器的类，但不启动资源，也不扫描任意工作目录。导入 Python 会执行模块代码，因此模块可信及 setup 无副作用仍是作者责任。部署继续由包验证和 Apply 控制。
+
+**计划中的注册绑定。** 在导出、发现和 Apply 阶段，从 Python SDK 调用[共享 Rust 注册验证器][doc:design.isos.pkg.shared-registration]。现有 Python 运行时继续负责回调、调度和取消，可使用生成的 Python 类型，并通过随附的基础库接口调用共享操作。
 
 ## 图发布路由
 
@@ -46,8 +50,6 @@ Stop 先关闭节点准入、取消任务、清空待处理工作，并运行 `o
 
 ## 发现与组合
 
-[运行时][doc:design.ei.runtime.runtime] · [English][doc:design.ei.runtime.sdk:en] · [内置节点 SDK][doc:sdk.ei.authoring.compiled-definitions] · [基础库 SDK][doc:sdk.ei.library.foundation]
-
 System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类，将无资源副作用的 setup 编译为 `NodeDefinition`，先排序校验再发布只读清单；无效声明阻止不完整清单。setup 目录、位置查找、设置准入、图可用性、桥接/路由/结构声明与运行时构造都消费同一清单。贡献节点仍仅来自 IsOS 验证的包存储，保持既有 ABI/worker 协议。
 
 每次 Run 校验不可变图投影，使用当前运行/修订和有效设置构造选定实例并检查就绪。可用性代码保留规划器与仅直接调用拒绝。owner 回调保持既有输出路由，元数据不会合成边。启动回滚与 Stop 保持既有清理和未确认停止语义。发现不探测后端，也不加载原生库或模型权重。
@@ -76,38 +78,13 @@ System 在启动时仅递归从已安装的可信 `ei.node` 包发现装饰类�
 
 **调试快照。** System 归属方的 node_debug.py 在启动前注册所选运行时端口，从正常发布回调中为每个输出保留一个有界不可变快照，并在短锁内分配每端口序号。读取不调用节点回调；媒体/大载荷只保留摘要。调试发布要求实例允许列表，并使用普通类型化运行时输入准入。访问前检查生命周期围栏和 worker 存活；IsOS 在投递后复查 run。[服务器契约][doc:interfaces.server.isos.post-apiisosv1nodesdebug]拥有精确字段和错误定义。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.ei.runtime.runtime]: <supervision_cn.md>
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.sdk:en]: <../../../../docs/specs/core/ei/node-host.md>
+[doc:design.isos.pkg.shared-registration]: <../isos/packages_cn.md#doc-design-isos-pkg-shared-registration>
 [doc:ei.examples.singlefilepy]: <../../../../ei/examples/README_cn.md#doc-ei-examples-singlefilepy>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:sdk.ei.authoring]: <node-sdk_cn.md>
-[doc:sdk.ei.authoring.compiled-definitions]: <node-sdk_cn.md#doc-sdk-ei-authoring-compiled-definitions>
-[doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.ei.library.foundation]: <library_cn.md#doc-sdk-ei-library-foundation>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

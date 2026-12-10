@@ -1,15 +1,17 @@
 # Unified IsOS release
 
-The repository produces one versioned IsOS product release. A qualified bundle release includes the IsOS manager, EOS programs and invoked adapters, EI programs and their dependencies, and the Web and terminal clients. EI and EOS are components of this release, not separately qualified products. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities remain independently versioned. The [IsOS package release contract][doc:sdk.package.package-release-contract] defines verified external package pins; it is not this product release procedure.
+[中文][doc:release:zh] | [System architecture][doc:system.overview] > Unified IsOS release
 
-[中文][doc:release:zh] · [IsOS design][doc:design.isos] · [Install and upgrade][doc:isos.first-use]
+IsOS ships one versioned product bundle. A qualified bundle contains the manager, EOS programs and the adapters they invoke, EI programs and dependencies, and the Web and terminal clients. The release process qualifies EI and EOS as parts of that bundle. Source version, graph format, HTTP schema, protobuf services, node type IDs, and external package identities each have their own version. Follow the [package release contract][doc:sdk.package.package-release-contract] when publishing and pinning an external package.
 
 ## Prepare the candidate
+
+Qualification follows one exact commit from candidate selection through publication and installation.
 
 1. Select the exact candidate commit.
 2. [Qualify the candidate on both target architectures](#qualify-candidate).
 3. [Publish the tagged product](#publish-tagged-product).
-4. [Install and verify the published bundle][doc:release.install-and-verify-a-published-bundle].
+4. [Install and verify the published bundle](#doc-release-install-and-verify-a-published-bundle).
 
 Start from a reviewed commit on the public repository. Record its full commit SHA, toolchain versions, contract versions, supported platforms, and intended tag. Check that the tracked tree and bundle contain the code, documentation, and portable configuration needed to install and operate that commit. Run `python3 scripts/public_snapshot_policy.py .` against the staged public tree, review its reachable history and inspect the exported archive before publication.
 
@@ -38,7 +40,7 @@ With `ISLAND_BUILD_TESTS=ON`, root CTest runs the `aether-runtime` Rust tests as
 After installing the candidate archive into a fresh prefix, exercise the shipped launcher with the disposable Mock qualification fixture. The harness runs `isos doctor`, starts the installed EI and EOS owners, runs Check, Apply and Run, and requires a confirmed Stop. It uses loopback endpoints, a new IsOS home, and the installed defaults and owner paths. Save simulator and hardware results separately with the candidate evidence.
 
 ```sh
-python3 crates/isos/tests/mock_product_lifecycle.py \
+python3 tests/rust/isos/mock_product_lifecycle.py \
   --product-prefix /absolute/candidate-prefix --evidence data/test/candidate-mock
 ```
 
@@ -88,7 +90,7 @@ For checker kit review, add `--raw-field checker_kit_assets=true` to the candida
 
 Download `verified-checker-kits` after its read-only verification job passes. That job checks both kit archives and their companions from `checker-kit-x86_64` and `checker-kit-aarch64` against the matching product and installed qualification. Match the installed kit digest in `external-package/external-checker-kit.json` to the runtime archive in `*-provenance.json`, and match that manifest’s commit and architecture to `installed-release.json`. The separate source archive contains the runtime inventory, notices and exact Ubuntu source descriptors and their files. Keep the two archives, their adjacent checksums and provenance together for review.
 
-To capture a local candidate on Ubuntu Noble with the same checks, prepare a runtime with the installed manager, then run `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`. The three `scripts/test_*checker_kit*.py` modules exercise inventory and source mismatches, archive integrity and reproducibility across file modes.
+To capture a local candidate on Ubuntu Noble with the same checks, prepare a runtime with the installed manager, then run `bash scripts/capture_checker_kit.sh /usr/bin/python3.12 RUNTIME INSTALLED_RELEASE_JSON FRESH_OUTPUT`. The three `tests/test_*checker_kit*.py` modules exercise inventory and source mismatches, archive integrity and reproducibility across file modes.
 
 <a id="publish-tagged-product"></a>
 
@@ -132,7 +134,9 @@ EI runtime dependencies in the bundle come from the reviewed `ei/uv.lock`. The i
 
 ## Install and verify a published bundle
 
-Export the qualified product and retain its adjacent `.sha256` as the external checksum:
+To install a release for regular use, follow the [operator installation guide][doc:isos.production]. Release verification uses the same procedure in a fresh prefix and records the exact published bundle.
+
+When exporting the qualified product, retain its adjacent `.sha256` as the external checksum.
 
 ```sh
 # Replace the qualified version, target architecture and absolute output path.
@@ -142,41 +146,15 @@ PRODUCT_ARCH="x86_64" # Or aarch64; must match the qualified build.
   "/absolute/isos-${PRODUCT_VERSION}-linux-${PRODUCT_ARCH}.tar.gz"
 ```
 
-Follow [release installation][doc:isos.production] for the operator checksum, installation and upgrade procedure. Qualify the published bytes in a fresh prefix with `isos doctor` and an [Apply → Run → Stop replay][doc:isos.first-deployment], retaining the selected release identity and full results in the release receipt. Confirm that corrupt-bundle rejection leaves the current installation unchanged.
+Qualify the published bytes in a fresh prefix with `isos doctor` and an [Apply → Run → Stop replay][doc:isos.first-deployment], retaining the selected release identity and full results in the release receipt. Confirm that corrupt-bundle rejection leaves the current installation unchanged.
 
 Release notes state version and date, operator-visible changes, supported interfaces, installation or upgrade steps, known limits, and reproducible verification. Published tags and artifacts remain immutable.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
-
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API](api.md)
-  - [System architecture](architecture.md)
-  - [Repository changelog](changelog.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:design.isos]: <specs/core/isos.md>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
-[doc:isos.first-use]: <start.md>
 [doc:isos.production]: <start.md#doc-isos-production>
 [doc:packages.qualification-and-publication]: <api/package/qualification.md#doc-packages-qualification-and-publication>
-[doc:release.install-and-verify-a-published-bundle]: <release.md#doc-release-install-and-verify-a-published-bundle>
 [doc:release:zh]: <../docs_cn/release_cn.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
+[doc:system.overview]: <architecture.md>
 <!-- doc-links:end -->

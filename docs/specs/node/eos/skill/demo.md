@@ -1,6 +1,8 @@
 # Demo skill nodes
 
-The demo skill uses an activation and current joint observations to produce a joint target.
+[中文][doc:node.eos-skill.demo:zh] | [Generate a joint target from a mock-arm activation][doc:nodes.eos.skill] > Demo skill nodes
+
+The demo skill turns one activation and the arm’s current joint observations into a proposed joint target.
 
 <a id="skill_demo"></a><a id="skill_demo--skilldemo-group"></a><a id="skilldemo-group"></a><a id="skill_demo--joint-position"></a><a id="joint-position"></a><a id="skill_demo--eosskilldemojointpositionv02"></a><a id="eosskilldemojoint_positionv02"></a>
 
@@ -26,19 +28,10 @@ The host reads the current joint snapshot from the hardware status source into t
 
 The [arm control route][doc:interfaces.server.eos.eos-demo-arm-activation] defines how EOS admits the activation. The [manipulator types][doc:types.hardware] define the command fields and validation.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/skill</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
+[doc:node.eos-skill.demo:zh]: <../../../../../docs_cn/specs/node/eos/skill/demo_cn.md>
+[doc:nodes.eos.skill]: <../skill.md>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 [doc:types.hardware]: <../../../../api/type/hardware.md>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>

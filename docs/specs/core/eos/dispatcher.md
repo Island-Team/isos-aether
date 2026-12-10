@@ -2,11 +2,9 @@
 
 # Command admission and dispatch
 
-The dispatcher is a Rust module separate from the HAL. Discovery reads an immutable registry snapshot built from the validated node profile. A movement request names one node and one typed mode. The dispatcher resolves that node once, then checks the profile's declared capability, observed health, required sample freshness, command deadline, numerical limits, and safety state before handing the command to its adapter. The adapter is the final physical authority. Navigation planning, trajectory generation, and inverse kinematics are outside this layer.
+[中文][doc:design.eos.dispatcher:zh] | [Hardware resources and command admission][doc:design.eos] > Command admission and dispatch
 
-[中文][doc:design.eos.dispatcher:zh] · [Hardware resources and command admission][doc:design.eos]
-
-[Hardware design][doc:design.eos.hardware] · [Field-level interface][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]
+The Rust Dispatcher checks a movement request before an adapter receives it. Discovery reads an immutable registry snapshot built from the validated node profile. Each request names one node and one typed mode. Dispatcher resolves the node once and checks its declared capability, observed health, required sample freshness, deadline, numerical limits, and safety state. The adapter makes the final physical decision. Planning, trajectory generation, and inverse kinematics belong outside this layer.
 
 <a id="why-the-tree-exists"></a>
 
@@ -78,36 +76,13 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 
 The robot demo carries `robot_command@v0.2` from EI to EOS command ingress, then through its ordinary `command` output into Dispatcher `request`. Ingress validates and forwards the envelope without invoking Dispatcher. The envelope retains target binding, command identity and command/Stop operation. Dispatcher validates its owner-assigned identity and selected hardware binding, then defers its internal admission work to the owner so the synchronous worker callback cannot deadlock on its own owner. The existing durable admission and physical release path remains authoritative. Its configured part output must match the hardware input edge; it is not an unrestricted software publication to actuators. Actual outcomes originate at Dispatcher `receipt` and cross the qualified EOS→EI feedback edge. Disconnecting ingress from `request` produces no admission intent.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.dispatcher:zh]: <../../../../docs_cn/specs/core/eos/dispatcher_cn.md>
-[doc:design.eos.hardware]: <hardware.md>
 [doc:design.eos.pools]: <pools.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs.md>
-[doc:eos.first-use.inspect-observation-delivery]: <../../../start/cli/eos.md#doc-eos-first-use-inspect-observation-delivery>
+[doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos.md#doc-eos-first-use-inspect-observation-delivery>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

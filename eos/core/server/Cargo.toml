@@ -14,3 +14,7 @@ base64 = "0.22"
 sha1 = "0.10"
 sha2 = "0.10"
 libc = "0.2"
+
+[[test]]
+name = "server"
+path = "../../../tests/rust/aether-server/server.rs"

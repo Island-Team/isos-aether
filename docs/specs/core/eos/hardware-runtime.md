@@ -2,7 +2,9 @@
 
 # Hardware worker readiness and shutdown
 
-`aether-runtime` is the private Rust worker started by the persistent EOS owner. It accepts one validated node profile, constructs only selected adapters, opens a durable command journal, and binds its owner-only control socket after readiness checks. Dispatcher remains the sole command route.
+[中文][doc:design.eos.runtime:zh] | [Hardware resources and command admission][doc:design.eos] > Hardware worker readiness and shutdown
+
+The persistent EOS owner starts `aether-runtime` as a private Rust worker. The worker takes one validated node profile, constructs the selected adapters, and opens the durable command journal. It binds its owner-only control socket after readiness checks and accepts commands through Dispatcher.
 
 ## Process and worker lifetime
 
@@ -38,7 +40,7 @@ For the older package-contributed topology, a node type must match its `isos.eos
 
 **Rust EOS services.** The persistent EOS owner supervises its runtime worker. IsOS supplies a verified graph projection and selected package handoffs; EOS constructs declared adapters, admits commands through Dispatcher, and reports health and Stop for the active run.
 
-Invocation and private control fields are defined in the [SDK][doc:interfaces.server.eos.runtime-service-invocation].
+Invocation and private control fields are defined in the SDK.
 
 **Node diagnostics and recovery.** On a successful Run the owner records admission for each selected node. A confirmed Stop records retirement. The native worker records start, callback and health transitions, and Stop for hosted SDK nodes, pool implementations, inference workers and native package nodes. The mock worker records arm and observer lifecycle and arm sampling transitions. The owner records a lost verified package service against its bound node. Catalog-only definitions produce no runtime records.
 
@@ -56,38 +58,13 @@ To verify persistence and isolation, run `cargo build -p eos-node-sdk --example 
 
 ## Built-in demo skill
 
-[EOS architecture][doc:design.eos] · [Arm control][doc:interfaces.server.eos.eos-demo-arm-activation]
-
 The current EOS worker executes one built-in demo skill: an admitted button activation makes the skill compute a small internal change and emit a standard absolute joint-position target defined by the shared manipulator contract. The skill is in the worker binary; it does not load a package-provided Rust skill. Its output has only one actuator route, through the arm dispatcher to the mock adapter. General skill hosting remains outside the current graph.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
+[doc:design.eos.runtime:zh]: <../../../../docs_cn/specs/core/eos/hardware-runtime_cn.md>
 [doc:design.isos.runtime]: <../isos/deployment.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
-[doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.runtime-service-invocation]: <../../../api/server/eos.md#doc-interfaces-server-eos-runtime-service-invocation>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:sdk.eos.rust-skill-executable-contract]: <node-sdk.md#doc-sdk-eos-rust-skill-executable-contract>
 [doc:sdk.package.package-release-contract]: <../../../api/package/manifest.md#doc-sdk-package-package-release-contract>

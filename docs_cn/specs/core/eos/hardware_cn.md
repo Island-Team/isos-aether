@@ -2,11 +2,9 @@
 
 # 硬件适配器选择与采样
 
-EOS 根据已准入的图选择适配器、采集类型化观测并跟踪设备实时健康。适配器执行硬件写入前由 Dispatcher 负责命令准入。
+[English][doc:design.eos.hardware:en] | [硬件资源与命令准入][doc:design.eos] > 硬件适配器选择与采样
 
-[English][doc:design.eos.hardware:en] · [EOS 总览][doc:design.eos]
-
-[硬件契约][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary] · [Dispatcher][doc:design.eos.dispatcher]
+EOS 根据已准入的图选择设备适配器。每个适配器采集类型化观测并报告实时健康状态。Dispatcher 在适配器向设备写入命令前进行准入检查。
 
 ## 所有权与数据流
 
@@ -30,13 +28,13 @@ v2 原生工作进程在图路线计划之外处理 Dispatcher 命令回执。�
 
 当前演示图使用已注册的 EOS 模拟机械臂适配器和[激活契约][doc:interfaces.server.eos.eos-demo-arm-activation]。六关节状态只属于当前工作进程运行；Dispatcher 在更新前准入技能产生的标准绝对目标。
 
-所有者将只读 `ArmObserver` 实例绑定到图中零输入的硬件层观测源路径，并将该路径传给工作进程。所有者采样线程通过该实例读取，并将[类型化机械臂观测][doc:interfaces.server.eos.eos-mock-arm-observation]发布到独立的[硬件状态池][doc:nodes.eos.hardware.hardware-status-pool]。状态读取无需图回传路线。
+所有者将只读 `ArmObserver` 实例绑定到图中零输入的硬件层观测源路径，并将该路径传给工作进程。所有者采样线程通过该实例读取，并将类型化机械臂观测发布到独立的[硬件状态池][doc:nodes.eos.hardware.hardware-status-pool]。状态读取无需图回传路线。
 
 工作进程默认以 100 Hz 采样，并在每次准入运动后立即采样。图可通过模拟机械臂的高级设置覆盖 10 ms 采样间隔及 50 ms 新鲜度阈值。每个观测携带观测源路径、运行隔离、单调采样时间、序号、按图排列的关节名称和状态。所有者通过只读私有路由公开最新样本；样本过期或无效时阻止新运动，直到有效样本恢复就绪。
 
 ## 异步演示执行与监控
 
-EOS 工作进程在按运行 ID 命名的日志中同步记录命令保留后返回接收回执。单一执行线程按序执行已接收命令；结果查询使用事件 ID 取得当前或最终结果。重复事件 ID 不会产生第二次运动。Stop 关闭新准入并等待执行线程退出；进程丢失后的未确认结果保持不确定，不自动重放。机械臂采样线程独立维护最新观测及序号，多个读取者只读取该快照，不驱动采样。详细字段见[机械臂控制契约][doc:interfaces.server.eos.eos-demo-arm-activation]。
+EOS 工作进程在按运行 ID 命名的日志中同步记录命令保留后返回接收回执。单一执行线程按序执行已接收命令；结果查询使用事件 ID 取得当前或最终结果。重复事件 ID 不会产生第二次运动。Stop 关闭新准入并等待执行线程退出；进程丢失后的未确认结果保持不确定，不自动重放。机械臂采样线程独立维护最新观测及序号，多个读取者只读取该快照，不驱动采样。详细字段见机械臂控制契约。
 
 <a id="读取器预检设计"></a>
 
@@ -52,36 +50,11 @@ Validate 与 Apply 时，IsOS 固定保存图的修订，验证包锁定与所�
 
 **声明状态采样。** 对使用服务的 native v2 执行器，如果命令输入采用 IsOS `1.1` 契约，且至少一个已声明的进程内观测输出直接作为匹配状态池的来源，owner 启动时会启用周期观测。频率来自已 Apply 的节点 `observation.max_rate_hz`，上限为 1000 Hz。仅以 ingest writer 作为池来源不满足此启动条件。使用这条采样路径时，将状态池直接绑定到硬件声明输出；健康就绪本身不证明下游快照已经有样本。Run 后还须检查来源游标推进。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
-[doc:design.eos.dispatcher]: <dispatcher_cn.md>
 [doc:design.eos.hardware:en]: <../../../../docs/specs/core/eos/hardware.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:interfaces.server.eos.package-observer-runtime]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-package-observer-runtime>
-[doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardware-status-pool]: <../../node/eos/hardware/status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
 [doc:sdk.eos.hardware.protobuf-commands]: <adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 <!-- doc-links:end -->

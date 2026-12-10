@@ -16,8 +16,8 @@ use super::PackageCommand;
 use crate::domain::{
   packages::{self, lineage},
   registry::release::{
-    Compatibility, EI_PYTHON_WORKER, PackageDependency, Platform, UUID_DEPENDENCY_SCHEMA,
-    validate_dependencies,
+    Compatibility, EI_PYTHON_WORKER, ISOS_UI_WORKER, PackageDependency, Platform,
+    UUID_DEPENDENCY_SCHEMA, validate_dependencies,
   },
 };
 use anyhow::{Context, Result, ensure};
@@ -67,13 +67,69 @@ fn component_kind() -> String {
   "component".into()
 }
 
-#[derive(Deserialize, Serialize)]
+/// Supported SDK build paths, identified by the runtime boundary they produce.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, ValueEnum)]
+pub(crate) enum TargetInterface {
+  #[serde(rename = "isos.ui.external.v1")]
+  #[value(name = "isos.ui.external.v1")]
+  IsosWorker,
+  #[serde(rename = "ei.owner.stage.v1")]
+  #[value(name = "ei.owner.stage.v1")]
+  EiWorker,
+  #[serde(rename = "isos_node_v1")]
+  #[value(name = "isos_node_v1")]
+  EosNative,
+}
+
+impl Language {
+  fn target_interface(self) -> TargetInterface {
+    match self {
+      Self::Rust => TargetInterface::IsosWorker,
+      Self::Python => TargetInterface::EiWorker,
+      Self::Cpp => TargetInterface::EosNative,
+    }
+  }
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct NodeTarget {
-  language: Language,
+struct NodeTargetInput {
+  interface: Option<TargetInterface>,
+  language: Option<Language>,
   target: String,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
   python: Option<PathBuf>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(try_from = "NodeTargetInput")]
+struct NodeTarget {
+  interface: TargetInterface,
+  target: String,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  python: Option<PathBuf>,
+}
+
+impl TryFrom<NodeTargetInput> for NodeTarget {
+  type Error = &'static str;
+
+  fn try_from(input: NodeTargetInput) -> std::result::Result<Self, Self::Error> {
+    let legacy = input.language.map(Language::target_interface);
+    if input.interface.is_some() && legacy.is_some() && input.interface != legacy {
+      return Err("SDK target language does not match its interface");
+    }
+    let interface = input
+      .interface
+      .or(legacy)
+      .ok_or("SDK target requires an interface")?;
+    if input.python.is_some() && interface != TargetInterface::EiWorker {
+      return Err("a Python interpreter is supported only for the EI worker build path");
+    }
+    Ok(Self {
+      interface,
+      target: input.target,
+      python: input.python,
+    })
+  }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -100,6 +156,7 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
   match command {
     PackageCommand::New {
       id,
+      interface,
       language,
       sdk_source,
       with_check,
@@ -107,7 +164,10 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
-      scaffold(id, *language, sdk_source.as_deref(), *with_check, &output)?;
+      let interface = interface
+        .or_else(|| language.map(Language::target_interface))
+        .unwrap_or(TargetInterface::IsosWorker);
+      scaffold(id, interface, sdk_source.as_deref(), *with_check, &output)?;
       println!("{}", output.display());
     }
     PackageCommand::Build {
@@ -141,7 +201,7 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
 
 fn scaffold(
   id: &str,
-  language: Language,
+  interface: TargetInterface,
   sdk_source: Option<&Path>,
   with_check: bool,
   output: &Path,
@@ -155,24 +215,24 @@ fn scaffold(
   let uuid = lineage::new_uuid()?;
   let payload_namespace = format!("p{}", uuid.replace('-', ""));
   let group = format!("pkg-{namespace}-{name}");
-  let target = match language {
-    Language::Rust => {
+  let target = match interface {
+    TargetInterface::IsosWorker => {
       scaffold_rust(stage.path(), sdk_source, &payload_namespace, &group)?;
       NodeTarget {
-        language,
+        interface,
         target: rust::WORKER.into(),
         python: None,
       }
     }
-    Language::Python => python::scaffold(stage.path(), sdk_source, id, &uuid)?,
-    Language::Cpp => {
+    TargetInterface::EiWorker => python::scaffold(stage.path(), sdk_source, id, &uuid)?,
+    TargetInterface::EosNative => {
       ensure!(
         sdk_source.is_none(),
         "the C++ scaffold includes its SDK headers"
       );
       cpp::scaffold(stage.path(), &payload_namespace, &group)?;
       NodeTarget {
-        language,
+        interface,
         target: cpp::TARGET.into(),
         python: None,
       }
@@ -190,7 +250,7 @@ fn scaffold(
     },
     nodes: vec![target],
     package_config: if with_check {
-      Some(scaffold_configuration(stage.path(), id, language)?)
+      Some(scaffold_configuration(stage.path(), id, interface)?)
     } else {
       None
     },
@@ -221,9 +281,14 @@ fn scaffold(
 fn scaffold_configuration(
   stage: &Path,
   id: &str,
-  language: Language,
+  interface: TargetInterface,
 ) -> Result<configuration::Configuration> {
-  let runtime = matches!(language, Language::Python).then(|| "checker-runtime".into());
+  let language = match interface {
+    TargetInterface::IsosWorker => Language::Rust,
+    TargetInterface::EiWorker => Language::Python,
+    TargetInterface::EosNative => Language::Cpp,
+  };
+  let runtime = matches!(interface, TargetInterface::EiWorker).then(|| "checker-runtime".into());
   let checker = checker::scaffold(stage, language, runtime)?;
   let descriptor = configuration::SOURCE_DESCRIPTOR;
   let template = configuration::SOURCE_TEMPLATE;
@@ -309,7 +374,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   );
   let has_python = targets
     .values()
-    .any(|target| matches!(target.language, Language::Python));
+    .any(|target| target.interface == TargetInterface::EiWorker);
   let metadata = ReleaseMetadata::resolve(
     &source,
     &spec.package,
@@ -335,14 +400,23 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     File::create(&archive_path)?,
     Compression::default(),
   ));
-  for (language, probe) in [
-    (Language::Rust, packages::ISOS_UI_PROBE_PATH),
-    (Language::Rust, packages::ISOS_UI_ENDPOINTS_PROBE_PATH),
-    (Language::Python, packages::EI_WORKER_PROBE_PATH),
-    (Language::Cpp, packages::EOS_SOFTWARE_PROBE_PATH),
-    (Language::Cpp, packages::EOS_POOL_ROUTE_PROBE_PATH),
+  for (interface, probe) in [
+    (TargetInterface::IsosWorker, packages::ISOS_UI_PROBE_PATH),
+    (
+      TargetInterface::IsosWorker,
+      packages::ISOS_UI_ENDPOINTS_PROBE_PATH,
+    ),
+    (TargetInterface::EiWorker, packages::EI_WORKER_PROBE_PATH),
+    (
+      TargetInterface::EosNative,
+      packages::EOS_SOFTWARE_PROBE_PATH,
+    ),
+    (
+      TargetInterface::EosNative,
+      packages::EOS_POOL_ROUTE_PROBE_PATH,
+    ),
   ] {
-    if targets.values().any(|target| target.language == language) {
+    if targets.values().any(|target| target.interface == interface) {
       qualification::append_probe(&source, probe, &mut archive)?;
     }
   }
@@ -355,10 +429,10 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   for (name, target) in &targets {
     let output = stage.path().join(name);
     fs::create_dir(&output)?;
-    match target.language {
-      Language::Rust | Language::Python => {
+    match target.interface {
+      TargetInterface::IsosWorker | TargetInterface::EiWorker => {
         let binary = export_worker(&source, target, &output)?;
-        let entrypoint = if matches!(target.language, Language::Python) {
+        let entrypoint = if target.interface == TargetInterface::EiWorker {
           format!("workers/{name}.py")
         } else if targets.len() == 1 {
           WORKER.to_owned()
@@ -372,11 +446,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         )?;
         archive.append_path_with_name(&binary, entrypoint)?;
       }
-      Language::Cpp => {
-        ensure!(
-          target.python.is_none(),
-          "C++ target cannot specify a Python interpreter"
-        );
+      TargetInterface::EosNative => {
         let (binary, result) = cpp::build(&source, name, &output)?;
         let library = format!("lib/{name}.so");
         let mut digest = Sha256::new();
@@ -460,16 +530,10 @@ fn node_targets(nodes: &[NodeTarget]) -> Result<BTreeMap<&str, &NodeTarget>> {
 }
 
 fn export_worker(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
-  let built = match target.language {
-    Language::Rust => {
-      ensure!(
-        target.python.is_none(),
-        "Rust worker target cannot specify a Python interpreter"
-      );
-      cargo_build(source, &target.target)?
-    }
-    Language::Python => return python::export(source, target, output),
-    Language::Cpp => unreachable!("C++ targets are built as native plugins"),
+  let built = match target.interface {
+    TargetInterface::IsosWorker => cargo_build(source, &target.target)?,
+    TargetInterface::EiWorker => return python::export(source, target, output),
+    TargetInterface::EosNative => unreachable!("native targets are built as libraries"),
   };
   let binary = output.join("worker");
   fs::copy(built, &binary).context("stage worker executable")?;
@@ -497,10 +561,10 @@ struct PackageInventory {
 impl PackageInventory {
   fn add_worker(&mut self, target: &NodeTarget, entrypoint: &str, inventory: Value) -> Result<()> {
     let id = self.insert(target, inventory, None)?;
-    let adapter = if matches!(target.language, Language::Python) {
+    let adapter = if target.interface == TargetInterface::EiWorker {
       EI_PYTHON_WORKER
     } else {
-      "unix-socket-v1"
+      ISOS_UI_WORKER
     };
     self.processes.push(json!({
       "node_type":id,"entrypoint":entrypoint,"lifecycle_adapter":adapter,"resources":[]
@@ -527,10 +591,10 @@ impl PackageInventory {
     inventory: Value,
     implementation: Option<Value>,
   ) -> Result<String> {
-    let (core, format) = match target.language {
-      Language::Rust => ("isos", node_sdk::Owner::Isos.inventory_format()),
-      Language::Python => ("ei", EI_PYTHON_WORKER),
-      Language::Cpp => ("eos", node_sdk::Owner::Eos.inventory_format()),
+    let (core, format) = match target.interface {
+      TargetInterface::IsosWorker => ("isos", node_sdk::Owner::Isos.inventory_format()),
+      TargetInterface::EiWorker => ("ei", EI_PYTHON_WORKER),
+      TargetInterface::EosNative => ("eos", node_sdk::Owner::Eos.inventory_format()),
     };
     ensure!(
       inventory["format"] == format,
@@ -549,10 +613,10 @@ impl PackageInventory {
       "{}: inventory node must declare the {core} owner",
       target.target
     );
-    if matches!(target.language, Language::Cpp) {
+    if target.interface == TargetInterface::EosNative {
       ensure!(
         node["node_type"]["kind"] == "software" && node["node_type"]["lifecycle"] == "internal",
-        "{}: the C++ facade requires an ordinary EOS software node",
+        "{}: the native SDK interface requires an ordinary EOS software node",
         target.target
       );
     }
@@ -647,9 +711,42 @@ mod tests {
   use super::*;
 
   #[test]
+  fn sdk_target_accepts_interface_and_compatible_legacy_selection() {
+    for (language, interface) in [
+      ("rust", TargetInterface::IsosWorker),
+      ("python", TargetInterface::EiWorker),
+      ("cpp", TargetInterface::EosNative),
+    ] {
+      let legacy: NodeTarget = serde_json::from_value(json!({
+        "language": language, "target": "example"
+      }))
+      .unwrap();
+      assert_eq!(legacy.interface, interface);
+      let explicit = serde_json::to_value(&legacy).unwrap();
+      assert!(explicit.get("language").is_none());
+      let round_trip: NodeTarget = serde_json::from_value(explicit).unwrap();
+      assert_eq!(round_trip.interface, interface);
+    }
+    let ei_with_interpreter: NodeTarget = serde_json::from_value(json!({
+      "language": "python", "interface": "ei.owner.stage.v1",
+      "target": "worker", "python": "/sdk/bin/python"
+    }))
+    .unwrap();
+    assert!(ei_with_interpreter.python.is_some());
+    for invalid in [
+      json!({"target":"example"}),
+      json!({"target":"example","interface":"unknown"}),
+      json!({"target":"example","language":"rust","interface":"isos_node_v1"}),
+      json!({"target":"example","interface":"isos_node_v1","python":"/sdk/bin/python"}),
+    ] {
+      assert!(serde_json::from_value::<NodeTarget>(invalid).is_err());
+    }
+  }
+
+  #[test]
   fn inventory_accepts_equal_descriptors_and_rejects_conflicting_ids() {
     let target = NodeTarget {
-      language: Language::Rust,
+      interface: TargetInterface::IsosWorker,
       target: "test".into(),
       python: None,
     };

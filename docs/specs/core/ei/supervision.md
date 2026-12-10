@@ -1,6 +1,8 @@
 # EI Agent runtime supervision and recovery
 
-EI Agent starts only through the IsOS saved graph, Check, Apply and Run. The EI System owner is the sole composition root for node instances, connections, run identity and direct children. The old `core.launch`, standalone northbound Agent pipeline and process-local StageRuntime have been removed; `ei --mode live` cannot start a parallel Agent.
+[中文][doc:design.ei.runtime.runtime:zh] | [Context, inference and mission execution][doc:design.ei] > EI Agent runtime supervision and recovery
+
+The IsOS manager starts EI Agent from a saved graph after Check and Apply. During Run, the EI System owner alone composes node instances, connections, run identity, and direct children. The retired `core.launch`, standalone northbound Agent pipeline, and process-local StageRuntime are gone. `ei --mode live` cannot start a parallel Agent.
 
 ## Current execution chain
 
@@ -24,7 +26,7 @@ Use foundation time and diagnostics through EI injection and event policy. Measu
 
 ## Verification
 
-From repository root run `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/tests/ei/test_launch_routing.py ei/tests/ei/test_owner_transport.py ei/tests/ei/test_owner_bridge.py ei/tests/ei/test_robot_tasks.py ei/tests/ei/test_robot_commands.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
+From repository root run `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`. These exercise retired-entry rejection, owner data admission, node tasks and Stop. Local tests do not establish a MuJoCo field replay or release qualification.
 
 **Integration verification.** Run `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks` from the repository root. On 2026-12-10 this passed formatting, Ruff, Pyright, all nine import contracts and 1,577 tests, with six skipped. `cargo test -p isos-foundation --locked` passed 62 tests and `cargo clippy -p isos-foundation --all-targets --locked` passed. Evidence is in the ignored `data/test/ei-graph-pr650/` directory.
 
@@ -32,28 +34,7 @@ From repository root run `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/
 
 <a id="ei-runtime-design"></a><a id="architecture"></a><a id="owned-modules"></a><a id="data-flow"></a><a id="conditions"></a><a id="related-documentation"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="mapping-and-ordering"></a><a id="durable-operation-recovery"></a><a id="supervisor"></a><a id="registration-and-state"></a><a id="start-and-readiness"></a><a id="failure-and-restart-process"></a><a id="stop-and-edge-conditions"></a>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-
+[doc:design.ei]: <../ei.md>
+[doc:design.ei.runtime.runtime:zh]: <../../../../docs_cn/specs/core/ei/supervision_cn.md>
 <!-- doc-links:end -->

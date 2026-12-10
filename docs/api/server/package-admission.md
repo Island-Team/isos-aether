@@ -1,8 +1,8 @@
 # Verified package admission
 
-[中文][doc:sdk.package.verification:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.verification:zh] | [API][doc:interfaces] > Verified package admission
 
-Review how IsOS verifies installed bytes, reader capabilities and receipts.
+IsOS admits a package using the exact installed bytes and its verified receipt. Reader capabilities determine whether the manager and execution owners can use the declared contributions.
 
 <a id="verification"></a><a id="verification--verified-package-admission"></a><a id="doc-sdk-package-verified-package-admission"></a>
 
@@ -56,29 +56,10 @@ When a selected package declares `compatibility.required_owner_capabilities`, Is
 | `reader.requested` | object / requested claim | Applicable graph version, full type, feature, and exact package pin; inapplicable values are null. |
 | `reader.supported` | object / advertised claims | Sorted graph versions, type versions, full IDs, and features; untrusted claims are empty arrays. |
 
-[P01 frozen verification cases][doc:crates.isos.tests.fixtures.package-verification] · [Reader feature cases][doc:crates.isos.tests.fixtures.reader-features]
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/server</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EI server interfaces](ei.md)
-  - [EOS server interfaces](eos.md)
-  - [IsOS server interfaces](isos.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:crates.isos.tests.fixtures.package-verification]: <../../../crates/isos/tests/fixtures/package_verification/README.md>
-[doc:crates.isos.tests.fixtures.reader-features]: <../../../crates/isos/tests/fixtures/reader_features/README.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.packages-http-api]: <isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:packages]: <../../start/cli/packages.md>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
+[doc:packages]: <../../start/packages.md>
 [doc:sdk.package.verification:zh]: <../../../docs_cn/api/server/package-admission_cn.md>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # EOS 硬件适配器
 
-EOS 适配器 SDK 定义已验证的软件包贡献如何为一次运行绑定摄像头、底盘和机械臂。适配器声明定义设备设置、端口与能力，EOS 在使用前核对所选绑定。
+[English][doc:sdk.eos.hardware:en] | [硬件资源与命令准入][doc:design.eos] > EOS 硬件适配器
+
+已验证软件包可通过适配器 SDK 将相机、底座或机械臂绑定到一次 EOS 运行。适配器声明描述设备设置、端口和能力。EOS 在使用适配器前检查所选绑定。
 
 <a id="general_hardware_cn"></a><a id="general_hardware_cn--eos-通用硬件声明"></a><a id="eos-通用硬件声明"></a><a id="doc-sdk-eos-hardware-general-eos-hardware-declarations"></a>
 
@@ -91,7 +93,7 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 **云台。** 可选 command 输入使用 normalized_axes_command，轴名恰为 pan 与 tilt。不虚构位置输出；同一 EOS 实例的部件 Dispatcher 可将输入绑定到 gimbal 等部件名。同一运行不能由第二个 Dispatcher 认领此节点。
 
-载荷字段、约束与示例统一见[共享硬件载荷][doc:types.hardware]。
+载荷字段、约束与示例统一见共享硬件载荷。
 
 <a id="通用数据"></a><a id="device"></a><a id="eoshardwarecameradevicev02"></a><a id="节点作用"></a><a id="所有者与生命周期"></a><a id="data-payloads"></a><a id="数据负载字段"></a><a id="隔离模拟相机"></a><a id="负载-schema-与有效示例"></a><a id="base--device"></a><a id="eoshardwarebasedevicev02"></a><a id="base--节点作用"></a><a id="base--所有者与生命周期"></a><a id="normalized-axes"></a><a id="eoshardwarebasenormalized_axesv02"></a><a id="节点作用-1"></a><a id="所有者与生命周期-1"></a><a id="base--data-payloads"></a><a id="base--数据负载字段"></a><a id="base--负载-schema-与有效示例"></a><a id="manipulator--device"></a><a id="eoshardwaremanipulatordevicev02"></a><a id="manipulator--节点作用"></a><a id="manipulator--所有者与生命周期"></a><a id="normalized-cartesian"></a><a id="eoshardwaremanipulatornormalized_cartesianv02"></a><a id="manipulator--节点作用-1"></a><a id="manipulator--所有者与生命周期-1"></a><a id="manipulator--data-payloads"></a><a id="manipulator--数据负载字段"></a><a id="manipulator--负载-schema-与有效示例"></a><a id="binary"></a><a id="eoshardwaregripperbinaryv02"></a><a id="gripper--节点作用"></a><a id="gripper--所有者与生命周期"></a><a id="gripper--data-payloads"></a><a id="gripper--数据负载字段"></a><a id="gripper--负载-schema-与有效示例"></a><a id="torso--normalized-axes"></a><a id="eoshardwaretorsonormalized_axesv02"></a><a id="torso--节点作用"></a><a id="torso--所有者与生命周期"></a><a id="torso--负载-schema-与有效示例"></a><a id="eoshardwaregimbalnormalized_axesv02"></a><a id="capture-scheduling"></a>
 **采集调度。** 源节点可以公开 `settings.capture_frequency_hz`。EOS 优先使用其注册设置值或注册默认值安排采集，再回退到旧的 `adapter.settings.frequency_hz`；没有该设置声明的节点类型继续使用 adapter 值。这是通用规则，不识别具体相机包。两种形式同时出现时，节点设置具有最终效力。宽、高、JPEG 质量、频率与 observation 准入上限仍可在生产节点调整。
@@ -114,31 +116,11 @@ Apply 验证所选软件包服务，并将引用及其节点路径记录在不�
 
 **结果与 Stop。** 适配器投递成功回执与实测效果分开。Context 默认命令模式将匹配的成功回执报告为受理，不验证效果，并允许空的完成检查声明。显式效果验证模式将描述符检查绑定到已准入参数并要求更新的实测证据；空检查不能使该模式合格。对此类控制模型可返回 `checks:[]`。旧任务检查只在旧控制上继续兼容。Stop 仍需要 owner 与适配器证据；取消或传输超时均不证明物理停止。结果未知不自动重放。新载体不新增长操作进度协议、导航资格或急停恢复权限；这些需要所属生命周期契约，恢复仍要求操作员明确确认。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [命令准入与分派](dispatcher_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:design.eos]: <../eos_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
+[doc:sdk.eos.hardware:en]: <../../../../docs/specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf_cn.md>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>

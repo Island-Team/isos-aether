@@ -2,183 +2,284 @@
 
 # System architecture
 
-IsOS uses a saved graph to coordinate deployment, cognition, and guarded hardware execution.
+[中文][doc:system.overview:zh] | [IsOS][doc:project] > System architecture
+
+A saved graph connects deployment, cognition, and device execution. The Island OS (IsOS) manager prepares and supervises the deployment. Embodied Intelligence (EI) uses goals and observations to propose actions, while Embodied OS (EOS) observes devices and decides which actuator commands to admit.
 
 <a id="system-responsibilities"></a>
 
-The manager prepares and supervises a run. EI and EOS each own their runtime and direct workers. EOS supplies observations to EI and admits command requests before they reach devices.
-
-**IsOS manager.** The [deployment manager][doc:design.isos] owns saved graphs, verified packages, Apply, deployment identity, and the local operator API.
-
-**EI.** The [cognition and execution owner][doc:design.ei] admits observations and manages context, Mission work, and execution records.
-
-**EOS.** The [hardware owner][doc:design.eos] manages devices, health, and observation resources. Its Dispatcher admits actuator commands.
-
-[中文][doc:system.overview:zh]
-
 ## Deployment and data flow
 
-CLI commands and owner contracts use IsOS for the manager. The platform bundle also includes EI, EOS, and the clients.
-
-Graphs can run without package dependencies. A graph that uses an external contribution selects its independently installed release, and IsOS binds that release to its declared owner during deployment.
-
-**Shared foundation:** `isos-foundation` provides common time, diagnostics, bounded I/O and CPU transport mechanisms for IsOS, EI and EOS. It is a library loaded by each owner, not another owner or a central service required for local logging. The [foundation contract][doc:sdk.foundation] defines the Rust/Python boundary. Owner admission, resource budgets, lifecycle policy and Stop proof stay with their owners. `isos-infra` is reserved for ML infrastructure; that reservation does not advertise an implemented ML provider.
-
-The diagram shows the supported owner paths, including EOS admission before actuation.
+An operator selects a graph through the CLI, TUI, or Workbench. The IsOS manager verifies packages, applies the saved revision, and prepares read-only configuration for EI and EOS. During a run, EOS supplies observations and receipts to EI. EI sends command requests to EOS, where Dispatcher admission controls what reaches the device.
 
 ```mermaid
-flowchart LR
-  Operator[Operator: Web / TUI / CLI] --> IsOS[IsOS: saved graph and admitted run]
-  IsOS -->|Read-only applied projection| EI[EI: context and execution bookkeeping]
-  IsOS -->|Read-only applied projection| EOS[EOS: resources and Dispatcher]
-  EOS -->|Observations and receipts| EI
-  EI -->|Command requests| EOS
-  EOS -->|Dispatcher admission| Hardware[Hardware or simulator]
-  Hardware -->|Samples| EOS
-  IsOS -->|Selected service lifecycle| Services[Verified package services]
+flowchart TD
+    Operator["Operator"] --> Manager["IsOS manager"]
+    Manager -->|Applied configuration| EI["EI"]
+    Manager -->|Applied configuration| EOS["EOS"]
+    EOS -->|Observations and receipts| EI
+    EI -->|Command requests| EOS
+    EOS -->|Dispatcher admission| Device["Device or simulator"]
+    Device -->|Samples| EOS
 ```
 
-Guided and advanced workflows share the owner interfaces. The Web package editor and CLI can validate the same configuration through IsOS. The workbench can guide an operator through graph admission and startup, while an integrator can control each step with explicit revisions and inspect its result. Package authors can scaffold a supported node or write against the same SDK declarations and lifecycle contracts. [Package operations][doc:packages] · [Node authoring][doc:sdk.node] · [Server interfaces][doc:interfaces.servers]
+The manager coordinates Run and Stop. Each core supervises its direct workers, and the IsOS manager also supervises package services bound by selected EOS hardware nodes. Clients can read supported EOS image and status outputs for monitoring.
 
-**Lifecycle and authority:** IsOS publishes saved graphs and immutable applied projections. Each process supervises its direct workers; IsOS also supervises selected package services. Graphs select capabilities and connections, but owners admit each generation and supported route. A model answer, declaration or compatible payload grants no actuator route; Dispatcher retains final command authority.
+<a id="extension-interfaces"></a><a id="doc-system-overview-unified-extensions"></a>
 
-**Current paths:** Managed owner execution, compatible local publication and selected cross-owner routes are available. See [simulator composition][doc:design.isos.robot]. Direct library calls and process-local composition do not qualify additional graph routes.
+## Graph and shared interfaces
 
-**Shared contracts:** Owners share contracts and selected transports, retaining separate state and authority. The [datatype guide][doc:types.descriptors] maps shared payloads to their sources. The [SDK][doc:sdk] and [servers][doc:interfaces.servers] define the interfaces and their versioning.
+The graph describes what runs and how data moves between instances. The selected catalog supplies the declarations used to interpret it.
 
-## Extension interfaces
+**Nodes and node types.** A type declares its execution core, ports, settings, and implementation. A graph node is an instance of that type with its own path and configuration.
 
-**Current foundation.** Built-in catalogs and verified package releases share [node declarations][doc:sdk.node], [datatype descriptors][doc:types], and the [package contribution contract][doc:sdk.package]. Owners still use different implementation adapters, and some graph routes depend on specific built-in node IDs or contribution origins.
+**Ports and datatypes.** Input and output ports reference versioned datatypes that define payload shape and meaning. A graph edge connects a source output to a receiving input. Owners admit the wiring against the delivery contract and supported route.
 
-**Current boundary gaps.** The manager’s [node event route][doc:interfaces.server.isos.node-events] checks a concrete chain of demo node types. Contributed IsOS UI workers accept Workbench requests, and graph admission rejects edges to or from them. The EI owner rejects package route claims that would replace built-in delivery. These are current execution limits. The [shared datatype registry][doc:sdk.node.unified-datatype-registration] already applies one descriptor identity and collision contract.
+**Packages.** External packages supply additional node types, datatypes, or implementations as exact releases. Verified contributions join built-ins in the selected catalog. A graph selects a built-in by type ID. For an external type, it also supplies a package pin that IsOS resolves to an exact verified release.
 
-<a id="doc-system-overview-unified-extensions"></a><a id="isos"></a><a id="whole-core-purpose-and-current-foundation"></a><a id="intended-system-structure"></a><a id="target-architecture-not-implemented"></a><a id="one-typed-plan-from-graph-to-execution"></a><a id="portability-and-the-open-package-economy"></a><a id="traceability-experiments-and-simulation-to-real-transfer"></a><a id="ui-priorities"></a><a id="cross-owner-contracts"></a><a id="doc-system-overview-isos"></a>
+The [API overview][doc:interfaces] defines the public node, port, datatype, and package contracts.
+
+<a id="doc-system-overview-package-execution"></a>
+
+### Package registration and execution
+
+**Implemented.** A source-built IsOS manager and the manager in a compatible installed bundle use the same `isos pkg` workflow. `pkg add-path` authorizes a package checkout build and verifies its resulting archive. `pkg install` acquires a release or accepts a supplied manifest and archive. Both feed the verified store, where receipts preserve package identity and origin. A graph selects an exact store slot. Check and Apply resolve the selected declarations and owner capabilities. Run rechecks the applied binding before the owner loads or starts an implementation. See [build, registration, and host selection][doc:design.isos.pkg.build-registration] for the resolution and handoff.
+
+A package can contribute several implementation types under one release manifest. Its declared owner and versioned interface determine how each contribution runs.
+
+| Owner | Implemented package interface | Where it runs |
+| --- | --- | --- |
+| [IsOS](#doc-system-overview-isos) | External UI worker (`isos.ui.external.v1`) | The manager starts the package executable as a direct child and calls it over a private Unix socket. |
+| [EI](#doc-system-overview-ei) | Linux C ABI (`isos_node_v1`) or external stage worker (`ei.owner.stage.v1`) | EI loads a verified library in its owner process, or launches an executable or Python stage as a child with synchronous Unix-socket calls. |
+| [EOS](#doc-system-overview-eos) | Linux native plugin or owner-managed process | The EOS runtime calls a verified C ABI library for software, hardware or media on its admitted route. The EOS owner starts supported package processes with their declared lifecycle adapters. |
+| EOS hardware backed by a package service | Verified native adapter plus a declared `runtime_services` entry | IsOS supervises the service process. EOS uses the private endpoint through the selected adapter and retains Dispatcher and device Stop authority. |
+
+**Planned registration and runtime split.** Keep one foundation for shared primitives. IsOS and EOS use its Rust API and the shared Rust node SDK. During discovery and Apply, EI can use a thin Python binding to the same Rust registry validator. During Run, EI keeps its Python node host and calls the existing foundation bindings for shared primitives. The [registration and runtime design][doc:design.isos.pkg.shared-registration] defines the proposed boundary and verification.
+
+The [foundation design][doc:foundation.design] describes the planned static contracts, generated catalogs, development and release data roots, and unified type registry.
+
+**Planned.** Extend source and installed-release qualification to every supported package execution interface. The release gate already replays the packaged EI worker, while package Check has additional owner replay lanes. Full parity requires each interface to have a reproducible candidate archive and a replay through the same package and graph commands in both product forms. Until that evidence exists, treat support by a runtime or source builder and qualification on a particular release bundle as separate claims.
+
+<a id="isos"></a><a id="whole-core-purpose-and-current-foundation"></a><a id="intended-system-structure"></a><a id="target-architecture-not-implemented"></a><a id="one-typed-plan-from-graph-to-execution"></a><a id="portability-and-the-open-package-economy"></a><a id="traceability-experiments-and-simulation-to-real-transfer"></a><a id="ui-priorities"></a><a id="cross-owner-contracts"></a><a id="doc-system-overview-isos"></a>
 
 ## IsOS
 
-IsOS manages the deployment lifecycle and exposes its state to operator clients.
+The IsOS manager is the configuration hub for the whole deployment. It presents the shared node catalog, owns saved graphs and deployment identity, and combines verified packages and graph settings into the inputs each core runs. Its **UI layer** receives operator input and displays deployment state. [IsOS design specs][doc:design.isos]
 
-**Deployment:** validate selected graphs and package content, create applied generations, coordinate Run and Stop. Installation, graph admission and execution are separate operations.
+<a id="initialization-to-runtime-handoff"></a><a id="deployment-handoff"></a>
 
-**Clients:** edit drafts and render owner projections; the manager owns saved bytes, revision checks and run identity.
-
-**Evidence:** status, logs and samples have distinct meanings; none replaces an owner’s terminal command or Stop result.
-
-**Mechanisms:** [runtime][doc:design.isos.runtime], [package admission][doc:design.isos.pkg], [logging][doc:design.isos.logger], [node hosting][doc:design.isos.sdk], [UI][doc:design.isos.ui.webui]. **Operations:** [packages][doc:packages], [first use][doc:isos.first-use].
-
-<a id="initialization-to-runtime-handoff"></a>
-
-### Deployment handoff
-
-**Partial.** Apply validates and publishes an immutable configuration. Run rechecks the recorded inputs and starts the selected owners and services. Check provides early diagnostics. The target adds build-bound inventory and unified setup through IsOS.
-
-```mermaid
-flowchart LR
-  subgraph Init["Initialization"]
-    B["Target build: generate artifacts and registry inventory"]
-    C["Saved graph and deployment settings"]
-    A["Apply: validate and generate immutable configuration"]
-    B --> A
-    C --> A
-  end
-  A --> P["Applied deployment"]
-  P --> R["Run: recheck identity and launch owners and services"]
-  R --> T["Runtime: existing EI and EOS execution paths"]
-```
-
-Build outputs a registry inventory bound to the product or package build, including node and datatype descriptors and capability declarations. Apply takes verified inventories, exact package selections, and saved settings, invokes owner validation, and generates immutable deployment configuration. Run rechecks the recorded revision and inputs, starts services and owners in dependency order, and waits for their readiness reports.
+Apply binds the saved graph to verified inputs and generates owner configuration. Run rechecks that binding before starting the selected components. [Configuration file layout][doc:design.isos.runtime.config-layout]
 
 <a id="ei"></a><a id="whole-core-structure"></a><a id="implemented-execution-paths"></a><a id="algorithms-limits-and-failure-containment"></a><a id="target-architecture-and-delivery-order"></a><a id="doc-system-overview-ei"></a>
 
 ## EI
 
-EI owns cognition and execution bookkeeping for admitted work.
+EI focuses on a common harness for decision systems and a framework for model inference. The harness connects **Bridge** observation and external I/O, **Cognition** context and model calls, and **Mission** tasks, plans, memory, and execution state. **System** composes and supervises these layers. [EI design specs][doc:design.ei]
 
-**Domains:** Cognition owns models and model context; Mission owns scheduling, plans, memory and execution state; Bridge owns external I/O and observation admission. System composes lifecycle. Reusable domains depend on supported interfaces; nodes and System own concrete graph composition.
-
-**Current execution:** EI admits source-attributed observations, builds bounded context and records outcomes. It connects to configured external EOS endpoints. Context/inference/translation and the qualified robot session can run; Mission orchestration and direct library composition retain separate availability boundaries. See [algorithms][doc:design.ei] and [graph availability][doc:nodes.ei].
+**Inference framework target.** Within EI’s inference graph, a node represents model weights and the computation that uses them. An edge carries tensors between those nodes. This graph sits inside EI’s inference implementation. The deployment graph declares the inference capability and its public ports. The target uses Rust for shared infrastructure across the decision harness and inference framework, with reusable model execution in `crates/isos-infra/`. Today, the implemented inference node calls an external HTTP model service that owns the weights. [Current inference runtime][doc:design.ei.cognition.model]
 
 <a id="eos"></a><a id="whole-core-composition"></a><a id="implemented-foundation"></a><a id="future-focus"></a><a id="robot-control-graph"></a><a id="doc-system-overview-eos"></a>
 
 ## EOS
 
-EOS owns device access, observation resources, and command admission.
+EOS owns hardware drivers, safety, and low-level reflexes where a deployment uses them. **Hardware** connects devices or simulators, **Pool** retains typed samples, and **Interface** exposes the gateway’s defined observation and request routes. Gateway routing and admission are implemented in EOS code. **Inference** processes supported sensor inputs, **Skill** prepares bounded control targets, and **Dispatcher** decides which actuator commands may be released. [EOS design specs][doc:design.eos]
 
-**Runtime:** validate the selected instance, construct hardware/software nodes, manage bounded observations and admitted exchanges.
+<a id="doc-system-overview-time-trace"></a><a id="time-oriented-deployment-and-data-trace"></a>
 
-**Dispatcher:** check authority and hardware conditions before release, retain outcome identity and fence uncertain execution.
+The [runtime design specs](#doc-specs-core) explain how the cores implement these boundaries, including [deployment and data trace][doc:system.overview.time-trace].
 
-**Adapters and gateways:** provide device behavior and transport through the existing actuator admission path.
+<a id="doc-documentation-map"></a><a id="documentation"></a>
 
-**References:** [runtime mechanisms][doc:design.eos], [built-in ports/settings][doc:nodes.eos], [hardware extension contract][doc:sdk.eos.hardware].
+## Documentation map
 
-> **Tip:** If a graph does not run, use [first use][doc:isos.first-use] to check its selected packages and deployment. Confirm concrete node availability in the [EI][doc:nodes.ei] and [EOS][doc:nodes.eos] references; compatible ports alone do not establish a supported route.
+The [repository README][doc:project] introduces IsOS and leads to the first deployment. Use this map to find the guide that owns your task, from installing a release and running a graph to implementing an interface or verifying a change.
 
-<a id="doc-system-overview-time-trace"></a>
+<a id="read-by-task"></a><a id="documentation-tree"></a>
 
-## Time-oriented deployment and data trace
+The major branches below follow the reader’s path from the repository introduction to operating instructions, contracts, and implementation details.
 
-| Reference | Scope and meaning |
-| --- | --- |
-| Deployment | A manager-issued timestamped ID identifies one deployment attempt. The deployment record binds it to the graph format version, exact graph digest and package pins. |
-| Node | Registered node type and persistent instance index within the graph. Removing a node leaves other indices intact. A running node is identified by its deployment and node reference. |
-| Port | Node, direction, exact datatype and a stable slot. Keep the declared name for operator lookup. |
-| Edge | Ordered pair of output and input port references. The deployed graph defines its transport and delivery policy. |
-| Publication | Deployment, output port, producer epoch and sequence. The edge identifies delivery to a particular input. Fan-out retains the publication reference. |
+- **[First use][doc:isos.first-use].** Install, configure, run, and stop a deployment.
+- **[API][doc:interfaces].** Read the public contracts.
+- **[Runtime specifications](#doc-runtime-specifications).** Look up implementation details by owner.
+- **Project development.** Find change and verification steps in [contributing][doc:contributing]. The [examples][doc:examples] show composition and authoring.
+- **Delivery.** The root `roadmap.md` tracks milestones and acceptance criteria. The [release guide][doc:release] covers publication and the changelog records versions and completed changes.
 
-A publication records its source time and clock domain. A producer epoch distinguishes sequence resets. Compare source times only when their clock identities and epochs allow it. Use local monotonic time for scheduling, latency and deadlines, and UTC for operator lookup. At a traced processing boundary, record the input publications actually used to produce an output. A periodic output can have no input references, and a joined output can reference several inputs of different ages.
+**Ownership:** Architecture explains system design and implementation status. API guides define public interfaces. Node specs document built-ins, Core specs explain runtime mechanisms, and start guides give operating procedures. [Contributing][doc:contributing.documentation-ownership] defines editing and consolidation rules.
 
-The deployment and node are the two allocated platform identities in this target. Ports, edges and publications are scoped references. Node-local bookkeeping remains local unless a published record needs to expose a relationship. Existing graph paths, owner fences and request and command contracts remain valid during migration. Dispatcher continues to own durable admission, retry and Stop decisions.
+**Names:** Graph paths, node types, package identities, ports and source modules have different scopes. See the [naming contract][doc:sdk.node.namespaces].
 
-Current rollout uses timestamped manager deployment IDs, authored node paths and declared port names in validated edge references, and retained publication origins on EOS pool reads. Persistent numeric graph indices, cross-owner publication references, and lineage for transformed outputs remain target work.
+### Repository layout
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
+The directories below separate deployment management, cognition, hardware execution, user interfaces and shared contracts.
 
-Browse documents and subfolders here.
+**`crates/isos/`:** The Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. Start here for deployment lifecycle or server changes; see Graph deployment and process supervision.
 
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API](api.md)
-  - [Repository changelog](changelog.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
+**`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node’s ports and settings belong with its declaration.
 
-</details>
-<!-- doc-navigation:end -->
+**`crates/isos-node-sdk/`:** The authoring and external-worker SDK for IsOS nodes. It connects shared node declarations to IsOS-owned worker hosting so package authors can use the same interfaces as built-ins; see [IsOS SDK][doc:sdk.isos].
+
+**`crates/node-sdk/`:** Shared Rust node infrastructure used through the IsOS and EOS SDKs. It provides declarations, datatype registration and validation, and local lifecycle/delivery mechanisms. Reusable payload definitions come from `contract/`; the node contract defines their public rules.
+
+**`ei/`:** The Python cognition and execution-bookkeeping component. `ei/node/` contains concrete nodes, `ei/lib/node/` supplies their SDK, and `ei/core/` contains reusable Cognition, Mission, Bridge and lifecycle services. Node-specific behavior stays with its node; shared algorithms and owner services belong in Context, inference and mission execution.
+
+**[`eos/`][doc:eos].** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see Hardware resources and command admission.
+
+**`ui/`:** The React browser workbench and Ink terminal interface, together with their shared client services. These clients inspect and operate deployments through server APIs; deployment and actuator admission remain with their owners. See [Workbench design][doc:design.isos.ui.webui].
+
+**`contract/`:** Shared machine-readable interfaces: payload schemas, protocols, native headers, conformance fixtures and generated bindings. Repository-owned reusable public datatypes are defined here and exposed through SDKs; external packages supply their own namespaced descriptors through the same registry. Types private to one node or Core module stay beside their owner. The [contract source map][doc:contracts] identifies authored sources and generated consumers.
+
+**`config/`:** Shipped configuration defaults and graph templates, including the demo graph and its UI composition. Use these as the supported starting points for configuration.
+
+**`examples/`:** Focused examples for graph composition and node/package authoring. Each example explains its setup and supported scope and links to the interfaces it demonstrates.
+
+**`scripts/`, `tests/`:** Repository-wide generators, formatting/check tools and cross-component tests or fixtures. Component-specific tests also live beside their owning Rust crates or Python package. Use the development checks to choose validation for the boundary you change.
+
+**`docs/`, `docs_cn/`:** English documentation and its Chinese mirror. API pages define public contracts, node specs document built-ins, Core specs explain implementation, and start guides cover operation.
+
+**`docs/assets/`:** Images and other assets shared by documentation pages. Both languages reference these resources; preserve their paths when reorganizing prose.
+
+**`data/`:** Ignored local working data such as runtime state, user content, caches and verification logs. It holds machine/run-specific output rather than checked-in source; development evidence is saved under `data/test/<run-id>/`.
+
+<a id="doc-runtime-specifications"></a><a id="core-runtime-mechanisms"></a>
+
+## Runtime specifications
+
+The runtime specifications trace a graph from deployment preparation through cognition, device execution, and Stop. Use the core guides to understand the mechanisms each owner runs, and the node guides to find behavior a graph can select.
+
+<a id="specification-modules"></a>
+
+Each core owns reusable runtime mechanisms. Its built-in nodes expose concrete behavior that a graph can select and connect.
+
+**Core modules.** Use the [owner guides](#doc-specs-core) to trace deployment, cognition and task execution, or hardware and command admission through the runtime.
+
+**Shared types and package nodes.** Follow package node setup from payload registration and package selection through native or worker startup.
+
+**Built-in nodes.** Use the [node catalog](#doc-specs-nodes) to find shipped components by core, layer, and group. Each node reference covers ports, settings, availability, and Stop behavior.
+
+<a id="doc-specs-core"></a><a id="core-modules"></a>
+
+### Core modules
+
+The first part of a node type ID is its core namespace, which identifies the execution owner. Each owner guide maps its runtime mechanisms and authoring interfaces to the module pages.
+
+**Island OS (IsOS) manager.** The `isos` core verifies packages and turns saved graphs into supervised deployments.
+
+**Embodied Intelligence (EI).** The `ei` core turns observations and operator goals into context, plans, and action requests.
+
+**Embodied OS (EOS).** The `eos` core connects graphs to devices and simulators, retains observations, and admits actuator commands.
+
+<a id="doc-specs-nodes"></a><a id="built-in-nodes"></a>
+
+### Built-in nodes
+
+A built-in node is a graph component supplied with IsOS. Choose a capability below, then check the node’s availability, inputs and outputs, settings and Stop behavior before connecting it. Each catalog names the component that hosts its nodes.
+
+- [Workbench controls and monitors](#doc-specs-nodes-isos) cover operator activation, text goals, camera views and model results.
+- [Cognition and task execution](#doc-specs-nodes-ei) cover context assembly, model inference, task selection and translating results into command proposals.
+- [Hardware, observations and command dispatch](#doc-specs-nodes-eos) cover mock hardware, resource pools, sensor processing and actuator admission.
+
+To place a node in a graph, read how a [saved instance selects its type and inputs][doc:sdk.node.saved-node-instance]. The shared payload reference defines the data carried by ports. Check the supported route in the node reference before you [validate and run the graph][doc:isos.first-use]. To contribute a new implementation, start with [package and node authoring][doc:sdk].
+
+<a id="doc-specs-nodes-isos"></a><a id="workbench-controls-and-monitors"></a>
+
+#### IsOS nodes
+
+<a id="isos-built-in-nodes"></a>
+
+The IsOS manager hosts the graph nodes that connect an operator’s workbench to a deployment. Choose a reference by what the operator needs to send or see.
+
+<a id="node-layers"></a>
+
+**[UI][doc:node.isos-ui].** [Operator inputs][doc:nodes.isos.ui.input] send activations and retain text goals. [Monitors and camera control][doc:nodes.isos.ui.monitor] display camera streams and model results and control a virtual camera.
+
+Commands to physical actuators pass through [EOS Dispatcher admission][doc:nodes.eos.dispatcher].
+
+<a id="doc-specs-nodes-ei"></a><a id="cognition-and-task-execution"></a>
+
+#### EI nodes
+
+<a id="ei-built-in-nodes"></a><a id="readme--bridge"></a><a id="readme--cognition"></a><a id="readme--mission"></a>
+
+EI hosts the nodes that receive observations and goals, prepare model context, and process tasks. The feature references use the registered layer names Bridge, Cognition and Mission.
+
+<a id="node-layers-1"></a>
+
+**[Bridge][doc:nodes.ei.bridge].** Receives activations and arm status, monitors health, and forwards results. Its [translator][doc:nodes.ei.bridge.command] turns model results into command proposals. EOS Dispatcher admits actuator commands.
+
+**[Cognition][doc:node.ei-cognition].** Assembles observations and goals in [context nodes][doc:nodes.ei.cognition.context]. [Model nodes][doc:nodes.ei.cognition.model] run inference and report provider availability, including the llama and OpenAI-compatible interfaces.
+
+**[Mission][doc:nodes.ei.mission].** Selects pending work by priority and reports planner availability.
+
+For calls made directly from code, use the [Cognition and Mission library interfaces][doc:sdk.ei.library]. When updating an older graph, check [node replacements and migration history][doc:versions]. Removed IDs have no aliases.
+
+<a id="doc-specs-nodes-eos"></a><a id="hardware-observations-and-command-dispatch"></a>
+
+#### EOS nodes
+
+<a id="eos-built-in-nodes"></a>
+
+EOS hosts the nodes that observe hardware and admit actuator commands. On the command path, an interface receives input, an optional skill prepares a target, and Dispatcher decides whether to pass a command to hardware.
+
+<a id="node-layers-2"></a>
+
+**[Interface][doc:nodes.eos.interface].** Receives commands and exports read-only camera and status data.
+
+**[Skill][doc:nodes.eos.skill].** Prepares joint-position targets with the demo skill.
+
+**[Dispatcher][doc:nodes.eos.dispatcher].** Checks actuator commands and dispatches admitted work through the parts and control nodes.
+
+**[Hardware][doc:nodes.eos.hardware].** Observes the built-in mock arm and exposes its latest status.
+
+**[Pool][doc:nodes.eos.pool].** Ingests samples and exports read-only resources.
+
+**[Inference][doc:nodes.eos.inference].** Processes vision, audio and language requests with a configured provider.
+
+For package-supplied cameras, bases, manipulators, grippers, torsos and gimbals, see [hardware adapter contributions][doc:sdk.eos.hardware].
+
+Continue with [Contributors][doc:contributors].
 
 <!-- doc-links:start -->
+[doc:contracts]: <api/type/descriptors.md#doc-contract-sources>
+[doc:contributing]: <contributing.md>
+[doc:contributing.documentation-ownership]: <contributing.md#doc-contributing-documentation-ownership>
+[doc:contributors]: <../CONTRIBUTORS.md>
 [doc:design.ei]: <specs/core/ei.md>
+[doc:design.ei.cognition.model]: <specs/core/ei/inference.md>
 [doc:design.eos]: <specs/core/eos.md>
 [doc:design.isos]: <specs/core/isos.md>
-[doc:design.isos.logger]: <specs/core/isos/logs.md>
-[doc:design.isos.pkg]: <specs/core/isos/packages.md>
-[doc:design.isos.robot]: <specs/core/isos/robot.md>
-[doc:design.isos.runtime]: <specs/core/isos/deployment.md>
-[doc:design.isos.sdk]: <specs/core/isos/node-host.md>
+[doc:design.isos.pkg.build-registration]: <specs/core/isos/packages.md#doc-design-isos-pkg-build-registration>
+[doc:design.isos.pkg.shared-registration]: <specs/core/isos/packages.md#doc-design-isos-pkg-shared-registration>
+[doc:design.isos.runtime.config-layout]: <specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
-[doc:interfaces.server.isos.node-events]: <api/server/isos.md#doc-interfaces-server-isos-node-events>
-[doc:interfaces.servers]: <api.md#doc-api-servers>
+[doc:eos]: <../eos/README.md>
+[doc:examples]: <../examples/README.md>
+[doc:foundation.design]: <../foundation_design.md>
+[doc:interfaces]: <api.md>
 [doc:isos.first-use]: <start.md>
-[doc:nodes.ei]: <specs.md#doc-specs-nodes-ei>
-[doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
-[doc:packages]: <start/cli/packages.md>
+[doc:node.ei-cognition]: <specs/node/ei/cognition.md>
+[doc:node.isos-ui]: <specs/node/isos/ui.md>
+[doc:nodes.ei.bridge]: <specs/node/ei/bridge.md>
+[doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
+[doc:nodes.ei.cognition.context]: <specs/node/ei/cognition/context.md>
+[doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model.md>
+[doc:nodes.ei.mission]: <specs/node/ei/mission.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
+[doc:nodes.eos.hardware]: <specs/node/eos/hardware.md>
+[doc:nodes.eos.inference]: <specs/node/eos/inference.md>
+[doc:nodes.eos.interface]: <specs/node/eos/interface.md>
+[doc:nodes.eos.pool]: <specs/node/eos/pool.md>
+[doc:nodes.eos.skill]: <specs/node/eos/skill.md>
+[doc:nodes.isos.ui.input]: <specs/node/isos/ui/button.md>
+[doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor.md>
+[doc:project]: <../README.md>
+[doc:release]: <release.md>
 [doc:sdk]: <api/node/authoring.md>
+[doc:sdk.ei.library]: <specs/core/ei/library.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
-[doc:sdk.foundation]: <api/node/foundation.md>
-[doc:sdk.node]: <api.md#doc-api-nodes>
-[doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
-[doc:sdk.package]: <api.md#doc-api-packages>
+[doc:sdk.isos]: <specs/core/isos/node-sdk.md>
+[doc:sdk.node.namespaces]: <api/node/declaration.md#doc-sdk-node-namespaces>
+[doc:sdk.node.saved-node-instance]: <api/node/saved-instances.md#doc-sdk-node-saved-node-instance>
+[doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview:zh]: <../docs_cn/architecture_cn.md>
-[doc:types]: <api.md#doc-api-datatypes>
-[doc:types.descriptors]: <api/type/descriptors.md>
+[doc:versions]: <changelog.md>
 <!-- doc-links:end -->

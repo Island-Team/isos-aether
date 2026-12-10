@@ -1,6 +1,8 @@
 # EOS direct-call node library
 
-The EOS direct-call library exposes isolated node handlers for application callers. Callers supply the run context, and each handler validates its inputs within the direct-call contract.
+[中文][doc:sdk.eos.library:zh] | [Hardware resources and command admission][doc:design.eos] > EOS direct-call node library
+
+Application callers use the EOS direct-call library to run isolated node handlers. The caller supplies the run context, and the handler validates inputs against its direct-call contract.
 
 <a id="isolated_library"></a><a id="isolated_library--isolated-eos-node-library"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
@@ -272,30 +274,10 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.eos]: <../eos.md>
 [doc:sdk.eos.hardware.direct-only-mock-camera]: <adapters.md#doc-sdk-eos-hardware-direct-only-mock-camera>
+[doc:sdk.eos.library:zh]: <../../../../docs_cn/specs/core/eos/library_cn.md>
 [doc:types.hardware.jointstatev02]: <../../../api/type/hardware/manipulator.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

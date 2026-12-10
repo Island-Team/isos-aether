@@ -2,11 +2,9 @@
 
 # 命令准入与分派
 
-分发层是独立于 HAL 的 Rust 模块。发现操作读取由已校验节点 profile 构成的注册表快照；运动请求指定一个节点和一个类型化模式。分发层只解析该节点一次，并在交给适配器前检查 profile 声明的能力、实测健康、所需样本新鲜度、命令期限、数值限值及安全状态。适配器是物理操作的最后把关者。导航规划、轨迹生成和逆运动学不在该层。
+[English][doc:design.eos.dispatcher:en] | [硬件资源与命令准入][doc:design.eos] > 命令准入与分派
 
-[English][doc:design.eos.dispatcher:en] · [EOS 总览][doc:design.eos]
-
-[硬件设计][doc:design.eos.hardware] · [字段接口][doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]
+Rust Dispatcher 在适配器接收运动请求之前进行准入检查。发现操作读取从已验证节点配置生成的不可变注册表快照。每个请求指定一个节点和一种类型化模式。Dispatcher 只解析一次节点，随后检查已声明能力、实测健康、所需样本的新鲜度、截止时间、数值限值和安全状态。适配器拥有最终物理决定权；导航规划、轨迹生成与逆运动学位于本层之外。
 
 <a id="地址与职责"></a>
 
@@ -80,36 +78,13 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 
 机器人演示将 `robot_command@v0.2` 从 EI 送入 EOS 命令入口，再由普通 `command` 输出边进入 Dispatcher 的 `request`。入口校验并转发封装，不调用 Dispatcher。封装保留目标绑定、命令身份及命令／Stop 操作。Dispatcher 校验归属方分配的自身身份和已选硬件绑定，再将内部准入工作延迟交给归属方，避免同步工作进程回调等待自身归属方而死锁。现有持久化准入与物理释放路径保持权威。配置的部件输出必须匹配硬件输入边，不允许普通软件任意向执行器发布。实际结果由 Dispatcher 的 `receipt` 产生，并通过合格 EOS→EI 反馈边返回。断开入口与 `request` 的边不会产生准入意图。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/eos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 硬件适配器](adapters_cn.md)
-  - [网关传输与请求隔离](gateway_cn.md)
-  - [硬件工作进程的就绪与关闭](hardware-runtime_cn.md)
-  - [硬件适配器选择与采样](hardware_cn.md)
-  - [EOS 直接调用节点库](library_cn.md)
-  - [硬件节点发现与构造](node-host_cn.md)
-  - [EOS 节点与技能 SDK](node-sdk_cn.md)
-  - [EOS 池资源与导出节点](pool-sdk_cn.md)
-  - [观测存储、租约与新鲜度](pools_cn.md)
-  - [推理请求与取消](providers_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.dispatcher:en]: <../../../../docs/specs/core/eos/dispatcher.md>
-[doc:design.eos.hardware]: <hardware_cn.md>
 [doc:design.eos.pools]: <pools_cn.md>
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime_cn.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs_cn.md>
-[doc:eos.first-use.inspect-observation-delivery]: <../../../start/cli/eos_cn.md#doc-eos-first-use-inspect-observation-delivery>
+[doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos_cn.md#doc-eos-first-use-inspect-observation-delivery>
 [doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

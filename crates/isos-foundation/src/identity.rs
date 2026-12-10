@@ -203,8 +203,10 @@ mod tests {
 
   #[test]
   fn test_shared_conformance_cases() {
-    let fixture: Value =
-      serde_json::from_str(include_str!("../tests/fixtures/identity.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!(
+      "../../../tests/rust/isos-foundation/fixtures/identity.json"
+    ))
+    .unwrap();
     for case in fixture["valid"].as_array().unwrap() {
       let id = Id::parse(case["id"].as_str().unwrap()).unwrap();
       assert_eq!(id.root().as_str(), ROOT);

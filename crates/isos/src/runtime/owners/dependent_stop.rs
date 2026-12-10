@@ -549,7 +549,9 @@ mod tests {
 
   #[test]
   fn selected_receipt_requires_exact_identity_and_facts() {
-    let source = include_str!("../../../tests/fixtures/dependent_stop/eos_receipt_confirmed.json");
+    let source = include_str!(
+      "../../../../../tests/rust/isos/fixtures/dependent_stop/eos_receipt_confirmed.json"
+    );
     let mut line = source.trim_end().as_bytes().to_vec();
     line.push(b'\n');
     let parts = vec![

@@ -1,8 +1,8 @@
 # EI worker and hosting interfaces
 
-The EI owner hosts built-in activation and observation nodes and admits package workers through declared interfaces. The local runtime owns built-in callbacks, while external workers have their own lifecycle and routing boundaries.
+[中文][doc:sdk.ei.worker:zh] | [Context, inference and mission execution][doc:design.ei] > EI worker and hosting interfaces
 
-[SDK architecture and reading order][doc:sdk.ei.authoring] · [中文][doc:sdk.ei.worker:zh]
+The EI owner runs built-in activation and observation callbacks in its local runtime. When a verified package declares a worker, the owner admits it through the declared hosting interface and applies the worker’s lifecycle and routing rules.
 
 <a id="hosting"></a><a id="node"></a><a id="node--ei-activation-nodes"></a><a id="hosting-ei-activation-nodes"></a><a id="doc-sdk-ei-worker-ei-activation-nodes"></a>
 
@@ -138,33 +138,11 @@ The handlers in ei/core/system/node_runtime.py accept in-process input calls wit
 
 **PlannerStage.** The direct `PlannerStage` handler accepts a selected mission with nonempty `mission_id` and a context snapshot with bounded `text` (at most 65,536 bytes). Without a verified model provider, it emits `plan_state` with `state:"abstained"` and `reason:"missing_model"`; it never fabricates movement. An injected provider requires an exact model file and SHA-256 digest, checked at construction and before every call. It must return a nonempty `plan_id`, 1–`max_steps` short step strings, and a proposal with nonempty `backend`, `device`, `primitive`, `version`, `target_id`, object `arguments`, and future offset-aware `expires_at`. `max_steps` defaults to 8 (1–64), and `deadline_ms` defaults to 1000 (1–30000). Invalid or late output rejects before emission. `ei-config` marks this catalog type as requiring a verified model and rejects graph selection with `missing_model_package`; no package-to-graph planner wiring is claimed in this isolated phase. Stop closes input.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [External discovery and observation admission](bridge.md)
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:design.ei]: <../ei.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
 [doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
-[doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.worker:zh]: <../../../../docs_cn/specs/core/ei/worker_cn.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>
 <!-- doc-links:end -->

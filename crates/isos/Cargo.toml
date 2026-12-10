@@ -41,3 +41,67 @@ node-sdk = { path = "../node-sdk" }
 [dev-dependencies]
 aether-lib = { path = "../../eos/lib/foundation" }
 tower = { version = "0.5", features = ["util"] }
+
+[[test]]
+name = "active_home_cli"
+path = "../../tests/rust/isos/active_home_cli.rs"
+
+[[test]]
+name = "cli_guide"
+path = "../../tests/rust/isos/cli_guide.rs"
+
+[[test]]
+name = "cli_removed_commands"
+path = "../../tests/rust/isos/cli_removed_commands.rs"
+
+[[test]]
+name = "edge_admission"
+path = "../../tests/rust/isos/edge_admission.rs"
+
+[[test]]
+name = "graph_requirements_cli"
+path = "../../tests/rust/isos/graph_requirements_cli.rs"
+
+[[test]]
+name = "headless_v1"
+path = "../../tests/rust/isos/headless_v1.rs"
+
+[[test]]
+name = "log_layout_cli"
+path = "../../tests/rust/isos/log_layout_cli.rs"
+
+[[test]]
+name = "package_authoring_cli"
+path = "../../tests/rust/isos/package_authoring_cli.rs"
+
+[[test]]
+name = "package_bindings_cli"
+path = "../../tests/rust/isos/package_bindings_cli.rs"
+
+[[test]]
+name = "package_check_files_cli"
+path = "../../tests/rust/isos/package_check_files_cli.rs"
+
+[[test]]
+name = "package_checker_authoring_cli"
+path = "../../tests/rust/isos/package_checker_authoring_cli.rs"
+
+[[test]]
+name = "package_cpp_authoring_cli"
+path = "../../tests/rust/isos/package_cpp_authoring_cli.rs"
+
+[[test]]
+name = "package_index_cli"
+path = "../../tests/rust/isos/package_index_cli.rs"
+
+[[test]]
+name = "package_mixed_qualification_cli"
+path = "../../tests/rust/isos/package_mixed_qualification_cli.rs"
+
+[[test]]
+name = "package_profiles_cli"
+path = "../../tests/rust/isos/package_profiles_cli.rs"
+
+[[test]]
+name = "package_python_authoring_cli"
+path = "../../tests/rust/isos/package_python_authoring_cli.rs"

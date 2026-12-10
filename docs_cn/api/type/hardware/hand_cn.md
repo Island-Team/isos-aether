@@ -1,6 +1,8 @@
 # 灵巧手与夹爪
 
-本页供主链类型评审。草案条目仅列出请求意图和候选输入。类型标识、编码、校验和路由尚待确定。
+[English][doc:types.hardware.hand:en] | [共享硬件载荷][doc:types.hardware] > 灵巧手与夹爪
+
+当前夹爪载荷请求张开或闭合两个动作之一。手部和夹爪请求草案描述其他控制目标及候选输入。类型标识、编码、校验和路由尚待确定。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |
@@ -51,22 +53,7 @@
 
 [注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [躯干、升降机构与云台](auxiliary_cn.md)
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [机械臂](manipulator_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-
+[doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.hand:en]: <../../../../docs/api/type/hardware/hand.md>
 <!-- doc-links:end -->

@@ -1,8 +1,20 @@
 # 软件包管理器设计
 
-IsOS 软件包管理器将目录记录、归档或显式登记的源码检出转化为已验证的软件包选择。它维护三类状态：来源信任与已验证快照、已安装载荷与回执，以及各 profile 的图选择。发现流程读取前两类状态，安装修改存储，图准入使用精确选择并向执行归属方交接已验证输入。
+[English][doc:design.isos.pkg:en] | [图部署与进程监督][doc:design.isos] > 软件包管理器设计
 
-[图部署与进程监督][doc:design.isos] · [软件包 SDK][doc:sdk.package] · [操作指南][doc:packages] · [English][doc:design.isos.pkg:en]
+IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码目录对应的软件包。来源信任和已验证快照与已安装载荷及回执共同支持发现。安装写入存储。当配置档为图选择软件包时，准入解析精确选择，并向执行归属方提供已验证输入。
+
+<a id="doc-design-isos-pkg-build-registration"></a>
+
+## 构建输入与注册
+
+[系统架构][doc:system.overview.package-execution]说明已验证软件包如何交接给其执行归属方。管理器以同一条注册路径处理[软件包贡献][doc:sdk.package.contributions]。提供 `isos` 命令的产品构建、软件包进入存储的方式，以及运行各项贡献的归属方接口，是三个独立的选择。已安装产品默认使用随附的归属方程序和 SDK，开发产品使用已准备的源码构建产物和 SDK 路径。两种产品形式共用软件包验证器及图选择规则。
+
+**编写。** `isos-package.json` 是引导式构建器的统一源码入口。每个节点目标声明归属方接口与构建目标。目前引导式构建支持 IsOS UI 可执行文件、EI Python 阶段和 EOS v1 软件库。授权安装源码目录时，管理器若发现源码入口，就调用同一 CLI 的 `pkg build`。通过自定义 `build.sh` 入口构建的目录，也可将其他受支持的接口作为同一格式的 `release.json` 清单与归档交付。已声明的 EOS 运行时服务也可以与节点目标一同打包。格式见[源码入口与脚手架契约][doc:sdk.package.scaffolds]。
+
+**注册。** 管理器接受签名发行版、给定的发行归档，或显式授权的源码目录构建所产出的归档。源码构建可发布到开发用 `source` 槽位，清单保留数字构建版本，回执记录源码来源。因此，图中的 `source` 选择解析为已验证的开发槽位，精确数字版本则解析为选定的具名或 UUID 槽位。`pkg list` 列出具名槽位，`pkg identity list` 列出 UUID 槽位。命令及批准步骤见[操作指南][doc:packages]。
+
+**宿主选择。** 所选贡献声明归属方、实现种类、版本化 ABI 或工作进程协议，以及所需的服务绑定。管理器解析精确的文件、声明与资源授权，再交接给相应归属方。归属方验证宿主能力，然后加载库、启动直属子进程或绑定所选服务套接字。编程语言、归档来源和安装成功本身均不授予执行能力。
 
 ## 从目录到安装回执
 
@@ -25,6 +37,16 @@ flowchart TD
 ```
 
 具名槽位使用原始清单 ID 与版本。UUID 槽位使用 UUID 与版本，保留原始清单 ID，并验证已建立的 Center 授权。回执绑定已检查的发行元数据、载荷字节和签名获取证据（如有）。源码安装将构建产物交给归档验证器。本地链接记录载荷指纹，使用时须重新核对。存储通过锁与暂存发布保护安装槽位。多包同步失败时保留原 profile 选择，已验证的下载可用于重试。
+
+<a id="doc-design-isos-pkg-shared-registration"></a>
+
+## 共享注册与运行时托管
+
+**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `isos-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
+
+**计划中的注册机制。** 将不依赖归属方的目录检查集中到一套 Rust `node-sdk` 实现中，由 IsOS 和 EOS 直接调用。EI SDK 可在导出、发现和 Apply 阶段，通过轻量且版本化的 Python 绑定将序列化声明与已验证清单数据交给同一验证器。验证器返回描述符身份、冲突结果及结构化诊断。绑定置于节点 SDK 边界，并随源码构建及发行版安装匹配的 EI SDK。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
+
+**运行时边界。** Python 生命周期回调、队列、调度和取消保留在 EI SDK。通用原语复用现有基础库绑定，Python 类型和协议常量与 Rust 一起从同一契约生成。需要复用 Rust 行为实现时，通过原生绑定调用。IsOS 和 EOS 继续共用 Rust SDK 的托管机制，并选择各自的 ABI、工作进程或服务适配器。使用有效声明、冲突和格式错误的输入验证 Python 绑定与 Rust 直接调用的结果一致，再在源码运行和隐藏源码目录的已安装产品中验证归属方交接及 Stop。
 
 ## 图准入与 Check
 
@@ -49,6 +71,10 @@ flowchart TD
 
 每次运行将请求绑定到选中的归属方和运行身份。直接探测通过归属方验证类型化值与拒绝结果。EOS 路由探测在同一次运行中，将持续推进的源端保留样本与软件输出对应起来。管理器确认 Stop，并收集各路径在 Stop 后所需的证据，再接受重放结果。重放结果如何约束发布见[操作指南][doc:packages.qualification-and-publication]。
 
+**计划中的编写覆盖范围。** 扩展统一源码入口，使其能描述现有三种引导式预设之外受支持宿主的构建目标。作者可以继续使用自己的工具链，在一个入口声明版本化接口，并用同一 CLI 构建、注册和检查生成的软件包。兼容的现有软件包仍可使用自定义归档流程。
+
+**计划中的发行版一致性验收。** 增加按归属方接口、支持平台和产品构建划分的验收矩阵。分别用源码构建的 CLI 和对应已安装发行版，对同一份由摘要绑定的软件包和图执行安装、清单检查、图 Check、Apply、类型化 Run 探测及确认 Stop。已安装重放应隐藏产品源码目录，并仅使用发行包随附的归属方程序。记录安装回执、选定的宿主与能力、图修订以及 Run／Stop 证据。通过同一 CLI 验证能力缺失、ABI 不兼容以及服务绑定缺失时的拒绝。现有产品门禁覆盖外部 EI Python worker，现有软件包重放覆盖 IsOS UI、EI Python、EOS v1 软件及选定的 EOS 硬件服务配置。其他受支持接口，包括 EI 原生库和直接可执行阶段，需要补齐各自的受管重放用例后，才能声明完整矩阵已验收。
+
 ## 更新与移除
 
 签名更新发现按已验证身份选取最高安装版本，从当前授权来源的已验证缓存逐个检查后续补丁。缺少或不支持的补丁会终止连续探测。发现的候选版本仍须经过精确安装计划与批准，现有图引用保持原选择。
@@ -57,33 +83,17 @@ flowchart TD
 
 实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [日志聚合设计](logs_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../../start/cli/packages_cn.md>
+[doc:packages]: <../../../start/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
-[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
+[doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>
+[doc:sdk.package.scaffolds]: <../../../api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission_cn.md>
+[doc:system.overview.package-execution]: <../../../architecture_cn.md#doc-system-overview-package-execution>
 <!-- doc-links:end -->

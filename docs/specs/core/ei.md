@@ -2,9 +2,11 @@
 
 # Context, inference and mission execution
 
-Embodied Intelligence (EI, the `ei` node namespace) turns observations and operator goals into context, plans, and requests for action. Cognition assembles context and runs inference, Mission schedules and tracks work, Bridge exchanges data with configured Embodied OS (EOS) endpoints, and System supervises the runtime. EOS admits actuator commands.
+[中文][doc:design.ei:zh] | [System architecture][doc:system.overview] > Context, inference and mission execution
 
-The [architecture][doc:system.overview.ei] defines system boundaries, [first use][doc:ei.first-use] owns operating procedures, and the [node catalog][doc:nodes.ei] owns concrete ports and settings.
+Embodied Intelligence (EI) turns admitted observations and operator goals into requests for action. Its Cognition layer assembles context and runs inference. Mission schedules and tracks work, Bridge exchanges data with configured Embodied OS (EOS) endpoints, and System supervises the runtime. EI uses the `ei` node namespace, and EOS admits its actuator requests.
+
+The [architecture][doc:system.overview.ei] defines system boundaries, [first use][doc:ei.first-use] owns operating procedures, and the node catalog owns concrete ports and settings.
 
 **Cognition.** The context and model modules prepare inputs and run inference.
 
@@ -21,7 +23,7 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 
 - **[External discovery and observation admission][doc:design.ei.runtime.bridge].** External discovery, evidence admission, operation reconciliation and projections.
 
-**System and SDK.** The runtime and authoring APIs compose, supervise and host modules.
+**System and SDK.** EI reads contributed declarations from the manager’s verified inventory. System selects an in-process C ABI adapter or a direct-child stage worker according to the declaration. The stage worker replies synchronously over its private socket. Asynchronous worker publication and task scheduling require a separate protocol extension.
 
 - **[Mission runtime supervision and recovery][doc:design.ei.runtime.runtime].** Composition, supervision, readiness and recovery.
 - **[Python node discovery and local routing][doc:design.ei.runtime.sdk].** Discovery, local routing, node construction and shutdown.
@@ -52,24 +54,6 @@ flowchart TB
 
 The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Hardware resources and command admission](eos.md)
-  - [Graph deployment and process supervision](isos.md)
-- Subfolders:
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context.md>
 [doc:design.ei.cognition.model]: <ei/inference.md>
@@ -79,10 +63,11 @@ Browse documents and subfolders here.
 [doc:design.ei.runtime.bridge]: <ei/bridge.md>
 [doc:design.ei.runtime.runtime]: <ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host.md>
-[doc:ei.first-use]: <../../start/cli/ei.md>
-[doc:nodes.ei]: <../../specs.md#doc-specs-nodes-ei>
+[doc:design.ei:zh]: <../../../docs_cn/specs/core/ei_cn.md>
+[doc:ei.first-use]: <../../start/ei.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>
 [doc:sdk.ei.worker]: <ei/worker.md>
+[doc:system.overview]: <../../architecture.md>
 [doc:system.overview.ei]: <../../architecture.md#doc-system-overview-ei>
 <!-- doc-links:end -->

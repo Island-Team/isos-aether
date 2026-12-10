@@ -1,14 +1,12 @@
 # Node port connections
 
-Check an edge against the exact datatypes and delivery contracts of its declared ports.
+[中文][doc:sdk.node.data-and-connections:zh] | [API][doc:interfaces] > Node port connections
 
-[Node overview][doc:sdk.node] · [Datatype descriptors][doc:types.descriptors]
+A graph edge connects a declared output port to a declared input port. IsOS checks the exact payload type, the delivery contract, and the owner route before admitting a connection that carries data.
 
 <a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a>
 
 ## Graph edges
-
-[中文][doc:sdk.node.graph-edges:zh] · [Ports][doc:sdk.node.node-ports]
 
 The IsOS client model version 0.1.3 describes the optional metadata for compatibility with older servers. Each edge validated by the current server returns `reference` with ordered `output` and `input` endpoints. Each endpoint contains `node` (`node_type` and authored `path`), `direction`, `data_type` and the declared `port` name. These values derive from the validated graph and catalog. They require no separate edge allocation and are stable across declaration reordering.
 
@@ -22,7 +20,7 @@ The built-in catalog retains exact demo `port_routes` for legacy and cross-core 
 
 EOS executable software endpoints may advertise `eos_sdk_sync_v1`. The EOS catalog generates exact compatible local event routes between supported internal software implementations using native v1 or a compiled SDK factory. Payload identity, protocol contract, carrier and data class must all match. This capability does not grant hardware/Dispatcher command delivery or cross-owner bridging, and does not claim a FIFO graph host. Other EOS carriers retain their current route and resource requirements. See [EOS node authoring][doc:sdk.eos].
 
-An input port may wrap its source as `{"sources":{"node":"<source-path>","output":"<port>"},"desired_rate_hz":{"min":10,"max":30}}`. Both rate bounds are optional positive finite hertz values; omit the wrapper to leave the port uncapped. For paths that implement delivery caps, IsOS derives the cap from `max`; the generic EI FIFO path rejects this control as described under [edges][doc:sdk.node.graph-edges]. IsOS warns when the registered source output's optional official `frequency_hz` is below `min`. The minimum is a preference, not a frame generator. Edge `frequency_hz` is no longer an authored field. A source may omit the package output `frequency_hz`; samples then pass without an official frequency comparison until a later output declares one. For a source with configurable capture cadence, prefer its declared `settings.capture_frequency_hz` (including the registered default); node types without that setting use legacy `node.adapter.settings.frequency_hz` to a value within `(0, 1000]` Hz on the graph instance. For a v1 or v2 native Vision source, this setting is required to capture frames into the source pool; the official package frequency alone does not schedule capture, and without the instance setting no frames are pooled. This custom adapter setting controls that source but does not become the official package frequency. Migrate old package `expected_rate_hz` declarations to `frequency_hz`.
+An input port may wrap its source as `{"sources":{"node":"<source-path>","output":"<port>"},"desired_rate_hz":{"min":10,"max":30}}`. Both rate bounds are optional positive finite hertz values; omit the wrapper to leave the port uncapped. For paths that implement delivery caps, IsOS derives the cap from `max`; the generic EI FIFO path rejects this control as described under [edges](#doc-sdk-node-graph-edges). IsOS warns when the registered source output's optional official `frequency_hz` is below `min`. The minimum is a preference, not a frame generator. Edge `frequency_hz` is no longer an authored field. A source may omit the package output `frequency_hz`; samples then pass without an official frequency comparison until a later output declares one. For a source with configurable capture cadence, prefer its declared `settings.capture_frequency_hz` (including the registered default); node types without that setting use legacy `node.adapter.settings.frequency_hz` to a value within `(0, 1000]` Hz on the graph instance. For a v1 or v2 native Vision source, this setting is required to capture frames into the source pool; the official package frequency alone does not schedule capture, and without the instance setting no frames are pooled. This custom adapter setting controls that source but does not become the official package frequency. Migrate old package `expected_rate_hz` declarations to `frequency_hz`.
 
 <a id="doc-sdk-node-publication-multiplicity"></a>
 
@@ -38,33 +36,10 @@ Publication uses the delivery semantics above. Endpoint declarations bind servic
 
 Use [Protobuf package datatypes][doc:sdk.node.protobuf] to generate package descriptors from types and structured constraints at Build time.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
-[doc:sdk.node]: <../../api.md#doc-api-nodes>
-[doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
-[doc:sdk.node.graph-edges:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
-[doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>
+[doc:sdk.node.data-and-connections:zh]: <../../../docs_cn/api/node/data-and-connections_cn.md>
 [doc:sdk.node.protobuf]: <protobuf.md>
-[doc:types.descriptors]: <../type/descriptors.md>
 <!-- doc-links:end -->

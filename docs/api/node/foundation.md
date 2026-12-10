@@ -1,12 +1,12 @@
 # Shared IsOS foundation
 
-[SDK overview][doc:sdk] · [CPU bridge][doc:sdk.infra] · [Log aggregation][doc:design.isos.logger] · [中文][doc:sdk.foundation:zh]
+[中文][doc:sdk.foundation:zh] | [Author nodes and package extensions][doc:sdk] > Shared IsOS foundation
 
 `isos-foundation` owns common Rust primitives used by the IsOS manager, EI and EOS: clocks and clock-domain identities, bounded diagnostic records and local writers, bounded I/O, Unix exchange, CPU shared memory and session framing. The Python `isos_foundation` package calls the same native library for time, record handling and simulator clock alignment. It is a library in each process, not a fourth owner, a global clock daemon or a requirement that local logs pass through the manager.
 
 Owner-specific admission, lifecycle events, resource budgets, authentication policy, node behavior and Stop proof remain with their owners. The native node [plugin ABI][doc:sdk.native] is a different interface; loading this foundation does not register graph ports or authorize hardware. `isos-infra` is reserved for ML infrastructure and no longer owns these generic primitives. That reservation does not provide an implemented ML service.
 
-See the [deployment and data trace architecture][doc:system.overview.time-trace] for graph and publication references and the [manager deployment ID][doc:design.isos.runtime.deployment-id] for the managed `run_id` format.
+See the [deployment and data trace design][doc:system.overview.time-trace] for graph and publication references and the [manager deployment ID][doc:design.isos.runtime.deployment-id] for the managed `run_id` format.
 
 Shared Rust builds preserve finite binary64 values across JSON encoding and decoding. This keeps numbers represented as `f64` stable when a typed observation passes through multiple owner and manager transports.
 
@@ -39,7 +39,7 @@ Rust and Python use the same native parser/generator. Root generation currently 
 | Reference | Owning contract |
 | --- | --- |
 | `event_id` identifies one request, activation, or executable command. Related operations can use child IDs. | [Robot command flow][doc:design.isos.robot] |
-| `run_id` identifies a deployment attempt. `session_id` identifies an active core instance in that run. | [IsOS runtime][doc:design.isos.runtime] |
+| `run_id` identifies a deployment attempt. `session_id` identifies an active core instance in that run. | IsOS runtime |
 | Saved node paths and declared port names identify graph endpoints. Settings belong to the saved node in its revision. | [Saved node instances][doc:sdk.node.saved-node-instance] |
 | `robot_id` and `hardware_id` select a managed hardware binding. | [EOS hardware SDK][doc:sdk.eos.hardware] |
 | A publication origin identifies one retained sample across pool aliases. The destination cursor advances that pool's read position. | [EOS publication origin][doc:interfaces.server.eos.pool-origin] |
@@ -185,31 +185,10 @@ cargo test --locked -p isos-foundation
 
 The [shared conformance fixtures](../../../contract/fixtures/foundation/conformance.json) use identity `isos.foundation@v1` and are exercised by Rust and Python readers. Use the [source checks][doc:contributing.verify-the-changed-boundary] for Rust/Python conformance, clock pause/reset/staleness, bounded output, failure and owner integration. A local library build is not a published package release. The foundation migration is independent of the later EOS source-directory refactor; this interface does not require EOS crate directory moves.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:design.isos.robot]: <../../specs/core/isos/robot.md>
-[doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
 [doc:design.isos.runtime.deployment-id]: <../../specs/core/isos/deployment.md#doc-design-isos-runtime-deployment-id>
 [doc:interfaces.server.eos.pool-origin]: <../server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../server/isos.md>
@@ -219,5 +198,5 @@ Browse documents and subfolders here.
 [doc:sdk.infra]: <infra.md>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node.saved-node-instance]: <saved-instances.md#doc-sdk-node-saved-node-instance>
-[doc:system.overview.time-trace]: <../../architecture.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <../../specs/core/isos/deployment.md#doc-system-overview-time-trace>
 <!-- doc-links:end -->

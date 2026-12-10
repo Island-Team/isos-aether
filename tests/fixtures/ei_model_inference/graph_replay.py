@@ -60,7 +60,7 @@ def main() -> None:
   revision = hashlib.sha256(json.dumps(instance, sort_keys=True).encode()).hexdigest()
   run_id = "graph-inference-replay"
   events: queue.Queue = queue.Queue(maxsize=32)
-  raw = (ROOT / "ei/tests/fixtures/media/camera-1280x720.jpg").read_bytes()
+  raw = (ROOT / "tests/ei/fixtures/media/camera-1280x720.jpg").read_bytes()
   sample = {
     "source_time_ns": 1,
     "clock": "simulation",

@@ -1,8 +1,10 @@
 # 机械臂
 
-本页供主链类型评审。草案条目仅列出请求意图和候选输入。类型标识、编码、校验和路由尚待确定。 关节增量是 Dispatcher 输入，由该路径转换为绝对关节位置。
+[English][doc:types.hardware.manipulator:en] | [共享硬件载荷][doc:types.hardware] > 机械臂
 
-通用定义见[共享硬件载荷][doc:types.hardware]。`pose_state`, `normalized_axes_command`, `control_mode_command`。
+机械臂命令载荷描述关节空间或工具端运动。关节增量由 Dispatcher 接收并转换为绝对关节位置。草案描述请求意图及候选输入，类型标识、编码、校验和路由尚待确定。
+
+通用定义见共享硬件载荷。`pose_state`, `normalized_axes_command`, `control_mode_command`。
 
 | 请求 | 输入 | 状态 |
 | --- | --- | --- |
@@ -123,24 +125,9 @@
 
 绝对位姿使用 `reference: "absolute"`，并提供适配器支持的非空 `frame_id`。相对位姿使用 `reference: "relative"`，省略 `frame_id`。执行命令时，将相对变换与实测工具坐标系组合。两种形式均要求 `position_m` 包含三个以米为单位的有限坐标，以及 `orientation_quat_xyzw` 包含单位四元数的四个有限分量。适配器检查支持的坐标系、工作空间和收敛限制。描述符使用 `0.1` 版本和 JSON v1，编码后的载荷上限为 16,384 字节。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type/hardware</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [躯干、升降机构与云台](auxiliary_cn.md)
-  - [移动底盘](base_cn.md)
-  - [相机](camera_cn.md)
-  - [灵巧手与夹爪](hand_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:types.hardware]: <../hardware_cn.md>
+[doc:types.hardware.manipulator:en]: <../../../../docs/api/type/hardware/manipulator.md>
 [doc:types.hardware.sample]: <../hardware_cn.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

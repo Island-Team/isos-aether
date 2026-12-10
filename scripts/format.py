@@ -24,7 +24,7 @@ def commands(scope: str, check: bool, python: str) -> list[list[str]]:
                 *(["--check"] if check else []),
                 "scripts/format.py",
                 "scripts/check.py",
-                "scripts/test_check.py",
+                "tests/test_check.py",
                 "scripts/check_public_snapshot.py",
                 "scripts/public_snapshot_policy.py",
                 "scripts/verify_product_release.py",
@@ -34,10 +34,10 @@ def commands(scope: str, check: bool, python: str) -> list[list[str]]:
                 "scripts/format_docs.py",
                 "scripts/doc_topics.py",
                 "scripts/check_doc_links.py",
-                "scripts/test_doc_topics.py",
-                "scripts/test_doc_links.py",
+                "tests/test_doc_topics.py",
+                "tests/test_doc_links.py",
                 "scripts/update_doc_navigation.py",
-                "scripts/test_format_docs.py",
+                "tests/test_format_docs.py",
                 "crates/isos/tools/check_isos_docs.py",
             ]
         )
@@ -52,6 +52,18 @@ def commands(scope: str, check: bool, python: str) -> list[list[str]]:
                 "ei",
                 "crates/isos-foundation/python",
                 "crates/isos-foundation/setup.py",
+            ]
+        )
+        result.append(
+            [
+                python,
+                "-m",
+                "ruff",
+                "format",
+                "--config",
+                "ei/pyproject.toml",
+                *(["--check"] if check else []),
+                "tests/ei",
             ]
         )
     if scope in {"all", "rust"}:

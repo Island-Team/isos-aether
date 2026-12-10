@@ -16,9 +16,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from check_doc_links import check_file
-from doc_topics import Registry
-from update_doc_navigation import format_source
+from scripts.check_doc_links import check_file
+from scripts.doc_topics import Registry
+from scripts.update_doc_navigation import format_source
 
 TABLE = re.compile(r"<!-- ei-node:(ei\.[a-z0-9_.]+@v0\.2):(ports|settings):start -->")
 
@@ -114,15 +114,20 @@ def render_registry(path: Path, root: Path, nodes: Any) -> str:
         else ["Type", "Layer / group", "Graph execution"]
     )
     rows = []
+    linked = set()
     for definition in nodes.values():
         target = (root / "docs/specs/node" / definition.documentation).resolve()
         if chinese:
             relative = target.relative_to(root / "docs")
             target = root / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
         link = Path(os.path.relpath(target, path.parent)).as_posix()
+        label = definition.id
+        if target not in linked:
+            label = f"[{label}]({link})"
+            linked.add(target)
         rows.append(
             [
-                f"[{definition.id}]({link})",
+                label,
                 "/".join(definition.placement),
                 definition.graph_error or ("可用" if chinese else "available"),
             ]

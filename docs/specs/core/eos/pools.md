@@ -2,9 +2,9 @@
 
 # Observation storage, leases and freshness
 
-The pool module provides generic storage and access for status, vision, point-cloud and custom data. It owns immutable samples, resource grants, lifetime, quotas, freshness and run fencing. Node code owns capture and domain processing. The public declaration and node behavior are defined only in the [pool contract][doc:sdk.eos.pools].
+[中文][doc:design.eos.pools:zh] | [Hardware resources and command admission][doc:design.eos] > Observation storage, leases and freshness
 
-[中文][doc:design.eos.pools:zh] · [EOS core][doc:design.eos] · [Resource and export contracts][doc:sdk.eos.pools]
+An EOS pool retains immutable samples and grants readers bounded access for one run. The pool module owns resource grants, lifetime, quotas, freshness, and run fencing for status, vision, point-cloud, and custom data. Node code captures and processes data; the [pool contract][doc:sdk.eos.pools] defines the public declarations and node behavior.
 
 <a id="hardware-independent-ingest"></a>
 
@@ -46,7 +46,7 @@ The private owner metrics exchange reports physical storage, logical reservation
 
 **Acceptance and executable baseline.** Before declaring the graph path available, exercise two different registered hardware observation types through the same ingest implementation; reject wrong type/class, cross-owner edges, ambiguous inputs, duplicate writers, insufficient budgets and cycles. Verify fresh/newer reads, original provenance, stale/invalid/source-loss rejection, restart epoch fencing, slow consumers, cancellation and Stop through actual owner/worker processes. Exercise both native-only and mock/native hardware paths. Invalid or late data must never be presented as a fresh snapshot.
 
-The runnable [broker smoke test](../../../../eos/core/system/tests/pool_smoke.rs) establishes a storage primitive baseline, separate from the complete writer path. Normal tests exercise eight-reader same-generation sharing, 10,000 publications with held readers, bounded concurrent reads/publications, unauthorized producer and lease-limit rejection, and Stop with a held sample. An explicit ignored release-mode measurement compares host borrow, host copy and sealed-memory borrow for 1 KiB and 1 MiB synthetic buffers with one/eight readers. It reports publications/s, logical delivered MiB/s, complete publication-plus-fan-out median/p99, held payload/copy bytes, admitted budget and RSS before/with held samples/after. Readers are sequential within each measured round; the separate concurrent smoke verifies coherence, not concurrent throughput. Synthetic bytes exclude hardware, codec validation, graph routing and IPC. Measured consumers touch one byte to retain the read guard; they do not run a full-payload algorithm. Logical read throughput counts shared bytes repeatedly and is not memory-bus bandwidth.
+The runnable [broker smoke test](../../../../tests/rust/aether-system/pool_smoke.rs) establishes a storage primitive baseline, separate from the complete writer path. Normal tests exercise eight-reader same-generation sharing, 10,000 publications with held readers, bounded concurrent reads/publications, unauthorized producer and lease-limit rejection, and Stop with a held sample. An explicit ignored release-mode measurement compares host borrow, host copy and sealed-memory borrow for 1 KiB and 1 MiB synthetic buffers with one/eight readers. It reports publications/s, logical delivered MiB/s, complete publication-plus-fan-out median/p99, held payload/copy bytes, admitted budget and RSS before/with held samples/after. Readers are sequential within each measured round; the separate concurrent smoke verifies coherence, not concurrent throughput. Synthetic bytes exclude hardware, codec validation, graph routing and IPC. Measured consumers touch one byte to retain the read guard; they do not run a full-payload algorithm. Logical read throughput counts shared bytes repeatedly and is not memory-bus bandwidth.
 
 Run `cargo test -p aether-system --test pool_smoke -- --test-threads=1` for correctness and `CARGO_BUILD_JOBS=2 cargo test --release -p aether-system --test pool_smoke measure_pool_publish_and_snapshot_fanout -- --ignored --nocapture --test-threads=1` for measurements. Timing thresholds do not belong in ordinary CI. A candidate local status target is at least 10,000 publications/s with eight 1 KiB snapshot consumers and p99 below 1 ms on a recorded reference machine; this is a qualification goal, not a hard real-time guarantee. Compare the complete ingest path against this baseline on the same host/workload and report any cost introduced by validation and transport.
 
@@ -135,28 +135,6 @@ The [owner CPU bridge][doc:sdk.infra] also uses this primitive, but creates an i
 The status snapshot interface delegates aggregation to `OutputPools`, alongside immutable storage and freshness admission. It reads only its declared status resources, copies bounded exact JSON values under their existing grants, and releases every short acquisition before inference. Missing resources produce diagnostics; Stop and disabled readers reject. Resource keys sort deterministically. The snapshot evidence ID hashes run/revision, member cursors, diagnostics and admitted capabilities, excluding changing receive age. Re-reading unchanged evidence therefore preserves its ID. The complete aggregate is bounded to 32 KiB; an additional charged 192 KiB workspace covers JSON assembly. Warm-up uses a run-local monotonic start and finite membership deadline; it suppresses output instead of blocking the owner lane. No read advances simulation or triggers a sensor.
 
 The vector can contain different source measurement steps. Consumers must inspect the preserved source metadata before claiming synchronization; pool receive freshness alone cannot establish it. Per-part observations and control prerequisites remain independent. Existing owner/worker global health inhibition remains in force: a combined pool read does not override actuation admission.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [EOS hardware adapters](adapters.md)
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>

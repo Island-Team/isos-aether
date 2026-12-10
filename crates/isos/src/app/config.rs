@@ -878,14 +878,7 @@ impl Paths {
       .join(format!("{name}.graph.json"))
   }
   pub(crate) fn default_graph_name(&self) -> &'static str {
-    if fs::symlink_metadata(self.graph_pool_path("demo"))
-      .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
-      && fs::symlink_metadata(self.graph_pool_path("demo-mujoco")).is_ok()
-    {
-      "demo-mujoco"
-    } else {
-      "demo"
-    }
+    "demo"
   }
   pub fn bound_graph_name(&self, name: &str) -> String {
     let binding = self.graph_binding_path(name);

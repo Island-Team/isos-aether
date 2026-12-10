@@ -1,6 +1,6 @@
 # 贡献者
 
-[English][doc:contributors:en]
+[English][doc:contributors:en] | [系统架构][doc:system.overview] > 贡献者
 
 感谢所有为 IslandOS 及各核心作出贡献的人。参与贡献时可将姓名加入列表。开发与文档约定见[贡献指南][doc:contributing]。
 
@@ -16,4 +16,5 @@
 <!-- doc-links:start -->
 [doc:contributing]: <docs_cn/contributing_cn.md>
 [doc:contributors:en]: <CONTRIBUTORS.md>
+[doc:system.overview]: <docs_cn/architecture_cn.md>
 <!-- doc-links:end -->

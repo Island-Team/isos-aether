@@ -1,6 +1,8 @@
 # EOS 出口节点
 
-EOS 出口节点将所选图中的观测交给声明的使用方。相机流节点传输帧，状态和图像快照节点读取池中保留的数据。
+[English][doc:node.eos-interface.egress:en] | [接收命令并导出 EOS 观测][doc:nodes.eos.interface] > EOS 出口节点
+
+输出节点将选定图的观测送达声明的消费者。相机流连续传送帧，状态和图像快照节点从池中读取保留的样本。
 
 <a id="interface_egress_cn"></a><a id="interface_egress_cn--interfaceegress-分组"></a><a id="interfaceegress-分组"></a><a id="interface_egress_cn--vision"></a><a id="vision"></a><a id="interface_egress_cn--eos-v2-vision-接口"></a><a id="eos-v2-vision-接口"></a><a id="interface_egress_cn--图中的-vision-传输图-021"></a><a id="图中的-vision-传输图-031"></a><a id="interface_egress_cn--camera-flow"></a><a id="camera-flow"></a><a id="interface_egress_cn--eosinterfaceegressvisionflowv02"></a><a id="eosinterfaceegresscamera_flowv02"></a><a id="interface_egress_cn--节点作用-1"></a><a id="interface_egress_cn--所有者与生命周期-1"></a><a id="doc-nodes-eos-interface-eosinterfaceegresscameraflowv02"></a>
 
@@ -53,22 +55,11 @@ EOS 出口节点将所选图中的观测交给声明的使用方。相机流节�
 
 模型相机媒体复用 UI 媒体通道有界二进制 `vision_subscribe` 帧格式。对于 `image_snapshot`，票据的两个路径都是接口节点自身，源端口为 `frame`；EOS 校验活动运行及已准入接口。原生 worker 按资源的新鲜度与复制额度读取绑定的 vision pool，并在发送 JPEG 字节前释放不可变资源。EI 读取一帧后关闭订阅，再执行推理。相机分辨率与 JPEG 质量保持原样。32768 字节语义／状态导出上限不适用于此二进制图像通道；pool 样本上限、源输出上限和模型节点的图像／请求限制仍然生效。图像绑定不会持续向 EI 推送 base64 JSON。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/node/eos/interface</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EOS 入口节点](ingress_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.camera-frame-subscription]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-camera-frame-subscription>
 [doc:interfaces.server.isos.vision-bindings-and-websocket-frames]: <../../../../api/server/isos_cn.md#doc-interfaces-server-isos-vision-bindings-and-websocket-frames>
+[doc:node.eos-interface.egress:en]: <../../../../../docs/specs/node/eos/interface/egress.md>
+[doc:nodes.eos.interface]: <../interface_cn.md>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:types.hardware.imageframev02]: <../../../../api/type/hardware/camera_cn.md#doc-types-hardware-imageframev02>
 <!-- doc-links:end -->

@@ -1,8 +1,8 @@
 # Protobuf 包数据类型
 
-包作者可以用 Protobuf 定义有界 JSON 载荷，在 Build 时生成既有的七字段 SDK 描述符。`.proto` 类型及结构化选项是手写权威来源；生成器不再提取内嵌的完整 JSON Schema 字符串。Schema 是字段、类型与约束的机器可读规则；payload 是一次调用实际提交的数据。EOS 和 EI 消费注册后的描述符，Runtime 不编译 Proto。[硬件命令准入][doc:sdk.eos.hardware.protobuf-commands]另行规定执行条件。
+[English][doc:sdk.node.protobuf:en] | [节点端口连接][doc:sdk.node.data-and-connections] > Protobuf 包数据类型
 
-[数据类型与连接][doc:sdk.node.data-and-connections] · [English][doc:sdk.node.protobuf:en]
+软件包作者可用 Protobuf 描述有界 JSON 载荷。构建时，生成器读取作为权威来源的手写 `.proto` 类型和结构化选项，生成七字段 SDK 描述符。描述符中的 schema 定义一次调用实际载荷允许的字段、类型和约束。EI 和 EOS 在运行时使用已注册的描述符。原来嵌入的 JSON Schema 字符串已停用。[硬件命令准入][doc:sdk.eos.hardware.protobuf-commands]规定额外执行条件。
 
 ## 构建描述符
 
@@ -69,26 +69,6 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 **保留的 JSON：** 生成的 Schema 和描述符仍须随产品或软件包发布，或嵌入消费者。共享 EOS action／body／world Schema JSON 及其清单属于忽略的 Build 产物，不再作为源码文件提交。实际调用数据、部署配置、夹具及示例各有职责。受支持调用者迁移到生成描述符后，删除重复的手写 payload 格式定义；不要删除这些运行输入或生成产物。
 
 共享 EOS action、body 和 world Schema 使用独立的[共享 EOS 源码投影][doc:sdk.eos.contract-source-map]及其 `options/schema.proto` 结构化规则。其内嵌 `json_schema` 字符串选项已删除，已发布 JSON Schema 的身份与校验语义保持不变。共享投影支持的类型及兼容规则不会扩大这里的软件包命令子集。工具也不会把现有 `CapabilityService` Proto 自动变成新的在线执行服务。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>

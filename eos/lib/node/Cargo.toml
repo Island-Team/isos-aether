@@ -17,3 +17,7 @@ jsonschema = { version = "0.34", default-features = false }
 name = "single_file_native"
 path = "examples/native.rs"
 crate-type = ["cdylib"]
+
+[[test]]
+name = "sdk"
+path = "../../../tests/rust/aether-node-sdk/sdk.rs"

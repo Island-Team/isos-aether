@@ -1,6 +1,8 @@
 # EI bridge outputs
 
-Bridge output nodes forward admitted activations to EOS and retain model data for the IsOS monitor.
+[中文][doc:node.ei-bridge.output:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge outputs
+
+Bridge outputs serve two destinations. The forwarder delivers admitted activations to EOS, and the model monitor output retains model data for the IsOS monitor.
 
 <a id="bridge_output"></a><a id="bridge_output--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output--forwarder"></a><a id="forwarder"></a><a id="bridge_output--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a>
 
@@ -23,22 +25,8 @@ Its output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directl
 
 This explicit read-only carrier accepts required `result` and `info` inputs from the matching ports of one EI infer node. Both use `model_result@v0.2` in-process events and publish matching Unix socket event outputs with contracts `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. The destination is `isos.ui.model.monitor@v0.2`. It retains one latest payload per port under the canonical payload byte bound; it neither submits nor polls inference. IsOS reads the retained outputs through the run-fenced owner operation. Stop closes that operation and SDK publications. See the [monitor contract][doc:nodes.isos.ui.monitor].
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei/bridge</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Translate model answers and submit robot commands](command.md)
-  - [EI bridge inputs](input.md)
-  - [EI gateway link](link.md)
-  - [EI bridge monitors](monitor.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.ei-bridge.output:zh]: <../../../../../docs_cn/specs/node/ei/bridge/output_cn.md>
+[doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
 <!-- doc-links:end -->

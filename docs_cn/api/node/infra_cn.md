@@ -1,6 +1,6 @@
 # 共享 CPU 桥接基础设施
 
-[SDK 总览][doc:sdk] · [EI 服务][doc:interfaces.server.ei] · [EOS 服务][doc:interfaces.server.eos] · [English][doc:sdk.infra:en]
+[English][doc:sdk.infra:en] | [编写节点与软件包扩展][doc:sdk] > 共享 CPU 桥接基础设施
 
 `isos-foundation` 提供可复用的 Rust 传输机制；`isos_foundation.transport` 实现匹配的 Python CPU 传输。实现归[共享基础][doc:sdk.foundation]所有；`isos-infra` 保留给 ML 基础设施，不承担传输职责。它们不是第四个核心、资源管理器或物理执行权限来源。所属核心的适配层仍负责路由准入、运行身份、配额、监督及领域行为。Python 认知层不会因使用原生基础设施而成为 EOS 的服务。
 
@@ -68,26 +68,6 @@ SHM 帧恰好在头部第一个字节附带一个 `SCM_RIGHTS` 描述符。socke
 当前仅实现内联 CPU 字节和不可变 CPU SHM。GPU/CUDA 分配、设备句柄、异步 ready/done 事件、可复用原生环及通用二进制张量/图像图传递都属于后续资格验证工作，不在 HELLO 能力中公布。新增内存后端必须明确同步、分配生命周期、设备身份及故障恢复契约；CPU ACK 不能替代 GPU 完成证明。
 
 使用通用基础设施比较载体与数据布局，同时保留 owner 准入和物理权限。运行算法和基准证据属于对应核心指南；本页定义桥接帧与会话契约。
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-  - [保存的节点实例](saved-instances_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:interfaces.server.ei]: <../server/ei_cn.md>

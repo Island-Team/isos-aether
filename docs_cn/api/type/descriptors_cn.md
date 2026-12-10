@@ -1,14 +1,14 @@
 # 数据类型契约
 
-IsOS、EI 和 EOS 的图载荷共用同一套数据类型描述符契约。内置描述符来自产品契约源码，已验证的软件包通过同一注册表提供带命名空间的描述符。各归属方对值进行校验，并执行各自的交付与准入规则。
+[English][doc:types.descriptors:en] | [API][doc:interfaces] > 数据类型契约
+
+数据类型描述符为 IsOS、EI 和 EOS 核心定义端口间传递值的统一契约。共享注册表同时纳入产品契约源码中的内置描述符和已验证软件包提供的带命名空间描述符。各归属方负责验证值，并执行自己的交付与准入规则。
 
 **描述符。** 描述符确定载荷的版本化标识、编码、模式和字节上限。端口引用其精确 ID。
 
-**内置类型。** [描述符目录][doc:design.catalog-types]列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
+**内置类型。** [描述符目录](#doc-built-in-descriptors)列出归属方 profile 与场景载荷的 ID，并链接到对应契约。
 
 **契约源码。** 从[编写的源码][doc:contracts]修改模式。产品在构建时生成资源，并按共享锁文件核对。
-
-[English][doc:types.descriptors:en]
 
 <a id="数据类型描述符与注册"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a>
 
@@ -64,7 +64,7 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 
 这些名称表示不同含义，不是别名。EI 拥有认知和提案语义；EI 运动提案绝不是 EOS 命令。EOS 拥有测量、物理状态、证据来源和 Dispatcher 准入。直接处理器的验证、不可用状态和 Stop 行为见 [EI 隔离库][doc:sdk.ei.library.isolated-ei-cognition-nodes]及 [EOS 隔离库][doc:sdk.eos.library.isolated-eos-node-library]。仅描述符类型及其限制见 [EOS 场景数据契约][doc:types.scene.eos-physical-scene-data]。
 
-mock 图使用 JSON v1 [激活][doc:types.button-activation]和[关节位置命令][doc:types.hardware.jointpositioncommandv02]描述符。命令准入见 [EOS 机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]。
+mock 图使用 JSON v1 [激活](#doc-types-button-activation)和[关节位置命令][doc:types.hardware.jointpositioncommandv02]描述符。命令准入见 [EOS 机械臂控制][doc:interfaces.server.eos.eos-demo-arm-activation]。
 
 通用 EOS 硬件声明新增 `image_frame@v0.2`、`base_state@v0.2`、`joint_state@v0.2`、`base_twist_command@v0.2` 和 `joint_position_command@v0.2`。它们使用 JSON v1 描述符和准确的边类型身份。其语义及命令准入边界见 [EOS 通用硬件契约][doc:sdk.eos.hardware.general-eos-hardware-declarations]。
 
@@ -94,7 +94,7 @@ mock 图使用 JSON v1 [激活][doc:types.button-activation]和[关节位置命�
 
 <a id="doc-contract-source-tree"></a><a id="契约源码"></a>
 
-IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI 和 EOS 读取这些资源。[节点声明][doc:sdk.node]和[服务器消息][doc:interfaces.servers]的公开含义由所属接口定义。下表标明定义或生成契约的文件位置。
+IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI 和 EOS 读取这些资源。[节点声明][doc:sdk.node]和服务器消息的公开含义由所属接口定义。下表标明定义或生成契约的文件位置。
 
 | 范围 | 权威输入与派生产物 |
 | --- | --- |
@@ -167,29 +167,11 @@ python3 scripts/ei/check_northbound_schemas.py
 
 EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核对。[CPU bridge 会话契约][doc:sdk.infra]定义归属方何时比较完整摘要及拒绝不兼容的对端。修改编写输入或生成消费者后，运行[仓库检查][doc:contributing.verify-the-changed-boundary]的 contracts 范围。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/type</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [EI 共享认知数据类型](cognition_cn.md)
-  - [共享硬件载荷](hardware_cn.md)
-  - [场景数据类型](scene_cn.md)
-- 下级目录：
-  - [hardware/](hardware/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:contracts]: <descriptors_cn.md#doc-contract-sources>
+[doc:contracts]: <#契约源码>
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
-[doc:design.catalog-types]: <descriptors_cn.md#doc-built-in-descriptors>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
-[doc:interfaces.servers]: <../../api_cn.md#doc-api-servers>
 [doc:nodes.isos.ui.input.button-group-interface]: <../../specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:sdk.ei.library.isolated-ei-cognition-nodes]: <../../specs/core/ei/library_cn.md#doc-sdk-ei-library-isolated-ei-cognition-nodes>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
@@ -201,7 +183,6 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
-[doc:types.button-activation]: <descriptors_cn.md#doc-types-button-activation>
 [doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>
 [doc:types.hardware.jointpositioncommandv02]: <hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 [doc:types.scene.eos-physical-scene-data]: <scene_cn.md#doc-types-scene-eos-physical-scene-data>

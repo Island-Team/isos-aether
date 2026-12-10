@@ -1,14 +1,12 @@
 # 保存的节点实例
 
-在保存图中配置节点、检查部署需求或迁移图及软件包锁定引用时，请查阅本页。
+[English][doc:sdk.node.saved-instances:en] | [API][doc:interfaces] > 保存的节点实例
 
-[节点概览][doc:sdk.node] · [English][doc:sdk.node.saved-instances:en]
+保存的节点实例选择一个已注册的节点类型，并在图中记录实例配置。保存图也记录部署准入或迁移审查所用的软件包选择和要求。
 
 <a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## 保存的节点实例
-
-[English][doc:sdk.node.saved-node-instance:en] · [配置形态][doc:sdk.node.node-profile-in-the-saved-graph] · [类型][doc:sdk.node.type]
 
 图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。已发布图 `0.2.0` 及开发格式 `0.3.0`/`0.3.1` 文件需显式迁移。 纯软件图将 `eos_instances` 声明为空对象。
 
@@ -51,17 +49,15 @@
 
 产品边界使用 SemVer，包含下界、不包含上界。新图及显式迁移默认从当前 IsOS 版本到下一补丁版（不含）；保存保留已编写的范围。无软件包的图使用空 `packages` 映射。产品、图和软件包版本相互独立。
 
-软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见[启动 profile][doc:packages.profiles]。
+软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见启动 profile。
 
-保存图也可声明 `requirements.package_lineage`，包含 `schema_version: "0.1.0"` 和以软件包限定名称为键的 `packages` 映射。每条记录绑定精确的 `version`、已验证的 UUIDv4 `uuid` 和规范的 `release_sha256`。本地链接及源码选择还通过 `local_payload_sha256` 绑定已验证的文件树。来自签名 Center 的绑定使用谱系架构 `0.1.1`，并在 `center` 中记录配置的 `source` 和 `key_id`。条目覆盖完整依赖闭包，管理器会在归属方准入前比对。同步会在获取前拒绝发行摘要不一致或缺失的已绑定本地包。旧版读取器拒绝未知需求字段。预览与记录绑定见[软件包操作指南][doc:packages]。
+保存图也可声明 `requirements.package_lineage`，包含 `schema_version: "0.1.0"` 和以软件包限定名称为键的 `packages` 映射。每条记录绑定精确的 `version`、已验证的 UUIDv4 `uuid` 和规范的 `release_sha256`。本地链接及源码选择还通过 `local_payload_sha256` 绑定已验证的文件树。来自签名 Center 的绑定使用谱系架构 `0.1.1`，并在 `center` 中记录配置的 `source` 和 `key_id`。条目覆盖完整依赖闭包，管理器会在归属方准入前比对。同步会在获取前拒绝发行摘要不一致或缺失的已绑定本地包。旧版读取器拒绝未知需求字段。预览与记录绑定见软件包操作指南。
 
 谱系架构 `0.1.2` 为整个依赖闭包选择 UUID 存储。每条记录保留限定清单名称、精确发行版、UUID、清单摘要与签名 Center 来源，并添加选定归档的 `asset_sha256` 与已验证安装文件树的 `payload_sha256`。Check、Apply 与 Run 从精确的已安装 UUID 槽读取，无需连接 Center。具有相同名称与版本的命名槽不能替代缺失或无效的 UUID 槽。同步仅能从匹配的签名来源恢复缺失的发行版，并检查批准的制品摘要。一个依赖闭包使用同一种存储。
 
 <a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a>
 
 ## 绑定机器人图 `0.2.1`
-
-[English][doc:sdk.node.robot-bound-graph-031:en] · [部件 Dispatcher][doc:nodes.eos.dispatcher.dispatcherparts-group]
 
 图 `0.2.1` 在平铺的 `nodes` 映射旁保留非空 `robots` 和 `eos_instances` 映射。机器人键是 1–48 个字符的规范 ASCII 标识；其值要求非空白 `name`，可带 `id`，但必须与映射键相等。EOS 实例键遵循相同标识规则；其值要求 `robot_id` 字段指向已声明机器人，并可按 [EOS 池契约][doc:sdk.eos.pools]声明 `pools` 和 `pool_budget_bytes`。每个 EOS 节点属于一个实例，每个实例指向一个机器人。当前 Check、Apply 和 Run 每个部署只允许一个 EOS 实例。拓扑边界见 [IsOS 运行时设计][doc:design.isos.runtime]。
 
@@ -104,44 +100,18 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 软件包迁移独立进行：实现字节或契约变化时发布新的精确版本，选择新固定版本，审查设置与端口并重新准入。并列安装不会升级图固定版本。开发载荷变化后必须显式重新链接。不同的数据含义需要独立载荷 ID；ABI 变化要求实现新 ABI 且核心支持。v2 原生接口不能替代 v1 通用软件输入。见[原生 ABI 选择][doc:sdk.native.choose-the-abi]和[软件包兼容性][doc:sdk.package.verified-package-admission]。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/node</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [编写节点与软件包扩展](authoring_cn.md)
-  - [节点端口连接](data-and-connections_cn.md)
-  - [节点声明](declaration_cn.md)
-  - [IsOS 共享基础](foundation_cn.md)
-  - [共享 CPU 桥接基础设施](infra_cn.md)
-  - [原生插件 C ABI](native_cn.md)
-  - [Protobuf 包数据类型](protobuf_cn.md)
-  - [节点注册表与检查](registry-and-inspection_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:packages]: <../../start/cli/packages_cn.md>
-[doc:packages.configure-and-compose]: <../../start/cli/packages_cn.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../start/cli/packages_cn.md#doc-packages-profiles>
+[doc:packages]: <../../start/packages_cn.md>
+[doc:packages.configure-and-compose]: <../../start/packages_cn.md#doc-packages-configure-and-compose>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.native.choose-the-abi]: <native_cn.md#doc-sdk-native-choose-the-abi>
-[doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api_cn.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.requirements]: <saved-instances_cn.md#doc-sdk-node-requirements>
-[doc:sdk.node.robot-bound-graph-031:en]: <../../../docs/api/node/saved-instances.md#doc-sdk-node-robot-bound-graph-031>
+[doc:sdk.node.requirements]: <#图需求>
 [doc:sdk.node.saved-instances:en]: <../../../docs/api/node/saved-instances.md>
-[doc:sdk.node.saved-node-instance:en]: <../../../docs/api/node/saved-instances.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.type]: <declaration_cn.md#doc-sdk-node-type>
 [doc:sdk.package.verified-package-admission]: <../server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

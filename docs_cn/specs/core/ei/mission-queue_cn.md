@@ -1,14 +1,14 @@
 # 任务调度与生命周期
 
-Mission 调度已准入的任务并跟踪生命周期。队列排序待办任务，决策循环每次选择一个 Mission，工作会话保留目标、Plan 和 Turn 状态。
+[English][doc:design.ei.mission.missions:en] | [上下文、推理与任务执行][doc:design.ei] > 任务调度与生命周期
 
-**运行范围：** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
+Mission 跟踪已准入任务从排队到执行的生命周期。队列排列待处理任务，决策循环每次选择一个 Mission，工作会话保留该任务的目标、Plan 和 Turn 状态。
 
-[English][doc:design.ei.mission.missions:en]
+**运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
 <a id="目录"></a>
 
-[架构](mission-queue_cn.md#架构) · [SDK][doc:sdk.ei.library.missionqueue-missionstore] · [设计](mission-queue_cn.md#设计) · [验证][doc:contributing.verify-the-changed-boundary]
+[架构](mission-queue_cn.md#架构) · [设计](mission-queue_cn.md#设计)
 
 ## 架构
 
@@ -123,7 +123,7 @@ $$ \mathrm{pending.score} - \mathrm{running.score} \ge \mathrm{preempt\_margin} 
 
 **完成与连续性。** `completed` 只表示 Mission 协议进入有效终态，不证明物理成功；当前 `complete()` 入口始终令 `verified_success` 保持 false。该字段由进程内的[验证完成门控](#verified-completion)管理。默认图与串行 `DecisionPlanner` 尚未通过此会话自动迭代、与 Bridge 交换或执行 EOS 操作。
 
-**验证。** `ei/tests/ei/test_missions.py` 覆盖生命周期转换、确定性身份、过期与冲突轮次、Plan 幂等与冲突、字节上限、历史裁剪及终态行为。这些是领域测试，不代表真实模型、Bridge 或 EOS 边界已取得资格。
+**验证。** `tests/ei/ei/test_missions.py` 覆盖生命周期转换、确定性身份、过期与冲突轮次、Plan 幂等与冲突、字节上限、历史裁剪及终态行为。这些是领域测试，不代表真实模型、Bridge 或 EOS 边界已取得资格。
 
 <a id="mission-working-todo"></a>
 
@@ -177,34 +177,12 @@ Frame Gate 要求 Mission 为 `running`、存在精确 active Turn、已结算 T
 
 <a id="mission-validation-matrix_cn"></a>
 
-**Task 8 验证矩阵。** `ei/tests/ei/test_mission_validation.py` 在不增加测试依赖的前提下增加确定性 seed 操作序列。固定 seed 重放生命周期、Plan、Todo、Working Memory、结果与 Gate 操作；每个成功操作后检查身份、历史、active 工作数量、容量、TTL、Context 分区和终态不变量。拒绝操作必须保持序列化 Session 状态完全不变。
+**Task 8 验证矩阵。** `tests/ei/ei/test_mission_validation.py` 在不增加测试依赖的前提下增加确定性 seed 操作序列。固定 seed 重放生命周期、Plan、Todo、Working Memory、结果与 Gate 操作；每个成功操作后检查身份、历史、active 工作数量、容量、TTL、Context 分区和终态不变量。拒绝操作必须保持序列化 Session 状态完全不变。
 
 矩阵联合压测 Plan、Turn、Todo、Working Memory 与 Context 接近各自上限的组合；覆盖连续十二个目标代际；注入重复、冲突、迟到、跨 Mission 和跨 Run 结果；拒绝伪造 Attention、Context 与 `verified_success` 快照；确认终态和预算耗尽的写入 fail closed；使用注入时间运行 bounded soak。Mission Core seam 文件同时检查不导入具体 Bridge、System 和 Node。真实硬件、物理 Stop 延迟、Bridge/EOS 端到端、模型质量与 durable restart recovery 仍不属于 Task 8。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI Agent 运行时的监督与恢复](supervision_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-[doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
+[doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.missions:en]: <../../../../docs/specs/core/ei/mission-queue.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:sdk.ei.library.missionqueue-missionstore]: <library_cn.md#doc-sdk-ei-library-missionqueue-missionstore>

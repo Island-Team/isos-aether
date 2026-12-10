@@ -38,14 +38,12 @@ def plan(
                 "test_doc_topics.py",
                 "test_doc_links.py",
             ):
-                add(
-                    python, "-m", "unittest", "discover", "-s", "scripts", "-p", fixture
-                )
+                add(python, "-m", "unittest", "discover", "-s", "tests", "-p", fixture)
             for fixture in (
                 "tests/fixtures/r03_admission_revision/check_cases.py",
                 "tests/fixtures/browser_results/check.py",
-                "crates/isos/tests/fixtures/reader_features/check_docs.py",
-                "crates/isos/tests/fixtures/control_grants/check_cases.py",
+                "tests/rust/isos/fixtures/reader_features/check_docs.py",
+                "tests/rust/isos/fixtures/control_grants/check_cases.py",
                 "tests/fixtures/jsonl_events/check_events.py",
                 "tests/eos/test_doc_links.py",
             ):
@@ -64,7 +62,17 @@ def plan(
             add("node", "scripts/generate_client_contracts.mjs", "--check")
         elif scope == "ei":
             add(python, "scripts/format.py", "--scope", "ei", "--check")
-            add(python, "-m", "ruff", "check", ".", cwd=ROOT / "ei")
+            add(
+                python,
+                "-m",
+                "ruff",
+                "check",
+                "--config",
+                "pyproject.toml",
+                ".",
+                "../tests/ei",
+                cwd=ROOT / "ei",
+            )
             add(
                 python,
                 "-m",
@@ -81,9 +89,9 @@ def plan(
                 "../data/cache/tools/import-linter-ei",
                 cwd=ROOT / "ei",
             )
-            add(python, "-m", "pytest", "-q", cwd=ROOT / "ei")
+            add(python, "-m", "pytest", "-q", "tests/ei")
         elif scope == "rust":
-            add("bash", "scripts/test_rust_workspace.sh")
+            add("bash", "tests/test_rust_workspace.sh")
         elif scope == "ui":
             # build includes typecheck, both browser bundles and the TUI.
             add("npm", "test", cwd=ROOT / "ui")
@@ -99,7 +107,7 @@ def plan(
                 python,
                 "-m",
                 "unittest",
-                "crates/isos/tests/test_product_installer.py",
+                "tests/rust/isos/test_product_installer.py",
                 "-q",
             )
     for suite in suites:
@@ -108,9 +116,9 @@ def plan(
                 python,
                 "-m",
                 "pytest",
-                "ei/tests/ei/test_model_inference.py",
-                "ei/tests/ei/test_model_monitor.py",
-                "ei/tests/ei/test_builtin_discovery.py",
+                "tests/ei/ei/test_model_inference.py",
+                "tests/ei/ei/test_model_monitor.py",
+                "tests/ei/ei/test_builtin_discovery.py",
                 "-q",
             )
             add("cargo", "test", "-p", "isos-node")
@@ -140,10 +148,10 @@ def plan(
                 python,
                 "-m",
                 "pytest",
-                "ei/tests/ei/test_motion.py",
-                "ei/tests/ei/test_motion_session.py",
-                "ei/tests/ei/test_explicit_robot_chain.py",
-                "scripts/test_robot_graph.py",
+                "tests/ei/ei/test_motion.py",
+                "tests/ei/ei/test_motion_session.py",
+                "tests/ei/ei/test_explicit_robot_chain.py",
+                "tests/test_robot_graph.py",
                 "-q",
             )
     return steps

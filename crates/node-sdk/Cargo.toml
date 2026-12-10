@@ -13,3 +13,7 @@ thiserror = "2"
 
 [build-dependencies]
 serde_json = "1"
+
+[[test]]
+name = "owners"
+path = "../../tests/rust/node-sdk/owners.rs"

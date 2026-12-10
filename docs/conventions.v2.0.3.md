@@ -1,5 +1,7 @@
 # Coding and Documentation Conventions
 
+[中文][doc:conventions:zh] | [Contributing][doc:contributing] > Coding and Documentation Conventions
+
 This convention defines shared rules for source code, interfaces, and documentation. Version 2.0.3 puts the overview and key takeaway directly under the title. It organizes detail by module or workflow and uses contextual links to reach focused guides.
 
 **Convention version.** 2.0.3
@@ -30,7 +32,7 @@ Write like an article: introduce a term before its first use, give each paragrap
 
 **Module details.** Use bold lead-ins for short module descriptions and fold very small parts into the overview. Start H2 sections where substantial module or workflow details begin. If those details would make the page difficult to scan, put them in a focused guide in the owning folder and link from the relevant description or instruction. Use contextual links to guide readers along the project’s reading path. Use descriptive noun phrases for concepts and action verbs for procedures. In English, use sentence case and the shortest unambiguous name within the parent topic. Preserve exact interface names, topic IDs, and anchors. Write explanations directly and name troubleshooting sections for the symptom.
 
-**Relationships and flows.** Use Mermaid when a diagram explains ownership, dataflow or state transitions more clearly than prose. Introduce the point of the diagram in prose. Keep labels short and show direction, exchanged data, and the relevant owner boundary. Use one diagram per flow or relationship.
+**Relationships and flows.** Use Mermaid when a diagram explains ownership, dataflow or state transitions more clearly than prose. Introduce the point of the diagram in prose. Use `flowchart LR` for linear workflows and `flowchart TD` for complex graphs with branches or multiple relationships. Keep each block label brief. Show direction, exchanged data, and the relevant owner boundary. Use one diagram per flow or relationship.
 
 **Commands and configuration.** Put runnable commands and valid configuration examples in language-labelled fenced blocks. Use brief inline comments where the language supports them, identify values readers must replace, and keep the example copyable. Use inline code for exact names, paths and short expressions within prose. Keep comments outside formats such as JSON that do not support them.
 
@@ -122,3 +124,8 @@ Release notes state version and date, operator-visible changes, supported interf
 ## Current implementation and documentation
 
 Describe only supported runtime paths and current contracts in operator, developer, and agent guides. Keep unsupported formats and removed implementations out of current navigation. A rejected input may be documented by its present validation rule without teaching an obsolete format. Before deleting a component, identify its installed, build, test, and runtime callers; remove its caller-only fixtures and instructions in the same slice. Retain compatibility layers and adapters only where supported callers still require them.
+
+<!-- doc-links:start -->
+[doc:contributing]: <contributing.md>
+[doc:conventions:zh]: <../docs_cn/conventions.v2.0.3_cn.md>
+<!-- doc-links:end -->

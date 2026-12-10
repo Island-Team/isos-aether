@@ -2,7 +2,9 @@
 
 # Write and read typed samples in EOS pools
 
-The ingest writer publishes admitted graph data into a pool; vision, status and point-cloud exports provide typed read-only access.
+[中文][doc:nodes.eos.pool:zh] | [System architecture][doc:system.overview] > Write and read typed samples in EOS pools
+
+An EOS pool connects producers and readers through typed resources. The ingest writer publishes admitted graph data, and vision, status, and point-cloud exports provide read-only access to samples.
 
 <a id="eos-resource-export-layer"></a>
 
@@ -14,35 +16,15 @@ Resource declarations, selection, budgets and custom extension contracts are in 
 
 ## Detailed references
 
-**[Pool ingestion nodes][doc:node.eos-pool.ingest].** Publish admitted graph data into a pool. **[Read-only pool exports][doc:node.eos-pool.export].** Read vision, status and point-cloud samples through typed outputs.
+**[Pool ingestion nodes][doc:node.eos-pool.ingest].** Publish admitted graph data into a pool.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Admit commands for robot hardware](dispatcher.md)
-  - [Control and observe the mock arm](hardware.md)
-  - [Run vision, audio and language inference in EOS](inference.md)
-  - [Receive commands and export EOS observations](interface.md)
-  - [Generate a joint target from a mock-arm activation](skill.md)
-- Subfolders:
-  - [dispatcher/](dispatcher/)
-  - [hardware/](hardware/)
-  - [inference/](inference/)
-  - [interface/](interface/)
-  - [pool/](pool/)
-  - [skill/](skill/)
-
-</details>
-<!-- doc-navigation:end -->
+**[Read-only pool exports][doc:node.eos-pool.export].** Read vision, status and point-cloud samples through typed outputs.
 
 <!-- doc-links:start -->
 [doc:design.eos.pools]: <../../core/eos/pools.md>
 [doc:node.eos-pool.export]: <pool/export.md>
 [doc:node.eos-pool.ingest]: <pool/ingest.md>
+[doc:nodes.eos.pool:zh]: <../../../../docs_cn/specs/node/eos/pool_cn.md>
 [doc:sdk.eos.pools]: <../../core/eos/pool-sdk.md>
+[doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

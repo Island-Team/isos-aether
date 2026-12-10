@@ -1,6 +1,8 @@
 # Repository changelog
 
-Version identities describe the current source. The dated entries record repository changes, with deployment and compatibility details linked to their owning guides.
+[中文][doc:versions:zh] | [System architecture][doc:system.overview] > Repository changelog
+
+The changelog records dated repository changes and links each change to the guide that owns its deployment or compatibility details. Start with the current version identities when comparing a checkout with an installed release.
 
 <a id="version-identities"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -34,29 +36,29 @@ The [Proto payload lifecycle][doc:sdk.node.protobuf] distinguishes Build, config
 
 Private source registration records the verified package UUID with the checkout. An explicit move compares the previous path before replacing the binding, and Sync rejects a registered checkout that builds a different lineage. See [package operations][doc:packages].
 
-IsOS can scaffold Rust, Python, and C++ packages and generate Rust, Python, and C++ type bindings for closed JSON records with nested records and homogeneous arrays. The CLI and Web install exact signed Center releases with source-bound approval. Saved graphs can bind the verified package closure and restore packages from its selected Center. A product-mode mock deployment test exercises Check, Apply, Run, and confirmed Stop. See [package operations][doc:packages], the [package SDK][doc:sdk.package], and [graph requirements][doc:sdk.node.requirements].
+IsOS can scaffold Rust, Python, and C++ packages and generate Rust, Python, and C++ type bindings for closed JSON records with nested records and homogeneous arrays. The CLI and Web install exact signed Center releases with source-bound approval. Saved graphs can bind the verified package closure and restore packages from its selected Center. A product-mode mock deployment test exercises Check, Apply, Run, and confirmed Stop. See package operations, the [package SDK][doc:sdk.package], and [graph requirements][doc:sdk.node.requirements].
 
 ## 2026-12-06
 
-IsOS validates package configuration in the Web editor and supports explicit checks in Web and CLI. Graph Apply verifies the selected configuration, and Run verifies the admitted inputs. The package CLI can scaffold a Rust worker, build an archive, and register a private checkout. Home can discover releases through the official Center, and the CLI can inspect verified index snapshots from configured sources. See [package operations][doc:packages] and [package contracts][doc:sdk.package].
+IsOS validates package configuration in the Web editor and supports explicit checks in Web and CLI. Graph Apply verifies the selected configuration, and Run verifies the admitted inputs. The package CLI can scaffold a Rust worker, build an archive, and register a private checkout. Home can discover releases through the official Center, and the CLI can inspect verified index snapshots from configured sources. See package operations and package contracts.
 
 ## 2026-12-04
 
 IsOS reports live EI and EOS setup and runtime launch status in the Graph header. Setup identity loads independently of deployment readiness, which refreshes when the saved configuration changes or the operator requests a reload. The workbench combines browser and core logs, remembers floating panel geometry per robot, and reserves one line for severity-colored notices. See the [Web workbench][doc:design.isos.ui.webui] and [log design][doc:design.isos.logger].
 
-Built-in and external nodes can emit attributed diagnostics through their owner SDKs. Owners report lifecycle and health transitions, and recover eligible work within their delivery and Stop limits. The EI command bridge translates bounded model targets into typed EOS commands from measured state. EOS keeps final admission authority. See [node authoring][doc:sdk.node] and the [command bridge][doc:nodes.ei.bridge.command].
+Built-in and external nodes can emit attributed diagnostics through their owner SDKs. Owners report lifecycle and health transitions, and recover eligible work within their delivery and Stop limits. The EI command bridge translates bounded model targets into typed EOS commands from measured state. EOS keeps final admission authority. See node authoring and the [command bridge][doc:nodes.ei.bridge.command].
 
 ## 2026-12-03
 
-IsOS admits one EOS instance per deployment. Multi-EOS placement and wiring are reserved in the deployment topology. EOS package ports can reference exact datatypes from verified dependencies, and the workbench suggests `arm-0`, `arm-1`, and subsequent IDs for manipulator nodes. See [IsOS runtime][doc:design.isos.runtime], [datatype registration][doc:sdk.node.unified-datatype-registration], and the [graph editor][doc:design.isos.ui.webui].
+IsOS admits one EOS instance per deployment. Multi-EOS placement and wiring are reserved in the deployment topology. EOS package ports can reference exact datatypes from verified dependencies, and the workbench suggests `arm-0`, `arm-1`, and subsequent IDs for manipulator nodes. See [IsOS runtime][doc:design.isos.runtime], [datatype registration][doc:sdk.node.unified-datatype-registration], and the graph editor.
 
-The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. See the [node overview][doc:sdk.node] and [first-use guide][doc:isos.first-deployment].
+The SDK node overview now links to focused declaration, datatype, registry, and saved-instance references. See the node overview and [first-use guide][doc:isos.first-deployment].
 
 **Card inputs:** The node card shows a small set of settings inferred from the node type's own declarations: settings with a `selector` fill the primary slot and allowlisted `string`/`endpoint` settings fill the environment slot, at most three each, in declaration order. The card and the inspector edit the same graph draft, so an edit in either place is reflected in the other. No contract, Rust or Python change. Verification: UI typecheck, the new card-field tests, the existing card tests and the local bundle build.
 
 ## 2026-12-01
 
-Bare `isos` starts the manager and opens the Web workbench. The manager starts the EI and EOS setup services automatically. Use `isos status` to inspect the deployment and `isos status --json` in scripts. Named graph commands check and apply saved revisions, and `isos deployment start` starts an applied graph without keeping the terminal attached. [First deployment][doc:isos.first-deployment]
+Bare `isos` starts the manager and opens the Web workbench. The manager starts the EI and EOS setup services automatically. Use `isos status` to inspect the deployment and `isos status --json` in scripts. Named graph commands check and apply saved revisions, and `isos deployment start` starts an applied graph without keeping the terminal attached. First deployment
 
 ## 2026-11-30
 
@@ -68,15 +70,15 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 ## 2026-11-26
 
-**Documentation conventions 2.0.2:** Put every JSON example array on one line. See the [writing conventions][doc:conventions.documentation-structure-and-writing].
+**Documentation conventions 2.0.2:** Put every JSON example array on one line. See the writing conventions.
 
-**Documentation conventions 2.0.1:** Clarified prose, diagrams, copyable examples, semantic notes, lists, small tables and troubleshooting tips. Applied the guidance across bilingual reader guides; see [writing conventions][doc:conventions.documentation-structure-and-writing].
+**Documentation conventions 2.0.1:** Clarified prose, diagrams, copyable examples, semantic notes, lists, small tables and troubleshooting tips. Applied the guidance across bilingual reader guides; see writing conventions.
 
 **Source development and package graphs:** Graphs can select `source` from an explicitly registered local directory, including uncommitted files. Package manifest `0.2.3` adds complete graph contributions and exact dependencies; installation resolves the closure and requests approval with download and disk estimates. See [package operations][doc:packages.profiles].
 
 **Released graph baseline:** The public `v0.2.1` product tag records saved graph `0.2.0` in `config/version-support.toml`. This change advances that saved contract to `0.2.1`; the current source/product remains `0.2.3`. Earlier `0.3.0`/`0.3.1` entries below describe development history, not the released graph baseline. Owner-local profile `0.2.1` is a separate, nested representation; equal version text does not make it the saved flat graph format.
 
-**Graph requirements and launch profiles:** Saved graph `0.2.1` records the IsOS compatibility range and a generated exact-package summary. Isolated launch profiles select one version per package ID over a shared side-by-side store. Graph installation and protected exact-version uninstall are available through the [package CLI][doc:packages.profiles]; [SDK requirements][doc:sdk.node.requirements] define saved fields and migration. Source/product `0.2.3`, owner-local projections and wire versions remain independent.
+**Graph requirements and launch profiles:** Saved graph `0.2.1` records the IsOS compatibility range and a generated exact-package summary. Isolated launch profiles select one version per package ID over a shared side-by-side store. Graph installation and protected exact-version uninstall are available through the package CLI; [SDK requirements][doc:sdk.node.requirements] define saved fields and migration. Source/product `0.2.3`, owner-local projections and wire versions remain independent.
 
 ## 2026-11-24
 
@@ -92,11 +94,11 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-23-dispatcher-graph-command-path"></a>
 
-**Dispatcher graph command path:** The robot demo now connects EOS ingress `command` to Dispatcher `request`; ingress only forwards the cross-core command envelope. Dispatcher admits the selected hardware command and publishes its own actual `receipt` to EI. The editor retains these static ports alongside the hardware-derived part ports, and binding edits preserve the request edge. Existing API-only and typed-part graphs retain their optional request input. See [node contracts][doc:nodes.eos.dispatcher] and [verification][doc:contributing.verify-the-changed-boundary]. No simulator package is published by this change.
+**Dispatcher graph command path:** The robot demo now connects EOS ingress `command` to Dispatcher `request`; ingress only forwards the cross-core command envelope. Dispatcher admits the selected hardware command and publishes its own actual `receipt` to EI. The editor retains these static ports alongside the hardware-derived part ports, and binding edits preserve the request edge. Existing API-only and typed-part graphs retain their optional request input. See [node contracts][doc:nodes.eos.dispatcher] and verification. No simulator package is published by this change.
 
 <a id="2026-11-23-explicit-inference-and-pool-ingest-graph"></a>
 
-**Explicit inference and pool-ingest graph:** The canonical robot demo now shows context → llama-specific inference → EI command translation → typed EI/EOS ingress → SDK Dispatcher admission. Text ports share `text_message@v0.1`; images keep a separate image port. Seven existing ingest writers make hardware-to-pool publication explicit, retaining exact producer types and clocks. The default graph has 25 nodes; changing robot hardware does not require a new inference or translation node. The SDK adds an owner-granted, deferred Dispatcher capability whose receipt records the actual admission outcome. See the [current graph][doc:isos.first-deployment] and [verification][doc:contributing.verify-the-changed-boundary]. These source changes do not publish the simulator candidate.
+**Explicit inference and pool-ingest graph:** The canonical robot demo now shows context → llama-specific inference → EI command translation → typed EI/EOS ingress → SDK Dispatcher admission. Text ports share `text_message@v0.1`; images keep a separate image port. Seven existing ingest writers make hardware-to-pool publication explicit, retaining exact producer types and clocks. The default graph has 25 nodes; changing robot hardware does not require a new inference or translation node. The SDK adds an owner-granted, deferred Dispatcher capability whose receipt records the actual admission outcome. See the current graph and verification. These source changes do not publish the simulator candidate.
 
 <a id="2026-11-23-canonical-robot-demo-migration"></a>
 
@@ -104,21 +106,21 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-23-configurable-full-resolution-robot-camera-paths"></a>
 
-**Configurable full-resolution robot camera paths:** MuJoCo camera nodes default to adjustable 1280×720; the robot graph keeps all agent vision pools, selects one for model inference and exposes only the independent free camera to Vision. EI reads bounded JPEGs through the existing fenced binary media lane, with separate configurable direct-inference budgets. The generic node inspector exposes resource/pool/hardware limits, default/override provenance, contract ceilings and complete editable configuration. See [composition][doc:design.isos.robot] and [verification][doc:contributing.verify-the-changed-boundary]. Camera movement controls remain a target; the 0.2.8 candidate remains unpublished.
+**Configurable full-resolution robot camera paths:** MuJoCo camera nodes default to adjustable 1280×720; the robot graph keeps all agent vision pools, selects one for model inference and exposes only the independent free camera to Vision. EI reads bounded JPEGs through the existing fenced binary media lane, with separate configurable direct-inference budgets. The generic node inspector exposes resource/pool/hardware limits, default/override provenance, contract ceilings and complete editable configuration. See [composition][doc:design.isos.robot] and verification. Camera movement controls remain a target; the 0.2.8 candidate remains unpublished.
 
 ## 2026-11-22
 
 <a id="2026-11-22-compact-robot-model-control-graph"></a>
 
-**Compact robot model-control graph:** The source now provides heterogeneous combined EOS status snapshots and image exports, a generic bounded EI observe/infer/control session, and run-fenced operator text with explicit Start/Stop. Direct and Thinking modes share the existing inference setting; command receipts enter the changing context suffix. The Vision page has a borderless fixed canvas, single-view fit, drag/resize, Fill window and Fullscreen. The MuJoCo 0.2.8 candidate migrates to current node/package interfaces and discovers supported full-body RoboCasa parts. Stop retains package services until the corresponding EOS owner proves stopping. See the [design][doc:design.isos.robot], [Vision target][doc:design.isos.ui.webui] and [verification][doc:contributing.verify-the-changed-boundary]. Spectator controls and debug CLI are documented targets. This is a source change and qualified local candidate, not a package publication.
+**Compact robot model-control graph:** The source now provides heterogeneous combined EOS status snapshots and image exports, a generic bounded EI observe/infer/control session, and run-fenced operator text with explicit Start/Stop. Direct and Thinking modes share the existing inference setting; command receipts enter the changing context suffix. The Vision page has a borderless fixed canvas, single-view fit, drag/resize, Fill window and Fullscreen. The MuJoCo 0.2.8 candidate migrates to current node/package interfaces and discovers supported full-body RoboCasa parts. Stop retains package services until the corresponding EOS owner proves stopping. See the [design][doc:design.isos.robot], Vision target and verification. Spectator controls and debug CLI are documented targets. This is a source change and qualified local candidate, not a package publication.
 
 <a id="2026-11-22--isos-node-sdk-unreleased"></a>
 
-**IsOS node SDK (unreleased):** IsOS and EOS now share owner-neutral Rust declaration, validation and local-host infrastructure. Typed IsOS button and Vision leaves preserve their public catalog and qualified routes. The IsOS facade adds a bounded external worker with run fencing, settings, validated input/read and retryable Stop. The 15-node SDK demo adds an independent package node to the existing 14-node mock demo; the default demo remains package-free. See [authoring][doc:sdk.isos] and [verification][doc:contributing.verify-the-changed-boundary]. This source change does not publish a package or add generic graph transport.
+**IsOS node SDK (unreleased):** IsOS and EOS now share owner-neutral Rust declaration, validation and local-host infrastructure. Typed IsOS button and Vision leaves preserve their public catalog and qualified routes. The IsOS facade adds a bounded external worker with run fencing, settings, validated input/read and retryable Stop. The 15-node SDK demo adds an independent package node to the existing 14-node mock demo; the default demo remains package-free. See [authoring][doc:sdk.isos] and verification. This source change does not publish a package or add generic graph transport.
 
 <a id="2026-11-22--current-source-alignment-unreleased"></a>
 
-**Current source alignment (unreleased):** Development scripts honor current owner paths and custom Cargo targets; removed sandbox/safety default links no longer break installation. The default repository demo uses built-in mock control and EI cognition/Mission nodes; package camera examples remain separate. IsOS preserves canonical EI forwarder sources through EOS projections and distinguishes domain version settings from package pins. Server route references and the bilingual SDK reading path are aligned; superseded direct-only fragments are consolidated. Human-readable operational logs are primary at INFO and above, JSONL remains the debugging companion, and persisted UI diagnostics share the selected root data tree. See [verification][doc:contributing.verify-the-changed-boundary] and the [log contract][doc:interfaces.server.isos.local-core-log-contract].
+**Current source alignment (unreleased):** Development scripts honor current owner paths and custom Cargo targets; removed sandbox/safety default links no longer break installation. The default repository demo uses built-in mock control and EI cognition/Mission nodes; package camera examples remain separate. IsOS preserves canonical EI forwarder sources through EOS projections and distinguishes domain version settings from package pins. Server route references and the bilingual SDK reading path are aligned; superseded direct-only fragments are consolidated. Human-readable operational logs are primary at INFO and above, JSONL remains the debugging companion, and persisted UI diagnostics share the selected root data tree. See verification and the [log contract][doc:interfaces.server.isos.local-core-log-contract].
 
 <a id="2026-11-22-ei-graph-publication-infrastructure"></a>
 
@@ -126,7 +128,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-22-eos-node-sdk-and-source-ownership"></a>
 
-**EOS node SDK and source ownership:** EOS source now follows `eos/node/<layer>/<group>/<node>.rs`, with generic authoring under `eos/lib/node/` and owner/profile/broker services under `eos/core/`. The single-file Rust SDK derives settings/payload schemas, ports and runtime factories, supports trusted compiled discovery and native software export, and generates compatible synchronous software routes. Existing node, datatype, graph, ABI and executable identities remain stable. Pool storage, grants, history/media limits and Stop accounting retain their existing owner. See [authoring][doc:sdk.eos], [runtime][doc:design.eos.sdk] and [verification][doc:contributing.verify-the-changed-boundary]. Generic software hosts reject unsupported pool dependencies and startup publication; direct-only handlers remain gated. This is a source change, not a published package release.
+**EOS node SDK and source ownership:** EOS source now follows `eos/node/<layer>/<group>/<node>.rs`, with generic authoring under `eos/lib/node/` and owner/profile/broker services under `eos/core/`. The single-file Rust SDK derives settings/payload schemas, ports and runtime factories, supports trusted compiled discovery and native software export, and generates compatible synchronous software routes. Existing node, datatype, graph, ABI and executable identities remain stable. Pool storage, grants, history/media limits and Stop accounting retain their existing owner. See [authoring][doc:sdk.eos], [runtime][doc:design.eos.sdk] and verification. Generic software hosts reject unsupported pool dependencies and startup publication; direct-only handlers remain gated. This is a source change, not a published package release.
 
 <a id="2026-11-22-ei-single-file-node-sdk"></a>
 
@@ -198,7 +200,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="2026-11-18-robot-bound-saved-graph-031"></a>
 
-**robot-bound saved graph `0.3.1`:** Source change `a2829f3f7` migrated the starter and graph pool to multi-EOS saved format. The graph declares `robots` and `eos_instances`; EOS node paths gain an instance segment. Explicit conversion rewrites references and selected legacy Dispatcher bindings while preserving exact package pins. Owner-local profile `0.2.1` remains a separate identity. See [graph migration][doc:sdk.node.migrate-a-saved-profile-or-package-implementation] and the [IsOS conversion endpoint][doc:interfaces.server.isos.graph-api-v1].
+**robot-bound saved graph `0.3.1`:** Source change `a2829f3f7` migrated the starter and graph pool to multi-EOS saved format. The graph declares `robots` and `eos_instances`; EOS node paths gain an instance segment. Explicit conversion rewrites references and selected legacy Dispatcher bindings while preserving exact package pins. Owner-local profile `0.2.1` remains a separate identity. See graph migration and the IsOS conversion endpoint.
 
 ## 2026-11-11
 
@@ -210,7 +212,7 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 
 <a id="isosui-delivery"></a>
 
-**IsosUI delivery:** Delivered graph editing, typed control/result follow-up, current-run logs and shared Web/TUI clients. Current interaction and limitations are defined in the [client guide][doc:design.isos.ui.webui].
+**IsosUI delivery:** Delivered graph editing, typed control/result follow-up, current-run logs and shared Web/TUI clients. Current interaction and limitations are defined in the client guide.
 
 <a id="v021-source-beta-candidate"></a>
 
@@ -221,30 +223,6 @@ Bare `isos` starts the manager and opens the Web workbench. The manager starts t
 **EI node migration:** `ei.cognition.perception.admission@v0.2`, `ei.cognition.intent.context@v0.2`, `ei.cognition.state.arm_status@v0.2` and `ei.cognition.context.builder@v0.2` are removed from the public catalog. New context graphs use `ei.cognition.context.part@v0.2` and `ei.cognition.context.compiler@v0.2`; the activation demo connects input directly to forwarder. Removed IDs have no aliases. Rewrite the graph, validate and Apply a new revision.
 
 The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0.2`, and `ei.cognition.memory.{recall,remember}@v0.2` identities move to `ei.mission.queue.priority@v0.2`, `ei.mission.decision.planner@v0.2`, and `ei.mission.memory.{recall,remember}@v0.2`. Activation forwarding moves from `ei.cognition.intent.forwarder@v0.2` to `ei.bridge.output.forwarder@v0.2`. Migrate node paths and input references with the selected types; old IDs are rejected without aliases.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: docs</summary>
-
-Browse documents and subfolders here.
-
-- [Repository](../README.md)
-- Documents in this folder:
-  - [Documentation map](README.md)
-  - [API](api.md)
-  - [System architecture](architecture.md)
-  - [Contributing](contributing.md)
-  - [Coding and Documentation Conventions](conventions.v2.0.3.md)
-  - [Unified IsOS release](release.md)
-  - [Runtime specifications](specs.md)
-  - [IsOS first use](start.md)
-- Subfolders:
-  - [api/](api/)
-  - [specs/](specs/)
-  - [start/](start/)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contracts.unified-contract-validation]: <api/type/descriptors.md#doc-contracts-unified-contract-validation>
@@ -257,21 +235,20 @@ Browse documents and subfolders here.
 [doc:design.isos.robot]: <specs/core/isos/robot.md>
 [doc:design.isos.runtime]: <specs/core/isos/deployment.md>
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench.md>
-[doc:ei.first-use]: <start/cli/ei.md>
-[doc:eos.first-use]: <start/cli/eos.md>
+[doc:ei.first-use]: <start/ei.md>
+[doc:eos.first-use]: <start/eos.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
-[doc:interfaces.server.isos.graph-api-v1]: <api/server/isos.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos.md#doc-interfaces-server-isos-local-core-log-contract>
 [doc:interfaces.servers.versions-and-compatibility]: <api.md#doc-interfaces-servers-versions-and-compatibility>
-[doc:isos.cli.default-ports]: <start/cli/configuration.md#doc-isos-cli-default-ports>
+[doc:isos.cli.default-ports]: <start/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
-[doc:nodes.eos]: <specs.md#doc-specs-nodes-eos>
+[doc:nodes.eos]: <architecture.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher.md>
-[doc:packages]: <start/cli/packages.md>
-[doc:packages.profiles]: <start/cli/packages.md#doc-packages-profiles>
+[doc:packages]: <start/packages.md>
+[doc:packages.profiles]: <start/packages.md#doc-packages-profiles>
 [doc:release]: <release.md>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.compatibility]: <api/node/authoring.md#doc-sdk-compatibility>
@@ -281,13 +258,13 @@ Browse documents and subfolders here.
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.isos]: <specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <api/node/native.md>
-[doc:sdk.node]: <api.md#doc-api-nodes>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <api/node/saved-instances.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.protobuf]: <api/node/protobuf.md>
 [doc:sdk.node.publication-multiplicity]: <api/node/data-and-connections.md#doc-sdk-node-publication-multiplicity>
 [doc:sdk.node.requirements]: <api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
+[doc:versions:zh]: <../docs_cn/changelog_cn.md>
 <!-- doc-links:end -->

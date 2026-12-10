@@ -1,10 +1,10 @@
 # 源码构建与检查发布
 
-从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
+[English][doc:sdk.package.qualification:en] | [API][doc:interfaces] > 源码构建与检查发布
 
-[English][doc:sdk.package.qualification:en] · [软件包概览][doc:sdk.package]
+检查发布从源码构建和精确归档开始。资格检查使用实际归属方运行时验证该归档，并记录检查发布所需的证据。
 
-[脚手架入门][doc:sdk.package.scaffolds] · [操作流程][doc:packages.qualification-and-publication] · [重放机制][doc:design.isos.pkg]
+[操作流程](#doc-packages-qualification-and-publication)
 
 <a id="source-build"></a>
 
@@ -54,13 +54,13 @@ flowchart TD
 
 验证 EOS 原生软件包时，使用 Mock EOS 图并选择精确原生节点及包引用。通过该软件节点的 `debug_inputs` 准入探测端口，将探测文件与源码一起提交。C++ 脚手架附带计数器探测，期望第一次输入的计数结果为一。
 
-验证 Rust IsOS 外部 UI 软件包时，在 Mock 图中选择精确包引用。提交脚手架附带的探测文件，并将图中的缩放设置调整到与探测一致。对于服务或动作节点，提供端点用例，并在图的 `debug_endpoints` 中准入所声明的端点。用例字段见 [SDK 软件包契约][doc:sdk.package.qualification]。
+验证 Rust IsOS 外部 UI 软件包时，在 Mock 图中选择精确包引用。提交脚手架附带的探测文件，并将图中的缩放设置调整到与探测一致。对于服务或动作节点，提供端点用例，并在图的 `debug_endpoints` 中准入所声明的端点。用例字段见 SDK 软件包契约。
 
-对于包含多种软件贡献的软件包，可以传入一个包含所有贡献节点组的图，也可以多次传入 `--graph` 使用不同的图。提交各归属方的探测文件并覆盖全部贡献的类型。[SDK 软件包契约][doc:sdk.package.qualification]定义探测隔离和发布所需证据。
+对于包含多种软件贡献的软件包，可以传入一个包含所有贡献节点组的图，也可以多次传入 `--graph` 使用不同的图。提交各归属方的探测文件并覆盖全部贡献的类型。SDK 软件包契约定义探测隔离和发布所需证据。
 
-如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。[SDK 软件包契约][doc:sdk.package.qualification]定义必需的预设覆盖和证据。
+如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。SDK 软件包契约定义必需的预设覆盖和证据。
 
-编写变更时遵守 [SDK 软件包契约][doc:sdk.package.qualification]与[仓库贡献流程][doc:contributing]。
+编写变更时遵守 SDK 软件包契约与[仓库贡献流程][doc:contributing]。
 
 <a id="authentication"></a>
 
@@ -162,30 +162,11 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 
 `pkg release --checked` 使用并复查已记录的候选。命令、认证与恢复见[包操作][doc:packages.qualification-and-publication]。SDK 主入口原生示例验证本地注册，不代表发布或可运行图路线。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包贡献](contributions_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing]: <../../contributing_cn.md>
-[doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
-[doc:packages.qualification-and-publication]: <qualification_cn.md#doc-packages-qualification-and-publication>
+[doc:interfaces]: <../../api_cn.md>
+[doc:packages.qualification-and-publication]: <#开发与发布软件包>
 [doc:sdk.native]: <../node/native_cn.md>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.qualification:en]: <../../../docs/api/package/qualification.md>
 [doc:sdk.package.scaffolds]: <scaffolds_cn.md>

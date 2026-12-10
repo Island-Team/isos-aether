@@ -1,6 +1,8 @@
 # Camera
 
-This page supports main-chain type review. Draft entries describe request intent and candidate inputs. Type IDs, encoding, validation and routing are pending. The current graph camera route is read-only. The frame request applies to the direct-only mock camera.
+[中文][doc:types.hardware.camera:zh] | [Shared hardware payloads][doc:types.hardware] > Camera
+
+The current graph camera route is read-only. The existing frame request applies to the direct-call mock camera. The draft controls describe intent and candidate inputs for capture and camera settings. Their type IDs, encoding, validation, and routing are pending.
 
 | Request | Inputs | Status |
 | --- | --- | --- |
@@ -89,24 +91,10 @@ A valid JSON payload:
 }
 ```
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/type/hardware</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Torso, lift and gimbal](auxiliary.md)
-  - [Mobile base](base.md)
-  - [Hand and gripper](hand.md)
-  - [Manipulator](manipulator.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.binary-media-abi-v3]: <../../node/native.md#doc-sdk-native-binary-media-abi-v3>
+[doc:types.hardware]: <../hardware.md>
+[doc:types.hardware.camera:zh]: <../../../../docs_cn/api/type/hardware/camera_cn.md>
 [doc:types.hardware.sample]: <../hardware.md#doc-types-hardware-sample>
 <!-- doc-links:end -->

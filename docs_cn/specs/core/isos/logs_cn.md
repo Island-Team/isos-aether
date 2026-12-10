@@ -1,8 +1,8 @@
 # 日志聚合设计
 
-IsOS 按部署收集有界日志记录，供操作员和客户端使用。各运行时归属方分别写入本方记录，管理器按核心保留历史，供稍后连接的客户端读取。
+[English][doc:design.isos.logger:en] | [图部署与进程监督][doc:design.isos] > 日志聚合设计
 
-[图部署与进程监督][doc:design.isos] · [日志协议][doc:interfaces.server.isos] · [查找日志][doc:isos.first-use]
+运行时归属方在部署期间分别写入日志记录。IsOS 管理器按核心保留有界历史，使操作员和客户端在启动后接入时仍可检查此次运行。
 
 使用受管 `run_id` 字段中的[部署标识][doc:design.isos.runtime.deployment-id]选择部署，再用记录时间戳定位事件。对于 EOS 池交付，可通过[发布来源][doc:interfaces.server.eos.pool-origin]识别保留的数据。
 
@@ -32,41 +32,34 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 
 日志历史是诊断证据，不是权威健康或停止证明。UI 必须区分收集失败、保留缺口、无匹配事件和等待启动。记录不能包含秘密、原始媒体和无界载荷。保留及字段定义归 [API 契约][doc:interfaces.server.isos]。历史检查见[验证记录][doc:versions]。
 
-[English][doc:design.isos.logger:en]
-
 **游标恢复。** IsOS 按时间合并已接受的管理器及 owner 记录。签名不透明游标绑定过滤、运行、文件身份及字节偏移；轮转或运行变化在安全边界恢复并报告缺口。owner 池及其来源游标跨管理器会话诊断重置保留。读取拒绝符号链接、无效或超大记录和来源核心不符。空闲范围保留旧 owner 历史，但管理器记录限当前会话；部署范围跨核心只选精确运行。
 
-**验证。** 使用 `cargo test -p isos runtime::logs -- --test-threads=1`、`cargo test -p isos --test log_layout_cli -- --test-threads=1` 和 `ei/.venv/bin/python -m pytest crates/isos/tests/test_launcher_stop.py -q` 复现布局、保留、重新连接和 Stop 检查。真实进程布局测试只启动空闲 owner，不应用图或控制硬件。本地证据保留在被忽略的 `data/test/runtime-logging/` 和 `data/test/logging-cleanup/`；轮转与采样使用有界夹具验证，而非八小时硬件运行。
+**验证。** 使用 `cargo test -p isos runtime::logs -- --test-threads=1`、`cargo test -p isos --test log_layout_cli -- --test-threads=1` 和 `ei/.venv/bin/python -m pytest tests/rust/isos/test_launcher_stop.py -q` 复现布局、保留、重新连接和 Stop 检查。真实进程布局测试只启动空闲 owner，不应用图或控制硬件。本地证据保留在被忽略的 `data/test/runtime-logging/` 和 `data/test/logging-cleanup/`；轮转与采样使用有界夹具验证，而非八小时硬件运行。
 
 **目录故障检查。** `cargo test -p isos --bin isos node_options` 通过 15 项前提条件与锁定选择测试；`cargo test -p isos --bin isos manager_log` 通过嵌套错误与脱敏回归；`cargo test -p isos-foundation --lib` 通过 61 项共享原语测试。管理器单元测试通过 550 项，另有三项显式依赖环境的跳过项。此次修复的命令与输出保留在被忽略的 `data/test/demo-runtime-repair/`。
 
 **节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs`、`cargo test -p isos --bin isos runtime::manager::isos_external` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/isos</summary>
+## 日志验证夹具
 
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [图准入与部署生命周期](deployment_cn.md)
-  - [内置节点发现与外部工作进程托管](node-host_cn.md)
-  - [IsOS 节点 SDK 与外部工作进程](node-sdk_cn.md)
-  - [软件包管理器设计](packages_cn.md)
-  - [模型控制仿真机器人](robot_cn.md)
-  - [工作台设计](workbench_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
+- [P06 统一 JSONL 事件夹具][doc:crates.isos.tests.fixtures.jsonl-events]
+- [P07 当前运行日志游标固定样例][doc:crates.isos.tests.fixtures.log-cursors]
+- [EI P06 事件夹具][doc:ei.tests.fixtures.jsonl-events]
+- [P06 EOS 事件设计夹具][doc:tests.fixtures.jsonl-events]
+- [P07 IsosUI 日志游标夹具][doc:ui.tests.fixtures.log-cursors]
 
 <!-- doc-links:start -->
+[doc:crates.isos.tests.fixtures.jsonl-events]: <../../../../tests/rust/isos/fixtures/jsonl_events/README_cn.md>
+[doc:crates.isos.tests.fixtures.log-cursors]: <../../../../tests/rust/isos/fixtures/log_cursors/README_cn.md>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.logger:en]: <../../../../docs/specs/core/isos/logs.md>
 [doc:design.isos.runtime.deployment-id]: <deployment_cn.md#doc-design-isos-runtime-deployment-id>
+[doc:ei.tests.fixtures.jsonl-events]: <../../../../tests/ei/fixtures/jsonl_events/README_cn.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
 [doc:isos.first-use]: <../../../start_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
+[doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README_cn.md>
+[doc:ui.tests.fixtures.log-cursors]: <../../../../tests/ui/fixtures/log_cursors/README_cn.md>
 [doc:versions]: <../../../changelog_cn.md>
 <!-- doc-links:end -->

@@ -2,16 +2,18 @@
 
 # 图部署与进程监督
 
-Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存的图转化为受监督的部署。它验证所选软件包，检查并应用图，分配运行标识，并协调已配置归属方的启动与 Stop。
+[English][doc:design.isos:en] | [系统架构][doc:system.overview] > 图部署与进程监督
+
+Island OS（IsOS）管理器将保存的图转为受监督的部署。它负责 `isos` 节点命名空间，验证精确的软件包选择，并执行图的 Check 和 Apply。每次 Run 都分配运行身份，并协调归属方启动和 Stop。
 
 公开契约位于 [应用程序接口（API）][doc:interfaces.server.isos]、[节点][doc:nodes.isos]与[软件包][doc:sdk.package]；操作流程位于[首次使用][doc:isos.first-use]。
 
 **部署。** 管理器负责初始化、准入与监督。
 
-- **[架构][doc:system.overview.isos]。** 核心整体目标、当前基础与未来重点。
+- **架构。** 平台中管理器与各执行归属方的职责。
 - **[部署生命周期][doc:design.isos.runtime]。** 构建清单、Check、Apply、Run、就绪、进程监督与 Stop。
 
-**托管与软件包。** 管理器检查软件贡献并监督已验证的工作进程。
+**托管与软件包。** 管理器为三个核心提供已验证的软件包输入。对于 IsOS 归属的外部 UI 节点，管理器将所选可执行文件绑定到当前 Run 的 Unix 套接字，并监督直属子进程直至 Stop。管理器还独立监管 EOS 硬件选择的已声明软件包服务，该路径的设备准入仍由 EOS 归属方负责。
 
 - **[内置节点发现与外部工作进程托管][doc:design.isos.sdk]。** 编译内置发现、共享 Rust 基础设施及外部工作进程托管。
 - **[软件包验证与清单][doc:design.isos.pkg]。** 验证算法、不可变清单与准入限制。
@@ -26,26 +28,6 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 
 - **[IsOS 节点软件开发工具包（SDK）][doc:sdk.isos]。** 节点声明、本地路由与外部工作进程接口。
 
-[English][doc:design.isos:en]
-
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [上下文、推理与任务执行](ei_cn.md)
-  - [硬件资源与命令准入](eos_cn.md)
-- 下级目录：
-  - [ei/](ei/)
-  - [eos/](eos/)
-  - [isos/](isos/)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos.logger]: <isos/logs_cn.md>
 [doc:design.isos.pkg]: <isos/packages_cn.md>
@@ -56,8 +38,8 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 [doc:design.isos:en]: <../../../docs/specs/core/isos.md>
 [doc:interfaces.server.isos]: <../../api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start_cn.md>
-[doc:nodes.isos]: <../../specs_cn.md#doc-specs-nodes-isos>
+[doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:sdk.isos]: <isos/node-sdk_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
-[doc:system.overview.isos]: <../../architecture_cn.md#doc-system-overview-isos>
+[doc:system.overview]: <../../architecture_cn.md>
 <!-- doc-links:end -->

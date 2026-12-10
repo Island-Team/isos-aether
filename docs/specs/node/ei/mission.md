@@ -2,7 +2,9 @@
 
 # Select pending missions by priority
 
-Mission separates choosing the next pending task from proposing how to carry it out. The priority queue runs locally. The planner requires verified model-package wiring before it can be selected in a graph.
+[中文][doc:nodes.ei.mission:zh] | [System architecture][doc:system.overview] > Select pending missions by priority
+
+The Mission node layer separates selection from planning. A local priority queue chooses the next pending task. Planning requires verified model-package wiring before the planner can be selected in a graph.
 
 The Core `MissionSession` working-session model is currently internal. The implemented queue below continues to provide priority selection only, and the planner below remains unavailable. This change does not add a graph node, route, or port for Mission lifecycle, goal generations, Plan history, or Turn history; those values remain owned by Core and are not yet connected to this node boundary.
 
@@ -12,25 +14,9 @@ See Core for [Mission scheduling and lifecycle][doc:design.ei.mission.missions],
 
 ## Detailed references
 
-**[Mission queue nodes][doc:node.ei-mission.queue].** Select pending tasks by priority. **[Mission decision nodes][doc:node.ei-mission.decision].** Define planner inputs and report current availability.
+**[Mission queue nodes][doc:node.ei-mission.queue].** Select pending tasks by priority.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Receive and forward EI observations and events](bridge.md)
-  - [EI cognition nodes](cognition.md)
-- Subfolders:
-  - [bridge/](bridge/)
-  - [cognition/](cognition/)
-  - [mission/](mission/)
-
-</details>
-<!-- doc-navigation:end -->
+**[Mission decision nodes][doc:node.ei-mission.decision].** Define planner inputs and report current availability.
 
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision]: <../../core/ei/decision.md>
@@ -38,5 +24,7 @@ Browse documents and subfolders here.
 [doc:design.ei.mission.missions]: <../../core/ei/mission-queue.md>
 [doc:node.ei-mission.decision]: <mission/decision.md>
 [doc:node.ei-mission.queue]: <mission/queue.md>
+[doc:nodes.ei.mission:zh]: <../../../../docs_cn/specs/node/ei/mission_cn.md>
 [doc:sdk.ei.library.direct-call-memory]: <../../core/ei/library.md#doc-sdk-ei-library-direct-call-memory>
+[doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

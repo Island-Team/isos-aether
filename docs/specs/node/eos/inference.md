@@ -2,7 +2,9 @@
 
 # Run vision, audio and language inference in EOS
 
-EOS inference nodes interpret supplied images, audio, or language through configured providers. Each group defines its supported requests and results.
+[中文][doc:nodes.eos.inference:zh] | [System architecture][doc:system.overview] > Run vision, audio and language inference in EOS
+
+EOS inference nodes send supplied images, audio, or language to a configured provider for interpretation. Choose a node by the input modality and the result the graph needs.
 
 <a id="eos-inference-nodes-1"></a>
 
@@ -82,35 +84,17 @@ The optional `frame` pool resource supports latest and newer samples. Automatic 
 
 ## Detailed references
 
-**[Vision inference nodes][doc:node.eos-inference.vision].** Interpret supplied images. **[Audio inference nodes][doc:node.eos-inference.audio].** Process supplied audio with the configured provider. **[Language inference nodes][doc:node.eos-inference.language].** Send visual language requests to the selected provider.
+**[Vision inference nodes][doc:node.eos-inference.vision].** Interpret supplied images.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos</summary>
+**[Audio inference nodes][doc:node.eos-inference.audio].** Process supplied audio with the configured provider.
 
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Admit commands for robot hardware](dispatcher.md)
-  - [Control and observe the mock arm](hardware.md)
-  - [Receive commands and export EOS observations](interface.md)
-  - [Write and read typed samples in EOS pools](pool.md)
-  - [Generate a joint target from a mock-arm activation](skill.md)
-- Subfolders:
-  - [dispatcher/](dispatcher/)
-  - [hardware/](hardware/)
-  - [inference/](inference/)
-  - [interface/](interface/)
-  - [pool/](pool/)
-  - [skill/](skill/)
-
-</details>
-<!-- doc-navigation:end -->
+**[Language inference nodes][doc:node.eos-inference.language].** Send visual language requests to the selected provider.
 
 <!-- doc-links:start -->
 [doc:design.eos.providers]: <../../core/eos/providers.md>
 [doc:node.eos-inference.audio]: <inference/audio.md>
 [doc:node.eos-inference.language]: <inference/language.md>
 [doc:node.eos-inference.vision]: <inference/vision.md>
+[doc:nodes.eos.inference:zh]: <../../../../docs_cn/specs/node/eos/inference_cn.md>
+[doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

@@ -1,6 +1,8 @@
 # EI Agent 运行时的监督与恢复
 
-EI Agent 只通过 IsOS 保存图、Check、Apply 和 Run 启动。EI System owner 是节点实例、连接、运行身份和直接子进程的唯一组合入口。旧 `core.launch`、独立北向 Agent 管线和进程内 StageRuntime 已删除；`ei --mode live` 不再启动另一套 Agent。
+[English][doc:design.ei.runtime.runtime:en] | [上下文、推理与任务执行][doc:design.ei] > EI Agent 运行时的监督与恢复
+
+IsOS 管理器在保存的图通过 Check 和 Apply 后启动 EI Agent。Run 期间只有 EI System 归属方负责组合节点实例、连接、运行身份和直接子进程。旧版 `core.launch`、独立北向 Agent 流水线和进程内 StageRuntime 已移除。`ei --mode live` 无法启动并行 Agent。
 
 ## 当前执行链
 
@@ -24,7 +26,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 验证
 
-从仓库根目录运行 `ei/.venv/bin/python -m pytest -c ei/pyproject.toml ei/tests/ei/test_launch_routing.py ei/tests/ei/test_owner_transport.py ei/tests/ei/test_owner_bridge.py ei/tests/ei/test_robot_tasks.py ei/tests/ei/test_robot_commands.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
+从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
 
 **整合验证。** 从仓库根目录运行 `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks`。2026-12-10，该命令通过格式、Ruff、Pyright、全部九项导入契约及 1,577 项测试，另有六项跳过。`cargo test -p isos-foundation --locked` 通过 62 项测试，`cargo clippy -p isos-foundation --all-targets --locked` 通过。证据保留在被忽略的 `data/test/ei-graph-pr650/` 目录。
 
@@ -32,28 +34,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 <a id="ei-运行时设计"></a><a id="架构"></a><a id="所属模块"></a><a id="数据流"></a><a id="运行条件"></a><a id="相关文档"></a><a id="doc-design-ei-runtime-runtime-local-clock-foundation"></a><a id="doc-design-ei-runtime-runtime-event-mapping-and-durable-recovery"></a><a id="映射和顺序"></a><a id="持久操作恢复"></a><a id="supervisor"></a><a id="注册与状态"></a><a id="启动与就绪"></a><a id="失败与重启"></a><a id="停止与边界条件"></a>
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：specs/core/ei</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [外部服务发现与观测准入](bridge_cn.md)
-  - [上下文与提示词组装](context_cn.md)
-  - [决策：从 Mission 语义到原语执行](decision_cn.md)
-  - [模型客户端与推理生命周期](inference_cn.md)
-  - [EI 库接口](library_cn.md)
-  - [记忆与召回](memory_cn.md)
-  - [任务调度与生命周期](mission-queue_cn.md)
-  - [Python 节点发现与本地路由](node-host_cn.md)
-  - [EI 节点编写与发现](node-sdk_cn.md)
-  - [EI worker 与宿主接口](worker_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
-
+[doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.runtime.runtime:en]: <../../../../docs/specs/core/ei/supervision.md>
 <!-- doc-links:end -->

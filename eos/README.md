@@ -1,8 +1,8 @@
 # EOS source
 
-EOS connects IsOS deployments to devices and simulators, retains observations, and admits actuator commands. Its source separates node declarations and authoring from graph admission, owner runtime, and transport.
+[中文][doc:eos:zh] | [EOS first use][doc:eos.first-use] > EOS source
 
-[中文][doc:eos:zh]
+EOS connects a deployment to devices and simulators. It retains typed observations for readers and admits actuator requests before they reach hardware. Use this source map to find node declarations, SDK interfaces, graph admission, or the owner runtime.
 
 The [node SDK][doc:sdk.eos] covers authoring, the [runtime design][doc:design.eos.sdk] covers node hosting, and the [pool contract][doc:sdk.eos.pools] covers retained observations and resource grants.
 
@@ -23,6 +23,7 @@ Existing test media assets retain their original paths; source modules resolve t
 
 <!-- doc-links:start -->
 [doc:design.eos.sdk]: <../docs/specs/core/eos/node-host.md>
+[doc:eos.first-use]: <../docs/start/eos.md>
 [doc:eos:zh]: <README_cn.md>
 [doc:sdk.eos]: <../docs/specs/core/eos/node-sdk.md>
 [doc:sdk.eos.pools]: <../docs/specs/core/eos/pool-sdk.md>

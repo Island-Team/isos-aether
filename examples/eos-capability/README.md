@@ -1,8 +1,8 @@
 # Build a typed hardware capability
 
-This Build-only example declares `robot.posture.set` with `stand` and `prone` arguments in [posture.proto](proto/posture.proto). It contains no physical driver, deployment endpoint or credentials. Follow the [generator procedure][doc:sdk.node.protobuf] to produce the descriptors under `data/build/posture-contracts`; the generated JSON is not maintained in Git.
+[中文][doc:examples.eos-capability:zh] | [Protobuf package datatypes][doc:sdk.node.protobuf] > Build a typed hardware capability
 
-[Protobuf package datatypes][doc:sdk.node.protobuf] · [中文][doc:examples.eos-capability:zh]
+Build the descriptors for a typed posture command. The example declares `robot.posture.set` with `stand` and `prone` arguments in [posture.proto](proto/posture.proto). The example only builds descriptors. It contains no physical driver, deployment endpoint or credentials. Follow the [generator procedure][doc:sdk.node.protobuf] to produce the descriptors under `data/build/posture-contracts`; the generated JSON is not maintained in Git.
 
 **Adapter.** An adapter package includes the generated descriptor array in its sidecar and implements an exact typed command input. Follow [EOS command registration][doc:sdk.eos.hardware.protobuf-commands] to select the command carrier, safety adapter, Dispatcher part and snapshot binding. Its measured posture output must expose the same posture strings through the resource alias declared by its completion check. A new enum value requires a new datatype identity; editing an existing registered schema in place rejects.
 

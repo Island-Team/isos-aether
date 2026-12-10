@@ -714,7 +714,7 @@ mod tests {
 
   fn fixture() -> (Inputs, Value) {
     let cases: Value = serde_json::from_str(include_str!(
-      "../../../tests/fixtures/skill_selection/preflight_cases.json"
+      "../../../../../tests/rust/isos/fixtures/skill_selection/preflight_cases.json"
     ))
     .unwrap();
     let success = &cases["success_result"];

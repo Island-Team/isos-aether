@@ -1,8 +1,8 @@
 # Protobuf package datatypes
 
-Package authors can define finite JSON payloads in Protobuf and generate the existing seven-field SDK descriptors at Build time. The `.proto` types and structured options are the authored authority. The generator does not extract an embedded JSON Schema string. A schema is the machine-readable rule for payload fields, types and constraints; a payload is the actual data supplied for one call. EOS and EI consume the resulting registered descriptor; protobuf compilation is not part of Runtime. [Hardware command admission][doc:sdk.eos.hardware.protobuf-commands] adds the execution requirements.
+[中文][doc:sdk.node.protobuf:zh] | [Node port connections][doc:sdk.node.data-and-connections] > Protobuf package datatypes
 
-[Datatypes and connections][doc:sdk.node.data-and-connections] · [中文][doc:sdk.node.protobuf:zh]
+A package author can use Protobuf to describe a bounded JSON payload. At build time, the generator reads the authored `.proto` types and structured options and emits the seven-field SDK descriptor. Its schema defines the allowed fields, types, and constraints for the actual payload of a call. EI and EOS consume the registered descriptor at runtime. The old embedded JSON Schema string is no longer used. [Hardware command admission][doc:sdk.eos.hardware.protobuf-commands] defines the additional execution requirements.
 
 ## Build a descriptor
 
@@ -69,26 +69,6 @@ The deployment sequence is **Build → configure and Check → Apply → Run →
 **Retained JSON:** Generated schemas and descriptors still ship in the product or package, or are embedded in a consumer. Shared EOS action/body/world schema JSON and its manifest are ignored Build outputs rather than tracked source files. Actual call data, deployment configuration, fixtures and examples retain their own roles. Remove duplicate handwritten payload-format definitions once their supported callers use the generated descriptor; do not remove those runtime inputs or generated artifacts.
 
 Shared EOS action, body and world schemas use the separate [shared EOS source projection][doc:sdk.eos.contract-source-map] and its structured `options/schema.proto` rules. Their embedded `json_schema` string option has been removed while their published JSON schema identities and validation meanings are preserved. The shared projection's types and compatibility rules do not enlarge this package command subset. The existing `CapabilityService` Proto is not made into a new online execution service by this tool.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-  - [Saved node instances](saved-instances.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>

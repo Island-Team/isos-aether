@@ -1,16 +1,14 @@
 # Saved node instances
 
-Use this reference to configure a node in a saved graph, check deployment requirements, or migrate a graph or package pin.
+[中文][doc:sdk.node.saved-instances:zh] | [API][doc:interfaces] > Saved node instances
 
-[Node overview][doc:sdk.node] · [中文][doc:sdk.node.saved-instances:zh]
+A saved node instance selects a registered node type and records its configuration in the graph. The saved graph also carries the package selections and requirements used to admit the deployment or review a migration.
 
 <a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## Saved node instance
 
-[中文][doc:sdk.node.saved-node-instance:zh] · [Profile][doc:sdk.node.node-profile-in-the-saved-graph] · [Type][doc:sdk.node.type]
-
-Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_instances` and [requirements][doc:sdk.node.requirements]. IsOS and EI keys have four nonempty segments; EOS keys have five, including the declared EOS instance. Software-only graphs declare an empty `eos_instances` object. All segments use registered identifier rules. The key is the sole node instance identity; an `id` field or a top-level `cores` object is rejected. `node_type` selects a registered `<core>.<layer>.<group>.<type>@v0.2` at that exact placement. JSON and TOML both use the whole path as one map key; TOML quotes it, for example `[nodes."eos/primary/dispatcher/parts/control"]`. Node type and package versions remain independent of graph format. Released graph `0.2.0` and development `0.3.0`/`0.3.1` files require explicit migration.
+Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_instances` and [requirements](#doc-sdk-node-requirements). IsOS and EI keys have four nonempty segments; EOS keys have five, including the declared EOS instance. Software-only graphs declare an empty `eos_instances` object. All segments use registered identifier rules. The key is the sole node instance identity; an `id` field or a top-level `cores` object is rejected. `node_type` selects a registered `<core>.<layer>.<group>.<type>@v0.2` at that exact placement. JSON and TOML both use the whole path as one map key; TOML quotes it, for example `[nodes."eos/primary/dispatcher/parts/control"]`. Node type and package versions remain independent of graph format. Released graph `0.2.0` and development `0.3.0`/`0.3.1` files require explicit migration.
 
 | Field | Meaning |
 | --- | --- |
@@ -19,7 +17,7 @@ Graph format `0.2.1` has one top-level `nodes` object, plus `robots`, `eos_insta
 | `settings` | Only settings declared by the selected type. |
 | `hardware_id` | Optional robot-local reference for a package-service EOS hardware node. The saved node keeps its own graph path. See [hardware bindings][doc:sdk.eos.hardware]. |
 | `inputs` | References to declared source ports. |
-| `package` | Package ID and release selector for a contributed type, verified before admission. See [requirements][doc:sdk.node.requirements] for the development `source` selector. |
+| `package` | Package ID and release selector for a contributed type, verified before admission. See [requirements](#doc-sdk-node-requirements) for the development `source` selector. |
 | `resources`, `service_bindings` | Bind a declared dependency to a selected pool or versioned service where the owner supports it. The owner grants access when it admits the binding. |
 | `debug_inputs`, `debug_endpoints` | Optional allowlists for named inputs and endpoints. Each defaults to empty. |
 
@@ -51,17 +49,15 @@ Saved graph `0.2.1` requires a top-level `requirements` object. It declares the 
 
 The product bounds are SemVer values with an inclusive minimum and exclusive maximum. New graphs and explicit migrations default to the running IsOS version through the next patch, exclusive; saves preserve an authored range. Package-free graphs use an empty `packages` map. Product, graph and package versions remain independent.
 
-The package map summarizes all concrete package references, including node and adapter pins; it does not replace them. Saving and composition regenerate the summary without requiring installed packages. Two versions of the same package ID anywhere in one graph are rejected, including across EOS instances. A hand-edited graph must have a matching summary before admission; use `isos pkg requirements --graph FILE` to refresh it explicitly. Ordinary reads, install, validation, Apply and Run do not rewrite graph files. See [profile selection and installation][doc:packages.profiles] for the local installation workflow.
+The package map summarizes all concrete package references, including node and adapter pins; it does not replace them. Saving and composition regenerate the summary without requiring installed packages. Two versions of the same package ID anywhere in one graph are rejected, including across EOS instances. A hand-edited graph must have a matching summary before admission; use `isos pkg requirements --graph FILE` to refresh it explicitly. Ordinary reads, install, validation, Apply and Run do not rewrite graph files. See profile selection and installation for the local installation workflow.
 
-Saved graphs may also declare `requirements.package_lineage` with `schema_version: "0.1.0"` and a `packages` map keyed by qualified name. Each entry binds the exact `version`, verified UUIDv4 `uuid`, and canonical `release_sha256`. Local link and source selections bind the verified tree through `local_payload_sha256` as well. A binding from a signed Center uses lineage schema `0.1.1` and records the configured `source` and `key_id` under `center`. Entries cover the complete dependency closure and the manager compares that closure before owner admission. Sync rejects a different release digest or a missing bound local package before acquisition. Older readers reject the unsupported requirements field. Use the [package operations guide][doc:packages] to preview and record bindings.
+Saved graphs may also declare `requirements.package_lineage` with `schema_version: "0.1.0"` and a `packages` map keyed by qualified name. Each entry binds the exact `version`, verified UUIDv4 `uuid`, and canonical `release_sha256`. Local link and source selections bind the verified tree through `local_payload_sha256` as well. A binding from a signed Center uses lineage schema `0.1.1` and records the configured `source` and `key_id` under `center`. Entries cover the complete dependency closure and the manager compares that closure before owner admission. Sync rejects a different release digest or a missing bound local package before acquisition. Older readers reject the unsupported requirements field. Use the package operations guide to preview and record bindings.
 
 Lineage schema `0.1.2` selects the UUID store for the entire closure. Each entry retains its qualified manifest name, exact release, UUID, manifest digest and signed Center provenance, and adds `asset_sha256` for the selected archive and `payload_sha256` for its verified installed tree. Check, Apply and Run read those exact installed UUID slots without contacting the Center. A named slot with the same name and version cannot substitute for a missing or invalid UUID slot. Sync can restore missing releases only from the matching signed source with the approved artifact digests. A closure uses one store.
 
 <a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a>
 
 ## Robot-bound graph `0.2.1`
-
-[中文][doc:sdk.node.robot-bound-graph-031:zh] · [Parts dispatcher][doc:nodes.eos.dispatcher.dispatcherparts-group]
 
 Graph `0.2.1` retains a nonempty `robots` map and a nonempty `eos_instances` map beside the flat `nodes` map. A robot key is a canonical 1–48 character ASCII identifier; its value requires a nonblank `name` and may carry an `id` only when it equals the key. An EOS instance key follows the same identifier rule, and its value requires `robot_id`, naming a declared robot, and optionally declares `pools` and `pool_budget_bytes` following the [EOS pool contract][doc:sdk.eos.pools]. Each EOS node belongs to one instance, and each instance names one robot. Check, Apply and Run currently admit one EOS instance per deployment. See [IsOS runtime design][doc:design.isos.runtime] for the topology boundary.
 
@@ -100,48 +96,21 @@ Existing saved `0.3.0` graphs remain readable during migration. A deliberate mig
 
 Saved flat graph `0.2.1` and nested owner runtime profile `0.2.1` are separate contracts distinguished by their owning interface and structure. IsOS converts the saved `nodes` map into selected-owner `cores`/layers projections; matching version strings do not make the representations interchangeable. Current saved instances use graph `0.2.1`, including robot/EOS instance maps and canonical path keys. The [graph conversion API][doc:interfaces.server.isos.graph-api-v1] returns a draft; conversion itself does not save or Apply it.
 
-Conversion from `0.3.1` to `0.2.1` adds [requirements][doc:sdk.node.requirements], preserves graph structure and exact references, and rejects conflicting package versions. Preserve the original bytes and revision, preview conversion, inspect node paths and input references, review Dispatcher part bindings, then save against the original revision. Validate and Apply before Run. For `0.3.0`, conversion preserves robot identity, introduces EOS instance `primary`, and rewrites EOS references to five-part paths. Older nested representations need structural conversion through the supported reader; changing only the version string is invalid. Exercise successful delivery, rejection, failure and Stop after migration.
+Conversion from `0.3.1` to `0.2.1` adds [requirements](#doc-sdk-node-requirements), preserves graph structure and exact references, and rejects conflicting package versions. Preserve the original bytes and revision, preview conversion, inspect node paths and input references, review Dispatcher part bindings, then save against the original revision. Validate and Apply before Run. For `0.3.0`, conversion preserves robot identity, introduces EOS instance `primary`, and rewrites EOS references to five-part paths. Older nested representations need structural conversion through the supported reader; changing only the version string is invalid. Exercise successful delivery, rejection, failure and Stop after migration.
 
 Package migration is independent: publish a new exact release when implementation bytes or contracts change, select its exact pin, review settings and ports, and repeat admission. Installing beside an older release does not upgrade graph pins. A linked development payload must be explicitly relinked after changes. A different data meaning requires a distinct payload ID; an ABI change requires an implementation of that ABI and owner support. The v2 native interface cannot substitute for v1 generic software input. See [native ABI choices][doc:sdk.native.choose-the-abi] and [package compatibility][doc:sdk.package.verified-package-admission].
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/node</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Author nodes and package extensions](authoring.md)
-  - [Node port connections](data-and-connections.md)
-  - [Node declarations](declaration.md)
-  - [Shared IsOS foundation](foundation.md)
-  - [Shared CPU bridge infrastructure](infra.md)
-  - [Native plugin C ABI](native.md)
-  - [Protobuf package datatypes](protobuf.md)
-  - [Node registry and inspection](registry-and-inspection.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment.md>
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.graph-api-v1]: <../server/isos.md#doc-interfaces-server-isos-graph-api-v1>
-[doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:packages]: <../../start/cli/packages.md>
-[doc:packages.configure-and-compose]: <../../start/cli/packages.md#doc-packages-configure-and-compose>
-[doc:packages.profiles]: <../../start/cli/packages.md#doc-packages-profiles>
+[doc:packages]: <../../start/packages.md>
+[doc:packages.configure-and-compose]: <../../start/packages.md#doc-packages-configure-and-compose>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk.md>
 [doc:sdk.native.choose-the-abi]: <native.md#doc-sdk-native-choose-the-abi>
-[doc:sdk.node]: <../../api.md#doc-api-nodes>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection.md#doc-sdk-node-debug-input-admission>
-[doc:sdk.node.node-profile-in-the-saved-graph]: <../../api.md#doc-sdk-node-node-profile-in-the-saved-graph>
-[doc:sdk.node.requirements]: <saved-instances.md#doc-sdk-node-requirements>
-[doc:sdk.node.robot-bound-graph-031:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-robot-bound-graph-031>
 [doc:sdk.node.saved-instances:zh]: <../../../docs_cn/api/node/saved-instances_cn.md>
-[doc:sdk.node.saved-node-instance:zh]: <../../../docs_cn/api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:sdk.node.type]: <declaration.md#doc-sdk-node-type>
 [doc:sdk.package.verified-package-admission]: <../server/package-admission.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

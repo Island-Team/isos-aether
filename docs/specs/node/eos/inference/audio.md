@@ -1,8 +1,10 @@
 # Audio inference nodes
 
+[中文][doc:node.eos-inference.audio:zh] | [Run vision, audio and language inference in EOS][doc:nodes.eos.inference] > Audio inference nodes
+
 <a id="inferenceaudio-group"></a>
 
-These nodes consume explicit typed `request` input and emit typed `result` output through the [shared envelope][doc:nodes.eos.inference.envelope]. They do not capture a microphone, play audio, or read files. Raw audio is bounded base64 in the canonical request or result. All delivery is buffered; `stream:true` rejects explicitly.
+EOS audio inference nodes take typed `request` input and return typed `result` output through the [shared envelope][doc:nodes.eos.inference.envelope]. Callers supply the audio or text, and the graph provides any recording, playback, or file handling elsewhere. Canonical audio payloads carry size-bounded base64. Delivery is buffered and requests with `stream:true` reject.
 
 | Node type | Capability | Request/result payload IDs |
 | --- | --- | --- |
@@ -54,20 +56,8 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 | `result.data_b64` | string / encoded WAV | Required valid base64 with actual WAV bytes. |
 | `result.media_type`, `result.format` | strings / media type and container | Required `audio/wav` and `wav`. The node produces data; playback requires a separately declared consumer. |
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/node/eos/inference</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Language inference nodes](language.md)
-  - [Vision inference nodes](vision.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:node.eos-inference.audio:zh]: <../../../../../docs_cn/specs/node/eos/inference/audio_cn.md>
+[doc:nodes.eos.inference]: <../inference.md>
 [doc:nodes.eos.inference.envelope]: <../inference.md#doc-nodes-eos-inference-envelope>
 <!-- doc-links:end -->

@@ -2,9 +2,9 @@
 
 # Graph admission and deployment lifecycle
 
-The IsOS manager admits saved graph revisions and supervises the processes they select. Apply publishes owner inputs, Run rechecks and activates the selected revision, and Stop coordinates shutdown.
+[中文][doc:design.isos.runtime:zh] | [Graph deployment and process supervision][doc:design.isos] > Graph admission and deployment lifecycle
 
-[Graph deployment and process supervision][doc:design.isos] · [Target architecture][doc:system.overview.isos] · [Server contract][doc:interfaces.server.isos]
+A saved graph becomes deployable after the IsOS manager checks its revision and admits it through Apply. Apply publishes the selected owner inputs. Run rechecks those inputs before starting the selected processes, and Stop coordinates their shutdown.
 
 <a id="doc-design-isos-init"></a><a id="isos-build-and-deployment-preparation"></a>
 
@@ -16,7 +16,37 @@ Build produces shared artifacts and catalogs. Apply publishes the exact inputs s
 
 Source builds produce executables and generated artifacts. The IsOS and EOS build scripts generate Rust module wiring and compiled built-in inventories from trusted declarations. EI currently compiles its built-in catalog from the trusted node package when the selected Python host initializes. External packages export their declarations during their own builds. The manager includes them in the selected catalog after installation and verification. See [IsOS discovery][doc:design.isos.sdk], [EOS discovery][doc:design.eos.sdk], and [EI discovery][doc:design.ei.runtime.sdk].
 
-Build produces reusable artifacts and registration inputs. Prebuilt releases already ship the product artifacts. Apply binds the deployment’s exact package pins, graph settings, and host inputs to a generated revision.
+<a id="doc-design-isos-runtime-config-layout"></a>
+
+### Configuration file layout
+
+The three cores share the node profile schema. A profile describes one saved node instance, including its type, settings, and input connections. The [node contract][doc:sdk.node.saved-instances] defines its fields. IsOS owns the saved graph and the generation it publishes for the owners. Product files, installed packages, and editable deployment inputs have separate roots.
+
+| Files | Source checkout | Prebuilt user installation |
+| --- | --- | --- |
+| Shared node schemas and canonical datatype definitions | `contract/node/` and `contract/schemas/node/` at the repository root | `<release>/share/isos/contract/` with the same relative paths |
+| Shipped service settings and starter graphs | `config/*.toml` and checked-in starters in `config/graph-pool/` | `<release>/share/isos/config/` for shipped settings, starter graphs embedded in the manager |
+| Build outputs | Owner binaries and compiled Rust registries in `target/` by default, EI and UI outputs in their respective build trees | `<release>/libexec/` and owner resources under `<release>/share/isos/` |
+| Saved graphs and deployment bindings | `config/graph-pool/` and `config/deployments/` | `<config-root>/graph-pool/` and `<config-root>/deployments/` |
+| Verified external packages | `<data-root>/state/packages/` | `<data-root>/state/packages/` |
+| Saved package configuration | `<data-root>/state/package-config/<deployment>/` | `<data-root>/state/package-config/<deployment>/` |
+| Generated owner configuration | `<data-root>/state/generated/<deployment>/` | `<data-root>/state/generated/<deployment>/` |
+
+The default installed `<release>` is the release selected by `~/.local/isos/current`. `<config-root>` defaults to `${XDG_CONFIG_HOME:-~/.config}/isos`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
+
+**Apply output.** IsOS publishes the files for the new generation, then records the generation selected for that graph revision in `selection.json`. The manager owns these private files. A deployment with EI and a named EOS instance uses the following paths.
+
+```text
+<data-root>/state/generated/<deployment>/
+├── selection.json
+└── v2/<revision>/<generation>/
+    ├── manifest.json
+    ├── core-setup/launch-inputs.json
+    ├── ei/profiles/isos.toml
+    └── eos-<instance>/graph.json
+```
+
+**External packages.** The manager stores verified `release.json`, `receipt.json`, and payload files in `<store>/<namespace>/<name>/<version>/` or `<store>/.identity-v1/<uuid>/<version>/`. The graph’s exact selection determines which slot it uses. A missing slot or failed verification blocks graph admission. Package node and datatype declarations and reusable `node_sets` enter through the [release contribution contract][doc:sdk.package.contributions]. A verified package can also supply graph templates for import. IsOS saves the imported graph in the regular graph pool and writes operator settings through the [package configuration interface][doc:sdk.package.configuration]. The same package archive works with a compatible source build or a prebuilt release. The installed user store sits outside the versioned product directory, so changing the active release preserves installed packages and saved configuration.
 
 ### Check and Apply
 
@@ -26,7 +56,37 @@ The graph pool is the only editable graph store. A deployment binding selects a 
 
 ### Current setup services
 
-The manager uses separate private EI and EOS setup interfaces to obtain catalogs and capabilities from the exact selected readers and request owner validation. The [deployment handoff target][doc:system.overview.isos] describes the proposed unified setup entry point.
+The manager uses separate private EI and EOS setup interfaces to obtain catalogs and capabilities from the exact selected readers and request owner validation.
+
+<a id="doc-design-isos-runtime-package-node-setup"></a>
+
+### Shared types and package node setup
+
+IsOS resolves a contributed instance by its full `node_type` and exact `package` pin. The verified release declares that type in `node_contributions.node_types`. Each port selects an exact `data_type`. The `implementation` selects a native library and ABI or a worker interface and lifecycle adapter. These identities let the manager prepare the catalog and owner inputs from declarations. See the [package contributions][doc:sdk.package.contributions] and [node declarations][doc:sdk.node.declaration].
+
+**Payload registration.** The Rust SDK in `crates/node-sdk/` and Python SDK in `ei/lib/node/` implement the same datatype registry contract. At setup, the selected catalog resolves ports against canonical descriptors shipped from `contract/` and descriptors from the graph’s verified package closure. Each ID resolves to one schema, codec, and byte bound. A package references canonical IDs and uses versioned IDs in its own namespace for new types. Registering a different descriptor under an existing ID fails. Authors can use the installed canonical bindings or generate Rust, Python, and C++ bindings for supported package-owned JSON shapes. A runtime consumer can validate a newly selected package type using its descriptor. See [datatype registration][doc:sdk.node.unified-datatype-registration] and [payload bindings][doc:sdk.package.bindings].
+
+**Protobuf-derived types.** During a package build, `ei.lib.node.proto` writes the compiled descriptor set as `contracts.pb` and projects supported messages and constraints into `data_types.json` for `node_contributions.data_types`. Setup dynamically looks up the resulting descriptor by its exact datatype ID. Rust and Python validate bounded JSON payloads against its schema with the `json_v1` codec. Protobuf compilation and message reflection for this projection occur at build time. See [Protobuf package datatypes][doc:sdk.node.protobuf].
+
+**Owner startup.** The manager verifies the selected packages and asks the owners to validate implementation support and routes. Apply records the verified inputs in the generation. Run rechecks them and starts the admitted implementations through their owning core.
+
+| Execution owner | Package node hosting |
+| --- | --- |
+| IsOS | Starts an `isos.ui.external.v1` worker and exchanges admitted Workbench requests over a private Unix socket. A worker can call a C library inside its own process. IsOS hosts the worker protocol. |
+| EI | Loads Linux `isos_node_v1` plugins through Python `ctypes`, or starts a supervised `ei.owner.stage.v1` worker on its private Unix socket. |
+| EOS | Loads `isos_node_v1` for software, `isos_node_v2` for service-bound hardware adapters, or `isos_node_v3` for pool-backed media. Dispatcher admits actuator commands before they reach the adapter. |
+
+For a native node, the owning host verifies the declared package-relative library and digest, resolves the exported C symbol, and checks the ABI version, table size, and required callbacks. The plugin runs inside the owner process. The host creates an instance, keeps its opaque handle and callbacks for the run, and passes bounded data spans. It checks readiness and admitted routes before delivery. Stop requires the plugin to quiesce before the host destroys the handle. Service-bound actuator adapters must also return the required run-bound Stop proof. See the [native C ABI][doc:sdk.native], [EI worker contract][doc:sdk.ei.worker.package-contributed-ei-nodes], and [EOS package node contract][doc:interfaces.server.eos.eos-package-node-contributions].
+
+**Inspect the selection.** The [catalog API][doc:interfaces.server.isos.catalog-http-api] lists registered types, their availability, and their package pins. For a saved instance, `isos node info <instance-path> --json` shows the selected `definition`, its `implementation`, port types and transport contracts, and the resolved `data_types`. For example, `isos_node_v1` identifies the native entry table, while `joint_state@v0.2` identifies the payload a port carries. The [inspection reference][doc:sdk.node.inspection] explains how to compare that selection with the running owner.
+
+### Deployment handoff target
+
+A unified setup entry point and a single compiled run plan remain target work. The proposed layout places reusable built-in node profiles in the repository at `contract/node/profiles/<core>/<layer>/<group>/<profile>.json`. Each profile selects an exact built-in node type and supplies reusable saved-node settings. The owning SDK declaration defines setting defaults and bounds. Host paths and secrets belong to local deployment inputs. Product builds validate the profiles against the declarations and shared schemas. The release ships them under `share/isos/contract/node/profiles/`.
+
+The proposed build also exports a shared built-in inventory from the IsOS, EI, and EOS SDK declarations. In a source build it is staged at `target/isos/contract/node/builtins.json` under the default build directory. In a prebuilt release it is shipped at `share/isos/contract/node/builtins.json` and covered by the release’s integrity manifest. It describes node types, exact datatype references, reusable profiles, and supported capabilities, bound to the product build that supplies the owner implementations. A source build and a prebuilt installation expose the same inventory format to IsOS.
+
+IsOS combines that inventory with declarations from the graph’s verified package closure and presents the selected catalog in the Workbench and API. An operator can use a template to create a saved instance, then edit its settings and connections in the graph pool. Check verifies the saved revision and selected capabilities. Apply publishes a read-only generation whose manifest binds the saved graph, build identity, package receipts, and owner inputs. At Run, IsOS rechecks the generation and hands each core its projection and verified package references. EI and EOS read and validate those inputs during setup, then start the admitted nodes. Each owner supervises its direct workers. EOS retains Dispatcher admission.
 
 ## Admission and state ownership
 
@@ -38,7 +98,7 @@ The application layer parses local requests, the domain layer decides graph and 
 
 The manager's independent socket reader bounds incomplete connections and queues complete requests for serialized dispatch. Reception continues while an earlier domain operation runs; queue waiting does not consume an intake deadline. Shutdown drops the reader and queued connections before returning. The [manager transport contract][doc:interfaces.server.isos.manager-ipc-v1] owns capacity and deadline values.
 
-Run rechecks the saved graph, available owner identities, source-installed packages, generated inputs and selected owner capabilities. A final owner check occurs before a run receipt or package-service launch. The supervisor creates the run identity and binds it to the applied revision. Rechecking catches changes after Apply, at the cost of filesystem and catalog work; Run uses verified installed package files without rebuilding source packages. IsOS does not yet compile every admission decision into the single portable plan described in the [target architecture][doc:system.overview.isos].
+Run rechecks the saved graph, available owner identities, source-installed packages, generated inputs and selected owner capabilities. A final owner check occurs before a run receipt or package-service launch. The supervisor creates the run identity and binds it to the applied revision. Rechecking catches changes after Apply, at the cost of filesystem and catalog work; Run uses verified installed package files without rebuilding source packages. IsOS does not yet compile every admission decision into the single portable plan described in the [deployment handoff target](#deployment-handoff-target).
 
 <a id="doc-design-isos-runtime-deployment-id"></a>
 
@@ -58,11 +118,31 @@ The current button chain is UI activation → EI input and cognition → EOS ing
 
 The mock observer feeds EOS's local status pool. IsOS reads a selected fresh snapshot for display; no EI return chain is required. Vision follows camera → EOS transfer → IsOS monitor. Observation routes use run/revision fences and bounded delivery, while the actuator's local safety observation remains independent of a slow UI. Port schemas, rates and settings belong to the [node contracts][doc:nodes.isos].
 
+<a id="doc-system-overview-time-trace"></a>
+
+### Deployment and data trace
+
+The table describes the target identity model. The final paragraph records the references used by the current runtime.
+
+| Reference | Scope and meaning |
+| --- | --- |
+| Deployment | A manager-issued timestamped ID identifies one deployment attempt. The deployment record binds it to the graph format version, exact graph digest and package pins. |
+| Node | Registered node type and persistent instance index within the graph. Removing a node leaves other indices intact. A running node is identified by its deployment and node reference. |
+| Port | Node, direction, exact datatype and a stable slot. Keep the declared name for operator lookup. |
+| Edge | Ordered pair of output and input port references. The deployed graph defines its transport and delivery policy. |
+| Publication | Deployment, output port, producer epoch and sequence. The edge identifies delivery to a particular input. Fan-out retains the publication reference. |
+
+A publication records its source time and clock domain. A producer epoch distinguishes sequence resets. Compare source times only when their clock identities and epochs allow it. Use local monotonic time for scheduling, latency and deadlines, and UTC for operator lookup. At a traced processing boundary, record the input publications actually used to produce an output. A periodic output can have no input references, and a joined output can reference several inputs of different ages.
+
+The deployment and node are the two allocated platform identities in this target. Ports, edges and publications are scoped references. Node-local bookkeeping remains local unless a published record needs to expose a relationship. Existing graph paths, owner fences and request and command contracts remain valid during migration. Dispatcher continues to own durable admission, retry and Stop decisions.
+
+Current rollout uses timestamped manager deployment IDs, authored node paths and declared port names in validated edge references, and retained publication origins on EOS pool reads. Persistent numeric graph indices, cross-owner publication references, and lineage for transformed outputs remain target work.
+
 ## Startup, readiness and reconnect
 
 Starting the manager opens its local listeners and starts the idle EI and EOS setup services concurrently. EOS uses the bound graph’s supported instance, or the legacy EOS endpoint when no instance graph is available. The manager logs startup failures and keeps serving requests. Run starts the deployment workers and can request any setup service selected by the deployment. A missing UI bundle leaves API and manager available. Quick owner health and identity checks are separate from expensive catalog and graph-readiness evaluation. A listener being available does not establish deployment readiness.
 
-Identical selected-catalog reads for the same graph and IsOS paths share one unfinished verification instead of occupying separate catalog slots. Completion removes the shared read; successful results and failures are not retained as a cache. A later read rechecks packages and owner state, and command admission performs its own verification. Cancelling one HTTP consumer does not cancel work still serving another consumer. The [runtime log interface][doc:interfaces.server.isos] defines stage timing records for diagnosing Run preparation, service startup and owner startup separately.
+Identical selected-catalog reads for the same graph and IsOS paths share one unfinished verification instead of occupying separate catalog slots. Completion removes the shared read; successful results and failures are not retained as a cache. A later read rechecks packages and owner state, and command admission performs its own verification. Cancelling one HTTP consumer does not cancel work still serving another consumer. The runtime log interface defines stage timing records for diagnosing Run preparation, service startup and owner startup separately.
 
 CLI reuse checks service identity and API origin against the private manager. Development reuse additionally compares the running executable's path and digest. An orphaned active socket blocks launching a replacement manager. A startup timeout means readiness was not observed; it does not prove child death.
 
@@ -77,8 +157,6 @@ Stop closes admission, requests owner shutdown, records owner proof, and reaps I
 Live owner routes are explicit supported implementations; matching port types alone cannot create a general transport. Linux private Unix sockets are the current process boundary. Platform-independent launch, equivalent Stop semantics, general external-node bridges and one compiled run plan remain target work.
 
 ## Direct-child supervision
-
-[Graph deployment and process supervision][doc:design.isos] · [Service definition contract][doc:sdk.isos]
 
 Independent services live outside the graph and start only on an explicit manager operation. Manager shutdown stops them. Package services instead follow the selected deployment lifecycle.
 
@@ -106,40 +184,33 @@ Package service Unix sockets use a short Linux runtime path under `/tmp/isos-pac
 
 Readiness is owner-verified. Failed readiness or unknown stop cannot become a successful run.
 
-**Node debugging.** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the [public debug contract][doc:interfaces.server.isos.post-apiisosv1nodesdebug] and [operating commands][doc:isos.first-use.debug-graph-nodes].
+**Node debugging.** The CLI uses the IsOS HTTP server for graph-selected list/info and run-fenced echo/pub. IsOS performs graph/type checks, resolves the EOS instance and rechecks identity after owner delivery. The owner runtime owns passive latest-output reads and typed software input admission; the applied instance carries the explicit debug input allowlist. No tap invokes capture, changes graph routing or survives Stop. See the public debug contract and [operating commands][doc:isos.first-use.debug-graph-nodes].
 
 Owner health probes run concurrently in stable owner order with bounded per-probe timeouts, so unavailable instances share one timeout window rather than delaying each other. EOS setup identity uses each graph-selected instance socket instead of the legacy single-owner socket.
-
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/isos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Log aggregation design](logs.md)
-  - [Built-in discovery and external worker hosting](node-host.md)
-  - [IsOS node SDK and external workers](node-sdk.md)
-  - [Package manager design](packages.md)
-  - [Model control of simulated robots](robot.md)
-  - [Workbench design](workbench.md)
-
-</details>
-<!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
 [doc:design.ei.runtime.sdk]: <../ei/node-host.md>
 [doc:design.eos.sdk]: <../eos/node-host.md>
 [doc:design.isos]: <../isos.md>
+[doc:design.isos.runtime:zh]: <../../../../docs_cn/specs/core/isos/deployment_cn.md>
 [doc:design.isos.sdk]: <node-host.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos.md>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
+[doc:interfaces.server.isos.catalog-http-api]: <../../../api/server/isos.md#doc-interfaces-server-isos-catalog-http-api>
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos.md#doc-interfaces-server-isos-manager-ipc-v1>
-[doc:interfaces.server.isos.post-apiisosv1nodesdebug]: <../../../api/server/isos.md#doc-interfaces-server-isos-post-apiisosv1nodesdebug>
-[doc:isos.first-use.debug-graph-nodes]: <../../../start/cli/debug.md#doc-isos-first-use-debug-graph-nodes>
-[doc:nodes.isos]: <../../../specs.md#doc-specs-nodes-isos>
-[doc:packages.configure-and-compose]: <../../../start/cli/packages.md#doc-packages-configure-and-compose>
+[doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
+[doc:nodes.isos]: <../../../architecture.md#doc-specs-nodes-isos>
+[doc:packages.configure-and-compose]: <../../../start/packages.md#doc-packages-configure-and-compose>
+[doc:packages.profiles]: <../../../start/packages.md#doc-packages-profiles>
+[doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
-[doc:sdk.isos]: <node-sdk.md>
-[doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>
+[doc:sdk.native]: <../../../api/node/native.md>
+[doc:sdk.node.declaration]: <../../../api/node/declaration.md>
+[doc:sdk.node.inspection]: <../../../api/node/registry-and-inspection.md#doc-sdk-node-inspection>
+[doc:sdk.node.protobuf]: <../../../api/node/protobuf.md>
+[doc:sdk.node.saved-instances]: <../../../api/node/saved-instances.md>
+[doc:sdk.node.unified-datatype-registration]: <../../../api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
+[doc:sdk.package.bindings]: <../../../api/package/bindings.md>
+[doc:sdk.package.configuration]: <../../../api/package/configuration.md>
+[doc:sdk.package.contributions]: <../../../api/package/contributions.md>
+[doc:start.cli.configuration]: <../../../start/configuration.md>
 <!-- doc-links:end -->

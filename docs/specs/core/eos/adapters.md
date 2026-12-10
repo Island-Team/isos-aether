@@ -1,6 +1,8 @@
 # EOS hardware adapters
 
-The EOS adapter SDK describes how verified package contributions bind cameras, bases and manipulators to a run. Adapter declarations define device settings, ports and capabilities, and EOS checks each selected binding before use.
+[中文][doc:sdk.eos.hardware:zh] | [Hardware resources and command admission][doc:design.eos] > EOS hardware adapters
+
+A verified package can bind a camera, base, or manipulator to an EOS run through the adapter SDK. The adapter declaration describes the device settings, ports, and capabilities. EOS checks the selected binding before the adapter can be used.
 
 <a id="general_hardware"></a><a id="general_hardware--general-eos-hardware-declarations"></a><a id="general-eos-hardware-declarations"></a><a id="doc-sdk-eos-hardware-general-eos-hardware-declarations"></a>
 
@@ -89,7 +91,7 @@ For each contributed device type, the exact installed sidecar owns the port carr
 
 **Gimbal.** The optional command input uses normalized_axes_command with exactly pan and tilt. It declares no fabricated position output. A same-instance parts Dispatcher can bind the input to a named part such as gimbal; no second Dispatcher may claim the same node in one run.
 
-Payload fields, validation and examples are defined once in [shared hardware payloads][doc:types.hardware].
+Payload fields, validation and examples are defined once in shared hardware payloads.
 
 <a id="common-data"></a><a id="device"></a><a id="eoshardwarecameradevicev02"></a><a id="node-behavior"></a><a id="owner-and-lifecycle"></a><a id="data-payloads"></a><a id="data-payload-fields"></a><a id="direct-only-mock-camera-1"></a><a id="payload-schemas-and-valid-examples"></a><a id="base--device"></a><a id="eoshardwarebasedevicev02"></a><a id="base--node-behavior"></a><a id="base--owner-and-lifecycle"></a><a id="normalized-axes"></a><a id="eoshardwarebasenormalized_axesv02"></a><a id="node-behavior-1"></a><a id="owner-and-lifecycle-1"></a><a id="base--data-payloads"></a><a id="base--data-payload-fields"></a><a id="base--payload-schemas-and-valid-examples"></a><a id="manipulator--device"></a><a id="eoshardwaremanipulatordevicev02"></a><a id="manipulator--node-behavior"></a><a id="manipulator--owner-and-lifecycle"></a><a id="normalized-cartesian"></a><a id="eoshardwaremanipulatornormalized_cartesianv02"></a><a id="manipulator--node-behavior-1"></a><a id="manipulator--owner-and-lifecycle-1"></a><a id="manipulator--data-payloads"></a><a id="manipulator--data-payload-fields"></a><a id="manipulator--payload-schemas-and-valid-examples"></a><a id="binary"></a><a id="eoshardwaregripperbinaryv02"></a><a id="gripper--node-behavior"></a><a id="gripper--owner-and-lifecycle"></a><a id="gripper--data-payloads"></a><a id="gripper--data-payload-fields"></a><a id="gripper--payload-schemas-and-valid-examples"></a><a id="torso--normalized-axes"></a><a id="eoshardwaretorsonormalized_axesv02"></a><a id="torso--node-behavior"></a><a id="torso--owner-and-lifecycle"></a><a id="torso--payload-schemas-and-valid-examples"></a><a id="eoshardwaregimbalnormalized_axesv02"></a><a id="capture-scheduling"></a>
 **Capture scheduling.** A source node may expose `settings.capture_frequency_hz`. EOS uses its registered setting value or registered default for capture scheduling, ahead of the legacy `adapter.settings.frequency_hz`; the adapter value remains the fallback for node types without that declaration. This rule is generic and does not identify particular camera packages. An explicit node setting is authoritative when both forms occur. Width, height, JPEG quality, cadence and observation admission bounds remain configurable on the producer node.
@@ -112,31 +114,11 @@ For a service-backed native v2 device using this carrier, an observation output 
 
 **Results and Stop.** A successful adapter delivery receipt is separate from measured effect. The Context node's default command mode reports matching successful receipts as accepted without verifying effects, and permits empty completion-check declarations. Its explicit effect-verification mode binds the descriptor's checks to admitted arguments and requires newer measured evidence; empty checks do not qualify that mode. The model can return `checks:[]` for these controls. Legacy task predicates remain supported only for legacy controls. Stop continues to require owner and adapter evidence; neither cancellation nor a transport timeout proves physical standstill. An unknown result is never automatically replayed. The new carrier adds no long-operation progress protocol, navigation qualification or emergency-stop recovery permission. Those require their owning lifecycle contracts; recovery still requires the operator's explicit confirmation.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/eos</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Command admission and dispatch](dispatcher.md)
-  - [Gateway transport and request isolation](gateway.md)
-  - [Hardware worker readiness and shutdown](hardware-runtime.md)
-  - [Hardware adapter selection and sampling](hardware.md)
-  - [EOS direct-call node library](library.md)
-  - [Hardware node discovery and construction](node-host.md)
-  - [EOS node and skill SDK](node-sdk.md)
-  - [EOS pool resources and export nodes](pool-sdk.md)
-  - [Observation storage, leases and freshness](pools.md)
-  - [Inference requests and cancellation](providers.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:design.eos]: <../eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
+[doc:sdk.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.node.protobuf]: <../../../api/node/protobuf.md>
 [doc:sdk.package]: <../../../api.md#doc-api-packages>

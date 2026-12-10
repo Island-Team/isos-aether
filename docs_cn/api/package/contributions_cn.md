@@ -1,8 +1,8 @@
 # 软件包贡献
 
-[English][doc:sdk.package.contributions:en] · [软件包概览][doc:sdk.package]
+[English][doc:sdk.package.contributions:en] | [API][doc:interfaces] > 软件包贡献
 
-声明节点贡献、资源文件、进程与运行服务。[归属方交接][doc:interfaces.server.isos.bound-package-process-handoff]将已验证进程绑定到一次运行及其修订。
+软件包发行版声明它为部署提供的节点类型、资源、进程和运行时服务。[归属方交接][doc:interfaces.server.isos.bound-package-process-handoff]将已验证的进程绑定到一次运行和一个图修订。
 
 <a id="contribution-fields"></a>
 
@@ -104,36 +104,18 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 
 `runtime_services[].requirements[]` 项包含 `{path,kind}`。`kind` 为 `file` 或 `directory`；`path` 以 `${config.host.<field>}` 或 `${config.service.<field>}` 开头，可以带相对后缀。IsOS 对每条已选路径做规范化。对于文件，Apply 代次记录内容 SHA-256，并在 Run 和 Restart 比较，因此替换本地库后必须重新 Apply。这是通用包元数据；具体包选择需要固定的本地文件。
 
-<!-- doc-navigation:start -->
-<details>
-<summary>目录：api/package</summary>
-
-浏览本目录的文档及下级目录。
-
-- [上级目录](../)
-- 同级文档：
-  - [软件包载荷绑定](bindings_cn.md)
-  - [软件包配置与检查器](configuration_cn.md)
-  - [软件包发行清单](manifest_cn.md)
-  - [最小原生发行示例](native-example_cn.md)
-  - [源码构建与检查发布](qualification_cn.md)
-  - [软件包脚手架](scaffolds_cn.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
+[doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
-[doc:packages]: <../../start/cli/packages_cn.md>
+[doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.graph-edges]: <../node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.type]: <../node/declaration_cn.md#doc-sdk-node-type>
-[doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.contributions:en]: <../../../docs/api/package/contributions.md>
-[doc:sdk.package.generic-process-contribution]: <contributions_cn.md#doc-sdk-package-generic-process-contribution>
-[doc:sdk.package.runtime-service-fields]: <contributions_cn.md#doc-sdk-package-runtime-service-fields>
+[doc:sdk.package.generic-process-contribution]: <#通用进程贡献>
+[doc:sdk.package.runtime-service-fields]: <#运行服务字段021>
 <!-- doc-links:end -->

@@ -1,12 +1,12 @@
 <a id="ei-bridge-design"></a>
 
-**Runtime scope:** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
-
 # External discovery and observation admission
 
-Bridge owns external observation admission, EOS discovery and operation exchange, operator projections and backend health. Cognition and Mission consume validated domain values; System composes their services. Wire shapes belong to shared contracts and the server/SDK references.
+[中文][doc:design.ei.runtime.bridge:zh] | [Context, inference and mission execution][doc:design.ei] > External discovery and observation admission
 
-[Context, inference and mission execution][doc:design.ei] · [Server contract][doc:interfaces.server.ei] · [EOS client SDK][doc:sdk.ei.library.eos-client-calls]
+Bridge validates observations before Cognition and Mission can use them. It also discovers EOS endpoints, exchanges operations, maintains operator-facing views, and tracks backend health. System composes these services. The shared contracts and server and SDK references define the wire formats.
+
+**Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
 <a id="link"></a><a id="fleet"></a><a id="registry"></a><a id="doc-design-ei-runtime-bridge-discovery-and-registry"></a>
 
@@ -72,35 +72,12 @@ Received mappings release before domain dispatch/acknowledgement. Connection and
 
 **Qualification.** Real owner/process and local EOS-stub checks establish operation identity, reconciliation, fencing and Stop behavior; they do not establish physical motion or whole-deployment latency. Reproduction belongs to [development checks][doc:contributing.verify-the-changed-boundary]. General binary graph delivery and sustained installed-backend qualification remain roadmap work.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: specs/core/ei</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Context and prompt assembly](context.md)
-  - [Decision: from Mission meaning to primitive execution](decision.md)
-  - [Model clients and inference lifecycle](inference.md)
-  - [EI library interfaces](library.md)
-  - [Memory and recall](memory.md)
-  - [Mission scheduling and lifecycle](mission-queue.md)
-  - [Python node discovery and local routing](node-host.md)
-  - [EI node authoring and discovery](node-sdk.md)
-  - [EI Agent runtime supervision and recovery](supervision.md)
-  - [EI worker and hosting interfaces](worker.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context]: <context.md>
+[doc:design.ei.runtime.bridge:zh]: <../../../../docs_cn/specs/core/ei/bridge_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:design.isos.ui.webui]: <../isos/workbench.md>
-[doc:interfaces.server.ei]: <../../../api/server/ei.md>
-[doc:sdk.ei.library.eos-client-calls]: <library.md#doc-sdk-ei-library-eos-client-calls>
 [doc:sdk.infra]: <../../../api/node/infra.md>
 <!-- doc-links:end -->

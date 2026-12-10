@@ -1,8 +1,8 @@
 # Package configuration and checkers
 
-[中文][doc:sdk.package.configuration:zh] · [Package overview][doc:sdk.package]
+[中文][doc:sdk.package.configuration:zh] | [API][doc:interfaces] > Package configuration and checkers
 
-Declare the configuration form, validation inputs and checker protocol.
+An external package declares its operator settings in a configuration descriptor and ships a TOML template. A package can also provide a checker that validates submitted settings through the manager’s bounded protocol.
 
 <a id="release--package-owned-configuration-form"></a>
 
@@ -101,26 +101,8 @@ Recheck those inputs when executing an approved plan. Process prerequisites befo
 
 Initialization prepares prerequisites and configuration only. Verify the resulting graph and configuration through Check and Apply, then use Run to start admitted services. Qualification should cover an offline plan, a verified download, an interrupted or rejected initialization, and an exact retry. Existing setup helpers remain available through `pkg configure` until initialization support is implemented.
 
-<!-- doc-navigation:start -->
-<details>
-<summary>Folder: api/package</summary>
-
-Browse documents and subfolders here.
-
-- [Parent folder](../)
-- Documents in this folder:
-  - [Package payload bindings](bindings.md)
-  - [Package contributions](contributions.md)
-  - [Package release manifest](manifest.md)
-  - [Minimal native release example](native-example.md)
-  - [Source build and checked publication](qualification.md)
-  - [Package scaffolds](scaffolds.md)
-
-</details>
-<!-- doc-navigation:end -->
-
 <!-- doc-links:start -->
+[doc:interfaces]: <../../api.md>
 [doc:interfaces.server.isos.packages-http-api]: <../server/isos.md#doc-interfaces-server-isos-packages-http-api>
-[doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration:zh]: <../../../docs_cn/api/package/configuration_cn.md>
 <!-- doc-links:end -->
