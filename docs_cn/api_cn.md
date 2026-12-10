@@ -54,29 +54,9 @@ flowchart LR
     Launch --> Build["构建"] --> Check["资格检查"] --> Publish["发布"] --> Deploy["部署"]
 ```
 
-**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。在源码入口中填写软件包身份、版本、UUID 和构建目标。
+<a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a><a id="构建一个软件包"></a><a id="验证运行与演进"></a><a id="编写外部软件包"></a><a id="软件包源码与发行清单结构"></a>
 
-**声明**。用节点声明指定执行核心、端口、设置和实现。端口可复用内置数据类型，也可引用包内的数据类型描述符。经过验证的发行版将贡献交给选定节点目录。
-
-**配置**。按需添加操作员表单、TOML 模板和检查器。包也可以携带资源文件、可复用节点集及可导入的完整图。
-
-**启动声明**。需要受管工作进程或服务时，声明入口文件、启动依赖和资源要求。管理器或执行归属方负责启动、就绪和 Stop。
-
-**构建**。运行 `isos pkg build` 生成归档与 `release.json`。发行清单记录来源、资产摘要、兼容条件和精确依赖。
-
-**资格检查**。运行 `isos pkg check`，使用干净的源码检出重建候选归档，并用候选图检查这一精确归档。保留归档和检查证据。
-
-**发布**。使用 `isos pkg release --checked` 发布已检查候选版本。GitHub 提供归档，IsOS 软件包中心受理对应的发行清单。
-
-**部署**。中心批准后，安装精确发行版并在保存图中选择它。对保存图执行 Check 和 Apply，然后运行、检查和 Stop。图 Check 验证部署选择。
-
-`vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
-
-### 软件包源码与发行清单结构
-
-`isos-package.json` 是 SDK 构建的可编辑入口。`release.json` 随构建归档生成，用于发布和安装验证。以下结构示意列出常用字段，`...` 表示省略的内容。
-
-**源码入口。** 结构与缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
+**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。此 SDK 源码入口记录软件包身份并选择构建输入。以下为结构示意，完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
 
 ```text
 {
@@ -91,23 +71,23 @@ flowchart LR
 }
 ```
 
-`package`。声明包 ID、发行版本、UUID 及发布元数据。
+`package` 记录 ID、版本、UUID 和发布元数据，`nodes` 选择 SDK 语言和目标。可选的 `contributions`、`launch` 和 `files` 指向额外声明、服务清单及归档文件，`package_config` 选择配置输入。`compatibility` 声明版本与能力要求，`dependencies` 锁定依赖。包 ID 的发布者与包名独立于节点类型的核心、层和组。
 
-`nodes`。选择 SDK 语言和构建目标。
+<a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-`contributions`。指向额外的[贡献声明][doc:sdk.package.contributions] JSON 文件。
+**声明**。在[贡献声明][doc:sdk.package.contributions]中指定节点的执行核心、端口、设置和实现。端口可复用内置类型或使用包自有描述符及其[载荷绑定][doc:sdk.package.bindings]。已验证的类型进入选定目录。
 
-`launch`。指向[运行服务声明][doc:sdk.package.runtime-service-fields] JSON 文件。
+<a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
-`files`。列出要纳入归档的其他包内相对路径。
+**配置**。按需提供[操作员表单、TOML 模板和检查器][doc:sdk.package.configuration]，也可携带资源文件、复用节点集和可导入的完整图。
 
-`package_config`。选择[配置表单、模板和可选检查器][doc:sdk.package.configuration]。
+<a id="process"></a><a id="process--通用进程贡献"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--通用技能选择"></a><a id="release--运行服务字段021"></a>
 
-`compatibility`。声明产品版本范围和所需的归属方能力。
+**启动声明**。为受管工作进程或[运行服务][doc:sdk.package.runtime-service-fields]指定入口、启动依赖及资源要求。管理器或归属方负责启动、就绪和 Stop。
 
-`dependencies`。声明精确的软件包依赖，包含可用的已验证 UUID。
+<a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
-**发行清单。** 完整字段及其版本规则见[发行清单契约][doc:sdk.package.manifest]。
+**构建**。运行 `isos pkg build` 生成归档和 `release.json`。以下结构示意用于阅读构建输出，完整字段见[发行清单契约][doc:sdk.package.manifest]。使用原生库的发布者还可查看[最小原生发行示例][doc:sdk.package.native-example]。
 
 ```text
 {
@@ -129,74 +109,19 @@ flowchart LR
 }
 ```
 
-`contract`。标识发行清单契约。
+`contract` 与 `schema_version` 决定清单规则，`id` 与 `version` 锁定发行版，`kind` 用于发现，`source_commit` 记录构建来源。`contracts`、`compatibility` 和 `dependencies` 记录谱系、能力、版本及依赖要求。
 
-`schema_version`。选择清单字段及验证规则。
-
-`id`。标识发行版所属的软件包。
-
-`version`。标识该软件包的精确发行版。
-
-`kind`。是用于发现的目录类别。
-
-`source_commit`。记录构建来源的 Git 提交。
-
-`contracts`。列出声明的契约标识，包括适用的谱系标识。
-
-`compatibility`。记录产品版本范围及所需的归属方能力。
-
-`node_contributions`。包含[节点类型、数据类型、运行服务及其他贡献][doc:sdk.package.contributions]的经过构建整理的声明。
-
-`package_config`。使用摘要绑定包内的配置描述符和模板。
-
-`adapters`。列出[硬件适配器][doc:sdk.eos.hardware]系列及其库文件。
-
-`graphs`。列出可作为草稿导入的完整图。
-
-`dependencies`。记录精确的发行版依赖，UUID 规则由清单模式版本决定。
-
-`assets`。列出按主机匹配的归档，并通过下载地址、字节数和 SHA-256 标识待验证的文件。
-
-<a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
-
-**[软件包发行清单][doc:sdk.package.manifest].** 查看构建生成的发行清单，了解精确版本、资产、来源和依赖。
-
-<a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>
-
-**[软件包配置与检查器][doc:sdk.package.configuration].** 声明配置表单、验证输入与检查器协议。
-
-<a id="contribution-fields"></a><a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a><a id="process"></a><a id="process--通用进程贡献"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--通用技能选择"></a><a id="release--运行服务字段021"></a>
-
-**[软件包贡献][doc:sdk.package.contributions].** 声明节点贡献、资源文件、进程与运行服务。
+`node_contributions` 记录构建整理后的声明，`package_config` 用摘要绑定配置文件，`adapters` 声明硬件适配器，`graphs` 提供可导入的草稿图。`assets` 按主机列出归档及其下载地址、字节数与 SHA-256。
 
 <a id="verification"></a><a id="verification--已验证软件包准入"></a><a id="doc-sdk-package-verified-package-admission"></a><a id="verification--读取器与功能预检"></a><a id="doc-sdk-package-reader-and-feature-preflight"></a><a id="verification--读取器身份字段"></a><a id="verification--诊断字段"></a>
 
-**[已验证软件包准入][doc:sdk.package.verification].** 了解 IsOS 如何验证已安装的字节、读取器能力与回执。
+**资格检查**。运行 `isos pkg check` 从干净的源码检出重建候选归档，并用候选图检查该精确归档。保留归档和检查证据，参见[资格检查指南][doc:sdk.package.qualification]。
 
-<a id="source-build"></a>
+**发布**。使用 `isos pkg release --checked` 发布已检查候选版本。GitHub 提供归档，IsOS 软件包中心受理对应的清单。
 
-**[源码构建与检查发布][doc:sdk.package.qualification].** 从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
+<a id="添加通信和配置"></a>
 
-**[软件包源码与脚手架][doc:sdk.package.scaffolds].** 创建并自定义软件包脚手架，包括检查器和发行元数据。
-
-<a id="doc-sdk-package-generated-payload-bindings"></a>
-
-**[软件包载荷绑定][doc:sdk.package.bindings].** 使用官方 SDK 绑定，或为软件包自有数据类型生成绑定。
-
-<a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
-
-**[最小原生发行示例][doc:sdk.package.native-example].** 查看最小原生贡献所需的文件和图条目。
-
-<a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a>
-
-### 编写外部软件包
-
-外部软件包向所选运行时提供节点声明和实现。本流程涵盖软件包开发、图集成与发布验证。
-
-1. **实现并检查节点。** 将载荷类型及上限、端口、设置和默认值、验证、生命周期与 Stop 行为一起声明。检查和导出声明时无需启动设备或模型服务。在本地运行并验证行为。
-2. <a id="构建一个软件包"></a>**构建发行版本。** 根据导出的清单准备[最小原生发行包][doc:sdk.package.minimal-native-release-example]。在[发行清单][doc:sdk.package.package-release-contract]中声明实现入口、宿主资产与摘要、资源、依赖、所需能力及支持的路由。发布前填写真实的发行来源。
-3. <a id="添加通信和配置"></a>**在图中选择软件包。** [安装或链接软件包][doc:packages]。在[保存的节点实例][doc:sdk.node.saved-node-instance]中固定精确版本，然后配置[设置][doc:sdk.node.settings-and-selectors]和[有类型的连线][doc:sdk.node.graph-edges]。刷新依赖、验证并 Apply 保存的修订，再[运行部署][doc:isos.first-use]。
-4. <a id="验证运行与演进"></a>**在所属核心的边界上验证。** 覆盖类型正确的成功调用、无效设置或载荷被拒绝、依赖或回调失败、运行或修订过期被拒绝，以及 Stop。使用就绪与失败证据[验证软件包的准入资格][doc:sdk.package.verified-package-admission]。修改 IsOS 仓库时，遵循[源码验证流程][doc:contributing.verify-the-changed-boundary]。
+**部署**。中心批准后，[安装精确发行版][doc:packages]并在保存图中选择它。管理器按[包准入规则][doc:sdk.package.verification]验证安装内容。对保存图执行 Check 和 Apply，然后运行、检查和 Stop。
 
 <a id="doc-api-nodes"></a><a id="节点编写概览"></a>
 
@@ -215,25 +140,21 @@ flowchart LR
 
 **归属目录**。将声明和实现放在对应核心的节点目录下，即 `crates/isos-node/`、`ei/node/` 或 `eos/node/`。外部包则采用自己的检出布局，并通过已验证发行版声明包内实现。
 
-**SDK 声明**。使用归属方 SDK 声明类型、端口、设置与生命周期，并绑定规范的数据类型。
+<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 
-**发现**。IsOS 和 EOS 在构建时生成内置注册表和绑定，EI 在运行时发现随产品交付的声明。保存图通过类型 ID 选择内置节点。
+**SDK 声明**。使用归属方 SDK 声明类型、端口、设置与生命周期，并绑定规范的数据类型。 节点类型可声明服务和动作端点，详见[节点声明][doc:sdk.node.declaration]。
+
+<a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a>
+
+**发现**。IsOS 和 EOS 在构建时生成内置注册表和绑定，EI 在运行时发现随产品交付的声明。保存图通过类型 ID 选择内置节点。 目录来源与检查结果见[节点注册表与检查][doc:sdk.node.registry-and-inspection]。
 
 **验证**。使用选定目录和实际归属方运行时检查图准入、节点行为和 Stop。验证步骤见[变更验证指南][doc:contributing.verify-the-changed-boundary]。
 
-<a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
+<a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a><a id="选择所需契约"></a><a id="profile"></a><a id="profile--保存图中的节点配置"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
 
 ### 保存图中的节点配置
 
-**节点。** 节点是部署图中一个已配置的实例，由可复用的节点类型定义。
-
-**节点类型。** [注册类型][doc:sdk.node.type]定义行为、设置、端口，以及可选的服务或动作端点。
-
-**核心、层和组。** [类型命名空间][doc:sdk.node.namespaces]标识执行归属方、功能领域和相关类型的分组。在 `isos.ui.button.trigger@v0.2` 中，三者依次为 `isos`、`ui` 和 `button`，后接局部类型名 `trigger` 和接口版本 `v0.2`。
-
-**节点配置。** 节点配置是保存图 `nodes` 映射中以实例路径为键的条目，例如 `isos/ui/button/trigger`。它选用注册类型，并记录实例的设置和连接。
-
-以下结构示意列出常用的图配置字段。`...` 表示省略的内容。必填规则与归属方扩展见[保存的节点实例][doc:sdk.node.saved-instances]。
+**节点配置**。保存图以完整实例路径作为 `nodes` 键，例如 `isos/ui/button/trigger`。实例选择注册类型，该类型的[命名空间][doc:sdk.node.namespaces]标识核心、层、组和接口版本。以下结构示意省略了归属方字段的细节，完整规则见[保存的节点实例][doc:sdk.node.saved-instances]。
 
 ```text
 nodes: {
@@ -255,31 +176,9 @@ nodes: {
 }
 ```
 
-`nodes`。的键是节点实例的[完整路径][doc:sdk.node.saved-node-instance]。
+`node_type` 选择注册类型，`label` 与 `description` 提供显示文本。`settings` 填写已声明的[设置值][doc:sdk.node.settings-and-selectors]，`inputs` 将目标输入连接到来源节点和输出端口。其他绑定形式见[端口连接][doc:sdk.node.data-and-connections]。
 
-`node_type`。是实例选择的[已注册节点类型][doc:sdk.node.declaration]。
-
-`label`。是界面显示名称。
-
-`description`。是可选的实例说明。
-
-`settings`。保存所选类型声明的[设置值][doc:sdk.node.settings-and-selectors]。
-
-`inputs`。将目标输入名映射到来源实例路径 `node` 和来源端口名 `output`。其他形式见[端口连接][doc:sdk.node.data-and-connections]。
-
-`package`。为外部类型选择软件包 ID 和版本。内置实例省略此字段。
-
-`resources`。将声明的依赖绑定到归属方支持的资源，例如 EOS 数据池。
-
-`service_bindings`。将声明的依赖绑定到归属方支持的服务接口及其版本。
-
-`debug_inputs`。列出允许调试发布的输入。
-
-`debug_endpoints`。列出允许调试调用的服务和动作端点。两种列表都受[调试准入][doc:sdk.node.debug-input-admission]约束。
-
-`hardware_id`。引用机器人内的[硬件绑定][doc:sdk.eos.hardware]。
-
-`adapter`。配置所选 EOS 硬件适配器。由软件包提供适配器时，`adapter.package` 选择该适配器的包版本。
+外部类型通过 `package` 选择精确发行版。`resources` 与 `service_bindings` 选择归属方支持的资源及服务。`hardware_id` 与 `adapter` 选择机器人本地硬件及其[适配器][doc:sdk.eos.hardware]。`debug_inputs` 与 `debug_endpoints` 记录经[调试准入][doc:sdk.node.debug-input-admission]允许的输入和调用端点。
 
 **连接示例。** 以下两个条目取自 [纯软件演示图](../config/graph-pool/demo.nodes.json)，节选中省略了图的外层字段和其他节点。
 
@@ -307,16 +206,6 @@ nodes: {
 ```
 
 先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
-
-<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a><a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--软件包与核心注册边界"></a><a id="registry--实现形式"></a><a id="registry--数据和载体"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a><a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a><a id="选择所需契约"></a>
-
-**节点模块**
-
-- [节点声明][doc:sdk.node.declaration]定义设置、端口、通信角色、服务或动作端点及实现。
-- [保存的节点实例][doc:sdk.node.saved-instances]说明路径、类型、所选设置、连接和所需的软件包版本锁定。
-- [节点数据类型与连接][doc:sdk.node.data-and-connections]说明如何匹配载荷类型与交付契约。
-- [节点注册表与检查][doc:sdk.node.registry-and-inspection]说明注册表如何汇总已验证的软件包和归属方目录声明。Apply 检查确切修订和路由。
-- [节点检查][doc:sdk.node.inspection]报告保存修订、活动修订、归属方状态和调试能力。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 
@@ -390,7 +279,6 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces.servers]: <#服务器>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:en]: <../docs/api.md>
-[doc:isos.first-use]: <start_cn.md>
 [doc:nodes]: <specs_cn.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages_cn.md>
@@ -400,27 +288,21 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.node.debug-input-admission]: <api/node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.declaration]: <api/node/declaration_cn.md>
 [doc:sdk.node.graph-edges]: <api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
-[doc:sdk.node.inspection]: <api/node/registry-and-inspection_cn.md#doc-sdk-node-inspection>
 [doc:sdk.node.namespaces]: <api/node/declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-profile-in-the-saved-graph]: <#保存图中的节点配置>
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances_cn.md>
-[doc:sdk.node.saved-node-instance]: <api/node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <api/node/declaration_cn.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type]: <api/node/declaration_cn.md#doc-sdk-node-type>
 [doc:sdk.package]: <#软件包>
 [doc:sdk.package.bindings]: <api/package/bindings_cn.md>
 [doc:sdk.package.configuration]: <api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <api/package/contributions_cn.md>
 [doc:sdk.package.manifest]: <api/package/manifest_cn.md>
-[doc:sdk.package.minimal-native-release-example]: <api/package/native-example_cn.md#doc-sdk-package-minimal-native-release-example>
 [doc:sdk.package.native-example]: <api/package/native-example_cn.md>
-[doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <api/package/qualification_cn.md>
 [doc:sdk.package.runtime-service-fields]: <api/package/contributions_cn.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <api/server/package-admission_cn.md>
-[doc:sdk.package.verified-package-admission]: <api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 [doc:system.overview]: <architecture_cn.md>
 [doc:system.overview.time-trace]: <architecture_cn.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>

@@ -54,29 +54,9 @@ flowchart LR
     Launch --> Build["Build"] --> Check["Qualification"] --> Publish["Publication"] --> Deploy["Deployment"]
 ```
 
-**Scaffold**. Run `isos pkg new` to create the package directory and its `isos-package.json`. The source entry records the package identity, version, UUID, and build targets.
+<a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
 
-**Declarations**. Define each node’s execution core, ports, settings, and implementation. Ports can reuse built-in datatypes or reference descriptors contributed by the package. Verified release contributions enter the selected catalog.
-
-**Configuration**. Add an operator form, TOML template, and optional checker where needed. The package can also carry resource files, reusable node sets, and complete graphs for import.
-
-**Launch plan**. For managed workers or services, declare entrypoints, startup dependencies, and resources. The responsible manager or execution owner handles startup, readiness, and Stop.
-
-**Build**. Run `isos pkg build` to create the archive and `release.json`. The release manifest records provenance, asset digests, compatibility, and exact dependencies.
-
-**Qualification**. Run `isos pkg check` to rebuild from a clean checkout and qualify that exact candidate archive against its graphs. Keep the archive and qualification evidence.
-
-**Publication**. Run `isos pkg release --checked` with the checked candidate. GitHub hosts its archive, and the IsOS Package Center receives its manifest for approval.
-
-**Deployment**. After Center approval, install the exact version and select it in a saved graph. Check and Apply the graph, then Run, inspect, and Stop. Graph Check validates the deployment selection.
-
-A package ID such as `vendor/custom` has publisher and package-name components; `{id,version}` identifies its exact release. This namespace is independent of the node's `core.layer.group.type` placement. Declared library and resource paths use their documented package roots; release asset URLs identify download locations. Neither is a graph reference. See [namespace scopes][doc:sdk.node.namespaces] before choosing contribution names.
-
-### Package source and release schemas
-
-`isos-package.json` is the editable SDK build entry. `release.json` accompanies the built archive and is used for publication and install verification. These sketches show common fields. The ellipses omit detail.
-
-**Source entry.** See [package source and scaffolds][doc:sdk.package.scaffolds] for the schema and defaults.
+**Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.json`. This SDK source entry identifies the package and selects its build inputs. The sketch omits nested detail. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
 
 ```text
 {
@@ -91,23 +71,23 @@ A package ID such as `vendor/custom` has publisher and package-name components; 
 }
 ```
 
-`package`. Declares the package ID, release version, UUID, and publication metadata.
+`package` records the ID, version, UUID, and publication metadata. `nodes` selects SDK languages and targets. Optional `contributions`, `launch`, and `files` point to extra declarations, service plans, and archive files. `package_config` selects configuration inputs, `compatibility` sets version and capability requirements, and `dependencies` pins required releases. The package ID has its own namespace, independent of the node type’s core, layer, and group.
 
-`nodes`. Selects SDK languages and build targets.
+<a id="contribution-fields"></a><a id="doc-sdk-package-generated-payload-bindings"></a>
 
-`contributions`. Points to a JSON file with additional [contribution declarations][doc:sdk.package.contributions].
+**Declarations**. Define each node’s execution core, ports, settings, and implementation in the [contribution declarations][doc:sdk.package.contributions]. Ports can reuse built-in datatypes or use package descriptors and their [payload bindings][doc:sdk.package.bindings]. Verified types enter the selected catalog.
 
-`launch`. Points to a JSON file with [runtime service declarations][doc:sdk.package.runtime-service-fields].
+<a id="release--package-owned-configuration-form"></a><a id="resources"></a><a id="resources--generic-package-resources"></a><a id="doc-sdk-package-generic-package-resources"></a>
 
-`files`. Lists additional package-relative paths to include in the archive.
+**Configuration**. Add an [operator form, TOML template, and optional checker][doc:sdk.package.configuration] where needed. The package can also carry resource files, reusable node sets, and complete graphs for import.
 
-`package_config`. Selects the [configuration form, template, and optional checker][doc:sdk.package.configuration].
+<a id="process"></a><a id="process--generic-process-contribution"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--generic-skill-selection"></a><a id="release--runtime-service-fields-021"></a>
 
-`compatibility`. Declares product version bounds and required owner capabilities.
+**Launch plan**. Declare entrypoints, startup dependencies, and resource requirements for managed workers or [runtime services][doc:sdk.package.runtime-service-fields]. The manager or owner handles startup, readiness, and Stop.
 
-`dependencies`. Declares exact package dependencies, including verified UUIDs where available.
+<a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a><a id="source-build"></a><a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a><a id="build-one-package"></a>
 
-**Release manifest.** See the [release manifest contract][doc:sdk.package.manifest] for the full fields and version rules.
+**Build**. Run `isos pkg build` to create the archive and `release.json`. The sketch shows common output fields. For the full rules, see the [release manifest contract][doc:sdk.package.manifest]. For a package using a native library, see the [minimal native release][doc:sdk.package.native-example].
 
 ```text
 {
@@ -129,74 +109,19 @@ A package ID such as `vendor/custom` has publisher and package-name components; 
 }
 ```
 
-`contract`. Identifies the release manifest contract.
+`contract` and `schema_version` select manifest rules. `id` and `version` pin the release, `kind` classifies it for discovery, and `source_commit` records build provenance. `contracts`, `compatibility`, and `dependencies` record lineage, owner capabilities, version bounds, and dependency pins.
 
-`schema_version`. Selects the manifest field and validation rules.
+`node_contributions` holds prepared declarations. `package_config` binds configuration files by digest, `adapters` declares hardware adapters, and `graphs` lists drafts for import. `assets` lists host-specific archives and supplies each download URL, byte length, and SHA-256 for verification.
 
-`id`. Identifies the package.
+<a id="verification"></a><a id="verification--verified-package-admission"></a><a id="doc-sdk-package-verified-package-admission"></a><a id="verification--reader-and-feature-preflight"></a><a id="doc-sdk-package-reader-and-feature-preflight"></a><a id="verification--reader-identity-fields"></a><a id="verification--diagnostic-fields"></a><a id="verify-run-evolve"></a>
 
-`version`. Identifies the exact release of that package.
+**Qualification**. Run `isos pkg check` to rebuild from a clean checkout and qualify that exact archive against its candidate graphs. Retain the archive and evidence described in the [qualification guide][doc:sdk.package.qualification].
 
-`kind`. Is the catalog category used for discovery.
+**Publication**. Run `isos pkg release --checked` with the checked candidate. GitHub hosts its archive, and the IsOS Package Center receives its manifest for approval.
 
-`source_commit`. Records the Git commit used for the build.
+<a id="add-communication-and-configuration"></a>
 
-`contracts`. Lists declared contract identities, including lineage tokens where present.
-
-`compatibility`. Records the product version range and required owner capabilities.
-
-`node_contributions`. Holds the prepared declarations for [node types, datatypes, runtime services, and other contributions][doc:sdk.package.contributions].
-
-`package_config`. Binds the packaged configuration descriptor and template by digest.
-
-`adapters`. Lists [hardware adapter][doc:sdk.eos.hardware] families and their libraries.
-
-`graphs`. Lists complete graphs available to import as drafts.
-
-`dependencies`. Records exact release dependencies. The schema version determines the UUID rules.
-
-`assets`. Lists archives by host and identifies each file to verify by its download URL, byte length, and SHA-256.
-
-<a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
-
-**[Package release manifest][doc:sdk.package.manifest].** Read the build’s release manifest for the exact version, assets, provenance, and dependencies.
-
-<a id="release--package-owned-configuration-form"></a>
-
-**[Package configuration and checkers][doc:sdk.package.configuration].** Declare the configuration form, validation inputs and checker protocol.
-
-<a id="contribution-fields"></a><a id="resources"></a><a id="resources--generic-package-resources"></a><a id="doc-sdk-package-generic-package-resources"></a><a id="process"></a><a id="process--generic-process-contribution"></a><a id="doc-sdk-package-generic-process-contribution"></a><a id="process--generic-skill-selection"></a><a id="release--runtime-service-fields-021"></a>
-
-**[Package contributions][doc:sdk.package.contributions].** Declare node contributions, resource files, processes and runtime services.
-
-<a id="verification"></a><a id="verification--verified-package-admission"></a><a id="doc-sdk-package-verified-package-admission"></a><a id="verification--reader-and-feature-preflight"></a><a id="doc-sdk-package-reader-and-feature-preflight"></a><a id="verification--reader-identity-fields"></a><a id="verification--diagnostic-fields"></a>
-
-**[Verified package admission][doc:sdk.package.verification].** Review how IsOS verifies installed bytes, reader capabilities and receipts.
-
-<a id="source-build"></a>
-
-**[Source build and checked publication][doc:sdk.package.qualification].** Build from source, qualify the exact archive against its owning runtimes, and prepare checked publication.
-
-**[Package source and scaffolds][doc:sdk.package.scaffolds].** Create the JSON entry and link package contributions, launch declarations, and configuration.
-
-<a id="doc-sdk-package-generated-payload-bindings"></a>
-
-**[Package payload bindings][doc:sdk.package.bindings].** Use official SDK bindings or generate bindings for a package-owned datatype.
-
-<a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
-
-**[Minimal native release example][doc:sdk.package.native-example].** Inspect the files and graph entry for a minimal native contribution.
-
-<a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a>
-
-### Author an external package
-
-An external package supplies node declarations and implementations to a selected runtime. This workflow covers development, graph integration, and qualification of the release.
-
-1. **Implement and inspect the node.** Keep typed payloads and bounds, ports, settings and defaults, validation, lifecycle, and Stop behavior together. Inspect and export the declaration without starting a device or a model service. Exercise the behavior locally.
-2. <a id="build-one-package"></a>**Build a release.** Use the exported inventory to prepare a [minimal native release][doc:sdk.package.minimal-native-release-example]. Declare implementation entrypoints, host assets and digests, resources, dependencies, required capabilities and supported route claims in the [package manifest][doc:sdk.package.package-release-contract]. Supply real release provenance before publishing.
-3. <a id="add-communication-and-configuration"></a>**Select the package in a graph.** [Install or link the package][doc:packages]. Choose its exact pin in a [saved node instance][doc:sdk.node.saved-node-instance], then configure its [settings][doc:sdk.node.settings-and-selectors] and [typed connections][doc:sdk.node.graph-edges]. Refresh requirements, validate and Apply the saved revision, then [run the deployment][doc:isos.first-use].
-4. <a id="verify-run-evolve"></a>**Verify at the owner boundary.** Exercise a successful typed call, invalid settings or payload rejection, dependency or callback failure, stale run or revision rejection, and Stop. Use the readiness and failure evidence to [qualify the package for admission][doc:sdk.package.verified-package-admission]. For changes in the IsOS repository, follow the [source verification workflow][doc:contributing.verify-the-changed-boundary].
+**Deployment**. After Center approval, [install the exact release][doc:packages] and select it in a saved graph. The manager verifies it under the [package admission rules][doc:sdk.package.verification]. Check and Apply the graph, then Run, inspect, and Stop.
 
 <a id="doc-api-nodes"></a><a id="node-authoring-overview"></a>
 
@@ -215,23 +140,21 @@ flowchart LR
 
 **Source layout**. Put the declaration and implementation in the owning node tree, `crates/isos-node/`, `ei/node/`, or `eos/node/`. External packages use their own checkout layout and declare their packaged implementations through the verified release.
 
-**SDK declaration**. Describe the type, ports, settings, and lifecycle through the owning SDK and bind the canonical datatypes.
+<a id="find-the-contract-you-need"></a><a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a><a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--settings-and-selectors"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--node-declaration-rules"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--isolated-library-and-scene-descriptor-identities"></a><a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 
-**Discovery**. IsOS and EOS generate built-in registries and bindings at build time. EI discovers its shipped Python declarations at runtime. A saved graph selects a built-in by its type ID.
+**SDK declaration**. Describe the type, ports, settings, and lifecycle through the owning SDK and bind the canonical datatypes. The [node declaration guide][doc:sdk.node.declaration] covers service and action endpoints as well.
+
+<a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--package-and-core-registry-boundary"></a><a id="registry--implementation-forms"></a><a id="registry--data-and-carrier"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a>
+
+**Discovery**. IsOS and EOS generate built-in registries and bindings at build time. EI discovers its shipped Python declarations at runtime. A saved graph selects a built-in by its type ID. The [registry and inspection guide][doc:sdk.node.registry-and-inspection] explains catalog provenance and inspection results.
 
 **Verification**. Check admission, node behavior, and Stop through the selected catalog and owning runtime. See the [change verification guide][doc:contributing.verify-the-changed-boundary].
 
-<a id="profile"></a><a id="profile--node-profile-in-the-saved-graph"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
+<a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a><a id="profile"></a><a id="profile--node-profile-in-the-saved-graph"></a><a id="doc-sdk-node-node-profile-in-the-saved-graph"></a>
 
 ### Node profile in the saved graph
 
-**Node.** A configured instance of a reusable [node type][doc:sdk.node.type].
-
-**Namespace.** The [type namespace][doc:sdk.node.namespaces] identifies the execution owner, layer, group, local type and interface version. In `isos.ui.button.trigger@v0.2`, these are `isos`, `ui`, `button`, `trigger`, and `v0.2`.
-
-**Profile.** An entry in the saved graph’s `nodes` map, keyed by an instance path such as `isos/ui/button/trigger`. It selects the type and records settings and connections.
-
-This schema sketch shows common saved-profile fields. The ellipses omit detail. See [saved node instances][doc:sdk.node.saved-instances] for presence rules and owner-specific fields.
+**Node profile**. The saved graph keys `nodes` by full instance path, such as `isos/ui/button/trigger`. An instance selects a registered type whose [namespace][doc:sdk.node.namespaces] identifies its core, layer, group, and interface version. The sketch omits owner-specific detail. See [saved node instances][doc:sdk.node.saved-instances] for the full rules.
 
 ```text
 nodes: {
@@ -253,31 +176,9 @@ nodes: {
 }
 ```
 
-`nodes`. Uses the node’s [full instance path][doc:sdk.node.saved-node-instance] as its map key.
+`node_type` selects the registered type. `label` and `description` provide display text, `settings` supplies declared [setting values][doc:sdk.node.settings-and-selectors], and `inputs` maps each receiving input to a source node and output port. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
 
-`node_type`. Selects the [registered node type][doc:sdk.node.declaration].
-
-`label`. Is the display name.
-
-`description`. Is optional display text for the instance.
-
-`settings`. Holds [setting values][doc:sdk.node.settings-and-selectors] declared by the selected type.
-
-`inputs`. Maps a destination input name to the source instance path `node` and source port name `output`. See [port connections][doc:sdk.node.data-and-connections] for other binding forms.
-
-`package`. Selects the package ID and version for an external type. Built-in instances omit it.
-
-`resources`. Binds declared dependencies to owner-supported resources such as EOS pools.
-
-`service_bindings`. Binds declared dependencies to supported, versioned owner services.
-
-`debug_inputs`. Lists inputs that may accept debug publication.
-
-`debug_endpoints`. Lists service and action endpoints that may accept debug calls. Both lists remain subject to [debug admission][doc:sdk.node.debug-input-admission].
-
-`hardware_id`. References a robot-local [hardware binding][doc:sdk.eos.hardware].
-
-`adapter`. Configures the selected EOS hardware adapter. For a package adapter, `adapter.package` selects its release.
+External types select their exact release in `package`. `resources` and `service_bindings` select owner-supported resources and services. `hardware_id` and `adapter` select robot-local hardware and its [adapter][doc:sdk.eos.hardware]. `debug_inputs` and `debug_endpoints` allow selected inputs and calls under the [debug admission rules][doc:sdk.node.debug-input-admission].
 
 **Connection example.** These two entries come from the [software demo](../config/graph-pool/demo.nodes.json). The excerpt omits the graph envelope and other nodes.
 
@@ -305,26 +206,6 @@ nodes: {
 ```
 
 Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-node/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
-
-<a id="find-the-contract-you-need"></a>
-
-**Node modules**
-
-<a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a><a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--settings-and-selectors"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--node-declaration-rules"></a><a id="doc-sdk-node-node-declaration-rules"></a>
-
-**[Node declarations][doc:sdk.node.declaration].** Define type identity, settings, ports, interaction roles, service and action endpoints, and implementation.
-
-<a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--isolated-library-and-scene-descriptor-identities"></a><a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a><a id="doc-sdk-node-publication-multiplicity"></a>
-
-**[Node datatypes and connections][doc:sdk.node.data-and-connections].** Reuse a shared datatype and check whether two ports can connect.
-
-<a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a><a id="registry--package-and-core-registry-boundary"></a><a id="registry--implementation-forms"></a><a id="registry--data-and-carrier"></a><a id="doc-sdk-node-inspection"></a><a id="doc-sdk-node-debug-input-admission"></a>
-
-**[Node registry and inspection][doc:sdk.node.registry-and-inspection].** Read the verified package and owner catalog. Apply checks the exact revision and route. Inspection reports saved and active revisions, owner state, and debug capabilities.
-
-<a id="instance"></a><a id="instance--saved-node-instance"></a><a id="doc-sdk-node-saved-node-instance"></a><a id="requirements"></a><a id="doc-sdk-node-requirements"></a><a id="robot-bound-graph"></a><a id="doc-sdk-node-robot-bound-graph-031"></a><a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
-
-**[Saved node instances][doc:sdk.node.saved-instances].** See instance paths, type selections, settings, connections, and exact package pins. Review graph requirements or migrate a saved graph.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 
@@ -398,7 +279,6 @@ Browse documents and subfolders here.
 [doc:interfaces.servers]: <#servers>
 [doc:interfaces.servers.owner-node-debugging]: <api/server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
-[doc:isos.first-use]: <start.md>
 [doc:nodes]: <specs.md#doc-specs-nodes>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/cli/packages.md>
@@ -412,22 +292,17 @@ Browse documents and subfolders here.
 [doc:sdk.node.node-profile-in-the-saved-graph]: <#node-profile-in-the-saved-graph>
 [doc:sdk.node.registry-and-inspection]: <api/node/registry-and-inspection.md>
 [doc:sdk.node.saved-instances]: <api/node/saved-instances.md>
-[doc:sdk.node.saved-node-instance]: <api/node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <api/node/declaration.md#doc-sdk-node-settings-and-selectors>
-[doc:sdk.node.type]: <api/node/declaration.md#doc-sdk-node-type>
 [doc:sdk.package]: <#packages>
 [doc:sdk.package.bindings]: <api/package/bindings.md>
 [doc:sdk.package.configuration]: <api/package/configuration.md>
 [doc:sdk.package.contributions]: <api/package/contributions.md>
 [doc:sdk.package.manifest]: <api/package/manifest.md>
-[doc:sdk.package.minimal-native-release-example]: <api/package/native-example.md#doc-sdk-package-minimal-native-release-example>
 [doc:sdk.package.native-example]: <api/package/native-example.md>
-[doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <api/package/qualification.md>
 [doc:sdk.package.runtime-service-fields]: <api/package/contributions.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
-[doc:sdk.package.verified-package-admission]: <api/server/package-admission.md#doc-sdk-package-verified-package-admission>
 [doc:system.overview]: <architecture.md>
 [doc:system.overview.time-trace]: <architecture.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture.md#doc-system-overview-unified-extensions>
