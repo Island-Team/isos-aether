@@ -33,8 +33,8 @@ fn default_python_scaffold_needs_no_home_or_sdk_path() {
     "{}",
     String::from_utf8_lossy(&result.stderr)
   );
-  let bytes = fs::read_to_string(checkout.join("isos-package.toml")).unwrap();
-  let source: toml::Value = toml::from_str(&bytes).unwrap();
+  let bytes = fs::read_to_string(checkout.join("isos-package.json")).unwrap();
+  let source: serde_json::Value = serde_json::from_str(&bytes).unwrap();
   let target = &source["nodes"][0];
   assert_eq!(target["language"].as_str(), Some("python"));
   assert!(target.get("python").is_none());

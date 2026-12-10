@@ -22,8 +22,7 @@ pub(super) fn verify_source_payload(
   archive: &Path,
 ) -> Result<()> {
   let output = tempfile::tempdir()?;
-  let script = checked_file(source, "build.sh", true)?;
-  let built = source_build_command(&script)?
+  let built = source_build_command(source)?
     .args([
       "--output",
       output

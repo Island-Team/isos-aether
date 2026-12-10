@@ -31,7 +31,7 @@ The default `demo` uses built-in nodes. Use the package workflow below for deplo
 3. **Prepare the graph.** [Sync exact pins][doc:packages.sync-exact-graph-pins], then [configure services and compose the graph][doc:packages.configure-and-compose].
 4. **Deploy and maintain.** [Check, Apply, Run, and Stop][doc:isos.first-deployment]. Use [updates and removal](#updates-upgrades-and-removal) when changing or retiring a selection.
 
-To publish, [author and build](#package-authoring), [sign in](#authentication), then [qualify and publish][doc:packages.qualification-and-publication]. See the [command map](#package-command-map) for the full CLI surface and planned work.
+See [create a package scaffold](#package-authoring) to begin authoring or the [command map](#package-command-map) for operator commands.
 
 ## Verification and selection
 
@@ -307,6 +307,8 @@ isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
   --revision "$PACKAGE_CONFIG_REVISION"
 ```
 
+For packages that also need downloads or a local environment, the SDK describes a [planned initialization command][doc:sdk.package.initialization]. The current CLI uses the package’s documented prerequisites and any setup helper offered by `configure`.
+
 A rejected edit leaves the saved configuration intact. An unchanged save does not create a revision. `configure --service '<service-instance>'` can offer that service's verified setup helper; the helper's declaration and admission are specified by the SDK. Changed configuration requires a new Apply before Run.
 
 Run `isos pkg config check <pin>` for the saved configuration or supply a TOML file as the last argument to check a draft. This explicit action returns the same JSON outcome as **Check** in the Web editor. A rejected or failed check exits nonzero. Pass `--graph-revision <sha256>` to check the bound saved graph selection, or add `--graph <name>` to select a different saved graph. Apply can reuse a passing selection result when the saved inputs match.
@@ -374,101 +376,13 @@ Product updates are separate: `isos update` checks the unified product's publish
 
 <a id="package-authoring"></a>
 
-## Author and build
-
-Develop the package locally, then give the Package Center one generated release manifest. The manifest identifies the exact release, describes its contributions, and binds the downloadable archive. Keep implementation files, configuration templates, and qualification inputs in the package source and archive. The [release manifest contract][doc:sdk.package.package-release-contract] defines what the Center receives.
-
-Use `isos pkg new ID --language LANGUAGE --output DIRECTORY` to create a scaffold. Add `--with-check` for a configuration checker. Use `isos pkg sdk [TYPE_ID]` to inspect official datatypes and `isos pkg bindings DESCRIPTOR --output DIRECTORY` to generate package-owned bindings. Add `--check` to confirm existing generated files match.
-
-Use `isos pkg prepare-checker-runtime --output DIRECTORY` to stage a Python checker runtime from local CPython, or supply `--kit FILE --sha256 DIGEST` to import a verified kit. Use `isos pkg dep add ID --version RELEASE --center SOURCE` with a fresh signed index to record the exact verified dependency in the scaffold.
-
-Run `isos pkg build --source CHECKOUT --output DIRECTORY` to assemble an archive from a scaffold. If the package has its own build entry point, follow its authoring instructions. Archive construction and qualification are separate operations. See the [package authoring contract][doc:sdk.package].
-
-<a id="doc-packages-qualification-and-publication"></a>
-
-## Qualification and publication
-
-1. **Describe and build.** Use `pkg new` for a scaffold, or supply your own package build. The current scaffold reads `isos-package.toml`. A custom build can organize its source tree independently and emits the same archive and `release.json` contract. Record the package ID, exact release version, GitHub repository, license, contributions, and compatibility. The builder derives release URLs where supported and calculates digests from the staged files and archive.
-2. **Check locally.** Use `pkg check` with a clean checkout, the intended graphs, and any required deployment TOML. IsOS builds and verifies the archive, validates the referenced files, and exercises the selected owners and services. Use the next unused release version under the [current publication rules][doc:versions.current-version-identities].
-3. **Publish the checked release.** Sign in and pass the check directory to `pkg release --checked`. IsOS uses the official Center’s preflight, prepares the GitHub release, verifies the downloaded bytes, repeats qualification, and submits the exact checked manifest. The Center checks publication authority, manifest metadata, repository and release URL consistency, and exact dependencies. A successful developer submission can be approved directly. The member submission workflow requires independent review.
-4. **Discover the approved release.** The Center adds approved, eligible releases to the live catalog and its signed index. Use `pkg search` and `pkg info` for live discovery, or `pkg index update SOURCE` to refresh a configured signed source. Installation selects an exact pin, fetches the host asset, and verifies it against the manifest. This is the same pattern as refreshing a package repository list. The publisher submits a release and the Center owns the list.
+## Create a package scaffold
 
 ```sh
-isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
-  --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
-  --package-config /absolute/local.toml
-isos auth login
-isos pkg release --checked /absolute/empty-check-directory
+isos pkg new vendor/camera --language cpp
 ```
 
-Pass `--package-config` when the candidate declares package configuration or runtime services. Omit it for a current manifest with neither.
-
-```mermaid
-flowchart TD
-    A["Offline pkg check with the candidate graph"] --> B["Retain the checked archive and evidence"]
-    B --> C["pkg release --checked replays the staged archive"]
-    C --> D{"Exact Center record already exists?"}
-    D -->|No| E["Official Center preflight"]
-    E -->|Ready| F["Prepare or verify GitHub release assets"]
-    E -->|Refused or unavailable| X["Stop before GitHub writes"]
-    D -->|Yes| F
-    F --> G["Verify downloaded bytes and replay the archive"]
-    G --> H["Publish the GitHub draft if needed"]
-    H --> I["Submit to the Center if the exact record is absent"]
-```
-
-For a candidate with dependencies, install the exact dependency archives in the selected package store before running Check. If the candidate uses a signed Center, preinstall the exact closure in UUID storage and add `--center SOURCE` to Check to resolve names against that Center, including verified historical names. Retain the check directory, including its `isolated-store`, for checked release. See the [package contract][doc:sdk.package.verified-package-admission] for what the dependency attestation binds.
-
-When the exact catalog record is absent, `pkg release --checked` asks the official Package Center whether the signed-in publisher can submit the manifest before creating or updating the GitHub release. For a new UUID, have the Center registrar verify the archive and register the publisher and repository first. If the Center reports an unavailable dependency, publish or restore the exact dependency there before retrying. The Center repeats its checks at submission. A preflight rejection or unavailable endpoint stops the command before any GitHub write. Local `pkg check` can still qualify a candidate offline.
-
-For a Python EI worker package, use a saved Mock EOS graph that selects the candidate’s exact EI pin. Commit the scaffolded probe and customize it when the worker’s behavior changes. Use `--package-config` only when the manifest requires configuration. Repeat `--graph` to exercise all contributed worker types. The [SDK package contract][doc:sdk.package.qualification] specifies the probe and owner evidence. Checked publication continues to require the exact archive, successful Apply and managed replay, and confirmed Stop.
-
-For an EOS native software package, use the Mock EOS graph and select the exact native node and package pin. Admit the probe port on that software node through `debug_inputs`. Commit its probe with the package source. The C++ scaffold includes a counter probe that expects the first input to produce a count of one.
-
-For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the [SDK package contract][doc:sdk.package.qualification] for case fields.
-
-For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The [SDK package contract][doc:sdk.package.qualification] defines probe isolation and the evidence required for release.
-
-For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The [SDK package contract][doc:sdk.package.qualification] specifies required preset coverage and evidence.
-
-Follow the [SDK package contract][doc:sdk.package.qualification] and [repository contribution workflow][doc:contributing] when preparing an authoring change.
-
-<a id="package-release-design"></a>
-
-### Proposed single-JSON authoring workflow
-
-**Target design — not implemented.** Aim for one author-facing package JSON and one generated `release.json` sent to the Center. The author writes each piece of metadata once. The source JSON describes the package ID and version, GitHub repository, capabilities, and the files and entrypoints the package provides. Node definitions, datatype descriptors, and configuration descriptors may live in separate files inside the package. The build reads those files and generates the manifest expected by the existing Center. Authors do not have to hand-edit a second copy of the catalog metadata.
-
-This sketch illustrates the proposal. The service declares its launch target, and configuration overrides the TOML template path while using the default descriptor path. Field names and defaults in this sketch are design examples.
-
-```json
-{
-  "id": "vendor/camera",
-  "version": "1.2.3",
-  "source_url": "https://github.com/vendor/camera",
-  "launch": [{"id": "camera", "owner": "eos", "target": "camera-service"}],
-  "configuration": {
-    "template": "config/camera.toml"
-  }
-}
-```
-
-| Author declares | CLI resolves and checks |
-| --- | --- |
-| Package ID, version, GitHub repository, and release metadata | Resolve the release URL and asset URLs from the declared repository and exact release tag when the builder can derive them. Generate asset lengths and digests from the actual output. |
-| Node, datatype, graph, or resource contributions | Read only declared contribution files. If an enabled contribution omits its path, use its documented default. An explicit package-relative path takes precedence. |
-| Launch roles and service dependencies | Use the declared owner, executable target, and any service dependencies. A declared target can use its default staged location. The CLI checks that the resolved entrypoint exists in the archive. |
-| Package configuration | A configurable package can use the default descriptor and TOML template paths, or override them with paths relative to the package root. Deployment-specific values are supplied separately by the operator. |
-
-The template created by `pkg new` demonstrates the default paths and provides starter configuration. Any source layout can work when the package declares how to build and stage its files. Defaults apply only to features the package declares. If an explicit path is invalid, or a declared file is missing at its default location, report that declaration and path. The CLI should neither search for an alternative file nor infer which executable to launch.
-
-Before publication, the CLI should display the resolved package ID, version, GitHub links, contributed types, launch entries, configuration files, and archive digests from the exact built candidate. The Center should continue checking the submitted metadata and publisher authority. The current Center validates the form and consistency of GitHub URLs without fetching the repository or assets. Archive verification and managed launch replay stay with IsOS. The Center adds only approved releases to discovery.
-
-<a id="authentication"></a>
-
-## Publication authentication
-
-`isos auth login` uses GitHub OAuth Device Flow, requests `user:email`, and exchanges a temporary GitHub token for Island-port access and refresh credentials. The GitHub token is not persisted. Island-port credentials are stored in the IsOS configuration directory's owner-only `auth.json`. `isos auth whoami` reads the account; `isos auth logout` revokes the refresh session and removes local credentials. Island-port decides publication eligibility. A complete developer submission approved by the catalog is reported as published. Authenticated preflight and submission use the official HTTPS origin. The client rejects HTTP redirects during sign-in, session refresh, logout, and publication. This login does not grant repository write access or replace local server Host/Origin admission.
+The CLI creates a package directory with an `isos-package.json` entry and starter files. For schemas, configuration defaults, build targets, and publication, see [package scaffolds][doc:sdk.package.scaffolds] and [develop and release a package][doc:packages.qualification-and-publication].
 
 ## Failure and recovery
 
@@ -480,8 +394,6 @@ A failed download, digest check, archive extraction, or source build must not se
 
 Keep credentials, real hardware identities, calibration, private endpoints, captures, and field evidence out of public packages and documentation. Use generic synthetic examples and private deployment configuration. Record full qualification commands and output under ignored `data/test/<run-id>/`; published metadata contains bounded provenance and digests, not private field evidence.
 
-Qualification arms governed Stop as soon as Run succeeds, including failures while writing replay evidence. Commands carry the exact declared Dispatcher and part identity. Each replay scope reaps only owner services it started, including pending launches; existing attached owners remain supervised by their original manager.
-
 <a id="package-command-map"></a>
 
 ## Package command map
@@ -492,12 +404,12 @@ Qualification arms governed Stop as soon as Run succeeds, including failures whi
 | Install packages and prepare a graph | `install`, `sync`, `graphs`, `install-graph` |
 | Configure and check installed packages | `configure`, `config show`, `config check` |
 | Maintain installations | `update`, `upgrade`, `uninstall` |
-| Build, qualify, and publish a package | `new`, `build`, `check`, `release` |
+| Create a package scaffold | `new` |
 
 Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 
 <details>
-<summary>Full command reference and planned work</summary>
+<summary>Advanced operator commands</summary>
 
 | Workflow | `isos pkg` commands | Purpose |
 | --- | --- | --- |
@@ -511,12 +423,9 @@ Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 | [Configure](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | Edit, inspect, validate, check, import, or migrate package configuration and inspect Check history. |
 | [Compose](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | Discover reusable nodes and full graphs, preview a node set, or import a graph. |
 | [Maintain](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | Review updates, install eligible upgrades, or remove an exact named slot. `remove` is an alias. |
-| [Author](#package-authoring) | `new`, `build`, `sdk`, `bindings`, `prepare-checker-runtime`, `dep add` | Scaffold and build packages, inspect or generate bindings, prepare a checker runtime, or pin a dependency. |
-| [Qualify and publish](#doc-packages-qualification-and-publication) | `check`, `release` | Run isolated qualification and submit the checked archive to the official Center. |
+| [Author](#package-authoring) | `new` | Create a package scaffold. |
 
-Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. Related commands are `isos auth login`, `auth whoami`, and `auth logout` for [publication](#authentication), `isos profile create`, `profile list`, and `profile show` for [profile selection](#launch-profiles), and `isos graph cutover` for [changing a verified package binding][doc:packages.configure-and-compose]. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
-
-**Planned.** Built-in and verified package contributions are planned to share one registration and inspection path. Graph route admission will use declared capabilities. These changes affect the results available to package and graph inspection and Check. The roadmap specifies no new package subcommands for this work. Signed-index operation and the first checked publication against the official Center also remain production qualification gates.
+Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover][doc:packages.configure-and-compose] for changing a verified package binding. After package preparation, use the [deployment commands][doc:isos.first-deployment] to validate, Apply, start, inspect, and Stop.
 
 </details>
 
@@ -538,12 +447,11 @@ Browse documents and subfolders here.
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../contributing.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
 [doc:packages.configure-and-compose]: <packages.md#doc-packages-configure-and-compose>
-[doc:packages.qualification-and-publication]: <packages.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <../../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:zh]: <../../../docs_cn/start/cli/packages_cn.md>
 [doc:release]: <../../release.md>
@@ -551,9 +459,9 @@ Browse documents and subfolders here.
 [doc:sdk.node.requirements]: <../../api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration.md>
+[doc:sdk.package.initialization]: <../../api/package/configuration.md#doc-sdk-package-initialization>
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.qualification]: <../../api/package/qualification.md>
-[doc:sdk.package.verified-package-admission]: <../../api/server/package-admission.md#doc-sdk-package-verified-package-admission>
+[doc:sdk.package.scaffolds]: <../../api/package/scaffolds.md>
 [doc:versions]: <../../changelog.md>
 [doc:versions.current-version-identities]: <../../../README.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

@@ -534,7 +534,7 @@ pub(crate) enum PackageCommand {
     /// Require this exact package ID from the build.
     #[arg(long)]
     id: Option<String>,
-    /// Authorize execution of the checkout's build script.
+    /// Authorize building the selected source checkout.
     #[arg(long, required = true)]
     allow_source_build: bool,
     /// Require this previously bound absolute checkout path when moving a lineaged package.
@@ -693,7 +693,7 @@ pub(crate) enum PackageCommand {
 
 #[derive(Subcommand)]
 pub(crate) enum PackageDependencyCommand {
-  /// Record an exact dependency and its verified UUID in isos-package.toml.
+  /// Record an exact dependency and its verified UUID in the package source manifest.
   Add {
     id: String,
     #[arg(long)]

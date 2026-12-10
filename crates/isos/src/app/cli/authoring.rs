@@ -8,6 +8,7 @@ mod python;
 mod python_runtime;
 mod qualification;
 mod rust;
+mod source_manifest;
 
 pub(crate) use dependency::add_dependency;
 
@@ -29,12 +30,10 @@ use sha2::{Digest, Sha256};
 use std::{
   collections::{BTreeMap, btree_map::Entry},
   fs::{self, File},
-  os::unix::fs::PermissionsExt,
   path::{Path, PathBuf},
   process::Command,
 };
 
-const MANIFEST: &str = "isos-package.toml";
 const VERSION: &str = "0.2.0";
 const WORKER: &str = "bin/node";
 const ARCHIVE: &str = "payload.tar.gz";
@@ -89,6 +88,12 @@ struct Source {
   compatibility: Option<Compatibility>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   dependencies: Vec<PackageDependency>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  contributions: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  launch: Option<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  files: Vec<String>,
 }
 
 pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
@@ -191,19 +196,18 @@ fn scaffold(
     },
     compatibility: None,
     dependencies: Vec::new(),
+    contributions: None,
+    launch: None,
+    files: Vec::new(),
   };
-  fs::write(stage.path().join(MANIFEST), toml::to_string(&source)?)?;
+  fs::write(
+    stage.path().join(packages::SOURCE_ENTRY),
+    source_manifest::encode_json(&source)?,
+  )?;
   fs::write(
     stage.path().join(".gitignore"),
     "/target/\n/dist/\n/__pycache__/\n",
   )?;
-  let script = stage.path().join("build.sh");
-  fs::write(
-    &script,
-    "#!/bin/sh\nset -eu\nexec \"${ISOS_CLI:-isos}\" pkg build \"$@\"\n",
-  )?;
-  fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
-
   // A fresh output directory avoids replacing even an empty user directory.
   fs::create_dir(output)
     .with_context(|| format!("create fresh package directory {}", output.display()))?;
@@ -221,8 +225,8 @@ fn scaffold_configuration(
 ) -> Result<configuration::Configuration> {
   let runtime = matches!(language, Language::Python).then(|| "checker-runtime".into());
   let checker = checker::scaffold(stage, language, runtime)?;
-  let descriptor = "config/descriptor.json";
-  let template = "config/package.toml";
+  let descriptor = configuration::SOURCE_DESCRIPTOR;
+  let template = configuration::SOURCE_TEMPLATE;
   fs::create_dir(stage.join("config"))?;
   let package = json!({"en":"Package","cn":"软件包"});
   let host = json!({"en":"Host settings","cn":"本地设置"});
@@ -285,7 +289,8 @@ fn scaffold_rust(
 
 fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   let source = source.canonicalize().context("locate package source")?;
-  let spec: Source = toml::from_str(&fs::read_to_string(source.join(MANIFEST))?)?;
+  let spec = source_manifest::load(&source)?.spec;
+  let linked = source_manifest::contributions(&source, &spec)?;
   let version = version.unwrap_or(&spec.package.version);
   semver::Version::parse(version).context("package build requires a numeric release version")?;
   packages::validate_identity(&spec.package.id, version)?;
@@ -299,8 +304,8 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   )?;
   let targets = node_targets(&spec.nodes)?;
   ensure!(
-    !targets.is_empty() || spec.package_config.is_some(),
-    "package build requires an SDK node target or a configuration"
+    !targets.is_empty() || spec.package_config.is_some() || spec.contributions.is_some(),
+    "package build requires an SDK node target, linked contributions, or a configuration"
   );
   let has_python = targets
     .values()
@@ -387,7 +392,13 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   if let Some(config) = &configuration {
     config.append(&mut archive)?;
   }
+  for relative in &spec.files {
+    let path = packages::checked_file(&source, relative, false)
+      .with_context(|| format!("resolve package payload file {relative}"))?;
+    archive.append_path_with_name(path, relative)?;
+  }
   archive.into_inner()?.finish()?;
+  let contributions = source_manifest::merge(inventory.contributions(), linked)?;
   // Hash the archive without retaining its bytes in memory.
   let mut hash = Sha256::new();
   let size_bytes = std::io::copy(&mut File::open(&archive_path)?, &mut hash)?;
@@ -401,7 +412,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       "assets":[{"os":platform.os,"arch":platform.arch,
         "url":metadata.asset_url,
         "size_bytes":size_bytes,"sha256":hex::encode(hash.finalize())}],
-      "node_contributions":inventory.contributions()
+      "node_contributions":contributions
   });
   if let Some(config) = configuration {
     release["package_config"] = serde_json::to_value(config.manifest)?;
@@ -415,6 +426,9 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       packages::selected_asset_name(&checked)? == ARCHIVE,
       "release asset does not match the package archive"
     );
+  }
+  if spec.contributions.is_some() || spec.launch.is_some() || !spec.files.is_empty() {
+    packages::validate_authored_archive(&checked, &archive_path)?;
   }
   let destination_archive = output.join(ARCHIVE);
   fs::hard_link(&archive_path, &destination_archive).context("publish package archive")?;

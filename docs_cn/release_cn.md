@@ -175,7 +175,7 @@ PRODUCT_ARCH="x86_64" # 或 aarch64；必须与已取得资格的构建匹配。
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:isos.production]: <start_cn.md#doc-isos-production>
-[doc:packages.qualification-and-publication]: <start/cli/packages_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:release.install-and-verify-a-published-bundle]: <release_cn.md#doc-release-install-and-verify-a-published-bundle>
 [doc:release:en]: <../docs/release.md>
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>

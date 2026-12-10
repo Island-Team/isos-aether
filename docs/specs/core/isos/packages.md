@@ -81,7 +81,7 @@ Browse documents and subfolders here.
 [doc:design.isos.pkg:zh]: <../../../../docs_cn/specs/core/isos/packages_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/cli/packages.md>
-[doc:packages.qualification-and-publication]: <../../../start/cli/packages.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:sdk.package]: <../../../api.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification.md>

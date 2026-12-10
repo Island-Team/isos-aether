@@ -110,8 +110,9 @@ impl Fixture {
     ));
   }
 
-  fn read_source(&self) -> toml::Value {
-    toml::from_str(&fs::read_to_string(self.checkout.join("isos-package.toml")).unwrap()).unwrap()
+  fn read_source(&self) -> serde_json::Value {
+    serde_json::from_str(&fs::read_to_string(self.checkout.join("isos-package.json")).unwrap())
+      .unwrap()
   }
 
   fn set_shipped_width(&self, width: i64) {
@@ -292,14 +293,14 @@ fn config_only_archive_preserves_the_form_without_a_checker() {
   let fixture = Fixture::new();
   fixture.scaffold("cpp", None, true);
   let mut source = fixture.read_source();
-  source.as_table_mut().unwrap().remove("nodes");
+  source.as_object_mut().unwrap().remove("nodes");
   source["package_config"]
-    .as_table_mut()
+    .as_object_mut()
     .unwrap()
     .remove("checker");
   fs::write(
-    fixture.checkout.join("isos-package.toml"),
-    toml::to_string(&source).unwrap(),
+    fixture.checkout.join("isos-package.json"),
+    serde_json::to_string_pretty(&source).unwrap(),
   )
   .unwrap();
 
@@ -344,6 +345,114 @@ fn config_only_archive_preserves_the_form_without_a_checker() {
   let result = json_output(&check);
   assert_eq!(result["package_check"]["state"], "skipped");
   assert_eq!(result["package_check"]["reason"], "not_declared");
+}
+
+#[test]
+fn json_source_links_configuration_datatypes_and_service_dependencies() {
+  let fixture = Fixture::new();
+  fixture.scaffold("cpp", None, true);
+  let entry = fixture.checkout.join("isos-package.json");
+  assert!(!fixture.checkout.join("isos-package.toml").exists());
+  assert!(!fixture.checkout.join("build.sh").exists());
+  let mut spec = fixture.read_source();
+  spec.as_object_mut().unwrap().remove("nodes");
+  spec["package_config"] = json!({});
+  spec["contributions"] = json!("config/contributions.json");
+  spec["launch"] = json!("config/launch.json");
+  spec["files"] = json!(["tools/service"]);
+  let schema: Value = serde_json::from_str(include_str!(
+    "../../../contract/schemas/isos/package-source.v1.json"
+  ))
+  .unwrap();
+  assert!(jsonschema::is_valid(&schema, &spec));
+  fs::write(&entry, serde_json::to_vec_pretty(&spec).unwrap()).unwrap();
+
+  let type_id = "test.checker.sample@v1.0";
+  let contributions = json!({"data_types":[{
+    "id":type_id, "version":"1.0", "purpose":"Test sample",
+    "media_type":"application/json", "codec":"json_v1",
+    "schema":{"type":"object"}, "max_payload_bytes":128
+  }]});
+  fs::write(
+    fixture.checkout.join("config/contributions.json"),
+    serde_json::to_vec(&contributions).unwrap(),
+  )
+  .unwrap();
+  let service = |id: &str| {
+    json!({
+      "id":id, "entrypoint":"tools/service", "config_service_type":id,
+      "node_types":["eos.hardware.camera.device@v0.2"]
+    })
+  };
+  let mut consumer = service("consumer");
+  consumer["depends_on"] = json!(["provider"]);
+  let launch = json!([consumer, service("provider")]);
+  fs::write(
+    fixture.checkout.join("config/launch.json"),
+    serde_json::to_vec(&launch).unwrap(),
+  )
+  .unwrap();
+  let descriptor_path = fixture.checkout.join("config/descriptor.json");
+  let mut descriptor: Value = serde_json::from_slice(&fs::read(&descriptor_path).unwrap()).unwrap();
+  let host = descriptor["sections"][1].clone();
+  for name in ["consumer", "provider"] {
+    let mut section = host.clone();
+    section["id"] = json!(format!("services.{name}"));
+    descriptor["sections"].as_array_mut().unwrap().push(section);
+  }
+  fs::write(descriptor_path, serde_json::to_vec(&descriptor).unwrap()).unwrap();
+  let template = fixture.checkout.join("config/package.toml");
+  let mut values = fs::read_to_string(&template).unwrap();
+  values.push_str("\n[services.consumer]\nwidth = 1280\n\n[services.provider]\nwidth = 1280\n");
+  fs::write(template, values).unwrap();
+  fs::create_dir(fixture.checkout.join("tools")).unwrap();
+  let program = fixture.checkout.join("tools/service");
+  fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
+
+  let rejected = fixture.isos(
+    &["pkg", "build", "--source", "checkout", "--output", "bundle"],
+    true,
+  );
+  assert!(!rejected.status.success());
+  assert!(String::from_utf8_lossy(&rejected.stderr).contains("entrypoint is not executable"));
+  assert!(
+    !fixture
+      .directory
+      .path()
+      .join("bundle/release.json")
+      .exists()
+  );
+
+  fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+  fixture.build();
+  let release: Value = serde_json::from_slice(
+    &fs::read(fixture.directory.path().join("bundle/release.json")).unwrap(),
+  )
+  .unwrap();
+  assert_eq!(
+    release["node_contributions"]["data_types"][0]["id"],
+    type_id
+  );
+  assert_eq!(
+    release["node_contributions"]["runtime_services"][0]["depends_on"],
+    json!(["provider"])
+  );
+  success(fixture.isos(
+    &[
+      "pkg",
+      "add-path",
+      fixture.checkout.to_str().unwrap(),
+      "--allow-source-build",
+    ],
+    false,
+  ));
+  let installed = fixture.isos(&["pkg", "list", "--json"], false);
+  let installed = json_output(&installed);
+  assert!(installed.as_array().unwrap().iter().any(|receipt| {
+    receipt["id"] == "test/checker"
+      && receipt["version"] == "source"
+      && receipt["status"] == "verified"
+  }));
 }
 
 #[test]

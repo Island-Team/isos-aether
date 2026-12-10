@@ -13,11 +13,66 @@
 3. 运行 `pkg check` 并保留资格证据与隔离存储。
 4. 使用 `pkg release --checked` 发布同一候选。
 
+<a id="doc-packages-qualification-and-publication"></a>
+
+## 开发与发布软件包
+
+1. **声明并构建。** 用 `pkg new` 创建脚手架，或使用自己的构建工具。脚手架读取 `isos-package.json`。自定义构建可自行组织源码目录，并输出符合相同契约的归档和 `release.json`。记录软件包 ID、精确发行版本、GitHub 仓库、许可证、贡献及兼容范围。构建工具在支持时推导发行 URL，并从暂存文件和归档计算摘要。
+2. **本地检查。** 使用干净检出、预期图和所需部署 TOML 运行 `pkg check`。IsOS 构建并验证归档、检查引用文件，再验证选中的归属方与服务。按[当前发布规则][doc:versions.current-version-identities]选择下一个未使用的版本。
+3. **发布通过检查的发行版。** 登录后，把检查目录交给 `pkg release --checked`。IsOS 请求官方中心预检，准备 GitHub 发行版，验证下载字节并再次执行资格验证，然后提交同一份已检查清单。中心检查发布权限、清单元数据、仓库与发行 URL 的一致性及精确依赖。开发者提交通过后可直接获批，会员提交须经独立审核。
+4. **发现已批准的发行版。** 中心将符合条件的已批准发行版加入在线目录和签名索引。用 `pkg search`、`pkg info` 在线查找，或用 `pkg index update SOURCE` 刷新已配置的签名来源。安装时选择精确引用，下载宿主资产并按清单验证。这与刷新软件包仓库列表类似。发布者提交发行版，列表由中心维护。
+
+```sh
+isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
+  --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
+  --package-config /absolute/local.toml
+isos auth login
+isos pkg release --checked /absolute/empty-check-directory
+```
+
+候选清单声明软件包配置或运行服务时，传入 `--package-config`。当前模式的清单两者都未声明时，省略该选项。
+
+```mermaid
+flowchart TD
+    A["使用候选图离线运行 pkg check"] --> B["保留已检查的归档与证据"]
+    B --> C["pkg release --checked 重放暂存归档"]
+    C --> D{"Center 已有精确记录？"}
+    D -->|否| E["官方 Center 发布预检"]
+    E -->|就绪| F["准备或验证 GitHub 发行资产"]
+    E -->|拒绝或不可用| X["在写入 GitHub 前停止"]
+    D -->|是| F
+    F --> G["验证下载字节并重放归档"]
+    G --> H["需要时发布 GitHub 草稿"]
+    H --> I["缺少精确记录时向 Center 提交"]
+```
+
+带依赖的候选应在运行 Check 前将精确依赖归档安装到选中的软件包存储。使用签名 Center 时，先将精确的依赖闭包安装到 UUID 存储，并为 Check 添加 `--center SOURCE`，以解析该 Center 的名称及已验证历史名称。为检查发布保留检查目录及其中的 `isolated-store`。依赖凭据绑定的内容见[软件包契约][doc:sdk.package.verified-package-admission]。
+
+目录缺少精确记录时，`pkg release --checked` 会在创建或更新 GitHub 发行版前，向官方 Package Center 确认当前登录的发布者能否提交这份清单。首次使用 UUID 时，请先由 Center 登记人员核验归档并登记发布者与仓库。若 Center 报告依赖不可用，请先在该 Center 发布或恢复精确的依赖版本，再重试。Center 会在实际提交时再次验证。预检被拒绝或接口不可用时，命令会在向 GitHub 写入前停止。本地 `pkg check` 仍可离线验证候选版本。
+
+检查 Python EI worker 软件包时，使用选择了精确 EI 候选引用的 Mock EOS 保存图。提交脚手架生成的探测文件，在 worker 行为变化时更新探测。仅当清单要求配置时传入 `--package-config`。可多次传入 `--graph` 以覆盖所有贡献的 worker 类型。[SDK 软件包契约][doc:sdk.package.qualification]定义探测和归属方证据。检查发布仍要求精确归档、成功的 Apply 和托管重放，以及确认 Stop。
+
+验证 EOS 原生软件包时，使用 Mock EOS 图并选择精确原生节点及包引用。通过该软件节点的 `debug_inputs` 准入探测端口，将探测文件与源码一起提交。C++ 脚手架附带计数器探测，期望第一次输入的计数结果为一。
+
+验证 Rust IsOS 外部 UI 软件包时，在 Mock 图中选择精确包引用。提交脚手架附带的探测文件，并将图中的缩放设置调整到与探测一致。对于服务或动作节点，提供端点用例，并在图的 `debug_endpoints` 中准入所声明的端点。用例字段见 [SDK 软件包契约][doc:sdk.package.qualification]。
+
+对于包含多种软件贡献的软件包，可以传入一个包含所有贡献节点组的图，也可以多次传入 `--graph` 使用不同的图。提交各归属方的探测文件并覆盖全部贡献的类型。[SDK 软件包契约][doc:sdk.package.qualification]定义探测隔离和发布所需证据。
+
+如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。[SDK 软件包契约][doc:sdk.package.qualification]定义必需的预设覆盖和证据。
+
+编写变更时遵守 [SDK 软件包契约][doc:sdk.package.qualification]与[仓库贡献流程][doc:contributing]。
+
+<a id="authentication"></a>
+
+## 发布认证
+
+`isos auth login` 使用 GitHub OAuth Device Flow，请求 `user:email`，并将临时 GitHub 令牌交换为 Island-port 访问与刷新凭据。GitHub 令牌不持久化；Island-port 凭据保存在 IsOS 配置目录仅所有者可读的 `auth.json`。`isos auth whoami` 读取账户，`isos auth logout` 撤销刷新会话并删除本地凭据。发布资格由 Island-port 决定。目录批准完整的开发者提交后，CLI 会报告已发布。已认证的预检和提交使用官方 HTTPS 来源。客户端拒绝登录、会话刷新、登出和发布过程中的 HTTP 重定向。登录不授予仓库写权限，也不替代本地服务端 Host/Origin 准入。
+
 ## 源码构建
 
-`pkg install --source` 与 `pkg check` 要求包检出根目录提供普通可执行 `build.sh`。IsOS 以检出为工作目录执行，传入 `--output <absolute-directory>`，选择版本时再传入 `--version <exact-version>`；check 总是传入两者。没有按包名指定的特殊构建命令。输出目录须包含普通 `release.json`，以及清单中主机选中资产 URL 文件名对应的归档。归档内库/资源路径必须匹配声明；资产长度、归档 SHA-256 和文件摘要必须取自实际字节。
+存在 `isos-package.json` 时，`pkg install --source`、`pkg add-path`、`pkg check` 和检查发布回放均使用内置 SDK 构建器。[源码入口][doc:sdk.package.scaffolds] 选择构建输入，无需包装脚本。
 
-脚手架构建脚本使用 `ISOS_CLI`。IsOS 默认传入发起构建的可执行文件。显式设置环境变量可选择其他兼容的可执行文件。
+自定义构建或旧脚手架在根目录提供常规可执行文件 `build.sh`。IsOS 在该目录运行脚本并传入 `--output <absolute-directory>`。选择精确版本时传入 `--version <exact-version>`。Check 始终传入两项。旧包装脚本可用 `ISOS_CLI` 指定 CLI，默认使用调用构建的可执行文件。两种方式均生成 `release.json` 与宿主归档，归档文件名须匹配资产 URL，路径及摘要须匹配归档内容。
 
 开发源码安装接受无 Git 的普通源码目录，构建磁盘当前内容。选择 `source` 时不传 `--version` 构建参数；输出清单仍提供数值构建版本和格式有效的 `source_commit`，开发安装不将其与 HEAD 比较。源码安装经过普通归档验证后才发布本地回执。检查发布仍更严格：`pkg check` 要求干净 Git 检出，构建前后保持相同且干净的 HEAD，且 `source_commit` 匹配。资格检查构建输出放在源码外或正确忽略的目录。开发构建失败保留旧候选。
 
@@ -50,7 +105,7 @@ IsOS 验证 Apply 与 Run，通过所选 EI 归属方会话验证输入和输出
 
 重放在同一次已 Apply 的运行中通过 `call` 验证服务，并通过 `action_send`、`action_status` 和 `action_cancel` 验证动作。服务调用时限为 5 秒，每次等待动作状态最多 8 秒。重放要求产生指定的类型化结果，在另一个动作 ID 上确认取消，并验证无效输入、过期请求和 Stop 后的隔离。如果节点同时公开普通的输入与输出操作，还需提供输入／读取探测。检查凭据绑定每份适用探测文件的精确字节。
 
-软件包可以组合上述任意软件贡献。在 `isos-package.toml` 中为同一个软件包 UUID 声明 SDK 目标，并为每个归属方提供探测文件。组合脚手架时，为描述符不同的载荷类型分配不同的 ID。可在一个 Mock 图中选择所有节点，也可多次传入 `--graph` 使用不同的图。所有图合起来必须选择精确包引用并覆盖每种贡献的节点类型。候选探测节点与图连边隔离，使每个预期结果均可归因于所选归属方。如果同一个图选择了多个归属方，IsOS 会分别为每个归属方运行该图，并确认每次运行的 Stop。检查发布要求每个已声明归属方的资格凭据。
+软件包可以组合上述任意软件贡献。在 `isos-package.json` 中为同一个软件包 UUID 声明 SDK 目标，并为每个归属方提供探测文件。组合脚手架时，为描述符不同的载荷类型分配不同的 ID。可在一个 Mock 图中选择所有节点，也可多次传入 `--graph` 使用不同的图。所有图合起来必须选择精确包引用并覆盖每种贡献的节点类型。候选探测节点与图连边隔离，使每个预期结果均可归因于所选归属方。如果同一个图选择了多个归属方，IsOS 会分别为每个归属方运行该图，并确认每次运行的 Stop。检查发布要求每个已声明归属方的资格凭据。
 
 同时包含受支持的软件贡献、原生 ABI v2 EOS 硬件及运行服务的发行版，可使用一个共享图或多个独立图。在共享图中，服务和软件 worker 必须在同一次运行中就绪。IsOS 执行各归属方的探测，记录共享运行和已验证回执，并对整个部署确认一次 Stop。常规软件探测节点必须与图连边隔离。独立的软件图使用随产品提供的 Mock 硬件。
 
@@ -126,11 +181,14 @@ IsOS 在同一次运行中，将归属方保留的两个不同且顺序递增的
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
+[doc:contributing]: <../../contributing_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
-[doc:packages.qualification-and-publication]: <../../start/cli/packages_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
+[doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.qualification:en]: <../../../docs/api/package/qualification.md>
 [doc:sdk.package.scaffolds]: <scaffolds_cn.md>
+[doc:sdk.package.verified-package-admission]: <../server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 [doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

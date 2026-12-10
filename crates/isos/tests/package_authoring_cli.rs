@@ -76,8 +76,8 @@ fn scaffold_build_verify_and_install_source() {
     release["node_contributions"]["node_types"][0]["id"],
     "isos.ui.pkg-test-filter.scale@v0.2"
   );
-  let source: toml::Value =
-    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
+  let source: serde_json::Value =
+    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
   let uuid = source["package"]["uuid"].as_str().unwrap();
   assert_eq!(release["contracts"][1], format!("isos.package-uuid.{uuid}"));
   assert_eq!(uuid.len(), 36);
@@ -117,7 +117,7 @@ fn scaffold_build_verify_and_install_source() {
     bindings["sources"]["test/filter"],
     checkout.to_str().unwrap()
   );
-  let source_path = checkout.join("isos-package.toml");
+  let source_path = checkout.join("isos-package.json");
   let source_text = fs::read_to_string(&source_path).unwrap();
   let different_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   fs::write(&source_path, source_text.replace(uuid, different_uuid)).unwrap();
@@ -190,11 +190,12 @@ fn scaffold_build_verify_and_install_source() {
   assert_eq!(damaged[0]["status"], "unavailable");
   assert!(damaged[0].get("package_uuid").is_none());
   let aggregate = temp.path().join("multiple-targets");
-  fs::write(
-    &source_path,
-    format!("{source_text}\n[[nodes]]\nlanguage = \"rust\"\ntarget = \"alpha\"\n"),
-  )
-  .unwrap();
+  let mut source: Value = serde_json::from_str(&source_text).unwrap();
+  source["nodes"]
+    .as_array_mut()
+    .unwrap()
+    .push(serde_json::json!({"language":"rust","target":"alpha"}));
+  fs::write(&source_path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
   let cargo_dir = checkout.join("src/bin");
   fs::create_dir(&cargo_dir).unwrap();
   let worker = fs::read_to_string(checkout.join("src/main.rs")).unwrap();

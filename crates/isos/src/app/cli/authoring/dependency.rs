@@ -1,14 +1,10 @@
 //! Edit only package dependency declarations in the author's source manifest.
 use super::{
-  MANIFEST, PackageDependency, Source, UUID_DEPENDENCY_SCHEMA, lineage, validate_dependencies,
+  PackageDependency, UUID_DEPENDENCY_SCHEMA, lineage, source_manifest, validate_dependencies,
 };
 use crate::domain::packages::catalog_index::InstallIndex;
 use anyhow::{Context, Result, ensure};
-use std::{
-  fs::{self, File},
-  io::{Read, Write},
-  path::Path,
-};
+use std::{fs::File, io::Write, path::Path};
 use toml_edit::{ArrayOfTables, DocumentMut, ImDocument, InlineTable, Item, Table, Value};
 
 pub(crate) fn add_dependency(
@@ -23,21 +19,14 @@ pub(crate) fn add_dependency(
     "package source must be a directory"
   );
   directory.lock()?;
-  let path = source.join(MANIFEST);
-  let metadata = fs::symlink_metadata(&path)?;
-  ensure!(
-    metadata.is_file(),
-    "package source manifest must be a regular file"
-  );
-  let mut text = String::new();
-  File::open(&path)?
-    .take(1_048_577)
-    .read_to_string(&mut text)?;
-  ensure!(
-    text.len() <= 1_048_576,
-    "package source manifest exceeds 1 MiB"
-  );
-  let mut spec: Source = toml::from_str(&text)?;
+  let source_manifest::Manifest {
+    path,
+    metadata,
+    text,
+    mut spec,
+    json,
+  } = source_manifest::load(&source)?;
+  let manifest = path.file_name().unwrap_or_default().to_string_lossy();
   super::packages::validate_identity(&spec.package.id, &spec.package.version)?;
   lineage::validate_uuid(&spec.package.uuid)?;
   let uuid = dependency
@@ -56,7 +45,7 @@ pub(crate) fn add_dependency(
     let current = &mut spec.dependencies[position];
     ensure!(
       current.version == dependency.version && current.uuid == dependency.uuid,
-      "dependency {} already has a different pin; edit {MANIFEST} to change it",
+      "dependency {} already has a different pin; edit {manifest} to change it",
       current.id
     );
     if current.id == dependency.id {
@@ -78,7 +67,7 @@ pub(crate) fn add_dependency(
   };
   ensure!(
     spec.dependencies.iter().all(|entry| entry.uuid.is_some()),
-    "set UUIDs on existing dependency pins in {MANIFEST} before adding a UUID dependency"
+    "set UUIDs on existing dependency pins in {manifest} before adding a UUID dependency"
   );
   validate_dependencies(
     &spec.package.id,
@@ -86,18 +75,27 @@ pub(crate) fn add_dependency(
     UUID_DEPENDENCY_SCHEMA,
     &spec.dependencies,
   )?;
-  let text = match existing {
-    Some(position) if normalize => normalize_id(text, position, &dependency.id)?,
-    Some(_) => return Ok(()),
-    None => append_dependency(&text, dependency, uuid)?,
+  if existing.is_some() && !normalize {
+    return Ok(());
+  }
+  let bytes = if json {
+    let mut document: serde_json::Value = serde_json::from_str(&text)?;
+    document["dependencies"] = serde_json::to_value(&spec.dependencies)?;
+    source_manifest::encode_json(&document)?
+  } else {
+    match existing {
+      Some(position) => normalize_id(text, position, &dependency.id)?,
+      None => append_dependency(&text, dependency, uuid)?,
+    }
+    .into_bytes()
   };
   ensure!(
-    text.len() <= 1_048_576,
+    bytes.len() <= source_manifest::MAX_BYTES,
     "package source manifest exceeds 1 MiB"
   );
   let mut staged = tempfile::NamedTempFile::new_in(&source)?;
   staged.as_file().set_permissions(metadata.permissions())?;
-  staged.write_all(text.as_bytes())?;
+  staged.write_all(&bytes)?;
   staged.as_file().sync_all()?;
   staged.persist(&path)?;
   directory.sync_all()?;
@@ -157,7 +155,7 @@ fn append_dependency(text: &str, dependency: &PackageDependency, uuid: &str) -> 
       }
       entries.push(table);
     }
-    _ => anyhow::bail!("{MANIFEST} dependencies must be a TOML array"),
+    _ => anyhow::bail!("dependencies must be a TOML array"),
   }
   Ok(document.to_string())
 }
