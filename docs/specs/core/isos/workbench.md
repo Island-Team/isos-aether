@@ -132,7 +132,7 @@ Input integrates monotonic frame time, normalizes diagonals and clamps suspended
 
 <a id="limits-and-future-direction"></a>
 
-The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped per-stage/drop diagnostics are target work in the [whole-core architecture][doc:system.overview.isos], not current UI authority.
+The browser is a projection client with its own failure modes. A render error boundary keeps the shell and logs accessible; browser exceptions require browser diagnostics. A healthy API does not prove a React view rendered successfully. Presentation descriptors currently lack a verified owner publisher, so the generic presentation route is unavailable. Broader verified asset selectors and run-scoped stage and drop diagnostics remain target work.
 
 [中文][doc:design.isos.ui.webui:zh]
 
@@ -194,5 +194,4 @@ Browse documents and subfolders here.
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control.md#doc-nodes-isos-ui-monitor-camera-control-source>
 [doc:packages]: <../../../start/cli/packages.md>
-[doc:system.overview.isos]: <../../../architecture.md#doc-system-overview-isos>
 <!-- doc-links:end -->

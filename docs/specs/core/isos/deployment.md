@@ -4,7 +4,7 @@
 
 The IsOS manager admits saved graph revisions and supervises the processes they select. Apply publishes owner inputs, Run rechecks and activates the selected revision, and Stop coordinates shutdown.
 
-[Graph deployment and process supervision][doc:design.isos] · [Target architecture][doc:system.overview.isos] · [Server contract][doc:interfaces.server.isos]
+[Graph deployment and process supervision][doc:design.isos] · [Core architecture][doc:system.overview.isos] · [Server contract][doc:interfaces.server.isos]
 
 <a id="doc-design-isos-init"></a><a id="isos-build-and-deployment-preparation"></a>
 
@@ -26,7 +26,11 @@ The graph pool is the only editable graph store. A deployment binding selects a 
 
 ### Current setup services
 
-The manager uses separate private EI and EOS setup interfaces to obtain catalogs and capabilities from the exact selected readers and request owner validation. The [deployment handoff target][doc:system.overview.isos] describes the proposed unified setup entry point.
+The manager uses separate private EI and EOS setup interfaces to obtain catalogs and capabilities from the exact selected readers and request owner validation.
+
+### Deployment handoff target
+
+A unified setup entry point and one compiled run plan remain target work. The proposed handoff binds artifacts, node and datatype inventories, and capability declarations to the product or package build. Apply combines verified inventories, package selections, and saved settings into immutable owner configuration. Run rechecks the recorded revision and inputs, starts the selected services and owners in dependency order, and waits for readiness.
 
 ## Admission and state ownership
 
@@ -38,7 +42,7 @@ The application layer parses local requests, the domain layer decides graph and 
 
 The manager's independent socket reader bounds incomplete connections and queues complete requests for serialized dispatch. Reception continues while an earlier domain operation runs; queue waiting does not consume an intake deadline. Shutdown drops the reader and queued connections before returning. The [manager transport contract][doc:interfaces.server.isos.manager-ipc-v1] owns capacity and deadline values.
 
-Run rechecks the saved graph, available owner identities, source-installed packages, generated inputs and selected owner capabilities. A final owner check occurs before a run receipt or package-service launch. The supervisor creates the run identity and binds it to the applied revision. Rechecking catches changes after Apply, at the cost of filesystem and catalog work; Run uses verified installed package files without rebuilding source packages. IsOS does not yet compile every admission decision into the single portable plan described in the [target architecture][doc:system.overview.isos].
+Run rechecks the saved graph, available owner identities, source-installed packages, generated inputs and selected owner capabilities. A final owner check occurs before a run receipt or package-service launch. The supervisor creates the run identity and binds it to the applied revision. Rechecking catches changes after Apply, at the cost of filesystem and catalog work; Run uses verified installed package files without rebuilding source packages. IsOS does not yet compile every admission decision into the single portable plan described in the [deployment handoff target](#deployment-handoff-target).
 
 <a id="doc-design-isos-runtime-deployment-id"></a>
 
@@ -57,6 +61,26 @@ New manager-issued deployment IDs use `rYYYYMMDDTHHMMSSmmmZ-id1_<32 lowercase he
 The current button chain is UI activation → EI input and cognition → EOS ingress and skill → EOS Dispatcher → mock arm. An accepted event has a durable identity and an eventual result; a duplicate event does not repeat movement. IsOS verifies the graph route but does not make EOS actuator decisions.
 
 The mock observer feeds EOS's local status pool. IsOS reads a selected fresh snapshot for display; no EI return chain is required. Vision follows camera → EOS transfer → IsOS monitor. Observation routes use run/revision fences and bounded delivery, while the actuator's local safety observation remains independent of a slow UI. Port schemas, rates and settings belong to the [node contracts][doc:nodes.isos].
+
+<a id="doc-system-overview-time-trace"></a>
+
+### Deployment and data trace
+
+The table describes the target identity model. The final paragraph records the references used by the current runtime.
+
+| Reference | Scope and meaning |
+| --- | --- |
+| Deployment | A manager-issued timestamped ID identifies one deployment attempt. The deployment record binds it to the graph format version, exact graph digest and package pins. |
+| Node | Registered node type and persistent instance index within the graph. Removing a node leaves other indices intact. A running node is identified by its deployment and node reference. |
+| Port | Node, direction, exact datatype and a stable slot. Keep the declared name for operator lookup. |
+| Edge | Ordered pair of output and input port references. The deployed graph defines its transport and delivery policy. |
+| Publication | Deployment, output port, producer epoch and sequence. The edge identifies delivery to a particular input. Fan-out retains the publication reference. |
+
+A publication records its source time and clock domain. A producer epoch distinguishes sequence resets. Compare source times only when their clock identities and epochs allow it. Use local monotonic time for scheduling, latency and deadlines, and UTC for operator lookup. At a traced processing boundary, record the input publications actually used to produce an output. A periodic output can have no input references, and a joined output can reference several inputs of different ages.
+
+The deployment and node are the two allocated platform identities in this target. Ports, edges and publications are scoped references. Node-local bookkeeping remains local unless a published record needs to expose a relationship. Existing graph paths, owner fences and request and command contracts remain valid during migration. Dispatcher continues to own durable admission, retry and Stop decisions.
+
+Current rollout uses timestamped manager deployment IDs, authored node paths and declared port names in validated edge references, and retained publication origins on EOS pool reads. Persistent numeric graph indices, cross-owner publication references, and lineage for transformed outputs remain target work.
 
 ## Startup, readiness and reconnect
 

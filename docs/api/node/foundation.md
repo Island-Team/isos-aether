@@ -6,7 +6,7 @@
 
 Owner-specific admission, lifecycle events, resource budgets, authentication policy, node behavior and Stop proof remain with their owners. The native node [plugin ABI][doc:sdk.native] is a different interface; loading this foundation does not register graph ports or authorize hardware. `isos-infra` is reserved for ML infrastructure and no longer owns these generic primitives. That reservation does not provide an implemented ML service.
 
-See the [deployment and data trace architecture][doc:system.overview.time-trace] for graph and publication references and the [manager deployment ID][doc:design.isos.runtime.deployment-id] for the managed `run_id` format.
+See the [deployment and data trace design][doc:system.overview.time-trace] for graph and publication references and the [manager deployment ID][doc:design.isos.runtime.deployment-id] for the managed `run_id` format.
 
 Shared Rust builds preserve finite binary64 values across JSON encoding and decoding. This keeps numbers represented as `f64` stable when a typed observation passes through multiple owner and manager transports.
 
@@ -219,5 +219,5 @@ Browse documents and subfolders here.
 [doc:sdk.infra]: <infra.md>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node.saved-node-instance]: <saved-instances.md#doc-sdk-node-saved-node-instance>
-[doc:system.overview.time-trace]: <../../architecture.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <../../specs/core/isos/deployment.md#doc-system-overview-time-trace>
 <!-- doc-links:end -->

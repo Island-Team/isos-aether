@@ -1295,7 +1295,7 @@ page = "types.hardware"
 anchor = "doc-types-hardware-sample"
 
 [topics."system.overview.time-trace"]
-page = "system.overview"
+page = "design.isos.runtime"
 anchor = "doc-system-overview-time-trace"
 
 [topics."design.isos.runtime.deployment-id"]

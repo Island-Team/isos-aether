@@ -8,7 +8,7 @@ Island OS（IsOS）管理器拥有 `isos` 节点命名空间，并将已保存�
 
 **部署。** 管理器负责初始化、准入与监督。
 
-- **[架构][doc:system.overview.isos]。** 核心整体目标、当前基础与未来重点。
+- **[架构][doc:system.overview.isos]。** 平台中管理器与各执行归属方的职责。
 - **[部署生命周期][doc:design.isos.runtime]。** 构建清单、Check、Apply、Run、就绪、进程监督与 Stop。
 
 **托管与软件包。** 管理器检查软件贡献并监督已验证的工作进程。

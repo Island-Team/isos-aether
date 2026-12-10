@@ -6,7 +6,7 @@
 
 所属 owner 仍拥有准入、生命周期事件、资源预算、认证策略、节点行为及 Stop 证明。原生节点[插件 ABI][doc:sdk.native] 是另一接口；加载基础库不会注册图端口或授予硬件权限。`isos-infra` 保留给 ML 基础设施，不再拥有这些通用原语；此预留不提供已实现的 ML 服务。
 
-图与发布引用见[部署与数据追踪架构][doc:system.overview.time-trace]，受管 `run_id` 的格式见[管理器部署标识][doc:design.isos.runtime.deployment-id]。
+图与发布引用见[部署与数据追踪设计][doc:system.overview.time-trace]，受管 `run_id` 的格式见[管理器部署标识][doc:design.isos.runtime.deployment-id]。
 
 共享 Rust 构建在 JSON 编码和解码时保留有限的 binary64 值。类型化观测经过归属方与管理器的多次传输后，以 `f64` 表示的数值保持一致。
 
@@ -219,5 +219,5 @@ cargo test --locked -p isos-foundation
 [doc:sdk.infra]: <infra_cn.md>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node.saved-node-instance]: <saved-instances_cn.md#doc-sdk-node-saved-node-instance>
-[doc:system.overview.time-trace]: <../../architecture_cn.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <../../specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 <!-- doc-links:end -->

@@ -134,7 +134,7 @@ Home 独立请求图、包清单、设置、就绪、进程状态及快速归属
 
 <a id="限制与未来方向"></a>
 
-浏览器是有独立故障模式的投影客户端。渲染错误边界保留外壳与日志入口；浏览器异常需浏览器诊断。API 健康不证明 React 视图呈现成功。展示描述符尚无经过验证的归属方发布者，因此通用展示路由不可用。更多验证资产选择器及运行范围阶段／丢帧诊断是[核心整体架构][doc:system.overview.isos]中的目标，不是当前 UI 权限。
+浏览器是有独立故障模式的投影客户端。渲染错误边界保留外壳与日志入口；浏览器异常需浏览器诊断。API 健康不证明 React 视图呈现成功。展示描述符尚无经过验证的归属方发布者，因此通用展示路由不可用。更多已验证资产选择器以及按运行划分的阶段与丢帧诊断仍属于目标工作。
 
 [English][doc:design.isos.ui.webui:en]
 
@@ -197,5 +197,4 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 [doc:nodes.isos.ui.monitor]: <../../node/isos/ui/monitor_cn.md>
 [doc:nodes.isos.ui.monitor.camera-control-source]: <../../node/isos/ui/control_cn.md#doc-nodes-isos-ui-monitor-camera-control-source>
 [doc:packages]: <../../../start/cli/packages_cn.md>
-[doc:system.overview.isos]: <../../../architecture_cn.md#doc-system-overview-isos>
 <!-- doc-links:end -->

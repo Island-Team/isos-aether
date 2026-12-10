@@ -32,7 +32,7 @@ Built-in types and external package types enter the same selected catalog throug
 
 **Servers.** The [server interfaces][doc:interfaces.servers] expose catalog and deployment operations to clients and define exchanges among IsOS, EI, and EOS.
 
-The [architecture][doc:system.overview.unified-extensions] describes the unified contribution target and its implementation status. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
+The [architecture][doc:system.overview.unified-extensions] explains how packages and built-ins share graph interfaces across the three cores. The [runtime specifications][doc:design] document current owner bindings and shipped implementations.
 
 [中文][doc:interfaces:zh]
 
@@ -344,7 +344,7 @@ Browse documents and subfolders here.
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
 [doc:system.overview]: <architecture.md>
-[doc:system.overview.time-trace]: <architecture.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture.md#doc-system-overview-unified-extensions>
 [doc:types]: <#datatypes>
 [doc:types.button-activation]: <api/type/descriptors.md#doc-types-button-activation>

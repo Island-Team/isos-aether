@@ -32,7 +32,7 @@ flowchart TD
 
 **服务器。** [服务器接口][doc:interfaces.servers]向客户端提供目录和部署操作，并定义 IsOS、EI 和 EOS 之间的交互。
 
-统一贡献流程的目标与实现状态见[系统架构][doc:system.overview.unified-extensions]。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
+软件包与内置节点如何在三个核心中共用图接口，见[系统架构][doc:system.overview.unified-extensions]。当前支持的归属方绑定及内置实现见[运行时规格][doc:design]。
 
 [English][doc:interfaces:en]
 
@@ -344,7 +344,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <api/server/package-admission_cn.md>
 [doc:system.overview]: <architecture_cn.md>
-[doc:system.overview.time-trace]: <architecture_cn.md#doc-system-overview-time-trace>
+[doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>
 [doc:types]: <#数据类型>
 [doc:types.button-activation]: <api/type/descriptors_cn.md#doc-types-button-activation>

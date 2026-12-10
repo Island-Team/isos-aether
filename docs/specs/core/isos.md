@@ -8,7 +8,7 @@ Public contracts live in [the application programming interface (API)][doc:inter
 
 **Deployment.** The manager owns initialization, admission and supervision.
 
-- **[Architecture][doc:system.overview.isos].** Whole-core target, current foundation and future priorities.
+- **[Architecture][doc:system.overview.isos].** Manager and owner responsibilities across the platform.
 - **[Deployment lifecycle][doc:design.isos.runtime].** Build inventories, Check, Apply, Run, readiness, supervision, and Stop.
 
 **Hosting and packages.** The manager checks software contributions and supervises verified workers.
