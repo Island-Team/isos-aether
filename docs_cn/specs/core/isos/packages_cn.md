@@ -81,7 +81,7 @@ flowchart TD
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/cli/packages_cn.md>
-[doc:packages.qualification-and-publication]: <../../../start/cli/packages_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>

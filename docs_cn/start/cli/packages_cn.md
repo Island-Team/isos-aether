@@ -31,7 +31,7 @@
 3. **准备图。** [同步精确引用][doc:packages.sync-exact-graph-pins]，再[配置服务并组合图][doc:packages.configure-and-compose]。
 4. **部署与维护。** 执行 [Check、Apply、Run 和 Stop][doc:isos.first-deployment]。变更或停用选择时参见[更新与删除](#updates-upgrades-and-removal)。
 
-发布时先[编写和构建](#package-authoring)、[登录](#authentication)，再[验证并发布][doc:packages.qualification-and-publication]。[命令索引](#package-command-map)列出当前 CLI 和计划工作。
+开始编写软件包时参见[创建软件包脚手架](#package-authoring)。操作者命令见[命令索引](#package-command-map)。
 
 ## 验证与选择
 
@@ -309,6 +309,8 @@ isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
 
 拒绝编辑会保留已保存配置；内容不变的保存不会创建修订。`configure --service '<service-instance>'` 可提供该服务已验证的配置助手，其声明与准入由 SDK 定义。配置变化后必须重新 Apply 才能 Run。
 
+对于还需下载资产或准备本地环境的软件包，SDK 描述了[计划中的初始化命令][doc:sdk.package.initialization]。当前 CLI 使用软件包文档列出的前提及 `configure` 提供的安装助手。
+
 运行 `isos pkg config check <pin>` 检查已保存的配置，或在末尾传入 TOML 文件来检查草稿。此显式操作返回与 Web 编辑器中的 **检查** 相同的 JSON 结果。检查被拒绝或执行失败时，命令以非零状态退出。 传入 `--graph-revision <sha256>` 检查已绑定的保存图，也可添加 `--graph <name>` 选择其他保存图。保存输入匹配时，Apply 可以复用已通过的选择检查。
 
 在配置编辑器中打开 **检查历史**，或运行 `isos pkg config history <pin>`。具名安装使用 `namespace/name@version`，UUID 存储使用 `uuid@version`。IsOS 按部署保留最近的显式检查结果，包括在管理器启动前通过 CLI 执行的检查。每条记录包含草稿或选择范围、检查结果以及安装回执摘要。检查程序完成时还可返回经过清理的消息。历史视图从部署日志中最多显示 20 条匹配记录。日志达到 128 KiB 时轮转，保留三份备份。当前的已检查状态取决于已保存的配置和图选择。
@@ -372,103 +374,15 @@ isos pkg remove vendor/camera RELEASE
 
 产品更新独立：`isos update` 查询统一产品已发布版本，`isos upgrade [version]` 安装其中一个。它们不证明任意图或软件包兼容。产品包资格和不可变标签见[发布][doc:release]，已记录版本变更见[变更记录][doc:versions]。
 
-<a id="qualification-and-publication"></a><a id="package-authoring"></a>
+<a id="package-authoring"></a>
 
-## 编写与构建
-
-先在本地开发软件包，再向软件包中心提交一份生成的发行清单。清单标识精确发行版、描述软件包贡献并绑定下载归档。实现、配置模板和资格验证输入保存在软件包源码与归档中。中心接收的字段见[发行清单契约][doc:sdk.package.package-release-contract]。
-
-使用 `isos pkg new ID --language LANGUAGE --output DIRECTORY` 创建脚手架。需要配置检查器时添加 `--with-check`。使用 `isos pkg sdk [TYPE_ID]` 查看官方数据类型，用 `isos pkg bindings DESCRIPTOR --output DIRECTORY` 生成软件包自有绑定。添加 `--check` 可确认已有生成文件与描述符一致。
-
-运行 `isos pkg prepare-checker-runtime --output DIRECTORY`，从本地 CPython 准备 Python 检查器运行时，或传入 `--kit FILE --sha256 DIGEST` 导入已验证的套件。使用未过期的签名索引运行 `isos pkg dep add ID --version RELEASE --center SOURCE`，在脚手架中记录精确且已验证的依赖。
-
-运行 `isos pkg build --source CHECKOUT --output DIRECTORY` 从脚手架构建归档。软件包有专用构建入口时，请按该包的编写指南操作。归档构建和资格验证是两个操作。参见[软件包编写契约][doc:sdk.package]。
-
-<a id="doc-packages-qualification-and-publication"></a>
-
-## 资格检查与发布
-
-1. **声明并构建。** 用 `pkg new` 创建脚手架，或使用自己的构建工具。当前脚手架读取 `isos-package.toml`。自定义构建可自行组织源码目录，并输出符合相同契约的归档和 `release.json`。记录软件包 ID、精确发行版本、GitHub 仓库、许可证、贡献及兼容范围。构建工具在支持时推导发行 URL，并从暂存文件和归档计算摘要。
-2. **本地检查。** 使用干净检出、预期图和所需部署 TOML 运行 `pkg check`。IsOS 构建并验证归档、检查引用文件，再验证选中的归属方与服务。按[当前发布规则][doc:versions.current-version-identities]选择下一个未使用的版本。
-3. **发布通过检查的发行版。** 登录后，把检查目录交给 `pkg release --checked`。IsOS 请求官方中心预检，准备 GitHub 发行版，验证下载字节并再次执行资格验证，然后提交同一份已检查清单。中心检查发布权限、清单元数据、仓库与发行 URL 的一致性及精确依赖。开发者提交通过后可直接获批，会员提交须经独立审核。
-4. **发现已批准的发行版。** 中心将符合条件的已批准发行版加入在线目录和签名索引。用 `pkg search`、`pkg info` 在线查找，或用 `pkg index update SOURCE` 刷新已配置的签名来源。安装时选择精确引用，下载宿主资产并按清单验证。这与刷新软件包仓库列表类似。发布者提交发行版，列表由中心维护。
+## 创建软件包脚手架
 
 ```sh
-isos pkg check --source /absolute/package-checkout --version CANDIDATE_VERSION \
-  --output /absolute/empty-check-directory --graph /absolute/candidate.nodes.json \
-  --package-config /absolute/local.toml
-isos auth login
-isos pkg release --checked /absolute/empty-check-directory
+isos pkg new vendor/camera --language cpp
 ```
 
-候选清单声明软件包配置或运行服务时，传入 `--package-config`。当前模式的清单两者都未声明时，省略该选项。
-
-```mermaid
-flowchart TD
-    A["使用候选图离线运行 pkg check"] --> B["保留已检查的归档与证据"]
-    B --> C["pkg release --checked 重放暂存归档"]
-    C --> D{"Center 已有精确记录？"}
-    D -->|否| E["官方 Center 发布预检"]
-    E -->|就绪| F["准备或验证 GitHub 发行资产"]
-    E -->|拒绝或不可用| X["在写入 GitHub 前停止"]
-    D -->|是| F
-    F --> G["验证下载字节并重放归档"]
-    G --> H["需要时发布 GitHub 草稿"]
-    H --> I["缺少精确记录时向 Center 提交"]
-```
-
-带依赖的候选应在运行 Check 前将精确依赖归档安装到选中的软件包存储。使用签名 Center 时，先将精确的依赖闭包安装到 UUID 存储，并为 Check 添加 `--center SOURCE`，以解析该 Center 的名称及已验证历史名称。为检查发布保留检查目录及其中的 `isolated-store`。依赖凭据绑定的内容见[软件包契约][doc:sdk.package.verified-package-admission]。
-
-目录缺少精确记录时，`pkg release --checked` 会在创建或更新 GitHub 发行版前，向官方 Package Center 确认当前登录的发布者能否提交这份清单。首次使用 UUID 时，请先由 Center 登记人员核验归档并登记发布者与仓库。若 Center 报告依赖不可用，请先在该 Center 发布或恢复精确的依赖版本，再重试。Center 会在实际提交时再次验证。预检被拒绝或接口不可用时，命令会在向 GitHub 写入前停止。本地 `pkg check` 仍可离线验证候选版本。
-
-检查 Python EI worker 软件包时，使用选择了精确 EI 候选引用的 Mock EOS 保存图。提交脚手架生成的探测文件，在 worker 行为变化时更新探测。仅当清单要求配置时传入 `--package-config`。可多次传入 `--graph` 以覆盖所有贡献的 worker 类型。[SDK 软件包契约][doc:sdk.package.qualification]定义探测和归属方证据。检查发布仍要求精确归档、成功的 Apply 和托管重放，以及确认 Stop。
-
-验证 EOS 原生软件包时，使用 Mock EOS 图并选择精确原生节点及包引用。通过该软件节点的 `debug_inputs` 准入探测端口，将探测文件与源码一起提交。C++ 脚手架附带计数器探测，期望第一次输入的计数结果为一。
-
-验证 Rust IsOS 外部 UI 软件包时，在 Mock 图中选择精确包引用。提交脚手架附带的探测文件，并将图中的缩放设置调整到与探测一致。对于服务或动作节点，提供端点用例，并在图的 `debug_endpoints` 中准入所声明的端点。用例字段见 [SDK 软件包契约][doc:sdk.package.qualification]。
-
-对于包含多种软件贡献的软件包，可以传入一个包含所有贡献节点组的图，也可以多次传入 `--graph` 使用不同的图。提交各归属方的探测文件并覆盖全部贡献的类型。[SDK 软件包契约][doc:sdk.package.qualification]定义探测隔离和发布所需证据。
-
-如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。[SDK 软件包契约][doc:sdk.package.qualification]定义必需的预设覆盖和证据。
-
-编写变更时遵守 [SDK 软件包契约][doc:sdk.package.qualification]与[仓库贡献流程][doc:contributing]。
-
-<a id="package-release-design"></a>
-
-### 单一 JSON 编写流程
-
-**目标设计 — 尚未实现。** 作者维护一份软件包 JSON，构建后生成一份提交给中心的 `release.json`，每项元数据只编写一次。源码 JSON 描述软件包 ID、版本、GitHub 仓库、能力以及软件包提供的文件和入口。节点定义、数据类型描述符和配置描述符可以保存在包内独立文件中。构建工具读取这些文件，生成现有中心所需的清单，作者无需手动维护第二份目录元数据。
-
-下例用于说明提案。服务声明了启动目标。配置覆盖 TOML 模板路径，描述符使用默认路径。此处的字段名和默认值均为设计示例。
-
-```json
-{
-  "id": "vendor/camera",
-  "version": "1.2.3",
-  "source_url": "https://github.com/vendor/camera",
-  "launch": [{"id": "camera", "owner": "eos", "target": "camera-service"}],
-  "configuration": {
-    "template": "config/camera.toml"
-  }
-}
-```
-
-| 作者声明 | CLI 解析与检查 |
-| --- | --- |
-| 软件包 ID、版本、GitHub 仓库和发行元数据 | 构建工具可推导时，根据仓库和精确发行标签解析发行与资产 URL，再从实际构建输出生成资产长度和摘要。 |
-| 节点、数据类型、图或资源贡献 | 只读取已声明的贡献文件。已启用的贡献省略路径时，使用对应的文档默认值。显式的包内相对路径优先。 |
-| 启动职责及服务依赖 | 使用声明的归属方、可执行目标和服务依赖。已声明目标可使用默认暂存位置。CLI 检查归档中是否存在解析出的入口。 |
-| 软件包配置 | 可配置软件包可以使用默认的描述符和 TOML 模板路径，也可用相对于包根的路径覆盖。部署专用的值由操作者另行提供。 |
-
-`pkg new` 生成的模板演示默认路径并提供初始配置。软件包只需声明如何构建及暂存文件，即可自行组织源码。默认值仅适用于已经声明的功能。显式路径无效，或声明文件在默认位置缺失时，报告对应声明和路径。CLI 不搜索替代文件，也不自行推断要启动的可执行文件。
-
-发布前，CLI 应从精确构建的候选中展示解析出的软件包 ID、版本、GitHub 链接、贡献类型、启动入口、配置文件及归档摘要。中心继续校验提交元数据和发布者权限。当前中心检查 GitHub URL 的格式与一致性，无需获取仓库或资产。归档验证与受管启动回放由 IsOS 完成。中心仅将已获批准的发行版加入发现结果。
-
-<a id="authentication"></a>
-
-## 发布认证
-
-`isos auth login` 使用 GitHub OAuth Device Flow，请求 `user:email`，并将临时 GitHub 令牌交换为 Island-port 访问与刷新凭据。GitHub 令牌不持久化；Island-port 凭据保存在 IsOS 配置目录仅所有者可读的 `auth.json`。`isos auth whoami` 读取账户，`isos auth logout` 撤销刷新会话并删除本地凭据。发布资格由 Island-port 决定。目录批准完整的开发者提交后，CLI 会报告已发布。已认证的预检和提交使用官方 HTTPS 来源。客户端拒绝登录、会话刷新、登出和发布过程中的 HTTP 重定向。登录不授予仓库写权限，也不替代本地服务端 Host/Origin 准入。
+CLI 创建包含 `isos-package.json` 入口与起始文件的软件包目录。模式、配置默认值、构建目标及发布步骤见[软件包脚手架][doc:sdk.package.scaffolds]和[开发与发布软件包][doc:packages.qualification-and-publication]。
 
 ## 故障与恢复
 
@@ -492,12 +406,12 @@ flowchart TD
 | 安装软件包与准备图 | `install`、`sync`、`graphs`、`install-graph` |
 | 配置与检查已安装的软件包 | `configure`、`config show`、`config check` |
 | 维护安装 | `update`、`upgrade`、`uninstall` |
-| 构建、验证与发布 | `new`、`build`、`check`、`release` |
+| 创建软件包脚手架 | `new` |
 
 使用 `isos pkg --help` 查看命令，使用 `isos pkg COMMAND --help` 查看参数。
 
 <details>
-<summary>完整命令参考与计划工作</summary>
+<summary>高级操作命令</summary>
 
 | 流程 | `isos pkg` 命令 | 用途 |
 | --- | --- | --- |
@@ -511,12 +425,9 @@ flowchart TD
 | [配置](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | 编辑、查看、验证、检查、导入或迁移软件包配置，并查看检查记录。 |
 | [组合](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | 查找可复用节点与完整图、预览节点集或导入图。 |
 | [维护](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | 审查更新、安装可用升级或删除精确命名槽。`remove` 是别名。 |
-| [编写](#package-authoring) | `new`, `build`, `sdk`, `bindings`, `prepare-checker-runtime`, `dep add` | 生成脚手架并构建软件包、检查或生成绑定、准备检查器运行时或固定依赖。 |
-| [验证与发布](#doc-packages-qualification-and-publication) | `check`, `release` | 执行隔离验证并向官方中心提交通过检查的归档。 |
+| [编写](#package-authoring) | `new` | 创建软件包脚手架。 |
 
-精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。相关命令包括用于[发布](#authentication)的 `isos auth login`、`auth whoami` 和 `auth logout`，用于[选择 profile](#launch-profiles) 的 `isos profile create`、`profile list` 和 `profile show`，以及用于[切换已验证软件包绑定][doc:packages.configure-and-compose]的 `isos graph cutover`。完成软件包准备后，使用[部署命令][doc:isos.first-deployment]验证、Apply、启动、查看并 Stop。
-
-**计划中。** 内置贡献与已验证软件包贡献将共用注册和检查路径，图路线将按已声明能力准入。这些变更会影响软件包和图的检查结果及 Check。路线图尚未为这项工作指定新的软件包子命令。官方中心的签名索引运行及首次检查发布也仍需完成生产环境资格验证。
+精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。切换已验证软件包绑定时，参见[选择 profile](#launch-profiles)与[图切换][doc:packages.configure-and-compose]。完成软件包准备后，使用[部署命令][doc:isos.first-deployment]验证、Apply、启动、查看并 Stop。
 
 </details>
 
@@ -538,12 +449,11 @@ flowchart TD
 <!-- doc-navigation:end -->
 
 <!-- doc-links:start -->
-[doc:contributing]: <../../contributing_cn.md>
 [doc:design.isos.pkg]: <../../specs/core/isos/packages_cn.md>
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:packages.configure-and-compose]: <packages_cn.md#doc-packages-configure-and-compose>
-[doc:packages.qualification-and-publication]: <packages_cn.md#doc-packages-qualification-and-publication>
+[doc:packages.qualification-and-publication]: <../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <packages_cn.md#doc-packages-sync-exact-graph-pins>
 [doc:packages:en]: <../../../docs/start/cli/packages.md>
 [doc:release]: <../../release_cn.md>
@@ -551,9 +461,9 @@ flowchart TD
 [doc:sdk.node.requirements]: <../../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
 [doc:sdk.package.configuration]: <../../api/package/configuration_cn.md>
+[doc:sdk.package.initialization]: <../../api/package/configuration_cn.md#doc-sdk-package-initialization>
 [doc:sdk.package.package-release-contract]: <../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
-[doc:sdk.package.qualification]: <../../api/package/qualification_cn.md>
-[doc:sdk.package.verified-package-admission]: <../../api/server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
+[doc:sdk.package.scaffolds]: <../../api/package/scaffolds_cn.md>
 [doc:versions]: <../../changelog_cn.md>
 [doc:versions.current-version-identities]: <../../../README_cn.md#doc-versions-current-version-identities>
 <!-- doc-links:end -->

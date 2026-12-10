@@ -6,6 +6,48 @@
 
 [验证并发布候选版本][doc:sdk.package.qualification]
 
+## 软件包源码入口
+
+`pkg new` 创建唯一的 [`isos-package.json` 入口](../../../contract/schemas/isos/package-source.v1.json)。JSON 标识软件包并选择构建输入。节点与数据类型描述符使用 SDK 模式约束的 JSON。部署值使用便于操作者编辑并保留注释的 TOML。`release.json` 与归档由构建生成。中心接收发行清单，清单的资产元数据绑定归档。
+
+```sh
+isos pkg new vendor/camera --language cpp --with-check
+isos pkg build --source camera --output camera/dist
+isos pkg add-path "$PWD/camera" --allow-source-build
+```
+
+| 入口字段 | 用途 |
+| --- | --- |
+| `package` | 包 ID、精确版本及 UUID。发布时还需要 GitHub 仓库、描述和许可证。 |
+| `nodes` | SDK 语言目标。构建器导出节点与数据类型声明，并通过归属方接口绑定可执行文件或库。 |
+| `contributions` | 可选 JSON 对象路径，使用现有[节点贡献字段][doc:sdk.package.contributions]。可声明额外的节点类型、数据类型、节点集或实现。 |
+| `launch` | 可选 [运行时服务声明][doc:sdk.package.runtime-service-fields] JSON 数组路径。受管服务在这里声明。只提供库或数据的软件包可省略此字段。SDK 工作进程仍由归属方管理生命周期。 |
+| `files` | 要以相同相对路径写入归档的其他常规文件，例如服务入口、库和资源。构建器按声明验证生成的归档。 |
+| `package_config` | 可选对象，描述 JSON 描述符、TOML 模板及检查器。对象存在时，省略 `descriptor` 和 `template` 分别使用 `config/descriptor.json` 和 `config/package.toml`。 |
+| `compatibility`、`dependencies` | 可选的归属方与产品兼容性声明，以及已验证的精确依赖引用。 |
+
+以下源码入口链接节点清单与受管服务启动声明。空的 `package_config` 对象选择标准描述符及 TOML 模板。
+
+```json
+{
+  "package": {
+    "id": "vendor/camera-service",
+    "version": "0.2.0",
+    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+  },
+  "contributions": "interfaces/nodes.json",
+  "launch": "services/launch.json",
+  "files": ["bin/camera-service"],
+  "package_config": {}
+}
+```
+
+软件包可链接清单及启动配置，并自行组织源码。各链接文件路径相对于检出根目录。启动文件使用已有服务模式，入口路径相对于归档根，`depends_on` 声明须先就绪的提供者。提供者须来自同一已验证发行版，并在同一个 EOS 实例中选中。文件及服务声明顺序不决定优先级。管理器根据准入的依赖图启动，并按相反顺序停止服务。运行配置、所选节点绑定和归属方就绪状态决定服务能否启动。
+
+**登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
+
+**现有检出。** 构建和依赖编辑仍接受旧脚手架中单独存在的 `isos-package.toml`。迁移时，把原表和数组转换成等价的 `isos-package.json` 对象，保留原 UUID，并移除旧入口。两个文件同时存在时会拒绝处理。
+
 ## 为脚手架添加检查器
 
 1. 使用 `--with-check` 创建脚手架。
@@ -18,7 +60,7 @@
 isos pkg new vendor/camera --language cpp --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
-isos pkg add-path ./camera --allow-source-build
+isos pkg add-path "$PWD/camera" --allow-source-build
 isos pkg config check vendor/camera@source
 ```
 
@@ -58,25 +100,28 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**自定义现有检出。** 在 `isos-package.toml` 中添加 `[package_config]` 表，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `[package_config.checker]`。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。若已有生成精确发行描述符和归档的流程，可使用自定义 `build.sh`。
+**自定义现有检出。** 在 `isos-package.json` 中添加 `package_config` 对象，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `package_config.checker` 对象。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。已有发行清单与归档生成流程的项目可使用[资格验证][doc:sdk.package.qualification]中的自定义构建路径。
 
 ## 为脚手架添加公开发行元数据
 
-面向软件包中心的 Rust、Python 或 C++ 软件包应在 `package.source_url` 填写 HTTPS GitHub 仓库地址，并声明描述及许可证。公开源码构建从 Git 检出根目录读取提交标识。此片段为现有 `[package]` 表添加元数据，并设置可选的产品版本范围。
+面向软件包中心的 Rust、Python 或 C++ 软件包应在 `package.source_url` 填写 HTTPS GitHub 仓库地址，并声明描述及许可证。公开源码构建从 Git 检出根目录读取提交标识。此片段为现有 `package` 对象添加元数据，并设置可选的产品版本范围。
 
-```toml
-[package]
-id = "vendor/camera"
-version = "0.2.0"
-uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
-kind = "component"
-description = "Camera sample processing"
-license = "Apache-2.0"
-source_url = "https://github.com/vendor/camera"
-
-[compatibility]
-isos_min_inclusive = "0.2.3"
-isos_max_exclusive = "0.3.0"
+```json
+{
+  "package": {
+    "id": "vendor/camera",
+    "version": "0.2.0",
+    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970",
+    "kind": "component",
+    "description": "Camera sample processing",
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/vendor/camera"
+  },
+  "compatibility": {
+    "isos_min_inclusive": "0.2.3",
+    "isos_max_exclusive": "0.3.0"
+  }
+}
 ```
 
 保留自己脚手架生成的 UUID 和节点目标。`kind` 默认为 `component`。软件包中心接受不超过 1,000 个 UTF-8 字节的非空描述和不超过 128 个字节的非空许可证。IsOS 从仓库与精确的 `v<version>` 标签派生发行 URL 和 `payload.tar.gz` 下载 URL。`--version` 为两个 URL 指定同一版本。公开软件包默认兼容范围从构建器当前的 IsOS 版本开始，到下一个次版本之前。Python 软件包会在显式声明的能力之外保留必需的 EI 工作进程能力。
@@ -85,13 +130,12 @@ isos_max_exclusive = "0.3.0"
 
 ## 在脚手架中锁定依赖
 
-在 `isos-package.toml` 中为 Rust、Python 或 C++ 软件包添加精确依赖。带 UUID 的锁定使用经验证、已安装的依赖发行版所记录的 UUID，或可信[软件包中心][doc:packages]证明的 UUID。
+在 `isos-package.json` 中为 Rust、Python 或 C++ 软件包添加精确依赖。带 UUID 的锁定使用经验证、已安装的依赖发行版所记录的 UUID，或可信[软件包中心][doc:packages]证明的 UUID。
 
-```toml
-[[dependencies]]
-id = "vendor/imaging"
-version = "1.1.0"
-uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
+```json
+{
+  "dependencies": [{"id": "vendor/imaging", "version": "1.1.0", "uuid": "18c78aec-ab04-4f05-a6b7-b5f193613f1a"}]
+}
 ```
 
 `pkg build` 输出当前清单格式。每项声明的依赖均包含已验证的 `uuid`。
@@ -102,7 +146,7 @@ uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入 `isos-package.toml`，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见[软件包操作][doc:packages]。
+使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入 `isos-package.json`，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见[软件包操作][doc:packages]。
 
 编写依赖时，可以用[签名包名历史][doc:packages]中的别名查找有发布证明的精确发行版。命令记录发行版的原始 ID。对于已使用别名锁定的相同 UUID 和版本，可使用别名或原始 ID 再次运行命令来规范化名称。所选签名索引必须能证明该别名，命令只编辑现有依赖的 ID 字符串。
 
@@ -117,9 +161,9 @@ isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
 ```
 
-`pkg new` 要求全新的输出目录，默认使用包名最后一段。命令写入 `isos-package.toml`、Cargo 软件包、节点封装与 `build.sh` 适配脚本。源码 UUID 只生成一次，并限定示例载荷 ID 的作用域。
+`pkg new` 要求全新的输出目录，默认使用包名最后一段。命令写入 `isos-package.json`、Cargo 软件包和节点封装。源码 UUID 只生成一次，并限定示例载荷 ID 的作用域。
 
-`pkg build` 编译指定二进制程序并运行其 SDK `export` 模式，把导出的节点与类型清单转换为发行清单输入，写入主机归档与 `release.json`。可以在单独的 `[[nodes]]` 条目中指定其他 Rust Cargo 二进制程序。每个目标导出一种唯一节点类型。相同的数据类型描述符共享，精确 ID 对应的描述符发生冲突时构建失败。单一目标使用 `bin/node`。多个目标在归档中使用 `bin/<target>`，每个节点都有一个经验证的进程绑定。已有输出产物会使构建被拒绝。生成的 `build.sh` 通过 PATH 调用 `isos`，也可使用 `ISOS_CLI` 指定可执行文件，例如尚未安装的开发二进制程序。脚手架生成带占位资产 URL 的本地产物。Python 软件包模板见 [EI 节点开发][doc:sdk.ei.authoring.node-authoring]。公开发布依照下述发行与资格规则。
+`pkg build` 编译指定二进制程序并运行其 SDK `export` 模式，把导出的节点与类型清单转换为发行清单输入，写入主机归档与 `release.json`。可以在单独的 `nodes` 条目中指定其他 Rust Cargo 二进制程序。每个目标导出一种唯一节点类型。相同的数据类型描述符共享，精确 ID 对应的描述符发生冲突时构建失败。单一目标使用 `bin/node`。多个目标在归档中使用 `bin/<target>`，每个节点都有一个经验证的进程绑定。已有输出产物会使构建被拒绝。脚手架生成带占位资产 URL 的本地产物。Python 软件包模板见 [EI 节点开发][doc:sdk.ei.authoring.node-authoring]。公开发布依照下述发行与资格规则。
 
 ## 为 C++ EOS 软件节点生成脚手架
 
@@ -132,7 +176,7 @@ isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build
 ```
 
-指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `[[nodes]]` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
+指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
 
 <!-- doc-navigation:start -->
 <details>
@@ -159,6 +203,8 @@ isos pkg add-path ./counter --allow-source-build
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package]: <../../api_cn.md#doc-api-packages>
+[doc:sdk.package.contributions]: <contributions_cn.md>
 [doc:sdk.package.qualification]: <qualification_cn.md>
+[doc:sdk.package.runtime-service-fields]: <contributions_cn.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>
 <!-- doc-links:end -->

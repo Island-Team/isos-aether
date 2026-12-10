@@ -6,6 +6,48 @@ Create and customize a package scaffold, including checkers and release metadata
 
 [Qualify and publish a candidate][doc:sdk.package.qualification]
 
+## Package source entry
+
+`pkg new` creates a single [`isos-package.json` entry](../../../contract/schemas/isos/package-source.v1.json). This JSON identifies the package and selects its build inputs. Keep node and datatype descriptors in JSON, where the SDK schemas apply. Keep deployment values in TOML, where operators can edit settings and retain comments. The generated `release.json` and archive are build outputs. The Center receives the release manifest, whose asset metadata binds the archive.
+
+```sh
+isos pkg new vendor/camera --language cpp --with-check
+isos pkg build --source camera --output camera/dist
+isos pkg add-path "$PWD/camera" --allow-source-build
+```
+
+| Entry field | Use |
+| --- | --- |
+| `package` | Package ID, exact version and UUID. Add the GitHub repository, description and license for publication. |
+| `nodes` | SDK language targets. The builder exports node and datatype declarations, and binds each executable or library through its owner’s interface. |
+| `contributions` | Optional path to a JSON object using the existing [node contribution fields][doc:sdk.package.contributions]. It may declare additional node types, datatypes, node sets or implementations. |
+| `launch` | Optional path to a JSON array of [runtime service declarations][doc:sdk.package.runtime-service-fields]. Put managed services here. A package that needs only a library or data can omit this field. SDK worker targets retain their owner-managed lifecycle. |
+| `files` | Additional regular files to archive at the same relative paths, such as service entrypoints, libraries, and resources. The builder verifies the resulting archive against its declarations. |
+| `package_config` | Optional object for a JSON descriptor, a TOML template, and a checker. When the object is present, omitted `descriptor` and `template` use `config/descriptor.json` and `config/package.toml`. |
+| `compatibility`, `dependencies` | Optional owner and product compatibility declarations and exact verified dependency pins. |
+
+This source entry links a node inventory and a managed service plan. Its empty `package_config` object selects the standard descriptor and TOML template.
+
+```json
+{
+  "package": {
+    "id": "vendor/camera-service",
+    "version": "0.2.0",
+    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+  },
+  "contributions": "interfaces/nodes.json",
+  "launch": "services/launch.json",
+  "files": ["bin/camera-service"],
+  "package_config": {}
+}
+```
+
+A package can link an inventory and launch plan without adopting the scaffold’s source layout. Every linked file path is relative to the checkout root. The launch file uses the existing service schema, with archive-relative entrypoints and `depends_on` for providers that must be ready first. Providers must be selected from the same verified release on the same EOS instance. File order and service declaration order do not grant priority. The manager uses the admitted dependency graph and stops services in reverse startup order. Runtime configuration, selected node bindings, and owner readiness still determine whether a service starts.
+
+**Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
+
+**Existing checkouts.** The builder and dependency editor continue to accept a lone `isos-package.toml` in an older scaffold. To migrate, convert its tables and arrays to the equivalent JSON object in `isos-package.json`, keep the same package UUID, and remove the former entry from that checkout. A checkout with both names fails rather than picking one.
+
 ## Add a checker to a scaffold
 
 1. Create a scaffold with `--with-check`.
@@ -18,7 +60,7 @@ Pass `--with-check` to create an editable configuration form, a TOML template, a
 isos pkg new vendor/camera --language cpp --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
-isos pkg add-path ./camera --allow-source-build
+isos pkg add-path "$PWD/camera" --allow-source-build
 isos pkg config check vendor/camera@source
 ```
 
@@ -58,25 +100,28 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**Customize an existing checkout.** Add a `[package_config]` table in `isos-package.toml` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `[package_config.checker]` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. Use a custom `build.sh` when you already produce your own exact release descriptor and archive.
+**Customize an existing checkout.** Add a `package_config` object in `isos-package.json` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `package_config.checker` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. A project that produces its own release manifest and archive can use the custom build workflow described in [qualification][doc:sdk.package.qualification].
 
 ## Add public metadata to a scaffold
 
-For a Rust, Python or C++ package intended for the Package Center, set `package.source_url` to the HTTPS GitHub repository and provide a description and license. A public source build reads its commit from the Git checkout root. This excerpt adds the metadata to the existing `[package]` table and sets the optional product range.
+For a Rust, Python or C++ package intended for the Package Center, set `package.source_url` to the HTTPS GitHub repository and provide a description and license. A public source build reads its commit from the Git checkout root. This excerpt adds the metadata to the existing `package` object and sets the optional product range.
 
-```toml
-[package]
-id = "vendor/camera"
-version = "0.2.0"
-uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
-kind = "component"
-description = "Camera sample processing"
-license = "Apache-2.0"
-source_url = "https://github.com/vendor/camera"
-
-[compatibility]
-isos_min_inclusive = "0.2.3"
-isos_max_exclusive = "0.3.0"
+```json
+{
+  "package": {
+    "id": "vendor/camera",
+    "version": "0.2.0",
+    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970",
+    "kind": "component",
+    "description": "Camera sample processing",
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/vendor/camera"
+  },
+  "compatibility": {
+    "isos_min_inclusive": "0.2.3",
+    "isos_max_exclusive": "0.3.0"
+  }
+}
 ```
 
 Keep the UUID and node targets from your own scaffold. `kind` defaults to `component`. The Package Center accepts a nonblank description up to 1,000 UTF-8 bytes and a nonblank license up to 128 bytes. IsOS derives the release URL and `payload.tar.gz` download URL from the repository and the exact `v<version>` tag. A build with `--version` uses the selected version for both URLs. The default public compatibility range starts at the builder's current IsOS version and ends before the next minor. Python packages include the required EI worker capability alongside any declared capabilities.
@@ -85,13 +130,12 @@ Omit `source_url` for a local-only scaffold build. Its placeholder download URL 
 
 ## Pin a dependency in a scaffold
 
-In `isos-package.toml`, add an exact dependency to the Rust, Python or C++ package. For a UUID-bearing pin, use the UUID from the dependency’s verified installed release or a trusted [Package Center][doc:packages] attestation.
+In `isos-package.json`, add an exact dependency to the Rust, Python or C++ package. For a UUID-bearing pin, use the UUID from the dependency’s verified installed release or a trusted [Package Center][doc:packages] attestation.
 
-```toml
-[[dependencies]]
-id = "vendor/imaging"
-version = "1.1.0"
-uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
+```json
+{
+  "dependencies": [{"id": "vendor/imaging", "version": "1.1.0", "uuid": "18c78aec-ab04-4f05-a6b7-b5f193613f1a"}]
+}
 ```
 
 `pkg build` emits the current manifest format. Each declared dependency contains its verified `uuid`.
@@ -102,7 +146,7 @@ To populate a UUID pin from a configured Center, run the following command in th
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in `isos-package.toml`. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See [package operations][doc:packages] for index refresh and installation.
+Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in `isos-package.json`. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See [package operations][doc:packages] for index refresh and installation.
 
 An alias from [signed package name history][doc:packages] can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
 
@@ -117,9 +161,9 @@ isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
 isos pkg add-path ./scale --allow-source-build
 ```
 
-`pkg new` requires a fresh output directory and defaults to the final component of the package name. It writes `isos-package.toml`, a Cargo package, a node wrapper and a `build.sh` adapter. The source UUID is generated once and scopes the generated example payload ID.
+`pkg new` requires a fresh output directory and defaults to the final component of the package name. It writes `isos-package.json`, a Cargo package and a node wrapper. The source UUID is generated once and scopes the generated example payload ID.
 
-`pkg build` compiles the named binary and runs its SDK `export` mode. It turns the exported node and type inventory into verified-manifest inputs and writes a host archive and `release.json`. List additional Rust Cargo binaries in separate `[[nodes]]` entries. Each target exports exactly one unique node type. Identical datatype descriptors are shared, and conflicting descriptors for an exact ID fail the build. A single target uses `bin/node`. Multiple targets use `bin/<target>` in the archive with one verified process binding per node. Existing output artifacts are rejected. The generated `build.sh` invokes `isos` from PATH or the executable named in `ISOS_CLI`, which is useful when running an uninstalled development binary. The scaffold produces a local artifact with a placeholder asset URL. See [EI node authoring][doc:sdk.ei.authoring.node-authoring] for Python package scaffolding. Follow the release and qualification rules below for public publication.
+`pkg build` compiles the named binary and runs its SDK `export` mode. It turns the exported node and type inventory into verified-manifest inputs and writes a host archive and `release.json`. List additional Rust Cargo binaries in separate `nodes` entries. Each target exports exactly one unique node type. Identical datatype descriptors are shared, and conflicting descriptors for an exact ID fail the build. A single target uses `bin/node`. Multiple targets use `bin/<target>` in the archive with one verified process binding per node. Existing output artifacts are rejected. The scaffold produces a local artifact with a placeholder asset URL. See [EI node authoring][doc:sdk.ei.authoring.node-authoring] for Python package scaffolding. Follow the release and qualification rules below for public publication.
 
 ## Scaffold a C++ EOS software node
 
@@ -132,7 +176,7 @@ isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build
 ```
 
-The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `[[nodes]]` entry. Target names must remain unique across the package.
+The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.
 
 <!-- doc-navigation:start -->
 <details>
@@ -159,6 +203,8 @@ Browse documents and subfolders here.
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.package]: <../../api.md#doc-api-packages>
+[doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.qualification]: <qualification.md>
+[doc:sdk.package.runtime-service-fields]: <contributions.md#doc-sdk-package-runtime-service-fields>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>
 <!-- doc-links:end -->

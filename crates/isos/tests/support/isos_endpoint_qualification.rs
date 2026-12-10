@@ -37,8 +37,8 @@ fn output_text(output: Output, expected_success: bool) -> String {
 
 fn author_endpoints(repo: &Path, checkout: &Path) -> Value {
   fs::remove_file(checkout.join("qualification/isos-ui.json")).unwrap();
-  let spec: toml::Value =
-    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
+  let spec: serde_json::Value =
+    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
   let namespace = spec["package"]["uuid"].as_str().unwrap().replace('-', "");
   let example =
     fs::read_to_string(repo.join("crates/isos-node-sdk/examples/isos_single_file.rs")).unwrap();

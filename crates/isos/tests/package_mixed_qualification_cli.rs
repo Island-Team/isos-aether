@@ -39,12 +39,12 @@ fn outcome(output: Output, expected_success: bool) -> String {
 }
 
 fn merge_scaffold(checkout: &Path, addition: &Path, implementation: &str, files: &[&str]) {
-  let manifest = "isos-package.toml";
-  let mut source: toml::Value =
-    toml::from_str(&fs::read_to_string(checkout.join(manifest)).unwrap()).unwrap();
-  let extra: toml::Value =
-    toml::from_str(&fs::read_to_string(addition.join(manifest)).unwrap()).unwrap();
-  let namespace = |spec: &toml::Value| {
+  let manifest = "isos-package.json";
+  let mut source: serde_json::Value =
+    serde_json::from_str(&fs::read_to_string(checkout.join(manifest)).unwrap()).unwrap();
+  let extra: serde_json::Value =
+    serde_json::from_str(&fs::read_to_string(addition.join(manifest)).unwrap()).unwrap();
+  let namespace = |spec: &serde_json::Value| {
     format!(
       "p{}",
       spec["package"]["uuid"].as_str().unwrap().replace('-', "")
@@ -62,7 +62,11 @@ fn merge_scaffold(checkout: &Path, addition: &Path, implementation: &str, files:
     .as_array_mut()
     .unwrap()
     .extend(extra["nodes"].as_array().unwrap().iter().cloned());
-  fs::write(checkout.join(manifest), toml::to_string(&source).unwrap()).unwrap();
+  fs::write(
+    checkout.join(manifest),
+    serde_json::to_string_pretty(&source).unwrap(),
+  )
+  .unwrap();
   for path in files {
     fs::rename(addition.join(path), checkout.join(path)).unwrap();
   }

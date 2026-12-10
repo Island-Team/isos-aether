@@ -24,10 +24,23 @@ const RUNTIME: &str = "configuration/runtime";
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Configuration {
+  #[serde(default = "default_descriptor")]
   pub descriptor: String,
+  #[serde(default = "default_template")]
   pub template: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub checker: Option<checker::Source>,
+}
+
+pub(super) const SOURCE_DESCRIPTOR: &str = "config/descriptor.json";
+pub(super) const SOURCE_TEMPLATE: &str = "config/package.toml";
+
+fn default_descriptor() -> String {
+  SOURCE_DESCRIPTOR.into()
+}
+
+fn default_template() -> String {
+  SOURCE_TEMPLATE.into()
 }
 
 pub(super) struct Staged {
@@ -58,7 +71,7 @@ pub(super) fn stage(
       .context("decode package form descriptor")?;
   ensure!(
     descriptor.schema_version == "0.1.0" && descriptor.check.is_none(),
-    "package build expects a schema 0.1.0 form descriptor; declare a checker in isos-package.toml"
+    "package build expects a schema 0.1.0 form descriptor; declare a checker in the package source manifest"
   );
   let template = materialize_defaults(
     &String::from_utf8(read_source(source, &config.template, false)?)?,

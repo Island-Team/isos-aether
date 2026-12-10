@@ -1080,6 +1080,15 @@ pub fn inspect_link_candidate(source: &Path, manifest: &Path) -> Result<Release>
   Ok(release)
 }
 
+pub(crate) fn validate_authored_archive(release: &Release, archive: &Path) -> Result<()> {
+  let asset = release.select_asset(&release::Platform::current())?;
+  release::verify_file(asset, archive)?;
+  let staged = tempfile::tempdir()?;
+  unpack_archive_bounded(archive, staged.path(), asset.unpacked_size_bytes)?;
+  validate_payload(staged.path(), release)?;
+  Ok(())
+}
+
 fn unpack_archive(archive: &Path, destination: &Path) -> Result<()> {
   unpack_archive_bounded(archive, destination, None)
 }
@@ -1487,12 +1496,12 @@ fn run_source_build(
   let Some(cancel) = cancel else {
     return command
       .status()
-      .context("failed to execute package build.sh");
+      .context("failed to execute package source build");
   };
   command.process_group(0);
   let mut child = command
     .spawn()
-    .context("failed to execute package build.sh")?;
+    .context("failed to execute package source build")?;
   loop {
     if cancel.load(Ordering::SeqCst) {
       let group = child.id() as i32;
@@ -1555,7 +1564,21 @@ fn install_registered_source(
   )
 }
 
-fn source_build_command(script: &Path) -> Result<Command> {
+pub(crate) const SOURCE_ENTRY: &str = "isos-package.json";
+
+fn source_build_command(source: &Path) -> Result<Command> {
+  match fs::symlink_metadata(source.join(SOURCE_ENTRY)) {
+    Ok(_) => {
+      checked_file(source, SOURCE_ENTRY, false)?;
+      let mut command = Command::new(std::env::current_exe()?);
+      command.args(["pkg", "build"]);
+      return Ok(command);
+    }
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error.into()),
+  }
+
+  let script = checked_file(source, "build.sh", true)?;
   let mut command = Command::new(script);
   if std::env::var_os("ISOS_CLI").is_none_or(|value| value.is_empty()) {
     command.env("ISOS_CLI", std::env::current_exe()?);
@@ -1576,18 +1599,17 @@ fn install_source_candidate(
     "--source must be an absolute checkout path"
   );
   let source = checked_root(source)?;
-  let script = checked_file(&source, "build.sh", true)?;
   let staging = tempfile::Builder::new()
     .prefix("isos-source-build-")
     .tempdir()?;
-  let mut command = source_build_command(&script)?;
+  let mut command = source_build_command(&source)?;
   command.arg("--output").arg(staging.path());
   if let Some(version) = expected_version.filter(|version| *version != "source") {
     command.arg("--version").arg(version);
   }
   command.current_dir(&source);
   let status = run_source_build(&mut command, None)?;
-  ensure!(status.success(), "package build.sh failed: {status}");
+  ensure!(status.success(), "package source build failed: {status}");
   let manifest = checked_file(staging.path(), "release.json", false)?;
   let release = read_manifest(&manifest)?;
   let archive = checked_file(staging.path(), &selected_asset_name(&release)?, false)?;
@@ -2126,7 +2148,6 @@ pub fn check_source(
   let config_source = package_config_file.map(fs::canonicalize).transpose()?;
   let source = checked_root(source)?;
   checked_patch_version(expected_version)?;
-  let script = checked_file(&source, "build.sh", true)?;
   let (source_commit, clean) = git_identity(&source)?;
   ensure!(clean, "source checkout has uncommitted or untracked files");
   fs::create_dir_all(output)?;
@@ -2146,14 +2167,14 @@ pub fn check_source(
     .map(|file| publication::stage_file(file, &verified_inputs.path().join("package.toml")))
     .transpose()?;
   let log = output.join("build.log");
-  let command_output = source_build_command(&script)?
+  let command_output = source_build_command(&source)?
     .arg("--output")
     .arg(output)
     .arg("--version")
     .arg(expected_version)
     .current_dir(&source)
     .output()
-    .context("failed to execute package build.sh")?;
+    .context("failed to execute package source build")?;
   let mut output_bytes = command_output.stdout;
   output_bytes.extend_from_slice(&command_output.stderr);
   config::atomic_write(&log, &output_bytes)?;

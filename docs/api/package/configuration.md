@@ -67,6 +67,40 @@ id = "vendor/camera"
 width = 1280
 ```
 
+<a id="doc-sdk-package-initialization"></a>
+
+## Package initialization command
+
+**Target design — not implemented.** Use `pkg init` to prepare the local prerequisites for an installed exact release before graph Check and Apply. Use `pkg new` to create a source checkout. Today, `pkg configure --service` can offer an existing package's verified setup helper.
+
+### Command and approval
+
+```sh
+isos --profile PROFILE pkg init ID@RELEASE --service SERVICE --values local.toml
+isos --profile PROFILE pkg init ID@RELEASE --service SERVICE --values local.toml --approve-plan SHA256
+```
+
+The first command previews the plan. The second approves that exact plan. `--profile` and `--deployment` use the usual package configuration scope. Omit `--values` to use the verified template and existing overrides. An explicit service selects its declared initialization steps and shared prerequisites. Without `--service`, prepare package-wide inputs. When a service choice is required, show the available service IDs. A package with no initialization work returns an empty plan and may proceed through ordinary configuration.
+
+### What the package declares
+
+| Requirement | Design |
+| --- | --- |
+| IsOS package dependency | Reuse the release's exact dependency pins and the installed or signed-source acquisition planner. Preview missing packages and their verified source. A dependency without a verified acquisition path blocks initialization. |
+| External asset or runtime | Declare an identifier, trusted download location or local file input, expected byte size and SHA-256, and a package-owned destination. The manager verifies bytes before publishing them. |
+| Local environment | Use typed configuration fields for interpreter, directory, and file requirements. The service maps these fields into its declared environment. A package can prepare an isolated environment inside deployment storage with an approved setup operation. System tools and global environment changes remain operator-managed prerequisites. |
+| Configuration output | Declare the existing descriptor fields that setup may populate. Keep operator overrides unless the approved plan explicitly changes them. Use local TOML for operator values. |
+
+The source entry can link a versioned JSON initialization declaration. The build binds it into the release so the manager can inspect the exact installed bytes before accepting a plan. The declaration selects package-wide steps or steps for named services and lists prerequisites in dependency order. A verified setup helper, when required, is an explicit plan action with declared inputs, outputs, and network access. It receives deployment-scoped storage and writes only to staging. Package-specific acquisition stays out of the CLI.
+
+### Manager behavior
+
+Preview reads the verified receipt and saved configuration and reports each action, download size, missing input, expected local destination, and configuration change. It does not download or execute the helper. The approval digest binds the deployment, exact package receipt, selected services, resolved inputs, declared asset identities, and current configuration revision. Apply the plan through the manager, so the CLI and any future Workbench entry use the same admission and locking path.
+
+Recheck those inputs when executing an approved plan. Process prerequisites before dependents, install only through the existing verified acquisition path, and stage assets and environment outputs under the selected deployment. Validate outputs against the configuration descriptor, then publish them with the corresponding config revision. Preserve the prior configuration and prepared assets on failure. An identical completed retry reuses verified outputs. Changes to the receipt, inputs, or saved revision require a fresh preview.
+
+Initialization prepares prerequisites and configuration only. Verify the resulting graph and configuration through Check and Apply, then use Run to start admitted services. Qualification should cover an offline plan, a verified download, an interrupted or rejected initialization, and an exact retry. Existing setup helpers remain available through `pkg configure` until initialization support is implemented.
+
 <!-- doc-navigation:start -->
 <details>
 <summary>Folder: api/package</summary>

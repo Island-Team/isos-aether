@@ -111,7 +111,7 @@ A package ID such as `vendor/custom` has publisher and package-name components; 
 
 **[Source build and checked publication][doc:sdk.package.qualification].** Build from source, qualify the exact archive against its owning runtimes, and prepare checked publication.
 
-**[Package scaffolds][doc:sdk.package.scaffolds].** Create and customize a package scaffold, including checkers and release metadata.
+**[Package source and scaffolds][doc:sdk.package.scaffolds].** Create the JSON entry and link package contributions, launch declarations, and configuration.
 
 <a id="doc-sdk-package-generated-payload-bindings"></a>
 

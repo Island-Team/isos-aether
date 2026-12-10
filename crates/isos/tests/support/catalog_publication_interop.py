@@ -65,16 +65,14 @@ def prepare(arguments):
     package(
         arguments, "new", PACKAGE, "--language", "cpp", "--output", source, author=True
     )
-    authored = source / "isos-package.toml"
-    metadata = (
-        "[package]\n"
-        'description = "Offline catalog publication test camera"\n'
-        'license = "Apache-2.0"\n'
-        f'source_url = "{REPOSITORY}"\n'
+    authored = source / "isos-package.json"
+    spec = read(authored)
+    spec["package"].update(
+        description="Offline catalog publication test camera",
+        license="Apache-2.0",
+        source_url=REPOSITORY,
     )
-    authored.write_text(
-        authored.read_text().replace("[package]\n", metadata, 1), encoding="utf-8"
-    )
+    authored.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
     command(("git", "init", "--quiet"), home=home, cwd=source)
     command(("git", "add", "."), home=home, cwd=source)
     command(

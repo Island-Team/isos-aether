@@ -1082,8 +1082,8 @@ fn signed_name_history_installs_the_original_exact_package_offline() {
     ])),
     expected
   );
-  let written: toml::Value =
-    toml::from_str(&fs::read_to_string(consumer.join("isos-package.toml")).unwrap()).unwrap();
+  let written: Value =
+    serde_json::from_slice(&fs::read(consumer.join("isos-package.json")).unwrap()).unwrap();
   assert_eq!(
     serde_json::to_value(&written["dependencies"][0]).unwrap(),
     expected
@@ -1846,13 +1846,8 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
       + &seed(root, "legacy", now + 1800, json!([legacy])),
   )
   .unwrap();
-  let manifest = project.join("isos-package.toml");
-  let source = fs::read_to_string(&manifest).unwrap();
-  fs::write(
-    &manifest,
-    format!("dependencies = [] # keep this comment\n\n{source}"),
-  )
-  .unwrap();
+  let manifest = project.join("isos-package.json");
+  let source: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
   fs::set_permissions(&project, fs::Permissions::from_mode(0o750)).unwrap();
   fs::set_permissions(&manifest, fs::Permissions::from_mode(0o640)).unwrap();
   let before = fs::read(&manifest).unwrap();
@@ -1886,8 +1881,12 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
     json!({"id":"lab/dep", "version":"1.0.0", "uuid":"16ecf74b-ff53-4eb3-a849-1f49b2ead970"})
   );
   let updated = fs::read_to_string(&manifest).unwrap();
-  assert!(updated.contains("# keep this comment"));
-  assert!(updated.ends_with(&source));
+  let mut updated_spec: Value = serde_json::from_str(&updated).unwrap();
+  assert_eq!(
+    updated_spec.as_object_mut().unwrap().remove("dependencies"),
+    Some(json!([pin]))
+  );
+  assert_eq!(updated_spec, source);
   assert_eq!(
     fs::metadata(&project).unwrap().permissions().mode() & 0o777,
     0o750
@@ -1911,9 +1910,8 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
     empty.to_str().unwrap(),
   ];
   assert_eq!(output(run(root, &from_uuid)), pin);
-  let other = fs::read_to_string(empty.join("isos-package.toml")).unwrap();
-  assert!(other.contains("[[dependencies]]"));
-  let manifest: toml::Value = toml::from_str(&other).unwrap();
+  let other = fs::read_to_string(empty.join("isos-package.json")).unwrap();
+  let manifest: Value = serde_json::from_str(&other).unwrap();
   assert_eq!(
     serde_json::to_value(&manifest["dependencies"][0]).unwrap(),
     pin
@@ -1974,8 +1972,11 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   )
   .unwrap();
 
+  let source = project.join("isos-package.json");
+  let spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+  let scaffold = toml::to_string(&spec).unwrap();
+  fs::remove_file(source).unwrap();
   let manifest = project.join("isos-package.toml");
-  let scaffold = fs::read_to_string(&manifest).unwrap();
   let add = |selector, center| {
     run(
       &project,

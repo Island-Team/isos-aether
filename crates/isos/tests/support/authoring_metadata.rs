@@ -6,20 +6,22 @@ const REPOSITORY: &str = "https://github.com/fixture/package-authoring";
 const DESCRIPTION: &str = "Verified package authoring fixture";
 
 pub fn declare(checkout: &Path, compatibility: &str) {
-  let path = checkout.join("isos-package.toml");
-  let mut source: toml::Value = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-  let package = source["package"].as_table_mut().unwrap();
+  let path = checkout.join("isos-package.json");
+  let mut source: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+  let package = source["package"].as_object_mut().unwrap();
   for (field, value) in [
     ("kind", "example".to_owned()),
     ("description", DESCRIPTION.to_owned()),
     ("license", "Apache-2.0".to_owned()),
     ("source_url", format!("{REPOSITORY}.git")),
   ] {
-    package.insert(field.into(), toml::Value::String(value));
+    package.insert(field.into(), Value::String(value));
   }
-  let mut content = toml::to_string(&source).unwrap();
-  content.push_str(compatibility);
-  fs::write(path, content).unwrap();
+  let extra: toml::Table = toml::from_str(compatibility).unwrap();
+  for (key, value) in extra {
+    source[key] = serde_json::to_value(value).unwrap();
+  }
+  fs::write(path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
 }
 
 pub fn commit(checkout: &Path) -> String {

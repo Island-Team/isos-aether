@@ -103,7 +103,7 @@ IsOS API 说明调用方如何声明、部署和使用图组件。
 
 **[源码构建与检查发布][doc:sdk.package.qualification].** 从源码构建，经实际归属方运行时验证精确归档，并准备检查发布。
 
-**[软件包脚手架][doc:sdk.package.scaffolds].** 创建并自定义软件包脚手架，包括检查器和发行元数据。
+**[软件包源码与脚手架][doc:sdk.package.scaffolds].** 创建并自定义软件包脚手架，包括检查器和发行元数据。
 
 <a id="doc-sdk-package-generated-payload-bindings"></a>
 

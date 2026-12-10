@@ -54,8 +54,8 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
     false,
   ));
   assert!(root.join("dependent/sdk/isos_package_check.hpp").is_file());
-  let source = root.join("dependent/isos-package.toml");
-  let base = fs::read_to_string(&source).unwrap();
+  let source = root.join("dependent/isos-package.json");
+  let mut spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
   success(command(
     root,
     &[
@@ -73,13 +73,9 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
   assert_eq!(standalone["schema_version"], "0.2.4");
   assert_eq!(standalone["dependencies"], json!([]));
   let uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
-  let dependencies =
-    format!("\n[[dependencies]]\nid = \"test/library\"\nversion = \"1.2.3\"\nuuid = \"{uuid}\"\n");
-  fs::write(
-    &source,
-    format!("{base}{dependencies}\n[[dependencies]]\nid = \"test/older\"\nversion = \"1.2.3\"\n"),
-  )
-  .unwrap();
+  let dependency = json!({"id":"test/library","version":"1.2.3","uuid":uuid});
+  spec["dependencies"] = json!([dependency, {"id":"test/older","version":"1.2.3"}]);
+  fs::write(&source, serde_json::to_vec(&spec).unwrap()).unwrap();
   let build = [
     "pkg",
     "build",
@@ -93,7 +89,8 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
   assert!(String::from_utf8_lossy(&mixed.stderr).contains("UUID on each dependency"));
   assert!(!root.join("bundle").exists());
 
-  fs::write(&source, format!("{base}{dependencies}")).unwrap();
+  spec["dependencies"] = json!([dependency]);
+  fs::write(&source, serde_json::to_vec(&spec).unwrap()).unwrap();
   success(command(root, &build, false));
   let release: Value =
     serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
@@ -219,8 +216,8 @@ fn archive(root: &Path, generated_payload: bool) -> Package {
     fs::write(&probe_path, &bytes).unwrap();
     Some(bytes)
   };
-  let source: toml::Value =
-    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
+  let source: Value =
+    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
   let uuid = source["package"]["uuid"].as_str().unwrap();
   let dtype = format!("p{}.pkg-test-counter.sample@v0.1", uuid.replace('-', ""));
   let generated = generated_payload.then(|| use_generated_payload(root, &checkout, &dtype));
