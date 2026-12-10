@@ -91,9 +91,30 @@ Use these interfaces to add an external package. IsOS resolves package selectors
 
 A package ID such as `vendor/custom` has publisher and package-name components; `{id,version}` identifies its exact release. This namespace is independent of the node's `core.layer.group.type` placement. Declared library and resource paths use their documented package roots; release asset URLs identify download locations. Neither is a graph reference. See [namespace scopes][doc:sdk.node.namespaces] before choosing contribution names.
 
+### Standard package workflow
+
+This path takes an SDK package from source to a published release and then runs that exact release in a saved graph.
+
+```mermaid
+flowchart TD
+    New["Create the scaffold · isos pkg new"]
+    Author["Edit isos-package.json and implement the package"]
+    Build["Build locally · isos pkg build"]
+    Check["Qualify the candidate with its graphs · isos pkg check"]
+    Release["Publish the checked candidate · isos pkg release --checked"]
+    Install["After Center approval, install the exact release"]
+    Select["Select the installed release and save the graph"]
+    Apply["Check and Apply the saved graph"]
+    Run["Run and inspect the deployment"]
+    Stop["Stop the deployment"]
+    New --> Author --> Build --> Check --> Release --> Install --> Select --> Apply --> Run --> Stop
+```
+
+Build produces `release.json` and the package archive. Package Check rebuilds from the clean source checkout and qualifies its exact candidate archive. Checked publication uses that candidate and its evidence. Graph Check validates the saved deployment selection before Apply.
+
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 
-**[Package release manifest][doc:sdk.package.manifest].** Start here to declare an exact release, its assets, provenance and dependencies.
+**[Package release manifest][doc:sdk.package.manifest].** Read the build’s release manifest for the exact version, assets, provenance, and dependencies.
 
 <a id="release--package-owned-configuration-form"></a>
 

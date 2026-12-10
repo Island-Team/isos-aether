@@ -83,9 +83,30 @@ IsOS API 说明调用方如何声明、部署和使用图组件。
 
 `vendor/custom` 等软件包 ID 由发布者和包名组成；`{id,version}` 标识准确发行。此命名空间独立于节点的 `core.layer.group.type` 位置。已声明的库和资源路径按契约规定的包根目录解释；发行资产 URL 表示下载位置。两者都不是图引用。选择贡献名称前请阅读[命名空间作用域][doc:sdk.node.namespaces]。
 
-<a id="选择所需契约"></a><a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
+<a id="选择所需契约"></a>### 标准软件包流程
 
-**[软件包发行清单][doc:sdk.package.manifest].** 从这里开始声明精确发行版及其资产、来源和依赖。
+此流程从 SDK 软件包源码开始，发布发行版，再使用该精确发行版运行保存图。
+
+```mermaid
+flowchart TD
+    New["创建脚手架 · isos pkg new"]
+    Author["编辑 isos-package.json 并实现软件包"]
+    Build["本地构建 · isos pkg build"]
+    Check["使用候选图进行资格检查 · isos pkg check"]
+    Release["发布已检查的候选版本 · isos pkg release --checked"]
+    Install["软件包中心批准后安装精确发行版"]
+    Select["选择已安装发行版并保存图"]
+    Apply["对保存图执行 Check 和 Apply"]
+    Run["运行并检查部署状态"]
+    Stop["停止部署"]
+    New --> Author --> Build --> Check --> Release --> Install --> Select --> Apply --> Run --> Stop
+```
+
+构建生成 `release.json` 和软件包归档。软件包 Check 从干净的源码检出重新构建，并对产生的精确候选归档进行资格检查。受检发布使用该候选归档及其检查证据。图 Check 在 Apply 前验证保存的部署选择。
+
+<a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
+
+**[软件包发行清单][doc:sdk.package.manifest].** 查看构建生成的发行清单，了解精确版本、资产、来源和依赖。
 
 <a id="release--软件包自带的配置表单"></a><a id="release--package-owned-configuration-form"></a>
 
