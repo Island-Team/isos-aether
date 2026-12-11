@@ -132,7 +132,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 
 **Signed index compatibility.** The manager requires signed v2 snapshots for all Package Center sources, including mirrors and offline imports. Retained verified v1 snapshots preserve signing trust. The first official v2 snapshot must advance beyond any retained verified v1 revision.
 
-**Checked publication.** Use the next contiguous canonical `0.2.x` package version in the package repository, starting at `0.2.0`. The corresponding tag is `v0.2.x`, and the exact catalog pin must be unused. For current manifests, Check requires deployment-local package configuration when the manifest declares configuration or runtime services. For older inputs, schema `0.2.1` always requires it, schemas `0.2.2` and `0.2.3` follow the current rule, and schemas `0.2.0` and `0.1.0` reject it. The package release version is independent of the IsOS product version.
+**Checked publication.** Use the next contiguous canonical `0.2.x` package version in the package repository, starting at `0.2.0`. The corresponding tag is `v0.2.x`, and the exact catalog pin must be unused. For current manifests, Check requires deployment-local package configuration when the manifest declares configuration or runtime services. For older inputs, schema `0.2.1` always requires it, schemas `0.2.2` and `0.2.3` follow the current rule, and schema `0.2.0` rejects it. The package release version is independent of the IsOS product version.
 
 ## Other
 
