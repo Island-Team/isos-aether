@@ -48,19 +48,19 @@ fn signed_updates_agree_between_cli_and_http_without_changing_the_selected_pin()
   let config_entries = seed_snapshot_with_key(
     home,
     SOURCE,
-    json!({"schema_version":1,"source_id":SOURCE,"revision":7,"generated_at":now-60,
+    json!({"schema_version":2,"package_names":[],"source_id":SOURCE,"revision":7,"generated_at":now-60,
       "expires_at":now+3600,"releases":[current,next,wrong,after_gap]}),
     &main_key,
   ) + &seed_snapshot_with_key(
     home,
     "alternate",
-    json!({"schema_version":1,"source_id":"alternate","revision":8,"generated_at":now-60,
+    json!({"schema_version":2,"package_names":[],"source_id":"alternate","revision":8,"generated_at":now-60,
       "expires_at":now+3600,"releases":[foreign]}),
     &key(),
   );
   fs::write(config.join("package-centers.toml"), config_entries).unwrap();
   let cli = |args: &[&str]| command(home).args(args).output().unwrap();
-  let cache = home.join("data/isos/package-indices/lab-center.json");
+  let cache = home.join("data/isos/package-indices/lab-center.v2.json");
   let carried = home.join("carried.json");
   fs::rename(&cache, &carried).unwrap();
   let imported = output(cli(&[
@@ -213,7 +213,7 @@ fn signed_updates_agree_between_cli_and_http_without_changing_the_selected_pin()
   seed_snapshot_with_key(
     home,
     SOURCE,
-    json!({"schema_version":1,"source_id":SOURCE,"revision":7,"generated_at":now-60,
+    json!({"schema_version":2,"package_names":[],"source_id":SOURCE,"revision":7,"generated_at":now-60,
       "expires_at":now-1,"releases":[current,next,wrong,after_gap]}),
     &main_key,
   );

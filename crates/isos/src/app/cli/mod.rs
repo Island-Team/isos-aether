@@ -371,6 +371,7 @@ pub(crate) enum PackageSourceCommand {
     mirror: Option<String>,
     #[arg(long)]
     rotation_proof_file: Option<PathBuf>,
+    /// The signed index schema must be version 2.
     #[arg(long, default_value_t = 2)]
     index_schema: u32,
     #[arg(long, default_value_t = 86400)]

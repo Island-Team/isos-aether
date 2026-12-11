@@ -118,7 +118,7 @@ mod tests {
         namespaces: vec!["lab".into()],
         mirror: None,
         rotation_proof_file: None,
-        index_schema: 1,
+        index_schema: 2,
         enabled: true,
         refresh_interval_seconds: 0,
       },

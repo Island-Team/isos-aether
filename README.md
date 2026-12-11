@@ -130,7 +130,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 
 **Package compatibility.** The current manifest is `isos.package@v1` schema `0.2.4`. The official Package Center’s live catalog, signed index and checked publication require that schema. Use any rejection returned by the server to diagnose an exact release. Local verification and independent sources can still use exact pins with schemas `0.2.0` through `0.2.3` where the selected owner and contributions are supported. These older schemas do not qualify a release for the official Center.
 
-**Signed index compatibility.** The official Center uses index v2 and has retired its v1 routes. Independent sources can use v1 or v2. Mirrors, signed name history and release attestations require v2. The first official v2 snapshot must advance beyond any retained verified v1 revision.
+**Signed index compatibility.** The manager requires signed v2 snapshots for all Package Center sources, including mirrors and offline imports. Retained verified v1 snapshots preserve signing trust. The first official v2 snapshot must advance beyond any retained verified v1 revision.
 
 **Checked publication.** Use the next contiguous canonical `0.2.x` package version in the package repository, starting at `0.2.0`. The corresponding tag is `v0.2.x`, and the exact catalog pin must be unused. For current manifests, Check requires deployment-local package configuration when the manifest declares configuration or runtime services. For older inputs, schema `0.2.1` always requires it, schemas `0.2.2` and `0.2.3` follow the current rule, and schemas `0.2.0` and `0.1.0` reject it. The package release version is independent of the IsOS product version.
 

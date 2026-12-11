@@ -287,11 +287,10 @@ it('adds and removes a signed source while preserving selection when removal fai
     const field = container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
     field.value = value;
   }
-  container.querySelector<HTMLSelectElement>('select[name="index_schema"]')!.value = '2';
   await click('Add source');
   expect(mocks.add).toHaveBeenCalledWith({ ...fields, index_schema: 2 });
   expect(mocks.settings).toHaveBeenCalledTimes(2);
-  const center = container.querySelector<HTMLSelectElement>('select:not([name="index_schema"])')!;
+  const center = container.querySelector<HTMLSelectElement>('select')!;
   expect(Array.from(center.options, (option) => option.value)).toEqual(['', 'lab']);
   await act(async () => {
     center.value = 'lab';
@@ -308,7 +307,7 @@ it('adds and removes a signed source while preserving selection when removal fai
   expect(container.querySelector('[role="alert"]')?.textContent).toBe('Source is used as a mirror');
   await click('Confirm removal');
   expect(mocks.settings).toHaveBeenCalledTimes(3);
-  expect(container.querySelector('select:not([name="index_schema"])')).toBeNull();
+  expect(container.querySelector('select')).toBeNull();
   expect(container.textContent).not.toContain('vendor/camera');
   await act(async () => root.unmount());
 });

@@ -405,7 +405,7 @@ mod tests {
       signed(
         &signer,
         &json!({
-          "schema_version":1,"source_id":SOURCE,"revision":7,"generated_at":now-10,
+          "schema_version":2,"package_names":[],"source_id":SOURCE,"revision":7,"generated_at":now-10,
           "expires_at":now+3600,"releases":[manifest]
         }),
       ),

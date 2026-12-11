@@ -1,6 +1,9 @@
 //! Read and edit the manager's local Package Center trust configuration.
 
-use super::{Paths, atomic_write, bounded, cache, identifier, load_source, read_cached_payload};
+use super::{
+  INDEX_SCHEMA, Paths, atomic_write, bounded, cache, identifier, load_source, read_cached_payload,
+  retired_cache_state,
+};
 use crate::domain::packages::CATALOG;
 use anyhow::{Context, Result, ensure};
 use reqwest::Url;
@@ -36,7 +39,7 @@ pub struct SourceInput {
   pub mirror: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub rotation_proof_file: Option<PathBuf>,
-  #[serde(default = "legacy_schema", skip_serializing_if = "is_legacy_schema")]
+  #[serde(default = "index_schema")]
   pub index_schema: u32,
   #[serde(default = "enabled")]
   pub enabled: bool,
@@ -62,22 +65,20 @@ impl SourceInput {
     })
   }
 
-  pub(super) fn use_official_v2(&mut self) {
+  fn canonicalize_official_url(&mut self) {
     if self.is_official() {
       self.url = CATALOG.to_owned();
-      self.index_schema = 2;
     }
   }
 
   fn entry(&self) -> Result<Value> {
     let mut entry = serde_json::to_value(self)?;
     entry["url"] = json!(self.reported_url());
-    entry["index_schema"] = json!(self.index_schema);
     Ok(entry)
   }
 
   fn reported_url(&self) -> String {
-    // Hand-authored legacy entries bypass the managed add checks.
+    // Hand-authored entries bypass the managed add checks.
     let Ok(url) = Url::parse(&self.url) else {
       return String::new();
     };
@@ -101,8 +102,8 @@ impl SourceInput {
       SourceEditError::Invalid("invalid Package Center source ID")
     );
     ensure!(
-      matches!(self.index_schema, 1 | 2),
-      SourceEditError::Invalid("unsupported Package Center index schema")
+      self.index_schema == INDEX_SCHEMA,
+      SourceEditError::Invalid("Package Center requires index_schema = 2")
     );
     ensure!(
       !self.namespaces.is_empty() && self.namespaces.iter().all(|name| identifier(name)),
@@ -131,12 +132,8 @@ impl fmt::Display for SourceEditError {
 
 impl std::error::Error for SourceEditError {}
 
-fn legacy_schema() -> u32 {
-  1
-}
-
-fn is_legacy_schema(schema: &u32) -> bool {
-  *schema == legacy_schema()
+fn index_schema() -> u32 {
+  INDEX_SCHEMA
 }
 
 fn enabled() -> bool {
@@ -173,7 +170,7 @@ fn parse_config(text: Option<&str>) -> Result<Config> {
     source
       .validate()
       .map_err(|error| anyhow::anyhow!("{error}"))?;
-    source.use_official_v2();
+    source.canonicalize_official_url();
   }
   let mut ids = BTreeSet::new();
   for source in &config.sources {
@@ -287,7 +284,7 @@ pub fn add_source(paths: &Paths, mut input: SourceInput) -> Result<Value> {
     SourceEditError::Conflict("Package Center source ID is already configured")
   );
   validate_mirror(&input, &ids)?;
-  input.use_official_v2();
+  input.canonicalize_official_url();
   let entry = input.entry()?;
   let mut document: DocumentMut = text.as_deref().unwrap_or_default().parse()?;
   let table = toml_edit::ser::to_document(&input)
@@ -307,19 +304,16 @@ pub fn add_source(paths: &Paths, mut input: SourceInput) -> Result<Value> {
     "Package Center rotation proof does not match the local trust record",
   ))?;
   let path = cache(paths, &source);
-  for schema in [1, 2] {
-    let candidate = path.with_file_name(super::cache_name(&source, schema));
-    let cached = read_cached_payload(&source, &candidate).context(SourceEditError::Conflict(
-      "Package Center signing policy conflicts with the retained cache",
-    ))?;
-    if schema == source.index_schema
-      && let Some((payload, _)) = cached
-    {
-      super::verify_snapshot(&source, &payload, chrono::Utc::now().timestamp()).context(
-        SourceEditError::Conflict("Package Center source policy conflicts with the retained index"),
-      )?;
-    }
+  if let Some((payload, _)) = read_cached_payload(&source, &path).context(
+    SourceEditError::Conflict("Package Center signing policy conflicts with the retained cache"),
+  )? {
+    super::verify_snapshot(&source, &payload, chrono::Utc::now().timestamp()).context(
+      SourceEditError::Conflict("Package Center source policy conflicts with the retained index"),
+    )?;
   }
+  retired_cache_state(&source, &path).context(SourceEditError::Conflict(
+    "Package Center signing policy conflicts with the retired cache",
+  ))?;
   write_config(paths, &document)?;
   Ok(entry)
 }
@@ -368,13 +362,13 @@ mod tests {
   use super::*;
 
   #[test]
-  fn official_source_uses_v2_without_rewriting_existing_configuration() {
+  fn sources_default_to_v2_and_reject_explicit_v1_without_rewriting_configuration() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths::from_home(temp.path()).unwrap();
     fs::create_dir_all(&paths.config).unwrap();
     let key = "ab".repeat(32);
     let raw = format!(
-      "[[sources]]\nid = \"island\"\nurl = \"https://os-island.com\"\npublic_key = \"{key}\"\nnamespaces = [\"island\"]\nindex_schema = 1\n"
+      "[[sources]]\nid = \"island\"\nurl = \"https://os-island.com\"\npublic_key = \"{key}\"\nnamespaces = [\"island\"]\n"
     );
     let config = paths.config.join(FILE);
     fs::write(&config, &raw).unwrap();
@@ -382,7 +376,16 @@ mod tests {
     assert_eq!(source["url"], CATALOG);
     assert_eq!(source["index_schema"], 2);
     assert_eq!(source["public_key"], key);
-    assert_eq!(fs::read_to_string(config).unwrap(), raw);
+    assert_eq!(fs::read_to_string(&config).unwrap(), raw);
+    let explicit_v1 = format!("{raw}index_schema = 1\n");
+    fs::write(&config, &explicit_v1).unwrap();
+    assert!(
+      list_sources(&paths)
+        .unwrap_err()
+        .to_string()
+        .contains("requires index_schema = 2")
+    );
+    assert_eq!(fs::read_to_string(config).unwrap(), explicit_v1);
   }
 
   #[test]
