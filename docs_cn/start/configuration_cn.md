@@ -226,18 +226,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 
 仅在需要时创建目录。名为 `cache` 的目录必须可重新生成；保存的图、归属方记忆和用户文件不能放在其中。源码开发中的测试运行按[证据保留流程][doc:contributing.evidence-retention]处理。
 
-**旧数据目录迁移。** 先停止所有归属方并备份，在安装根目录选择一条命令：
-
-**`var/lib/<owner>/` 或旧 `ISOS_HOME/data/`。** `python3 scripts/migrate_var_data.py .` → 角色目录
-
-**旧 XDG 默认布局。** `python3 scripts/migrate_var_data.py --xdg "$XDG_DATA_HOME"`，使用实际根目录（通常 `~/.local/share`）；`<根>/isos/` → `<根>/island/isos/`，托管 EI 状态 → `<根>/island/ei/`
-
-**标准系统根目录。** 确认 `/var/lib/island/<owner>/` 和 `/var/log/island/<owner>/` 后，以写入权限执行 `python3 scripts/migrate_var_data.py --system /`。归属方文件 → 角色目录；日志 → `log/`。
-
-工具检查符号链接／特殊文件，经临时目标复制持久文件，验证 SHA-256 后公布。重试接受相同内容；目标不同则停止。旧文件保留。不复制缓存、socket 或临时文件；旧便携 `var/log/` 留在原处。系统迁移不改 `/var/cache/island` 和 `/run/island`。自定义根目录需按相同映射人工审核复制。
-
-迁移中断后，检查并移除 `.migration-pending` 再重试。启动所有者并核实迁移后的记录与路径，再清理旧文件。
-
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../contributing_cn.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../specs/core/eos/providers_cn.md>

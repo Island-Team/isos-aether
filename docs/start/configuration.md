@@ -226,18 +226,6 @@ IsOS, EOS, and EI each own a separate mutable directory. Source and portable ins
 
 Folders are created only when needed. A directory named `cache` is always rebuildable; never put saved graphs, owner memory, or user files there. For source-development test runs, follow the [evidence retention procedure][doc:contributing.evidence-retention].
 
-**Migration from an older data layout.** Stop all owners and back up first. Select one command from the installation root:
-
-**`var/lib/<owner>/` or old `ISOS_HOME/data/`.** `python3 scripts/migrate_var_data.py .` → role folders
-
-**Former XDG default.** `python3 scripts/migrate_var_data.py --xdg "$XDG_DATA_HOME"` with the actual root (usually `~/.local/share`); `<root>/isos/` → `<root>/island/isos/`, managed EI state → `<root>/island/ei/`
-
-**Standard system roots.** Confirm `/var/lib/island/<owner>/` and `/var/log/island/<owner>/`, then `python3 scripts/migrate_var_data.py --system /` with write permission. Owner files → role folders; logs → `log/`.
-
-The utility checks symlinks/special files, copies durable files through temporary destinations, verifies SHA-256 and publishes. Identical destinations are accepted on retry; differing contents stop migration. Old files stay intact. Caches, sockets and temporary files are not copied; old portable `var/log/` stays in place. System migration leaves `/var/cache/island` and `/run/island` unchanged. Custom roots need an operator-reviewed copy using the same mapping.
-
-After an interrupted migration, inspect `.migration-pending` and remove it before retrying. Verify the migrated records and paths with the owners running before retiring old files.
-
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../contributing.md#doc-contributing-evidence-retention>
 [doc:design.eos.providers]: <../specs/core/eos/providers.md>
