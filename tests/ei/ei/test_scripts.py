@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import ClassVar
 
 import pytest
-
 from ei.lib.config import ModelConfig, load_model_bindings
 from scripts.ei.generate_eos_proto import _remove_retired_cache
 

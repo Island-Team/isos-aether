@@ -16,23 +16,6 @@ class PredictorSettings(DirectSettings):
   shadow_mode: bool = True
 
 
-@node(
-  "ei.cognition.world.predictor@v0.2",
-  settings=PredictorSettings,
-  documentation="../core/ei/library.md",
-  graph_error="isolated_node_only",
-  availability="ready_for_direct_invocation",
-  package_required=False,
-  implementation="built_in",
-)
-class Predictor(DirectDeclaration):
-  """Isolated EI cognition node; direct owner invocation only."""
-
-  input_port = "candidate"
-  input_type = "motion_proposal@v0.2"
-  output_type = "prediction@v0.2"
-
-
 class PredictorHandler:
   """Deterministic non-actuating baseline for one candidate proposal."""
 
@@ -66,3 +49,22 @@ class PredictorHandler:
     }
     validate_value(output_type, output, now=now)
     return output_type, output
+
+
+@node(
+  "ei.cognition.world.predictor@v0.2",
+  settings=PredictorSettings,
+  documentation="../core/ei/library.md",
+  graph_error="isolated_node_only",
+  availability="ready_for_direct_invocation",
+  package_required=False,
+  implementation="built_in",
+)
+class Predictor(DirectDeclaration):
+  """Isolated EI cognition node; direct owner invocation only."""
+
+  handler = PredictorHandler
+
+  input_port = "candidate"
+  input_type = "motion_proposal@v0.2"
+  output_type = "prediction@v0.2"

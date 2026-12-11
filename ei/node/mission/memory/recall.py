@@ -13,22 +13,6 @@ if TYPE_CHECKING:
   from ei.node.node import IsolatedNode
 
 
-@node(
-  "ei.mission.memory.recall@v0.2",
-  settings=MemorySettings,
-  documentation="../core/ei/library.md",
-  graph_error="isolated_node_only",
-  availability="ready_for_direct_invocation",
-  package_required=False,
-  implementation="built_in",
-)
-class Recall(DirectDeclaration):
-  """Isolated EI cognition node; direct owner invocation only."""
-
-  input_port = "query"
-  input_type = output_type = "memory_reference@v0.2"
-
-
 class RecallHandler(MemoryHandler):
   """Resolve an existing record only when its policy scope matches."""
 
@@ -47,3 +31,21 @@ class RecallHandler(MemoryHandler):
     if record is None or record["policy_id"] != value["policy_id"]:
       raise ValueError("memory reference unavailable or policy denied")
     return data_type, record.copy()
+
+
+@node(
+  "ei.mission.memory.recall@v0.2",
+  settings=MemorySettings,
+  documentation="../core/ei/library.md",
+  graph_error="isolated_node_only",
+  availability="ready_for_direct_invocation",
+  package_required=False,
+  implementation="built_in",
+)
+class Recall(DirectDeclaration):
+  """Isolated EI cognition node; direct owner invocation only."""
+
+  handler = RecallHandler
+
+  input_port = "query"
+  input_type = output_type = "memory_reference@v0.2"

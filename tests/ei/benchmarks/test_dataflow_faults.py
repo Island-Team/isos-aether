@@ -1,26 +1,17 @@
 """Fault smoke through a real EI owner and its external package process.
 
-EOS-shaped inputs use the production HTTP ingress. This does not qualify EOS
-hardware routing or missing public package-to-built-in graph routes.
+EOS-shaped inputs use the production framed data lane. The fixture covers EI
+admission and external package delivery.
 """
 
 from __future__ import annotations
 
-import copy
-import json
-import os
-import socket
 import time
 from pathlib import Path
 
 import pytest
-from ei.core.system.setup import MAX_SETUP_INPUT_BYTES
-from isos_foundation.transport import Channel, Kind, ProtocolError
-from isos_foundation.transport._contract import (
-  CONTRACT_DIGEST,
-  INPUT_LIMIT,
-  SESSION_VERSION,
-)
+from isos_foundation.transport import ProtocolError
+from isos_foundation.transport._contract import INPUT_LIMIT
 from tests.ei.benchmarks.context_fixture import (
   ContextOwner,
   add_context_consumers,
@@ -74,21 +65,22 @@ def _input(owner: ContextOwner, sequence: int) -> dict:
 
 def test_package_rejects_stale_replayed_and_malformed_evidence(live_owner):
   owner = live_owner
-  assert control(owner.path, "input", _input(owner, 1))[0] == 200
-  for sequence in [1, 0]:
-    status, reply = control(owner.path, "input", _input(owner, sequence))
-    assert status == 503 and reply["error"] == "node_input_failed"
-  stale = _input(owner, 2)
-  stale["payload"]["source_unix_ns"] -= 120_000_000_000
-  assert control(owner.path, "input", stale)[0] == 503
-  malformed = _input(owner, 2)
-  malformed["payload"]["sentinel"] = "invalid"
-  assert control(owner.path, "input", malformed)[0] == 503
-  foreign_clock = _input(owner, 2)
-  foreign_clock["payload"]["sample"]["clock"] = "simulation"
-  assert control(owner.path, "input", foreign_clock)[0] == 503
-  # A rejected input cannot advance the accepted sequence cursor.
-  assert control(owner.path, "input", _input(owner, 2))[0] == 200
+  with owner.data_channel() as channel:
+    assert owner.send_data(channel, _input(owner, 1))[0] == 200
+    for sequence in [1, 0]:
+      status, reply = owner.send_data(channel, _input(owner, sequence))
+      assert status == 503 and reply["error"] == "node_input_failed"
+    stale = _input(owner, 2)
+    stale["payload"]["source_unix_ns"] -= 120_000_000_000
+    assert owner.send_data(channel, stale)[0] == 503
+    malformed = _input(owner, 2)
+    malformed["payload"]["sentinel"] = "invalid"
+    assert owner.send_data(channel, malformed)[0] == 503
+    foreign_clock = _input(owner, 2)
+    foreign_clock["payload"]["sample"]["clock"] = "simulation"
+    assert owner.send_data(channel, foreign_clock)[0] == 503
+    # A rejected input cannot advance the accepted sequence cursor.
+    assert owner.send_data(channel, _input(owner, 2))[0] == 200
   owner.stop()
   rows = list(iter_receipts(owner.directory))
   assert [row["sequence"] for row in rows] == [1, 2]
@@ -98,81 +90,45 @@ def test_package_rejects_stale_replayed_and_malformed_evidence(live_owner):
 def test_owner_fences_identity_source_and_after_stop(live_owner):
   owner = live_owner
   good = _input(owner, 1)
-  for field, value in [("run_id", "wrong-run"), ("revision", "b" * 64)]:
-    request = {**good, field: value}
-    status, reply = control(owner.path, "input", request)
-    assert status == 409 and reply["error"] == "run_identity_mismatch"
-  for field, value in [
-    ("source_node", "eos/pool/custom/foreign"),
-    ("source_port", "foreign"),
-    ("port", "foreign"),
-  ]:
-    status, reply = control(owner.path, "input", {**good, field: value})
-    assert status == 422 and reply["error"] == "node_input_route_unavailable"
-  assert control(owner.path, "input", good)[0] == 200
+  with owner.data_channel() as channel:
+    for field, value in [("run_id", "wrong-run"), ("revision", "b" * 64)]:
+      request = {**good, field: value}
+      status, reply = owner.send_data(channel, request)
+      assert status == 400 and reply["error"] == "invalid_envelope"
+    for field, value in [
+      ("source_node", "eos/pool/custom/foreign"),
+      ("source_port", "foreign"),
+      ("port", "foreign"),
+    ]:
+      status, reply = owner.send_data(channel, {**good, field: value})
+      assert status == 422 and reply["error"] == "node_input_route_unavailable"
+    assert owner.send_data(channel, good)[0] == 200
   stopped = owner.stop()
   assert stopped["terminal"]["worker_exited"]
   before = list(iter_receipts(owner.directory))
-  status, reply = control(owner.path, "input", _input(owner, 2))
-  assert status == 409 and reply["error"] == "run_identity_mismatch"
+  with pytest.raises((EOFError, OSError, ProtocolError)):
+    owner.data_channel()
   assert list(iter_receipts(owner.directory)) == before
 
 
-def test_http_oversize_and_payload_shape_rejection(live_owner):
+def test_retired_http_input_and_payload_shape_rejection(live_owner):
   owner = live_owner
-  wrong_shape = copy.deepcopy(_input(owner, 1))
-  wrong_shape["payload"] = []
-  assert control(owner.path, "input", wrong_shape)[0] == 400
-  # The production HTTP parser rejects the declared length before reading a body.
-  with socket.socket(socket.AF_UNIX) as peer:
-    peer.settimeout(5)
-    peer.connect(str(owner.path))
-    peer.sendall(
-      f"POST /v1/input HTTP/1.1\r\nHost: owner\r\nContent-Length: {MAX_SETUP_INPUT_BYTES + 1}\r\n\r\n".encode()
-    )
-    response = bytearray()
-    while block := peer.recv(4096):
-      response.extend(block)
-  header, body = response.split(b"\r\n\r\n", 1)
-  assert header.split()[1] == b"413"
-  assert json.loads(body)["error"] == "request_too_large"
-  # Oversize and malformed submissions leave the valid route usable.
-  assert control(owner.path, "input", _input(owner, 1))[0] == 200
+  request = _input(owner, 1)
+  assert control(owner.path, "input", request) == (404, {"error": "not_found"})
+  with owner.data_channel() as channel:
+    status, reply = owner.send_data(channel, {**request, "payload": []})
+    assert status == 400 and reply["error"] == "invalid_node_input"
+    assert owner.send_data(channel, request)[0] == 200
   owner.stop()
   assert len(list(iter_receipts(owner.directory))) == 1
 
 
-def _bridge(owner: ContextOwner) -> Channel:
-  connection = socket.socket(socket.AF_UNIX)
-  connection.settimeout(5)
-  connection.connect(str(owner.path) + ".bridge")
-  channel = Channel(connection, expected_uid=os.getuid(), frame_timeout=5)
-  try:
-    with channel.handshake(
-      {
-        "schema_version": SESSION_VERSION,
-        "contract_digest": CONTRACT_DIGEST,
-        "core": "eos",
-        "receiver": "ei",
-        "run_id": owner.run_id,
-        "revision": owner.revision,
-      }
-    ) as response:
-      assert response.kind == Kind.ACK
-  except BaseException:
-    channel.close()
-    raise
-  return channel
-
-
 def test_negotiated_bridge_rejects_oversize_and_fences_stop(live_owner):
   owner = live_owner
-  channel = _bridge(owner)
+  channel = owner.data_channel()
   identity = {"run_id": owner.run_id, "revision": owner.revision}
   try:
-    with channel.request(identity, json.dumps(_input(owner, 1)).encode()) as response:
-      assert response.kind == Kind.ACK
-      assert response.metadata_object()["status"] == 200
+    assert owner.send_data(channel, _input(owner, 1))[0] == 200
     # The negotiated lane's receiver quota includes the owner-input envelope.
     with (
       pytest.raises((EOFError, OSError, ProtocolError)),
@@ -182,9 +138,9 @@ def test_negotiated_bridge_rejects_oversize_and_fences_stop(live_owner):
   finally:
     channel.close()
   # Receiver isolates the failed connection; a new session still works.
-  channel = _bridge(owner)
+  channel = owner.data_channel()
   channel.close()
   owner.stop()
   with pytest.raises((EOFError, OSError, ProtocolError)):
-    _bridge(owner)
+    owner.data_channel()
   assert len(list(iter_receipts(owner.directory))) == 1

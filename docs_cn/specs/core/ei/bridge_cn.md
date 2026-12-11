@@ -64,11 +64,11 @@ Ink TUI 使用 IsOS 的进程、就绪及日志投影，通过 IsOS 发出生命
 
 System 分离数据会话机制、私有 Unix 交换和有界日志。具体激活及回执路径策略位于 trigger 节点旁；Core 接收 owner 状态与回调，不嵌入内置 ID。
 
-Linux owner 适配器通过 isos-foundation 和 isos_foundation.transport 复用持久 Unix 流及密封不可变 memfd 快照。[基础设施契约][doc:sdk.infra]定义帧、对端与运行准入、描述符、预算及回退。各 owner 使用独立有界数据监听，残缺帧和空闲客户端不占用生命周期 socket。分发仍遵守 owner 锁和串行状态修改；独立传输不代表领域执行并行。
+Linux owner 适配器通过 isos-foundation 和 isos_foundation.transport 复用持久 Unix 流及密封不可变 memfd 快照。[基础设施契约][doc:sdk.infra]定义帧、对端与运行准入、描述符及预算。各 owner 使用独立有界数据监听，残缺帧和空闲客户端不占用生命周期 socket。分发仍遵守 owner 锁和串行状态修改；独立传输不代表领域执行并行。
 
 EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发布共享正在进行的握手。短时缓存锁保护替换及移除，不覆盖 socket I/O；Stop 清空缓存并关闭 socket 收发，唤醒阻塞的握手与回复等待。失败只能移除原通道，不能移除之后的替代通道。
 
-接收映射在领域分发与确认前释放。连接及帧等待均有界。Stop 关闭准入及全部会话，新运行使用新身份。不确定交换不经旧 socket 重放。不可变快照避免可变复用竞争，但仍付出分配、复制、密封及映射成本。当前适配器解析 JSON，尚无通用原始张量、图像节点端口或 GPU carrier。
+接收映射在领域分发与确认前释放。连接及帧等待均有界。Stop 关闭准入及全部会话，新运行使用新身份。EI 和 EOS 在对端桥接监听缺失时返回投递失败。双向图输入均通过帧协议数据监听提交。不可变快照避免可变复用竞争，但仍付出分配、复制、密封及映射成本。当前适配器解析 JSON，尚无通用原始张量、图像节点端口或 GPU carrier。
 
 **资格范围。** 真实 owner、进程及本地 EOS stub 检查覆盖操作身份、协调恢复、栅栏和 Stop，不证明物理运动或整部署延迟。复现见[开发检查][doc:contributing.verify-the-changed-boundary]。通用二进制图投递及已安装后端持续运行资格仍属后续工作。
 

@@ -575,8 +575,6 @@ def _setup_values(request: dict[str, Any]) -> ManagedValues:
 def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
   op = request["op"]
   if op == "identity":
-    from ei.node.node import PORTS
-
     return {
       "schema_version": SETUP_SCHEMA_VERSION,
       "ok": True,
@@ -590,7 +588,9 @@ def _setup_reply(request: dict[str, Any]) -> dict[str, Any]:
         "supported_graph_versions": list(SUPPORTED_GRAPH_VERSIONS),
         "supported_node_type_versions": list(SUPPORTED_NODE_TYPE_VERSIONS),
         "supported_node_types": sorted(
-          node_id for node_id in definitions() if node_id not in PORTS
+          node_id
+          for node_id, definition in definitions().items()
+          if definition.graph_error != "isolated_node_only"
         ),
         "features": list(SETUP_FEATURES),
         "setup_schema_version": SETUP_SCHEMA_VERSION,

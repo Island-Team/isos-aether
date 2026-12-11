@@ -10,6 +10,8 @@ EI 负责认知和执行状态。在受管部署中，IsOS 使用 Apply 生成�
 
 日常使用请[安装已验证的发行包][doc:isos.production]并使用随附的 EI 运行时，开发时可从源码构建。在图中配置模型、Robot Context 和 Bridge 节点，并检查生效设置。按首次部署通过 IsOS 执行 Check、Apply 和 Run。首次运行请使用纯软件演示。对于硬件工作流，在所选配置中设置外部 EOS 端点。
 
+随附的 EI 运行时从共享目录 `share/isos/config/` 读取出厂配置。请安装完整的已验证发行包，确保该目录包含 `ei.toml` 和 EOS 资源映射 `eos.toml`。
+
 独立 Agent 管线、断连北向 API 与 ready-empty 启动已退役。`ei/bin/ei --mode live` 现在拒绝并引导操作员使用 IsOS。管理器通过私有 EI owner 创建并连接已验证节点；`--managed --health-only` 只是受监督的存活子进程。旧 `ei.toml` 管线设置不再自动启动模型、任务队列或记忆循环，实际 Agent 行为通过图节点配置。
 
 通过 IsOS 状态和日志检查精确 Run 与图修订。使用 `isos deployment stop` 并等待 owner 确认和直接子进程退出。`ei-config` 与 `ei --capabilities` 仍提供配置准备和 reader 检查，不授予执行器权限。凭据保留在私有配置中，不进入图诊断。

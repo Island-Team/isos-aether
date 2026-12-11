@@ -597,31 +597,32 @@ def test_failed_old_channel_cannot_evict_replacement(owner, monkeypatch) -> None
     new_peer.close()
 
 
-def test_concurrent_unsent_requests_keep_legacy_fallback(owner, monkeypatch) -> None:
+def test_concurrent_unsent_requests_fail_when_eos_bridge_is_missing(
+  owner, monkeypatch
+) -> None:
   from ei.core.system import owner_service
 
   server, _, _ = owner
   entered, release = threading.Event(), threading.Event()
-  results, failures, fallback = [], [], []
+  failures = []
   connect = socket.socket.connect
 
   def absent_bridge(client, path):
-    if path == "legacy.sock.bridge":
+    if path == "missing.sock.bridge":
       entered.set()
       assert release.wait(1)
       raise FileNotFoundError(path)
     return connect(client, path)
 
   def http(path, route, request):
-    fallback.append((path, route, request))
-    return 200, {"ok": True}
+    pytest.fail("missing bridge must never submit HTTP input")
 
   monkeypatch.setattr(socket.socket, "connect", absent_bridge)
   monkeypatch.setattr(owner_service, "_post_owner", http)
 
   def publish():
     try:
-      results.append(server.post_input("legacy.sock", json.loads(_request())))
+      server.post_input("missing.sock", json.loads(_request()))
     except Exception as exc:  # noqa: BLE001 -- surface test thread failures
       failures.append(exc)
 
@@ -636,9 +637,9 @@ def test_concurrent_unsent_requests_keep_legacy_fallback(owner, monkeypatch) -> 
     release.set()
     for worker in workers:
       worker.join(2)
-  assert not failures
-  assert results == [(200, {"ok": True})] * 3
-  assert len(fallback) == 3
+  assert all(not worker.is_alive() for worker in workers)
+  assert len(failures) == 3
+  assert all(isinstance(error, ProtocolError) for error in failures)
   assert not server.bridge_channels and not server.bridge_opening
 
 
@@ -783,12 +784,15 @@ def test_stop_reclaims_all_idle_sessions_for_next_run(owner) -> None:
 
 
 @pytest.mark.parametrize("version", [True, 1.0])
-def test_legacy_input_uses_same_strict_schema(owner, version) -> None:
+def test_bridge_rejects_non_integer_input_schema_version(owner, version) -> None:
   _, node, path = owner
-  request = json.loads(_request())
-  request["schema_version"] = version
-  status, _ = _http(path, "/v1/input", request)
-  assert status == 400
+  with _connect(path) as channel:
+    _hello(channel)
+    with (
+      pytest.raises((EOFError, OSError, ProtocolError)),
+      channel.request(RUN, _request(schema_version=version)),
+    ):
+      pytest.fail("non-integer input schema version was accepted")
   assert node.values == []
 
 
@@ -864,7 +868,9 @@ def test_unconfirmed_stop_keeps_activation_admission_closed(owner, monkeypatch):
   assert node.values == []
 
 
-def test_core_session_handshake_fences_http_fallback_and_wrong_peer(owner) -> None:
+def test_core_session_handshake_rejects_retired_http_input_and_wrong_peer(
+  owner,
+) -> None:
   from isos_foundation.transport import session
 
   server, node, path = owner
@@ -882,12 +888,9 @@ def test_core_session_handshake_fences_http_fallback_and_wrong_peer(owner) -> No
     ):
       pytest.fail("stale peer reached an active bridge")
   request = json.loads(_request())
-  assert _http(path, "/v1/input", request) == (409, {"error": "core_session_mismatch"})
+  assert _http(path, "/v1/input", request) == (404, {"error": "not_found"})
   request["core_session_id"] = local
-  assert _http(path, "/v1/input", request) == (
-    409,
-    {"error": "session_fenced_bridge_required"},
-  )
+  assert _http(path, "/v1/input", request) == (404, {"error": "not_found"})
   with (
     _connect(path) as channel,
     channel.handshake(session.with_peer_pair(hello, (peer, local))) as ack,

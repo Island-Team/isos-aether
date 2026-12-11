@@ -59,8 +59,6 @@ def _activation_graph(source, input_id, output_id):
 def test_fleet_cross_edge_routes_to_selected_eos_owner(
   tmp_path: Path, monkeypatch
 ) -> None:
-  from ei.core.system import owner_service
-
   server = _OwnerServer(str(tmp_path / "ei.sock"), _Handler)
   try:
     server.run_id = "run-1"
@@ -74,18 +72,17 @@ def test_fleet_cross_edge_routes_to_selected_eos_owner(
     server.cross_outputs[source] = [
       ("eos/right/dispatcher/parts/drive", "drive", "command")
     ]
-    calls: list[tuple[str, str, dict[str, Any]]] = []
+    calls: list[tuple[str, dict[str, Any]]] = []
 
-    def post(path: str, route: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-      calls.append((path, route, body))
+    def post(path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+      calls.append((path, body))
       return 200, {"ok": True, "run_id": server.run_id, "revision": server.revision}
 
-    monkeypatch.setattr(owner_service, "_post_owner", post)
+    monkeypatch.setattr(server, "post_input", post)
     server.emit_node(source, {"port": "command", "payload": {"speed": 1}})
     assert len(calls) == 1
     assert calls[0][0] == str(tmp_path / "right.sock")
-    assert calls[0][1] == "/v1/input"
-    assert calls[0][2]["node"] == "eos/dispatcher/parts/drive"
+    assert calls[0][1]["node"] == "eos/dispatcher/parts/drive"
   finally:
     server.server_close()
 

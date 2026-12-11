@@ -1,7 +1,7 @@
 """Shipped direct-only node declaration."""
 
 from ei.lib.node import node
-from ei.node.cognition.policy.policy import PolicySettings
+from ei.node.cognition.policy.policy import PolicyHandler, PolicySettings
 from ei.node.node import DirectDeclaration
 
 
@@ -17,6 +17,7 @@ from ei.node.node import DirectDeclaration
 class Vla(DirectDeclaration):
   """Isolated EI cognition node; direct owner invocation only."""
 
+  handler = PolicyHandler
   input_type = "vla_input@v0.2"
   output_type = "grounded_goal@v0.2"
 

@@ -10,6 +10,8 @@ EI owns cognition and execution state. In a managed deployment, IsOS starts EI w
 
 [Install a verified release][doc:isos.production] to use its bundled EI runtime, or build from source for development. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following first deployment. Use the software demo for a first run. For hardware workflows, configure the external EOS endpoint in the selected profile.
 
+The bundled EI runtime reads its factory settings from the shared `share/isos/config/` directory. Install the complete verified bundle so this directory includes `ei.toml` and the EOS resource map `eos.toml`.
+
 The standalone Agent pipeline, disconnected northbound API and ready-empty launch are retired. `ei/bin/ei --mode live` now rejects and directs operators to IsOS. The manager uses the private EI owner to create and connect verified nodes; `--managed --health-only` is only its supervised liveness child. No automatic model, mission queue or memory loop starts from legacy `ei.toml` pipeline settings. Configure actual Agent behavior on the graph nodes.
 
 Use IsOS status and logs to inspect the exact Run and graph revision. Stop through `isos deployment stop` and wait for owner confirmation and direct-child exit. Configuration preparation and reader inspection remain available through `ei-config` and `ei --capabilities`; neither grants actuator authority. Keep credentials in private configuration and out of graph diagnostics.

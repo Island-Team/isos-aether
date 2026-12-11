@@ -402,27 +402,28 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
   tmp_path, monkeypatch
 ):
   import socketserver
-  from http.server import BaseHTTPRequestHandler
 
   from ei.lib.node import Reject
+  from isos_foundation.transport import Kind, recv_frame, send_frame, session
 
   calls = []
+  run_id, revision = "publication", "a" * 64
 
-  class EOS(BaseHTTPRequestHandler):
-    def do_POST(self):
-      calls.append(
-        (self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+  class EOS(socketserver.BaseRequestHandler):
+    def handle(self):
+      self.request.settimeout(2)
+      with recv_frame(self.request) as hello:
+        assert hello.kind == Kind.HELLO
+        assert hello.metadata_object() == session.hello("ei", "eos", run_id, revision)
+      send_frame(self.request, Kind.ACK, 0, session.hello_ack("eos", run_id, revision))
+      with recv_frame(self.request) as delivery:
+        assert delivery.kind == Kind.DATA
+        calls.append(json.loads(bytes(delivery.payload)))
+        sequence = delivery.sequence
+      reply = {"ok": True, "run_id": run_id, "revision": revision}
+      send_frame(
+        self.request, Kind.ACK, sequence, {"status": 200}, json.dumps(reply).encode()
       )
-      raw = json.dumps(
-        {"ok": True, "run_id": "publication", "revision": "a" * 64}
-      ).encode()
-      self.send_response(200)
-      self.send_header("Content-Length", str(len(raw)))
-      self.end_headers()
-      self.wfile.write(raw)
-
-    def log_message(self, *args):
-      pass
 
   @node("ei.bridge.publication.ownerout@v0.2")
   class Source(Node):
@@ -433,7 +434,7 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
       )
 
   eos_path = str(tmp_path / "eos.sock")
-  eos = socketserver.UnixStreamServer(eos_path, EOS)
+  eos = socketserver.UnixStreamServer(eos_path + ".bridge", EOS)
   thread = threading.Thread(target=eos.serve_forever, daemon=True)
   thread.start()
   source = "ei/bridge/publication/a"
@@ -451,7 +452,7 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
       }
     ],
   )
-  server.run_id, server.revision = "publication", "a" * 64
+  server.run_id, server.revision = run_id, revision
   server.eos_owner_paths = {"primary": eos_path}
   try:
     runtime = server.custom_nodes[source]
@@ -461,21 +462,18 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
     ]
     runtime.node.output.publish(Value(value=7))
     assert calls == [
-      (
-        "/v1/input",
-        {
-          "schema_version": 1,
-          "core": "eos",
-          "op": "input",
-          "run_id": "publication",
-          "revision": "a" * 64,
-          "node": "eos/interface/ingress/echo",
-          "port": "value",
-          "source_node": source,
-          "source_port": "value",
-          "payload": {"value": 7},
-        },
-      )
+      {
+        "schema_version": 1,
+        "core": "eos",
+        "op": "input",
+        "run_id": "publication",
+        "revision": "a" * 64,
+        "node": "eos/interface/ingress/echo",
+        "port": "value",
+        "source_node": source,
+        "source_port": "value",
+        "payload": {"value": 7},
+      }
     ]
     server.fence_sdk_emissions()
     with pytest.raises(Reject, match="closed"):

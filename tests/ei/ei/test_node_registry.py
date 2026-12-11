@@ -336,8 +336,6 @@ def test_owner_cross_core_input_checks_exact_source(
   server.start_nodes(
     graph, [{"id": "sample/ei", "version": "1.0.0", "path": str(root)}], "run", "a" * 64
   )
-  handler = object.__new__(_Handler)
-  handler.server = server
   request = {
     "schema_version": 1,
     "core": "ei",
@@ -351,19 +349,18 @@ def test_owner_cross_core_input_checks_exact_source(
     "source_port": "data",
   }
   try:
-    status, reply = handler._input(request)
+    status, reply = server.input_data(request)
     assert status == 200 and reply["outputs"][0]["output"] == {
       "port": "data",
       "payload": {"value": 3},
     }
-    assert handler._input({**request, "source_node": "eos/other"})[0] == 422
-    assert handler._input({**request, "revision": "b" * 64})[0] == 409
+    assert server.input_data({**request, "source_node": "eos/other"})[0] == 422
+    assert server.input_data({**request, "revision": "b" * 64})[0] == 409
   finally:
     server.server_close()
 
 
 def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
-  from ei.core.system import owner_service
   from ei.core.system.owner_service import _Handler, _OwnerServer
 
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
@@ -376,12 +373,12 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
   ]
   calls: list[dict] = []
 
-  def reply(_path: str, route: str, request: dict) -> tuple[int, dict]:
-    assert route == "/v1/input"
+  def reply(path: str, request: dict) -> tuple[int, dict]:
+    assert path == server.eos_owner_path
     calls.append(request)
     return 200, {"ok": True, "run_id": "run", "revision": "a" * 64}
 
-  monkeypatch.setattr(owner_service, "_post_owner", reply)
+  monkeypatch.setattr(server, "post_input", reply)
   try:
     server.emit_node(
       "ei/cognition/custom/source", {"port": "output", "payload": {"value": 4}}

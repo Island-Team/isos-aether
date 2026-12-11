@@ -26,7 +26,7 @@ def test_ei_build_recipe_uses_synchronized_environment(
   uv.chmod(0o755)
   environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}"}
   subprocess.run(
-    [str(root.parent / "scripts/ei/platform/dispatch.sh"), "build", "--wheel"],
+    [str(root.parent / "scripts/ei/platform/dispatch.sh"), "build"],
     cwd=tmp_path,
     env=environment,
     check=True,
@@ -38,7 +38,7 @@ def test_ei_build_recipe_uses_synchronized_environment(
     ),
     "sync --locked --python 3.12 --all-extras --no-install-project",
     "sync --locked --python 3.12 --all-extras --no-build-isolation",
-    "build --no-build-isolation --wheel",
+    "build --wheel --no-build-isolation",
   ]
 
 

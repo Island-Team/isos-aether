@@ -42,13 +42,13 @@ Run 中的 `ei_to_eos_edges` 端点投影包含由 IsOS 接纳的 `{source,outpu
 
 ## 节点交付边界
 
-Linux 上首次 Run 打开 `<owner-socket>.bridge` 持久 CPU 数据通道。[共享基础设施契约][doc:sdk.infra]定义分帧、凭据检查、上限、SHM 所有权及回退。此通道调用相同输入准入，保留运行／修订与路由检查，不增加通用二进制图端口。
+Linux 上首次 Run 打开 `<owner-socket>.bridge` 持久 CPU 数据通道。[共享基础设施契约][doc:sdk.infra]定义分帧、凭据检查、上限及 SHM 所有权。数据通道在接纳类型化输入前检查运行、修订与图路由。
 
 打开数据通道时，EI 仅在桥接套接字属于当前用户、非阻塞连接探测返回连接被拒绝且文件系统条目未改变时，回收已退出所有者遗留的套接字。活动或连接队列已满的监听器、符号链接、非套接字条目及不确定的探测结果都会阻止数据通道打开，并保留原路径。
 
 [节点库][doc:sdk.ei.worker.ei-activation-nodes]定义节点的端口和宿主协议。
 
-EI 所有者的私有 `POST /v1/node-input` 接受 `schema_version:1`、`core:"ei"`、`op:"node-input"`、精确的 `run_id` 和 `revision`、选定的 EI 节点路径及 JSON `data` 对象。它返回节点产生的 `outputs`，或拒绝过期运行、不可用节点、失败输入及未就绪节点。此仅所有者可访问的数据路径不会转发执行器命令；内置激活路径保留所有者运行／路由检查与 EOS 调度器准入。自定义 EI 节点之间声明的本地路由通过匹配输出的 `port` 与目标输入，同步交付数据。自定义 EI↔EOS Unix 套接字路由只有在两个所有者都声明精确的软件包路由，并且已应用图声明匹配的实例边时才会被接纳。EI 所有者通过私有 `POST /v1/input` 接收 EOS 数据，并将 EI 输出转发至 EOS 的 `POST /v1/input`。每个请求携带 `schema_version:1`、`core`、`op:"input"`、`run_id`、`revision`、目标 `node` 和 `port`、来源 `source_node` 和 `source_port`，以及有界 JSON `payload`。EI 在交付前核对精确的来源连接，返回带运行约束的 `{node,output:{port,payload}}` 输出。内置的激活至执行器路由继续经过 EI `/v1/activate` 和 EOS 调度器准入。
+EI 所有者的私有 `POST /v1/node-input` 接受 `schema_version:1`、`core:"ei"`、`op:"node-input"`、精确的 `run_id` 和 `revision`、选定的 EI 节点路径及 JSON `data` 对象。它返回节点产生的 `outputs`，或拒绝过期运行、不可用节点、失败输入及未就绪节点。此仅所有者可访问的数据路径不会转发执行器命令；内置激活路径保留所有者运行／路由检查与 EOS 调度器准入。自定义 EI 节点之间声明的本地路由通过匹配输出的 `port` 与目标输入，同步交付数据。自定义 EI↔EOS Unix 套接字路由只有在两个所有者都声明精确的软件包路由，并且已应用图声明匹配的实例边时才会被接纳。EI 通过帧协议数据通道接收 EOS 数据并转发 EI 输出。EI 生命周期监听器对 `POST /v1/input` 返回 404。每个请求携带 `schema_version:1`、`core`、`op:"input"`、`run_id`、`revision`、目标 `node` 和 `port`、来源 `source_node` 和 `source_port`，以及有界 JSON `payload`。EI 在交付前核对精确的来源连接，返回带运行约束的 `{node,output:{port,payload}}` 输出。内置的激活至执行器路由继续经过 EI `/v1/activate` 和 EOS 调度器准入。
 
 <a id="reader_features_cn"></a><a id="reader_features_cn--ei-读取器身份"></a><a id="doc-interfaces-server-ei-ei-reader-identity"></a>
 

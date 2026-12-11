@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import Field
 
-from ei.node.node import MAX_BYTES, PORTS, DirectSettings, _time, validate_value
+from ei.node.node import MAX_BYTES, DirectSettings, _time, validate_value
 
 if TYPE_CHECKING:
   from ei.node.node import IsolatedNode
@@ -53,8 +53,9 @@ class PolicyHandler:
       and started - host._last_input_at < 1 / host.settings.get("max_rate_hz", 20)
     ):
       raise ValueError("EI node rate limit exceeded")
-    _, expected_port, expected_type, output_type = PORTS[host.node_type]
-    if port != expected_port or data_type != expected_type:
+    declaration = host.declaration
+    output_type = declaration.output_type
+    if port != declaration.input_port or data_type != declaration.input_type:
       raise ValueError("EI node input port or type mismatch")
     assert host._provider is not None
     output = host._provider(host.settings["model_resource_id"], value)

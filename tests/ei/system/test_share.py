@@ -6,7 +6,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
 from ei.lib.layout import Layout, Mode
 from ei.lib.product_config import ConfigError, load
 from ei.lib.resources import (
@@ -59,21 +58,12 @@ def test_source_ignores_pre_cutover_generated_files(tmp_path: Path) -> None:
   assert obsolete.exists()
 
 
-def test_installed_ei_resolves_bundled_product_config_and_resources(
-  tmp_path: Path,
-) -> None:
-  """Match the product install tree when no system product override exists."""
+def test_installed_ei_applies_explicit_product_override(tmp_path: Path) -> None:
   source = Path(__file__).resolve().parents[3] / "ei"
   ei_prefix = tmp_path / "share/isos/ei"
-  bundled = ei_prefix / "etc/island.toml"
+  bundled = ei_prefix.parent / "config/eos.toml"
   bundled.parent.mkdir(parents=True)
   bundled.write_text((source.parent / "config/eos.toml").read_text())
-  defaults = ei_prefix / "share/defaults/island.toml"
-  defaults.parent.mkdir(parents=True)
-  defaults.write_bytes((source.parent / "config/eos.toml").read_bytes())
-  ei_default = ei_prefix / "share/defaults/ei/ei.toml"
-  ei_default.parent.mkdir(parents=True)
-  ei_default.write_bytes((source.parent / "config/ei.toml").read_bytes())
   eos_contract = tmp_path / "share/isos/contract/proto/gateway.proto"
   eos_contract.parent.mkdir(parents=True)
   eos_contract.write_text('syntax = "proto3";\n')
@@ -88,7 +78,6 @@ def test_installed_ei_resolves_bundled_product_config_and_resources(
 
   assert layout.contracts == tmp_path / "share/isos/contract"
   assert resources.roots == (tmp_path / "share/isos/contract",)
-  assert ei_default.is_file()
   assert resources.require("proto/gateway.proto") == eos_contract
 
   system_config = tmp_path / "no-system-overlay/island.toml"
@@ -217,7 +206,7 @@ def test_flat_common_config_does_not_mask_explicit_etc(tmp_path, env_override, m
   assert configured_resources(layout).require("proto/gateway.proto") == contract
 
 
-def test_old_installed_tree_with_isos_only_common_config_uses_legacy_ei(tmp_path):
+def test_installed_ei_rejects_missing_common_resource_config(tmp_path):
   prefix = tmp_path / "share/isos/ei"
   common = prefix.parent / "config"
   common.mkdir(parents=True)
@@ -234,7 +223,9 @@ def test_old_installed_tree_with_isos_only_common_config_uses_legacy_ei(tmp_path
   contract.parent.mkdir(parents=True)
   contract.write_text('syntax="proto3";\n')
   layout = Layout.resolve(mode=Mode.SYSTEM, prefix=prefix, environ={})
-  assert layout.flat_ei_config is None
-  assert layout.ei_defaults == defaults
-  assert layout.component_etc("ei") == Path("/etc/island/ei")
-  assert configured_resources(layout).require("proto/gateway.proto") == contract
+  assert layout.ei_defaults == common
+  assert layout.component_etc("ei") == common
+  with pytest.raises(
+    ConfigError, match=r"product defaults not found: .*config/eos.toml"
+  ):
+    configured_resources(layout)
