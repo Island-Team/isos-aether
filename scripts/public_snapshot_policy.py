@@ -52,6 +52,7 @@ _PRIVATE_PATTERNS = (
     "config/custom/*",
     "config/ei/custom/*",
     "config/.graph-migration.lock",
+    "config/.graph-binding-recovery.lock",
     "ei/captures/*",
     "ei/report.md",
 )

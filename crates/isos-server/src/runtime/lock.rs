@@ -17,7 +17,9 @@ impl Lock {
       .open(paths.runtime.join("manager.lock"))?;
     let result = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) };
     ensure!(result == 0, "cannot lock IsOS manager state");
-    Ok(Self(file))
+    let lock = Self(file);
+    crate::domain::profiles::ensure_no_cutover(paths)?;
+    Ok(lock)
   }
 }
 

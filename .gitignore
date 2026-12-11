@@ -76,6 +76,7 @@ dist/
 /config/auth.json
 /config/package-sources.json
 /config/.graph-migration.lock
+/config/.graph-binding-recovery.lock
 /ei/captures/
 /ei/report.md
 /ei/**/*.egg-info/

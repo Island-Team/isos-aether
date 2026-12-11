@@ -296,7 +296,18 @@ pub fn store(paths: &Paths) -> Result<PathBuf> {
 fn selection_path(paths: &Paths) -> PathBuf {
   paths.config.join("package-selections.json")
 }
+pub(crate) fn ensure_no_cutover(paths: &Paths) -> Result<()> {
+  match fs::symlink_metadata(paths.config.join("profile-cutover.json")) {
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+    Ok(_) => anyhow::bail!(
+      "profile cutover recovery is pending; recover with the previous product or use a fresh home"
+    ),
+    Err(error) => Err(error).context("inspect profile cutover journal"),
+  }
+}
+
 fn load_selections(paths: &Paths) -> Result<Option<ProfileSelections>> {
+  ensure_no_cutover(paths)?;
   if metadata(paths)?.is_none() {
     return Ok(None);
   }

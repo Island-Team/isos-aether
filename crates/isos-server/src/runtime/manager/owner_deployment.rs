@@ -1058,6 +1058,7 @@ pub(crate) fn run(
 ) -> Result<Value> {
   let _lock = ReceiptLock::take(paths, name)?;
   ensure_retired_ui_stopped(paths, name)?;
+  crate::domain::profiles::ensure_no_cutover(paths)?;
   let control = startup_control(name);
   ensure!(
     !control
@@ -1118,6 +1119,7 @@ pub(crate) fn run(
   );
   let selection_started = Instant::now();
   let store_lock = crate::domain::profiles::StoreLock::take(paths)?;
+  crate::domain::profiles::ensure_no_cutover(paths)?;
   crate::domain::graph::requirements::check_isos(&graph, env!("CARGO_PKG_VERSION"))?;
   if crate::domain::profiles::metadata(paths)?.is_some() {
     ensure!(
