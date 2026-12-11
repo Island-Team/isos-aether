@@ -131,7 +131,7 @@ isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
 ```
 
-审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、源码和导入摘要。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。可通过生成的 `catalog.json` 解析路径，需要时将描述符交给 `isos pkg bindings`。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。在干净的检出目录中，`--check` 校验已审阅的锁且不创建预览。若默认预览已存在，或显式指定了 `--output`，Check 还会比较这些生成文件。
+审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、公开端口配置、源码和导入摘要。公开端口配置变更时须选择新的精确节点 ID。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。可通过生成的 `catalog.json` 解析路径，需要时将描述符交给 `isos pkg bindings`。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。在干净的检出目录中，`--check` 校验已审阅的锁且不创建预览。若默认预览已存在，或显式指定了 `--output`，Check 还会比较这些生成文件。
 
 独立导出或没有节点构建目标的软件包使用 `--export counter.Reading` 选取消息。没有节点构建目标的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
 

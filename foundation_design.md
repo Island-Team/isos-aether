@@ -47,6 +47,8 @@ The IsOS-managed Protobuf pool gives the compiler and catalog generator one file
 root = "/srv/isos/contract-pool"
 ```
 
+The target pool also retains dependency aliases and generated outputs by input digest.
+
 ```text
 <contracts.root>/
 ├── sources/sha256/<file-digest>
@@ -228,7 +230,7 @@ isos proto generate --source . --write-lock
 isos proto generate --source . --check
 ```
 
-Ordinary generation writes a candidate for inspection. After an intentional change, `--write-lock` records the reviewed `contracts.lock.json` beside the authoring entry. Commit this file with the Protobuf and node source. It records the package UUID, selected payload versions, normalized wire and descriptor fingerprints, source and resolved import digests, and the projection policy. Changes to the wire definition or descriptor of a retained export require a higher type version. Local paths and timestamps stay out of the lock. Node-profile locking and verified dependency Protobuf imports remain part of the target.
+Ordinary generation writes a candidate for inspection. After an intentional change, `--write-lock` records the reviewed `contracts.lock.json` beside the authoring entry. Commit this file with the Protobuf and node source. It records the package UUID, selected payload versions, normalized wire and descriptor fingerprints, source and resolved import digests, and the projection policy. Changes to the wire definition or descriptor of a retained export require a higher type version. Local paths and timestamps stay out of the lock. The lock also fingerprints each node’s exact ID and public port profile. A changed port profile requires a new exact node ID. Port descriptions can be edited independently. Verified dependency Protobuf imports remain part of the target.
 
 The generated `catalog.json` links to type heads, per-type schemas, and descriptors. The preview points to `contracts.lock.candidate.json` in its own directory. Package Build regenerates these artifacts against the checkout’s reviewed lock and writes them to `generated/proto/` in the verified archive. The package catalog binds each file’s digest, and archive verification checks the schemas and descriptors against the release contributions.
 
@@ -268,11 +270,10 @@ This tree shows the target organization within the canonical Protobuf root. Keep
 
 ## Remaining work and qualification
 
-1. **Define the pool contract and version policy.** Specify the package lock, catalog-relative schema references, and ownership for each core interface. Specify the configured root, content-addressed source copies and isolated snapshots, namespace ownership, exported symbols, exact import aliases, pinned provenance, and collision and version rules.
-2. **Implement the IsOS generator and SDK integration.** Add the CLI and connect package Build to the same implementation. Generate heads and SDK handles from plain messages, then export and validate node profiles and build the usage index. Preserve published descriptor IDs and original evidence during migration.
-3. **Verify the full package path.** Test repository and package builds with the same configured root, source-copy reuse, isolated dependency views under concurrent builds, collision rejection, version reuse and rejection, and offline authoring with the checkout hidden. Verify that a new consumer or a port rename updates usage while preserving the type head, and that a field-tag or descriptor change rejects under the old ID. Exercise fresh EI and EOS package fixtures from matching source and installed builds.
-4. **Finish the registry and layout.** Share owner-independent node metadata validation and move generated artifacts behind their producers and readers. Keep authored contract sources and required published pins available.
-5. **Complete owner qualification.** Cover EI native libraries and executable stages on supported release platforms. Verify typed Run, rejection, and confirmed Stop on each supported path.
+1. **Stage verified dependencies.** Resolve exact package identities and the authorized transitive closure before materializing import aliases. Bind the selected provider and source digests into the package lock and reject undeclared imports and collisions.
+2. **Finish the Protobuf source migration.** Bring repository generators onto the configured pool and migrate remaining shared payload and module-profile definitions while preserving their published IDs and schema fingerprints. Retire each superseded reader and source after its active callers are migrated.
+3. **Finish SDK integration.** Provide direct generated authoring handles for the remaining Rust and native execution paths. Keep private owner values in their owning language.
+4. **Qualify installed products.** Exercise concurrent isolated dependency views and offline package authoring without a checkout. Verify Run, payload rejection, and confirmed Stop for each supported owner and native execution path on the release platforms.
 
 [protobuf-field-presence]: https://protobuf.dev/programming-guides/field_presence/
 

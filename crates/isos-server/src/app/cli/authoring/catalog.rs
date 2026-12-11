@@ -179,7 +179,8 @@ pub(super) fn prepare_plain(
   let inputs = stage_protos(source, spec.unwrap_or(&defaults))?;
   let work = tempfile::tempdir_in(staging)?;
   let mut reviewed = plain::compile(&inputs, work.path(), package_uuid, &lock.selections())?;
-  reviewed.lock.standalone = lock.standalone.clone();
+  reviewed.lock.standalone.clone_from(&lock.standalone);
+  reviewed.lock.node_profiles.clone_from(&lock.node_profiles);
   lock.verify(&reviewed.lock)?;
   let directory = tempfile::tempdir_in(staging)?.keep();
   let types_path = directory.join("types.json");

@@ -549,4 +549,44 @@ fn plain_protobuf_selects_native_ports_and_builds_without_checkout_bindings() {
     id
   );
   assert!(!source.join("generated").exists());
+
+  let identity = contributions["node_types"][0]["id"].as_str().unwrap();
+  assert_eq!(lock["node_profiles"][identity].as_str().unwrap().len(), 64);
+  let implementation = source.join("node.cpp");
+  let draft = fs::read_to_string(&implementation).unwrap();
+  let description_edit = draft.replace("Sample event to count", "An event for the counter");
+  assert_ne!(draft, description_edit);
+  fs::write(&implementation, &description_edit).unwrap();
+  success(command(
+    root,
+    &["proto", "generate", "--source", "counter", "--check"],
+    false,
+  ));
+
+  let renamed_port = description_edit.replace("count_{\"count\"", "count_{\"total\"");
+  assert_ne!(description_edit, renamed_port);
+  fs::write(&implementation, renamed_port).unwrap();
+  for (args, expected) in [
+    (
+      &["pkg", "build", "--source", "counter", "--output", "changed"][..],
+      "public node ports differ",
+    ),
+    (
+      &["proto", "generate", "--source", "counter", "--write-lock"],
+      "public port profile changed",
+    ),
+  ] {
+    let rejected = command(root, args, false);
+    assert!(!rejected.status.success());
+    assert!(
+      String::from_utf8_lossy(&rejected.stderr).contains(expected),
+      "{expected}: {}",
+      String::from_utf8_lossy(&rejected.stderr)
+    );
+    assert_eq!(
+      serde_json::from_slice::<Value>(&fs::read(source.join("contracts.lock.json")).unwrap())
+        .unwrap(),
+      lock
+    );
+  }
 }

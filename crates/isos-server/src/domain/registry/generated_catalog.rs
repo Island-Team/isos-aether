@@ -63,7 +63,12 @@ struct PlainCatalog {
   descriptors: BTreeMap<String, String>,
 }
 
-fn verify_plain_catalog(files: &[CatalogFile], root: &Path, types: &[DataType]) -> Result<()> {
+fn verify_plain_catalog(
+  files: &[CatalogFile],
+  root: &Path,
+  types: &[DataType],
+  nodes: &[Value],
+) -> Result<()> {
   let locate = |relative: &str| {
     let archive_path = format!("generated/proto/{relative}");
     files
@@ -88,7 +93,16 @@ fn verify_plain_catalog(files: &[CatalogFile], root: &Path, types: &[DataType]) 
         .collect::<Vec<_>>(),
     "Protobuf type heads differ from exported descriptors"
   );
-  locate(&catalog.lock)?.read_checked(root, CATALOG_BYTES)?;
+  #[derive(Deserialize)]
+  struct ReviewedProfiles {
+    #[serde(default)]
+    node_profiles: BTreeMap<String, String>,
+  }
+  let lock: ReviewedProfiles = locate(&catalog.lock)?.read_json(root)?;
+  ensure!(
+    lock.node_profiles == super::graph_contracts::port_profile_digests(nodes)?,
+    "reviewed Protobuf port profiles differ from the release contributions"
+  );
   ensure!(
     catalog.schemas.len() == exported.len()
       && catalog.descriptors.len() == exported.len()
@@ -272,7 +286,7 @@ impl GeneratedCatalog {
       "foundation catalog differs from declared ports and datatypes"
     );
     if let Some(files) = &self.plain_catalog {
-      verify_plain_catalog(files, root, &types)?;
+      verify_plain_catalog(files, root, &types, &nodes)?;
     }
     for reference in &self.proto_sources {
       let bytes = reference.read_checked(root, PROTO_BYTES)?;

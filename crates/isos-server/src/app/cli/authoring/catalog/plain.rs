@@ -5,7 +5,7 @@ use crate::app::cli::{
   authoring::{TargetInterface, source_manifest},
   bindings,
 };
-use crate::domain::registry::release::DataType;
+use crate::domain::registry::{graph_contracts, release::DataType};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -29,6 +29,8 @@ pub(super) struct Lock {
   package_uuid: String,
   inputs: BTreeMap<String, String>,
   exports: BTreeMap<String, LockedExport>,
+  #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+  pub(super) node_profiles: BTreeMap<String, String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub(super) standalone: Option<Vec<String>>,
 }
@@ -130,6 +132,15 @@ impl Lock {
         );
       }
     }
+    for (identity, next) in &generated.node_profiles {
+      ensure!(
+        self
+          .node_profiles
+          .get(identity)
+          .is_none_or(|previous| previous == next),
+        "public port profile changed for {identity}; select a new exact node type ID"
+      );
+    }
     Ok(())
   }
 }
@@ -193,6 +204,7 @@ fn review(
       package_uuid: uuid.into(),
       inputs: files,
       exports: locked,
+      node_profiles: BTreeMap::new(),
       standalone,
     },
     projection,
@@ -221,12 +233,12 @@ fn discover(
   spec: &crate::app::cli::authoring::Source,
   versions: &[String],
   standalone: Vec<String>,
+  mut nodes: Vec<Value>,
 ) -> Result<Reviewed> {
   let uuid = &spec.package.uuid;
   inputs.compile(work, Some((uuid, versions, true)))?;
   let mut projection = read_projection(work)?;
   let candidates = work.join("plain_types.json");
-  let mut nodes = Vec::new();
   let headers = work.join("cpp-payloads");
   if spec
     .nodes
@@ -271,7 +283,9 @@ fn discover(
   projection
     .exports
     .retain(|symbol, _| selected.contains(symbol));
-  review(inputs, uuid, projection, Some(standalone))
+  let mut reviewed = review(inputs, uuid, projection, Some(standalone))?;
+  reviewed.lock.node_profiles = graph_contracts::port_profile_digests(&nodes)?;
+  Ok(reviewed)
 }
 
 impl Projection {
@@ -290,10 +304,14 @@ impl Reviewed {
   }
 
   pub(super) fn check_graph_exports(&self, contributions: &Value) -> Result<()> {
+    let nodes = contributions["node_types"]
+      .as_array()
+      .map_or(&[][..], Vec::as_slice);
+    ensure!(
+      self.lock.node_profiles == graph_contracts::port_profile_digests(nodes)?,
+      "public node ports differ from contracts.lock.json; review with isos proto generate --write-lock"
+    );
     if let Some(standalone) = &self.lock.standalone {
-      let nodes = contributions["node_types"]
-        .as_array()
-        .map_or(&[][..], Vec::as_slice);
       let mut selected = select_ports(&self.projection, nodes);
       selected.extend(standalone.iter().cloned());
       ensure!(
@@ -418,7 +436,9 @@ pub(in crate::app) fn generate(
   let defaults = super::ProtoSources::default();
   let inputs = stage_protos(&source, spec.protobuf.as_ref().unwrap_or(&defaults))?;
   let work = tempfile::tempdir()?;
-  let result = if !spec.nodes.is_empty() {
+  let linked_nodes = source_manifest::contributions(&source, &spec)?
+    .map_or_else(Vec::new, |contributions| contributions.node_types);
+  let result = if !spec.nodes.is_empty() || !linked_nodes.is_empty() {
     let mut versions = BTreeMap::new();
     if let Some(lock) = &previous {
       for selection in lock.selections() {
@@ -451,6 +471,7 @@ pub(in crate::app) fn generate(
       &spec,
       &versions.into_values().collect::<Vec<_>>(),
       standalone,
+      linked_nodes,
     )?
   } else {
     ensure!(
