@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,10 +11,9 @@ from pathlib import Path
 
 from wire_surface import wire_surface
 
-
 ROOT = Path(__file__).resolve().parents[2]
 PROTO_ROOT = ROOT / "contract/proto"
-GENERATED = ROOT / "contract/schemas"
+GENERATED = ROOT / "data/generated/contracts/installer/schemas"
 TOOL = ROOT / "scripts/print_contract_interfaces.py"
 GOLDEN = Path(__file__).parent / "fixtures/public_wire_surface.json"
 
@@ -62,9 +62,14 @@ def test_eos_catalog_preserves_the_public_wire_surface():
   assert not (ROOT / "contract/perception/world/world.v1.json").exists()
 
 
-  def run(*args: str) -> subprocess.CompletedProcess[str]:
+  clean_environment = {
+    key: value for key, value in os.environ.items()
+    if key not in ("EOS_CONTRACTS", "ISLAND_SHARE")
+  }
+
+  def run(*args: str, env=clean_environment) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(TOOL), *args],
-                          capture_output=True, text=True, check=False)
+                          capture_output=True, text=True, check=False, env=env)
 
 
   explicit = run("--contracts", str(ROOT / "contract"), "--compact")
@@ -207,15 +212,21 @@ def test_eos_catalog_preserves_the_public_wire_surface():
   }
 
   with tempfile.TemporaryDirectory() as directory:
+    share = Path(directory) / "share"
+    installed = share / "contract"
+    shutil.copytree(GENERATED, installed / "schemas")
+    for path in (share, installed):
+      result = run("--contracts", str(path), "--compact")
+      assert result.returncode == 0, result.stderr
+      assert result.stdout == explicit.stdout
+    for name, path in (("EOS_CONTRACTS", installed), ("ISLAND_SHARE", share)):
+      result = run("--compact", env={**clean_environment, name: str(path)})
+      assert result.returncode == 0, result.stderr
+      assert result.stdout == explicit.stdout
+
     empty = run("--contracts", directory)
     assert empty.returncode != 0
     assert "no generated EOS contracts" in empty.stderr
-    missing_environment = dict(os.environ)
-    missing_environment.pop("EOS_CONTRACTS", None)
-    missing_environment.pop("ISLAND_SHARE", None)
-    missing = subprocess.run(
-      [sys.executable, str(TOOL), "--contracts", "/definitely/missing/eos/contracts"],
-      capture_output=True, text=True, env=missing_environment,
-    )
+    missing = run("--contracts", "/definitely/missing/eos/contracts")
     assert missing.returncode != 0
     assert "cannot resolve contracts root" in missing.stderr

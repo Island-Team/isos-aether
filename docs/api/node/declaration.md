@@ -183,7 +183,6 @@ Choose a current execution path before writing the graph:
 
 | Core | Supported contributed implementation | Current graph limit |
 | --- | --- | --- |
-| IsOS | `isos.ui.external.v1`, version `1`, `unix-socket-v1` direct child; [request/reply contract][doc:nodes.isos] | Its declared UI ports support independent input and read; graph edges to the node are rejected. |
 | EI | Linux `isos_node_v1` `.so` or `ei.owner.stage.v1` external worker; [EI node contract][doc:sdk.ei.worker.ei-activation-nodes] | EI run/path checks and EOS admission remain mandatory for actuator delivery. |
 | EOS | Linux `isos_node_v1` for software, `isos_node_v2` for service-bound adapters, and `isos_node_v3` for pool-backed media. The [native ABI][doc:sdk.native] and [EOS contribution contract][doc:interfaces.server.eos.eos-package-node-contributions] define each execution path. | v2 service-bound actuators require a declared Dispatcher route, and v2 has no typed software input callback. The v3 media path has no actuator authority. |
 
@@ -199,7 +198,6 @@ The [graph API][doc:interfaces.server.isos.graph-api-v1] defines revision admiss
 [doc:isos.first-deployment]: <../../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start.md>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection.md#doc-sdk-node-custom-node-registry-v023>

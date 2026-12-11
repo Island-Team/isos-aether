@@ -115,19 +115,11 @@ pub(super) fn https_client(source: &Source) -> Result<(Client, Url)> {
 }
 
 fn fetch(source: &Source, etag: Option<&str>) -> Result<Option<Vec<u8>>> {
-  fetch_path(
-    source,
-    &format!("/api/packages/v{}/index", source.index_schema),
-    etag,
-  )
+  fetch_path(source, "/api/packages/v2/index", etag)
 }
 
-fn mirror_path(origin: &Source) -> Result<String> {
-  ensure!(
-    origin.index_schema == 2,
-    "Package Center mirrors require index_schema = 2 for the origin"
-  );
-  Ok(format!("/api/packages/v2/mirrors/{}/2", origin.id))
+fn mirror_path(origin: &Source) -> String {
+  format!("/api/packages/v2/mirrors/{}/2", origin.id)
 }
 
 fn fetch_path(carrier: &Source, path: &str, etag: Option<&str>) -> Result<Option<Vec<u8>>> {
@@ -415,7 +407,7 @@ fn refresh_mirrored(
       configuration_digest(&source(paths, mirror)?)? == fingerprint,
       "Package Center mirror configuration changed before refresh"
     );
-    let candidate = download(&carrier, &mirror_path(selected)?, etag)?;
+    let candidate = download(&carrier, &mirror_path(selected), etag)?;
     ensure!(
       configuration_digest(&source(paths, mirror)?)? == fingerprint,
       "Package Center mirror configuration changed during refresh"
@@ -481,19 +473,14 @@ mod tests {
   }
 
   fn signed(key: &Ed25519KeyPair, revision: u64) -> Vec<u8> {
-    signed_schema(key, revision, 1)
-  }
-
-  fn signed_schema(key: &Ed25519KeyPair, revision: u64, schema: u32) -> Vec<u8> {
     let now = chrono::Utc::now().timestamp();
-    let mut snapshot = json!({
-      "schema_version":schema,"source_id":"lab","revision":revision,
-      "generated_at":now,"expires_at":now+172800,"releases":[],
-    });
-    if schema == 2 {
-      snapshot["package_names"] = json!([]);
-    }
-    sign_snapshot(key, &snapshot)
+    sign_snapshot(
+      key,
+      &json!({
+        "schema_version":2,"source_id":"lab","revision":revision,
+        "generated_at":now,"expires_at":now+172800,"releases":[],"package_names":[],
+      }),
+    )
   }
 
   fn sign_snapshot(key: &Ed25519KeyPair, snapshot: &Value) -> Vec<u8> {
@@ -525,7 +512,7 @@ mod tests {
       let now = chrono::Utc::now().timestamp();
       sign_snapshot(
         &key,
-        &json!({"schema_version":1,"source_id":id,"revision":revision,
+        &json!({"schema_version":2,"package_names":[],"source_id":id,"revision":revision,
         "generated_at":now,"expires_at": now + 60,"releases":[]}),
       )
     };
@@ -631,8 +618,10 @@ mod tests {
       Ok(Some(accepted.clone()))
     })
     .unwrap();
-    let path = cache(&paths, &source(&paths, "lab").unwrap());
-    assert!(!path.with_extension("rotation").exists());
+    let selected = source(&paths, "lab").unwrap();
+    let path = cache(&paths, &selected);
+    let witness = rotation_path(&selected, &path);
+    assert!(!witness.exists());
     let link = rotation::test_link(&old, &next);
     let mut forged = link.clone();
     forged["previous_signature"] = json!(STANDARD.encode([0; 64]));
@@ -651,15 +640,15 @@ mod tests {
       fs::write(&artifact, signed(key, revision)).unwrap();
       assert!(import(&paths, "lab", &artifact).is_err());
     }
-    assert!(!path.with_extension("rotation").exists());
+    assert!(!witness.exists());
     assert_eq!(fs::read(&path).unwrap(), accepted);
 
     let revised = signed(&next, 3);
-    let collision = path.with_file_name(format!(".lab.json.{}.tmp", std::process::id()));
+    let collision = path.with_file_name(format!(".lab.v2.json.{}.tmp", std::process::id()));
     fs::write(&collision, b"block cache write").unwrap();
     fs::write(&artifact, &revised).unwrap();
     assert!(import(&paths, "lab", &artifact).is_err());
-    assert!(path.with_extension("rotation").exists());
+    assert!(witness.exists());
     assert_eq!(fs::read(&path).unwrap(), accepted);
     fs::write(&config, &original_config).unwrap();
     assert!(load(&paths, "lab").is_err());
@@ -720,11 +709,8 @@ mod tests {
       Ok(Some(signed(&next, 2)))
     })
     .unwrap();
-    assert!(
-      cache(&paths, &source(&paths, "lab").unwrap())
-        .with_extension("rotation")
-        .exists()
-    );
+    let selected = source(&paths, "lab").unwrap();
+    assert!(rotation_path(&selected, &cache(&paths, &selected)).exists());
 
     let second = rotation::test_link(&next, &newest);
     fs::write(&proof, serde_json::to_vec(&[&first, &second]).unwrap()).unwrap();
@@ -750,7 +736,7 @@ mod tests {
   }
 
   #[test]
-  fn index_key_rotation_anchors_both_schemas_without_mixing_revisions() {
+  fn retired_index_anchors_v2_key_rotation_without_mixing_revisions() {
     let (_temp, paths, old) = fixture(1);
     let next = Ed25519KeyPair::from_seed_unchecked(&[21; 32]).unwrap();
     let unrelated = Ed25519KeyPair::from_seed_unchecked(&[22; 32]).unwrap();
@@ -761,11 +747,9 @@ mod tests {
       &hex::encode(old.public_key()),
       &hex::encode(next.public_key()),
     );
-    let configure = |schema, proof_file: bool| {
-      let mut options = format!("{rotated_config}index_schema = {schema}\n");
-      if schema == 2 {
-        options = options.replace("namespaces = [\"lab\"]", "namespaces = [\"vendor\"]");
-      }
+    let configure = |proof_file: bool| {
+      let mut options =
+        rotated_config.replace("namespaces = [\"lab\"]", "namespaces = [\"vendor\"]");
       if proof_file {
         options.push_str("rotation_proof_file = \"rotation.json\"\n");
       }
@@ -780,14 +764,16 @@ mod tests {
         "releases": [{"id": "lab/preserved", "version": "1.0.0"}]
       }),
     );
-    refresh_with(&paths, "lab", Mode::Explicit, |_, _| {
-      Ok(Some(old_snapshot.clone()))
-    })
-    .unwrap();
-    let v1 = cache(&paths, &source(&paths, "lab").unwrap());
-    let v2 = v1.with_file_name("lab.v2.json");
-    let rotated_v2 = signed_schema(&next, 1, 2);
-    configure(2, false);
+    let v2 = cache(&paths, &source(&paths, "lab").unwrap());
+    let v1 = v2.with_file_name("lab.json");
+    fs::create_dir_all(v1.parent().unwrap()).unwrap();
+    fs::write(&v1, &old_snapshot).unwrap();
+    assert!(load(&paths, "lab").is_err());
+    let artifact = paths.config.join("retired-index.json");
+    fs::write(&artifact, &old_snapshot).unwrap();
+    assert!(import(&paths, "lab", &artifact).is_err());
+    let rotated_v2 = signed(&next, 1);
+    configure(false);
     assert!(
       refresh_with(&paths, "lab", Mode::Explicit, |_, _| Ok(Some(
         rotated_v2.clone()
@@ -799,7 +785,7 @@ mod tests {
       serde_json::to_vec(&[rotation::test_link(&unrelated, &next)]).unwrap(),
     )
     .unwrap();
-    configure(2, true);
+    configure(true);
     assert!(
       refresh_with(&paths, "lab", Mode::Explicit, |_, _| Ok(Some(
         rotated_v2.clone()
@@ -823,25 +809,15 @@ mod tests {
     fs::write(&config, &original_config).unwrap();
     assert!(load(&paths, "lab").is_err());
 
-    configure(1, true);
-    assert!(
-      refresh_with(&paths, "lab", Mode::Explicit, |_, _| Ok(Some(signed(
-        &next, 8
-      ))))
-      .is_err()
-    );
-    refresh_with(&paths, "lab", Mode::Explicit, |_, _| {
-      Ok(Some(signed(&next, 9)))
-    })
-    .unwrap();
-    assert_eq!(load(&paths, "lab").unwrap().1.revision, 9);
+    configure(true);
+    assert_eq!(load(&paths, "lab").unwrap().1.revision, 1);
+    assert!(import(&paths, "lab", &artifact).is_err());
     assert_eq!(fs::read(v2).unwrap(), rotated_v2);
   }
 
   #[test]
   fn mirror_refresh_and_offline_import_keep_the_original_trust_and_revision() {
     let (_temp, paths, key) = fixture(1);
-    assert!(mirror_path(&source(&paths, "lab").unwrap()).is_err());
     let carrier_key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
     let config = paths.config.join("package-centers.toml");
     let options = fs::read_to_string(&config).unwrap();
@@ -855,7 +831,7 @@ mod tests {
     .unwrap();
     let origin = source(&paths, "lab").unwrap();
     assert_eq!(origin.mirror.as_deref(), Some("carrier"));
-    let accepted = signed_schema(&key, 2, 2);
+    let accepted = signed(&key, 2);
     let result = refresh_mirrored(
       &paths,
       "lab",
@@ -875,16 +851,16 @@ mod tests {
     assert_eq!(result["via"], "carrier");
     assert_eq!(result["revision"], 2);
     let artifact = paths.config.join("carried-index.json");
-    fs::write(&artifact, signed_schema(&key, 1, 2)).unwrap();
+    fs::write(&artifact, signed(&key, 1)).unwrap();
     assert!(import(&paths, "lab", &artifact).is_err());
     assert!(
       refresh_mirrored(&paths, "lab", "carrier", Mode::Explicit, None, |_, _, _| {
-        Ok(Some(signed_schema(&carrier_key, 3, 2)))
+        Ok(Some(signed(&carrier_key, 3)))
       })
       .is_err()
     );
     assert_eq!(fs::read(cache(&paths, &origin)).unwrap(), accepted);
-    let newer = signed_schema(&key, 3, 2);
+    let newer = signed(&key, 3);
     fs::write(&artifact, &newer).unwrap();
     assert_eq!(import(&paths, "lab", &artifact).unwrap()["revision"], 3);
     assert_eq!(fs::read(cache(&paths, &origin)).unwrap(), newer);
@@ -920,7 +896,7 @@ mod tests {
     fs::write(&path, &cached).unwrap();
     let error = load(&paths, "lab").err().unwrap();
     assert!(format!("{error:#}").contains("0.2.4"));
-    for rejected in [retired(5), signed_schema(&key, 3, 2)] {
+    for rejected in [retired(5), signed(&key, 3)] {
       assert!(
         refresh_with(&paths, "lab", Mode::Explicit, |_, etag| {
           assert!(etag.is_none());

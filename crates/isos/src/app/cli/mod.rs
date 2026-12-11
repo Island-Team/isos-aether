@@ -371,6 +371,7 @@ pub(crate) enum PackageSourceCommand {
     mirror: Option<String>,
     #[arg(long)]
     rotation_proof_file: Option<PathBuf>,
+    /// The signed index schema must be version 2.
     #[arg(long, default_value_t = 2)]
     index_schema: u32,
     #[arg(long, default_value_t = 86400)]
@@ -464,7 +465,7 @@ pub(crate) enum PackageCommand {
   /// Scaffold a node SDK package in a fresh directory.
   New {
     id: String,
-    /// Select the SDK interface. Defaults to isos.ui.external.v1.
+    /// Select the SDK interface. Defaults to ei.owner.stage.v1.
     #[arg(long)]
     interface: Option<authoring::TargetInterface>,
     #[arg(long)]

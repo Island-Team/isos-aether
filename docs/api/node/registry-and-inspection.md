@@ -61,7 +61,7 @@ An instance may declare `debug_inputs`, an optional array of up to 64 distinct r
 
 The separate instance allowlist `debug_endpoints` names callable services and actions. It has the same name and count bounds as `debug_inputs` and defaults to empty. Save, Apply and Run to activate a change. An EOS actuator service also requires its selected Dispatcher part binding.
 
-Only software nodes outside the Dispatcher layer may admit debug input; hardware and safety adapters reject it. EI admits registered runtime inputs. EOS admits supported native software inputs. IsOS supports contributed external-worker inputs; built-in UI nodes do not expose this generic debug interface. A debug input receives the registered payload through the normal callback/queue and graph delivery. It cannot impersonate a hardware output, create a graph edge or grant movement authority. Downstream actuator commands still require normal Dispatcher admission. A successful debug reply means input acceptance, not physical completion. Remove the allowlist and Apply/Run to close the input.
+Only software nodes outside the Dispatcher layer may admit debug input; hardware and safety adapters reject it. EI admits registered runtime inputs. EOS admits supported native software inputs. A debug input receives the registered payload through the normal callback/queue and graph delivery. It cannot impersonate a hardware output, create a graph edge or grant movement authority. Downstream actuator commands still require normal Dispatcher admission. A successful debug reply means input acceptance, not physical completion. Remove the allowlist and Apply/Run to close the input.
 
 ```json
 {

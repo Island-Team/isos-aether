@@ -528,9 +528,29 @@ def run_checks(product: Path, evidence: Path, cargo: Path, work: Path) -> None:
         assert not rejected.stdout
         changed.write_bytes(original)
 
-    source = work / "offline-sdk"
+    source = work / "rust-binding-probe"
+    (source / "src").mkdir(parents=True)
+    (source / ".cargo").mkdir()
+    (source / "Cargo.toml").write_text(
+        f"""[workspace]
+[package]
+name = "isos-sdk-proof"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+isos-node-sdk = {{ path = {json.dumps(str(rust_sdk / "crates/isos-node-sdk"))} }}
+serde = {{ version = "1", features = ["derive"] }}
+serde_json = "1"
+"""
+    )
+    (source / ".cargo/config.toml").write_text(
+        '[net]\noffline = true\n[source.crates-io]\nreplace-with = "isos-official-vendor"\n'
+        '[source.isos-official-vendor]\n'
+        f'directory = {json.dumps(str(rust_sdk / "vendor"))}\n'
+    )
+    shutil.copyfile(rust_sdk / "scaffold-Cargo.lock", source / "Cargo.lock")
     run("cargo-version", cargo, "--version")
-    run("new-rust", launcher, "pkg", "new", PACKAGE, "--interface", "isos.ui.external.v1")
     manifest = tomllib.loads((source / "Cargo.toml").read_text())
     assert (
         Path(manifest["dependencies"]["isos-node-sdk"]["path"]).resolve()
@@ -547,14 +567,26 @@ def run_checks(product: Path, evidence: Path, cargo: Path, work: Path) -> None:
     assert scaffold_lock == (rust_sdk / "scaffold-Cargo.lock").read_bytes()
     for name in ("Cargo.toml", "Cargo.lock", ".cargo/config.toml"):
         shutil.copyfile(source / name, evidence / Path(name).name)
+    package_source = work / "package"
     archive_dir = work / "built"
     run(
-        "build-rust",
+        "new-native",
+        launcher,
+        "pkg",
+        "new",
+        PACKAGE,
+        "--interface",
+        "isos_node_v1",
+        "--output",
+        package_source,
+    )
+    run(
+        "build-native",
         launcher,
         "pkg",
         "build",
         "--source",
-        source,
+        package_source,
         "--output",
         archive_dir,
         "--version",
@@ -606,7 +638,8 @@ def run_checks(product: Path, evidence: Path, cargo: Path, work: Path) -> None:
         archive.stat().st_size,
     )
     shutil.rmtree(source)
-    run("verify-rust", launcher, "pkg", "verify", package_release, archive)
+    shutil.rmtree(package_source)
+    run("verify-native", launcher, "pkg", "verify", package_release, archive)
     install = (
         launcher,
         "pkg",
@@ -617,10 +650,10 @@ def run_checks(product: Path, evidence: Path, cargo: Path, work: Path) -> None:
         archive,
         "--allow-unapproved",
     )
-    preview = run("preview-rust", *install, ok=False)
+    preview = run("preview-native", *install, ok=False)
     plan = json.loads(preview.stdout)
     assert plan["download_bytes"] == 0 and "--approve-plan" in preview.stderr
-    run("install-rust", *install, "--approve-plan", plan["approval"])
+    run("install-native", *install, "--approve-plan", plan["approval"])
     receipt_path = (
         Path(env["ISOS_HOME"])
         / "data/isos/state/packages"

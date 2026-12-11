@@ -66,7 +66,7 @@ flowchart LR
     "uuid": "...",
     "...": "..."
   },
-  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker", "...": "..."}],
+  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker", "...": "..."}],
   "contributions": "node.json",
   "launch": "launch.json",
   "files": ["bin/service", "..."],

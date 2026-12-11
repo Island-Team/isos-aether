@@ -3,7 +3,7 @@
 pub mod bridge;
 #[cfg(target_os = "linux")]
 pub mod http;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub mod unix_stream;
 #[cfg(target_os = "linux")]
 pub mod memory;

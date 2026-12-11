@@ -2,57 +2,10 @@
 
 use super::official_sdk::Sdk;
 use anyhow::{Context, Result, ensure};
-use serde_json::json;
 use std::{fs, path::Path, process::Command};
 
-pub(super) const WORKER: &str = "isos-worker";
 const VENDOR: &str = "isos-official-vendor";
 const SDK_CRATE: &str = "crates/isos-node-sdk";
-
-pub(super) fn scaffold(path: &Path, sdk_source: Option<&Path>) -> Result<()> {
-  let installed = sdk_source.is_none().then(installed_rust).transpose()?;
-  let sdk_crate = if let Some(root) = &installed {
-    let vendor = root.join("vendor");
-    fs::create_dir(path.join(".cargo"))?;
-    fs::write(
-      path.join(".cargo/config.toml"),
-      toml::to_string(&json!({
-        "net": {"offline":true},
-        "source": {
-          "crates-io":{"replace-with":VENDOR},
-          (VENDOR):{"directory":vendor}
-        }
-      }))?,
-    )?;
-    fs::copy(root.join("scaffold-Cargo.lock"), path.join("Cargo.lock"))?;
-    root.join(SDK_CRATE)
-  } else {
-    sdk_source
-      .expect("explicit source")
-      .canonicalize()
-      .context("locate SDK checkout")?
-  };
-  ensure!(
-    sdk_crate.join("Cargo.toml").is_file(),
-    "the SDK source must name the isos-node-sdk crate directory"
-  );
-  let mut manifest = json!({
-    "workspace": {},
-    "package": {"name":WORKER,"version":"0.1.0","edition":"2024","publish":false},
-    "dependencies": {"isos-node-sdk":{"path":sdk_crate},"serde":{"version":"1","features":["derive"]},"serde_json":"1"}
-  });
-  if installed.is_some() {
-    manifest["package"]["metadata"]["isos"]["official-sdk"] = json!(true);
-  }
-  fs::write(path.join("Cargo.toml"), toml::to_string(&manifest)?)?;
-  Ok(())
-}
-
-fn installed_rust() -> Result<std::path::PathBuf> {
-  Sdk::installed()
-    .and_then(|sdk| sdk.verify_tree("rust"))
-    .context("load the installed Rust authoring SDK; from a checkout use --sdk-source with the isos-node-sdk crate")
-}
 
 pub(super) fn cargo(source: &Path) -> Result<Command> {
   let mut command = Command::new("cargo");

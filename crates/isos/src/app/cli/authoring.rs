@@ -16,8 +16,8 @@ use super::PackageCommand;
 use crate::domain::{
   packages::{self, lineage},
   registry::release::{
-    Compatibility, EI_PYTHON_WORKER, ISOS_UI_WORKER, PackageDependency, Platform,
-    UUID_DEPENDENCY_SCHEMA, validate_dependencies,
+    Compatibility, EI_PYTHON_WORKER, PackageDependency, Platform, UUID_DEPENDENCY_SCHEMA,
+    validate_dependencies,
   },
 };
 use anyhow::{Context, Result, ensure};
@@ -31,11 +31,9 @@ use std::{
   collections::{BTreeMap, btree_map::Entry},
   fs::{self, File},
   path::{Path, PathBuf},
-  process::Command,
 };
 
 const VERSION: &str = "0.2.0";
-const WORKER: &str = "bin/node";
 const ARCHIVE: &str = "payload.tar.gz";
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -69,9 +67,6 @@ fn component_kind() -> String {
 /// Supported SDK build paths, identified by the runtime boundary they produce.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, ValueEnum)]
 pub(crate) enum TargetInterface {
-  #[serde(rename = "isos.ui.external.v1")]
-  #[value(name = "isos.ui.external.v1")]
-  IsosWorker,
   #[serde(rename = "ei.owner.stage.v1")]
   #[value(name = "ei.owner.stage.v1")]
   EiWorker,
@@ -120,7 +115,7 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
-      let interface = interface.unwrap_or(TargetInterface::IsosWorker);
+      let interface = interface.unwrap_or(TargetInterface::EiWorker);
       scaffold(id, interface, sdk_source.as_deref(), *with_check, &output)?;
       println!("{}", output.display());
     }
@@ -170,14 +165,6 @@ fn scaffold(
   let payload_namespace = format!("p{}", uuid.replace('-', ""));
   let group = format!("pkg-{namespace}-{name}");
   let target = match interface {
-    TargetInterface::IsosWorker => {
-      scaffold_rust(stage.path(), sdk_source, &payload_namespace, &group)?;
-      NodeTarget {
-        interface,
-        target: rust::WORKER.into(),
-        python: None,
-      }
-    }
     TargetInterface::EiWorker => python::scaffold(stage.path(), sdk_source, id, &uuid)?,
     TargetInterface::EosNative => {
       ensure!(
@@ -238,7 +225,6 @@ fn scaffold_configuration(
   interface: TargetInterface,
 ) -> Result<configuration::Configuration> {
   let language = match interface {
-    TargetInterface::IsosWorker => Language::Rust,
     TargetInterface::EiWorker => Language::Python,
     TargetInterface::EosNative => Language::Cpp,
   };
@@ -275,35 +261,6 @@ fn scaffold_configuration(
     template: template.into(),
     checker: Some(checker),
   })
-}
-
-fn scaffold_rust(
-  path: &Path,
-  sdk_source: Option<&Path>,
-  namespace: &str,
-  group: &str,
-) -> Result<()> {
-  rust::scaffold(path, sdk_source)?;
-  fs::create_dir(path.join("src"))?;
-  fs::write(
-    path.join("src/main.rs"),
-    include_str!("authoring/node.rs.in")
-      .replace("__NAMESPACE__", namespace)
-      .replace("__GROUP__", group),
-  )?;
-  qualification::write_scaffold_probe(
-    path,
-    packages::ISOS_UI_PROBE_PATH,
-    json!({
-      "node_type": format!("isos.ui.{group}.scale@v0.2"),
-      "input_port": "sample",
-      "input": {"value": 3},
-      "output_port": "scaled",
-      "expected_output": {"value": 6.0},
-      "invalid_input": {"value": "three"},
-    }),
-  )?;
-  Ok(())
 }
 
 fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
@@ -355,11 +312,6 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     Compression::default(),
   ));
   for (interface, probe) in [
-    (TargetInterface::IsosWorker, packages::ISOS_UI_PROBE_PATH),
-    (
-      TargetInterface::IsosWorker,
-      packages::ISOS_UI_ENDPOINTS_PROBE_PATH,
-    ),
     (TargetInterface::EiWorker, packages::EI_WORKER_PROBE_PATH),
     (
       TargetInterface::EosNative,
@@ -384,15 +336,9 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     let output = stage.path().join(name);
     fs::create_dir(&output)?;
     match target.interface {
-      TargetInterface::IsosWorker | TargetInterface::EiWorker => {
-        let binary = export_worker(&source, target, &output)?;
-        let entrypoint = if target.interface == TargetInterface::EiWorker {
-          format!("workers/{name}.py")
-        } else if targets.len() == 1 {
-          WORKER.to_owned()
-        } else {
-          format!("bin/{name}")
-        };
+      TargetInterface::EiWorker => {
+        let binary = python::export(&source, target, &output)?;
+        let entrypoint = format!("workers/{name}.py");
         inventory.add_worker(
           target,
           &entrypoint,
@@ -487,27 +433,6 @@ fn node_targets(nodes: &[NodeTarget]) -> Result<BTreeMap<&str, &NodeTarget>> {
   Ok(targets)
 }
 
-fn export_worker(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
-  let built = match target.interface {
-    TargetInterface::IsosWorker => cargo_build(source, &target.target)?,
-    TargetInterface::EiWorker => return python::export(source, target, output),
-    TargetInterface::EosNative => unreachable!("native targets are built as libraries"),
-  };
-  let binary = output.join("worker");
-  fs::copy(built, &binary).context("stage worker executable")?;
-  let status = Command::new(&binary)
-    .arg("export")
-    .arg(output.join("inventory"))
-    .current_dir(source)
-    .status()?;
-  ensure!(
-    status.success(),
-    "{}: worker SDK export failed: {status}",
-    target.target
-  );
-  Ok(binary)
-}
-
 #[derive(Default)]
 struct PackageInventory {
   nodes: BTreeMap<String, Value>,
@@ -519,13 +444,8 @@ struct PackageInventory {
 impl PackageInventory {
   fn add_worker(&mut self, target: &NodeTarget, entrypoint: &str, inventory: Value) -> Result<()> {
     let id = self.insert(target, inventory, None)?;
-    let adapter = if target.interface == TargetInterface::EiWorker {
-      EI_PYTHON_WORKER
-    } else {
-      ISOS_UI_WORKER
-    };
     self.processes.push(json!({
-      "node_type":id,"entrypoint":entrypoint,"lifecycle_adapter":adapter,"resources":[]
+      "node_type":id,"entrypoint":entrypoint,"lifecycle_adapter":EI_PYTHON_WORKER,"resources":[]
     }));
     Ok(())
   }
@@ -550,7 +470,6 @@ impl PackageInventory {
     implementation: Option<Value>,
   ) -> Result<String> {
     let (core, format) = match target.interface {
-      TargetInterface::IsosWorker => ("isos", node_sdk::Owner::Isos.inventory_format()),
       TargetInterface::EiWorker => ("ei", EI_PYTHON_WORKER),
       TargetInterface::EosNative => ("eos", node_sdk::Owner::Eos.inventory_format()),
     };
@@ -631,25 +550,6 @@ impl PackageInventory {
   }
 }
 
-fn cargo_build(source: &Path, target: &str) -> Result<PathBuf> {
-  let result = rust::cargo(source)?
-    .args([
-      "build",
-      "--bin",
-      target,
-      "--message-format=json-render-diagnostics",
-    ])
-    .stderr(std::process::Stdio::inherit())
-    .output()
-    .context("build Rust SDK worker")?;
-  ensure!(
-    result.status.success(),
-    "Cargo worker build failed: {}",
-    result.status
-  );
-  cargo_executable(result.stdout, target)
-}
-
 fn cargo_executable(stdout: Vec<u8>, target: &str) -> Result<PathBuf> {
   String::from_utf8(stdout)?
     .lines()
@@ -683,7 +583,7 @@ mod tests {
       json!({"target":"example"}),
       json!({"target":"example","interface":"unknown"}),
       json!({"target":"example","language":"rust"}),
-      json!({"target":"example","language":"rust","interface":"isos.ui.external.v1"}),
+      json!({"target":"example","interface":"isos.ui.external.v1"}),
     ] {
       assert!(serde_json::from_value::<NodeTarget>(invalid).is_err());
     }
@@ -692,14 +592,14 @@ mod tests {
   #[test]
   fn inventory_accepts_equal_descriptors_and_rejects_conflicting_ids() {
     let target = NodeTarget {
-      interface: TargetInterface::IsosWorker,
+      interface: TargetInterface::EiWorker,
       target: "test".into(),
       python: None,
     };
     let export = |node: &str, bound: u16| {
       json!({
-        "format":node_sdk::Owner::Isos.inventory_format(),
-        "nodes":[{"node_type":{"id":node,"core":"isos"},"data_types":[{"id":"test.sample@v0.1","max_payload_bytes":bound}]}]
+        "format":EI_PYTHON_WORKER,
+        "nodes":[{"node_type":{"id":node,"core":"ei"},"data_types":[{"id":"test.sample@v0.1","max_payload_bytes":bound}]}]
       })
     };
     let mut inventory = PackageInventory::default();
@@ -726,7 +626,7 @@ mod tests {
     let merged = inventory.contributions();
     assert_eq!(
       merged["node_types"],
-      json!([{"id":"a","core":"isos"}, {"id":"z","core":"isos"}])
+      json!([{"id":"a","core":"ei"}, {"id":"z","core":"ei"}])
     );
     assert_eq!(merged["data_types"].as_array().unwrap().len(), 1);
     assert_eq!(merged["processes"][0]["entrypoint"], "bin/a");

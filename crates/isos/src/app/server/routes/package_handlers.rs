@@ -565,30 +565,20 @@ pub(crate) async fn package_link(
       return Err(package_err(&error, &id, &version));
     }
   };
-  let verified = linked
-    .join("release.json")
-    .is_file()
-    .then(|| {
-      packages::verify(&app.paths, &id, &version)
-        .map_err(|error| {
-          tracing::warn!(%error, "package receipt unavailable while recording event");
-        })
-        .ok()
+  let verified = packages::verify(&app.paths, &id, &version)
+    .map_err(|error| {
+      tracing::warn!(%error, "package receipt unavailable while recording event");
     })
-    .flatten();
+    .ok();
   record_package(
     &app,
     "info",
-    if linked.join("release.json").is_file() {
-      "package_verified"
-    } else {
-      "package_linked"
-    },
+    "package_verified",
     &id,
     &version,
     verified.as_ref().map(|package| &package.receipt),
   );
   ok(
-    json!({"path":linked,"verified":linked.join("release.json").is_file(),"source_kind":"local_link","installed":packages::listing(&app.paths).map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?}),
+    json!({"path":linked,"verified":true,"source_kind":"local_link","installed":packages::listing(&app.paths).map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?}),
   )
 }

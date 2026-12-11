@@ -49,7 +49,6 @@ flowchart TD
 
 | 归属方 | 已实现的软件包接口 | 执行位置 |
 | --- | --- | --- |
-| [IsOS](#doc-system-overview-isos) | 外部 UI 工作进程（`isos.ui.external.v1`） | 管理器将软件包可执行文件作为直属子进程启动，并通过私有 Unix 套接字调用。 |
 | [EI](#doc-system-overview-ei) | Linux C ABI（`isos_node_v1`）或外部阶段工作进程（`ei.owner.stage.v1`） | EI 在归属进程内加载已验证的库，或将可执行文件或 Python 阶段作为子进程启动，通过 Unix 套接字同步调用。 |
 | [EOS](#doc-system-overview-eos) | Linux 原生插件或归属方管理的进程 | EOS 运行时在准入的路由上调用已验证的 C ABI 库以运行软件、硬件或媒体实现。EOS 归属方使用已声明的生命周期适配器启动受支持的软件包进程。 |
 | 由软件包服务提供后端的 EOS 硬件 | 已验证的原生适配器与声明的 `runtime_services` 条目 | IsOS 监管服务进程。EOS 通过所选适配器使用私有端点，并保留 Dispatcher 准入与设备 Stop 权限。 |
@@ -116,7 +115,7 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 **`crates/isos-node/`：** IsOS 内置节点的声明及具体行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
 
-**`crates/isos-node-sdk/`：** IsOS 节点的编写与外部工作进程 SDK，将共享节点声明连接到 IsOS 归属的工作进程宿主，让包作者与内置节点使用同一接口，见 [IsOS SDK][doc:sdk.isos]。
+**`crates/isos-node-sdk/`：** IsOS 内置节点编写 SDK，共享类型化声明及生命周期机制。已选节点由 IsOS 服务器拥有，见 [IsOS SDK][doc:sdk.isos]。
 
 **`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由节点契约维护。
 

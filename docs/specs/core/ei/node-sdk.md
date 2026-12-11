@@ -196,7 +196,7 @@ EI and [EOS][doc:sdk.eos] share the same authoring boundary: one leaf file decla
 
 The runtime capabilities differ: EI graph publications use bounded FIFO admission, timers and cooperative tasks; EOS owner SDK callbacks are synchronous and use its admitted native delivery path. Reusing the same payload or port names does not add a cross-owner route, a pool binding or hardware authority. Choose the owner and supported carrier before copying a declaration.
 
-The [IsOS SDK][doc:sdk.isos] follows the same leaf-file shape. IsOS and EOS share Rust node infrastructure; IsOS package execution retains its independent external-worker input/read contract.
+The [IsOS SDK][doc:sdk.isos] follows the same leaf-file shape. IsOS and EOS share Rust node infrastructure; IsOS invokes compiled UI nodes through its server event interface.
 
 <a id="doc-sdk-ei-authoring-compiled-definitions"></a><a id="compiled-definitions"></a>
 

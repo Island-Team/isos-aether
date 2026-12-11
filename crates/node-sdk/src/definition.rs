@@ -704,9 +704,15 @@ impl CompiledNode {
     &self.settings_schema
   }
   pub fn validate_settings(&self, settings: &Value) -> Result<()> {
+    self.resolve_settings(settings).map(|_| ())
+  }
+  /// Resolve the declaration's defaults and validate effective owner settings.
+  pub fn resolve_settings(&self, settings: &Value) -> Result<Value> {
+    let effective = settings_defaults(settings.clone(), &self.settings_schema);
     validator(&self.settings_schema)?
-      .validate(&settings_defaults(settings.clone(), &self.settings_schema))
-      .map_err(|e| SdkError(format!("settings rejected: {e}")))
+      .validate(&effective)
+      .map_err(|e| SdkError(format!("settings rejected: {e}")))?;
+    Ok(effective)
   }
   pub fn executable(&self) -> bool {
     self.factory.is_some()

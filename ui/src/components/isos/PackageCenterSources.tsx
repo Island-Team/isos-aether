@@ -104,7 +104,7 @@ export function PackageCenterSources({ lang, onSources }: {
               id: String(data.get('id')).trim(), url: String(data.get('url')).trim(),
               public_key: String(data.get('public_key')).trim(),
               namespaces: String(data.get('namespaces')).split(',').map((namespace) => namespace.trim()).filter(Boolean),
-              index_schema: Number(data.get('index_schema')),
+              index_schema: 2,
             });
             const updated = [...entries, entry].sort((left, right) => left.id.localeCompare(right.id));
             showSources(updated);
@@ -119,8 +119,6 @@ export function PackageCenterSources({ lang, onSources }: {
           <input id="isos-center-key" name="public_key" required maxLength={64} pattern="[a-fA-F0-9]{64}" />
           <label htmlFor="isos-center-namespaces">{copy.namespaces}</label>
           <input id="isos-center-namespaces" name="namespaces" required />
-          <label htmlFor="isos-center-schema">{copy.schema}</label>
-          <select id="isos-center-schema" name="index_schema"><option value="1">1</option><option value="2">2</option></select>
           <button type="submit" disabled={pending}>{copy.add}</button>
         </form>
         <p>{copy.advanced}</p>

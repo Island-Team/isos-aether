@@ -13,8 +13,72 @@ pub enum Host {
   Model,
 }
 
+fn workbench_implementation() -> Value {
+  serde_json::json!({"kind":"built_in","interface":"isos.ui.node.v1","version":"1"})
+}
+
+pub(crate) struct UiEvent {
+  component: &'static str,
+  name: &'static str,
+  output: &'static str,
+  invoke: fn(&Value, Value) -> Result<Value>,
+}
+
+impl UiEvent {
+  fn presentation(&self) -> Value {
+    serde_json::json!({"id":"isos.ui.component","version":"1","kind":"presentation",
+      "required":false,"config":{"component":self.component,"event":self.name}})
+  }
+}
+
+type UiBinding = (&'static str, fn() -> Result<CompiledNode>, UiEvent);
+
 include!(concat!(env!("OUT_DIR"), "/node_modules.rs"));
 include!(concat!(env!("OUT_DIR"), "/node_registry.rs"));
+
+/// Resolve an owner-hosted Workbench instance from the generated built-in registry.
+pub fn workbench_host(instance: &Value) -> Option<Host> {
+  if !instance["package"].is_null() {
+    return None;
+  }
+  let node_type = instance["node_type"].as_str()?;
+  hosts()
+    .into_iter()
+    .find_map(|(id, host)| (id == node_type).then_some(host))
+}
+
+/// Invoke the browser event of one applied, built-in Workbench node.
+/// Callers own run/revision admission and delivery of its declared publication.
+pub fn dispatch_ui_event(instance: &Value, event: &str, payload: Value) -> Result<Value> {
+  if workbench_host(instance).is_none() {
+    return Err(SdkError("instance is not a built-in Workbench node".into()));
+  }
+  let (node_type, compile, binding) = ui_bindings()
+    .into_iter()
+    .find(|(id, _, binding)| instance["node_type"] == *id && event == binding.name)
+    .ok_or_else(|| SdkError("Workbench event is not declared for this instance".into()))?;
+  let compiled = compile()?;
+  if compiled.id() != node_type {
+    return Err(SdkError(
+      "Workbench binding does not match its declaration".into(),
+    ));
+  }
+  let empty_settings = serde_json::json!({});
+  let settings = compiled.resolve_settings(instance.get("settings").unwrap_or(&empty_settings))?;
+  let output = compiled
+    .outputs()
+    .find(|port| port.name == binding.output)
+    .ok_or_else(|| SdkError("Workbench event output is not declared".into()))?;
+  let value = (binding.invoke)(&settings, payload)?;
+  if serde_json::to_vec(&value)?.len() > output.datatype.max_bytes
+    || !isos_node_sdk::compiled_data_schema(&output.datatype.schema)?.is_valid(&value)
+  {
+    return Err(SdkError(
+      "Workbench event output violates its datatype".into(),
+    ));
+  }
+  Ok(value)
+}
 
 fn checked(node: CompiledNode, layer: &str, group: &str, leaf: &str) -> Result<CompiledNode> {
   let metadata = node.metadata();

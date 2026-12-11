@@ -109,9 +109,12 @@ fi
 CONTRACT_SCHEMAS="$ROOT/data/generated/contracts/installer/schemas"
 if [[ -z "$BUNDLE" ]]; then
   if (( BUILD )); then
-    uv run --project "$ROOT/ei" --locked --all-extras --no-install-project \
+    if [[ ! -x "$ROOT/ei/.venv/bin/python" ]]; then
+      uv sync --project "$ROOT/ei" --locked --all-extras --no-install-project
+    fi
+    uv run --project "$ROOT/ei" --no-sync \
       python "$ROOT/scripts/generate_eos_contracts.py" --output "$CONTRACT_SCHEMAS"
-    uv run --project "$ROOT/ei" --locked --all-extras --no-install-project \
+    uv run --project "$ROOT/ei" --no-sync \
       python "$ROOT/scripts/generate_north_http_openapi.py" --runtime-root "$CONTRACT_SCHEMAS" \
       --output "$CONTRACT_SCHEMAS/north-http.openapi.json"
   fi

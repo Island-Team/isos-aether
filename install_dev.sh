@@ -23,6 +23,7 @@ fi
 [[ -x "$CARGO_BIN" ]] || { echo 'install_dev: cargo is required' >&2; exit 127; }
 command -v uv >/dev/null || { echo 'install_dev: uv is required' >&2; exit 127; }
 command -v npm >/dev/null || { echo 'install_dev: npm is required' >&2; exit 127; }
+command -v protoc >/dev/null || { echo 'install_dev: system protoc is required to build North HTTP OpenAPI' >&2; exit 127; }
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
 if python3 "$ROOT/scripts/rust_build_cache.py" dev check; then
@@ -57,6 +58,7 @@ PYTHON
 ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
 # Prepare ignored EOS schema resources explicitly during Build, never at Run.
 "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"
+"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_north_http_openapi.py"
 "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/check_contract_catalog.py" >/dev/null
 UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
 if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then

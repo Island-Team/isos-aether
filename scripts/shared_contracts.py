@@ -14,6 +14,29 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urldefrag, urljoin, urlparse
 
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_CONTRACTS = ROOT / "contract"
+GENERATED_EOS_SCHEMAS = ROOT / "data/generated/contracts/installer/schemas"
+EOS_SCHEMA_SECTIONS = ("actions", "body", "world")
+EOS_SCHEMA_FILES = ("eos.manifest.json", "north-http.openapi.json")
+
+
+def checkout_eos_schemas(root: Path) -> Path | None:
+    return GENERATED_EOS_SCHEMAS if root.resolve() == SOURCE_CONTRACTS else None
+
+
+def eos_generated_path(path: Path) -> Path | None:
+    """Map a logical contract path to its location in the EOS build output."""
+    parts = path.parts
+    if (
+        len(parts) >= 2
+        and parts[0] == "schemas"
+        and (parts[1] in EOS_SCHEMA_SECTIONS or parts[1] in EOS_SCHEMA_FILES)
+    ):
+        return Path(*parts[1:])
+    return None
+
+
 LOCK_NAME = "manifest.lock.json"
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
@@ -406,12 +429,19 @@ def check_hardware_fields(schemas: dict[str, Any]) -> None:
                 )
 
 
+def contract_artifact(root: Path, path: Path, generated: Path | None) -> Path:
+    if generated is not None and (relative := eos_generated_path(path)) is not None:
+        return generated / relative
+    return root / path
+
+
 def build_lock(
     root: Path, assigned: dict[str, str], catalogs: list[dict[str, Any]]
 ) -> dict[str, Any]:
+    generated = checkout_eos_schemas(root)
     by_catalog = {entry["id"]: entry for entry in catalogs}
     documents = {
-        path: load_json(root / path)
+        path: load_json(contract_artifact(root, Path(path), generated))
         for path in assigned
         if path.endswith(".json") and path != LOCK_NAME
     }
@@ -420,7 +450,9 @@ def build_lock(
             from .contract_manifest import build_manifest
         else:
             from contract_manifest import build_manifest
-        if documents["schemas/eos.manifest.json"] != build_manifest(root / "schemas"):
+        if documents["schemas/eos.manifest.json"] != build_manifest(
+            generated or root / "schemas"
+        ):
             raise ValueError(
                 "EOS generated schema manifest is stale or has invalid digests"
             )

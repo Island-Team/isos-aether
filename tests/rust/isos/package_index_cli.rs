@@ -68,7 +68,7 @@ fn seed(home: &Path, source: &str, expiry: i64, releases: Value) -> String {
     home,
     source,
     json!({
-      "schema_version":1,"source_id":source,"revision":7,"generated_at":expiry-3600,
+      "schema_version":2,"package_names":[],"source_id":source,"revision":7,"generated_at":expiry-3600,
       "expires_at":expiry,"releases":releases,
     }),
   )
@@ -86,27 +86,30 @@ fn seed_snapshot_with_key(
   snapshot: Value,
   key: &Ed25519KeyPair,
 ) -> String {
-  let bytes = serde_json::to_vec(&snapshot).unwrap();
-  let envelope = json!({"success":true,"data":{
-    "algorithm":"ed25519","key_id":hex::encode(Sha256::digest(key.public_key())),
-    "payload":STANDARD.encode(&bytes),"signature":STANDARD.encode(key.sign(&bytes)),
-  }});
   let cache = home.join("data/isos/package-indices");
   fs::create_dir_all(&cache).unwrap();
-  let (suffix, schema_config) = if snapshot["schema_version"] == 2 {
-    (".v2.json", "index_schema = 2\n")
-  } else {
-    (".json", "")
-  };
+  assert_eq!(snapshot["schema_version"], 2);
   fs::write(
-    cache.join(format!("{source}{suffix}")),
-    envelope.to_string(),
+    cache.join(format!("{source}.v2.json")),
+    signed_envelope(&snapshot, key).to_string(),
   )
   .unwrap();
+  source_config(source, key)
+}
+
+fn source_config(source: &str, key: &Ed25519KeyPair) -> String {
   format!(
-    "[[sources]]\nid = \"{source}\"\nurl = \"https://registry.invalid\"\npublic_key = \"{}\"\nnamespaces = [\"lab\"]\n{schema_config}",
+    "[[sources]]\nid = \"{source}\"\nurl = \"https://registry.invalid\"\npublic_key = \"{}\"\nnamespaces = [\"lab\"]\n",
     hex::encode(key.public_key())
   )
+}
+
+fn signed_envelope(document: &Value, key: &Ed25519KeyPair) -> Value {
+  let bytes = serde_json::to_vec(document).unwrap();
+  json!({"success":true,"data":{
+    "algorithm":"ed25519","key_id":hex::encode(Sha256::digest(key.public_key())),
+    "payload":STANDARD.encode(&bytes),"signature":STANDARD.encode(key.sign(&bytes)),
+  }})
 }
 
 #[test]
@@ -125,12 +128,15 @@ fn verifies_one_exact_signed_publisher_transfer_offline() {
       "to_source_url":"https://github.com/partner/stereo",
       "approved_at":now-60,"terms_sha256":"b".repeat(64)}
   });
+  let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
+  let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
   fs::write(
     home.join("config/package-centers.toml"),
-    seed_snapshot(home, "fixture", statement.clone()),
+    source_config("fixture", &key),
   )
   .unwrap();
-  let file = home.join("data/isos/package-indices/fixture.json");
+  let file = home.join("transfer.json");
+  fs::write(&file, signed_envelope(&statement, &key).to_string()).unwrap();
   let inspect = |revision| {
     query(
       home,
@@ -845,7 +851,7 @@ fn uuid_removal_protects_exact_dependencies_profiles_and_active_runs() {
   fs::remove_file(run).unwrap();
 
   // The current generation references this slot even if the saved graph has no pin.
-  let saved = profile.join("config/graph-pool/demo-mujoco.nodes.json");
+  let saved = profile.join("config/graph-pool/demo.nodes.json");
   fs::create_dir_all(saved.parent().unwrap()).unwrap();
   fs::write(&saved, empty.to_string()).unwrap();
   let revision = hex::encode(Sha256::digest(fs::read(&saved).unwrap()));
@@ -1581,15 +1587,23 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
     restored.join("config/package-centers.toml"),
   )
   .unwrap();
-  let target = restored.join("data/isos/package-indices/lab-a.json");
-  fs::copy(home.join("data/isos/package-indices/lab-b.json"), &target).unwrap();
+  let target = restored.join("data/isos/package-indices/lab-a.v2.json");
+  fs::copy(
+    home.join("data/isos/package-indices/lab-b.v2.json"),
+    &target,
+  )
+  .unwrap();
   let args = ["sync", "--graph", graph];
   let rejected = run_at(&restored, &args, true);
   assert!(!rejected.status.success());
   assert!(String::from_utf8_lossy(&rejected.stderr).contains("signing key mismatch"));
   assert_eq!(fs::read_to_string(&fetched).unwrap(), "dep\nroot\n");
 
-  fs::copy(home.join("data/isos/package-indices/lab-a.json"), &target).unwrap();
+  fs::copy(
+    home.join("data/isos/package-indices/lab-a.v2.json"),
+    &target,
+  )
+  .unwrap();
   let preview = run_at(&restored, &args, true);
   assert!(!preview.status.success());
   let plan: Value = serde_json::from_slice(&preview.stdout).unwrap();
@@ -1663,11 +1677,19 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
 
   // Restore the UUID closure even though this destination already has both
   // named slots. Changing the configured snapshot key must prevent acquisition.
-  fs::copy(home.join("data/isos/package-indices/lab-b.json"), &target).unwrap();
+  fs::copy(
+    home.join("data/isos/package-indices/lab-b.v2.json"),
+    &target,
+  )
+  .unwrap();
   let rejected = run_at(&restored, &args, true);
   assert!(!rejected.status.success());
   assert!(String::from_utf8_lossy(&rejected.stderr).contains("signing key mismatch"));
-  fs::copy(home.join("data/isos/package-indices/lab-a.json"), &target).unwrap();
+  fs::copy(
+    home.join("data/isos/package-indices/lab-a.v2.json"),
+    &target,
+  )
+  .unwrap();
   let preview = run_at(&restored, &args, false);
   assert!(!preview.status.success());
   let plan: Value = serde_json::from_slice(&preview.stdout).unwrap();
@@ -1711,8 +1733,8 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
   )
   .unwrap();
   fs::copy(
-    home.join("data/isos/package-indices/lab-a.json"),
-    indices.join("lab-a.json"),
+    home.join("data/isos/package-indices/lab-a.v2.json"),
+    indices.join("lab-a.v2.json"),
   )
   .unwrap();
   let mut edited: Value = serde_json::from_slice(&fs::read(&graph_path).unwrap()).unwrap();
@@ -1979,11 +2001,8 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   )
   .unwrap();
 
-  let source = project.join("isos-package.json");
-  let spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
-  let scaffold = toml::to_string(&spec).unwrap();
-  fs::remove_file(source).unwrap();
-  let manifest = project.join("isos-package.toml");
+  let manifest = project.join("isos-package.json");
+  let mut spec: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
   let add = |selector, center| {
     run(
       &project,
@@ -1999,43 +2018,46 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
     )
   };
   let pin = json!({"id":"lab/new-name","version":"2.0.0","uuid":UUID});
-  let table = format!(
-    "{scaffold}\n[[dependencies]] # old name for the same release\nversion = \"2.0.0\"\nid  =  'lab/old-name' # preserve this spelling convention\nuuid = \"{UUID}\"\n"
-  );
-  let inline = format!(
-    "dependencies = [{{ id = \"lab/old-name\", version = '2.0.0', uuid = \"{UUID}\" }}] # keep this comment\n{scaffold}"
-  );
-  let multiline = table.replace("'lab/old-name'", "'''\nlab/old-name'''");
-  for (text, selector) in [
-    (&table, "lab/new-name"),
-    (&inline, UUID),
-    (&multiline, "lab/old-name"),
-  ] {
-    fs::write(&manifest, text).unwrap();
+  let obsolete = project.join("isos-package.toml");
+  let legacy_bytes = toml::to_string(&spec).unwrap();
+  fs::rename(&manifest, project.join("saved-package.json")).unwrap();
+  fs::write(&obsolete, &legacy_bytes).unwrap();
+  let denied = add("lab/new-name", "lab");
+  assert!(!denied.status.success());
+  assert!(String::from_utf8_lossy(&denied.stderr).contains("isos-package.json"));
+  assert_eq!(fs::read_to_string(obsolete).unwrap(), legacy_bytes);
+  assert!(!manifest.exists());
+
+  spec["dependencies"] = json!([{"id":"lab/old-name","version":"2.0.0","uuid":UUID}]);
+  let document = serde_json::to_string_pretty(&spec).unwrap();
+  for selector in ["lab/new-name", UUID, "lab/old-name"] {
+    fs::write(&manifest, &document).unwrap();
     assert_eq!(output(add(selector, "lab")), pin);
-    let edited = text.replace("lab/old-name", "lab/new-name");
-    assert_eq!(fs::read_to_string(&manifest).unwrap(), edited);
+    let edited = fs::read_to_string(&manifest).unwrap();
+    let updated: Value = serde_json::from_str(&edited).unwrap();
+    assert_eq!(updated["dependencies"], json!([pin]));
+    assert_eq!(updated["package"], spec["package"]);
     assert_eq!(output(add(selector, "lab")), pin);
     assert_eq!(fs::read_to_string(&manifest).unwrap(), edited);
   }
 
   for (text, center, reason) in [
     (
-      table.replace("lab/old-name", "lab/unreviewed"),
+      document.replace("lab/old-name", "lab/unreviewed"),
       "lab",
       "not a signed alias",
     ),
     (
-      table.replace("2.0.0", "1.0.0"),
+      document.replace("2.0.0", "1.0.0"),
       "lab",
       "already has a different pin",
     ),
     (
-      table.replace(UUID, OTHER_UUID),
+      document.replace(UUID, OTHER_UUID),
       "lab",
       "already has a different pin",
     ),
-    (table.clone(), "collision", "not a signed alias"),
+    (document.clone(), "collision", "not a signed alias"),
   ] {
     fs::write(&manifest, &text).unwrap();
     let rejected = add("lab/new-name", center);

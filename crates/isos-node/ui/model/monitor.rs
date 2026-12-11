@@ -14,7 +14,7 @@ impl Payload for Snapshot {
 pub struct Monitor;
 impl Node for Monitor {
  type Settings = Config;
- fn metadata() -> Value { json!({"id":TYPE,"description":"Displays EI inference result and request metrics", "core":"isos","layer":"ui","group":"model","kind":"software","lifecycle":"internal","implementation":{"kind":"external","interface":"isos.ui.node.v1","version":"1","lifecycle_adapter":"isos-workbench"},"capabilities":["bridge"],"interaction_roles":["subscriber"]}) }
+ fn metadata() -> Value { json!({"id":TYPE,"description":"Displays EI inference result and request metrics", "core":"isos","layer":"ui","group":"model","kind":"software","lifecycle":"internal","implementation":crate::workbench_implementation(),"capabilities":["bridge"],"interaction_roles":["subscriber"]}) }
  fn declare(setup: &mut Setup) -> Result<()> {
   for name in ["result", "info"] {
    setup.input_with::<Snapshot>(name, PortOptions { transport:"unix_socket".into(), data_class:"event".into(), required:true, cardinality:"one".into(), contract:Some(PortContract { owner:"ei".into(),id:format!("model-{name}-to-isos"),version:"1".into() }) })?;

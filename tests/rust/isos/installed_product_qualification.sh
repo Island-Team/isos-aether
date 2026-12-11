@@ -69,7 +69,7 @@ print(json.dumps(links, indent=2))
 
 "${as_runner[@]}" "${clean_env[@]}" "$python" --version > "$evidence/python-version.txt"
 "${as_runner[@]}" "${clean_env[@]}" "$python" "$stage/mock_product_lifecycle.py" \
-  --product-prefix "$product" --evidence "$evidence" --observe-mock
+  --product-prefix "$product" --evidence "$evidence" --observe-mock --ui-events
 "${as_runner[@]}" "${clean_env[@]}" "$python" "$stage/mock_product_lifecycle.py" \
   --product-prefix "$product" --evidence "$evidence/external-package" --external-ei-package "${kit_args[@]}"
 if (( ${#cargo_path[@]} )); then

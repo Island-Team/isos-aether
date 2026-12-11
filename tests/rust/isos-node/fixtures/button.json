@@ -7,10 +7,9 @@
   "kind": "software",
   "lifecycle": "internal",
   "implementation": {
-    "kind": "external",
+    "kind": "built_in",
     "interface": "isos.ui.node.v1",
-    "version": "1",
-    "lifecycle_adapter": "isos-workbench"
+    "version": "1"
   },
   "capabilities": [
     "bridge"
@@ -43,5 +42,17 @@
     "outputs": [
       "activation"
     ]
-  }
+  },
+  "extensions": [
+    {
+      "id": "isos.ui.component",
+      "version": "1",
+      "kind": "presentation",
+      "required": false,
+      "config": {
+        "component": "button",
+        "event": "activate"
+      }
+    }
+  ]
 }

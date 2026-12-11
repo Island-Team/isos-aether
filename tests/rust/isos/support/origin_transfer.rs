@@ -37,7 +37,7 @@ fn seed_center(
     home,
     source,
     json!({
-      "schema_version":1,"source_id":source,"revision":revision,
+      "schema_version":2,"package_names":[],"source_id":source,"revision":revision,
       "generated_at":now-10,"expires_at":now+1800,"releases":releases
     }),
     key,

@@ -54,8 +54,6 @@ flowchart TD
 
 验证 EOS 原生软件包时，使用 Mock EOS 图并选择精确原生节点及包引用。通过该软件节点的 `debug_inputs` 准入探测端口，将探测文件与源码一起提交。C++ 脚手架附带计数器探测，期望第一次输入的计数结果为一。
 
-验证 Rust IsOS 外部 UI 软件包时，在 Mock 图中选择精确包引用。提交脚手架附带的探测文件，并将图中的缩放设置调整到与探测一致。对于服务或动作节点，提供端点用例，并在图的 `debug_endpoints` 中准入所声明的端点。用例字段见 SDK 软件包契约。
-
 对于包含多种软件贡献的软件包，可以传入一个包含所有贡献节点组的图，也可以多次传入 `--graph` 使用不同的图。提交各归属方的探测文件并覆盖全部贡献的类型。SDK 软件包契约定义探测隔离和发布所需证据。
 
 如果软件包还包含托管 EOS 硬件，可在同一次 Check 中传入一个共享图，也可分别传入服务图和 Mock 软件图。部署 TOML 只需传入一次。若要验证共享图中从服务相机到 EOS 软件节点的数据投递，请在归档中提供视觉池路由探测。SDK 软件包契约定义必需的预设覆盖和证据。
@@ -91,19 +89,6 @@ flowchart TD
 IsOS 验证 Apply 与 Run，通过所选 EI 归属方会话验证输入和输出，要求拒绝无效与过期输入，并确认 Stop。资格证明对每个图绑定已验证探测文件及 EI 归属方构建。检查发布验证该绑定，并分别使用暂存归档和重新下载的归档重放。
 
 原生 EOS 软件包可使用 Mock EOS 图进行资格检查。归档包含 `qualification/eos-software.json`，使用相同的探测字段。在软件节点上选择精确包引用，并在该节点的 `debug_inputs` 中声明探测输入端口。C++ 脚手架为计数器提供默认探测。托管 EOS 重放要求软件调试输入的回复包含预期的类型输出，并通过重新读取进行验证。重放验证无效与过期输入被拒绝，并确认 Stop。EOS 资格证明绑定探测文件，在两次发布重放中重新验证。
-
-使用 `isos.ui.external.v1` 和 `unix-socket-v1` 的 Rust IsOS 外部 UI 节点可通过工作台的输入和读取操作进行资格检查。脚手架提供采用相同用例字段的 `qualification/isos-ui.json`。在 Mock 图中选择精确包引用，并将 `settings.scale` 设为 `2` 以使用脚手架的探测，或修改用例以匹配图设置。探测预期结果必须不同于首次读取输出端口时已有的启动值。IsOS 验证精确运行的子进程和类型化输出，拒绝无效和过期输入，并确认 Stop、子进程退出及 socket 移除。检查发布验证归档的探测文件并重新运行重放。
-
-对于 IsOS UI 的服务和动作端点，提交 `qualification/isos-ui-endpoints.json`，并在对应图节点的 `debug_endpoints` 中列出每个已声明的端点。文件使用 `schema_version: 1`，包含 1 至 64 项 `cases`，大小上限为 64 KiB。每个用例填写 `node_type`、`endpoint`、类型化的 `input`、`expected_output`，以及应被所声明输入类型拒绝的 `invalid_input`。动作还需提供类型化的 `cancel_input`，且该操作必须保持活动以便取消。声明反馈端口的动作需填写非空的类型化 `expected_feedback`。以下是无反馈动作示例。
-
-```json
-{
-  "schema_version": 1,
-  "cases": [{"node_type": "isos.ui.pkg-vendor-scale.scale@v0.2", "endpoint": "scale_later", "input": {"value": 3}, "expected_output": {"value": 6.0}, "invalid_input": {"value": "three"}, "cancel_input": {"value": 4}}]
-}
-```
-
-重放在同一次已 Apply 的运行中通过 `call` 验证服务，并通过 `action_send`、`action_status` 和 `action_cancel` 验证动作。服务调用时限为 5 秒，每次等待动作状态最多 8 秒。重放要求产生指定的类型化结果，在另一个动作 ID 上确认取消，并验证无效输入、过期请求和 Stop 后的隔离。如果节点同时公开普通的输入与输出操作，还需提供输入／读取探测。检查凭据绑定每份适用探测文件的精确字节。
 
 软件包可以组合上述任意软件贡献。在 `isos-package.json` 中为同一个软件包 UUID 声明 SDK 目标，并为每个归属方提供探测文件。组合脚手架时，为描述符不同的载荷类型分配不同的 ID。可在一个 Mock 图中选择所有节点，也可多次传入 `--graph` 使用不同的图。所有图合起来必须选择精确包引用并覆盖每种贡献的节点类型。候选探测节点与图连边隔离，使每个预期结果均可归因于所选归属方。如果同一个图选择了多个归属方，IsOS 会分别为每个归属方运行该图，并确认每次运行的 Stop。检查发布要求每个已声明归属方的资格凭据。
 

@@ -396,10 +396,8 @@ fn record_package(
       code,
       if level == "error" {
         "Package verification or installation failed"
-      } else if code == "package_verified" {
-        "Verified package release recorded"
       } else {
-        "Local package link recorded without a release manifest"
+        "Verified package release recorded"
       },
       crate::runtime::logs::LogContext {
         run_id: Some(&manager_scope),
@@ -583,7 +581,6 @@ pub fn serve_ui(directory: PathBuf, logs: LogStore) -> Result<()> {
   })
 }
 mod routes;
-pub(crate) use routes::{replay_debug_endpoint, replay_external_node};
 use routes::router;
 
 #[cfg(test)]
@@ -993,39 +990,57 @@ mod tests {
       !saved_path.exists(),
       "fresh writer test needs no saved graph"
     );
-    let graph: Value = serde_json::from_slice(&fs::read(graph_path).unwrap()).unwrap();
+    let candidate = fs::read(graph_path).unwrap();
+    let graph: Value = serde_json::from_slice(&candidate).unwrap();
     assert_eq!(graph["version"], "0.2.1");
+    config::atomic_write(&app.paths.graph_pool_path("demo"), &candidate).unwrap();
+    let revision = graph_contract::revision(&candidate);
     let request = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
       .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
-        serde_json::to_vec(&json!({"schema_version":"0.2.1","revision":"","graph":graph})).unwrap(),
+        serde_json::to_vec(
+          &json!({"schema_version":"0.1.0","pool_name":"demo","revision":revision}),
+        )
+        .unwrap(),
       ))
       .unwrap();
     let response = router(app.clone()).oneshot(request).await.unwrap();
     let status = response.status();
     let body = to_bytes(response.into_body(), 1_000_000).await.unwrap();
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
-    let published = fs::read(&saved_path).unwrap();
-    let revision = graph_contract::revision(&published);
-    assert!(
-      crate::domain::graph::generated::selected_root(
-        &app.paths,
-        "default",
-        &serde_json::from_slice(&published).unwrap(),
-        &revision
-      )
-      .is_ok()
-    );
-    let request = Request::builder().method(Method::PUT).uri("/api/isos/v1/graph")
+    assert!(app.paths.graph_binding_path("default").is_file());
+    let published = fs::read(app.paths.node_graph_path("default")).unwrap();
+    assert_eq!(published, candidate);
+    let saved = graph_contract::parse(&published).unwrap();
+    let generation = crate::domain::graph::generated::selected(
+      &app.paths,
+      "default",
+      &saved.value,
+      &saved.revision,
+      None,
+    )
+    .unwrap()
+    .unwrap();
+    assert!(generation.join("eos-primary/graph.json").is_file());
+    let request = Request::builder()
+      .method(Method::PUT)
+      .uri("/api/isos/v1/graph")
       .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
-      .body(Body::from(serde_json::to_vec(&json!({"schema_version":"0.2.1","revision":"","graph":serde_json::from_slice::<Value>(&published).unwrap()})).unwrap())).unwrap();
+      .body(Body::from(
+        serde_json::to_vec(
+          &json!({"schema_version":"0.1.0","pool_name":"demo","revision":"0".repeat(64)}),
+        )
+        .unwrap(),
+      ))
+      .unwrap();
+    let apply_path = app.paths.graph_pool_path("demo");
     let response = router(app).oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::CONFLICT);
-    assert_eq!(fs::read(saved_path).unwrap(), published);
+    assert_eq!(fs::read(apply_path).unwrap(), published);
   }
 
   #[tokio::test]
@@ -1054,6 +1069,7 @@ mod tests {
     let path = app.paths.node_graph_path("default");
     let saved = serde_json::to_vec_pretty(&graph).unwrap();
     config::atomic_write(&path, &saved).unwrap();
+    config::atomic_write(&app.paths.graph_pool_path("candidate"), &saved).unwrap();
     let revision = graph_contract::revision(&saved);
     let validate = Request::builder()
       .method(Method::POST)
@@ -1092,10 +1108,24 @@ mod tests {
       .header(header::HOST, "127.0.0.1:17000")
       .header(header::CONTENT_TYPE, "application/json")
       .body(Body::from(
-        serde_json::to_vec(&json!({"schema_version":"0.1.0","revision":revision,"graph":graph}))
-          .unwrap(),
+        serde_json::to_vec(
+          &json!({"schema_version":"0.1.0","pool_name":"candidate","revision":revision}),
+        )
+        .unwrap(),
       ))
       .unwrap();
+    let inline = Request::builder()
+      .method(Method::PUT)
+      .uri("/api/isos/v1/graph")
+      .header(header::HOST, "127.0.0.1:17000")
+      .header(header::CONTENT_TYPE, "application/json")
+      .body(Body::from(
+        json!({"schema_version":"0.1.0","revision":revision,"graph":graph}).to_string(),
+      ))
+      .unwrap();
+    let response = router(app.clone()).oneshot(inline).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
     let response = router(app).oneshot(apply).await.unwrap();
     assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(fs::read(path).unwrap(), saved);

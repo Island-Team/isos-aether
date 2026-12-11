@@ -35,6 +35,7 @@ pub use sources::{
 };
 pub use transfer::inspect_transfer;
 
+const INDEX_SCHEMA: u32 = 2;
 const MAX_RELEASES: usize = 4096;
 const MAX_PAYLOAD: usize = 4 * 1024 * 1024;
 const MAX_ENVELOPE: u64 = 6 * 1024 * 1024;
@@ -81,12 +82,7 @@ struct Snapshot {
   generated_at: i64,
   expires_at: i64,
   releases: Vec<IndexedRelease>,
-  #[serde(
-    default,
-    deserialize_with = "names::deserialize",
-    skip_serializing_if = "Option::is_none"
-  )]
-  package_names: Option<Vec<names::History>>,
+  package_names: Vec<names::History>,
 }
 
 /// Approved catalog records may use a legacy schema. Installation parses its own
@@ -131,7 +127,7 @@ impl IndexedRelease {
 
 impl Snapshot {
   fn name_history(&self) -> &[names::History] {
-    self.package_names.as_deref().unwrap_or_default()
+    &self.package_names
   }
 
   fn release_for_name(&self, id: &str, version: &str) -> Option<&IndexedRelease> {
@@ -247,9 +243,10 @@ fn verify(source: &Source, bytes: &[u8], now: i64) -> Result<(Snapshot, String)>
 }
 
 fn verify_snapshot(source: &Source, payload: &[u8], now: i64) -> Result<(Snapshot, String)> {
-  let snapshot: Snapshot = serde_json::from_slice(payload)?;
+  let snapshot: Snapshot =
+    serde_json::from_slice(payload).context("decode signed Package Center index v2")?;
   ensure!(
-    snapshot.schema_version == source.index_schema
+    snapshot.schema_version == INDEX_SCHEMA
       && snapshot.source_id == source.id
       && snapshot.revision > 0,
     "package index identity mismatch"
@@ -277,11 +274,7 @@ fn verify_snapshot(source: &Source, payload: &[u8], now: i64) -> Result<(Snapsho
       "duplicate pin in package index"
     );
   }
-  match (snapshot.schema_version, &snapshot.package_names) {
-    (1, None) => (),
-    (2, Some(history)) => names::verify(source, history, &snapshot.releases)?,
-    _ => anyhow::bail!("Package Center name history does not match the index schema"),
-  }
+  names::verify(source, &snapshot.package_names, &snapshot.releases)?;
   Ok((snapshot, hex::encode(Sha256::digest(payload))))
 }
 
@@ -355,7 +348,9 @@ fn read_cache(source: &Source, path: &Path, now: i64) -> Result<Option<CachedSna
   }))
 }
 
-fn alternate_cache_state(source: &Source, path: &Path) -> Result<Option<(u64, bool)>> {
+// A retained v1 cache can anchor a trusted signing key and the official
+// Center's cutover floor. It is never used for browsing or acquisition.
+fn retired_cache_state(source: &Source, path: &Path) -> Result<Option<(u64, bool)>> {
   #[derive(Deserialize)]
   struct Identity {
     source_id: String,
@@ -363,15 +358,14 @@ fn alternate_cache_state(source: &Source, path: &Path) -> Result<Option<(u64, bo
     revision: u64,
   }
 
-  let schema = if source.index_schema == 1 { 2 } else { 1 };
-  let alternate = path.with_file_name(cache_name(source, schema));
-  let Some((payload, current_key)) = read_cached_payload(source, &alternate)? else {
+  let retired = path.with_file_name(format!("{}.json", source.id));
+  let Some((payload, current_key)) = read_cached_payload(source, &retired)? else {
     return Ok(None);
   };
   let identity: Identity = serde_json::from_slice(&payload)?;
   ensure!(
-    identity.source_id == source.id && identity.schema_version == schema && identity.revision > 0,
-    "alternate package index cache identity mismatch"
+    identity.source_id == source.id && identity.schema_version == 1 && identity.revision > 0,
+    "retired package index cache identity mismatch"
   );
   Ok(Some((identity.revision, current_key)))
 }
@@ -385,13 +379,13 @@ fn save(source: &Source, path: &Path, candidate: &[u8], now: i64) -> Result<Snap
   let accepted = source.rotation.accepted(&witness_path)?;
   let proposed = source.rotation.witness();
   let current = read_cache(source, path, now)?;
-  let official_cutover = source.index_schema == 2 && source.input.is_official();
-  let other = if official_cutover || accepted.is_none() {
-    alternate_cache_state(source, path)?
+  let official_cutover = source.input.is_official();
+  let retired = if official_cutover || accepted.is_none() {
+    retired_cache_state(source, path)?
   } else {
     None
   };
-  if official_cutover && let Some((legacy_revision, _)) = other {
+  if official_cutover && let Some((legacy_revision, _)) = retired {
     ensure!(
       snapshot.revision > legacy_revision,
       "official v2 index must advance beyond the retained v1 revision"
@@ -399,9 +393,9 @@ fn save(source: &Source, path: &Path, candidate: &[u8], now: i64) -> Result<Snap
   }
   let mut rotating = accepted.is_some() && accepted != proposed;
   if accepted.is_none() {
-    let other_key = other.map(|(_, current_key)| current_key);
-    rotating =
-      other_key == Some(false) || (other_key.is_none() && current.is_none() && proposed.is_some());
+    let retired_uses_current_key = retired.map(|(_, current_key)| current_key);
+    rotating = retired_uses_current_key == Some(false)
+      || (retired_uses_current_key.is_none() && current.is_none() && proposed.is_some());
   }
   let unchanged = if let Some(current) = current {
     rotating |= !current.current_key;
@@ -419,7 +413,7 @@ fn save(source: &Source, path: &Path, candidate: &[u8], now: i64) -> Result<Snap
         digest == current.digest,
         "package index revision has conflicting content"
       );
-    } else if snapshot.schema_version == 2 {
+    } else {
       names::preserve(&current.snapshot, &snapshot)?;
     }
     same_revision
@@ -437,18 +431,11 @@ fn save(source: &Source, path: &Path, candidate: &[u8], now: i64) -> Result<Snap
   Ok(snapshot)
 }
 
-fn cache_name(source: &Source, schema: u32) -> String {
-  match schema {
-    2 => format!("{}.v2.json", source.id),
-    _ => format!("{}.json", source.id),
-  }
-}
-
 fn cache(paths: &Paths, source: &Source) -> PathBuf {
   paths
     .data
     .join("package-indices")
-    .join(cache_name(source, source.index_schema))
+    .join(format!("{}.v2.json", source.id))
 }
 
 fn rotation_path(source: &Source, cache: &Path) -> PathBuf {
@@ -869,18 +856,18 @@ mod tests {
         namespaces: vec!["lab".into()],
         mirror: None,
         rotation_proof_file: None,
-        index_schema: 1,
+        index_schema: INDEX_SCHEMA,
         enabled: true,
         refresh_interval_seconds: 24 * 60 * 60,
       },
       rotation: rotation::History::default(),
     };
     let envelope = |revision, expires_at| {
-      let payload = serde_json::to_vec(&serde_json::json!({"schema_version":1,"source_id":"lab","revision":revision,"generated_at":90,"expires_at":expires_at,"releases":[]})).unwrap();
+      let payload = serde_json::to_vec(&serde_json::json!({"schema_version":2,"package_names":[],"source_id":"lab","revision":revision,"generated_at":90,"expires_at":expires_at,"releases":[]})).unwrap();
       serde_json::to_vec(&serde_json::json!({"success":true,"data":{"algorithm":"ed25519","key_id":hex::encode(Sha256::digest(key.public_key())),"payload":STANDARD.encode(&payload),"signature":STANDARD.encode(key.sign(&payload))}})).unwrap()
     };
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("lab.json");
+    let path = dir.path().join("lab.v2.json");
     let current = envelope(2, 180);
     assert_eq!(save(&source, &path, &current, 100).unwrap().revision, 2);
     assert!(save(&source, &path, &envelope(1, 180), 100).is_err());

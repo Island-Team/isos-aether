@@ -49,7 +49,6 @@ A package can contribute several implementation types under one release manifest
 
 | Owner | Implemented package interface | Where it runs |
 | --- | --- | --- |
-| [IsOS](#doc-system-overview-isos) | External UI worker (`isos.ui.external.v1`) | The manager starts the package executable as a direct child and calls it over a private Unix socket. |
 | [EI](#doc-system-overview-ei) | Linux C ABI (`isos_node_v1`) or external stage worker (`ei.owner.stage.v1`) | EI loads a verified library in its owner process, or launches an executable or Python stage as a child with synchronous Unix-socket calls. |
 | [EOS](#doc-system-overview-eos) | Linux native plugin or owner-managed process | The EOS runtime calls a verified C ABI library for software, hardware or media on its admitted route. The EOS owner starts supported package processes with their declared lifecycle adapters. |
 | EOS hardware backed by a package service | Verified native adapter plus a declared `runtime_services` entry | IsOS supervises the service process. EOS uses the private endpoint through the selected adapter and retains Dispatcher and device Stop authority. |
@@ -116,7 +115,7 @@ The directories below separate deployment management, cognition, hardware execut
 
 **`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node’s ports and settings belong with its declaration.
 
-**`crates/isos-node-sdk/`:** The authoring and external-worker SDK for IsOS nodes. It connects shared node declarations to IsOS-owned worker hosting so package authors can use the same interfaces as built-ins; see [IsOS SDK][doc:sdk.isos].
+**`crates/isos-node-sdk/`:** The authoring SDK for IsOS built-ins. It shares typed declarations and local lifecycle mechanisms. The IsOS server owns selected nodes. See the [IsOS SDK][doc:sdk.isos].
 
 **`crates/node-sdk/`:** Shared Rust node infrastructure used through the IsOS and EOS SDKs. It provides declarations, datatype registration and validation, and local lifecycle/delivery mechanisms. Reusable payload definitions come from `contract/`; the node contract defines their public rules.
 

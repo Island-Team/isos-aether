@@ -2,9 +2,9 @@
 
 [中文][doc:examples:zh] | [System architecture][doc:system.overview] > Examples
 
-Use these examples to try a graph deployment, run an SDK worker, or inspect a typed hardware capability. Each example links to its owning guide for the commands and prerequisites.
+Use these examples to try a graph deployment, run a node through its SDK, or inspect a typed hardware capability. Each example links to its owning guide for the commands and prerequisites.
 
-**SDK worker.** The [SDK graph fixture](../tests/fixtures/graph/isos-sdk.nodes.json) selects the single-file `isos.ui.example.scale@v0.2` worker from local teaching package `example/isos-sdk@0.2.3`. Build its executable and local-link manifest with `examples/isos-sdk/build.sh FRESH_OUTPUT_DIRECTORY`; follow [IsOS node authoring][doc:sdk.isos.run-the-single-file-example] for exact link, inspect and input/read commands. It uses independent typed input/read without graph edges.
+**Direct SDK call.** Follow [IsOS node authoring][doc:sdk.isos.run-the-single-file-example] to run a single-file Rust node and inspect its typed declaration.
 
 **Deployment templates.** See the [root README][doc:project] for the maintained templates.
 

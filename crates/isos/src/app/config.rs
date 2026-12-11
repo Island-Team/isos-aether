@@ -963,18 +963,18 @@ impl Paths {
       fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
       fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
     }
-    self.migrate_legacy_graphs()?;
+    self.recover_graph_bindings()?;
     Ok(())
   }
 
-  fn migrate_legacy_graphs(&self) -> Result<()> {
+  fn recover_graph_bindings(&self) -> Result<()> {
     let directory = self.config.join("deployments");
     if !directory.exists() {
       return Ok(());
     }
     ensure!(
       fs::symlink_metadata(&directory)?.file_type().is_dir(),
-      "unsafe legacy graph directory"
+      "unsafe deployment binding directory"
     );
     use std::os::fd::AsRawFd;
     let lock_path = self.config.join(".graph-migration.lock");
@@ -994,77 +994,6 @@ impl Paths {
       unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } == 0,
       "graph migration lock unavailable"
     );
-    for entry in fs::read_dir(&directory)? {
-      let entry = entry?;
-      let filename = entry.file_name().to_string_lossy().into_owned();
-      let Some(deployment) = filename.strip_suffix(".nodes.json") else {
-        continue;
-      };
-      ensure!(
-        valid_graph_name(deployment),
-        "invalid legacy deployment graph name"
-      );
-      let legacy = entry.path();
-      ensure!(
-        fs::symlink_metadata(&legacy)?.file_type().is_file(),
-        "unsafe legacy graph"
-      );
-      let bytes = fs::read(&legacy)?;
-      let demo = self.graph_pool_path("demo");
-      let same_demo = fs::symlink_metadata(&demo)
-        .is_ok_and(|metadata| metadata.file_type().is_file() && metadata.nlink() == 1)
-        && fs::read(&demo).is_ok_and(|other| other == bytes);
-      let pool_name = if same_demo {
-        "demo".to_owned()
-      } else {
-        let base: String = deployment.chars().take(35).collect();
-        let mut candidate = format!("{base}-migrated");
-        let mut number = 2;
-        while self.graph_pool_path(&candidate).exists() {
-          ensure!(
-            fs::symlink_metadata(self.graph_pool_path(&candidate))?
-              .file_type()
-              .is_file(),
-            "unsafe migrated graph file"
-          );
-          if fs::read(self.graph_pool_path(&candidate))? == bytes {
-            break;
-          }
-          ensure!(number <= 999, "too many migrated graph files");
-          candidate = format!("{base}-migrated-{number}");
-          number += 1;
-        }
-        if !self.graph_pool_path(&candidate).exists() {
-          atomic_write(&self.graph_pool_path(&candidate), &bytes)?;
-        }
-        candidate
-      };
-      if !same_demo {
-        ensure!(
-          fs::symlink_metadata(self.graph_pool_path(&pool_name))?
-            .file_type()
-            .is_file(),
-          "unsafe migrated graph file"
-        );
-        ensure!(
-          fs::read(self.graph_pool_path(&pool_name))? == bytes,
-          "migrated graph bytes changed"
-        );
-      }
-      if self.graph_binding_path(deployment).exists() {
-        ensure!(
-          self.bound_graph_name(deployment) == pool_name,
-          "legacy graph conflicts with existing binding"
-        );
-      } else {
-        self.bind_graph(deployment, &pool_name)?;
-      }
-      fs::remove_file(&legacy)?;
-    }
-    self.recover_graph_bindings(&directory)
-  }
-
-  fn recover_graph_bindings(&self, directory: &Path) -> Result<()> {
     let pool = self.config.join("graph-pool");
     if !fs::symlink_metadata(&pool).is_ok_and(|metadata| metadata.file_type().is_dir()) {
       return Ok(());
@@ -1493,31 +1422,6 @@ mod tests {
   }
 
   #[test]
-  fn legacy_graph_equal_to_demo_uses_one_pool_file() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let demo = br#"{"version":"0.2.0","robot":{"id":"same"}}"#;
-    atomic_write(&paths.graph_pool_path("demo"), demo).unwrap();
-    let legacy = paths.config.join("deployments/default.nodes.json");
-    atomic_write(&legacy, demo).unwrap();
-    paths.prepare().unwrap();
-    assert_eq!(paths.bound_graph_name("default"), "demo");
-    assert_eq!(fs::read(paths.node_graph_path("default")).unwrap(), demo);
-    assert!(!legacy.exists());
-    assert_eq!(
-      fs::read_dir(paths.config.join("graph-pool"))
-        .unwrap()
-        .count(),
-      1
-    );
-  }
-
-  #[test]
   fn discovers_renamed_graph_by_exact_revision() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
@@ -1585,7 +1489,7 @@ mod tests {
   }
 
   #[test]
-  fn distinct_legacy_graph_is_imported_without_overwriting_demo() {
+  fn prepare_leaves_retired_deployment_graph_in_place() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
@@ -1593,44 +1497,15 @@ mod tests {
       runtime: temp.path().join("run"),
       qualification_projection: None,
     };
-    atomic_write(&paths.graph_pool_path("demo"), b"{\"id\":\"demo\"}").unwrap();
     let legacy = paths.config.join("deployments/default.nodes.json");
-    let old = b"{\"id\":\"newer\"}\n";
-    atomic_write(&legacy, old).unwrap();
+    let original = b"{\"id\":\"old\"}";
+    atomic_write(&legacy, original).unwrap();
+    atomic_write(&paths.graph_pool_path("demo"), b"{}").unwrap();
     paths.prepare().unwrap();
-    assert_eq!(paths.bound_graph_name("default"), "default-migrated");
-    assert_eq!(fs::read(paths.node_graph_path("default")).unwrap(), old);
-    assert!(!legacy.exists());
-    assert_eq!(
-      fs::read(paths.graph_pool_path("demo")).unwrap(),
-      b"{\"id\":\"demo\"}"
-    );
-  }
-
-  #[test]
-  fn whitespace_changed_legacy_graph_preserves_exact_revision() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let demo = b"{\"id\":\"same\"}";
-    let legacy_bytes = b"{\"id\":\"same\"}\n";
-    atomic_write(&paths.graph_pool_path("demo"), demo).unwrap();
-    atomic_write(
-      &paths.config.join("deployments/default.nodes.json"),
-      legacy_bytes,
-    )
-    .unwrap();
-    paths.prepare().unwrap();
-    assert_eq!(paths.bound_graph_name("default"), "default-migrated");
-    assert_eq!(
-      fs::read(paths.node_graph_path("default")).unwrap(),
-      legacy_bytes
-    );
-    assert_eq!(fs::read(paths.graph_pool_path("demo")).unwrap(), demo);
+    assert_eq!(fs::read(&legacy).unwrap(), original);
+    assert_eq!(fs::read(paths.graph_pool_path("demo")).unwrap(), b"{}");
+    assert!(!paths.graph_binding_path("default").exists());
+    assert!(!paths.graph_pool_path("default-migrated").exists());
   }
 
   #[test]
@@ -1649,55 +1524,5 @@ mod tests {
       paths.node_graph_path("default"),
       paths.graph_pool_path("demo")
     );
-  }
-
-  #[test]
-  fn concurrent_prepare_migrates_legacy_once() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let legacy_bytes = b"{\"id\":\"legacy\"}";
-    atomic_write(
-      &paths.config.join("deployments/default.nodes.json"),
-      legacy_bytes,
-    )
-    .unwrap();
-    let first = paths.clone();
-    let second = paths.clone();
-    let a = std::thread::spawn(move || first.prepare());
-    let b = std::thread::spawn(move || second.prepare());
-    a.join().unwrap().unwrap();
-    b.join().unwrap().unwrap();
-    assert_eq!(paths.bound_graph_name("default"), "default-migrated");
-    assert_eq!(
-      fs::read(paths.node_graph_path("default")).unwrap(),
-      legacy_bytes
-    );
-    assert_eq!(
-      fs::read_dir(paths.config.join("graph-pool"))
-        .unwrap()
-        .count(),
-      1
-    );
-  }
-
-  #[test]
-  fn conflicting_existing_binding_preserves_legacy_file() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let legacy = paths.config.join("deployments/default.nodes.json");
-    atomic_write(&legacy, b"{\"id\":\"legacy\"}").unwrap();
-    atomic_write(&paths.graph_binding_path("default"), b"invalid").unwrap();
-    assert!(paths.prepare().is_err());
-    assert_eq!(fs::read(&legacy).unwrap(), b"{\"id\":\"legacy\"}");
   }
 }

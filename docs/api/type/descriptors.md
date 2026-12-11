@@ -122,7 +122,7 @@ cmake --build build/aether --target contract_schemas
 
 <a id="doc-contract-node-source"></a><a id="isos-node-contract-source"></a>
 
-**Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in graph format `0.2.1` and the earlier development formats `0.3.0` and `0.3.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
+**Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in saved graph format `0.2.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
 
 <a id="doc-contract-proto-source"></a><a id="protobuf-contract-source"></a>
 
@@ -138,16 +138,18 @@ cmake --build build/aether --target contract_schemas
 
 IsOS maintains [`contract/catalog.json`](../../../contract/catalog.json). This is a discovery and ownership catalog for shared contract artifacts, independent of the graph's `<core>/<layer>/<group>/<node>` type and instance identities. A catalog entry has a stable `id`, `purpose`, `origin`, `kind`, `owner`, `consumers`, `domains`, and `paths`. `owner` names the source maintainer; `consumers` name readers. `origin` says whether files are authored, checked against another model, generated, or vendored. These labels do not grant runtime authority or replace the owning wire interfaces.
 
-One artifact belongs to exactly one catalog. `paths` are repository-relative glob patterns under `contract/`. Every `.proto`, `.h`, `.json`, and `.ts` artifact there must be classified; Markdown guides and the catalog file are excluded. A pattern must match at least one file. The supported kinds are `graph-schema`, `native-abi`, `protobuf-service`, `protobuf-message`, `protobuf-dependency`, `json-schema`, `generated-json-schema`, and `generated-openapi`. Catalog IDs and domain labels use lowercase hyphenated names. Owners and consumers use `isos`, `ei`, or `eos`.
+One artifact belongs to exactly one catalog. `paths` are logical patterns relative to the contract root. The catalog resolves generated EOS paths from the prepared Build directory in a checkout and from the contract root in an installed share. Every `.proto`, `.h`, `.json`, and `.ts` artifact in those inputs requires a classification. Markdown guides and the catalog file are excluded. A pattern must match at least one file. The supported kinds are `graph-schema`, `native-abi`, `protobuf-service`, `protobuf-message`, `protobuf-dependency`, `json-schema`, `generated-json-schema`, and `generated-openapi`. Catalog IDs and domain labels use lowercase hyphenated names. Owners and consumers use `isos`, `ei`, or `eos`.
 
 When adding a contract, classify it by purpose and consumers, update the path patterns, and run the validator. Update the owning interface page and regenerate the affected outputs.
 
 **Inspect the catalog.** Run these commands from the repository root.
 
 ```sh
-# Build the ignored EOS payload resources before checking the catalog.
+# Prepare the EOS build artifacts before checking the catalog.
 ei/.venv/bin/python scripts/generate_eos_contracts.py
 ei/.venv/bin/python scripts/generate_eos_contracts.py --check
+ei/.venv/bin/python scripts/generate_north_http_openapi.py
+ei/.venv/bin/python scripts/generate_north_http_openapi.py --check
 # Check metadata, coverage and duplicate assignments; summarize purpose and counts.
 python3 scripts/check_contract_catalog.py
 # Explain one file and its generating Protobuf source.

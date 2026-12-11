@@ -42,6 +42,7 @@ pub fn generate(root: &Path, output: &Path) -> io::Result<()> {
   let mut modules = String::new();
   let mut registry = String::from("pub fn compiled_nodes() -> isos_node_sdk::Result<Vec<isos_node_sdk::CompiledNode>> { Ok(vec![\n");
   let mut hosts = String::from("pub fn hosts() -> Vec<(&'static str, Host)> { vec![\n");
+  let mut ui = String::from("fn ui_bindings() -> Vec<UiBinding> { vec![\n");
   let mut routes =
     String::from("pub fn routes() -> Vec<serde_json::Value> { let mut routes = Vec::new();\n");
   for layer in entries(root, true)? {
@@ -81,6 +82,12 @@ pub fn generate(root: &Path, output: &Path) -> io::Result<()> {
         if source.contains("pub const HOST:") {
           hosts.push_str(&format!("(crate::{layer_name}::{group_name}::{node_name}::TYPE, crate::{layer_name}::{group_name}::{node_name}::HOST),\n"));
         }
+        if source.contains("pub(crate) const UI_EVENT:") {
+          let module = format!("crate::{layer_name}::{group_name}::{node_name}");
+          ui.push_str(&format!(
+            "({module}::TYPE, {module}::compiled, {module}::UI_EVENT),\n"
+          ));
+        }
         if source.contains("pub fn routes()") {
           routes.push_str(&format!(
             "routes.extend(crate::{layer_name}::{group_name}::{node_name}::routes());\n"
@@ -105,6 +112,8 @@ pub fn generate(root: &Path, output: &Path) -> io::Result<()> {
   routes.push_str("routes }\n");
   registry.push_str(&hosts);
   registry.push_str(&routes);
+  ui.push_str("] }\n");
+  registry.push_str(&ui);
   fs::write(output.join("node_modules.rs"), modules)?;
   fs::write(output.join("node_registry.rs"), registry)
 }

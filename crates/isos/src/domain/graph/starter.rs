@@ -478,27 +478,6 @@ mod tests {
   }
 
   #[test]
-  fn legacy_mixed_fixture_migrates_without_becoming_a_current_example() {
-    let bytes = include_bytes!(concat!(
-      env!("CARGO_MANIFEST_DIR"),
-      "/../../tests/fixtures/graph/mixed-mujoco-030.nodes.json"
-    ));
-    let migrated = super::super::graph_contract::convert_030(
-      bytes,
-      &super::super::graph_contract::revision(bytes),
-    )
-    .unwrap();
-    assert_eq!(migrated["version"], "0.2.1");
-    assert!(
-      migrated["nodes"]
-        .as_object()
-        .unwrap()
-        .keys()
-        .any(|key| key.starts_with("eos/primary/"))
-    );
-  }
-
-  #[test]
   fn demo_fixture_has_control_chain_and_independent_status_pool() {
     let path =
       Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/graph/demo-only.nodes.json");

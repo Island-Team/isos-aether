@@ -64,8 +64,6 @@
 
 托管进程贡献使用 `implementation.kind: "managed_process"`、`lifecycle: "process"`、声明的所有者核心及 `process` 层。历史 `0.1.x` 外部进程记录保留原有名称且仍可读取，但不能通过此契约执行。
 
-受支持的 IsOS 外部 UI 例外也通过 `processes[]` 声明可执行文件。其注册类型使用 `core:"isos"`、`layer:"ui"`、`lifecycle:"internal"` 和精确实现 `{ "kind":"external", "interface":"isos.ui.external.v1", "version":"1", "lifecycle_adapter":"unix-socket-v1" }`。实例使用 `isos/ui/<group>/<instance>`。进程条目必须选择 `lifecycle_adapter:"unix-socket-v1"`；`args`、`resources` 和 `host_inputs` 必须为空，因为此宿主没有实现这些绑定。管理器通过[外部 UI 工作进程契约][doc:sdk.isos]提供私有套接字、run/path/revision 围栏及生效设置。此例外不启用其他外部生命周期家族、跨所有者位置或图投递。
-
 当前 EOS 所有者每张图只接受一个软件包进程。第二个固定版本的 EOS 进程会在选择启动与 Stop 后端之前被拒绝。历史跨所有者图位置仍可作为记录读取，但在执行准入时被拒绝。
 
 旧归属方启动计划可含 IsOS 所有者进程条目；包作者不通过创建管理器拥有的启动条目选择服务。IsOS 从已准入配置选择归属方程序。软件包生命周期家族必须由选中 EOS 目录中的编译代码或已验证适配器库支持，否则拒绝。按节点选择 `runtime_services` 是独立服务交接路径。
@@ -110,7 +108,6 @@ Apply 记录所选服务实例及部署本地 TOML 的 SHA-256。Run 和 Restart
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
-[doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.graph-edges]: <../node/data-and-connections_cn.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>

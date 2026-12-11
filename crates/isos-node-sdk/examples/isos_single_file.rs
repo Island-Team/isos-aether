@@ -1,4 +1,4 @@
-//! cargo run -p isos-node-sdk --example isos_single_file -- [inspect|export DIR|worker]
+//! cargo run -p isos-node-sdk --example isos_single_file -- [inspect|export DIR|local]
 use std::{path::Path, time::Duration};
 use isos_node_sdk::{CompiledNode, Node, Payload, Registry, Result, Router, Runtime, Setup, export};
 use serde_json::{json, Value};
@@ -12,7 +12,7 @@ struct Scale {
 impl Node for Scale {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":"isos.ui.example.scale@v0.2","core":"isos","layer":"ui","group":"example","implementation":{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"},"interaction_roles":["publisher","subscriber","service","action"],"description":"Scale a bounded numeric control sample"})
+    json!({"id":"isos.ui.example.scale@v0.2","core":"isos","layer":"ui","group":"example","interaction_roles":["publisher","subscriber","service","action"],"description":"Scale a bounded numeric control sample"})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
     setup.input::<Sample>("sample")?;
@@ -70,7 +70,7 @@ fn main() -> Result<()> {
   let mut registry = Registry::new();
   registry.insert(definition.clone())?;
   let args: Vec<_> = std::env::args().collect();
-  const USAGE: &str = "usage: isos_single_file [inspect | export DIR | worker | local]";
+  const USAGE: &str = "usage: isos_single_file [inspect | export DIR | local]";
   match args.get(1).map(String::as_str) {
     Some("inspect") if args.len() == 2 => {
       println!("{}", serde_json::to_string_pretty(&registry.inventory())?);
@@ -79,20 +79,13 @@ fn main() -> Result<()> {
     Some("export") if args.len() == 3 => {
       return export(&registry, Path::new(&args[2]));
     }
-    Some("worker") if args.len() == 2 => {
-      return isos_node_sdk::Worker::new(&definition, isos_node_sdk::WorkerConfig::from_env()?)?
-        .serve();
-    }
     Some("--help" | "-h") if args.len() == 2 => {
       println!("{USAGE}");
       return Ok(());
     }
+    None => {}
     Some("local") if args.len() == 2 => {}
     Some(_) => return Err(isos_node_sdk::SdkError(USAGE.into())),
-    None => {
-      return isos_node_sdk::Worker::new(&definition, isos_node_sdk::WorkerConfig::from_env()?)?
-        .serve()
-    }
   }
   let router = Router::new(1);
   let runtime = Runtime::new(&definition, router.clone(), "scale")?;

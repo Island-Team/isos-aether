@@ -18,7 +18,7 @@ pub struct Camera;
 impl Node for Camera {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":TYPE,"description":"Publishes admitted free-camera session and pose intent", "core":"isos","layer":"ui","group":"control","kind":"software","lifecycle":"internal","implementation":{"kind":"external","interface":"isos.ui.node.v1","version":"1","lifecycle_adapter":"isos-workbench"},"capabilities":["bridge"],"interaction_roles":["publisher"]})
+    json!({"id":TYPE,"description":"Publishes admitted free-camera session and pose intent", "core":"isos","layer":"ui","group":"control","kind":"software","lifecycle":"internal","implementation":crate::workbench_implementation(),"capabilities":["bridge"],"interaction_roles":["publisher"]})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
     setup.output_with::<Control>("control", PortOptions { transport:"unix_socket".into(), data_class:"event".into(),required:false,cardinality:"one".into(),contract:Some(PortContract{owner:"isos".into(),id:"camera_control@v0.1".into(),version:"0.1".into()}) })?;

@@ -803,7 +803,7 @@ pub(crate) mod tests {
     )
     .unwrap();
     let platform = crate::domain::registry::release::Platform::current();
-    let mut release = json!({"contract":"isos.package@v1","schema_version":"0.1.0","id":"test/verified","kind":kind,"version":"0.1.1",
+    let mut release = json!({"contract":"isos.package@v1","schema_version":"0.2.0","id":"test/verified","kind":kind,"version":"0.1.1",
             "node_contributions":{},
             "source_commit":"a".repeat(40),"assets":[{"os":platform.os,"arch":platform.arch,
             "url":"https://github.com/test/verified/releases/download/v0.1.1/bundle.tar.gz",

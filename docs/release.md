@@ -130,6 +130,8 @@ EI runtime dependencies in the bundle come from the reviewed `ei/uv.lock`. The i
 
 **Local build reuse:** For a repeated source install from the same checkout, `install.sh` checks Rust, EI, and UI source and build-input fingerprints before reusing their existing outputs; a fresh release job has no stamps and builds them. `--no-build` is the explicit path for staging already qualified outputs without any build step. Reusing a local build is a development convenience, not release qualification; the release workflow's fresh checkout always builds and runs its required checks.
 
+**UI node cutover.** Before upgrading a deployment that uses an external IsOS UI worker, stop it with the old release and verify confirmed Stop. Using the old release, remove the saved graph binding and uninstall the retired package before switching. Use a server-owned UI node from the shipped registry. Release qualification exercises the same Mock graph, registered UI components, button activation, and attributed text submission in the source build and installed bundle.
+
 <a id="doc-release-install-and-verify-a-published-bundle"></a>
 
 ## Install and verify a published bundle

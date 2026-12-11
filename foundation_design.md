@@ -2,19 +2,28 @@
 
 [中文][doc:foundation.design:zh] | [System architecture][doc:system.overview]
 
-**Target design.** IsOS uses one package workflow, one versioned type registry, and three execution methods. The repository keeps its own authored Protobuf sources and static node profiles in `contract/`. External packages carry their own Protobuf sources. Builds write generated catalogs, schemas, and bindings to `data/`. The CLI exports node declarations from SDK source and registers them through the same verified package store in source-built and installed products. The existing [registry][doc:sdk.node.registry-and-inspection] and [package source entry][doc:sdk.package.scaffolds] remain the implemented contracts during the migration.
+**Target design.** IsOS uses one package workflow, one versioned type registry, and a common node profile for three in-process paths and one out-of-process path. The repository keeps its own authored Protobuf sources and static node profiles in `contract/`. External packages carry their own Protobuf sources. Builds write generated catalogs, schemas, and bindings to `data/`. The CLI exports node declarations from SDK source and registers them through the same verified package store in source-built and installed products. The existing [registry][doc:sdk.node.registry-and-inspection] and [package source entry][doc:sdk.package.scaffolds] remain the implemented contracts during the migration.
 
 ## Execution methods
 
-The three methods describe individual call boundaries. A node can use more than one method on its route to a device or service.
+The execution path describes one call boundary. A node can use multiple paths on its way to a device or service.
 
-| Method | Boundary | Lifecycle |
+| Path | Boundary | Availability and lifecycle |
 | --- | --- | --- |
-| Direct in-process SDK call | The host invokes typed methods in its own language. IsOS and EOS use the Rust SDK, and EI uses the Python SDK. | The owner constructs the instance and controls callback lifetime and Stop. |
-| In-process C ABI plugin | The host loads a verified library and calls its versioned C function table. C is the supported plugin ABI. Rust and C++ can export it, and EI can call a supported table through its Python binding. | The owner validates the ABI and controls opaque handles, borrowed buffers, and Stop. The library runs with the host process’s privileges. |
-| Out-of-process client/service | The caller uses a declared protocol such as framed Unix-socket messages, HTTP, or gRPC. The service runs in a separate process. | A supervised worker has an owning process. An independently deployed service has its own lifecycle, and the client owns connection deadlines and cancellation. |
+| Direct Rust SDK call | IsOS or EOS invokes a typed node compiled into its owner. The generated native registry resolves the declaration to a factory. | Built-ins in both source and installed builds. The owner creates the node, invokes callbacks and proves Stop. |
+| Direct Python SDK call | EI invokes typed Python callbacks in its owner through the EI SDK. | Built-ins in both product modes. EI owns queues, callback lifetime, cancellation and Stop. |
+| In-process C ABI plugin | A supported owner loads an exact, verified library and calls its versioned C function table. Rust and C++ can export that table. | Verified external packages where the owner advertises the ABI. The owner validates the ABI and owns opaque handles, buffer lifetimes and Stop. |
+| Out-of-process client and service | The client calls a separate process over an admitted IPC or network protocol. | The owning process supervises its direct workers. An independently deployed service owns its lifecycle. The client owns deadlines and cancellation. |
 
-EOS can call a hardware adapter through the C ABI and let that adapter call a separate device service through IPC. EOS retains Dispatcher admission and device Stop proof across both calls. Keep C ABI calls coarse where practical. For high-rate media, qualify bounded binary buffers or pool handoff with the full cost of copies, serialization, and scheduling. [Native ABI][doc:sdk.native]
+The native registry is build-generated discovery for the SDK declarations. It does not grant module loading or another execution path. A repository contributor can add a direct-call built-in and rebuild the product. Customers of a prebuilt product add nodes through the external interfaces its owners advertise. IsOS and EOS use the Rust `isos-foundation` library directly for shared worker primitives. EOS keeps its Dispatcher admission and device Stop proof when a native hardware adapter calls a service. [Developer guides][doc:develop.node-execution]
+
+## Shared profiles and IsOS UI events
+
+One saved graph profile selects each node's exact type ID, enabled state, settings, ports and connections through the active registry. The registered declaration owns the implementation reference and typed interface. Its presentation metadata lets a client select a supported renderer. Owner projections retain the same node identity and effective settings. Implementations validate schema and admission at their own boundary.
+
+The IsOS Rust server owns UI node instances. The browser renders supported components and submits a typed event to a selected node. A button press or input-block submission is a request to the server. The server checks node identity, run and revision, event availability and payload type before invoking the node. Outputs enter the existing IsOS route and delivery checks. Renderer metadata gives the browser no route, actuator or package-loading authority. The external IsOS UI worker interface is retired in this cutover.
+
+Build the same registry and components for source and installed releases. The installed bundle carries the reviewed generated inventory that the source build prepares. Check, Apply and Run resolve the same profiles and validate the same interfaces in both modes. Qualify them against the installed artifact with the source checkout hidden. A path that requires a checkout at runtime remains a developer workflow or is omitted from the product interface.
 
 ## Shared foundation and unified type registry
 
@@ -33,7 +42,7 @@ A generated type catalog can project a package type like this. The package verif
 }
 ```
 
-**Scope and admission.** The manager composes the canonical inventory and the exact selected packages into a read-only catalog. Each owner resolves its supported implementation, ports, and routes from that catalog. Type equality supplies payload compatibility. Owner admission supplies delivery, resource access, instantiation, and actuator authority. Use the same descriptor and collision fixtures through Rust and the EI binding, including qualified legacy readers. [Datatype contract][doc:sdk.node.unified-datatype-registration]
+**Scope and admission.** The manager composes the canonical inventory and the exact selected packages into a read-only catalog. Each owner resolves its supported implementation, ports, and routes from that catalog. Type equality supplies payload compatibility. Owner admission supplies delivery, resource access, instantiation, and actuator authority. Use the same descriptor and collision fixtures through Rust and the EI binding. [Datatype contract][doc:sdk.node.unified-datatype-registration]
 
 ## Static contracts and generated catalogs
 
@@ -97,7 +106,7 @@ Missing or empty values for these path fields use the displayed defaults. A pack
 
 ## Package scaffold and editable configuration
 
-**Planned CLI.** `isos new` can be a short entry to the existing `isos pkg new` workflow. Create a complete default template for the selected interface with a package identity, source target, sample Protobuf type, SDK node, editable configuration, and qualification probe. The default remains the IsOS UI worker. EI stage and EOS software templates use the same layout and choose their owner’s build inputs. A fresh template should build and register through the normal CLI with its supplied defaults.
+**Planned CLI.** `isos new` can be a short entry to the existing `isos pkg new` workflow. Create a complete default template for the selected interface with a package identity, source target, sample Protobuf type, SDK node, editable configuration, and qualification probe. EI stage and EOS software templates use the same layout and choose their owner’s build inputs. A fresh template should build and register through the normal CLI with its supplied defaults.
 
 | File | Role |
 | --- | --- |
@@ -106,7 +115,7 @@ Missing or empty values for these path fields use the displayed defaults. A pack
 | `config/package.example.jsonc` | Handwritten guide for customization. Explain each important field, its default, and when to change it. |
 | `release.json`, `node-types.json`, `types.json` | Machine-generated strict JSON in the build output and verified package. |
 
-Use TOML for editable source and deployment configuration. Carry only explicit overrides into authoring and configuration resolution. Keep defaults in the owning declarations, with the scaffold’s comments and JSONC guide showing the same values. The JSONC guide explains customization, while generated JSON reports the package and declarations to readers. Introduce the default TOML source format as a versioned change and keep existing JSON and legacy TOML source entries readable through their existing rules.
+Use TOML for editable source and deployment configuration. Carry only explicit overrides into authoring and configuration resolution. Keep defaults in the owning declarations, with the scaffold’s comments and JSONC guide showing the same values. The JSONC guide explains customization, while generated JSON reports the package and declarations to readers. Introduce the default TOML source format as a versioned change. The current entry format and replacement format are separate authoring contracts; the cutover removes retired readers after the replacement is qualified.
 
 For a sample counter, the TOML template can document the effective default, and the JSONC guide can show the equivalent customization. These examples illustrate the planned template convention.
 
@@ -131,8 +140,8 @@ For a sample counter, the TOML template can document the effective default, and 
 
 <!-- doc-links:start -->
 [doc:contracts]: <docs/api/type/descriptors.md#doc-contract-sources>
+[doc:develop.node-execution]: <docs/develop/node-execution.md>
 [doc:foundation.design:zh]: <foundation_design_cn.md>
-[doc:sdk.native]: <docs/api/node/native.md>
 [doc:sdk.node.registry-and-inspection]: <docs/api/node/registry-and-inspection.md>
 [doc:sdk.node.unified-datatype-registration]: <docs/api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.package.scaffolds]: <docs/api/package/scaffolds.md>

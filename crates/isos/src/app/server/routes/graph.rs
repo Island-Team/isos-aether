@@ -87,7 +87,7 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
   let public_graph: Value = serde_json::from_slice(&bytes)
     .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
   if !graph_contract::is_saved(&public_graph) {
-    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"Convert this graph to 0.2.1 before editing or Apply"}));
+    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"This graph is read-only. Create a current 0.2.1 profile to edit or Apply"}));
   }
   ok(
     json!({"revision":saved.revision,"graph":public_graph,"pool_name":pool_name,"missing_file":false,
@@ -112,44 +112,6 @@ pub(crate) async fn new_node_graph(State(app): State<Arc<App>>, headers: HeaderM
     "diagnostics":[],
     "warnings":[]
   }))
-}
-
-/// Return a conversion draft fenced by the exact saved bytes. Saving it uses
-/// the normal graph-pool PUT revision fence, so concurrent edits cannot vanish.
-pub(crate) async fn convert_node_graph(
-  State(app): State<Arc<App>>,
-  headers: HeaderMap,
-  axum::extract::Query(query): axum::extract::Query<std::collections::BTreeMap<String, String>>,
-) -> ApiResult {
-  authorized(&app, &headers)?;
-  let expected = query
-    .get("revision")
-    .ok_or_else(|| err(StatusCode::BAD_REQUEST, "conversion requires revision"))?;
-  let bytes = fs::read(app.paths.node_graph_path(&app.deployment))
-    .map_err(|error| internal_err(StatusCode::NOT_FOUND, &error))?;
-  let saved_format: Value = serde_json::from_slice(&bytes)
-    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-  let graph = (if saved_format["version"] == "0.2.0" {
-    graph_contract::convert_020(&bytes, expected)
-      .and_then(|legacy| graph_contract::to_flat(&legacy).map_err(Into::into))
-  } else if saved_format["version"] == "0.3.1" {
-    crate::domain::graph::requirements::migrate(&bytes, expected)
-  } else if saved_format["version"] == "0.3.0" {
-    graph_contract::convert_030(&bytes, expected)
-  } else {
-    graph_contract::convert_021(&bytes, expected)
-  })
-  .map_err(|error| {
-    let status = if error.to_string().contains("revision changed") {
-      StatusCode::CONFLICT
-    } else {
-      StatusCode::UNPROCESSABLE_ENTITY
-    };
-    internal_err(status, &error)
-  })?;
-  ok(
-    json!({"revision":expected,"graph":graph,"pool_name":app.paths.bound_graph_name(&app.deployment)}),
-  )
 }
 
 #[cfg(test)]
@@ -263,15 +225,19 @@ pub(crate) fn apply_error(error: graph_apply::ApplyError) -> (StatusCode, Json<V
 }
 
 #[derive(Deserialize)]
-pub(crate) struct NodeGraphEdit {
+pub(crate) struct NodeGraphValidation {
   #[serde(default)]
   pub(crate) schema_version: Value,
   #[serde(default)]
   pub(crate) graph: Value,
-  #[serde(default)]
-  pub(crate) revision: Option<String>,
-  #[serde(default)]
-  pub(crate) pool_name: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct NodeGraphApply {
+  schema_version: String,
+  pool_name: String,
+  revision: String,
 }
 
 #[derive(Deserialize)]
@@ -326,7 +292,7 @@ pub(crate) async fn validate_connection(
 pub(crate) async fn validate_node_graph(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
-  Json(edit): Json<NodeGraphEdit>,
+  Json(edit): Json<NodeGraphValidation>,
 ) -> ApiResult {
   let result = validate_node_graph_inner(State(app.clone()), headers, Json(edit)).await;
   record_graph_failure(&app, &result);
@@ -336,7 +302,7 @@ pub(crate) async fn validate_node_graph(
 pub(crate) async fn validate_node_graph_inner(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
-  Json(edit): Json<NodeGraphEdit>,
+  Json(edit): Json<NodeGraphValidation>,
 ) -> ApiResult {
   authorized(&app, &headers)?;
   if edit.schema_version != "0.1.0" {
@@ -350,7 +316,7 @@ pub(crate) async fn validate_node_graph_inner(
   graph_work(move || validate_node_graph_sync(&app, edit)).await
 }
 
-fn validate_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
+fn validate_node_graph_sync(app: &App, edit: NodeGraphValidation) -> ApiResult {
   if !graph_contract::is_saved(&edit.graph) {
     return ok(json!({"valid":false,"diagnostics":[
       {"path":"/version","code":"unsupported_graph_version","message":"graph validation requires a flat saved 0.2.1 graph"}]}));
@@ -379,7 +345,7 @@ fn validate_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
 pub(crate) async fn apply_node_graph(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
-  Json(edit): Json<NodeGraphEdit>,
+  Json(edit): Json<NodeGraphApply>,
 ) -> ApiResult {
   let result = apply_node_graph_inner(State(app.clone()), headers, Json(edit)).await;
   record_graph_failure(&app, &result);
@@ -389,7 +355,7 @@ pub(crate) async fn apply_node_graph(
 pub(crate) async fn apply_node_graph_inner(
   State(app): State<Arc<App>>,
   headers: HeaderMap,
-  Json(edit): Json<NodeGraphEdit>,
+  Json(edit): Json<NodeGraphApply>,
 ) -> ApiResult {
   authorized(&app, &headers)?;
   process::validate_deployment_name(&app.deployment)
@@ -405,45 +371,13 @@ pub(crate) async fn apply_node_graph_inner(
   graph_work(move || apply_node_graph_sync(&app, edit)).await
 }
 
-fn apply_node_graph_sync(app: &App, edit: NodeGraphEdit) -> ApiResult {
-  if let Some(pool_name) = edit.pool_name {
-    let expected = edit
-      .revision
-      .as_deref()
-      .ok_or_else(|| err(StatusCode::BAD_REQUEST, "Apply requires pool revision"))?;
-    let proposal = graph_apply::apply_pool(&app.paths, &app.deployment, &pool_name, expected)
-      .map_err(apply_error)?;
-    record(app, "graph", "Applied graph pool file");
-    return ok(
-      json!({"revision":proposal.revision,"graph":serde_json::from_slice::<Value>(&proposal.bytes).unwrap_or(Value::Null),"pool_name":pool_name,"warnings":proposal.warnings}),
-    );
-  }
-  let graph = edit.graph;
-  if !graph_contract::is_saved(&graph) {
-    let diagnostic =
-      graph_contract::version_diagnostic(&graph).unwrap_or_else(|| graph_contract::Diagnostic {
-        path: "/version".into(),
-        code: "legacy_graph_shape",
-        message: "Convert the owner-local graph into a flat saved graph before Apply".into(),
-        context: Default::default(),
-      });
-    return Err(diagnostic_failure(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      "graph admission rejected",
-      json!(diagnostic),
-    ));
-  }
-  let expected = edit.revision.as_deref().ok_or_else(|| {
-    err(
-      StatusCode::BAD_REQUEST,
-      "Apply requires an explicit revision, including an empty revision for a new graph",
-    )
-  })?;
+fn apply_node_graph_sync(app: &App, edit: NodeGraphApply) -> ApiResult {
   let proposal =
-    graph_apply::apply_new(&app.paths, &app.deployment, graph, expected).map_err(apply_error)?;
-  record(app, "graph", "Applied node graph revision");
+    graph_apply::apply_pool(&app.paths, &app.deployment, &edit.pool_name, &edit.revision)
+      .map_err(apply_error)?;
+  record(app, "graph", "Applied graph pool file");
   ok(
-    json!({"revision":proposal.revision,"graph":serde_json::from_slice::<Value>(&proposal.bytes).unwrap_or(Value::Null),"warnings":proposal.warnings}),
+    json!({"revision":proposal.revision,"graph":serde_json::from_slice::<Value>(&proposal.bytes).unwrap_or(Value::Null),"pool_name":edit.pool_name,"warnings":proposal.warnings}),
   )
 }
 
@@ -484,11 +418,10 @@ mod pool_binding_tests {
       deployment: "default".into(),
     };
     app.paths.prepare().unwrap();
-    let edit = |revision: &str| NodeGraphEdit {
-      schema_version: json!("0.1.0"),
-      graph: Value::Null,
-      revision: Some(revision.into()),
-      pool_name: Some("demo".into()),
+    let edit = |revision: &str| NodeGraphApply {
+      schema_version: "0.1.0".into(),
+      revision: revision.into(),
+      pool_name: "demo".into(),
     };
     let missing = apply_node_graph_sync(&app, edit(&"0".repeat(64))).unwrap_err();
     assert_eq!(missing.0, StatusCode::NOT_FOUND);

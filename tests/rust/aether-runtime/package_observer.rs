@@ -169,7 +169,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   let release = store.join("release.json");
   fs::write(
     &release,
-    json!({"contract":"isos.package@v1","schema_version":"0.1.0","id":"vendor/mock","kind":"backend","version":"0.2.0","source_commit":"a".repeat(40),
+    json!({"contract":"isos.package@v1","schema_version":"0.2.0","id":"vendor/mock","kind":"backend","version":"0.2.0","source_commit":"a".repeat(40),
       "assets":[{"name":"mock-package.tar.gz","url":"https://github.com/vendor/mock/releases/download/v0.2.0/mock-package.tar.gz","sha256":"d".repeat(64),"size_bytes":1,"os":"linux","arch":"x86_64"}]}).to_string(),
   )
   .unwrap();

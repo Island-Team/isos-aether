@@ -1,140 +1,59 @@
-# IsOS 节点 SDK 与外部工作进程
+# IsOS 服务器拥有的 UI 节点 SDK
 
-[English][doc:sdk.isos:en] | [图部署与进程监督][doc:design.isos] > IsOS 节点 SDK 与外部工作进程
+[English][doc:sdk.isos:en] | [图部署与进程监督][doc:design.isos] > IsOS 服务器拥有的 UI 节点 SDK
 
-使用 Rust `isos-node-sdk` crate，在叶源码文件中声明节点的类型化设置、载荷、端口和行为。编译后的声明同时提供目录条目和运行时工厂。此 SDK 通过 `crates/node-sdk/` 与 `eos-node-sdk` 共享归属方无关的基础设施，并提供 IsOS 元数据及外部工作进程适配器。管理器负责图准入、软件包验证和监督。
+使用 Rust `isos-node-sdk` crate 声明类型化设置、载荷、端口及行为。编译后的声明提供目录条目与运行时构造函数。IsOS 服务器拥有活动节点实例，核验调用方、活动配置档、运行及修订后调用节点。
 
 <a id="选择宿主"></a><a id="choose-the-host"></a>
 
 ## 选择宿主
 
-普通独立 IsOS 贡献使用 `isos.ui.external.v1` 作为直接子进程外部 UI 工作进程运行。现有服务器接口显式调用注册输入、显式读取输出。贡献 UI 节点的通用图边仍被拒绝。只有两个端点所有者都声明精确路由时，才使用现有内置路线。SDK 输出发布不增加传输或执行器权限。
+仓库 UI 节点位于 `crates/isos-node/<layer>/<group>/<node>.rs`。源码版和安装版在相同的 IsOS 服务器中运行编译后的声明。其他所属方及已验证外部软件包的支持接口见[执行路径开发指南][doc:develop.node-execution]。
 
-仓库内置节点位于 `crates/isos-node/<layer>/<group>/<node>.rs`。它们保留节点拥有的工作台绑定：Button 通过 EI 和 EOS 提交激活；Vision 呈现已准入图像。新的呈现渲染器可能还需 UI 组件。复用受支持基本呈现形式可避免新增单独编辑器实现。
+IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。UI 事件节点使用 `implementation.kind: "built_in"`、`interface: "isos.ui.node.v1"` 及 `version: "1"`。展示扩展使用 ID `isos.ui.component`、版本 `1`、种类 `presentation`。其 `config` 包含受支持的组件和事件。元数据选择已安装的工作台组件，事件能否到达节点由服务器准入决定。
 
-<a id="运行单文件示例"></a><a id="doc-sdk-isos-run-the-single-file-example"></a>
+| 组件 | 事件 | 所属服务器路径 |
+| --- | --- | --- |
+| `button` | `activate` | [按钮激活][doc:interfaces.server.isos.node-events] |
+| `text_input` | `submit` | [输入提交][doc:interfaces.server.isos.robot-input] |
+
+浏览器渲染组件并提交类型化请求。Rust 节点使用准入的事件构建发布。跨所属方投递使用精确的已应用路由及接收方的准入规则。浏览器不能指定自定义路由或授权。
+
+<a id="运行单文件示例"></a><a id="run-the-single-file-example"></a><a id="doc-sdk-isos-run-the-single-file-example"></a>
 
 ## 运行单文件示例
 
-完整[单文件示例](../../../../crates/isos-node-sdk/examples/isos_single_file.rs)声明 scale 设置与数值样本，处理 `sample` 输入并发布 `scaled`。从仓库根目录执行：
+[单文件示例](../../../../crates/isos-node-sdk/examples/isos_single_file.rs)声明缩放设置，处理类型化输入 `sample` 并发布 `scaled`。在仓库根目录运行。
 
 ```sh
 cargo run -p isos-node-sdk --example isos_single_file -- local
 cargo run -p isos-node-sdk --example isos_single_file -- inspect
-mkdir -p data/test/isos-sdk-example
 cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-sdk-example/inventory
-examples/isos-sdk/build.sh data/test/isos-sdk-example/package
-isos pkg link example/isos-sdk 0.2.3 "$PWD/data/test/isos-sdk-example/package/payload" --manifest "$PWD/data/test/isos-sdk-example/package/release.json"
-isos config validate tests/fixtures/graph/isos-sdk.nodes.json
 ```
 
-本地执行打印缩放值（`3 × 2 = 6`）。检查编译元数据，不打开工作进程套接字。导出将审阅清单写入新目录。教学构建辅助脚本准备可执行文件、归档及本地链接清单，计算主机元数据与摘要。其中 `github.com/example/isos-sdk` 资产 URL 是占位符；资格验证／发布前须提供真实来源和资产托管。此辅助脚本不是根软件包源码构建协议。
+本地执行打印缩放后的值。检查及导出验证声明，无需实例化已部署的图节点。导出向选定目录写入确定性的清单。
 
-[SDK 图夹具](../../../../tests/fixtures/graph/isos-sdk.nodes.json) 运行 `example/isos-sdk@0.2.3` 的 `isos.ui.example.scale@v0.2` 工作进程，设置 `scale:2`。检查修订后 Apply 并 Run，再以 `{ "value": 3 }` 调用独立输入 `sample`，读取 `scaled` 得到 `{ "value": 6 }`。成功发布前，端口没有可用值。活动 run、修订及端口名见[外部节点 HTTP 接口][doc:interfaces.server.isos]。
-
-所有者无参数启动准备好的可执行文件；它调用 `Worker::new(&definition, WorkerConfig::from_env()?)?.serve()`。显式 `worker` 模式相同。管理器通过现有工作进程环境提供套接字、节点路径、run/revision 围栏及生效启动设置。已准入的软件包节点不需要手动套接字配置。
-
-<a id="声明一个节点"></a>
+<a id="declare-one-node"></a>
 
 ## 声明一个节点
 
-将设置、载荷模型、静态端口和行为保存在节点叶文件中。`settings!` 与 `payload!` 生成严格 Serde 模型及闭合 JSON 对象 schema。`Node::metadata()` 提供带版本类型身份和所有者位置；`Node::declare(&mut Setup)` 添加端口，不获取资源。`isos_node_sdk::compile::<N>()` 同时编译声明和工厂。必要时将私有辅助代码放在节点旁，不将一个声明拆分到中央表格。
+设置、载荷模型、端口和回调位于同一个节点叶文件。`settings!` 和 `payload!` 生成严格 Serde 模型及闭合对象模式。`Node::metadata()` 提供版本身份和位置。`Node::declare(&mut Setup)` 声明端口且不获取资源。`isos_node_sdk::compile::<N>()` 同时编译声明及构造函数。
 
-应用回调前先执行设置和载荷验证。载荷拥有精确版本身份和编码字节上限；`Setup::input::<P>` 与 `output::<P>` 派生类型化端口。保留已有载体或协议时使用显式端口选项。公开可复用载荷遵循根目录 `contract/` 治理。本地数据类型不能替换规范定义，相同的新 schema 也不会创建路由。
+为每个端口声明版本化数据类型与编码字节上限。`Setup::input::<P>` 及 `output::<P>` 绑定类型化端口。沿用已准入路由的载体及协议设置。
 
-`Node::create` 接收已准入设置与 `Runtime`；`start` 打开资源，`input` 处理已准入值，`stop` 释放资源。声明与检查阶段不执行设备、网络或模型 I/O。生命周期回调同步执行，必须配合关闭。运行时失败及清理失败须对组合宿主可见。
+`Node::create` 接收已准入设置及 `Runtime`。所属方调用 `start`，准入事件或输入，并调用 `stop` 释放资源。检查阶段不执行设备、网络或模型 I/O。将回调失败及未确认的清理结果报告给运行时。
 
-<a id="添加仓库内置节点"></a>
+<a id="add-a-repository-built-in"></a>
 
 ## 添加仓库内置节点
 
-在 `crates/isos-node/` 下按声明的层／组／类型名放置节点叶文件。构建时确定性发现生成模块接线和注册表集合。辅助代码使用 `<node>_<module>.rs`、`<group>/<group>.rs` 或 `<layer>/<layer>.rs`。如果提供手写层根 `<layer>/<layer>.rs`，其中应包含 `include!(concat!(env!("OUT_DIR"), "/<layer>_modules.rs"));`；手写组根同样包含 `/<layer>_<group>_modules.rs`。省略这些根文件时，生成模块根负责接线。不手改生成输出。新增普通节点无需平行目录元组或中央构造器分支。
+将节点叶文件放在 `crates/isos-node/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。辅助模块使用 `<node>_<module>.rs`、`<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
 
-声明本身不提供所有者准入。图／软件包验证、运行围栏、HTTP/WebSocket 传输及直接子进程监督留在 `crates/isos/`。新的专用宿主或渲染器必须实现并验证其边界后，图才能使用。现有 Button、Vision 身份及其保存图实例保持兼容。
-
-<a id="验证与交付"></a>
+<a id="verify-and-deliver"></a>
 
 ## 验证与交付
 
-在目标宿主边界验证类型化成功、畸形设置、未知端口、畸形及过大值、过期 run/revision/path 围栏、回调失败与 Stop。迁移声明时比较内置目录身份、端口及精确路由声明。使用编译清单验证真实仓库演示，仅保留 JSON 形状并不足够。
-
-检查和导出不安装软件包或创建图实例。遵循[软件包契约][doc:sdk.package]准备已验证发行来源及主机资产，再 link/install、选择精确固定版本、验证、Apply、Run、检查并 Stop。[工作进程协议](#choose-the-host)拥有线交换，服务器接口拥有独立输入／读取准入。检查与本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
-
-贡献节点声明 `implementation:{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}`，并在精确的已验证软件包中声明入口。IsOS 以直属子进程启动它，传入 `ISOS_NODE_SOCKET`、`ISOS_NODE_PATH`、`ISOS_RUN_ID` 和 `ISOS_GRAPH_REVISION`。子进程绑定私有 Unix socket。每个连接交换一条以换行终止的 JSON 请求和应答；每条最多 64 KiB，普通 socket 操作的超时为两秒；服务等待使用调用时限。[管理器实现](../../../../crates/isos/src/runtime/manager/isos_external.rs)定义可执行的交换过程。
-
-对于声明设置、非空实例设置或非空节点扩展的已验证类型，IsOS 还设置 `ISOS_NODE_SETTINGS`：启动时有效设置的紧凑 UTF-8 JSON 对象，包含声明默认值与实例覆盖，总计不超过 65,536 字节。实例设置及扩展约束在生成任何子进程回执前验证；该环境值固定到本次运行。工作进程通过此变量读取配置；它不是实时输入载荷。没有上述任何配置输入的类型不设置该变量；父进程中同名变量不会继承给子进程。请求／回复协议仍为版本 1。
-
-<a id="工作进程请求与应答模式"></a>
-
-### 工作进程请求与应答模式
-
-| 请求字段 | JSON 类型／单位 | 用途与校验 | 缺省／默认 |
-| --- | --- | --- | --- |
-| `schema_version` | 整数／— | 此工作进程协议的字面值 `1`。 | 必填；无默认值。 |
-| `op` | 字符串／— | `health`、`capabilities`、`input`、`read`、`stop`、`call`、`action_send`、`action_status`、`action_cancel`。 | 必填；无默认值。 |
-| `run_id` | 字符串／— | IsOS 提供的精确活动运行围栏。 | 必填；无默认值。 |
-| `revision` | 字符串／— | 精确的 64 字符小写十六进制已应用图修订。 | 必填；无默认值。 |
-| `node_path` | 字符串／图路径 | 精确选中的 IsOS 节点路径，包含四段 ASCII 路径。 | 必填；无默认值。 |
-| `payload` | JSON 值／— | `health` 与 `stop` 使用 `null`；`input` 使用 `{ "port": "<已注册输入>", "value": <类型化值> }`；`read` 使用 `{ "port": "<已注册输出>", "value": null }`。 | 必填，包括显式 `null`。 |
-
-可选的 `capabilities` 操作使用相同运行围栏，载荷为 null，返回 `operations` 数组，元素为支持的 `{op,port}`。
-
-服务和动作的载荷包含端点名 `port`、关联标识 `id`（1–128 个 ASCII 字母、数字或 `._-`）和请求值 `value`。查询与取消使用 null 值。提交时可提供 1–60000 毫秒的 `deadline_ms`。回复载荷含 `id`、`status`、`result` 和可选的已声明反馈。SDK 每次运行保留最多 1024 个标识，最多支持 16 个活动任务。到达容量后拒绝新请求。Stop 通知任务取消，再等待结束。
-
-| 应答字段 | JSON 类型／单位 | 用途与校验 | 缺省／默认 |
-| --- | --- | --- | --- |
-| `schema_version` | 整数／— | 回显字面值 `1`。 | 必填。 |
-| `ok` | 布尔值／— | `true` 接受操作；`false` 拒绝操作。 | 必填。 |
-| `run_id`、`revision`、`node_path` | 字符串／— | 回显请求中的精确围栏和节点路径；不匹配则拒绝应答。 | 必填。 |
-| `payload` | JSON 值／— | `read` 时为所选已注册输出值；`health` 与 `stop` 不要求类型化值。 | 类型化 `read` 结果必填；其他情况由节点决定。 |
-
-工作进程必须使用所选端口已注册的数据类型。IsOS 在发送前校验 `input` 值，并在返回前校验 `read` 值。只有 `schema_version`、三个围栏及 `ok:true` 均匹配时，工作进程应答才被接受。缺失、超大、不完整、被拒绝或过期的应答都会使调用失败，不会成为类型化输出。HTTP 外部节点路由及其[处理器](../../../../crates/isos/src/app/server/routes/nodes.rs)另行检查调用方，并在工作进程交换失败时返回 `503 owner_unavailable` 信封。输入要求部署正在运行；读取也允许降级状态。Stop 仅在收到带围栏的应答且子进程退出后完成。贡献的外部 UI 节点需要注册类型化交付桥接才能连接图边。
-
-Rust 工作进程 SDK 将诊断记录写入标准错误流。每条记录占一行，以 `ISOS_NODE_LOG ` 开头，后接含 `level`、`event`、`message` 与 `port`（字符串或 null）的 JSON 对象。此通道独立于工作进程套接字。管理器根据受监管的启动记录附加身份。
-
-对于已注册的 `count` 输出，有效的工作进程读取请求和成功应答如下：
-
-```json
-{
-  "schema_version": 1,
-  "op": "read",
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": {
-    "port": "count",
-    "value": null
-  }
-}
-```
-
-```json
-{
-  "schema_version": 1,
-  "ok": true,
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": {
-    "count": 1
-  }
-}
-```
-
-工作进程使用 `ok:false` 拒绝调用。宿主拒绝此应答，并向 HTTP 调用方返回所有者不可用错误；工作进程的载荷不会成为图数据。
-
-```json
-{
-  "schema_version": 1,
-  "ok": false,
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": null
-}
-```
-
-上述 `count` 值仅作示例：软件包必须注册自己的输出模式，IsOS 按所选模式校验该值。[软件包进程契约][doc:sdk.package.generic-process-contribution]定义入口与资源声明。
+在源码构建及安装产品中 Apply 同一份保存图配置档。通过工作台验证已注册事件、无效数据、过期运行及修订、回调失败及 Stop。确认发布符合声明的输出并经过已准入路由。在每个接收所属方核验 Stop。本地证据见[贡献指南][doc:contributing.verify-the-changed-boundary]。
 
 <a id="presentation"></a><a id="presentation--展示描述符边界"></a><a id="展示描述符边界"></a><a id="doc-sdk-isos-presentation-descriptor-boundary"></a>
 
@@ -181,10 +100,10 @@ JSON 记录和文本使用 `json` 与 `text`；标记为 `time_series` 的 JSON 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos_cn.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
+[doc:develop.node-execution]: <../../../develop/node-execution_cn.md>
+[doc:interfaces.server.isos.node-events]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-presentation-http-route>
+[doc:interfaces.server.isos.robot-input]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-robot-input>
 [doc:sdk.isos:en]: <../../../../docs/specs/core/isos/node-sdk.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors_cn.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../../api_cn.md#doc-api-packages>
-[doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions_cn.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

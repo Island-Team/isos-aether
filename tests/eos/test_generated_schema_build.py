@@ -23,9 +23,10 @@ def clean_contract(checkout):
             "body-runtime-schemas",
             "world-runtime-schemas",
             "eos-schema-manifest",
+            "north-http-description",
         }
     }
-    assert len(generated) == 41
+    assert len(generated) == 42
 
     def exclude(directory, names):
         base = Path(directory).relative_to(source)
@@ -36,33 +37,48 @@ def clean_contract(checkout):
 
 
 def test_clean_source_build_and_installed_resource_loading(tmp_path):
-    checkout = tmp_path / "contract"
+    source = tmp_path / "source"
+    checkout = source / "contract"
     generated = clean_contract(checkout)
-    assert not any((checkout / name).exists() for name in generated)
-    checker = [
-        sys.executable,
-        str(ROOT / "scripts/check_contract_catalog.py"),
-        "--root",
-        str(checkout),
-    ]
+    scripts = source / "scripts"
+    shutil.copytree(ROOT / "scripts", scripts)
+    checker = [sys.executable, str(scripts / "check_contract_catalog.py")]
     missing = subprocess.run(checker, check=False, capture_output=True, text=True)
     assert missing.returncode != 0
     assert "Build" in missing.stderr
-    # A check is read-only even when the checkout has never been built.
     assert not any((checkout / name).exists() for name in generated)
-    command = [
-        sys.executable,
-        str(ROOT / "scripts/generate_eos_contracts.py"),
-        "--proto-root",
-        str(checkout / "proto"),
-        "--output",
-        str(checkout / "schemas"),
-    ]
-    subprocess.run(command, check=True, capture_output=True, text=True)
-    subprocess.run([*command, "--check"], check=True, capture_output=True, text=True)
+
+    output = source / "data/generated/contracts/installer/schemas"
+    for name in ("generate_eos_contracts.py", "generate_north_http_openapi.py"):
+        command = [sys.executable, str(scripts / name)]
+        subprocess.run(command, check=True, capture_output=True, text=True)
+        subprocess.run(
+            [*command, "--check"], check=True, capture_output=True, text=True
+        )
     subprocess.run(checker, check=True, capture_output=True, text=True)
+    assert not any((checkout / name).exists() for name in generated)
+    assert all(
+        (output / Path(name).relative_to("schemas")).is_file() for name in generated
+    )
+
     installed = tmp_path / "installed/share/isos/contract"
-    shutil.copytree(checkout, installed)
+    installed.parent.mkdir(parents=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(scripts / "stage_install_contracts.py"),
+            "--source",
+            str(checkout),
+            "--generated-schemas",
+            str(output),
+            "--output",
+            str(installed),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert all((installed / name).is_file() for name in generated)
     # This exercises the installed resource/manifest loader without a source
     # fallback. Any attempt to invoke a compiler or child process must fail.
     runtime = """
@@ -134,7 +150,7 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     # Only replace environment preparation: the real generator and checker run.
     uv = tools / "uv"
     uv.write_text(
-        '#!/bin/sh\nwhile [ "$1" != python ]; do shift; done\nshift\nexec "'
+        '#!/bin/sh\n[ "$1" = sync ] && exit 0\nwhile [ "$1" != python ]; do shift; done\nshift\nexec "'
         + sys.executable
         + '" "$@"\n'
     )
@@ -185,6 +201,7 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
 
     result = stage("release")

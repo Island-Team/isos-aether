@@ -132,6 +132,9 @@ jobs:
           version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
           archive="$PWD/dist/isos-${version}-linux-${ARCH}.tar.gz"
           ./install.sh --prefix "$RUNNER_TEMP/isos" --bundle-output "$archive"
+          python3.12 tests/rust/isos/mock_product_lifecycle.py \
+            --bin-dir "${CARGO_TARGET_DIR:-$PWD/target}/release" \
+            --evidence "$RUNNER_TEMP/isos-bundle-evidence/source-ui-events" --ui-events
           (cd dist && sha256sum -c "$(basename "$archive").sha256")
           bootstrap="$(mktemp -d "$RUNNER_TEMP/isos-bundle-installer.XXXXXX")"
           tar -xzf "$archive" -C "$bootstrap" share/isos/install.sh share/isos/scripts

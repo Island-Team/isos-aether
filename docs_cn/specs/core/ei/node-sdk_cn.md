@@ -198,7 +198,7 @@ EI 与 [EOS][doc:sdk.eos] 共享相同的编写边界：一个叶子文件声明
 
 运行时能力仍有区别：EI 图发布使用有界 FIFO 准入、定时器与协作任务；EOS 所有者 SDK 回调同步执行，并使用已准入的原生投递路径。复用载荷或端口名称不会增加跨所有者路由、池绑定或硬件权限。复制声明前应先选择所有者及受支持载体。
 
-[IsOS SDK][doc:sdk.isos] 遵循相同叶文件形式。IsOS 与 EOS 共享 Rust 节点基础设施；IsOS 软件包执行保留独立外部工作进程输入／读取契约。
+[IsOS SDK][doc:sdk.isos] 遵循相同叶文件形式。IsOS 与 EOS 共享 Rust 节点基础设施；IsOS 服务器通过已准入事件调用编译后的 UI 节点。
 
 <a id="doc-sdk-ei-authoring-compiled-definitions"></a><a id="compiled-definitions"></a>
 

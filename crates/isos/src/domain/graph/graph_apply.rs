@@ -502,8 +502,6 @@ pub(super) fn prepare_with_packages(
         ));
       }
     }
-    crate::runtime::manager::isos_external::supports(&proposal.graph, verified_packages)
-      .map_err(|error| diagnostic("/cores/isos", "owner_reader_unavailable", error.to_string()))?;
     let catalog = process::catalog::catalog_for_graph_with_verified_packages(
       paths,
       &proposal.graph,

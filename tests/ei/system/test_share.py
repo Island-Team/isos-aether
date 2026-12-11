@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+
 from ei.lib.layout import Layout, Mode
 from ei.lib.product_config import ConfigError, load
 from ei.lib.resources import (
@@ -16,16 +17,46 @@ from ei.lib.resources import (
 )
 
 
-def test_source_checkout_has_one_resource_root() -> None:
+def test_source_checkout_combines_authored_resources_with_prepared_schemas() -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
   resources = repository_resources(root)
 
-  assert resources.roots == (root.parent / "contract",)
+  generated = root.parent / "data/generated/contracts/installer"
+  assert resources.roots == (root.parent / "contract", generated)
+  assert (
+    require_eos_contracts(resources)[3] == generated / "schemas/actions/ack.v1.json"
+  )
   assert (
     require_eos_contracts(resources)[0] == root.parent / "contract/proto/gateway.proto"
   )
   assert (root.parent / "config/ei.toml").is_file()
   assert (root.parent / "config/eos.toml").is_file()
+
+
+def test_source_ignores_pre_cutover_generated_files(tmp_path: Path) -> None:
+  ei_root = tmp_path / "ei"
+  ei_root.mkdir()
+  for marker in (
+    ei_root / "pyproject.toml",
+    ei_root / "__init__.py",
+    tmp_path / "Cargo.toml",
+  ):
+    marker.touch()
+  relative = "schemas/actions/ack.v1.json"
+  obsolete = tmp_path / "contract" / relative
+  prepared = tmp_path / "data/generated/contracts/installer" / relative
+  for schema in (obsolete, prepared):
+    schema.parent.mkdir(parents=True)
+    schema.touch()
+
+  config_file = tmp_path / "eos.toml"
+  config_file.write_text('share = ["../contract"]\n')
+  config = load(config_file, defaults=config_file)
+  layout = Layout.resolve(mode=Mode.SOURCE, prefix=ei_root, environ={})
+  resources = SharedResources.resolve(config, layout)
+  assert resources.require(relative) == prepared
+  assert resources.directory("schemas/actions") == prepared.parent
+  assert obsolete.exists()
 
 
 def test_installed_ei_resolves_bundled_product_config_and_resources(
@@ -104,7 +135,10 @@ def test_source_default_uses_canonical_resource_map(monkeypatch) -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
   monkeypatch.delenv("ISLAND_CONFIG", raising=False)
   layout = Layout.resolve(mode=Mode.SOURCE, prefix=root, environ={})
-  assert configured_resources(layout).roots == (root.parent / "contract",)
+  assert configured_resources(layout).roots == (
+    root.parent / "contract",
+    root.parent / "data/generated/contracts/installer",
+  )
 
 
 def test_explicit_resource_map_remains_required_and_overrides_shared_roots(
@@ -115,8 +149,13 @@ def test_explicit_resource_map_remains_required_and_overrides_shared_roots(
   selected = tmp_path / "private.toml"
   selected.write_text("# Use canonical shared roots without changing the source map.\n")
   monkeypatch.setenv("ISLAND_CONFIG", str(selected))
-  assert configured_resources(layout).roots == (root.parent / "contract",)
-  assert configured_resources(layout, selected).roots == (root.parent / "contract",)
+  assert configured_resources(layout).roots == (
+    root.parent / "contract",
+    root.parent / "data/generated/contracts/installer",
+  )
+  assert (
+    configured_resources(layout, selected).roots == configured_resources(layout).roots
+  )
   selected.unlink()
   with pytest.raises(ConfigError, match="product config not found"):
     configured_resources(layout)

@@ -26,16 +26,6 @@ en = "tests/rust/isos/fixtures/dependent_stop/README.md"
 zh = "tests/rust/isos/fixtures/dependent_stop/README_cn.md"
 parent = "contributing"
 
-[pages."crates.isos.tests.fixtures.ei-stage-reader"]
-en = "tests/rust/isos/fixtures/ei_stage_reader/README.md"
-zh = "tests/rust/isos/fixtures/ei_stage_reader/README_cn.md"
-parent = "contributing"
-
-[pages."crates.isos.tests.fixtures.generated-config-preflight"]
-en = "tests/rust/isos/fixtures/generated_config_preflight/README.md"
-zh = "tests/rust/isos/fixtures/generated_config_preflight/README_cn.md"
-parent = "contributing"
-
 [pages."crates.isos.tests.fixtures.jsonl-events"]
 en = "tests/rust/isos/fixtures/jsonl_events/README.md"
 zh = "tests/rust/isos/fixtures/jsonl_events/README_cn.md"
@@ -275,6 +265,11 @@ parent = "system.overview"
 en = "docs/contributing.md"
 zh = "docs_cn/contributing_cn.md"
 parent = "project"
+
+[pages."develop.node-execution"]
+en = "docs/develop/node-execution.md"
+zh = "docs_cn/develop/node-execution_cn.md"
+parent = "contributing"
 
 [pages."conventions"]
 en = "docs/conventions.v2.0.3.md"
@@ -927,6 +922,14 @@ anchor = "doc-interfaces-server-isos-vision-bindings-and-websocket-frames"
 [topics."interfaces.server.isos.post-apiisosv1visioncontrol"]
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-post-apiisosv1visioncontrol"
+
+[topics."interfaces.server.isos.node-events"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-node-events"
+
+[topics."interfaces.server.isos.robot-input"]
+page = "interfaces.server.isos"
+anchor = "doc-interfaces-server-isos-robot-input"
 
 [topics."interfaces.server.isos.post-apiisosv1nodesdebug"]
 page = "interfaces.server.isos"

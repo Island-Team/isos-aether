@@ -7,6 +7,7 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 127
 fi
 
+command -v protoc >/dev/null || { echo 'ei-build: system protoc is required to build North HTTP OpenAPI' >&2; exit 127; }
 EI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../ei" && pwd)"
 
 # Foundation is built explicitly with the EI distribution; runtime imports never build it.
@@ -23,5 +24,6 @@ uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-install-project
 uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
 # Shared JSON payload resources are generated Build outputs, not wheel imports.
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_eos_contracts.py"
+"$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_north_http_openapi.py"
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/check_contract_catalog.py" >/dev/null
 exec uv build --wheel --no-build-isolation "$@"

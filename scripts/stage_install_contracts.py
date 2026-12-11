@@ -8,10 +8,13 @@ import shutil
 from pathlib import Path, PurePosixPath
 
 from check_contract_catalog import validate
-from shared_contracts import LOCK_NAME, build_lock, load_json, verify_lock
-
-GENERATED_SCHEMA_DIRS = {"actions", "body", "world"}
-GENERATED_SCHEMA_FILES = {"eos.manifest.json", "north-http.openapi.json"}
+from shared_contracts import (
+    LOCK_NAME,
+    build_lock,
+    contract_artifact,
+    load_json,
+    verify_lock,
+)
 
 
 def stage(source: Path, generated: Path, output: Path) -> None:
@@ -25,20 +28,8 @@ def stage(source: Path, generated: Path, output: Path) -> None:
     for relative in sorted(files):
         if relative.is_absolute() or ".." in relative.parts or not relative.parts:
             raise ValueError(f"invalid contract inventory path: {relative}")
-        root = source
-        parts = relative.parts
-        if (
-            parts[0] == "schemas"
-            and len(parts) > 1
-            and (
-                parts[1] in GENERATED_SCHEMA_DIRS
-                or relative.name in GENERATED_SCHEMA_FILES
-            )
-        ):
-            root = generated
-            input_path = root.joinpath(*parts[1:])
-        else:
-            input_path = root / relative
+        input_path = contract_artifact(source, Path(relative), generated)
+        root = generated if input_path.is_relative_to(generated) else source
         if not input_path.is_file() or not input_path.resolve().is_relative_to(root):
             raise ValueError(
                 f"missing or invalid reviewed contract input: {input_path}"

@@ -8,7 +8,6 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 pub const MAX_GRAPH_BYTES: usize = 1024 * 1024;
 pub const SUPPORTED_VERSIONS: [&str; 2] = ["0.2.1", "0.3.1"];
-pub const LEGACY_SAVED_VERSION: &str = "0.3.0";
 pub const SAVED_VERSION: &str = "0.2.1";
 
 /// Saved documents use flat nodes; owner-local 0.2.1 projections retain cores.
@@ -150,100 +149,15 @@ pub fn to_internal(graph: &Value) -> Result<Value, Diagnostic> {
     }
     return super::multi_eos::to_multi_internal(graph);
   }
-  if graph["version"] != LEGACY_SAVED_VERSION {
-    return Err(diagnostic(
-      "/version".into(),
-      "unsupported_graph_version",
-      format!("saved graph must use {SAVED_VERSION} or {LEGACY_SAVED_VERSION}"),
-    ));
-  }
-  if graph.get("cores").is_some() {
-    return Err(diagnostic(
-      "/cores".into(),
-      "invalid_graph",
-      "flat graph must not contain cores".into(),
-    ));
-  }
-  if let Some(other) = graph.as_object().and_then(|root| {
-    root
-      .keys()
-      .find(|key| !matches!(key.as_str(), "version" | "robot" | "nodes"))
-  }) {
-    return Err(diagnostic(
-      format!("/{}", pointer_segment(other)),
-      "invalid_graph",
-      "unknown graph field".into(),
-    ));
-  }
-  if !graph["robot"].is_object() {
-    return Err(diagnostic(
-      "/robot".into(),
-      "invalid_graph",
-      "robot must be an object".into(),
-    ));
-  }
-  let nodes = graph
-    .get("nodes")
-    .and_then(Value::as_object)
-    .ok_or_else(|| {
-      diagnostic(
-        "/nodes".into(),
-        "invalid_graph",
-        "nodes must be an object".into(),
-      )
-    })?;
-  let mut internal = json!({"version":"0.2.1","robot":graph["robot"],"cores":{
-    "isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}
-  }});
-  for (path, node) in nodes {
-    let pointer = format!("/nodes/{}", pointer_segment(path));
-    let parts: Vec<_> = path.split('/').collect();
-    if parts.len() != 4
-      || parts.iter().any(|part| {
-        part.is_empty()
-          || !part
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-      })
-    {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node_path",
-        "node key must be a canonical four-part path".into(),
-      ));
-    }
-    let [core, layer, group, id] = [parts[0], parts[1], parts[2], parts[3]];
-    if !matches!(core, "isos" | "ei" | "eos") {
-      return Err(diagnostic(
-        pointer,
-        "unsupported_core",
-        "node owner must be isos, ei, or eos".into(),
-      ));
-    }
-    let Some(object) = node.as_object() else {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node",
-        "node must be an object".into(),
-      ));
-    };
-    if object.contains_key("id") {
-      return Err(diagnostic(
-        format!("{pointer}/id"),
-        "duplicate_node_identity",
-        "instance id comes from the node key".into(),
-      ));
-    }
-    let mut instance = object.clone();
-    instance.insert("id".into(), Value::String(id.into()));
-    internal["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] =
-      Value::Object(instance);
-  }
-  Ok(internal)
+  Err(diagnostic(
+    "/version".into(),
+    "unsupported_graph_version",
+    format!("saved graph must use {SAVED_VERSION}"),
+  ))
 }
 
 pub fn internal_if_flat(graph: Value) -> Result<Value, Diagnostic> {
-  if is_saved(&graph) || matches!(graph["version"].as_str(), Some("0.3.0" | "0.3.1")) {
+  if is_saved(&graph) || graph["version"] == super::multi_eos::MULTI_VERSION {
     to_internal(&graph)
   } else {
     Ok(graph)
@@ -330,8 +244,8 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
     node.remove("id");
     nodes.insert(instance.path, Value::Object(node));
   }
-  let flat = json!({"version":LEGACY_SAVED_VERSION,"robot":graph["robot"],"nodes":nodes});
-  if to_internal(&flat)? != *graph {
+  let flat = json!({"version":"0.3.0","robot":graph["robot"],"nodes":nodes});
+  if round_trip_nested_graph(&flat)? != *graph {
     return Err(diagnostic(
       "/cores".into(),
       "conversion_would_lose_data",
@@ -340,6 +254,74 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
   }
   let migrated = super::multi_eos::migrate_030(&flat)?;
   to_flat(&migrated)
+}
+
+fn round_trip_nested_graph(graph: &Value) -> Result<Value, Diagnostic> {
+  if !graph["robot"].is_object() {
+    return Err(diagnostic(
+      "/robot".into(),
+      "invalid_graph",
+      "robot must be an object".into(),
+    ));
+  }
+  let nodes = graph
+    .get("nodes")
+    .and_then(Value::as_object)
+    .ok_or_else(|| {
+      diagnostic(
+        "/nodes".into(),
+        "invalid_graph",
+        "nodes must be an object".into(),
+      )
+    })?;
+  let mut internal = json!({"version":"0.2.1","robot":graph["robot"],"cores":{
+    "isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}
+  }});
+  for (path, node) in nodes {
+    let pointer = format!("/nodes/{}", pointer_segment(path));
+    let parts: Vec<_> = path.split('/').collect();
+    if parts.len() != 4
+      || parts.iter().any(|part| {
+        part.is_empty()
+          || !part
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+      })
+    {
+      return Err(diagnostic(
+        pointer,
+        "invalid_node_path",
+        "node key must be a canonical four-part path".into(),
+      ));
+    }
+    let [core, layer, group, id] = [parts[0], parts[1], parts[2], parts[3]];
+    if !matches!(core, "isos" | "ei" | "eos") {
+      return Err(diagnostic(
+        pointer,
+        "unsupported_core",
+        "node owner must be isos, ei, or eos".into(),
+      ));
+    }
+    let Some(object) = node.as_object() else {
+      return Err(diagnostic(
+        pointer,
+        "invalid_node",
+        "node must be an object".into(),
+      ));
+    };
+    if object.contains_key("id") {
+      return Err(diagnostic(
+        format!("{pointer}/id"),
+        "duplicate_node_identity",
+        "instance id comes from the node key".into(),
+      ));
+    }
+    let mut instance = object.clone();
+    instance.insert("id".into(), Value::String(id.into()));
+    internal["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] =
+      Value::Object(instance);
+  }
+  Ok(internal)
 }
 
 pub fn read(path: &Path) -> Result<SavedGraph> {
@@ -351,57 +333,13 @@ pub fn parse(bytes: &[u8]) -> Result<SavedGraph> {
   ensure!(bytes.len() <= MAX_GRAPH_BYTES, "node graph exceeds 1 MiB");
   let mut value: Value = serde_json::from_slice(bytes)?;
   ensure!(value.is_object(), "node graph must be a JSON object");
-  if is_saved(&value) || matches!(value["version"].as_str(), Some("0.3.0" | "0.3.1")) {
+  if is_saved(&value) || value["version"] == super::multi_eos::MULTI_VERSION {
     value = to_internal(&value)?;
   }
   Ok(SavedGraph {
     revision: revision(bytes),
     value,
   })
-}
-
-pub fn convert_021(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  let raw: Value = serde_json::from_slice(bytes)?;
-  ensure!(raw["version"] == "0.2.1", "conversion requires graph 0.2.1");
-  let saved = parse(bytes)?;
-  ensure!(
-    saved.revision == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  ensure!(
-    saved.value["version"] == "0.2.1",
-    "conversion requires graph 0.2.1"
-  );
-  to_flat(&saved.value).map_err(Into::into)
-}
-
-/// Convert exact saved 0.3.0 bytes into a 0.3.1 draft under the same
-/// optimistic revision fence used by earlier graph conversions.
-pub fn convert_030(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  ensure!(
-    revision(bytes) == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  let raw: Value = serde_json::from_slice(bytes)?;
-  let migrated = super::multi_eos::migrate_030(&raw)?;
-  to_flat(&migrated).map_err(Into::into)
-}
-
-/// Convert exact saved 0.2.0 bytes into a 0.2.1 draft. The caller must
-/// compare the same revision again when saving the returned graph.
-pub fn convert_020(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  let saved = parse(bytes)?;
-  ensure!(
-    saved.revision == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  ensure!(
-    saved.value["version"] == "0.2.0",
-    "conversion requires graph 0.2.0"
-  );
-  let mut graph = saved.value;
-  graph["version"] = Value::String("0.2.1".into());
-  Ok(graph)
 }
 
 pub fn version_diagnostic(graph: &Value) -> Option<Diagnostic> {
@@ -521,6 +459,13 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
             && layer_id == "process"
             && group_id == "component"
             && node_type == "isos.process.component@v0.2";
+          if core_id == "isos" && layer_id == "ui" && !node["package"].is_null() {
+            return Some(diagnostic(
+              format!("{path}/node_type"),
+              "owner_reader_unavailable",
+              "IsOS UI nodes must select a server built-in without a package pin".into(),
+            ));
+          }
           let definition = catalog.and_then(|catalog| type_for_node(catalog, node));
           let registered = builtin_process
             || (node_type.starts_with(&prefix)
@@ -572,8 +517,6 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
                 definition["implementation"]["kind"].as_str(),
                 Some("external" | "native_plugin")
               )
-              && definition["implementation"]
-                != serde_json::json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"})
             {
               return Some(diagnostic(
                 format!("{path}/node_type"),
@@ -590,42 +533,6 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
                 "invalid_node_settings",
                 error.to_string(),
               ));
-            }
-          }
-          if let Some(inputs) = node["inputs"].as_object() {
-            let external_isos = |value: &Value| {
-              value.pointer("/package/id").is_some()
-                && value["node_type"]
-                  .as_str()
-                  .is_some_and(|id| id.starts_with("isos."))
-                && catalog
-                  .and_then(|catalog| type_for_node(catalog, value))
-                  .is_some_and(|definition| {
-                    definition["implementation"]["interface"] == "isos.ui.external.v1"
-                  })
-            };
-            if external_isos(node) && !inputs.is_empty() {
-              return Some(diagnostic(format!("{path}/inputs"), "edge_route_unavailable", "IsOS external UI inputs are delivered through the run-fenced UI interface, not graph edges".into()));
-            }
-            for (input, binding) in inputs {
-              let Some(source) = binding["node"].as_str() else {
-                continue;
-              };
-              let segments: Vec<_> = source.split('/').collect();
-              if segments.len() != 4 || segments[0] != "isos" {
-                continue;
-              }
-              let pointer = format!(
-                "/cores/{}/layers/{}/groups/{}/nodes/{}",
-                segments[0], segments[1], segments[2], segments[3]
-              );
-              if graph.pointer(&pointer).is_some_and(&external_isos) {
-                return Some(diagnostic(
-                  format!("{path}/inputs/{}", pointer_segment(input)),
-                  "edge_route_unavailable",
-                  "IsOS external UI outputs have no owner-supported graph route".into(),
-                ));
-              }
             }
           }
           if layer_id == "process"
@@ -751,16 +658,6 @@ mod tests {
   }
 
   #[test]
-  fn conversion_requires_exact_old_revision() {
-    let bytes = serde_json::to_vec(&graph()).unwrap();
-    assert!(convert_021(&bytes, &"0".repeat(64)).is_err());
-    let converted = convert_021(&bytes, &revision(&bytes)).unwrap();
-    assert_eq!(converted["version"], SAVED_VERSION);
-    let new_bytes = serde_json::to_vec(&converted).unwrap();
-    assert!(convert_021(&new_bytes, &revision(&new_bytes)).is_err());
-  }
-
-  #[test]
   fn saved_pointer_escapes_canonical_node_key() {
     assert_eq!(
       saved_pointer("/cores/ei/layers/bridge/groups/input/nodes/trigger/node_type"),
@@ -771,7 +668,7 @@ mod tests {
   #[test]
   fn accepts_only_graph_format_021() {
     assert!(version_diagnostic(&graph()).is_none());
-    for version in ["0.1.0", "0.2.0", "1.0.0", "2.0.0"] {
+    for version in ["0.1.0", "0.2.0", "0.3.0", "1.0.0", "2.0.0"] {
       let diagnostic = version_diagnostic(&json!({"version":version})).unwrap();
       assert_eq!(diagnostic.path, "/version");
       assert_eq!(diagnostic.code, "unsupported_graph_version");
@@ -877,17 +774,6 @@ mod tests {
   }
 
   #[test]
-  fn conversion_preserves_instances_edges_settings_and_pins() {
-    let source = json!({"version":"0.2.0","robot":{"id":"r","name":"R"},"cores":{"isos":{"layers":{"ui":{"groups":{"x":{"nodes":{"a":{"id":"a","node_type":"isos.ui.x.a@v0.2","settings":{"n":7},"package":{"id":"x/y","version":"1"},"inputs":{"in":{"node":"ei/bridge/x/b","output":"out"}}}}}}}}},"ei":{"layers":{}},"eos":{"layers":{}}}});
-    let bytes = serde_json::to_vec(&source).unwrap();
-    assert!(convert_020(&bytes, &"0".repeat(64)).is_err());
-    let converted = convert_020(&bytes, &revision(&bytes)).unwrap();
-    let mut expected = source;
-    expected["version"] = json!("0.2.1");
-    assert_eq!(converted, expected);
-  }
-
-  #[test]
   fn contributed_isos_external_node_requires_an_executable_owner_adapter() {
     let mut graph = graph();
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["workbench"]["nodes"]["panel"]["package"] =
@@ -899,18 +785,29 @@ mod tests {
     assert_eq!(problem.code, "owner_reader_unavailable");
     assert!(problem.path.ends_with("/node_type"));
     catalog["types"][0]["implementation"] = json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"});
-    assert!(admission_diagnostic(&graph, Some(&catalog)).is_none());
+    assert_eq!(
+      admission_diagnostic(&graph, Some(&catalog)).unwrap().code,
+      "owner_reader_unavailable"
+    );
   }
 
   #[test]
   fn same_type_id_from_two_packages_resolves_only_by_exact_pin() {
     let mut graph = graph();
-    let node_path = "/cores/isos/layers/ui/groups/workbench/nodes/panel";
+    const NODE_TYPE: &str = "ei.cognition.workbench.panel@v0.2";
+    let panel =
+      graph["cores"]["isos"]["layers"]["ui"]["groups"]["workbench"]["nodes"]["panel"].take();
+    graph["cores"]["isos"]["layers"] = json!({});
+    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["workbench"]["nodes"]["panel"] = panel;
+    let node_path = "/cores/ei/layers/cognition/groups/workbench/nodes/panel";
+    graph.pointer_mut(node_path).unwrap()["node_type"] = json!(NODE_TYPE);
     let mut catalog = catalog();
     let mut first = catalog["types"][0].clone();
+    first["id"] = json!(NODE_TYPE);
+    first["core"] = json!("ei");
+    first["layer"] = json!("cognition");
     first["package"] = json!({"id":"vendor/one","version":"1.0.0"});
     first["settings"] = json!([{"name":"one","data_type":"string","required":true}]);
-    first["implementation"] = json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"});
     let mut second = first.clone();
     second["package"] = json!({"id":"vendor/two","version":"2.0.0"});
     second["settings"][0]["name"] = json!("two");

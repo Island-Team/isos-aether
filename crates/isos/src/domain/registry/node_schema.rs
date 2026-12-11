@@ -189,7 +189,7 @@ pub fn validate_type(node: &Value) -> Result<()> {
         "{id}: unsupported external interface"
       ),
       Some("managed_process") => ensure!(
-        node["layer"] == "process" || node["layer"] == "eos_process",
+        node["layer"] == "process",
         "{id}: managed process requires a process owner layer"
       ),
       _ => anyhow::bail!("{id}: implementation kind is unsupported"),

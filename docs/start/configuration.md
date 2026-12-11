@@ -152,7 +152,7 @@ The reference owns the full setting list, units, bounds and examples. Restore a 
 
 The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_FLOW_INTERVAL_MS`, `ISOS_LOG_REPLACE`, `ISOS_LOG_MAX_BYTES`, `ISOS_LOG_BACKUPS`, `ISOS_LOG_KEEP_LAUNCHES`, `ISOS_LOG_MAX_TOTAL_BYTES` and `ISOS_LOG_DEFAULT_SOURCE`. IsOS passes concrete `ISOS_LOG_DIR` and producer stems to children. An explicitly injected absolute `ISOS_LOG_DIR` selects an existing caller-managed session and does not initiate replacement or another archive. Stored text has no color codes; `isos logs` colors severity on terminals, respecting `NO_COLOR`.
 
-**Keep owner configuration separate.** EI settings live in `config/ei.toml`; generated deployment graphs in `config/deployments/` are ignored local state. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
+**Keep owner configuration separate.** EI settings live in `config/ei.toml`; editable graphs live in `config/graph-pool/` and deployment bindings live in `config/deployments/`. Graphs at the former `config/deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
 **Select local overrides.** Use absolute paths. Installed launchers otherwise use their bundled configuration. Relative TOML paths follow the shipped configuration layout; the retired `~/.config/isos/active.env` is not read.
 
@@ -225,18 +225,6 @@ IsOS, EOS, and EI each own a separate mutable directory. Source and portable ins
 | `run/` | Live sockets, locks, and process files | The owner removes stale entries during startup. |
 
 Folders are created only when needed. A directory named `cache` is always rebuildable; never put saved graphs, owner memory, or user files there. For source-development test runs, follow the [evidence retention procedure][doc:contributing.evidence-retention].
-
-**Migration from an older data layout.** Stop all owners and back up first. Select one command from the installation root:
-
-**`var/lib/<owner>/` or old `ISOS_HOME/data/`.** `python3 scripts/migrate_var_data.py .` → role folders
-
-**Former XDG default.** `python3 scripts/migrate_var_data.py --xdg "$XDG_DATA_HOME"` with the actual root (usually `~/.local/share`); `<root>/isos/` → `<root>/island/isos/`, managed EI state → `<root>/island/ei/`
-
-**Standard system roots.** Confirm `/var/lib/island/<owner>/` and `/var/log/island/<owner>/`, then `python3 scripts/migrate_var_data.py --system /` with write permission. Owner files → role folders; logs → `log/`.
-
-The utility checks symlinks/special files, copies durable files through temporary destinations, verifies SHA-256 and publishes. Identical destinations are accepted on retry; differing contents stop migration. Old files stay intact. Caches, sockets and temporary files are not copied; old portable `var/log/` stays in place. System migration leaves `/var/cache/island` and `/run/island` unchanged. Custom roots need an operator-reviewed copy using the same mapping.
-
-After an interrupted migration, inspect `.migration-pending` and remove it before retrying. Verify the migrated records and paths with the owners running before retiring old files.
 
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../contributing.md#doc-contributing-evidence-retention>

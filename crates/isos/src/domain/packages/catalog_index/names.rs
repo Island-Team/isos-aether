@@ -34,12 +34,6 @@ impl History {
   }
 }
 
-pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
-  deserializer: D,
-) -> std::result::Result<Option<Vec<History>>, D::Error> {
-  Vec::deserialize(deserializer).map(Some)
-}
-
 pub(super) fn verify(
   source: &Source,
   history: &[History],

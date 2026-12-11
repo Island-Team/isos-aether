@@ -8,7 +8,7 @@
 
 ## 保存的节点实例
 
-图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。已发布图 `0.2.0` 及开发格式 `0.3.0`/`0.3.1` 文件需显式迁移。 纯软件图将 `eos_instances` 声明为空对象。
+图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。已发布图 `0.2.0` 及开发格式 `0.3.0`/`0.3.1` 文件可只读查看。 纯软件图将 `eos_instances` 声明为空对象。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -88,15 +88,13 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 选中的 EOS 实例运行在 EOS 归属进程中。一个 Dispatcher 只服务该实例内的部件，因此仅服务一个机器人。多个 Dispatcher 可划分同一机器人的部件；整个机群的调度和协作仍在 Dispatcher 职责之外。
 
-迁移期间仍可读取现有保存的 `0.3.0` 图。明确的迁移保留原有机器人 ID 和名称，将所有 EOS 节点归入 `primary` 实例，并将 EOS 节点及连接引用改为五段路径；仅修改 `version` 无效。Apply 和归属投影保留机器人及 EOS 实例身份，归属服务仅接收选定实例。
-
 <a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
 
 ## 迁移保存配置或软件包实现
 
-保存的扁平图 `0.2.1` 与嵌套归属方运行时 profile `0.2.1` 是不同契约，按归属接口及结构区分。IsOS 将保存的 `nodes` 映射转换为选中归属方的 `cores`/层级投影；版本字符串相同不代表两种表示可互换。当前保存实例使用图 `0.2.1`，包含机器人/EOS 实例映射和规范路径键。[图转换 API][doc:interfaces.server.isos.graph-api-v1]返回草稿，转换本身不保存也不 Apply。
+保存的扁平图 `0.2.1` 与嵌套归属方运行时 profile `0.2.1` 是不同契约，按归属接口及结构区分。IsOS 将保存的 `nodes` 映射转换为选中归属方的 `cores`/层级投影；版本字符串相同不代表两种表示可互换。当前保存实例使用图 `0.2.1`，包含机器人/EOS 实例映射和规范路径键。
 
-`0.3.1` 转换为 `0.2.1` 会增加[需求][doc:sdk.node.requirements]，保留图结构及精确引用，并拒绝软件包版本冲突。保留原字节与修订，预览转换，检查节点路径、输入引用和 Dispatcher 部件绑定，再针对原修订保存。Run 前完成验证和 Apply。`0.3.0` 转换保留机器人身份，增加 EOS 实例 `primary`，并将 EOS 引用重写为五段路径。更早的嵌套表示需要通过支持的读取器进行结构转换，只改版本字符串无效。迁移后验证成功投递、拒绝、失败和 Stop。
+使用当前图草稿保留所需的机器人 ID、节点设置、连接和精确软件包版本。审查 EOS 实例路径和 Dispatcher 部件绑定，然后[保存、验证并 Apply 草稿][doc:interfaces.server.isos.graph-api-v1]。应用后验证投递、拒绝、失败及 Stop。
 
 软件包迁移独立进行：实现字节或契约变化时发布新的精确版本，选择新固定版本，审查设置与端口并重新准入。并列安装不会升级图固定版本。开发载荷变化后必须显式重新链接。不同的数据含义需要独立载荷 ID；ABI 变化要求实现新 ABI 且核心支持。v2 原生接口不能替代 v1 通用软件输入。见[原生 ABI 选择][doc:sdk.native.choose-the-abi]和[软件包兼容性][doc:sdk.package.verified-package-admission]。
 

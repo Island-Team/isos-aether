@@ -21,12 +21,23 @@ class SharedResources:
   def resolve(cls, config: ProductConfig, layout: Layout) -> SharedResources:
     """Resolve configured roots and reject missing roots or file collisions."""
     roots = tuple((layout.prefix / entry).resolve() for entry in config.share)
+    source = (layout.prefix.parent / "contract").resolve()
+    generated = layout.prefix.parent / "data/generated/contracts/installer"
+    source_build = layout.is_source_ei_checkout and source in roots
+    if source_build and generated.is_dir() and generated not in roots:
+      roots += (generated,)
     files: dict[PurePosixPath, Path] = {}
     for root in roots:
       if not root.is_dir():
         raise ConfigError(f"shared resource root not found: {root}")
       for path in sorted(item for item in root.rglob("*") if item.is_file()):
         relative = PurePosixPath(path.relative_to(root).as_posix())
+        if source_build:
+          generated_path = _generated_eos_schema(relative)
+          if (root == source and generated_path) or (
+            root == generated and not generated_path
+          ):
+            continue
         previous = files.get(relative)
         if previous is not None:
           raise ConfigError(
@@ -47,6 +58,15 @@ class SharedResources:
     """Return a logical directory when exactly one root contributes it."""
     key = Path(relative)
     matches = tuple(root / key for root in self.roots if (root / key).is_dir())
+    if len(matches) > 1 and _generated_eos_schema(PurePosixPath(key)):
+      indexed = self.under(PurePosixPath(key))
+      contributors = tuple(
+        path
+        for path in matches
+        if any(source.is_relative_to(path) for _, source in indexed)
+      )
+      if len(contributors) == 1:
+        return contributors[0]
     if not matches:
       raise ConfigError(f"shared resource directory not found: {key}")
     if len(matches) > 1:
@@ -65,6 +85,22 @@ class SharedResources:
       )
       if path == prefix or prefix in path.parents
     )
+
+
+def _generated_eos_schema(path: PurePosixPath) -> bool:
+  parts = path.parts
+  return (
+    len(parts) >= 2
+    and parts[0] == "schemas"
+    and parts[1]
+    in {
+      "actions",
+      "body",
+      "world",
+      "eos.manifest.json",
+      "north-http.openapi.json",
+    }
+  )
 
 
 def require_eos_contracts(resources: SharedResources) -> tuple[Path, Path, Path, Path]:

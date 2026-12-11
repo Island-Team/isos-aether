@@ -4,7 +4,7 @@
 
 使用这些示例部署图、运行 SDK worker，或查看带类型的硬件能力。各示例链接到所属指南，其中包含命令和前提条件。
 
-**SDK 工作进程。** [SDK 图夹具](../tests/fixtures/graph/isos-sdk.nodes.json)选择本地教学软件包 `example/isos-sdk@0.2.3` 的单文件 `isos.ui.example.scale@v0.2` 工作进程。使用 `examples/isos-sdk/build.sh FRESH_OUTPUT_DIRECTORY` 构建可执行文件及本地链接清单；准确的链接、检查和输入／读取命令见 [IsOS 节点编写][doc:sdk.isos.run-the-single-file-example]。它使用独立类型化输入／读取，不包含图边。
+**SDK 直接调用。** 按照 [IsOS 节点编写][doc:sdk.isos.run-the-single-file-example]运行单文件 Rust 节点并检查其类型化声明。
 
 **部署模板。** 维护中的模板见[根 README][doc:project]。
 

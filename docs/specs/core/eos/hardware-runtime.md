@@ -16,7 +16,7 @@ Local foundation invocation fields are documented in the [SDK][doc:interfaces.se
 
 **Verified package handoff.** The saved graph selects a verified release by exact package pin and stable resource identities. IsOS verifies selected content before Apply and again before Run or Restart. IsOS supervises v2 package services as direct children; EOS receives node-bound private service handoffs and reports their readiness and Stop. EOS continues to supervise workers selected through the legacy process handoff. See [service supervision][doc:design.isos.runtime].
 
-For the older package-contributed topology, a node type must match its `isos.eos_process.<name>@v0.2` placement and exact package pin. Hardware nodes refer to the selected adapter package through their own settings. See the [IsOS release contract][doc:sdk.package.package-release-contract] and [verification contract][doc:sdk.package.verified-package-admission].
+Rebuild packages that declare a retired `isos.eos_process.<name>@v0.2` node as EOS runtime services and update their saved graphs to select the new exact package pin. Hardware nodes refer to the selected adapter package through their own settings. See the [IsOS release contract][doc:sdk.package.package-release-contract] and [verification contract][doc:sdk.package.verified-package-admission].
 
 <a id="doc-design-eos-runtime-eos-runtime-foundation"></a><a id="eos-runtime-foundation"></a>
 

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from generate_north_http_openapi import collect_types, descriptor_set, ref, render_types
-
+from shared_contracts import GENERATED_EOS_SCHEMAS
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICE_FILES = ("gateway.proto", "skills.proto", "workflow.proto",
@@ -25,10 +25,12 @@ def contracts_root(explicit: str | None) -> Path:
     for key in ("EOS_CONTRACTS", "ISLAND_SHARE"):
       if os.environ.get(key):
         candidates.append(Path(os.environ[key]))
-    candidates.append(ROOT / "contract")
+    candidates.append(GENERATED_EOS_SCHEMAS)
   for candidate in candidates:
     if not candidate.is_absolute():
       raise ValueError(f"contracts root must be absolute: {candidate}")
+    if candidate in (ROOT, ROOT / "contract"):
+      return GENERATED_EOS_SCHEMAS
     if (candidate / "contract/schemas/eos.manifest.json").is_file():
       return candidate / "contract"
     if candidate.is_dir():

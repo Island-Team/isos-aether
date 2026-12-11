@@ -17,7 +17,6 @@ const ID: &str = "test/paired";
 const VERSION: &str = "0.2.0";
 const EI_NODE: &str = "ei/cognition/pkg_test_paired/echo";
 const EOS_NODE: &str = "eos/primary/software/pkg-test-paired/counter";
-const ISOS_NODE: &str = "isos/ui/pkg-test-paired/scale";
 
 fn read_json(path: &Path) -> Value {
   serde_json::from_slice(&fs::read(path).unwrap_or_else(|error| panic!("{path:?}: {error}")))
@@ -91,35 +90,22 @@ fn assert_owner_evidence(
   );
   assert_eq!(result["status"], 200, "{result}");
   let reply = &result["reply"];
-  let (invalid_status, stale_status) = if owner == "isos" {
-    assert_eq!(reply["data"]["run_id"], run["run_id"], "{reply}");
-    assert_eq!(reply["data"]["active_revision"], *revision);
-    assert_eq!(reply["data"]["node_path"], ISOS_NODE);
-    assert_eq!(reply["data"]["port"], "scaled");
-    assert_eq!(reply["data"]["payload"], json!({"value":6.0}));
-    let exit = read_json(&replay.join("child-exit.json"));
-    assert_eq!(exit["children"][0]["node_path"], ISOS_NODE);
-    assert_eq!(exit["children"][0]["exited"], true);
-    assert_eq!(exit["children"][0]["socket_removed"], true);
-    (422, 409)
-  } else {
-    assert_eq!(reply["run_id"], run["run_id"], "{reply}");
-    assert!(reply["core_session_id"].is_string(), "{reply}");
-    assert_eq!(reply["core_session_id"], receipt["core_sessions"][owner]);
-    match owner {
-      "ei" => {
-        assert_eq!(
-          reply["outputs"],
-          json!([{"port":"result","payload":{"text":"hello"}}])
-        );
-        (503, 409)
-      }
-      "eos-primary" => {
-        assert_eq!(reply["sample"]["output"]["payload"], json!({"value":1}));
-        (422, 422)
-      }
-      _ => panic!("unexpected owner in fixture: {owner}"),
+  assert_eq!(reply["run_id"], run["run_id"], "{reply}");
+  assert!(reply["core_session_id"].is_string(), "{reply}");
+  assert_eq!(reply["core_session_id"], receipt["core_sessions"][owner]);
+  let (invalid_status, stale_status) = match owner {
+    "ei" => {
+      assert_eq!(
+        reply["outputs"],
+        json!([{"port":"result","payload":{"text":"hello"}}])
+      );
+      (503, 409)
     }
+    "eos-primary" => {
+      assert_eq!(reply["sample"]["output"]["payload"], json!({"value":1}));
+      (422, 422)
+    }
+    _ => panic!("unexpected owner in fixture: {owner}"),
   };
   for (file, status) in [
     ("probe-0-invalid.json", invalid_status),
@@ -137,16 +123,6 @@ fn assert_owner_evidence(
 #[test]
 #[ignore = "requires a C++ toolchain, prepared EI and EOS owners and a loopback-only network namespace"]
 fn mixed_software_package_checks_and_replays_offline() {
-  exercise_mixed_package(false);
-}
-
-#[test]
-#[ignore = "requires C++ and Rust toolchains, prepared EI and EOS owners and a loopback-only network namespace"]
-fn three_software_owners_qualify_one_archive_and_shared_graph_offline() {
-  exercise_mixed_package(true);
-}
-
-fn exercise_mixed_package(include_isos: bool) {
   let links: Value = serde_json::from_str(&outcome(
     Command::new("ip").args(["-j", "link"]).output().unwrap(),
     true,
@@ -227,49 +203,6 @@ exit 91
     "node.cpp",
     &["sdk", "CMakeLists.txt", "qualification/eos-software.json"],
   );
-  if include_isos {
-    let sdk = repo.join("crates/isos-node-sdk");
-    outcome(
-      run(&[
-        "pkg",
-        "new",
-        ID,
-        "--interface",
-        "isos.ui.external.v1",
-        "--sdk-source",
-        sdk.to_str().unwrap(),
-        "--output",
-        "ui",
-      ]),
-      true,
-    );
-    merge_scaffold(
-      &checkout,
-      &root.join("ui"),
-      "src/main.rs",
-      &["Cargo.toml", "qualification/isos-ui.json"],
-    );
-    // The two stock samples describe different payloads under this shared package UUID.
-    let rust_source = checkout.join("src/main.rs");
-    let code = fs::read_to_string(&rust_source).unwrap();
-    fs::write(
-      &rust_source,
-      code.replace(".sample@v0.1", ".scale_sample@v0.1"),
-    )
-    .unwrap();
-    fs::copy(repo.join("Cargo.lock"), checkout.join("Cargo.lock")).unwrap();
-    outcome(
-      run(&[
-        "pkg",
-        "build",
-        "--source",
-        checkout.to_str().unwrap(),
-        "--output",
-        "prepared",
-      ]),
-      true,
-    );
-  }
   authoring_metadata::declare(&checkout, "");
   let source_commit = authoring_metadata::commit(&checkout);
 
@@ -285,13 +218,6 @@ exit 91
     "package": {"id": ID, "version": VERSION},
     "debug_inputs": ["sample"],
   });
-  if include_isos {
-    graph["nodes"][ISOS_NODE] = json!({
-      "node_type": "isos.ui.pkg-test-paired.scale@v0.2",
-      "package": {"id": ID, "version": VERSION},
-      "settings": {"scale": 2},
-    });
-  }
   let shared = root.join("shared.nodes.json");
   write_json(&shared, &graph);
 
@@ -320,34 +246,30 @@ exit 91
     outcome(result, expected_success)
   };
   let checked = root.join("checked");
-  if include_isos {
-    check(&checked, &[&shared], true);
-  } else {
-    let ei = root.join("ei.nodes.json");
-    let mut ei_graph = graph.clone();
-    ei_graph["nodes"]
-      .as_object_mut()
-      .unwrap()
-      .remove(EOS_NODE)
-      .unwrap();
-    write_json(&ei, &ei_graph);
-    let eos = root.join("eos.nodes.json");
-    graph["nodes"]
-      .as_object_mut()
-      .unwrap()
-      .remove(EI_NODE)
-      .unwrap();
-    write_json(&eos, &graph);
-    let rejected = root.join("missing-eos");
-    let error = check(&rejected, &[&ei], false);
-    assert!(
-      error.contains("cover every declared software node"),
-      "{error}"
-    );
-    assert!(!rejected.join("qualification.json").exists());
-    eprintln!("An incomplete graph set failed the EOS contribution coverage check");
-    check(&checked, &[&shared, &ei, &eos], true);
-  }
+  let ei = root.join("ei.nodes.json");
+  let mut ei_graph = graph.clone();
+  ei_graph["nodes"]
+    .as_object_mut()
+    .unwrap()
+    .remove(EOS_NODE)
+    .unwrap();
+  write_json(&ei, &ei_graph);
+  let eos = root.join("eos.nodes.json");
+  graph["nodes"]
+    .as_object_mut()
+    .unwrap()
+    .remove(EI_NODE)
+    .unwrap();
+  write_json(&eos, &graph);
+  let rejected = root.join("missing-eos");
+  let error = check(&rejected, &[&ei], false);
+  assert!(
+    error.contains("EOS qualification graphs must cover every declared direct software probe"),
+    "{error}"
+  );
+  assert!(!rejected.join("qualification.json").exists());
+  eprintln!("An incomplete graph set failed the EOS contribution coverage check");
+  check(&checked, &[&shared, &ei, &eos], true);
   let report_path = checked.join("check.json");
   let mut report = read_json(&report_path);
   assert_eq!(report["qualified"], true, "{report}");
@@ -365,11 +287,7 @@ exit 91
   ));
   let mut revisions = BTreeSet::new();
   let mut runs = BTreeSet::new();
-  let graphs = if include_isos {
-    &[(0, true, true)][..]
-  } else {
-    &[(0, true, true), (1, true, false), (2, false, true)]
-  };
+  let graphs = &[(0, true, true), (1, true, false), (2, false, true)];
   for &(index, ei_selected, eos_selected) in graphs {
     let graph = checked.join(format!("graph-{index}"));
     let apply = read_json(&graph.join("apply.json"));
@@ -382,7 +300,6 @@ exit 91
     for (lane, owner, selected) in [
       ("ei-worker", "ei", ei_selected),
       ("eos-software", "eos-primary", eos_selected),
-      ("isos-ui", "isos", include_isos),
     ] {
       let replay = graph.join("managed-replay").join(lane);
       if selected {
@@ -397,12 +314,6 @@ exit 91
 
   let attestation_path = checked.join("qualification.json");
   let attestation = read_json(&attestation_path);
-  if include_isos {
-    for key in ["ei_replay", "eos_software_replay", "isos_ui_replay"] {
-      assert!(attestation[key].is_object(), "{attestation}");
-    }
-    return;
-  }
   let original = fs::read(&attestation_path).unwrap();
   let original_report = fs::read(&report_path).unwrap();
   let release = ["pkg", "release", "--checked", checked.to_str().unwrap()];

@@ -1,14 +1,10 @@
 //! Shared exact-archive and typed probe admission for isolated software replays.
 
-use super::super::{
-  EOS_SOFTWARE_PROBE_PATH, ISOS_UI_PROBE_PATH, SOFTWARE_PROBE_MAX_BYTES, checked_file, read_bounded,
-};
+use super::super::{EOS_SOFTWARE_PROBE_PATH, SOFTWARE_PROBE_MAX_BYTES, checked_file, read_bounded};
 use super::eos_pool_route::contract::{Route, STATUS_EXPORT, admit_route};
 use super::{Paths, Release, config, digest};
 use crate::{
-  domain::registry::release::{
-    EI_PYTHON_WORKER, ISOS_UI_WORKER, NodeContributions, is_isos_ui_worker,
-  },
+  domain::registry::release::{EI_PYTHON_WORKER, NodeContributions},
   runtime::process,
 };
 use anyhow::{Context, Result, ensure};
@@ -21,7 +17,6 @@ use std::{collections::BTreeSet, io::ErrorKind, path::Path};
 pub(super) enum OwnerLane {
   Ei,
   EosSoftware,
-  IsosUi,
 }
 
 pub(super) fn node_lane(node: &Value) -> Option<OwnerLane> {
@@ -42,23 +37,7 @@ pub(super) fn node_lane(node: &Value) -> Option<OwnerLane> {
   {
     return Some(OwnerLane::EosSoftware);
   }
-  if node["core"] == "isos"
-    && node["layer"] == "ui"
-    && matches!(node["kind"].as_str(), Some("software" | "ui"))
-    && node["lifecycle"] == "internal"
-    && is_isos_ui_worker(implementation)
-  {
-    return Some(OwnerLane::IsosUi);
-  }
   None
-}
-
-pub(super) fn declares_isos_ui(release: &Release) -> bool {
-  release.node_contributions.as_ref().is_some_and(|declared| {
-    declared.node_types.iter().any(|node| {
-      node["core"] == "isos" && node["implementation"]["interface"] == "isos.ui.external.v1"
-    })
-  })
 }
 
 /// All contributions must be exercised through one of the supported software owners.
@@ -92,21 +71,6 @@ fn profiles(release: &Release, composed: bool) -> Option<BTreeSet<OwnerLane>> {
         if !declared.processes.iter().any(|process| {
           process.lifecycle_adapter == EI_PYTHON_WORKER && node["id"] == process.node_type
         }) {
-          return None;
-        }
-      }
-      OwnerLane::IsosUi => {
-        process_count += 1;
-        if (has_endpoints(node)
-          && (node["kind"] != "software" || !node["safety_adapter_type"].is_null()))
-          || !declared.processes.iter().any(|process| {
-            process.lifecycle_adapter == ISOS_UI_WORKER
-              && node["id"] == process.node_type
-              && process.args.is_empty()
-              && process.resources.is_empty()
-              && process.host_inputs.is_empty()
-          })
-        {
           return None;
         }
       }
@@ -157,30 +121,6 @@ pub(super) fn declarations(release: &Release) -> Result<&NodeContributions> {
 }
 
 pub(super) const MAX_CASES: usize = 64;
-
-fn has_endpoints(node: &Value) -> bool {
-  node["endpoints"]
-    .as_array()
-    .is_some_and(|endpoints| !endpoints.is_empty())
-}
-
-fn requires_value_probe(node: &Value, lane: OwnerLane) -> bool {
-  if lane != OwnerLane::IsosUi || !has_endpoints(node) {
-    return true;
-  }
-  let operations = node_sdk::declared_operations(node);
-  ["pub", "echo"]
-    .iter()
-    .all(|op| operations.iter().any(|entry| entry["op"] == *op))
-}
-
-fn has_value_probes(release: &Release) -> bool {
-  release.node_contributions.as_ref().is_some_and(|declared| {
-    declared.node_types.iter().any(|node| {
-      node_lane(node) == Some(OwnerLane::IsosUi) && requires_value_probe(node, OwnerLane::IsosUi)
-    })
-  })
-}
 
 pub(super) fn optional_probe_bytes(root: &Path, relative: &str) -> Result<Option<Vec<u8>>> {
   match checked_file(root, relative, false) {
@@ -242,21 +182,6 @@ pub(super) fn read_probe(
   parse_probe(&bytes, release, lane, true)
 }
 
-pub(super) fn read_optional_isos_probe(
-  root: &Path,
-  release: &Release,
-) -> Result<Option<(Probe, String)>> {
-  let bytes = optional_probe_bytes(root, ISOS_UI_PROBE_PATH)?;
-  ensure!(
-    bytes.is_some() || !has_value_probes(release),
-    "software qualification probe is missing"
-  );
-  bytes
-    .as_deref()
-    .map(|bytes| parse_probe(bytes, release, OwnerLane::IsosUi, true))
-    .transpose()
-}
-
 pub(super) fn read_optional_eos_probe(
   root: &Path,
   release: &Release,
@@ -310,7 +235,7 @@ fn parse_probe(
     !require_complete
       || nodes
         .iter()
-        .filter(|node| node_lane(node) == Some(lane) && requires_value_probe(node, lane))
+        .filter(|node| node_lane(node) == Some(lane))
         .all(|node| probe.cases.iter().any(|case| node["id"] == case.node_type)),
     "software qualification probe must cover every declared software node"
   );
@@ -399,7 +324,6 @@ pub(super) fn admitted_graph<'a>(
     let lane = node_lane(declared).context("software qualification selects an unsupported node")?;
     let owner_path = match lane {
       OwnerLane::Ei => path.starts_with("ei/"),
-      OwnerLane::IsosUi => path.starts_with("isos/ui/"),
       OwnerLane::EosSoftware => graph["eos_instances"]
         .as_object()
         .filter(|instances| instances.len() == 1)
@@ -528,13 +452,12 @@ pub(super) fn targets<'a>(
       });
     }
     ensure!(
-      targets.len() > before || !requires_value_probe(declared, lane),
+      targets.len() > before,
       "software qualification has no probe case for {path}"
     );
   }
   ensure!(
-    targets.len() <= MAX_CASES
-      && (!targets.is_empty() || mixed(release) || lane == OwnerLane::IsosUi),
+    targets.len() <= MAX_CASES && (!targets.is_empty() || mixed(release)),
     "software qualification graph must exercise between 1 and {MAX_CASES} software cases per selected owner"
   );
   Ok(targets)
@@ -768,58 +691,6 @@ mod tests {
       .port_routes
       .push(json!({}));
     assert!(!supported(&with_route));
-  }
-
-  #[test]
-  fn isos_ui_is_a_third_lane_with_endpoint_host_restrictions() {
-    const UI_PATH: &str = "isos/ui/package/scale";
-    let mut release = mixed_release();
-    let declared = release.node_contributions.as_mut().unwrap();
-    declared.node_types.push(json!({
-      "id":"scale","core":"isos","layer":"ui","kind":"software","lifecycle":"internal",
-      "implementation":{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}
-    }));
-    declared.processes.push(serde_json::from_value(json!({
-      "node_type":"scale","entrypoint":"bin/scale","lifecycle_adapter":"unix-socket-v1","resources":[]
-    })).unwrap());
-    assert!(supports(&release, OwnerLane::IsosUi));
-    release.node_contributions.as_mut().unwrap().node_types[2]["kind"] = json!("ui");
-    assert!(supports(&release, OwnerLane::IsosUi));
-    assert!(mixed(&release));
-
-    let mut graph: Value = serde_json::from_str(MOCK_GRAPH).unwrap();
-    let pin = json!({"id":release.id,"version":release.version});
-    graph["nodes"][UI_PATH] = json!({"node_type":"scale","package":pin});
-    assert_eq!(
-      graph_lanes(&graph, &release).unwrap(),
-      BTreeSet::from([OwnerLane::IsosUi])
-    );
-    graph["nodes"][EI_PATH] = json!({"node_type":"worker","package":pin});
-    graph["nodes"][EOS_PATH] = json!({"node_type":"counter","package":pin});
-    assert_eq!(
-      graph_lanes(&graph, &release).unwrap(),
-      BTreeSet::from([OwnerLane::Ei, OwnerLane::EosSoftware, OwnerLane::IsosUi])
-    );
-
-    graph["nodes"]["isos/process/package/scale"] = graph["nodes"]
-      .as_object_mut()
-      .unwrap()
-      .remove(UI_PATH)
-      .unwrap();
-    assert!(
-      graph_lanes(&graph, &release)
-        .unwrap_err()
-        .to_string()
-        .contains("outside its owner")
-    );
-
-    let declared = release.node_contributions.as_mut().unwrap();
-    declared.node_types[2]["endpoints"] = json!([{"role":"service","name":"call_scale"}]);
-    assert!(!supported(&release));
-    assert!(declares_isos_ui(&release));
-    release.node_contributions.as_mut().unwrap().node_types[2]["kind"] = json!("software");
-    assert!(supports(&release, OwnerLane::IsosUi));
-    assert!(!has_value_probes(&release));
   }
 
   #[test]

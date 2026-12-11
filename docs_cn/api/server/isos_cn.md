@@ -309,7 +309,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `GET /api/isos/v1/graph` 从绑定的图库文件读取 `{pool_name, revision, graph, read_only, diagnostics, warnings, missing_file}`，不修改其字节。文件缺失时返回可编辑的平铺节点起始草稿、空修订和 `missing_file:true`。Apply 前先以图库名称保存。 `GET /api/isos/v1/graph/new` 读取所选配置目录的 `graph-pool/demo.nodes.json`，缺失时使用内嵌的纯软件演示。文件不可读、不安全、无效或有冲突时拒绝。
 
-`POST /api/isos/v1/graph/validate` 接受 `{schema_version, graph}`，返回 `{valid, diagnostics}`。`PUT /api/isos/v1/graph` 接受 `{schema_version, pool_name, revision}`，并返回已应用的 `{revision, graph, pool_name, warnings}`。修订必须等于命名图库文件的精确字节摘要。IsOS 验证节点路径、注册的所有者类型、静态连接、软件包锁定及所有者投影，发布生成配置，并把部署绑定到该图库文件。文件缺失返回 404；修订过期返回 409。旧调用方仍可提交 `{schema_version, revision, graph}`；此方式会更新当前绑定的图库文件，编辑器不应使用。
+`POST /api/isos/v1/graph/validate` 接受 `{schema_version, graph}`，返回 `{valid, diagnostics}`。`PUT /api/isos/v1/graph` 接受 `{schema_version, pool_name, revision}`，并返回已应用的 `{revision, graph, pool_name, warnings}`。修订必须等于命名图库文件的精确字节摘要。IsOS 验证节点路径、注册的所有者类型、静态连接、软件包锁定及所有者投影，发布生成配置，并把部署绑定到该图库文件。文件缺失返回 404；修订过期返回 409。
 
 在图库中保存 `demo` 后，Apply 使用返回的修订。下面的摘要仅为示例；调用方从图库 GET 响应复制实际值。
 
@@ -333,7 +333,7 @@ IsOS 在保存图、EI 投影和 EOS 所有者投影中均保留激活来源 `ei
 
 **依赖不可用：** 已保存且可解析的图即使缺包、包验证失败或所属进程目录不可用，`GET /api/isos/v1/graph` 仍返回 200，保留原始图和精确修订，设置 `read_only:true` 并提供诊断。包故障保留其安全的错误码、包 ID、版本、阶段与图路径；其他目录故障使用 `selected_catalog_unavailable`。目录不可用时 warnings 为空，不推断连线已准入。所选目录接口仍拒绝不可用的目录；验证、Apply 和 Run 保持完整准入检查。
 
-`GET /api/isos/v1/graph/convert?revision=<sha256>` 仅在修订值匹配绑定旧图的原始字节时，返回未保存的 `0.2.1` 草稿。转换声明 `robots` 与 `eos_instances`，将 EOS 节点路径归入对应实例，并保留已注册类型标识和软件包固定版本；身份冲突或不一致会被拒绝。使用相同修订值通过图库 PUT 保存；并发修改返回 409。 工作台可只读打开旧版图库文件并预览相同转换。保存操作检查该文件的修订值，随后应用操作验证并绑定转换后的图。
+工作台可打开旧版图库文件供查看。编辑及 Apply 需要当前的平面保存图。要替换旧图，请从当前草稿开始，并以新的图库名称保存。
 
 `POST /api/isos/v1/graph/validate` 除 `valid`、`diagnostics` 和已准入的 `edges` 外还返回 `warnings`。缺少注册的必需输入时，系统在输入指针处给出 `edge_required_input` 警告，并包含目标节点与输入名；图仍然有效且可编辑。已连接边仍须通过完整的类型与路由准入。警告不允许沿断开的路径交付运行时数据。
 
@@ -390,7 +390,7 @@ IsOS Web UI 发送包含 EOS 公共操作的 JSON 对象。例如 `{"op":"time"}
 | `GET /api/isos/v1/packages/catalog` | 可选 `q`（最多 100 字节）、`offset`（默认 0，最大 100000）和 `limit`（默认 20，范围 1–50）。 | `data.items` 包含软件包中心搜索记录，`data.next_offset` 为 null 或下一页偏移量。 | 400 输入无效，403 Host/Origin 准入失败，410 清单模式已退役，502 目录不可用或响应无效。 |
 | `GET /api/isos/v1/packages/catalog/release` | `id` 和 `version`，发现时可用 `latest`。 | `data` 包含已批准且已按请求身份校验的清单。 | 400 输入无效，403 Host/Origin 准入失败，404 发行版缺失或已撤回，410 清单模式已退役，502 目录不可用或响应无效。 |
 | `GET /api/isos/v1/packages/sources` | 无参数。 | `data.sources` 按 ID 排序列出已配置来源，包括已禁用的条目。 | 403 Host/Origin 准入失败，503 配置不可用。 |
-| `POST /api/isos/v1/packages/sources` | 必填 `id`、`url`（HTTPS 源站）、`public_key` 和 `namespaces`。可选 `enabled`（默认为 true）、`index_schema`（第三方来源默认为 1，官方中心使用 v2）、`refresh_interval_seconds`（默认为 86400）、`mirror` 和 `rotation_proof_file`。 | `data` 包含新保存的来源条目。使用刷新路由获取并校验索引。 | 400 来源或请求无效，403 Host/Origin 准入失败，409 ID 重复或信任策略与保留的索引冲突，503 配置不可用。 |
+| `POST /api/isos/v1/packages/sources` | 必填 `id`、`url`（HTTPS 源站）、`public_key` 和 `namespaces`。可选 `enabled`（默认为 true）、`index_schema`（取值 `2`，默认为 `2`）、`refresh_interval_seconds`（默认为 86400）、`mirror` 和 `rotation_proof_file`。 | `data` 包含新保存的来源条目。使用刷新路由获取并校验索引。 | 400 来源或请求无效，403 Host/Origin 准入失败，409 ID 重复或信任策略与保留的索引冲突，503 配置不可用。 |
 | `DELETE /api/isos/v1/packages/sources/{source}` | 精确来源 ID。 | `data` 包含已移除的来源条目。保留既有的已验证缓存及安装回执。 | 400 ID 无效，403 Host/Origin 准入失败，404 来源缺失，409 仍被用作镜像，503 配置不可用。 |
 | `GET /api/isos/v1/packages/index/sources` | 无参数。 | `data.sources` 是已启用且已配置的软件包中心 ID 排序数组。缺少来源配置时返回空数组。 | 403 Host/Origin 准入失败，503 配置无效或无法读取。 |
 | `GET /api/isos/v1/packages/index` | 已配置的 `source`，可选 `q`、`offset`、`limit`，其范围与目录搜索相同。可选 `revalidate=true` 启用访问时刷新。可选 `owner`（`isos`、`ei`、`eos`）、`contribution`（`node`、`type`、`service`、`adapter`、`graph`）及 `compatible_only=true` 在分页前筛选。 | `data.index` 包含来源、修订号、Unix 秒表示的生成及到期时间、`expired`、`stale`、上次刷新结果、`last_success_at`（Unix 秒或 null）和 `age_seconds`（自上次已知成功刷新或快照生成以来的秒数）。`data.items` 为精确发行版摘要，`data.next_offset` 为 null 或下一页偏移量。 | 400 输入无效，403 Host/Origin 准入失败，503 缓存缺失、已禁用或无法验证。 |
@@ -568,7 +568,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 | 进度字段 | JSON 类型／单位 | 含义 |
 | --- | --- | --- |
-| `fields.stage` | 字符串／— | `selected_catalog`、`node_options`、`readiness`、`graph_preparation`、`launch_selection`、`package_services`、`isos_workers`，或所属进程键（`ei`、`eos`、`eos-<instance-id>`）。 |
+| `fields.stage` | 字符串／— | `selected_catalog`、`node_options`、`readiness`、`graph_preparation`、`launch_selection`、`package_services`，或所属进程键（`ei`、`eos`、`eos-<instance-id>`）。 |
 | `fields.status` | 字符串／— | `started`、`waiting`、`completed` 或 `failed`。 |
 | `fields.elapsed_ms` | 非负整数／ms | 通过管理器单调时钟测得的已用时间。 |
 
@@ -955,8 +955,6 @@ EOS 可以为未完成的硬件实例返回适配器选项。缺少选择时 `se
 
 IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通用激活发送给 IsOS。IsOS 在转发到私有 EI 所有者之前验证本地 Host 和 Origin、活动运行、已保存修订以及经过 EI 和 EOS 的准确声明路径。浏览器不能选择机械臂、关节目标、所有者地址或执行器授权。
 
-对于扩展的 `isos.ui.external.v1` 节点，工作台调用 `POST /api/isos/v1/nodes/external`，请求体为 `{schema_version:1,node_path,run_id,active_revision,op,port,payload}`。`op` 为 `input` 或 `read`；读取操作的载荷必须为 null。IsOS 在连接软件包子进程的私有 Unix 套接字前，检查当前运行、已保存图的精确修订值、选定的软件包节点实例、已注册端口和 JSON Schema 数据类型。读取结果也按声明的输出数据类型检查。响应包含 `{node_path,port,run_id,active_revision,payload}`。此接口不传送图连线，也不提供执行器路径。
-
 ```json
 {
   "schema_version": "0.2.0",
@@ -1080,15 +1078,13 @@ target = "127.0.0.1:18003"
 
 服务定义不提供软件包特定解析器，也不绕过图节点的通用软件包贡献路径。
 
-<a id="robot-input"></a>
+<a id="robot-input"></a><a id="doc-interfaces-server-isos-robot-input"></a>
 
 ## POST /api/isos/v1/nodes/robot
 
-经过本机认证的 UI 经 IsOS 将保留目标及显式会话控制传给 EI。请求上限为 65,536 字节。版本 1 的格式为 `{schema_version:1,run_id,active_revision,node,op,request_id,text?}`。`op` 为 `goal`、`start`、`stop`、`status` 之一。`request_id` 为 1–128 个 ASCII 字母、数字、`._-`，首字符必须为字母或数字。仅 `goal` 允许 `text`，遵循[文本节点边界][doc:nodes.isos.ui.input]。[客户端类型](../../../contract/client/robot.v0.1.ts)定义字段。
+通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
 
-当前工作台发送 [版本 2 请求](../../../contract/client/robot.v0.2.ts)，使用 `schema_version:2` 和符合 Foundation 标识格式的 `event_id` 字段。字段 `request_id` 仅用于版本 1。IsOS 原样向 EI 转发标识，并在成功响应中回显 `event_id`。重试同一目标时使用原标识及文本。两个版本共用保留的目标记录。
-
-对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配并保存来源载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
+对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
 
 ```json
 {
@@ -1118,7 +1114,7 @@ Monitor 的虚拟相机控制使用现有认证。请求包含当前 `run_id`、
 
 ## POST /api/isos/v1/nodes/debug
 
-本地 CLI 和 Web 工作台通过此 JSON 路由访问，使用正常的回环 Host/Origin 检查及 IsOS 响应信封。IsOS 根据所选图解析规范节点和 EOS 实例，校验活动 run/revision，再委托 EI/EOS 归属方运行时。IsOS 贡献的外部 worker 使用带运行围栏的工作进程协议。不支持的运行时能力明确拒绝。请求体上限为 128 KiB；类型化发布载荷上限为 64 KiB 与注册编码上限中的较小值。
+本地 CLI 和 Web 工作台通过此 JSON 路由访问，使用正常的回环 Host/Origin 检查及 IsOS 响应信封。IsOS 根据所选图解析规范节点和 EOS 实例，校验活动 run/revision，再委托 EI/EOS 归属方运行时。不支持的运行时能力明确拒绝。请求体上限为 128 KiB；类型化发布载荷上限为 64 KiB 与注册编码上限中的较小值。
 
 | 字段 | JSON 类型 / 单位 | 含义、默认和校验 |
 | --- | --- | --- |
@@ -1136,7 +1132,7 @@ Monitor 的虚拟相机控制使用现有认证。请求包含当前 `run_id`、
 
 list 返回 nodes（规范 node、node_type、owner、owner_state）及保存 revision、run_id、active_revision。info 增加完整实例 instance 和注册 definition，包含端口和设置默认值；connections 列出输入及输出图边。data_types 按准确数据类型 ID 汇总输入输出端口绑定，提供完整注册 descriptor 与独立 provenance（origin 为 canonical 或 package，包来源附固定包信息）。缺失定义报告 available:false；描述符上限属于声明，不代表归属方报告的运行时有效覆盖。owner_state 表示进程可用性，不代表每个节点的健康。检查时可见保存版本与活动版本的差异；echo/pub 拒绝该差异。
 
-echo 返回 sample（无更新保留数据时为 null）、dropped、node、port、node_type、data_type、run_id、revision、origin:"debug" 以及 IsOS received_at（UTC 接收时间，不是测量时间）。样本包含 sequence 和 output:{port,payload}。EI 还提供宿主 published_monotonic_ns；原始源时钟保留在类型化载荷中。CLI 将 list/info 回复限制为 4 MiB，将 echo/pub 回复限制为 256 KiB。EI 和原生 EOS 仅保留最新值；dropped 计算非零游标之后被覆盖的发布数，首次读取为零。EOS mock 无法精确计数时可返回 null。IsOS 外部读取的 sequence/loss 为 null；客户端抑制连续相同值，不能推断中间丢失数量。媒体和超过 64 KiB 的值以 {summary:true,encoded_bytes} 表示。echo 不触发新的硬件采集。EOS 缓存沿用 60 秒最大保留年龄。
+echo 返回 sample（无更新保留数据时为 null）、dropped、node、port、node_type、data_type、run_id、revision、origin:"debug" 以及 IsOS received_at（UTC 接收时间，不是测量时间）。样本包含 sequence 和 output:{port,payload}。EI 还提供宿主 published_monotonic_ns；原始源时钟保留在类型化载荷中。CLI 将 list/info 回复限制为 4 MiB，将 echo/pub 回复限制为 256 KiB。EI 和原生 EOS 仅保留最新值；dropped 计算非零游标之后被覆盖的发布数，首次读取为零。EOS mock 无法精确计数时可返回 null。媒体和超过 64 KiB 的值以 {summary:true,encoded_bytes} 表示。echo 不触发新的硬件采集。EOS 缓存沿用 60 秒最大保留年龄。
 
 pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admission]及载荷模式/字节校验。只发送一次，不自动重试。回复携带活动身份和调试来源；接纳不是执行回执。Stop、归属方退出及 run/revision 替换使调试操作失效。服务器投递后复查 run 和保存 revision；复查拒绝时输入可能已经投递，不能据此重试。
 

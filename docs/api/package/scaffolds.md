@@ -15,21 +15,20 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### Files created by default
 
-The default interface is `isos.ui.external.v1`, which uses the Rust scaffold. With the installed SDK, the scaffold creates these files.
+The default interface is `ei.owner.stage.v1`. Source and installed products use the same scaffold and package build interface.
 
 | Path | Purpose |
 | --- | --- |
 | `isos-package.json` | The package source entry read by the SDK builder. |
-| `Cargo.toml`, `Cargo.lock`, `.cargo/config.toml` | Cargo project, pinned dependencies, and offline SDK configuration. With an explicit `--sdk-source`, the scaffold writes `Cargo.toml` with a dependency on that SDK checkout. |
-| `src/main.rs` | Starter implementation with the `isos-worker` Cargo binary. |
-| `qualification/isos-ui.json` | Probe cases for the IsOS UI worker. |
+| `worker.py` | A starter worker using the EI Python SDK. |
+| `qualification/ei-worker.json` | Probe cases for the EI worker. |
 | `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
 
-Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for the other SDK entrypoints. Use `--with-check` to add configuration files and a one-shot checker. The build step writes `release.json` and its archive.
+Use `--interface isos_node_v1` for an EOS software plugin. Use `--with-check` to add configuration files and a one-shot checker. Build writes `release.json` and its archive.
 
 ## Package source entry
 
-The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.json) defines current `isos-package.json` entries. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
+The [v3 source entry schema](../../../contract/schemas/isos/package-source.v3.json) defines current `isos-package.json` entries. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
 
 ```json
 {
@@ -39,7 +38,7 @@ The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.js
     "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
     "kind": "component"
   },
-  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker"}]
+  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker"}]
 }
 ```
 
@@ -56,7 +55,6 @@ The [v2 source entry schema](../../../contract/schemas/isos/package-source.v2.js
 
 | Source interface | Current SDK build input | Verified release implementation |
 | --- | --- | --- |
-| `isos.ui.external.v1` | Rust Cargo binary target | An IsOS-owned external UI worker with the `unix-socket-v1` adapter. |
 | `ei.owner.stage.v1` | Python worker module | An EI-owned worker with the `ei-python-worker-v1` adapter. |
 | `isos_node_v1` | C++ SDK software target | An EOS-loaded software library implementing the v1 C ABI. |
 
@@ -98,7 +96,7 @@ The SDK builder emits node sets from contributions. Packages that need top-level
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
-**Existing checkouts.** The builder and dependency editor continue to accept a lone `isos-package.toml` in an older scaffold. To migrate, convert its tables and arrays to the equivalent JSON object in `isos-package.json`, keep the same package UUID, and remove the former entry from that checkout. A checkout with both names fails rather than picking one.
+**Existing checkouts.** Convert older source entries to `isos-package.json` before building or editing dependencies. Keep the package UUID when converting tables and arrays into the equivalent JSON object.
 
 ## Add a checker to a scaffold
 
@@ -202,20 +200,9 @@ Use `--source` to edit a different checkout. The command looks up the exact rele
 
 An alias from signed package name history can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
 
-## Scaffold a local Rust worker
+## Scaffold an EI worker
 
-The scaffold creates one Rust IsOS UI worker. With a prebuilt installation and a compatible Cargo and Rust toolchain, it selects the installed SDK and builds from the shipped dependency sources and lockfile offline. Pass `--sdk-source /absolute/isos/crates/isos-node-sdk` to use a compatible development checkout. The packaged executable uses the owner’s worker interface. See the [IsOS SDK][doc:sdk.isos] for typed ports and lifecycle.
-
-```sh
-isos pkg new vendor/scale --interface isos.ui.external.v1
-isos pkg build --source scale --output scale/dist
-isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
-isos pkg add-path ./scale --allow-source-build
-```
-
-The source UUID scopes the Rust scaffold’s example payload ID.
-
-`pkg build` compiles the named binary and runs its SDK `export` mode. It turns the exported node and type inventory into verified-manifest inputs and writes a host archive and `release.json`. List additional Rust Cargo binaries in separate `nodes` entries. Each target exports exactly one unique node type. Identical datatype descriptors are shared, and conflicting descriptors for an exact ID fail the build. A single target uses `bin/node`. Multiple targets use `bin/<target>` in the archive with one verified process binding per node. Existing output artifacts are rejected. The scaffold produces a local artifact with a placeholder asset URL. See [EI node authoring][doc:sdk.ei.authoring.node-authoring] for Python package scaffolding. Follow the release and qualification rules below for public publication.
+Use `isos pkg new vendor/echo` to scaffold a Python worker. Build uses the product's EI SDK or an explicitly selected compatible interpreter from a development environment. See the [EI authoring guide][doc:sdk.ei.authoring] for export and port declarations.
 
 ## Scaffold a C++ EOS software node
 
@@ -234,8 +221,6 @@ The named CMake SDK target compiles the declaration into an inventory executable
 [doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
-[doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.package.contributions]: <contributions.md>
 [doc:sdk.package.qualification]: <qualification.md>

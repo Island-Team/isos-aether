@@ -9,7 +9,6 @@ pub(super) mod monitor_stream;
 pub(super) mod model_monitor;
 pub(super) mod nodes;
 pub(super) mod node_debug;
-pub(crate) use node_debug::{replay_debug_endpoint, replay_external_node};
 pub(super) mod robot;
 pub(super) mod owner_control;
 mod package_catalog;
@@ -105,10 +104,6 @@ pub(super) fn router(app: Arc<App>) -> Router {
     .route(
       "/api/isos/v1/nodes/monitor/ws",
       get(monitor_stream::websocket),
-    )
-    .route(
-      "/api/isos/v1/nodes/external",
-      post(node_debug::external_node).options(preflight),
     )
     .route(
       "/api/isos/v1/presentations/select",
@@ -223,10 +218,6 @@ pub(super) fn router(app: Arc<App>) -> Router {
     .route(
       "/api/isos/v1/graph/new",
       get(new_node_graph).options(preflight),
-    )
-    .route(
-      "/api/isos/v1/graph/convert",
-      get(graph::convert_node_graph).options(preflight),
     )
     .route(
       "/api/isos/v1/graph-pool",

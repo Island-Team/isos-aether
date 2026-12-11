@@ -51,7 +51,7 @@ The MuJoCo checkout used here builds through its own `build.sh`, which calls `to
 **Release identity**
 
 - `contract` is the required string `isos.package@v1`.
-- `schema_version` is the required string selecting the manifest rules. See [version compatibility][doc:versions.current-version-identities] for current reader support.
+- `schema_version` is the required string selecting the manifest rules. The reader accepts release schemas `0.2.0` through `0.2.4`. To replace a schema `0.1.0` release, build a new archive and manifest under the current schema, then select the new exact release in the graph. See [version compatibility][doc:versions.current-version-identities] for current reader support.
 - `id` is the required stable `namespace/name` package ID.
 - `version` is the required exact release version string. IsOS resolves releases by `{id,version}`.
 - `kind` is a required bounded catalog class string used for discovery.
@@ -123,7 +123,7 @@ Schema `0.2.1` adds `node_contributions.runtime_services[]` and `package_config`
 
 A release may contain owner-defined opaque metadata only inside a bounded owner extension. IsOS never interprets that metadata as scene, device, library, or adapter authority. The owning core validates its semantics before declaring readiness. The [process contract][doc:sdk.package.generic-process-contribution] defines the generic contribution fields.
 
-The package ID is a stable `namespace/name`; the version is an exact pin. A new version gets its own receipt and payload, so installing it does not replace older pins or rewrite saved graphs. Package kind and publisher name do not select a runtime parser. A contributed node type's core prefix and declared owner must agree; a managed process runs under its own core's `process` layer. The narrowly supported IsOS external UI worker instead uses the `isos/ui` placement described in process contributions. Historical receipts remain readable, while a cross-owner process placement is rejected at admission.
+The package ID is a stable `namespace/name`; the version is an exact pin. A new version gets its own receipt and payload, so installing it does not replace older pins or rewrite saved graphs. Package kind and publisher name do not select a runtime parser. A contributed node type's core prefix and declared owner must agree; a managed process runs under its own core's `process` layer. Historical receipts remain readable, while a cross-owner process placement is rejected at admission.
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>

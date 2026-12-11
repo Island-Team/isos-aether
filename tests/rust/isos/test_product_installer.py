@@ -38,7 +38,10 @@ class ProductInstallerTest(unittest.TestCase):
       "from shutil import copytree\n"
       "import sys\n"
       "args = sys.argv\n"
-      "copytree(Path(args[args.index('--source') + 1]), Path(args[args.index('--output') + 1]))\n"
+      "source = Path(args[args.index('--source') + 1])\n"
+      "output = Path(args[args.index('--output') + 1])\n"
+      "copytree(source, output)\n"
+      "copytree(Path(args[args.index('--generated-schemas') + 1]), output / 'schemas')\n"
     )
     (self.checkout / "scripts/stage_rust_authoring_sdk.py").write_text(
       "from pathlib import Path\n"
@@ -76,6 +79,9 @@ class ProductInstallerTest(unittest.TestCase):
       file = self.checkout / item
       file.parent.mkdir(parents=True, exist_ok=True)
       file.write_text("stub")
+    schemas = self.checkout / "data/generated/contracts/installer/schemas"
+    schemas.mkdir(parents=True)
+    (schemas / "north-http.openapi.json").write_text("{}\n")
     (self.checkout / "contract/proto").mkdir(parents=True)
     (self.checkout / "contract/proto/gateway.proto").write_text("stub")
     shutil.copy2(
@@ -84,8 +90,6 @@ class ProductInstallerTest(unittest.TestCase):
     shutil.copy2(
       ROOT / "contract/version-support.toml", self.checkout / "contract/version-support.toml"
     )
-    (self.checkout / "contract/schemas").mkdir()
-    (self.checkout / "contract/schemas/north-http.openapi.json").write_text("{}\n")
     for directory in (
       "ei/bin",
       "ei/package",

@@ -15,21 +15,20 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ### 默认生成的文件
 
-默认接口为 `isos.ui.external.v1`，脚手架使用 Rust。使用已安装的 SDK 时，脚手架生成以下文件。
+默认接口为 `ei.owner.stage.v1`。源码版与安装版使用同一个脚手架和软件包构建接口。
 
 | 路径 | 用途 |
 | --- | --- |
 | `isos-package.json` | SDK 构建器读取的软件包源码入口。 |
-| `Cargo.toml`、`Cargo.lock`、`.cargo/config.toml` | Cargo 项目、锁定的依赖和离线 SDK 配置。显式使用 `--sdk-source` 时，脚手架在 `Cargo.toml` 中声明对应的 SDK 检出依赖。 |
-| `src/main.rs` | 提供 `isos-worker` Cargo 二进制目标的起始实现。 |
-| `qualification/isos-ui.json` | IsOS UI 工作进程的探测用例。 |
-| `.gitignore` | 忽略本地构建产物和 Python 字节码的规则。 |
+| `worker.py` | EI Python SDK 的起始工作进程。 |
+| `qualification/ei-worker.json` | EI 工作进程探测用例。 |
+| `.gitignore` | 忽略本地构建产物与 Python 字节码。 |
 
-使用 `--interface ei.owner.stage.v1` 或 `--interface isos_node_v1` 选择其他 SDK 入口。使用 `--with-check` 添加配置文件和一次性检查器。构建步骤写出 `release.json` 和归档。
+使用 `--interface isos_node_v1` 创建 EOS 软件插件。使用 `--with-check` 添加配置文件及一次性检查器。Build 写出 `release.json` 和归档。
 
 ## 软件包源码入口
 
-[v2 源码入口模式](../../../contract/schemas/isos/package-source.v2.json)定义当前 `isos-package.json` 条目。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
+[v3 源码入口模式](../../../contract/schemas/isos/package-source.v3.json)定义当前 `isos-package.json` 条目。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
 
 ```json
 {
@@ -39,7 +38,7 @@ isos pkg new vendor/counter --output ./counter-dev
     "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
     "kind": "component"
   },
-  "nodes": [{"interface": "isos.ui.external.v1", "target": "isos-worker"}]
+  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker"}]
 }
 ```
 
@@ -56,7 +55,6 @@ isos pkg new vendor/counter --output ./counter-dev
 
 | 源码入口中的接口 | 当前 SDK 构建输入 | 已验证发行版中的实现 |
 | --- | --- | --- |
-| `isos.ui.external.v1` | Rust Cargo 二进制目标 | IsOS 托管的外部 UI 工作进程，使用 `unix-socket-v1` 适配器。 |
 | `ei.owner.stage.v1` | Python 工作进程模块 | EI 托管的工作进程，使用 `ei-python-worker-v1` 适配器。 |
 | `isos_node_v1` | C++ SDK 软件目标 | EOS 装载软件库并调用 v1 C ABI。 |
 
@@ -98,7 +96,7 @@ SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或�
 
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
-**现有检出。** 构建和依赖编辑仍接受旧脚手架中单独存在的 `isos-package.toml`。迁移时，把原表和数组转换成等价的 `isos-package.json` 对象，保留原 UUID，并移除旧入口。两个文件同时存在时会拒绝处理。
+**现有检出。** 构建或编辑依赖前，将旧源码入口转换为 `isos-package.json`。将表及数组转换为等价 JSON 对象时保留软件包 UUID。
 
 ## 为脚手架添加检查器
 
@@ -202,20 +200,9 @@ isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 
 编写依赖时，可以用签名包名历史中的别名查找有发布证明的精确发行版。命令记录发行版的原始 ID。对于已使用别名锁定的相同 UUID 和版本，可使用别名或原始 ID 再次运行命令来规范化名称。所选签名索引必须能证明该别名，命令只编辑现有依赖的 ID 字符串。
 
-## 为本地 Rust 工作进程生成脚手架
+## 为 EI 工作进程生成脚手架
 
-脚手架创建一个 Rust IsOS UI 工作进程。使用预构建版本及兼容的 Cargo 和 Rust 工具链时，默认选用已安装的 SDK，使用随产品交付的依赖源码与锁文件离线构建。可传入 `--sdk-source /absolute/isos/crates/isos-node-sdk` 选用兼容的开发检出。打包后的程序经所属核心的工作进程接口运行。类型化端口和生命周期见 [IsOS SDK][doc:sdk.isos]。
-
-```sh
-isos pkg new vendor/scale --interface isos.ui.external.v1
-isos pkg build --source scale --output scale/dist
-isos pkg verify scale/dist/release.json scale/dist/payload.tar.gz
-isos pkg add-path ./scale --allow-source-build
-```
-
-源码 UUID 限定 Rust 脚手架示例载荷 ID 的作用域。
-
-`pkg build` 编译指定二进制程序并运行其 SDK `export` 模式，把导出的节点与类型清单转换为发行清单输入，写入主机归档与 `release.json`。可以在单独的 `nodes` 条目中指定其他 Rust Cargo 二进制程序。每个目标导出一种唯一节点类型。相同的数据类型描述符共享，精确 ID 对应的描述符发生冲突时构建失败。单一目标使用 `bin/node`。多个目标在归档中使用 `bin/<target>`，每个节点都有一个经验证的进程绑定。已有输出产物会使构建被拒绝。脚手架生成带占位资产 URL 的本地产物。Python 软件包模板见 [EI 节点开发][doc:sdk.ei.authoring.node-authoring]。公开发布依照下述发行与资格规则。
+使用 `isos pkg new vendor/echo` 创建 Python 工作进程。构建使用产品自带的 EI SDK，或开发环境显式选择的兼容解释器。构建、导出及端口声明见 [EI 编写指南][doc:sdk.ei.authoring]。
 
 ## 为 C++ EOS 软件节点生成脚手架
 
@@ -234,8 +221,6 @@ isos pkg add-path ./counter --allow-source-build
 [doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
-[doc:sdk.ei.authoring.node-authoring]: <../../specs/core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
-[doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package.contributions]: <contributions_cn.md>
 [doc:sdk.package.qualification]: <qualification_cn.md>

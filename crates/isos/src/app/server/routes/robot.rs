@@ -28,54 +28,24 @@ fn goal_source(binding: &Value, source: &str) -> bool {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WireRequest {
-  schema_version: u32,
-  run_id: String,
-  active_revision: String,
-  node: String,
-  op: String,
-  #[serde(default, deserialize_with = "present_string")]
-  request_id: Option<String>,
-  #[serde(default, deserialize_with = "present_string")]
-  event_id: Option<String>,
-  #[serde(default)]
-  text: Option<String>,
-}
-
-fn present_string<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
-where
-  D: serde::Deserializer<'de>,
-{
-  String::deserialize(deserializer).map(Some)
-}
-
 struct Request {
   schema_version: u32,
   run_id: String,
   active_revision: String,
   node: String,
   op: String,
-  request_id: String,
+  event_id: String,
   text: Option<String>,
 }
 
-impl WireRequest {
-  fn normalize(self) -> Option<Request> {
-    let request_id = match (self.schema_version, self.request_id, self.event_id) {
-      (1, Some(id), None) if valid_token(&id) => id,
-      (2, None, Some(id)) if isos_foundation::identity::Id::parse(&id).is_ok() => id,
-      _ => return None,
-    };
-    Some(Request {
-      schema_version: self.schema_version,
-      run_id: self.run_id,
-      active_revision: self.active_revision,
-      node: self.node,
-      op: self.op,
-      request_id,
-      text: self.text,
-    })
+fn parse_request(body: &[u8]) -> std::result::Result<Request, (StatusCode, Json<Value>)> {
+  let request: Request = serde_json::from_slice(body)
+    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid robot input"))?;
+  if request.schema_version != 2 || isos_foundation::identity::Id::parse(&request.event_id).is_err()
+  {
+    return Err(err(StatusCode::BAD_REQUEST, "invalid robot input identity"));
   }
+  Ok(request)
 }
 
 pub(crate) async fn input(
@@ -90,24 +60,12 @@ pub(crate) async fn input(
       "robot input exceeds 64 KiB",
     ));
   }
-  let request = serde_json::from_slice::<WireRequest>(&body)
-    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid robot input"))?
-    .normalize()
-    .ok_or_else(|| err(StatusCode::BAD_REQUEST, "invalid robot input identity"))?;
+  let request = parse_request(&body)?;
   let paths = app.paths.clone();
   let deployment = app.deployment.clone();
   tokio::task::spawn_blocking(move || dispatch(paths, deployment, request))
     .await
     .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?
-}
-
-fn valid_token(value: &str) -> bool {
-  !value.is_empty()
-    && value.len() <= 128
-    && value
-      .bytes()
-      .enumerate()
-      .all(|(index, byte)| byte.is_ascii_alphanumeric() || index > 0 && b"._-".contains(&byte))
 }
 
 fn nodes(graph: &Value) -> Vec<(String, &Value)> {
@@ -124,24 +82,26 @@ fn nodes(graph: &Value) -> Vec<(String, &Value)> {
   result
 }
 
-fn goal_target(graph: &Value, source: &str) -> Option<String> {
+fn goal_route<'a>(graph: &'a Value, source: &str) -> Option<(&'a Value, String)> {
   let all = nodes(graph);
-  if !all
+  let (_, instance) = all.iter().find(|(path, node)| {
+    path == source && isos_node::workbench_host(node) == Some(isos_node::Host::Text)
+  })?;
+  let mut targets = all
     .iter()
-    .any(|(path, node)| path == source && node["node_type"] == isos_node::ui::text::input::TYPE)
-  {
-    return None;
-  }
-  let targets: Vec<_> = all
-    .iter()
-    .filter(|(_, node)| robot_controller(node) && goal_source(&node["inputs"]["goal"], source))
-    .collect();
-  (targets.len() == 1).then(|| targets[0].0.clone())
+    .filter(|(_, node)| robot_controller(node) && goal_source(&node["inputs"]["goal"], source));
+  let target = targets.next()?.0.clone();
+  targets.next().is_none().then_some((*instance, target))
 }
 
 // Persist the first attribution before owner delivery. A retry reuses that exact
 // payload even if the API process restarted or the first reply was lost.
-fn attributed(paths: &Paths, deployment: &str, request: &Request) -> anyhow::Result<TextMessage> {
+fn attributed(
+  paths: &Paths,
+  deployment: &str,
+  request: &Request,
+  instance: &Value,
+) -> anyhow::Result<TextMessage> {
   let key = hex::encode(Sha256::digest(format!(
     "{deployment}:{}:{}:{}",
     request.run_id, request.active_revision, request.node
@@ -166,7 +126,7 @@ fn attributed(paths: &Paths, deployment: &str, request: &Request) -> anyhow::Res
   let text = request.text.as_deref().unwrap_or_default();
   if let Some(previous) = messages
     .iter()
-    .find(|message| message.message_id == request.request_id)
+    .find(|message| message.message_id == request.event_id)
   {
     anyhow::ensure!(
       previous.text == text,
@@ -182,17 +142,15 @@ fn attributed(paths: &Paths, deployment: &str, request: &Request) -> anyhow::Res
   let source_time = messages
     .last()
     .map_or(now.clone(), |last| now.max(last.source_time.clone()));
-  let payload = TextMessage {
-    message_id: request.request_id.clone(),
-    source_id: request.node.clone(),
-    source_time,
-    sequence: messages.len() as u64,
-    text: text.into(),
-  };
-  anyhow::ensure!(
-    serde_json::to_vec(&payload)?.len() <= 65536,
-    "encoded text payload exceeds 64 KiB"
-  );
+  let payload = isos_node::dispatch_ui_event(
+    instance,
+    "submit",
+    json!({
+      "text":text,"message_id":request.event_id,"source_id":request.node,
+      "source_time":source_time,"sequence":messages.len()
+    }),
+  )?;
+  let payload: TextMessage = serde_json::from_value(payload)?;
   messages.push(payload.clone());
   crate::app::config::atomic_write(&path, &serde_json::to_vec(&messages)?)?;
   Ok(payload)
@@ -224,28 +182,24 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
       "robot input graph fence is stale",
     ));
   }
-  let target = if request.op == "goal" {
-    goal_target(&saved.value, &request.node)
-  } else {
-    nodes(&saved.value)
-      .iter()
-      .find(|(path, node)| *path == request.node && robot_controller(node))
-      .map(|(path, _)| path.clone())
-  }
-  .ok_or_else(|| {
+  let missing_route = || {
     err(
       StatusCode::UNPROCESSABLE_ENTITY,
       "robot input route is not declared",
     )
-  })?;
-  let payload = if request.op == "goal" {
-    serde_json::to_value(
-      attributed(&paths, &deployment, &request)
-        .map_err(|error| internal_err(StatusCode::CONFLICT, &error))?,
-    )
-    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?
+  };
+  let (target, payload) = if request.op == "goal" {
+    let (instance, target) = goal_route(&saved.value, &request.node).ok_or_else(missing_route)?;
+    let message = attributed(&paths, &deployment, &request, instance)
+      .map_err(|error| internal_err(StatusCode::CONFLICT, &error))?;
+    (target, json!(message))
   } else {
-    json!({"request_id":request.request_id})
+    let target = nodes(&saved.value)
+      .into_iter()
+      .find(|(path, node)| *path == request.node && robot_controller(node))
+      .map(|(path, _)| path)
+      .ok_or_else(missing_route)?;
+    (target, json!({"request_id":request.event_id}))
   };
   let op = if request.op == "status" {
     "robot-status"
@@ -262,12 +216,7 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
     .flatten();
   let record = |level, code, message| {
     if let Some(log) = &node_log {
-      log.record(
-        level,
-        code,
-        message,
-        json!({"request_id":request.request_id}),
-      );
+      log.record(level, code, message, json!({"request_id":request.event_id}));
     }
   };
   let mut reply =
@@ -300,9 +249,7 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
     ));
   }
   record("info", "text_input_accepted", "EI accepted the text input");
-  if request.schema_version == 2 {
-    reply["event_id"] = json!(request.request_id);
-  }
+  reply["event_id"] = json!(request.event_id);
   ok(reply)
 }
 
@@ -310,10 +257,10 @@ fn dispatch(paths: Paths, deployment: String, request: Request) -> ApiResult {
 mod tests {
   use super::*;
   #[test]
-  fn operator_versions_normalize_only_their_own_identity_field() {
+  fn robot_input_accepts_only_v2_event_identity() {
     let event_id = "id1_0123456789abcdef0123456789abcdef_1";
     for (version, field, id, valid) in [
-      (1, "request_id", "ui-old", true),
+      (1, "request_id", "ui-old", false),
       (1, "event_id", event_id, false),
       (2, "event_id", event_id, true),
       (2, "event_id", "ui-old", false),
@@ -322,15 +269,13 @@ mod tests {
     ] {
       let mut body = json!({"schema_version":version,"run_id":"run","active_revision":"rev","node":"node","op":"status"});
       body[field] = json!(id);
-      let request = serde_json::from_value::<WireRequest>(body.clone())
-        .unwrap()
-        .normalize();
+      let request = parse_request(&serde_json::to_vec(&body).unwrap()).ok();
       assert_eq!(
-        request.as_ref().map(|request| request.request_id.as_str()),
+        request.as_ref().map(|request| request.event_id.as_str()),
         valid.then_some(id)
       );
       body["event_id"] = Value::Null;
-      assert!(serde_json::from_value::<WireRequest>(body).is_err());
+      assert!(parse_request(&serde_json::to_vec(&body).unwrap()).is_err());
     }
   }
 
@@ -347,18 +292,22 @@ mod tests {
       &json!({"node_type":"ei.cognition.model.llama@v0.2"})
     ));
     assert_eq!(
-      goal_target(&graph, "isos/ui/text/goal").as_deref(),
+      goal_route(&graph, "isos/ui/text/goal")
+        .map(|(_, path)| path)
+        .as_deref(),
       Some("ei/cognition/context/robot")
     );
-    assert!(goal_target(&graph, "isos/ui/text/missing").is_none());
+    assert!(goal_route(&graph, "isos/ui/text/missing").is_none());
     graph["cores"]["ei"]["layers"]["bridge"] = json!({"groups":{"command":{"nodes":{"legacy":{
       "node_type":"ei.bridge.command.robot@v0.2",
       "inputs":{"goal":{"node":"isos/ui/text/goal","output":"text"}}
     }}}}});
-    assert!(goal_target(&graph, "isos/ui/text/goal").is_none());
+    assert!(goal_route(&graph, "isos/ui/text/goal").is_none());
     graph["cores"]["ei"]["layers"]["cognition"] = json!({"groups":{}});
     assert_eq!(
-      goal_target(&graph, "isos/ui/text/goal").as_deref(),
+      goal_route(&graph, "isos/ui/text/goal")
+        .map(|(_, path)| path)
+        .as_deref(),
       Some("ei/bridge/command/legacy")
     );
   }
@@ -373,24 +322,29 @@ mod tests {
       qualification_projection: None,
     };
     let mut request = Request {
-      schema_version: 1,
+      schema_version: 2,
       run_id: "run".into(),
       active_revision: "revision".into(),
       node: "isos/ui/text/goal".into(),
       op: "goal".into(),
-      request_id: "id1_0123456789abcdef0123456789abcdef".into(),
+      event_id: "id1_0123456789abcdef0123456789abcdef".into(),
       text: Some("打开冰箱 🦾".into()),
     };
-    let first = attributed(&paths, "demo", &request).unwrap();
-    request.schema_version = 2;
+    let instance = json!({"node_type":isos_node::ui::text::input::TYPE});
+    let first = attributed(&paths, "demo", &request, &instance).unwrap();
     assert_eq!(
       serde_json::to_value(&first).unwrap(),
-      serde_json::to_value(attributed(&paths, "demo", &request).unwrap()).unwrap()
+      serde_json::to_value(attributed(&paths, "demo", &request, &instance).unwrap()).unwrap()
     );
     request.text = Some("different".into());
-    assert!(attributed(&paths, "demo", &request).is_err());
-    request.request_id = "message-2".into();
-    assert_eq!(attributed(&paths, "demo", &request).unwrap().sequence, 1);
+    assert!(attributed(&paths, "demo", &request, &instance).is_err());
+    request.event_id = "id1_0123456789abcdef0123456789abcdef_2".into();
+    assert_eq!(
+      attributed(&paths, "demo", &request, &instance)
+        .unwrap()
+        .sequence,
+      1
+    );
     assert!(validate_text(" \n ").is_err());
     assert!(validate_text(&"🦾".repeat(16385)).is_err());
   }

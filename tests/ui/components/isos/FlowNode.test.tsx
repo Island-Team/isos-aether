@@ -180,11 +180,19 @@ it('keeps the runtime Activate action while removing Info and Configure card but
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const { FlowNode } = await import('@/components/isos/NodeGraphManager');
   const container = document.createElement('div'); document.body.appendChild(container); const root = createRoot(container);
-  const entry = { path: 'isos/ui/button/trigger', node: { id: 'trigger', node_type: 'isos.ui.button.trigger@v0.2', label: 'Trigger', description: '' }, definition: { id: 'isos.ui.button.trigger@v0.2', core: 'isos', layer: 'ui', group: 'button', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] } };
+  const entry = { path: 'isos/ui/button/trigger', node: { id: 'trigger', node_type: 'isos.ui.button.trigger@v0.2', label: 'Trigger', description: '' }, definition: { id: 'isos.ui.button.trigger@v0.2', core: 'isos', layer: 'ui', group: 'button', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [], implementation: { kind: 'built_in', interface: 'isos.ui.node.v1', version: '1' }, extensions: [{ id: 'isos.ui.component', version: '1', kind: 'presentation', required: false, config: { component: 'button', event: 'activate' } }] } };
   await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
   expect(container.querySelector('.node-graph-card__info')).toBeNull();
   expect(document.body.querySelector('.node-graph-config-card')).toBeNull();
   expect(container.querySelectorAll('.node-graph-card__actions button')).toHaveLength(1);
   expect(container.querySelector('.node-graph-card__actions button')?.textContent).toBe('Activate');
+  const untrusted = { ...entry, definition: { ...entry.definition, implementation: { ...entry.definition.implementation, kind: 'external' } } };
+  await act(async () => root.render(<FlowNode {...({ id: entry.path, type: 'profile', data: { entry: untrusted, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
+  expect(container.querySelector('.node-graph-card__actions button')).toBeNull();
+
+  const textType = 'isos.ui.text.input@v0.2';
+  const text = { path: 'isos/ui/text/goal', node: { ...entry.node, id: 'goal', node_type: textType }, definition: { ...entry.definition, id: textType, group: 'text', extensions: [{ ...entry.definition.extensions[0], config: { component: 'text_input', event: 'submit' } }] } };
+  await act(async () => root.render(<FlowNode {...({ id: text.path, type: 'profile', data: { entry: text, error: false, mirrored: false, lang: 'en', dataTypes: [] }, selected: false } as unknown as Parameters<typeof FlowNode>[0])} />));
+  expect(container.querySelector('.robot-command textarea')).not.toBeNull();
   await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals();
 });

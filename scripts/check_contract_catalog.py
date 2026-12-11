@@ -12,16 +12,24 @@ from pathlib import Path
 if __package__:
     from .shared_contracts import (
         LOCK_NAME,
+        SOURCE_CONTRACTS,
         build_lock,
         check_pins,
+        checkout_eos_schemas,
+        contract_artifact,
+        eos_generated_path,
         load_json,
         verify_lock,
     )
 else:
     from shared_contracts import (
         LOCK_NAME,
+        SOURCE_CONTRACTS,
         build_lock,
         check_pins,
+        checkout_eos_schemas,
+        contract_artifact,
+        eos_generated_path,
         load_json,
         verify_lock,
     )
@@ -48,6 +56,7 @@ ORIGINS = {"authored", "checked", "generated", "vendored"}
 
 
 def validate(root: Path) -> dict[str, str]:
+    generated = checkout_eos_schemas(root)
     catalog = load_json(root / "catalog.json")
     if (
         not isinstance(catalog, dict)
@@ -130,7 +139,18 @@ def validate(root: Path) -> dict[str, str]:
                 or ".." in Path(pattern).parts
             ):
                 raise ValueError(f"{identifier}: unsafe pattern {pattern!r}")
-            matches = sorted(path for path in root.glob(pattern) if path.is_file())
+            generated_pattern = eos_generated_path(Path(pattern))
+            if generated is not None and generated_pattern is not None:
+                artifact_root = generated
+                artifact_pattern = generated_pattern.as_posix()
+                prefix = Path("schemas")
+            else:
+                artifact_root = root
+                artifact_pattern = pattern
+                prefix = Path()
+            matches = sorted(
+                path for path in artifact_root.glob(artifact_pattern) if path.is_file()
+            )
             if (
                 not matches
                 and pattern == LOCK_NAME
@@ -153,12 +173,12 @@ def validate(root: Path) -> dict[str, str]:
                 )
             for path in matches:
                 try:
-                    path.resolve().relative_to(root.resolve())
+                    path.resolve().relative_to(artifact_root.resolve())
                 except ValueError as error:
                     raise ValueError(
                         f"{identifier}: artifact escapes contract root: {path}"
                     ) from error
-                relative = path.relative_to(root).as_posix()
+                relative = (prefix / path.relative_to(artifact_root)).as_posix()
                 if path.suffix not in SUFFIXES or path.is_symlink():
                     raise ValueError(f"{identifier}: unsupported artifact: {relative}")
                 if relative in assigned:
@@ -173,6 +193,12 @@ def validate(root: Path) -> dict[str, str]:
         and path.suffix in SUFFIXES
         and path.relative_to(root).as_posix() != "catalog.json"
     }
+    if generated is not None:
+        actual = {path for path in actual if eos_generated_path(Path(path)) is None}
+        for item in generated.rglob("*"):
+            path = Path("schemas") / item.relative_to(generated)
+            if item.is_file() and item.suffix in SUFFIXES and eos_generated_path(path):
+                actual.add(path.as_posix())
     missing = sorted(actual - assigned.keys())
     if missing:
         raise ValueError(f"unclassified contracts: {', '.join(missing)}")
@@ -181,9 +207,7 @@ def validate(root: Path) -> dict[str, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--root", type=Path, default=Path(__file__).resolve().parents[1] / "contract"
-    )
+    parser.add_argument("--root", type=Path, default=SOURCE_CONTRACTS)
     parser.add_argument(
         "--write-lock",
         action="store_true",
@@ -241,7 +265,8 @@ def main() -> int:
         elif entry["origin"] == "checked":
             print("Checked against: ei/core/bridge/operator/models/")
         if source.suffix == ".json" and source.name != "catalog.json":
-            document = json.loads((args.root / source).read_text(encoding="utf-8"))
+            generated = checkout_eos_schemas(args.root)
+            document = load_json(contract_artifact(args.root, source, generated))
             description = document.get("description")
             if isinstance(description, str) and description.strip():
                 print(f"Description: {' '.join(description.split())}")

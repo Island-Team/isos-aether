@@ -54,8 +54,6 @@ For a Python EI worker package, use a saved Mock EOS graph that selects the cand
 
 For an EOS native software package, use the Mock EOS graph and select the exact native node and package pin. Admit the probe port on that software node through `debug_inputs`. Commit its probe with the package source. The C++ scaffold includes a counter probe that expects the first input to produce a count of one.
 
-For a Rust IsOS external UI package, select its exact pin in the Mock graph. Commit the scaffold’s probe and set the graph’s scale to match it. For service or action nodes, supply endpoint cases and enable the declared endpoints in the graph’s `debug_endpoints`. See the SDK package contract for case fields.
-
 For a package that combines software contributions, pass one graph containing all contributed node groups or repeat `--graph` with separate graphs. Include each owner’s probe file and cover all contributed types. The SDK package contract defines probe isolation and the evidence required for release.
 
 For a package that also contributes managed EOS hardware, pass a shared graph or separate service and Mock software graphs in the same Check. Pass the deployment TOML once. To qualify data delivery from a service camera to an EOS software node in a shared graph, provide the archived vision pool route probe. The SDK package contract specifies required preset coverage and evidence.
@@ -72,7 +70,7 @@ Follow the SDK package contract and [repository contribution workflow][doc:contr
 
 A checkout with `isos-package.json` uses the built-in SDK builder for `pkg install --source`, `pkg add-path`, `pkg check`, and checked-release replay. The [source entry][doc:sdk.package.scaffolds] selects the build inputs. No wrapper script is needed.
 
-For an independent custom build or older scaffold, the checkout supplies a regular executable `build.sh` at its root. IsOS runs it in that directory and passes `--output <absolute-directory>` plus `--version <exact-version>` when a version is selected. Check always passes both. A legacy wrapper may use `ISOS_CLI`, which defaults to the invoking executable. Both paths emit `release.json` and the host-selected archive whose basename matches its asset URL. Artifact paths and digests must match the archive.
+For an independent custom build, the checkout supplies a regular executable `build.sh` at its root. IsOS runs it in that directory and passes `--output <absolute-directory>` plus `--version <exact-version>` when a version is selected. Check always passes both. A legacy wrapper may use `ISOS_CLI`, which defaults to the invoking executable. Both paths emit `release.json` and the host-selected archive whose basename matches its asset URL. Artifact paths and digests must match the archive.
 
 Development source installation accepts a regular source directory without Git and builds its current disk contents. Selecting `source` omits the `--version` build argument; the output manifest still supplies its numeric build version and a valid provenance-shaped `source_commit`, which development installation does not compare with HEAD. Source installation feeds the result through the ordinary archive verifier before publishing a local receipt. Checked publication remains stricter: `pkg check` requires a clean Git checkout, the same clean HEAD before and after building, and matching `source_commit`. Keep qualification build outputs outside tracked source or properly ignored. A failed build preserves the previous development candidate.
 
@@ -91,19 +89,6 @@ Packages with EI Python external workers can qualify using a saved graph with a 
 IsOS verifies Apply and Run, exercises input and output on the selected EI owner session, requires rejection of invalid and stale input, and confirms Stop. The qualification attestation binds the verified probe and EI owner build for each graph. Checked release verifies the binding and repeats the owner replay from the staged archive and the downloaded archive.
 
 Native EOS software packages can qualify with a Mock EOS graph. The package archive includes `qualification/eos-software.json` using the same case fields. Select the exact package pin on the software node and declare the case’s input port in that graph node’s `debug_inputs`. The C++ scaffold supplies a case for its counter. The managed EOS replay requires the expected typed output in the software debug input reply and verifies it through a fresh read. It verifies rejection of invalid and stale inputs and confirms Stop. The EOS attestation binds the probe and is checked again during both release replays.
-
-Rust IsOS external UI nodes using `isos.ui.external.v1` and `unix-socket-v1` can qualify through the Workbench input and read operations. The scaffold supplies `qualification/isos-ui.json` with the same case fields. In the Mock graph, select the exact package pin and set `settings.scale` to `2` for the scaffold's probe, or update the case to match the graph settings. The expected result must differ from any startup value on the first read of the output port. IsOS verifies the exact running child and typed output, rejects invalid and stale input, and requires confirmed Stop with removal of the child and its socket. Checked release verifies the archived probe and repeats the replay.
-
-For IsOS UI service and action endpoints, commit `qualification/isos-ui-endpoints.json` and include every declared endpoint in `debug_endpoints` on the corresponding graph node. The file uses `schema_version: 1`, has between 1 and 64 `cases`, and is limited to 64 KiB. Each case supplies `node_type`, `endpoint`, a typed `input`, an `expected_output`, and an `invalid_input` rejected by the declared input type. An action case also supplies a typed `cancel_input` whose operation stays active until cancellation. An action that declares a feedback port supplies a non-null typed `expected_feedback`. Example for an action without feedback:
-
-```json
-{
-  "schema_version": 1,
-  "cases": [{"node_type": "isos.ui.pkg-vendor-scale.scale@v0.2", "endpoint": "scale_later", "input": {"value": 3}, "expected_output": {"value": 6.0}, "invalid_input": {"value": "three"}, "cancel_input": {"value": 4}}]
-}
-```
-
-The replay exercises services through `call`, and actions through `action_send`, `action_status`, and `action_cancel` on the same applied run. Service calls use a 5-second deadline, and each action status wait allows up to 8 seconds. The replay requires the specified typed result, confirms cancellation on a separate action ID, and verifies invalid input and stale and stopped fences. Provide the input/read probe as well if the node exposes both ordinary input and output operations. The checked attestation binds the exact bytes of each applicable probe.
 
 A package can combine any of these software contributions. Declare the SDK targets under the same package UUID in `isos-package.json` and supply a probe file for each owner. When combining scaffolds, assign distinct payload IDs to types with different descriptors. Use one Mock graph with all nodes, or repeat `--graph` with separate graphs. Together the graphs must select the exact pin and exercise every contributed node type. Keep the candidate probe nodes isolated from graph connections so each expected output is attributable to the selected owner. When a graph selects multiple owners, IsOS runs the graph separately for each owner and confirms Stop on each run. Checked release requires an attestation for every declared owner.
 

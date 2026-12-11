@@ -14,6 +14,7 @@ from pathlib import Path
 from contract_manifest import ContractError, build_manifest, render_manifest
 from google.protobuf import descriptor_pb2
 from proto_schema import Projection
+from shared_contracts import GENERATED_EOS_SCHEMAS
 
 ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = ("actions", "body", "world")
@@ -129,7 +130,7 @@ def generate(proto_root: Path, output: Path, check: bool) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--proto-root", type=Path, default=ROOT / "contract/proto")
-    parser.add_argument("--output", type=Path, default=ROOT / "contract/schemas")
+    parser.add_argument("--output", type=Path, default=GENERATED_EOS_SCHEMAS)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     try:

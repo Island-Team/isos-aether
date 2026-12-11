@@ -430,14 +430,12 @@ fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>
     for (layer_id, layer) in &core.layers {
       for (group_id, group) in &layer.groups {
         for (key, node) in &group.nodes {
-          if !matches!(layer_id.as_str(), "process" | "eos_process") || node.package.is_none() {
+          if layer_id != "process" || node.package.is_none() {
             continue;
           }
           let path = format!("{core_id}/{layer_id}/{group_id}/{key}");
           ensure!(
-            ((core_id == "isos" && layer_id == "eos_process")
-              || (core_id == "eos" && layer_id == "process"))
-              && key == &node.id,
+            core_id == "eos" && key == &node.id,
             "{path}: package process has invalid placement or id"
           );
           let paths = paths.context("package process requires IsOS package resolver")?;
@@ -540,7 +538,7 @@ fn project_inner(paths: Option<&Paths>, source: &str) -> Result<Vec<ProcessSpec>
       for (group_id, group) in layer.groups {
         for (key, node) in group.nodes {
           let path = format!("{core_id}/{layer_id}/{group_id}/{key}");
-          if matches!(layer_id.as_str(), "process" | "eos_process") && node.package.is_some() {
+          if layer_id == "process" && node.package.is_some() {
             continue;
           }
           if matches!(node.node_type.as_str(), "isos.process.component@v0.2") {

@@ -10,6 +10,13 @@ pub const HOST: crate::Host = crate::Host::Button;
 pub const TYPE: &str = "isos.ui.button.trigger@v0.2";
 pub const ACTIVATION_TYPE: &str = "button_activation@v0.2";
 
+pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
+  component: "button",
+  name: "activate",
+  output: "activation",
+  invoke: |_, payload| Ok(serde_json::to_value(Trigger::activate(&serde_json::from_value(payload)?)?)?),
+};
+
 isos_node_sdk::settings! { pub struct Config {} }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -17,15 +24,6 @@ isos_node_sdk::settings! { pub struct Config {} }
 pub struct Activation {
   pub event_id: String,
   pub kind: String,
-}
-impl Activation {
-  pub fn validate(&self) -> Result<()> {
-    activation(&self.event_id)?;
-    if self.kind != "activate" {
-      return Err(SdkError("invalid activation kind".into()));
-    }
-    Ok(())
-  }
 }
 
 impl Payload for Activation {
@@ -54,14 +52,23 @@ pub fn activation(event_id: &str) -> Result<Activation> {
 }
 
 pub struct Trigger;
+impl Trigger {
+  /// Handle a browser activation from the run-fenced IsOS owner.
+  pub fn activate(event: &Activation) -> Result<Activation> {
+    if event.kind != "activate" {
+      return Err(SdkError("invalid activation kind".into()));
+    }
+    activation(&event.event_id)
+  }
+}
 impl Node for Trigger {
   type Settings = Config;
   fn metadata() -> Value {
     json!({"id":TYPE,"description":"Run-fenced, general-purpose one-click activation",
       "core":"isos","layer":"ui","group":"button","kind":"software",
-      "lifecycle":"internal","implementation":{"kind":"external","interface":"isos.ui.node.v1",
-      "version":"1","lifecycle_adapter":"isos-workbench"},
-      "capabilities":["bridge"],"interaction_roles":["publisher"]})
+      "lifecycle":"internal","implementation":crate::workbench_implementation(),
+      "capabilities":["bridge"],"interaction_roles":["publisher"],
+      "extensions":[UI_EVENT.presentation()]})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
     setup.output_with::<Activation>(

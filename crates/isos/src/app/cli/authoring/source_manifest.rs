@@ -9,12 +9,11 @@ use anyhow::{Context, Result, ensure};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use std::{
-  fs::{self, File, Metadata},
+  fs::{File, Metadata},
   io::Read,
   path::{Path, PathBuf},
 };
 
-const LEGACY: &str = "isos-package.toml";
 pub(super) const MAX_BYTES: usize = 1_048_576;
 
 pub(super) struct Manifest {
@@ -22,35 +21,18 @@ pub(super) struct Manifest {
   pub metadata: Metadata,
   pub text: String,
   pub spec: Source,
-  pub json: bool,
 }
 
 pub(super) fn load(root: &Path) -> Result<Manifest> {
-  let json = present(&root.join(SOURCE_ENTRY))?;
-  let legacy = present(&root.join(LEGACY))?;
-  ensure!(
-    !(json && legacy),
-    "keep only one package source manifest: {SOURCE_ENTRY} or {LEGACY}"
-  );
-  let name = if json || !legacy {
-    SOURCE_ENTRY
-  } else {
-    LEGACY
-  };
-  let path = packages::checked_file(root, name, false)
-    .with_context(|| format!("locate package source manifest {name}"))?;
+  let path = packages::checked_file(root, SOURCE_ENTRY, false)
+    .with_context(|| format!("locate package source manifest {SOURCE_ENTRY}"))?;
   let (text, metadata) = read(&path)?;
-  let spec = if json {
-    serde_json::from_str(&text).with_context(|| format!("decode {SOURCE_ENTRY}"))?
-  } else {
-    toml::from_str(&text).with_context(|| format!("decode {LEGACY}"))?
-  };
+  let spec = serde_json::from_str(&text).with_context(|| format!("decode {SOURCE_ENTRY}"))?;
   Ok(Manifest {
     path,
     metadata,
     text,
     spec,
-    json,
   })
 }
 
@@ -58,14 +40,6 @@ pub(super) fn encode_json(value: &impl Serialize) -> Result<Vec<u8>> {
   let mut body = serde_json::to_vec_pretty(value)?;
   body.push(b'\n');
   Ok(body)
-}
-
-fn present(path: &Path) -> Result<bool> {
-  match fs::symlink_metadata(path) {
-    Ok(_) => Ok(true),
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-    Err(error) => Err(error.into()),
-  }
 }
 
 fn read(path: &Path) -> Result<(String, Metadata)> {

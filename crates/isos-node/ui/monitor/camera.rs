@@ -29,8 +29,7 @@ impl Node for Camera {
   fn metadata() -> Value {
     json!({"id":TYPE,"description":"Displays a run-fenced camera flow",
       "core":"isos","layer":"ui","group":"monitor","kind":"software",
-      "lifecycle":"internal","implementation":{"kind":"external","interface":"isos.ui.node.v1",
-      "version":"1","lifecycle_adapter":"isos-workbench"},
+      "lifecycle":"internal","implementation":crate::workbench_implementation(),
       "capabilities":["bridge"],"interaction_roles":["subscriber"]})
   }
   fn declare(setup: &mut Setup) -> Result<()> {

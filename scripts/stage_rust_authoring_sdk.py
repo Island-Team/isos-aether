@@ -32,7 +32,7 @@ SDK_FILES = (
 SCAFFOLD = """[workspace]
 
 [package]
-name = "isos-worker"
+name = "isos-sdk-proof"
 version = "0.1.0"
 edition = "2024"
 publish = false

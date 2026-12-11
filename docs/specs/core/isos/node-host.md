@@ -1,32 +1,22 @@
 <a id="isos-node-sdk-runtime"></a>
 
-# Built-in discovery and external worker hosting
+# Built-in discovery and UI event hosting
 
-[中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and external worker hosting
+[中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and UI event hosting
 
-A built-in IsOS node declares its settings, ports, and concrete behavior in a leaf module under `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled declaration feeds discovery and lifecycle infrastructure. The same manager hosts external UI workers through a declared protocol.
+IsOS builds repository-owned Rust node declarations from `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled registry contains the type declaration and factory. For UI event nodes, discovery also registers the leaf's event binding and callback. The same build includes the Workbench components that render their declared presentation metadata.
 
-The `crates/isos-node-sdk/` facade adapts the shared Rust infrastructure to IsOS declarations and the external UI worker protocol. The manager in `crates/isos/` owns saved graphs, verified packages, Apply, run identity, HTTP and WebSocket transport, and direct-child supervision.
+## Select and invoke a node
 
-## Discovery and ownership
+The server resolves the exact node path from the applied profile and checks the active run and saved revision. The registry selects the built-in type, validates its effective settings, and invokes its registered Rust handler. The handler produces a value for its declared output. Schema and byte bounds are checked before owner routing.
 
-The built-in build script discovers trusted source leaves deterministically and generates module wiring and the compiled inventory. A new ordinary leaf requires no second catalog entry or central constructor edit. Discovery validates identity and placement; it does not scan package directories at runtime. Inspection compiles declarations without starting workers or acquiring resources.
+The button converts an admitted activation into its typed output. The text node produces the attributed operator submission. The manager preserves event identity across request and reply. A stale or stopped run closes event delivery. The receiver enforces its own route and admission. See the [UI SDK][doc:sdk.isos] for authoring and the [server contract][doc:interfaces.server.isos] for validation and HTTP behavior.
 
-Button and Vision retain their existing registered identities, ports and workbench adapters. The button translates admitted operator intent into an activation through the existing EI/EOS route. Vision consumes admitted image data for presentation. Their node-owned bindings describe supported operations; neither SDK metadata nor a matching payload authorizes an additional route. Server handlers keep revision, path, active-run and caller admission checks.
-
-## Shared infrastructure and worker hosting
-
-`crates/node-sdk/` owns reusable typed declarations, schema compilation, registry validation, bounded publication and local lifecycle hosting. The IsOS and EOS SDKs provide owner-specific adapters. EI uses the same authoring shape through its Python SDK. This common shape does not make their transports or scheduling interchangeable.
-
-The external IsOS SDK host binds the selected private Unix socket and implements the existing fenced health/input/read/stop exchange. Settings and payloads are validated before application callbacks. Reads expose declared output values, while independent HTTP inputs remain subject to the manager's current admission. Contributed external nodes do not gain generic graph delivery from local SDK publication. A worker Stop reply is only part of the evidence: the manager still confirms child exit before reporting completion.
-
-Each worker is a direct child of its owning manager. Runtime failure, malformed data, stale identity and cleanup failure remain observable rejections or unconfirmed lifecycle outcomes. SDK host state cannot replace manager readiness, persisted run receipts or Stop proof. Lifecycle callbacks must cooperate with shutdown; the synchronous local API starts no implicit timer or task executor.
-
-The manager captures bounded stdout and stderr from each external UI worker. It assigns node and run identity from the launch receipt before writing to its rotating files. The SDK sends structured severity, event, message and optional port on stderr. A worker's ordinary stdout is informational and ordinary stderr is a warning. Each stream admits up to 16 complete lines per one-second capture window and reports additional dropped lines. Worker-supplied identity fields cannot attribute a record to a different run or node.
-
-The owner rechecks each live worker's health independently and records health transitions. Each health exchange has a 500 ms deadline. A timed-out observation can recover on the next successful probe. A failed or uncertain operation is returned to its caller without replay. An exited worker remains unavailable for the current Run. Stop attempts the remaining workers even when one worker's Stop is unconfirmed.
+Source and installed builds ship the same compiled registry and component mappings. Build-time discovery reads trusted repository declarations. External package declarations are resolved by their admitted EI or EOS interface.
 
 <!-- doc-links:start -->
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.sdk:zh]: <../../../../docs_cn/specs/core/isos/node-host_cn.md>
+[doc:interfaces.server.isos]: <../../../api/server/isos.md>
+[doc:sdk.isos]: <node-sdk.md>
 <!-- doc-links:end -->

@@ -42,7 +42,7 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
   let now = chrono::Utc::now().timestamp();
   let imported = carrier
     .path()
-    .join("data/isos/package-indices/lab-center.json");
+    .join("data/isos/package-indices/lab-center.v2.json");
   let import = |revision, namespace| {
     let mut release = release.clone();
     release["id"] = json!(format!("{namespace}/camera"));
@@ -50,7 +50,7 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
       carrier.path(),
       SOURCE,
       json!({
-        "schema_version": 1, "source_id": SOURCE, "revision": revision,
+        "schema_version": 2, "package_names": [], "source_id": SOURCE, "revision": revision,
         "generated_at": now - 10, "expires_at": now + 1200,
         "releases": [release],
       }),
@@ -60,8 +60,11 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
   };
 
   assert_eq!(output(sources(home, &["list"])), json!({"sources":[]}));
-  let legacy = ["--index-schema", "1"];
-  let entry = output(add(home, SOURCE, &public_key, &legacy));
+  let legacy = add(home, SOURCE, &public_key, &["--index-schema", "1"]);
+  assert!(!legacy.status.success());
+  assert!(String::from_utf8_lossy(&legacy.stderr).contains("requires index_schema = 2"));
+  let entry = output(add(home, SOURCE, &public_key, &[]));
+  assert_eq!(entry["index_schema"], 2);
   assert_eq!(entry["id"], SOURCE);
   assert_eq!(entry["url"], URL);
   assert_eq!(entry["public_key"], public_key);
@@ -74,7 +77,7 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
   let verified = output(search());
   assert_eq!(verified["items"][0]["id"], "lab/camera");
   assert_eq!(verified["index"]["revision"], 7);
-  let cache = home.join("data/isos/package-indices/lab-center.json");
+  let cache = home.join("data/isos/package-indices/lab-center.v2.json");
   let accepted = fs::read(&cache).unwrap();
   let mut install = vec![
     "lab/camera@1.0.0",
@@ -104,7 +107,7 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
   assert_eq!(fs::read(&cache).unwrap(), accepted);
   assert_eq!(verify(), receipt);
 
-  let replacement = add(home, SOURCE, &"b".repeat(64), &legacy);
+  let replacement = add(home, SOURCE, &"b".repeat(64), &[]);
   assert!(!replacement.status.success());
   let narrowed = sources(
     home,
@@ -116,14 +119,12 @@ fn source_remove_and_readd_preserves_verified_offline_install_and_revision_floor
       &public_key,
       "--namespace",
       "other",
-      "--index-schema",
-      "1",
     ],
   );
   assert!(!narrowed.status.success());
   assert_eq!(fs::read(&cache).unwrap(), accepted);
   assert_eq!(output(sources(home, &["list"])), json!({"sources":[]}));
-  assert_eq!(output(add(home, SOURCE, &public_key, &legacy)), entry);
+  assert_eq!(output(add(home, SOURCE, &public_key, &[])), entry);
   let mut restored = output(search());
   let mut verified = verified;
   // Cache age is recomputed from wall time on each independent CLI call.

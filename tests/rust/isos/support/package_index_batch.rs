@@ -150,9 +150,9 @@ fn batch_refresh_cli_and_http_report_failures_without_replacing_verified_cache()
   )
   .unwrap();
   let cache = home.join("data/isos/package-indices");
-  fs::remove_file(cache.join("beta.json")).unwrap();
-  fs::remove_file(cache.join("gamma.json")).unwrap();
-  let cached = cache.join("alpha.json");
+  fs::remove_file(cache.join("beta.v2.json")).unwrap();
+  fs::remove_file(cache.join("gamma.v2.json")).unwrap();
+  let cached = cache.join("alpha.v2.json");
   let carried = home.join("carried.json");
   fs::rename(&cached, &carried).unwrap();
   let imported = output(

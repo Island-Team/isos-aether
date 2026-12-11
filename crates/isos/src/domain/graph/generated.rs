@@ -629,6 +629,14 @@ fn resolve_interpreter(prefix: &Path, source_mode: bool) -> Result<PathBuf, Diag
 }
 
 fn code_entries(root: &Path, allow_empty: bool) -> Result<Vec<EiCodeEntry>, Diagnostic> {
+  inspect_code_entries(root, allow_empty, None)
+}
+
+fn inspect_code_entries(
+  root: &Path,
+  allow_empty: bool,
+  source_bindings: Option<&Path>,
+) -> Result<Vec<EiCodeEntry>, Diagnostic> {
   if !root.is_absolute() || !root.is_dir() {
     return Err(missing("binary"));
   }
@@ -645,6 +653,16 @@ fn code_entries(root: &Path, allow_empty: bool) -> Result<Vec<EiCodeEntry>, Diag
       let child = child.map_err(|_| missing("binary"))?.path();
       let meta = fs::symlink_metadata(&child).map_err(|_| missing("binary"))?;
       if meta.file_type().is_symlink() {
+        // Source Build exposes its prepared bindings at one fixed relative
+        // link. Hash the real files and retain the regular-file checks.
+        const BINDINGS_LINK: &str = "../../data/generated/contracts/ei/python/eos";
+        if let Some(target) = source_bindings
+          && child == root.join("eos")
+          && fs::read_link(&child).is_ok_and(|path| path == Path::new(BINDINGS_LINK))
+        {
+          entries.extend(code_entries(target, false)?);
+          continue;
+        }
         return Err(unsafe_path("binary"));
       }
       if meta.file_type().is_dir() {
@@ -739,7 +757,6 @@ fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic>
     "lib",
     "native",
     "node",
-    "generated",
     "package",
   ];
   let mut entries = Vec::new();
@@ -767,6 +784,14 @@ fn source_ei_code_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnostic>
     if root.exists() {
       entries.extend(code_entries(&root, true)?);
     }
+  }
+  let generated = prefix.join("generated");
+  if generated.exists() {
+    let prepared = prefix
+      .parent()
+      .ok_or_else(|| missing("binary"))?
+      .join("data/generated/contracts/ei/python/eos");
+    entries.extend(inspect_code_entries(&generated, true, Some(&prepared))?);
   }
   entries.extend(source_foundation_entries(prefix)?);
   entries.sort_by(|a, b| (&a.root, &a.path).cmp(&(&b.root, &b.path)));
@@ -2472,6 +2497,38 @@ mod tests {
     fs::remove_file(package.join("_native/libisos_foundation.so")).unwrap();
     fs::remove_file(native).unwrap();
     assert!(source_ei_code_entries(&prefix).is_err());
+  }
+
+  #[test]
+  fn source_ei_inventory_pins_only_the_prepared_binding_link() {
+    let temp = tempfile::tempdir().unwrap();
+    let prefix = temp.path().join("ei");
+    let generated = prefix.join("generated");
+    fs::create_dir_all(&generated).unwrap();
+    fs::write(generated.join("__init__.py"), "").unwrap();
+    let prepared = temp.path().join("data/generated/contracts/ei/python/eos");
+    fs::create_dir_all(&prepared).unwrap();
+    let payload = prepared.join("gateway_pb2.py");
+    fs::write(&payload, "first").unwrap();
+    let link = generated.join("eos");
+    std::os::unix::fs::symlink("../../data/generated/contracts/ei/python/eos", &link).unwrap();
+
+    let original = source_ei_code_entries(&prefix).unwrap();
+    assert!(
+      original
+        .iter()
+        .any(|entry| entry.root == prepared.to_str().unwrap())
+    );
+    fs::write(&payload, "changed").unwrap();
+    assert_ne!(source_ei_code_entries(&prefix).unwrap(), original);
+    assert!(code_entries(&generated, false).is_err());
+
+    fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink(&prepared, &link).unwrap();
+    assert_eq!(
+      source_ei_code_entries(&prefix).unwrap_err().code,
+      "generated_unsafe_path"
+    );
   }
 
   #[test]
