@@ -424,7 +424,8 @@ fn toml_source_links_configuration_datatypes_and_service_dependencies() {
     true,
   );
   assert!(!rejected.status.success());
-  assert!(String::from_utf8_lossy(&rejected.stderr).contains("entrypoint is not executable"));
+  let stderr = String::from_utf8_lossy(&rejected.stderr);
+  assert!(stderr.contains("entrypoint is not executable"), "{stderr}");
   assert!(
     !fixture
       .directory

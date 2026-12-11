@@ -2083,5 +2083,18 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
     );
     assert_eq!(fs::read_to_string(&authored).unwrap(), text);
   }
+  fs::remove_file(&authored).unwrap();
+  let retired = project.join("isos-package.json");
+  let legacy_bytes = serde_json::to_vec(&spec).unwrap();
+  fs::write(&retired, &legacy_bytes).unwrap();
+  let rejected = add("lab/new-name", "lab");
+  assert!(!rejected.status.success());
+  let stderr = String::from_utf8_lossy(&rejected.stderr);
+  assert!(
+    stderr.contains("locate package source manifest isos-package.toml"),
+    "{stderr}"
+  );
+  assert_eq!(fs::read(retired).unwrap(), legacy_bytes);
+  assert!(!authored.exists());
   assert!(!home.join("data/isos/state/packages/lab").exists());
 }
