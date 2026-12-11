@@ -376,7 +376,7 @@ EI Linux 宿主消费导出 `isos_node_v1` 的 `.so`，函数表含 `create`、`
 
 `ei.node.node.IsolatedNode` 拥有共享直接宿主的准入及生命周期。逐节点声明与处理器位于 `ei/node/cognition/{policy,world}/` 及 `ei/node/mission/memory/`；policy 组内复用归 `policy/policy.py`，记忆组内复用归 `memory/memory.py`。原生加载仍是通用所有者服务，`core/system/` 不再保存直接处理器。
 
-EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点类型。它们没有 `port_routes`、桥接适配器、跨核心投递或图执行路线。`ei-config catalog` 描述这些类型；图校验以 `isolated_node_only` 拒绝实例。这些直接调用类型不出现在当前起始图中。直接调用方在调用处理器前校验配置和精确类型的输入。
+EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点类型。它们没有 `port_routes`、桥接适配器、跨核心投递或图执行路线。`ei-config catalog` 描述这些类型；图校验以 `isolated_node_only` 拒绝实例。这些直接调用类型不出现在当前起始图中。直接调用按精确类型解析受信任的 SDK 声明，由声明提供处理器和端口类型。直接调用宿主在执行处理器前校验配置和类型化输入。
 
 | 节点组 | 类型 ID | 载荷、配置与行为 |
 | --- | --- | --- |

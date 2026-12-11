@@ -14,14 +14,15 @@ from datetime import UTC, datetime, timedelta
 from importlib import import_module
 from math import isfinite
 from pathlib import Path
-from typing import Any
+from re import fullmatch
+from typing import Any, ClassVar, Protocol
 
 from jsonschema import Draft202012Validator
 from pydantic import Field
 
 from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.contracts import descriptors
-from ei.lib.node import Node, Reject, Settings, Setup, shared_payload
+from ei.lib.node import Node, Reject, Settings, Setup, module_nodes, shared_payload
 
 MAX_BYTES = 65_536
 MAX_AGE_MS = 5_000
@@ -30,45 +31,6 @@ MAX_AGE_MS = 5_000
 DATA_TYPES = descriptors("isolated")
 
 BY_ID = {item["id"]: item for item in DATA_TYPES}
-
-PORTS = {
-  "ei.cognition.policy.system1_python@v0.2": (
-    "policy",
-    "input",
-    "grounded_goal@v0.2",
-    "motion_proposal@v0.2",
-  ),
-  "ei.cognition.policy.system1_native@v0.2": (
-    "policy",
-    "input",
-    "grounded_goal@v0.2",
-    "motion_proposal@v0.2",
-  ),
-  "ei.cognition.policy.vla@v0.2": (
-    "policy",
-    "input",
-    "vla_input@v0.2",
-    "grounded_goal@v0.2",
-  ),
-  "ei.cognition.world.predictor@v0.2": (
-    "world",
-    "candidate",
-    "motion_proposal@v0.2",
-    "prediction@v0.2",
-  ),
-  "ei.mission.memory.recall@v0.2": (
-    "memory",
-    "query",
-    "memory_reference@v0.2",
-    "memory_reference@v0.2",
-  ),
-  "ei.mission.memory.remember@v0.2": (
-    "memory",
-    "record",
-    "memory_reference@v0.2",
-    "memory_reference@v0.2",
-  ),
-}
 
 
 def _time(value: str) -> datetime:
@@ -137,9 +99,24 @@ class DirectSettings(Settings):
   )
 
 
+class DirectHandler(Protocol):
+  def validate_settings(self, settings: dict[str, Any]) -> None: ...
+
+  def process(
+    self,
+    host: IsolatedNode,
+    port: str,
+    data_type: str,
+    value: dict[str, Any],
+    started: float,
+    now: datetime,
+  ) -> tuple[str, dict[str, Any]]: ...
+
+
 class DirectDeclaration(Node[DirectSettings]):
   """Resource-free declarations; execution remains a separate direct API."""
 
+  handler: ClassVar[type[DirectHandler]]
   input_port = "input"
   input_type: str
   output_type: str
@@ -167,31 +144,8 @@ class DirectDeclaration(Node[DirectSettings]):
     raise Reject("isolated_node_only")
 
 
-HANDLERS = {
-  "ei.cognition.policy.system1_python@v0.2": "ei.node.cognition.policy.policy:PolicyHandler",
-  "ei.cognition.policy.system1_native@v0.2": "ei.node.cognition.policy.policy:PolicyHandler",
-  "ei.cognition.policy.vla@v0.2": "ei.node.cognition.policy.policy:PolicyHandler",
-  "ei.cognition.world.predictor@v0.2": "ei.node.cognition.world.predictor:PredictorHandler",
-  "ei.mission.memory.recall@v0.2": "ei.node.mission.memory.recall:RecallHandler",
-  "ei.mission.memory.remember@v0.2": "ei.node.mission.memory.remember:RememberHandler",
-}
-
-
 class IsolatedNode:
   """One directly invoked EI node; a missing model is unavailable."""
-
-  MODEL_TYPES = frozenset(
-    {
-      "ei.cognition.policy.system1_python@v0.2",
-      "ei.cognition.policy.system1_native@v0.2",
-      "ei.cognition.policy.vla@v0.2",
-    }
-  )
-  TYPES = MODEL_TYPES | {
-    "ei.cognition.world.predictor@v0.2",
-    "ei.mission.memory.recall@v0.2",
-    "ei.mission.memory.remember@v0.2",
-  }
 
   def __init__(
     self,
@@ -205,8 +159,27 @@ class IsolatedNode:
     now: Callable[[], datetime] | None = None,
     clock: Clock = SYSTEM_CLOCK,
   ) -> None:
-    if node_type not in self.TYPES or not run_id:
+    if not run_id or not fullmatch(
+      r"ei\.[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+@v0\.2", node_type
+    ):
       raise ValueError("unknown EI node or missing run identity")
+    identity = node_type.removeprefix("ei.").removesuffix("@v0.2")
+    module_name = f"ei.node.{identity}"
+    try:
+      module = import_module(module_name)
+    except ModuleNotFoundError as error:
+      if error.name is None or not (
+        error.name == module_name or module_name.startswith(error.name + ".")
+      ):
+        raise
+      raise ValueError("unknown EI node or missing run identity") from None
+    declaration = next(
+      (item for item in module_nodes(module) if item.id == node_type), None
+    )
+    if declaration is None or not issubclass(declaration.cls, DirectDeclaration):
+      raise ValueError("unknown EI node or missing run identity")
+    self.declaration: type[DirectDeclaration] = declaration.cls
+    self._requires_model = declaration.package_required is True
     allowed = {
       "max_input_age_ms",
       "shadow_mode",
@@ -219,8 +192,7 @@ class IsolatedNode:
     }
     if not isinstance(settings, dict) or set(settings) - allowed:
       raise ValueError("unknown EI node setting")
-    module, name = HANDLERS[node_type].split(":")
-    self._handler = getattr(import_module(module), name)()
+    self._handler = self.declaration.handler()
     age = settings.get("max_input_age_ms", MAX_AGE_MS)
     if type(age) is not int or not 1 <= age <= 60_000:
       raise ValueError("invalid max_input_age_ms")
@@ -235,11 +207,11 @@ class IsolatedNode:
     frame = settings.get("frame_id")
     if frame is not None and (not isinstance(frame, str) or not 1 <= len(frame) <= 128):
       raise ValueError("invalid frame_id")
-    if node_type in self.MODEL_TYPES and (
+    if self._requires_model and (
       not isinstance(resource, str) or not resource or len(resource) > 128
     ):
       raise ValueError("model_resource_id is required")
-    if node_type not in self.MODEL_TYPES and resource is not None:
+    if not self._requires_model and resource is not None:
       raise ValueError("model_resource_id is unsupported")
     deadline = settings.get("deadline_ms", 1000)
     output_bytes = settings.get("max_output_bytes", MAX_BYTES)
@@ -250,7 +222,7 @@ class IsolatedNode:
       raise ValueError("invalid max_output_bytes")
     if type(rate) not in {int, float} or not isfinite(rate) or not 0 < rate <= 100:
       raise ValueError("invalid max_rate_hz")
-    if provider is not None and node_type in self.MODEL_TYPES:
+    if provider is not None and self._requires_model:
       if verified_model is None or len(verified_model) != 3:
         raise ValueError("model provider requires exact verified resource")
       verified_id, model_path, digest = verified_model
@@ -285,9 +257,7 @@ class IsolatedNode:
       "stopped"
       if self._stopped
       else (
-        "unavailable"
-        if self.node_type in self.MODEL_TYPES and self._provider is None
-        else "ready"
+        "unavailable" if self._requires_model and self._provider is None else "ready"
       )
     )
     return {

@@ -384,7 +384,7 @@ The Linux EI host consumes a `.so` exporting `isos_node_v1`, with `create`, `sta
 
 ## Isolated EI cognition nodes
 
-EI registers six direct-call `@v0.2` cognition node types. They have no `port_routes`, bridge adapter, cross-core delivery, or authored graph execution route. `ei-config catalog` describes them; graph validation rejects instances with `isolated_node_only`. These direct-call types do not appear in the current starter. Direct callers validate settings and exact typed input before invoking a handler.
+EI registers six direct-call `@v0.2` cognition node types. They have no `port_routes`, bridge adapter, cross-core delivery, or authored graph execution route. `ei-config catalog` describes them; graph validation rejects instances with `isolated_node_only`. These direct-call types do not appear in the current starter. Direct callers resolve the trusted SDK declaration for the exact type. The declaration supplies the handler and port types. The direct host validates settings and typed input before invoking the handler.
 
 | Node group | Type IDs | Payloads, settings, and behavior |
 | --- | --- | --- |
