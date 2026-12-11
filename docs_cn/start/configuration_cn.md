@@ -152,7 +152,7 @@ flow_interval_ms = 1000
 
 对应环境覆盖为 `ISOS_LOG_LEVEL`、`ISOS_LOG_DETAIL`、`ISOS_LOG_FLOW_INTERVAL_MS`、`ISOS_LOG_REPLACE`、`ISOS_LOG_MAX_BYTES`、`ISOS_LOG_BACKUPS`、`ISOS_LOG_KEEP_LAUNCHES`、`ISOS_LOG_MAX_TOTAL_BYTES` 和 `ISOS_LOG_DEFAULT_SOURCE`。IsOS 向子进程传递具体 `ISOS_LOG_DIR` 和生产者文件名。显式注入的绝对 `ISOS_LOG_DIR` 选择调用者管理的现有会话，不触发替换或另建归档。存储文本不含颜色控制码；`isos logs` 在终端为严重性着色并遵循 `NO_COLOR`。
 
-**分开归属方配置。** EI 设置位于 `config/ei.toml`；`config/deployments/` 中生成的部署图是被忽略的本地状态。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
+**分开归属方配置。** EI 设置位于 `config/ei.toml`；可编辑图位于 `config/graph-pool/`，部署绑定位于 `config/deployments/`。原先位于 `config/deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
 **选择本地覆盖。** 使用绝对路径；安装版默认使用包内配置。相对 TOML 路径遵循仓库配置布局；旧 `~/.config/isos/active.env` 不再读取。
 
