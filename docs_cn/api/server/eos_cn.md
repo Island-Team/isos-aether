@@ -32,6 +32,8 @@ IsOS 仅向 EOS 提供已保存图中选定的 `cores.eos` 投影及精确的已
 
 当前保存图 `0.2.1` 包含 `isos`、`ei` 及绑定机器人的 EOS 实例，并使用机械臂控制中的所有者激活路线。单部件 `eos.dispatcher.parts.part@v0.2` 节点选择一个类型化硬件命令端口；现有 `eos.dispatcher.parts.control_event@v0.2` 节点选择同一 EOS 实例中的多个端口；每个硬件节点只有一个 Dispatcher 所有者。Dispatcher 仍是唯一执行器准入路线。Rust 技能工作进程经同一代理请求原语；图不编排动作序列。
 
+独立 EOS 控制桥接需要显式启用。随产品提供的按钮到模拟机械臂图通过[机械臂激活接口][doc:interfaces.server.eos.eos-demo-arm-activation]直接调用 EOS 所有者。
+
 <a id="control_cn--回环-api"></a>
 
 ### 回环 API
@@ -566,6 +568,7 @@ EOS 使用共享归属方调试契约，`core` 为 `eos`。IsOS 将 EOS 五段�
 [doc:design.isos.logger]: <../../specs/core/isos/logs_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos.eos-configuration-projection]: <#eos-配置投影>
+[doc:interfaces.server.eos.eos-demo-arm-activation]: <#eos-演示机械臂激活>
 [doc:interfaces.server.eos.eos-owner-lifecycle]: <#eos-所有者生命周期>
 [doc:interfaces.server.eos:en]: <../../../docs/api/server/eos.md>
 [doc:interfaces.server.isos.bound-package-process-handoff:en]: <../../../docs/api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
