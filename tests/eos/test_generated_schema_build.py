@@ -134,7 +134,7 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     # Only replace environment preparation: the real generator and checker run.
     uv = tools / "uv"
     uv.write_text(
-        '#!/bin/sh\nwhile [ "$1" != python ]; do shift; done\nshift\nexec "'
+        '#!/bin/sh\n[ "$1" = sync ] && exit 0\nwhile [ "$1" != python ]; do shift; done\nshift\nexec "'
         + sys.executable
         + '" "$@"\n'
     )
