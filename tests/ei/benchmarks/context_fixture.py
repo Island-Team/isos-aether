@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from isos_foundation.transport import Channel, Kind, ProtocolError, session
+
 ROOT = Path(__file__).resolve().parents[3]
 NODE_TYPE = "ei.bridge.bench.consumer@v0.2"
 GRAPH_GAP = (
@@ -258,6 +260,31 @@ class ContextOwner:
     if status != 200:
       raise RuntimeError(f"EI run rejected: {status} {reply}")
     return reply
+
+  def data_channel(self) -> Channel:
+    """Open the production data lane as a sessionless test peer."""
+    connection = socket.socket(socket.AF_UNIX)
+    connection.settimeout(5)
+    channel = Channel(connection, expected_uid=os.getuid(), frame_timeout=5)
+    try:
+      connection.connect(str(self.path) + ".bridge")
+      with channel.handshake(
+        session.hello("eos", "ei", self.run_id, self.revision)
+      ) as reply:
+        if reply.kind != Kind.ACK:
+          raise ProtocolError("EI bridge handshake rejected")
+    except BaseException:
+      channel.close()
+      raise
+    return channel
+
+  def send_data(
+    self, channel: Channel, request: dict[str, Any]
+  ) -> tuple[int, dict[str, Any]]:
+    identity = {"run_id": self.run_id, "revision": self.revision}
+    with channel.request(identity, json.dumps(request).encode()) as reply:
+      assert reply.kind == Kind.ACK
+      return reply.metadata_object()["status"], json.loads(bytes(reply.payload))
 
   def stop(self) -> dict[str, Any]:
     if not self.run_id:

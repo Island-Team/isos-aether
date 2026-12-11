@@ -154,7 +154,7 @@ Run 时，IsOS 按精确图节点路径提供 `endpoints.package_services`。每
 
 调试服务调用通过本地归属方的 `POST /v1/debug-endpoint` 进入同一 Dispatcher 命令路径。EOS 从当前已应用实例的端点、硬件输入和部件绑定解析目标，在物理释放前检查本机单调时限。响应的 `result` 字段包含 Dispatcher 的[命令回执][doc:types.hardware.command-receipt]。外层 `status` 为 `succeeded`、`failed` 或 `outcome_unknown`。结果不确定时，内层回执为 `outcome:"unknown"`。外层 `ok:true` 表示服务返回了回执，命令是否成功由 `result.ok` 表示。部署 Stop 关闭调用准入。
 
-所有者通过 `/v1/input` 接收带 `source_node`、`source_port`、`node`、`port` 和 `payload` 的输入，校验图中精确的输入连接和类型化载荷，并且只接受已声明的 EI 或 IsOS 来源节点；EOS 本地工作进程连线由所有者管理。对于已声明的 EOS→EI 边，所有者以相同的运行 ID 和修订版、源和目标路径将输出转发至 EI 所有者的 `/v1/input`。
+所有者接收带 `source_node`、`source_port`、`node`、`port` 和 `payload` 的输入，校验图中精确的输入连接和类型化载荷，接纳已声明的 EI 或 IsOS 来源节点，并管理 EOS 本地工作进程连线。独立运行的 EOS 提供 `/v1/input`。受管理的 EI 和 EOS 通过[所有者帧协议数据通道][doc:sdk.infra]交换图数据。对于已准入的 EOS→EI 边，EOS 使用相同的运行 ID、修订版以及来源和目标路径转发输出载荷。
 
 设置验证与 Run 使用同一执行准入检查。EOS 从已校验的投影和已注册的 `port_routes` 编译路线计划：每条可执行的 EOS 本地连线保留精确的来源节点、输出、目标节点、输入和数据类型。仅声明的连线不进入可执行路线计划。包含接口 → 技能 → Dispatcher → 硬件命令链、零输入观测源及独立状态池的六节点模拟机械臂投影的模拟节点由模拟工作进程承载，贡献的原生节点与服务适配器由原生工作进程承载，`camera_flow` 由所有者桥接。只有演示链完整且每条新增可执行本地连线均有已注册路线时，混合图才通过准入。模拟工作进程只向其他宿主提供 `arm_observer/observation`，没有接收原生节点或所有者桥接输入的通用入口。未注册路线、固定演示 Dispatcher 链以外的命令连线、不支持的跨宿主传输或演示链输入或输出、不完整演示链、缺少实现，或尚未集成 Dispatcher 的贡献执行器，会在 Apply 或 Run 前收到 `unsupported_execution` 诊断。软件包服务节点是原生工作进程的依赖，并非独立的图路由宿主。
 
@@ -540,7 +540,7 @@ socket 每连接处理一条有界的逐行 JSON 请求并返回一条响应。�
 
 ### 跨 owner 来源身份
 
-按实例运行 EOS 时，管理器生成的每个 `eos_to_ei_edges` 项保留 owner 本地 `source` 用于 EOS 图查找，并另带包含 EOS 实例的完整编排来源路径 `source_identity`。EOS 在准入前校验其与所选实例一致，再将其作为二进制和 HTTP EI 数据通道中的 `source_node`。未提供 `source_identity` 的旧单 owner 项保留原有本地身份。EI 只准入精确编排来源与端口，不接受有歧义的本地路径别名。
+按实例运行 EOS 时，管理器生成的每个 `eos_to_ei_edges` 项保留 owner 本地 `source` 用于 EOS 图查找，并另带包含 EOS 实例的完整编排来源路径 `source_identity`。EOS 在准入前校验其与所选实例一致，再将其通过 EI 帧协议数据通道将其作为 `source_node` 发送。未提供 `source_identity` 的旧单 owner 项保留原有本地身份。EI 只准入精确编排来源与端口，不接受有歧义的本地路径别名。
 
 管理器准备 `ei_to_eos_edges` 和 `eos_to_ei_edges` 时保留每个已准入的跨 owner 来源，包括[包装形式的输入引用][doc:sdk.node.node-declaration-rules]以及声明为 `many` 的输入上的多个来源。每份 EOS 交接只包含该实例的路由。Run 前的图准入仍要求注册端口、基数及受支持的 owner 路由全部匹配。
 

@@ -917,7 +917,6 @@ class _Handler(socketserver.StreamRequestHandler):
       "/v1/model-monitor",
       "/v1/robot-input",
       "/v1/robot-status",
-      "/v1/input",
     }:
       return self._reply(404, {"error": "not_found"})
     try:
@@ -1015,8 +1014,6 @@ class _Handler(socketserver.StreamRequestHandler):
       return server.node_debug.request(server, request)
     if op == "node-input":
       return self._node_input(request)
-    if op == "input":
-      return self._input(request)
     return None
 
   def _lifecycle(self, op: str, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1322,12 +1319,6 @@ class _Handler(socketserver.StreamRequestHandler):
       "terminal": server.terminal,
       **session_field,
     }
-
-  def _input(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    server: _OwnerServer = self.server  # type: ignore[assignment]
-    if server.eos_sessions:
-      return 409, {"error": "session_fenced_bridge_required"}
-    return server.input_data(request)
 
   def _node_input(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     if set(request) != {

@@ -784,12 +784,15 @@ def test_stop_reclaims_all_idle_sessions_for_next_run(owner) -> None:
 
 
 @pytest.mark.parametrize("version", [True, 1.0])
-def test_legacy_input_uses_same_strict_schema(owner, version) -> None:
+def test_bridge_rejects_non_integer_input_schema_version(owner, version) -> None:
   _, node, path = owner
-  request = json.loads(_request())
-  request["schema_version"] = version
-  status, _ = _http(path, "/v1/input", request)
-  assert status == 400
+  with _connect(path) as channel:
+    _hello(channel)
+    with (
+      pytest.raises((EOFError, OSError, ProtocolError)),
+      channel.request(RUN, _request(schema_version=version)),
+    ):
+      pytest.fail("non-integer input schema version was accepted")
   assert node.values == []
 
 
@@ -865,7 +868,9 @@ def test_unconfirmed_stop_keeps_activation_admission_closed(owner, monkeypatch):
   assert node.values == []
 
 
-def test_core_session_handshake_fences_http_fallback_and_wrong_peer(owner) -> None:
+def test_core_session_handshake_rejects_retired_http_input_and_wrong_peer(
+  owner,
+) -> None:
   from isos_foundation.transport import session
 
   server, node, path = owner
@@ -883,12 +888,9 @@ def test_core_session_handshake_fences_http_fallback_and_wrong_peer(owner) -> No
     ):
       pytest.fail("stale peer reached an active bridge")
   request = json.loads(_request())
-  assert _http(path, "/v1/input", request) == (409, {"error": "core_session_mismatch"})
+  assert _http(path, "/v1/input", request) == (404, {"error": "not_found"})
   request["core_session_id"] = local
-  assert _http(path, "/v1/input", request) == (
-    409,
-    {"error": "session_fenced_bridge_required"},
-  )
+  assert _http(path, "/v1/input", request) == (404, {"error": "not_found"})
   with (
     _connect(path) as channel,
     channel.handshake(session.with_peer_pair(hello, (peer, local))) as ack,

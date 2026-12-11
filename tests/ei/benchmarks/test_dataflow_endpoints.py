@@ -9,7 +9,6 @@ import pytest
 from tests.ei.benchmarks.context_fixture import (
   ContextOwner,
   add_context_consumers,
-  control,
   iter_receipts,
 )
 
@@ -49,7 +48,8 @@ def test_package_endpoint_has_only_completed_stage_timestamps(tmp_path, endpoint
         "padding": "",
       },
     }
-    assert control(owner.path, "input", request)[0] == 200
+    with owner.data_channel() as channel:
+      assert owner.send_data(channel, request)[0] == 200
     owner.stop()
     rows = list(iter_receipts(tmp_path))
     assert len(rows) == 1

@@ -336,8 +336,6 @@ def test_owner_cross_core_input_checks_exact_source(
   server.start_nodes(
     graph, [{"id": "sample/ei", "version": "1.0.0", "path": str(root)}], "run", "a" * 64
   )
-  handler = object.__new__(_Handler)
-  handler.server = server
   request = {
     "schema_version": 1,
     "core": "ei",
@@ -351,13 +349,13 @@ def test_owner_cross_core_input_checks_exact_source(
     "source_port": "data",
   }
   try:
-    status, reply = handler._input(request)
+    status, reply = server.input_data(request)
     assert status == 200 and reply["outputs"][0]["output"] == {
       "port": "data",
       "payload": {"value": 3},
     }
-    assert handler._input({**request, "source_node": "eos/other"})[0] == 422
-    assert handler._input({**request, "revision": "b" * 64})[0] == 409
+    assert server.input_data({**request, "source_node": "eos/other"})[0] == 422
+    assert server.input_data({**request, "revision": "b" * 64})[0] == 409
   finally:
     server.server_close()
 
