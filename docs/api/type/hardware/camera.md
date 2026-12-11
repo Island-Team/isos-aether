@@ -55,7 +55,7 @@ EOS native [media ABI v3][doc:sdk.native.binary-media-abi-v3] carries the same f
 
 ### `point_cloud@v0.2`
 
-`point_cloud@v0.2` is a bounded JSON XYZ cloud. Its registered schema in [the node declarations](../../../../contract/schemas/node/point_cloud.v0.2.schema.json) is authoritative.
+`point_cloud@v0.2` is a bounded JSON XYZ cloud. Its registered schema in [the node declarations](../../../../contract/foundation/schemas/node/point_cloud.v0.2.schema.json) is authoritative.
 
 | Field | Type / unit | Meaning and validation |
 | --- | --- | --- |

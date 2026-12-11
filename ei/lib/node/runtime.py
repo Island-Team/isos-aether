@@ -526,7 +526,7 @@ class Runtime:
     port = self.compiled.outputs.get(name)
     if port is None:
       raise ValueError("undeclared node output")
-    payload = port.codec.encode(value)
+    payload = port.shared_codec.encode(value)
     self._call(self._emit, {"port": name, "payload": payload})
 
   def _work(self) -> None:

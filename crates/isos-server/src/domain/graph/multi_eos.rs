@@ -1514,7 +1514,7 @@ mod tests {
   #[test]
   fn generic_publication_multi_graph_conforms_to_shared_fixture() {
     let fixture: Value = serde_json::from_str(include_str!(
-      "../../../../../contract/node/publication-router-v1.fixture.json"
+      "../../../../../contract/foundation/fixtures/publication-router-v1.fixture.json"
     ))
     .unwrap();
     let edges = admit_multi_edges(&fixture["saved_graph"], &fixture["catalog"]).unwrap();

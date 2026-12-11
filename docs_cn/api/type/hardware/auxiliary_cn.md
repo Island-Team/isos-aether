@@ -22,7 +22,7 @@
 
 ### `lift_position_command@v0.1`
 
-`frame_id` 标识基准坐标系。`height_m` 是相对于该基准的目标高度，单位为米。 参见[注册 Schema](../../../../contract/schemas/node/lift_position_command.v0.1.schema.json)。
+`frame_id` 标识基准坐标系。`height_m` 是相对于该基准的目标高度，单位为米。 参见[注册 Schema](../../../../contract/foundation/schemas/node/lift_position_command.v0.1.schema.json)。
 
 ```json
 {
@@ -35,7 +35,7 @@
 
 ### `lift_velocity_command@v0.1`
 
-`velocity_m_s` 是沿升降轴的带符号速度，单位为米每秒。`lease_ms` 取 1 至 1000 的整数，单位为毫秒，遵循[共享运动租约][doc:types.hardware.motion-lease]。 参见[注册 Schema](../../../../contract/schemas/node/lift_velocity_command.v0.1.schema.json)。
+`velocity_m_s` 是沿升降轴的带符号速度，单位为米每秒。`lease_ms` 取 1 至 1000 的整数，单位为毫秒，遵循[共享运动租约][doc:types.hardware.motion-lease]。 参见[注册 Schema](../../../../contract/foundation/schemas/node/lift_velocity_command.v0.1.schema.json)。
 
 ```json
 {
@@ -48,7 +48,7 @@
 
 ### `torso_orientation_command@v0.1`
 
-`frame_id` 标识参考坐标系。`angles_rad` 将 1 至 32 个轴名称映射到目标角度，单位为弧度。轴名称长度为 1 至 64 字符。 参见[注册 Schema](../../../../contract/schemas/node/torso_orientation_command.v0.1.schema.json)。
+`frame_id` 标识参考坐标系。`angles_rad` 将 1 至 32 个轴名称映射到目标角度，单位为弧度。轴名称长度为 1 至 64 字符。 参见[注册 Schema](../../../../contract/foundation/schemas/node/torso_orientation_command.v0.1.schema.json)。
 
 ```json
 {
@@ -63,7 +63,7 @@
 
 ### `gimbal_orientation_command@v0.1`
 
-`frame_id` 标识安装坐标系。`pan_rad` 和 `tilt_rad` 分别是水平和俯仰目标角度，单位为弧度。 参见[注册 Schema](../../../../contract/schemas/node/gimbal_orientation_command.v0.1.schema.json)。
+`frame_id` 标识安装坐标系。`pan_rad` 和 `tilt_rad` 分别是水平和俯仰目标角度，单位为弧度。 参见[注册 Schema](../../../../contract/foundation/schemas/node/gimbal_orientation_command.v0.1.schema.json)。
 
 ```json
 {

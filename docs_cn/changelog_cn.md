@@ -20,6 +20,8 @@
 
 Rust crate 统一放在 `crates/` 下，分别以 `island-`（共享平台）、`isos-`（管理器）和 `eos-`（硬件归属方）命名。Cargo 包选择和 Rust SDK 导入使用[源码地图][doc:system.overview]中的名称。启动命令使用[首次使用][doc:isos.first-use]列出的可执行文件名。
 
+**客户端契约切换。** Web 客户端和 TUI 使用各类客户端模型的当前契约。旧源码快照已停用，已移除其已停用的投影，并保留其模式 ID 以防复用。Web 客户端读取统一偏好及服务器保存的图布局。仅由旧版浏览器保存的偏好或布局使用当前默认值。
+
 ## 2026-12-10
 
 **文档规范 v2.0.3。** 将概览和要点摘要放在标题下方。合并 API、运行时及首次使用概览，在正文中链接模块细节。参见[写作规范][doc:conventions.documentation-structure-and-writing]。

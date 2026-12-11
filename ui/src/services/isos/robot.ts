@@ -1,5 +1,5 @@
 import { IsosApiError, request } from './api-client';
-import type { RobotEventInput } from '../../../../contract/client/robot.v0.2';
+import type { RobotEventInput } from '../../../../contract/isos/client/robot.v0.2';
 export async function robotInput(input: RobotEventInput, signal?: AbortSignal): Promise<Record<string, unknown>> {
   let reply: Record<string, unknown>;
   try { reply = await request<Record<string, unknown>>('/nodes/robot', 'POST', input, signal); }

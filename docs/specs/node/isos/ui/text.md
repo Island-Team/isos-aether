@@ -4,7 +4,7 @@
 
 <a id="isos-ui-text-input"></a>
 
-To send an operator goal into a graph, use the IsOS-owned `isos.ui.text.input@v0.2` at `isos/ui/text/<id>`. It has no inputs or settings. Its one optional `text` output sends `text_message@v0.1` JSON events over `unix_socket`, with cardinality one and protocol `shared/text_message/0.1`. The [payload schema](../../../../../contract/schemas/node/text_message.v0.1.schema.json) defines the fields. The text must contain a non-whitespace character and at most 16384 Unicode code points; the entire encoded payload must fit within 65536 bytes.
+To send an operator goal into a graph, use the IsOS-owned `isos.ui.text.input@v0.2` at `isos/ui/text/<id>`. It has no inputs or settings. Its one optional `text` output sends `text_message@v0.1` JSON events over `unix_socket`, with cardinality one and protocol `shared/text_message/0.1`. The [payload schema](../../../../../contract/foundation/schemas/node/text_message.v0.1.schema.json) defines the fields. The text must contain a non-whitespace character and at most 16384 Unicode code points; the entire encoded payload must fit within 65536 bytes.
 
 The demo connects `text` to `ei.cognition.context.robot@v0.2.goal`; the legacy robot node remains compatible. Text ports share the context/inference text contract rather than a role-specific type. A typed goal changes retained intent. It does not start a robot session. The graph card and Vision command dock offer **Send goal**, **Start**, and **Stop control** separately. Editing a draft emits nothing. The dock isolates text keyboard events from graph and camera shortcuts. Deployment Stop remains available in the Vision toolbar, including Fill window and browser fullscreen.
 

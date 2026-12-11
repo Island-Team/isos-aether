@@ -9,7 +9,8 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
 
 pub(crate) const INDEX_PATH: &str = "generated/catalog.json";
-pub(crate) const CONTRACT: &str = "isos.package-catalog@v1";
+pub(crate) const CONTRACT: &str = "isos.package-catalog@v2";
+const LEGACY_CONTRACT: &str = "isos.package-catalog@v1";
 const CATALOG_BYTES: u64 = 4 * 1024 * 1024;
 const PROTO_BYTES: u64 = 1024 * 1024;
 const MAX_PROTO_SOURCES: usize = 128;
@@ -20,6 +21,12 @@ pub struct GeneratedCatalog {
   pub contract: String,
   pub node_types: CatalogFile,
   pub types: CatalogFile,
+  #[serde(
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "present_catalog_file"
+  )]
+  pub type_usage: Option<CatalogFile>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub proto_sources: Vec<CatalogFile>,
 }
@@ -29,6 +36,12 @@ pub struct GeneratedCatalog {
 pub struct CatalogFile {
   pub path: String,
   pub sha256: String,
+}
+
+fn present_catalog_file<'de, D: serde::Deserializer<'de>>(
+  deserializer: D,
+) -> Result<Option<CatalogFile>, D::Error> {
+  CatalogFile::deserialize(deserializer).map(Some)
 }
 
 pub(crate) fn verify_payload(root: &Path, contributions: Option<&NodeContributions>) -> Result<()> {
@@ -49,7 +62,8 @@ pub(crate) fn verify_payload(root: &Path, contributions: Option<&NodeContributio
 impl GeneratedCatalog {
   pub(super) fn validate(&self) -> Result<()> {
     ensure!(
-      self.contract == CONTRACT,
+      (self.contract == CONTRACT && self.type_usage.is_some())
+        || (self.contract == LEGACY_CONTRACT && self.type_usage.is_none()),
       "unsupported generated package catalog contract"
     );
     ensure!(
@@ -67,6 +81,7 @@ impl GeneratedCatalog {
     let mut paths = BTreeSet::new();
     for reference in [&self.node_types, &self.types]
       .into_iter()
+      .chain(self.type_usage.iter())
       .chain(&self.proto_sources)
     {
       ensure!(
@@ -111,6 +126,18 @@ impl GeneratedCatalog {
       types == contributions.data_types,
       "generated type catalog differs from release contributions"
     );
+    if let Some(reference) = &self.type_usage {
+      ensure!(
+        reference.path == "generated/type-usage.json",
+        "invalid generated type usage file name"
+      );
+      let actual: Value = reference.read_json(root)?;
+      let expected = serde_json::to_value(super::graph_contracts::type_usage(&nodes))?;
+      ensure!(
+        actual == expected,
+        "generated type usage differs from node catalog"
+      );
+    }
     for reference in &self.proto_sources {
       let bytes = reference.read_checked(root, PROTO_BYTES)?;
       std::str::from_utf8(&bytes).context("generated catalog Protobuf source must be UTF-8")?;
@@ -143,6 +170,29 @@ mod tests {
   use serde_json::json;
   use std::{fs, fs::File};
 
+  #[test]
+  fn verifies_type_usage_against_declared_ports() {
+    let (root, mut index, mut contributions) = fixture();
+    index.contract = CONTRACT.into();
+    contributions.node_types[0]["inputs"] = json!([{"name":"input","data_type":"sample@v1.0"}]);
+    let nodes = serde_json::to_vec(&contributions.node_types).unwrap();
+    fs::write(root.path().join(&index.node_types.path), &nodes).unwrap();
+    index.node_types.sha256 = hex::encode(Sha256::digest(&nodes));
+    let path = "generated/type-usage.json";
+    let usage = br#"{"sample@v1.0":[{"node_type":"ei.bridge.input.sample@v0.2","direction":"inputs","port":"input"}]}"#;
+    fs::write(root.path().join(path), usage).unwrap();
+    index.type_usage = Some(CatalogFile {
+      path: path.into(),
+      sha256: hex::encode(Sha256::digest(usage)),
+    });
+    index.verify(root.path(), &contributions).unwrap();
+
+    fs::write(root.path().join(path), "{}").unwrap();
+    index.type_usage.as_mut().unwrap().sha256 = hex::encode(Sha256::digest(b"{}"));
+    let failure = index.verify(root.path(), &contributions).unwrap_err();
+    assert!(failure.to_string().contains("differs from node catalog"));
+  }
+
   fn fixture() -> (tempfile::TempDir, GeneratedCatalog, NodeContributions) {
     let root = tempfile::tempdir().unwrap();
     let file = |path: &str, value: &[u8]| {
@@ -155,12 +205,13 @@ mod tests {
       }
     };
     let catalog = GeneratedCatalog {
-      contract: CONTRACT.into(),
+      contract: LEGACY_CONTRACT.into(),
       node_types: file(
         "generated/node-types.json",
         br#"[{"id":"ei.bridge.input.sample@v0.2"}]"#,
       ),
       types: file("generated/types.json", b"[]"),
+      type_usage: None,
       proto_sources: vec![file("sample.proto", b"syntax = \"proto3\";")],
     };
     let contributions = serde_json::from_value(json!({

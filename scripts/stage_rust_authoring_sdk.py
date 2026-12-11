@@ -11,7 +11,7 @@ from pathlib import Path
 import tomllib
 
 CRATES = ("island-foundation", "island-node-sdk", "isos-node-interface")
-PAYLOAD_CATALOG = Path("contract/schemas/node/payloads.json")
+PAYLOAD_CATALOG = Path("contract/foundation/schemas/node/payloads.json")
 SDK_FILES = (
     "LICENSE",
     "crates/island-foundation/examples/bridge_peer.rs",
@@ -20,13 +20,13 @@ SDK_FILES = (
     "crates/island-node-sdk/build.rs",
     "crates/island-node-sdk/contract_data.rs",
     "tests/rust/node-sdk/owners.rs",
-    "contract/fixtures/foundation/conformance.json",
-    "contract/node/datatype-registry-v1.fixture.json",
-    "contract/node/node-type.v2.schema.json",
-    "contract/transport/fixtures/frame_invalid.json",
-    "contract/transport/fixtures/frame_valid.json",
-    "contract/transport/fixtures/invalid.json",
-    "contract/transport/fixtures/valid.json",
+    "contract/foundation/fixtures/conformance.json",
+    "contract/foundation/fixtures/datatype-registry-v1.fixture.json",
+    "contract/foundation/schemas/graph/node-type.v2.schema.json",
+    "contract/foundation/transport/fixtures/frame_invalid.json",
+    "contract/foundation/transport/fixtures/frame_valid.json",
+    "contract/foundation/transport/fixtures/invalid.json",
+    "contract/foundation/transport/fixtures/valid.json",
     "tests/fixtures/node-endpoints.json",
 )
 SCAFFOLD = """[workspace]

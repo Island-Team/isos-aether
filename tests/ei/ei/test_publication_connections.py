@@ -16,7 +16,7 @@ from ei.lib.node import Node, Payload, Runtime, compile_node, node
 def test_shared_publication_admission_fixture():
   fixture = json.loads(
     (
-      Path(__file__).parents[3] / "contract/node/publication-router-v1.fixture.json"
+      Path(__file__).parents[3] / "contract/foundation/fixtures/publication-router-v1.fixture.json"
     ).read_text()
   )
   catalog = fixture["catalog"]

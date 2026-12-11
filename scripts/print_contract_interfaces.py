@@ -29,8 +29,6 @@ def contracts_root(explicit: str | None) -> Path:
   for candidate in candidates:
     if not candidate.is_absolute():
       raise ValueError(f"contracts root must be absolute: {candidate}")
-    if candidate in (ROOT, ROOT / "contract"):
-      return GENERATED_EOS_SCHEMAS
     if (candidate / "contract/schemas/eos.manifest.json").is_file():
       return candidate / "contract"
     if candidate.is_dir():
@@ -108,7 +106,7 @@ def render(root: Path) -> dict:
 
 def main() -> int:
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--contracts", help="absolute share or generated EOS contract root")
+  parser.add_argument("--contracts", help="absolute installed share or generated EOS schema directory")
   parser.add_argument("--compact", action="store_true")
   args = parser.parse_args()
   try:

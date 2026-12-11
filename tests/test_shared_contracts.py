@@ -42,7 +42,7 @@ class SharedContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "contract"
         schemas = {
             path.relative_to(root).as_posix(): load_json(path)
-            for path in (root / "schemas/node").glob("*.schema.json")
+            for path in (root / "foundation/schemas/node").glob("*.schema.json")
         }
         check_hardware_fields(schemas)
         for name, property_name in (
@@ -51,7 +51,7 @@ class SharedContractTests(unittest.TestCase):
             ("end_effector_pose_command.v0.1", "orientation_quat_xyzw"),
         ):
             with self.subTest(property_name=property_name):
-                properties = schemas[f"schemas/node/{name}.schema.json"]["properties"]
+                properties = schemas[f"foundation/schemas/node/{name}.schema.json"]["properties"]
                 original = properties.pop(property_name)
                 with self.assertRaisesRegex(
                     ValueError, rf"properties\.{property_name} differs"
@@ -163,6 +163,11 @@ class SharedContractTests(unittest.TestCase):
                 check_pins(second, modified)
             with self.assertRaisesRegex(ValueError, "pinned schema identity"):
                 check_pins(second, {**second, "schemas": []})
+            retired_id = second["schemas"][0]["id"]
+            remaining = {**second, "schemas": second["schemas"][1:]}
+            check_pins(second, remaining, retired=frozenset({retired_id}))
+            with self.assertRaisesRegex(ValueError, "pinned schema identity"):
+                check_pins(second, modified, retired=frozenset({retired_id}))
 
     def test_literal_keyword_data_do_not_define_resources_or_references(self):
         literal = {

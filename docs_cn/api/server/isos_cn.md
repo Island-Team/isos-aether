@@ -28,7 +28,7 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 [封套](isos_cn.md#http_envelope)
 
-使用目录路由可发现已注册的节点类型、解析保存图对应的类型定义、读取节点选项或预览节点集。管理器汇集已验证的 `node_contributions` 和所选归属方的类型目录，对所有软件包 ID 采用相同的解析和优先级规则。归属服务离线时，可通过 `GET /api/isos/v1/packages` 查看已安装的软件包发行版。所有路由均须通过回环 Host/Origin 检查。
+使用目录路由可发现已注册的节点类型、解析保存图对应的类型定义、读取节点选项或预览节点集。管理器汇集已验证的 `node_contributions` 和所选归属方的类型目录，对所有软件包 ID 采用相同的解析和优先级规则。归属服务离线时，可通过 `GET /api/isos/v1/packages` 查看已安装的软件包发行版。所有路由均须通过回环 Host/Origin 检查。 全局及已选节点目录还返回按精确载荷 ID 索引的 `type_usage`。每条记录标识已注册节点类型、输入或输出端口，以及适用时的软件包选择。IsOS、EI 和 EOS 声明使用相同的索引规则。
 
 贡献类型的目录条目包含其精确的 `package` `{id, version}`。不同已安装发行版贡献相同类型 ID 和位置时，目录中可以出现多个条目。启动 profile 将贡献节点目录限制为其选中软件包版本；共享安装清单仍独立。图实例通过顶层 `package` 锁定选定一个定义；选择器、设置和边准入使用相同身份。未锁定或锁定不匹配的贡献实例会被拒绝，不会随意分配给某个发行版。当前 EOS 运行时注册表以类型 ID 为键；若同一个归属方的图选中两个贡献相同 EOS 类型 ID 的发行版，Apply 会拒绝该图。
 
@@ -435,7 +435,7 @@ IsOS 服务端按照已验证的配置描述和精确软件包 ID 检查草稿�
 }
 ```
 
-下载预览还包含 `plan`。`packages[]` 的每一项记录 `id`、`version`、`installed` 和可选的本地 `source`。`download_bytes` 是合计下载字节数。`installed_bytes` 和 `peak_bytes` 是字节上界，未知时为 null。`approval` 绑定完整依赖计划及选中资产身份，顶层批准值使用相同计划摘要。安装重新计算计划，在下载或构建前拒绝过期批准。工作台在确认前显示软件包版本、依赖别名及磁盘用量上界。这些客户端字段由 `contract/client/packages.v0.1.4.ts` 定义。对于签名安装，`plan.center` 包含 `source`、`key_id`、`revision`、`snapshot_sha256` 和 `expires_at`。新安装的软件包回执记录相同来源。
+下载预览还包含 `plan`。`packages[]` 的每一项记录 `id`、`version`、`installed` 和可选的本地 `source`。`download_bytes` 是合计下载字节数。`installed_bytes` 和 `peak_bytes` 是字节上界，未知时为 null。`approval` 绑定完整依赖计划及选中资产身份，顶层批准值使用相同计划摘要。安装重新计算计划，在下载或构建前拒绝过期批准。工作台在确认前显示软件包版本、依赖别名及磁盘用量上界。这些客户端字段由 `contract/isos/client/packages.v0.1.5.ts` 定义。对于签名安装，`plan.center` 包含 `source`、`key_id`、`revision`、`snapshot_sha256` 和 `expires_at`。新安装的软件包回执记录相同来源。
 
 如果软件包中心根据已审核的名称历史，将精确依赖解析到另一个清单名称，签名 UUID 安装计划中的对应项包含 `dependency_aliases`。映射的键为该项清单中声明的依赖名称，值为解析出的清单名称。UUID 回执保留相同映射以供离线验证。依赖身份与精确名称优先规则参见[软件包依赖][doc:sdk.package.package-release-contract]。
 
@@ -1082,7 +1082,7 @@ target = "127.0.0.1:18003"
 
 ## POST /api/isos/v1/nodes/robot
 
-通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
+通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/isos/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
 
 对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
 

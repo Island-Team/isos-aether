@@ -62,10 +62,11 @@ add_custom_target(contract_proto
   VERBATIM)
 
 add_custom_target(contract_schemas
+  COMMAND node "${CMAKE_SOURCE_DIR}/scripts/generate_client_contracts.mjs"
   COMMAND "${ISLAND_CONTRACT_PYTHON}" "${CMAKE_SOURCE_DIR}/scripts/generate_eos_contracts.py"
     --proto-root "${contract_proto_root}" --output "${contract_schema_output}"
   COMMAND "${ISLAND_CONTRACT_PYTHON}" "${CMAKE_SOURCE_DIR}/scripts/generate_north_http_openapi.py"
     --proto-root "${contract_proto_root}" --runtime-root "${contract_schema_output}"
     --output "${contract_schema_output}/north-http.openapi.json"
-  COMMENT "Generate EOS JSON Schemas and HTTP OpenAPI for installation"
+  COMMENT "Generate EOS and client JSON Schemas and HTTP OpenAPI for installation"
   VERBATIM)

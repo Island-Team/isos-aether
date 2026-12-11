@@ -75,6 +75,13 @@ TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
 if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   log_install info build_starting
+  UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
+  if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
+    ( cd "$ROOT/ui" && npm ci ) 2>&1 | log_build_output
+    printf '%s\n' "$UI_LOCK_HASH" > "$ROOT/ui/node_modules/.isos-lock-hash"
+  else
+    log_install info build_ui_dependencies_unchanged
+  fi
   log_install info build_cargo
   if python3 "$ROOT/scripts/rust_build_cache.py" release check; then
     log_install info build_cargo_unchanged
@@ -90,13 +97,6 @@ if [[ -z "$BUNDLE" ]] && (( BUILD )); then
     python3 "$ROOT/scripts/ei_build_cache.py" write
   fi
   log_install info build_ui
-  UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
-  if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
-    ( cd "$ROOT/ui" && npm ci ) 2>&1 | log_build_output
-    printf '%s\n' "$UI_LOCK_HASH" > "$ROOT/ui/node_modules/.isos-lock-hash"
-  else
-    log_install info build_ui_dependencies_unchanged
-  fi
   if python3 "$ROOT/scripts/ui_build_cache.py" release check && ( cd "$ROOT/ui" && node scripts/verify-bundles.mjs >/dev/null ); then
     log_install info build_ui_unchanged
   else
@@ -109,6 +109,7 @@ fi
 CONTRACT_SCHEMAS="$ROOT/data/generated/contracts/installer/schemas"
 if [[ -z "$BUNDLE" ]]; then
   if (( BUILD )); then
+    node "$ROOT/scripts/generate_client_contracts.mjs" --output "$CONTRACT_SCHEMAS/isos"
     if [[ ! -x "$ROOT/ei/.venv/bin/python" ]]; then
       uv sync --project "$ROOT/ei" --locked --all-extras --no-install-project
     fi

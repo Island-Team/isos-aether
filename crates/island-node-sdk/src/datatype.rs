@@ -434,7 +434,7 @@ mod tests {
   #[test]
   fn all_shared_registry_vectors_agree() {
     let fixture: Value = serde_json::from_str(include_str!(
-      "../../../contract/node/datatype-registry-v1.fixture.json"
+      "../../../contract/foundation/fixtures/datatype-registry-v1.fixture.json"
     ))
     .unwrap();
     assert_eq!(fixture["format_version"], 1);

@@ -262,7 +262,7 @@ mod tests {
   #[test]
   fn shared_language_conformance_fixtures() {
     let fixture: Value = serde_json::from_str(include_str!(
-      "../../../contract/fixtures/foundation/conformance.json"
+      "../../../contract/foundation/fixtures/conformance.json"
     ))
     .unwrap();
     assert_eq!(fixture["contract"], "isos.foundation@v1");

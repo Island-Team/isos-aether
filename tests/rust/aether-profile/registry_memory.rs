@@ -81,7 +81,7 @@ fn registry_startup_memory() {
     }
     "idl" => {
       let schema: Value = serde_json::from_str(include_str!(
-        "../../../contract/node/node-type.v2.schema.json"
+        "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
       ))
       .unwrap();
       let _validator = jsonschema::validator_for(&schema).unwrap();

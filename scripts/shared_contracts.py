@@ -25,9 +25,22 @@ def checkout_eos_schemas(root: Path) -> Path | None:
     return GENERATED_EOS_SCHEMAS if root.resolve() == SOURCE_CONTRACTS else None
 
 
-def eos_generated_path(path: Path) -> Path | None:
-    """Map a logical contract path to its location in the EOS build output."""
+CLIENT_SCHEMA_FILES = {
+    "client-models.v0.1.6.json",
+    "packages-models.v0.1.5.json",
+    "monitor-models.v0.2.0.json",
+}
+
+
+def generated_schema_path(path: Path) -> Path | None:
+    """Map a logical contract path to its location in the shared build output."""
     parts = path.parts
+    if (
+        len(parts) == 3
+        and parts[:2] == ("schemas", "isos")
+        and parts[2] in CLIENT_SCHEMA_FILES
+    ):
+        return Path(*parts[1:])
     if (
         len(parts) >= 2
         and parts[0] == "schemas"
@@ -391,7 +404,7 @@ class SchemaIndex:
             )
 
 
-HARDWARE_FIELDS_SCHEMA = "schemas/node/hardware_fields.v0.2.schema.json"
+HARDWARE_FIELDS_SCHEMA = "foundation/schemas/node/hardware_fields.v0.2.schema.json"
 HARDWARE_FIELD_EMBEDDINGS = {
     "base_state.v0.2": {"sample": "sample"},
     "gripper_state.v0.2": {"sample": "sample"},
@@ -416,7 +429,7 @@ def check_hardware_fields(schemas: dict[str, Any]) -> None:
         return
     shared = schemas[HARDWARE_FIELDS_SCHEMA].get("$defs", {})
     for name, fields in HARDWARE_FIELD_EMBEDDINGS.items():
-        path = f"schemas/node/{name}.schema.json"
+        path = f"foundation/schemas/node/{name}.schema.json"
         properties = schemas.get(path, {}).get("properties", {})
         for property_name, definition in fields.items():
             if definition not in shared or fingerprint(
@@ -430,7 +443,7 @@ def check_hardware_fields(schemas: dict[str, Any]) -> None:
 
 
 def contract_artifact(root: Path, path: Path, generated: Path | None) -> Path:
-    if generated is not None and (relative := eos_generated_path(path)) is not None:
+    if generated is not None and (relative := generated_schema_path(path)) is not None:
         return generated / relative
     return root / path
 
@@ -505,7 +518,9 @@ def build_lock(
     }
 
 
-def check_pins(previous: Any, current: dict[str, Any]) -> None:
+def check_pins(
+    previous: Any, current: dict[str, Any], *, retired: frozenset[str] = frozenset()
+) -> None:
     """Refuse silently rewriting/removing an already published schema identity."""
     if (
         not isinstance(previous, dict)
@@ -554,17 +569,25 @@ def check_pins(previous: Any, current: dict[str, Any]) -> None:
             seen.add(entry[key])
     identities = {entry["id"]: entry["sha256"] for entry in current["schemas"]}
     for entry in previous["schemas"]:
+        if entry["id"] in retired and entry["id"] not in identities:
+            continue
         if identities.get(entry["id"]) != entry["sha256"]:
             raise ValueError(
                 f"pinned schema identity changed or removed: {entry['id']}; publish a new identity and preserve the old definition"
             )
 
 
-def verify_lock(root: Path, current: dict[str, Any], *, write: bool = False) -> None:
+def verify_lock(
+    root: Path,
+    current: dict[str, Any],
+    *,
+    write: bool = False,
+    retired: frozenset[str] = frozenset(),
+) -> None:
     path = root / LOCK_NAME
     previous = load_json(path) if path.exists() else None
     if previous is not None:
-        check_pins(previous, current)
+        check_pins(previous, current, retired=retired)
     if write:
         path.write_text(
             json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

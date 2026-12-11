@@ -58,7 +58,7 @@ class Connections:
       if (
         source_port.transport != "in_process"
         or target_port.transport != "in_process"
-        or source_port.codec.descriptor != target_port.codec.descriptor
+        or source_port.shared_codec.descriptor != target_port.shared_codec.descriptor
         or source_port.contract is None
         or source_port.contract != target_port.contract
         or (

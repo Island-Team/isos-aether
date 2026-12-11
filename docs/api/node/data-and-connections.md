@@ -8,7 +8,7 @@ A graph edge connects a declared output port to a declared input port. IsOS chec
 
 ## Graph edges
 
-The IsOS client model version 0.1.3 describes the optional metadata for compatibility with older servers. Each edge validated by the current server returns `reference` with ordered `output` and `input` endpoints. Each endpoint contains `node` (`node_type` and authored `path`), `direction`, `data_type` and the declared `port` name. These values derive from the validated graph and catalog. They require no separate edge allocation and are stable across declaration reordering.
+Each edge validated by the current server returns `reference` with ordered `output` and `input` endpoints. Each endpoint contains `node` (`node_type` and authored `path`), `direction`, `data_type` and the declared `port` name. These values derive from the validated graph and catalog. They require no separate edge allocation and are stable across declaration reordering.
 
 An input reference has the form `{"node":"core/layer/group/node","output":"out"}`. The destination stores it under its declared input name. IsOS checks that both instances exist at registered placements, that the ports match, and that the graph has no cycle. A cross-core `topology_link` is admitted when both ends declare `transport: "none"` and `delivery_mode: "declaration"`; it needs no runtime bridge because no payload crosses the boundary.
 

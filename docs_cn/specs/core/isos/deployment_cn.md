@@ -24,7 +24,7 @@ Build 生成可复用的产物与目录。Apply 发布部署选中的精确输�
 
 | 文件 | 源码检出 | 预构建用户安装 |
 | --- | --- | --- |
-| 共享节点模式与规范数据类型定义 | 仓库根目录下的 `contract/node/` 与 `contract/schemas/node/` | `<release>/share/isos/contract/`，保持相同的相对路径 |
+| 共享节点模式与规范数据类型定义 | 仓库根目录下的 `contract/node/` 与 `contract/foundation/schemas/node/` | `<release>/share/isos/contract/`，保持相同的相对路径 |
 | 随产品交付的服务设置与入门图 | `config/*.toml` 和纳入版本管理的 `config/graph-pool/` 入门图 | 设置位于 `<release>/share/isos/config/`，入门图内嵌于管理器 |
 | 构建产物 | Rust 归属方可执行文件及编译后的注册清单位于默认的 `target/`，EI 与 UI 产物各在自己的构建目录 | `<release>/libexec/`，以及 `<release>/share/isos/` 下的归属方资源 |
 | 保存图与部署绑定 | `<config-root>/graph-pool/` 与 `<config-root>/deployments/` | `<config-root>/graph-pool/` 与 `<config-root>/deployments/` |

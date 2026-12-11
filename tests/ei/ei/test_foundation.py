@@ -179,7 +179,7 @@ def test_owner_diagnostic_failure_does_not_change_lifecycle_result(monkeypatch) 
 _CONFORMANCE = json.loads(
   (
     Path(__file__).resolve().parents[3]
-    / "contract/fixtures/foundation/conformance.json"
+    / "contract/foundation/fixtures/conformance.json"
   ).read_text()
 )["cases"]
 

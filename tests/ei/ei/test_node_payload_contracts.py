@@ -77,7 +77,7 @@ def test_payload_catalog_rejects_namespace_takeover() -> None:
 )
 def test_payload_refs_are_offline_declared_and_acyclic(reference: str) -> None:
   manifest, documents = _fixture()
-  documents["schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["loop"] = {
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["loop"] = {
     "$ref": reference
   }
   with pytest.raises(ValueError):
@@ -89,13 +89,13 @@ def test_payload_refs_reject_excessive_depth_and_missing_local_definition() -> N
   nested: dict[str, Any] = {"type": "number"}
   for _ in range(70):
     nested = {"items": nested}
-  documents["schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["deep"] = (
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["deep"] = (
     nested
   )
   with pytest.raises(ValueError, match="depth exceeded"):
     resolve_catalog(manifest, documents)
   manifest, documents = _fixture()
-  documents["schemas/node/model_request.v0.2.schema.json"]["properties"]["missing"] = {
+  documents["foundation/schemas/node/model_request.v0.2.schema.json"]["properties"]["missing"] = {
     "$ref": "#/$defs/Missing"
   }
   with pytest.raises(ValueError, match="unresolved schema fragment"):
@@ -179,7 +179,7 @@ def test_payload_loader_rejects_unsupported_dynamic_reference_forms(
   keyword: str,
 ) -> None:
   manifest, documents = _fixture()
-  documents["schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
     "escape"
   ] = {
     keyword: "https://example.invalid/remote",
@@ -205,7 +205,7 @@ def test_schema_literals_remain_opaque_even_when_they_contain_reference_keywords
     "examples": [literal],
     "enum": [literal],
   }
-  documents["schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
     "literal"
   ] = literal_schema
   result = resolve_catalog(manifest, documents)
@@ -218,7 +218,7 @@ def test_schema_literals_remain_opaque_even_when_they_contain_reference_keywords
 @pytest.mark.parametrize("target", ["not-a-schema", [True, False]])
 def test_schema_reference_targets_must_be_schema_objects_or_booleans(target) -> None:
   manifest, documents = _fixture()
-  document = documents["schemas/node/arm_monitor_state.v0.2.schema.json"]
+  document = documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]
   document["literal_target"] = target
   document["properties"]["escape"] = {"$ref": "#/literal_target"}
   with pytest.raises(TypeError, match="object or boolean"):
@@ -230,7 +230,7 @@ def test_reference_dag_expansion_is_bounded_by_nodes_and_bytes(
   levels, description_size
 ) -> None:
   manifest, documents = _fixture()
-  document = documents["schemas/node/arm_monitor_state.v0.2.schema.json"]
+  document = documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]
   definitions = {"n0": {"type": "string", "description": "x" * description_size}}
   for index in range(1, levels + 1):
     reference = {"$ref": f"#/$defs/n{index - 1}"}

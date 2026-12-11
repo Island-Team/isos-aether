@@ -86,7 +86,7 @@ def test_shared_registry_conformance_fixture():
   fixture = json.loads(
     (
       Path(__file__).resolve().parents[3]
-      / "contract/node/datatype-registry-v1.fixture.json"
+      / "contract/foundation/fixtures/datatype-registry-v1.fixture.json"
     ).read_text()
   )
   assert fixture["format_version"] == 1

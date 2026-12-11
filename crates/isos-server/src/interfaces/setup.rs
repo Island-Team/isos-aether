@@ -57,7 +57,7 @@ mod tests {
   #[test]
   fn canonical_setup_reply_fixtures_match_typed_boundary() {
     let fixtures: Value = serde_json::from_str(include_str!(
-      "../../../../contract/fixtures/isos-setup-reply.json"
+      "../../../../tests/fixtures/isos-interfaces/isos-setup-reply.json"
     ))
     .unwrap();
     for value in fixtures["valid"].as_array().unwrap() {

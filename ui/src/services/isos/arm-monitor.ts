@@ -1,5 +1,5 @@
-import type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/client/isos.v0.1.1';
-export type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/client/isos.v0.1.1';
+import type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/isos/client/isos.v0.1.6';
+export type { ArmMonitorObservation, ArmMonitorSnapshot } from '../../../../contract/isos/client/isos.v0.1.6';
 import { request } from './api-client';
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);

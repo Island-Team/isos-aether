@@ -72,16 +72,14 @@ def test_eos_catalog_preserves_the_public_wire_surface():
                           capture_output=True, text=True, check=False, env=env)
 
 
-  explicit = run("--contracts", str(ROOT / "contract"), "--compact")
+  explicit = run("--contracts", str(GENERATED), "--compact")
   assert explicit.returncode == 0, explicit.stderr
-  repeat = run("--contracts", str(ROOT / "contract"), "--compact")
+  repeat = run("--contracts", str(GENERATED), "--compact")
   assert repeat.stdout == explicit.stdout
-  from_parent = run("--contracts", str(ROOT), "--compact")
-  assert from_parent.returncode == 0, from_parent.stderr
-  assert from_parent.stdout == explicit.stdout
-  from_generated = run("--contracts", str(GENERATED), "--compact")
-  assert from_generated.returncode == 0, from_generated.stderr
-  assert json.loads(from_generated.stdout) == json.loads(explicit.stdout)
+  for source_path in (ROOT, ROOT / "contract"):
+    source_only = run("--contracts", str(source_path), "--compact")
+    assert source_only.returncode != 0
+    assert "no generated EOS contracts" in source_only.stderr
   default = run("--compact")
   assert default.returncode == 0, default.stderr
   assert json.loads(default.stdout) == json.loads(explicit.stdout)

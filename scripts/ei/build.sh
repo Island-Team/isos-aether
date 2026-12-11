@@ -25,5 +25,6 @@ uv sync --locked --python "$PYTHON_REQUEST" --all-extras --no-build-isolation
 # Shared JSON payload resources are generated Build outputs, not wheel imports.
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_eos_contracts.py"
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/generate_north_http_openapi.py"
+node "$EI_ROOT/../scripts/generate_client_contracts.mjs"
 "$EI_ROOT/.venv/bin/python" "$EI_ROOT/../scripts/check_contract_catalog.py" >/dev/null
 exec uv build --wheel --no-build-isolation "$@"

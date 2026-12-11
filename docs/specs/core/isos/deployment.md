@@ -24,7 +24,7 @@ The three cores share the node profile schema. A profile describes one saved nod
 
 | Files | Source checkout | Prebuilt user installation |
 | --- | --- | --- |
-| Shared node schemas and canonical datatype definitions | `contract/node/` and `contract/schemas/node/` at the repository root | `<release>/share/isos/contract/` with the same relative paths |
+| Shared node schemas and canonical datatype definitions | `contract/node/` and `contract/foundation/schemas/node/` at the repository root | `<release>/share/isos/contract/` with the same relative paths |
 | Shipped service settings and starter graphs | `config/*.toml` and checked-in starters in `config/graph-pool/` | `<release>/share/isos/config/` for shipped settings, starter graphs embedded in the manager |
 | Build outputs | Owner binaries and compiled Rust registries in `target/` by default, EI and UI outputs in their respective build trees | `<release>/libexec/` and owner resources under `<release>/share/isos/` |
 | Saved graphs and deployment bindings | `<config-root>/graph-pool/` and `<config-root>/deployments/` | `<config-root>/graph-pool/` and `<config-root>/deployments/` |

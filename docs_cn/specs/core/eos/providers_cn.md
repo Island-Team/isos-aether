@@ -18,7 +18,7 @@
 
 ## 支持的传输及扩展边界
 
-已实现 HTTP(S) 缓冲 JSON 推理。WebSocket／gRPC 传输、增量流式输出、自动 ArcFace 调度、厂商适配器、读取文件的 VLM 辅助接口，以及专用姿态／抓取算法尚未实现。能力 schema 仍位于 `contract/schemas/models/`；所属节点页面链接实际使用的 schema。
+已实现 HTTP(S) 缓冲 JSON 推理。WebSocket／gRPC 传输、增量流式输出、自动 ArcFace 调度、厂商适配器、读取文件的 VLM 辅助接口，以及专用姿态／抓取算法尚未实现。能力 schema 仍位于 `contract/foundation/schemas/models/`；所属节点页面链接实际使用的 schema。
 
 新增传输须位于相同的有界提供方接口之后，并在声明可用前验证取消、响应上限和失败行为。新增算法须提供节点定义及工厂、类型化图端口及 schema 测试；不要把算法分发或数据变换放进此传输模块。
 

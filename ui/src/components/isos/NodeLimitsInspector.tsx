@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import type { DataTypeDefinition, EosPoolDefinition, NodeGraph, NodeInstance, NodeTypeDefinition } from '@/services/isos/node-graph';
 import type { Language } from '@/types';
-import nodeSchema from '../../../../contract/node/node-instance.schema.json';
-import poolsSchema from '../../../../contract/node/pools.schema.json';
+import nodeSchema from '../../../../contract/foundation/schemas/graph/node-instance.v3.schema.json';
+import poolsSchema from '../../../../contract/foundation/schemas/graph/pools.schema.json';
 import type { GraphNode } from './node-graph-edits';
 
 type JsonObject = Record<string, unknown>;

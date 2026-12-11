@@ -1,5 +1,5 @@
-import type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/client/isos.v0.1.1';
-export type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/client/isos.v0.1.1';
+import type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/isos/client/isos.v0.1.6';
+export type { ButtonActivation, ButtonActivationResult, ButtonResultQuery } from '../../../../contract/isos/client/isos.v0.1.6';
 import { request } from './api-client';
 
 function decodeButtonResult(value: unknown, eventId: string): ButtonActivationResult {

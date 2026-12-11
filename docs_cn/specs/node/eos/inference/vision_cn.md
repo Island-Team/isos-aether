@@ -19,7 +19,7 @@ EOS 视觉推理节点使用[共享请求／结果信封与设置][doc:nodes.eos
 
 ## 目标
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/detection_request.v1.json)和[响应](../../../../../contract/schemas/models/detection_response.v1.json)。节点同时校验 schema 和语义关系。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/detection_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/detection_response.v1.json)。节点同时校验 schema 和语义关系。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ EOS 视觉推理节点使用[共享请求／结果信封与设置][doc:nodes.eos
 
 ## 跟踪人体
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/human_request.v1.json)和[响应](../../../../../contract/schemas/models/human_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/human_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/human_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ EOS 视觉推理节点使用[共享请求／结果信封与设置][doc:nodes.eos
 
 ## 人体姿态
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/human_pose_request.v1.json)和[响应](../../../../../contract/schemas/models/human_pose_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/human_pose_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/human_pose_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ EOS 视觉推理节点使用[共享请求／结果信封与设置][doc:nodes.eos
 
 ## 人脸
 
-操作专用规范字段：[请求](../../../../../contract/schemas/models/face_request.v1.json)和[响应](../../../../../contract/schemas/models/face_response.v1.json)。请求与响应操作必须一致。
+操作专用规范字段：[请求](../../../../../contract/foundation/schemas/models/face_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/face_response.v1.json)。请求与响应操作必须一致。
 
 | 操作 | 必需请求字段 | 结果及约束 |
 | --- | --- | --- |

@@ -156,11 +156,11 @@ mod tests {
   fn shared_golden_messages() {
     for (source, expected) in [
       (
-        include_str!("../../../contract/transport/fixtures/valid.json"),
+        include_str!("../../../contract/foundation/transport/fixtures/valid.json"),
         true,
       ),
       (
-        include_str!("../../../contract/transport/fixtures/invalid.json"),
+        include_str!("../../../contract/foundation/transport/fixtures/invalid.json"),
         false,
       ),
     ] {

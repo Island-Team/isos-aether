@@ -61,7 +61,7 @@ mod tests {
     assert_eq!(failure["data"], Value::Null);
     assert_eq!(failure["ok"], false);
     let fixtures: Value = serde_json::from_str(include_str!(
-      "../../../../contract/fixtures/isos-http-envelope.json"
+      "../../../../tests/fixtures/isos-interfaces/isos-http-envelope.json"
     ))
     .unwrap();
     assert_eq!(success, fixtures["valid"][0]);

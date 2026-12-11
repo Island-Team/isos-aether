@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeGraph } from '@/services/isos/node-graph';
-import { applyNodeDimensions, applyNodeSelection, asyncDemoLayout, fitGraphPanelWidths, graphLayoutKey, graphMirrorKey, graphPanelWidthsKey, parseGraphPanelWidths, parseNodeMirrors, parseNodePositions, persistedGraphLayout, restoredGraphLayout, preserveNodePositions, resizeGraphPanel, removeSelectedNodes } from '@/components/isos/graph-canvas-state';
+import { applyNodeDimensions, applyNodeSelection, asyncDemoLayout, fitGraphPanelWidths, graphLayoutKey, graphPanelWidthsKey, parseGraphPanelWidths, parseNodeMirrors, parseNodePositions, persistedGraphLayout, restoredGraphLayout, preserveNodePositions, resizeGraphPanel, removeSelectedNodes } from '@/components/isos/graph-canvas-state';
 
 const graph = (id: string): NodeGraph => ({ version: '0.2.1', robot: { id, name: id }, cores: {} });
 const forwardDemoPaths = ['isos/ui/button/trigger', 'ei/bridge/input/trigger', 'ei/bridge/output/forwarder', 'eos/interface/ingress/trigger', 'eos/skill/demo/joint_position', 'eos/dispatcher/parts/control', 'eos/hardware/mock/arm'];
@@ -62,7 +62,6 @@ describe('graph canvas state', () => {
   });
 
   it('keeps mirrored ports only in local visual layout', () => {
-    expect(graphMirrorKey(graph('alpha'))).toBe('isosui-v2-layout:alpha:mirrors');
     expect(parseNodeMirrors('{broken')).toEqual({});
     expect(parseNodeMirrors('{"a":true,"b":false,"c":"yes"}')).toEqual({ a: true, b: false });
     expect(parseNodeMirrors('{"cores/isos/layers/eos_hardware/groups/camera/nodes/front":true}')).toEqual({ 'isos/eos_hardware/camera/front': true });
@@ -105,10 +104,8 @@ it('persists displayed positions and mirrors only for nodes in the saved graph',
   expect(layout.mirrors).toEqual({ [path]: true });
 });
 
-it('uses file geometry across browsers and migrates local geometry only before first save', () => {
+it('reads geometry from the graph layout document', () => {
   const layout = { schema_version: '0.1.0' as const, positions: { node: { x: 40, y: 80 } }, mirrors: { node: true } };
-  const legacy = '{"node":{"x":900,"y":500}}';
-  expect(restoredGraphLayout({ revision: 'saved', layout }, legacy, '{"node":false}')).toEqual({ positions: layout.positions, mirrors: layout.mirrors });
-  expect(restoredGraphLayout({ revision: '', layout }, legacy, null).positions.node).toEqual({ x: 900, y: 500 });
-  expect(restoredGraphLayout({ revision: '', layout }, null, null).positions).toEqual(layout.positions);
+  expect(restoredGraphLayout({ revision: 'saved', layout })).toEqual({ positions: layout.positions, mirrors: layout.mirrors });
+  expect(restoredGraphLayout({ revision: '', layout }).positions).toEqual(layout.positions);
 });

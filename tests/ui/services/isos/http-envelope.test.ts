@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fixtures from '../../../../contract/fixtures/isos-http-envelope.json';
+import fixtures from '../../../../tests/fixtures/isos-interfaces/isos-http-envelope.json';
 import { isEnvelope } from '@/services/isos/http-envelope';
 
 describe('canonical HTTP envelope', () => {

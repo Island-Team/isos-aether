@@ -122,7 +122,7 @@ def binding_catalog(sdk: Path, contract: Path, inventory: dict) -> dict[str, dic
     assert digest(index_path) == inventory["files"]["types/index.json"]
     index = json.loads(index_path.read_bytes())
     assert index["format"] == "isos.official-bindings-index.v1"
-    raw = json.loads((contract / "schemas/node/payloads.json").read_bytes())
+    raw = json.loads((contract / "foundation/schemas/node/payloads.json").read_bytes())
     expected = {
         entry["descriptor"]["id"]: entry["descriptor"] for entry in raw["payloads"]
     }

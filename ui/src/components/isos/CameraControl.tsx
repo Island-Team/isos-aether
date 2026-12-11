@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { controlCamera, cameraRateLimited } from '../../services/isos/camera';
 import type { Language } from '../../types';
 
-import type { FreeCameraCapability, CameraPose as Pose, CameraControlReply as ControlReply } from '../../../../contract/client/monitor.v0.2.0';
-export type { FreeCameraCapability } from '../../../../contract/client/monitor.v0.2.0';
+import type { FreeCameraCapability, CameraPose as Pose, CameraControlReply as ControlReply } from '../../../../contract/isos/client/monitor.v0.2.0';
+export type { FreeCameraCapability } from '../../../../contract/isos/client/monitor.v0.2.0';
 /** Time-based local integration; the owner receives bounded absolute poses only. */
 export function integrateCamera(pose: Pose, keys: Set<string>, seconds: number, speed: number): Pose {
   const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS')); const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));

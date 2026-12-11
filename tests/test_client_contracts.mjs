@@ -81,7 +81,7 @@ test('rejects unsupported index signatures and invalid Pick keys instead of weak
 });
 
 test('current FlatNodeGraph projection follows its indexed Omit declaration', () => {
-  const source = readFileSync(new URL('../contract/client/isos.v0.1.1.ts', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../contract/isos/client/isos.v0.1.6.ts', import.meta.url), 'utf8');
   const schema = project(source);
   assert.deepEqual(schema.$defs.FlatNodeGraph.properties.nodes.additionalProperties, {
     type: 'object', additionalProperties: true,

@@ -32,6 +32,9 @@ class ProductInstallerTest(unittest.TestCase):
       shutil.copy2(ROOT / "scripts" / name, self.checkout / "scripts" / name)
     # The installer validates the separate EOS contract build before staging.
     # This fixture supplies stub build outputs for the packaging boundary.
+    (self.checkout / "scripts/generate_client_contracts.mjs").write_text(
+      "// Client projection is covered by the real schema build tests.\n"
+    )
     (self.checkout / "scripts/contract_manifest.py").write_text("pass\n")
     (self.checkout / "scripts/stage_install_contracts.py").write_text(
       "from pathlib import Path\n"

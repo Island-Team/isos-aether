@@ -31,13 +31,13 @@ macro_rules! node_definition {
       validate_result: $result_check,
       request: include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../contract/schemas/models/",
+        "/../../contract/foundation/schemas/models/",
         $schema,
         "_request.v1.json"
       )),
       response: include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../contract/schemas/models/",
+        "/../../contract/foundation/schemas/models/",
         $schema,
         "_response.v1.json"
       )),

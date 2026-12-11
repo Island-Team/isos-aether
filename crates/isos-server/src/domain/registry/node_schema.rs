@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 static TYPE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../../contract/node/node-type.v2.schema.json"
+    "../../../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
   ))
   .expect("embedded node type IDL is JSON");
   jsonschema::validator_for(&schema).expect("embedded node type IDL is valid")
@@ -15,7 +15,7 @@ static TYPE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
 
 static INSTANCE_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../../contract/node/node-instance.v3.schema.json"
+    "../../../../../contract/foundation/schemas/graph/node-instance.v3.schema.json"
   ))
   .expect("embedded node instance IDL is JSON");
   jsonschema::validator_for(&schema).expect("embedded node instance IDL is valid")

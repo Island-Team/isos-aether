@@ -16,7 +16,7 @@ EOS audio inference nodes take typed `request` input and return typed `result` o
 
 ## ASR
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/asr_request.v1.json) and [response](../../../../../contract/schemas/models/asr_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/asr_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/asr_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 
 ## VAD
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/vad_request.v1.json) and [response](../../../../../contract/schemas/models/vad_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/vad_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/vad_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 
 ## TTS
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/tts_request.v1.json) and [response](../../../../../contract/schemas/models/tts_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/tts_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/tts_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |

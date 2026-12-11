@@ -11,12 +11,13 @@
   "scripts": {
     "dev": "webpack serve --mode development --env target=local",
     "start": "npm run dev",
-    "typecheck": "npm run contracts:check && tsc --noEmit",
-    "test": "npm run contracts:check && vitest run",
+    "typecheck": "npm run contracts:prepare && tsc --noEmit",
+    "test": "npm run contracts:prepare && vitest run",
     "build:local": "webpack --mode production --env target=local && node scripts/write-manifest.mjs local",
     "build:hosted": "webpack --mode production --env target=hosted && node scripts/write-manifest.mjs hosted",
     "build": "npm run typecheck && npm run build:local && npm run build:hosted && node scripts/verify-bundles.mjs && npm run build:tui",
     "build:tui": "node scripts/build-tui.mjs",
+    "contracts:prepare": "node ../scripts/generate_client_contracts.mjs",
     "contracts:check": "node ../scripts/generate_client_contracts.mjs --check",
     "contracts:test": "node --test ../tests/test_client_contracts.mjs"
   },

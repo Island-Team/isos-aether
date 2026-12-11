@@ -1,13 +1,13 @@
-import type { InstalledPackage, PackageDownloadPreview, PackageInventory, PackageUninstallPreview, PackageUninstallResult, UuidInstalledPackage } from '../../../../contract/client/packages.v0.1.5';
-export type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/client/packages.v0.1.5';
-import type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
-export type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/client/web-ui-layout.v0.1.0';
+import type { InstalledPackage, PackageDownloadPreview, PackageInventory, PackageUninstallPreview, PackageUninstallResult, UuidInstalledPackage } from '../../../../contract/isos/client/packages.v0.1.5';
+export type { InstalledPackage, PackageDownloadPreview } from '../../../../contract/isos/client/packages.v0.1.5';
+import type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/isos/client/web-ui-layout.v0.1.0';
+export type { WebUiGraphLayout, WebUiGraphLayoutDocument } from '../../../../contract/isos/client/web-ui-layout.v0.1.0';
 import { request } from './api-client';
 import type {
   GraphCatalogSnapshot as ClientCatalogSnapshot,
   NodeTypeCatalog as ClientNodeTypeCatalog,
   NodeTypeDefinition as ClientNodeTypeDefinition,
-} from '../../../../contract/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.6';
 
 import type {
   NodeExtension,
@@ -67,7 +67,7 @@ import type {
   UuidGraphPackageLineageBinding,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.6';
 export type {
   NodeExtension,
   ServiceDefinition,
@@ -124,7 +124,7 @@ export type {
   PackageConfigValidation,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.6';
 /** The endpoint metadata published by the owner catalog alongside the base client model. */
 export type NodeEndpointDefinition = {
   name: string;

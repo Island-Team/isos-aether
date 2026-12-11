@@ -228,7 +228,7 @@ mod wire_tests {
   #[test]
   fn canonical_manager_fixtures_match_typed_boundary() {
     let fixtures: Value = serde_json::from_str(include_str!(
-      "../../../../contract/fixtures/isos-manager-request.json"
+      "../../../../tests/fixtures/isos-interfaces/isos-manager-request.json"
     ))
     .unwrap();
     for value in fixtures["valid"].as_array().unwrap() {
@@ -253,7 +253,7 @@ mod wire_tests {
     .unwrap();
     let validator = jsonschema::validator_for(&schema).unwrap();
     let fixtures: Value = serde_json::from_str(include_str!(
-      "../../../../contract/fixtures/isos-manager-reply.json"
+      "../../../../tests/fixtures/isos-interfaces/isos-manager-reply.json"
     ))
     .unwrap();
     for value in fixtures["valid"].as_array().unwrap() {

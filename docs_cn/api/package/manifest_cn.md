@@ -103,7 +103,7 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 **完整图。** 模式 `0.2.3` 与 `0.2.4` 支持可选的 `graphs` 数组，缺省为空。`graphs[]` 最多 64 项，包含唯一且符合部署名规则的 `id`、`description`（最多 1024 个 UTF-8 字节）、包内相对 `path` 和 64 位十六进制 `sha256`。路径必须指向包内普通文件，不含符号链接、空分量、`.` 或 `..`。导入验证摘要、受支持图格式和软件包引用，图最大 1 MiB。完整图作为草稿贡献，与复用节点集分开；导入保留原字节，不覆盖现有池名称，也不授予 Apply/Run 权限。
 
-**生成的软件包目录。** 引导式构建在载荷中写入 `generated/catalog.json`。`release.json` 中的归档摘要绑定该索引。归档省略索引时使用清单内的发行贡献。索引存在时须为最大 64 KiB 的 JSON 对象，并要求清单内包含 `node_contributions`。索引包含 `contract: "isos.package-catalog@v1"`、必需的 `node_types` 和 `types` 引用，以及缺省为空的可选 `proto_sources` 数组。额外字段和显式 null 均无效。每个文件引用包含包内相对路径 `path` 和 64 位小写十六进制摘要 `sha256`。节点引用指向子目录中的 `node-types.json`，归档根目录的同名文件由管理器维护。类型引用指向 `types.json`。两个文件均为最大 4 MiB 的 JSON 数组。IsOS 校验其精确字节，并核对条目及顺序分别与 `node_contributions.node_types` 和 `node_contributions.data_types` 一致。
+**生成的软件包目录。** 引导式构建在载荷中写入 `generated/catalog.json`。`release.json` 中的归档摘要绑定该索引。归档省略索引时使用清单内的发行贡献。索引存在时须为最大 64 KiB 的 JSON 对象，并要求清单内包含 `node_contributions`。引导式构建写入 `contract: "isos.package-catalog@v2"`、必需的 `node_types`、`types` 和 `type_usage` 引用，以及缺省为空的可选 `proto_sources` 数组。已有的 v1 索引省略 `type_usage`。v2 的使用索引指向 `generated/type-usage.json`，这是一个最大 4 MiB 的对象，以软件包已声明图端口所用的精确数据类型 ID 为键。每条记录包含节点类型、端口名及输入或输出方向。验证时根据节点目录重新计算该索引。独立数据类型导出保留在 `types.json` 中。额外字段和显式 null 均无效。每个文件引用包含包内相对路径 `path` 和 64 位小写十六进制摘要 `sha256`。节点引用指向子目录中的 `node-types.json`，归档根目录的同名文件由管理器维护。类型引用指向 `types.json`。两个文件均为最大 4 MiB 的 JSON 数组。IsOS 校验其精确字节，并核对条目及顺序分别与 `node_contributions.node_types` 和 `node_contributions.data_types` 一致。
 
 目录可保留最多 128 个被引用的 UTF-8 `.proto` 文件，每个最大 1 MiB。引用路径不得重复，长度最多 240 字节，仅可使用 ASCII 字母、数字、点、下划线、连字符和路径分隔符。路径必须解析到载荷内的普通文件，拒绝符号链接、空分量、`.` 和 `..`。安装时通过摘要校验保留的源码字节，并在回执中记录选定归档及载荷摘要。节点和数据类型声明仍需经过现有的归属方准入校验。
 

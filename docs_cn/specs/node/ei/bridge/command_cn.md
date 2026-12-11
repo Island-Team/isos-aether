@@ -62,7 +62,7 @@ flowchart LR
 
 ### 载荷与行为
 
-[共享认知类型][doc:types.cognition] 和规范[语义动作 schema](../../../../../contract/schemas/node/semantic_action.v0.1.schema.json) 拥有复用载荷字段。推理文本必须恰为一个符合 `semantic_action@v0.1` 的 JSON 对象，不允许 Markdown 围栏、额外字段、重复键或非有限数。动作的 `request_id`、`context_id` 都必须等于当前请求 ID。`action_id` 是模型提供的标识，不授予执行权限，也不替代请求围栏。只有 `completed`、`finish_reason:"stop"` 且无错误的推理可产生提案。参数必须符合配置 schema。
+[共享认知类型][doc:types.cognition] 和规范[语义动作 schema](../../../../../contract/foundation/schemas/node/semantic_action.v0.1.schema.json) 拥有复用载荷字段。推理文本必须恰为一个符合 `semantic_action@v0.1` 的 JSON 对象，不允许 Markdown 围栏、额外字段、重复键或非有限数。动作的 `request_id`、`context_id` 都必须等于当前请求 ID。`action_id` 是模型提供的标识，不授予执行权限，也不替代请求围栏。只有 `completed`、`finish_reason:"stop"` 且无错误的推理可产生提案。参数必须符合配置 schema。
 
 新准入的唯一请求替换原当前请求。相同请求重放为空操作，包括完成或替换后；它不会重新设置当前请求或刷新期限。已准入请求 ID 的内容发生变化则拒绝。不同请求/运行/修订、超时、不完整或失败推理以及未支持的目标/原语/版本均拒绝，不产生提案。接收成功后先消耗当前请求再发布。完全相同的已接收结果重放为空操作；同一 ID 的结果内容变化则拒绝。重复轮询和相同编译重放都不能重复提案。错误通过 owner 输入失败边界呈现。
 

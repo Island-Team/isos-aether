@@ -8,7 +8,7 @@ import type { CoreReadiness, CurrentLogPage, ProcessStatus, SetupStatus } from '
 
 type Locale = 'en' | 'cn';
 type View = 'home' | 'eos' | 'ei' | 'logs';
-import type { UiConfig } from '../../../contract/client/isos.v0.1.1';
+import type { UiConfig } from '../../../contract/isos/client/isos.v0.1.6';
 const words = {
   en: { title: 'IsOS', home: 'Home', eos: 'EOS', ei: 'EI', logs: 'Logs', state: 'State', saved: 'Saved revision', active: 'Active revision', run: 'Run', stop: 'Stop', refresh: 'Refresh', quit: 'Quit', loading: 'Connecting to IsOS…', unavailable: 'Unavailable', noLogs: 'No current events', noCore: 'No owner state', ready: 'Ready', blocked: 'Blocked', confirmRun: 'Press r again to Run the saved revision', confirmStop: 'Press s again to Stop the deployment', cancelled: 'Action cancelled', pending: 'Working…', unknown: 'Stop outcome is uncertain; inspect IsOS status and logs.' },
   cn: { title: 'IsOS', home: '首页', eos: 'EOS', ei: 'EI', logs: '日志', state: '状态', saved: '已保存修订', active: '活动修订', run: '运行', stop: '停止', refresh: '刷新', quit: '退出', loading: '正在连接 IsOS…', unavailable: '不可用', noLogs: '当前没有事件', noCore: '没有所有者状态', ready: '就绪', blocked: '阻止', confirmRun: '再次按 r 运行已保存修订', confirmStop: '再次按 s 停止部署', cancelled: '已取消操作', pending: '处理中…', unknown: '停止结果不确定；请查看 IsOS 状态和日志。' },

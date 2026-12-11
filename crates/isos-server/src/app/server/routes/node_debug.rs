@@ -74,13 +74,11 @@ fn connections(nodes: &serde_json::Map<String, Value>, selected: &str) -> Vec<Va
 
 fn used_data_types(definition: &Value, catalog: &Value) -> Vec<Value> {
   let mut used = std::collections::BTreeMap::<String, Vec<Value>>::new();
-  for direction in ["inputs", "outputs"] {
-    for port in definition[direction].as_array().into_iter().flatten() {
-      if let Some(id) = port["data_type"].as_str() {
-        used.entry(id.into()).or_default().push(json!({
-          "direction":direction,"port":port["name"]
-        }));
-      }
+  for (direction, port) in crate::domain::registry::graph_contracts::ports(definition) {
+    if let Some(id) = port["data_type"].as_str() {
+      used.entry(id.into()).or_default().push(json!({
+        "direction":direction,"port":port["name"]
+      }));
     }
   }
   used.into_iter().map(|(id, ports)| {

@@ -30,6 +30,31 @@ struct RuntimeConfig {
   logging: LoggingConfig,
   #[serde(default)]
   package_host_inputs: BTreeMap<String, PathBuf>,
+  contracts: ContractsConfig,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct ContractsConfig {
+  root: Option<PathBuf>,
+}
+
+pub(crate) fn contract_pool_root() -> Result<PathBuf> {
+  let override_path = std::env::var_os("ISOS_CONFIG");
+  let path = runtime_config_path(override_path.as_deref())?;
+  let source = merged_config_source(&path, override_path.is_some())?;
+  let config: RuntimeConfig =
+    toml::from_str(&source).with_context(|| format!("parse {}", path.display()))?;
+  match config.contracts.root {
+    Some(root) => {
+      ensure!(
+        root.is_absolute(),
+        "contracts.root must be an absolute path"
+      );
+      Ok(root)
+    }
+    None => Ok(Paths::discover()?.data.join("cache/contracts")),
+  }
 }
 
 #[derive(Debug, Deserialize)]
@@ -218,6 +243,12 @@ fn config_values(source: &str, repo_root: &Path) -> Result<BTreeMap<String, Stri
 
 fn config_values_from(config: RuntimeConfig, repo_root: &Path) -> Result<BTreeMap<String, String>> {
   validate_stop_budget(&config.deployment)?;
+  if let Some(root) = &config.contracts.root {
+    ensure!(
+      root.is_absolute(),
+      "contracts.root must be an absolute path"
+    );
+  }
   let mut values = BTreeMap::new();
   if let Some(timeout) = config.deployment.stop_timeout_ms {
     values.insert("ISOS_STOP_TIMEOUT_MS".into(), timeout.to_string());
@@ -437,6 +468,7 @@ const RUNTIME_CONFIG_SECTIONS: &[&str] = &[
   "deployment",
   "logging",
   "package_host_inputs",
+  "contracts",
 ];
 
 const SHARED_CONFIG_SECTIONS: &[&str] = &[
@@ -445,6 +477,7 @@ const SHARED_CONFIG_SECTIONS: &[&str] = &[
   "deployment",
   "logging",
   "package_host_inputs",
+  "contracts",
   "install",
   "ui",
   "connection",

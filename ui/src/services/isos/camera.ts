@@ -1,4 +1,4 @@
-import type { CameraControlRequest, CameraControlReply } from '../../../../contract/client/monitor.v0.2.0';
+import type { CameraControlRequest, CameraControlReply } from '../../../../contract/isos/client/monitor.v0.2.0';
 import { IsosApiError, request } from './api-client';
 export async function controlCamera(body: CameraControlRequest): Promise<CameraControlReply> {
   return request<CameraControlReply>('/vision/control', 'POST', body);

@@ -33,7 +33,7 @@ class SharedResources:
       for path in sorted(item for item in root.rglob("*") if item.is_file()):
         relative = PurePosixPath(path.relative_to(root).as_posix())
         if source_build:
-          generated_path = _generated_eos_schema(relative)
+          generated_path = _generated_schema(relative)
           if (root == source and generated_path) or (
             root == generated and not generated_path
           ):
@@ -58,7 +58,7 @@ class SharedResources:
     """Return a logical directory when exactly one root contributes it."""
     key = Path(relative)
     matches = tuple(root / key for root in self.roots if (root / key).is_dir())
-    if len(matches) > 1 and _generated_eos_schema(PurePosixPath(key)):
+    if len(matches) > 1 and _generated_schema(PurePosixPath(key)):
       indexed = self.under(PurePosixPath(key))
       contributors = tuple(
         path
@@ -87,8 +87,14 @@ class SharedResources:
     )
 
 
-def _generated_eos_schema(path: PurePosixPath) -> bool:
+def _generated_schema(path: PurePosixPath) -> bool:
   parts = path.parts
+  if len(parts) == 3 and parts[:2] == ("schemas", "isos"):
+    return parts[2] in {
+      "client-models.v0.1.6.json",
+      "packages-models.v0.1.5.json",
+      "monitor-models.v0.2.0.json",
+    }
   return (
     len(parts) >= 2
     and parts[0] == "schemas"
