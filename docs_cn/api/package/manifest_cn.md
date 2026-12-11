@@ -111,7 +111,7 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 新生成的模板还会在 `contracts` 中声明 `isos.package-uuid.<uuid>`。IsOS 将其与绑定摘要的谱系文件比对。支持登记的 Package Center 可在发布前将声明的 UUID 与发布者绑定比对。只声明原有谱系令牌的已安装归档仍可读取。验证发行闭包的绑定见[图谱系绑定][doc:sdk.node.requirements]。
 
-**旧发行版回执。** 接纳经过审查的旧清单时，安装 schema 4 UUID 回执并保留原发行版字节。回执新增 `historical_attestation_sha256`，记录由管理器保存的 `historical-attestation.json` 文件摘要。该辅助文件保存精确签名的审查证明及 Center 公钥。离线核对证明签名和精确引用时，比对已存 UUID 授权、回执及清单。若旧载荷内含 UUID 声明，必须与经审查的 UUID 一致。接纳保留原发行版模式、归档内容和具名回执。获取和迁移流程见[软件包操作][doc:packages]。
+**旧发行版回执。** 接纳经过审查的旧清单时，安装 schema 4 UUID 回执并保留原发行版字节。回执新增 `historical_attestation_sha256`，记录由管理器保存的 `historical-attestation.json` 文件摘要。该辅助文件保存精确签名的审查证明及 Center 公钥。离线核对证明签名和精确引用时，比对已存 UUID 授权、回执及清单。若旧载荷内含 UUID 声明，必须与经审查的 UUID 一致。接纳保留原发行版模式、归档内容和具名回执。审查获取流程见[软件包操作][doc:packages]。
 
 **Center 授权连续性。** `isos.package-origin-transfer@v1` 签名载荷除 `contract` 外，还包含 `uuid`、正整数 `sequence`、`previous_sha256`、`from`、`to` 和 `releases`。每个授权对象包含来源 ID 与 `key_id`，后者是原始 Ed25519 公钥的小写 SHA-256 摘要。发行版映射将每个已发布的精确版本关联到经验证的规范清单 SHA-256。保留所有此前承诺的发行版及其原摘要，并包含交出授权的 Center 所发布的全部发行版。IsOS 对兼容的签名索引清单返回 `receipt_manifest_sha256`，已安装回执中对应字段为 `release_sha256`。首次序号为 1，前序为空。后续载荷使用上一次已接受证明的摘要及下一个序号。
 

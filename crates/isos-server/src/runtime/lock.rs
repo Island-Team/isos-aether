@@ -8,13 +8,6 @@ pub struct Lock(fs::File);
 
 impl Lock {
   pub fn take(paths: &Paths) -> Result<Self> {
-    let lock = Self::take_cutover(paths)?;
-    crate::domain::profiles::ensure_no_cutover(paths)?;
-    Ok(lock)
-  }
-
-  /// Only cutover and its recovery may acquire this lock with a journal present.
-  pub(crate) fn take_cutover(paths: &Paths) -> Result<Self> {
     paths.prepare()?;
     let file = fs::OpenOptions::new()
       .create(true)
@@ -24,7 +17,9 @@ impl Lock {
       .open(paths.runtime.join("manager.lock"))?;
     let result = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) };
     ensure!(result == 0, "cannot lock IsOS manager state");
-    Ok(Self(file))
+    let lock = Self(file);
+    crate::domain::profiles::ensure_no_cutover(paths)?;
+    Ok(lock)
   }
 }
 

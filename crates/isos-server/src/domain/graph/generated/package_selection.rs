@@ -69,18 +69,9 @@ pub(super) fn inventory(
   graph: &Value,
 ) -> Result<(Vec<PackageEntry>, Vec<PackageConfigEntry>), Diagnostic> {
   let packages = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
-  inventory_with_packages(paths, deployment, graph, &packages)
-}
-
-pub(super) fn inventory_with_packages(
-  paths: &Paths,
-  deployment: &str,
-  graph: &Value,
-  packages: &[packages::VerifiedPackage],
-) -> Result<(Vec<PackageEntry>, Vec<PackageConfigEntry>), Diagnostic> {
   Ok((
-    package_inventory(packages)?,
-    package_config_inventory(paths, deployment, graph, packages)?,
+    package_inventory(&packages)?,
+    package_config_inventory(paths, deployment, graph, &packages)?,
   ))
 }
 
@@ -425,7 +416,6 @@ pub(super) fn require_checks(
   graph: &Value,
   packages: &[PackageEntry],
   configs: &[PackageConfigEntry],
-  verified_packages: Option<&[packages::VerifiedPackage]>,
 ) -> Result<(), Diagnostic> {
   use packages::package_config::{checker_inputs, execute_check, selected_verified};
 
@@ -436,14 +426,8 @@ pub(super) fn require_checks(
   if selected_checks.peek().is_none() {
     return Ok(());
   }
-  let handles;
-  let verified = match verified_packages {
-    Some(verified) => verified,
-    None => {
-      handles = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
-      &handles
-    }
-  };
+  let handles = packages::verify_graph_packages(paths, graph).map_err(|_| missing("package"))?;
+  let verified = &handles;
   if package_inventory(verified)? != packages {
     return Err(mismatch());
   }

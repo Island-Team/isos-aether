@@ -1119,8 +1119,6 @@ pub(crate) fn run(
   );
   let selection_started = Instant::now();
   let store_lock = crate::domain::profiles::StoreLock::take(paths)?;
-  // A failed cutover can leave a journal after preflight. Recheck while
-  // holding the store lock that protects both activation and the Run receipt.
   crate::domain::profiles::ensure_no_cutover(paths)?;
   crate::domain::graph::requirements::check_isos(&graph, env!("CARGO_PKG_VERSION"))?;
   if crate::domain::profiles::metadata(paths)?.is_some() {
@@ -1226,7 +1224,7 @@ pub(crate) fn run(
     core_setup::check_extension_support(paths, &core, &verified, environment.as_ref(), false)?;
     requests.push((core, request));
   }
-  // Apply and cutover publish under the same store lock. Verify the pool path
+  // Apply publishes under the same store lock. Verify the pool path
   // as well as its bytes before making this proposal durable.
   crate::domain::graph::graph_apply::check_service_dependencies(&graph, &verified)?;
   verify_run_graph(paths, name, &graph_path, &revision)?;
@@ -1943,51 +1941,6 @@ mod tests {
     .unwrap();
     assert_eq!(audit["recovery_method"], "emergency_signal_unproven");
     assert_eq!(audit["physical_safety"], "unproven");
-  }
-
-  #[test]
-  fn pending_profile_cutover_blocks_start_and_restart_before_owner_setup() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = paths(temp.path());
-    let profile = crate::domain::profiles::Profile {
-      name: "fixture".into(),
-      home: temp.path().into(),
-      store: temp.path().join("store"),
-    };
-    config::atomic_write(
-      &paths.config.join("profile.json"),
-      &serde_json::to_vec(&profile).unwrap(),
-    )
-    .unwrap();
-    config::atomic_write(
-      &crate::domain::profiles::cutover_journal::path(&paths),
-      b"incomplete journal",
-    )
-    .unwrap();
-    let completed = json!({
-      "run_id":"r42","revision":"a".repeat(64),"pending":true,
-      "stop_requested":true,"attempted":["eos"],"stopped":["eos"]
-    });
-    config::atomic_write(
-      &last_stop_path(&paths, "test"),
-      &serde_json::to_vec(&completed).unwrap(),
-    )
-    .unwrap();
-
-    let blocked = crate::domain::profiles::ensure_no_cutover(&paths)
-      .unwrap_err()
-      .to_string();
-    let owners = crate::runtime::owners::owner_services::supervisor(&paths);
-    for restart in [false, true] {
-      let error = run(&paths, "test", None, restart, &owners).unwrap_err();
-      assert_eq!(error.to_string(), blocked);
-      assert!(!state_path(&paths, "test").exists());
-    }
-    assert_eq!(
-      status(&paths, "test").unwrap()["terminal"]["outcome"],
-      "confirmed"
-    );
-    assert!(stop(&paths, "test").is_ok());
   }
 
   #[test]

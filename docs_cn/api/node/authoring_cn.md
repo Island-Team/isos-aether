@@ -40,7 +40,7 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 <a id="doc-sdk-compatibility"></a><a id="compatibility"></a>
 
-**版本兼容性。** 软件包、图、载荷和线协议的[版本身份][doc:versions.current-version-identities]独立演进。更新固定版本时，请查阅[读取器预检][doc:sdk.package.reader-and-feature-preflight]及[保存图或软件包的迁移规则][doc:sdk.node.migrate-a-saved-profile-or-package-implementation]。资格验证保留选定的固定版本。
+**版本兼容性。** 软件包、图、载荷和线协议的[版本身份][doc:versions.current-version-identities]独立演进。更新固定版本时，请查阅[读取器预检][doc:sdk.package.reader-and-feature-preflight]。资格验证保留选定的固定版本。
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
@@ -56,7 +56,6 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <saved-instances_cn.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.namespaces]: <declaration_cn.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-declaration-rules]: <declaration_cn.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>

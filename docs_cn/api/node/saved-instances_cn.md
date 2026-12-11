@@ -2,13 +2,13 @@
 
 [English][doc:sdk.node.saved-instances:en] | [API][doc:interfaces] > 保存的节点实例
 
-保存的节点实例选择一个已注册的节点类型，并在图中记录实例配置。保存图也记录部署准入或迁移审查所用的软件包选择和要求。
+保存的节点实例选择一个已注册的节点类型，并在图中记录实例配置。保存图也记录部署准入所用的软件包选择和要求。
 
 <a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
 ## 保存的节点实例
 
-图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。已发布图 `0.2.0` 及开发格式 `0.3.0`/`0.3.1` 文件可只读查看。 纯软件图将 `eos_instances` 声明为空对象。
+图格式 `0.2.1` 有一个顶层 `nodes` 对象，以及 `robots`、`eos_instances` 和[需求][doc:sdk.node.requirements]。IsOS 与 EI 键为四个非空路径段；EOS 键为五段，含已声明的 EOS 实例。所有段遵循注册标识符规则。映射键是唯一节点实例身份；提供 `id` 字段或顶层 `cores` 对象会被拒绝。`node_type` 选择在该准确位置注册的 `<core>.<layer>.<group>.<type>@v0.2`。JSON 与 TOML 均以完整路径作为一个键；TOML 写为 `[nodes."eos/primary/dispatcher/parts/control"]`。节点类型和软件包版本独立于图格式。纯软件图将 `eos_instances` 声明为空对象。
 
 | 字段 | 含义 |
 | --- | --- |
@@ -47,9 +47,7 @@
 
 **开发软件包选择：** 软件包引用可使用 `version:"source"`；`requirements.packages` 中对应条目也必须为 `source`。它选择为该 ID 显式登记的本地源码目录，构建当前磁盘内容，包括未提交修改。管理器将其解析为已验证的数字版本供准入使用；保存图保留选择值。同一 ID 的源码与数字版本引用冲突，缺失绑定会拒绝准备。登记与批准流程见[软件包准备][doc:packages]。
 
-产品边界使用 SemVer，包含下界、不包含上界。新图及显式迁移默认从当前 IsOS 版本到下一补丁版（不含）；保存保留已编写的范围。无软件包的图使用空 `packages` 映射。产品、图和软件包版本相互独立。
-
-**从未发布的 0.2.3 检出迁移。** 这些构建生成的图可能要求 IsOS `>=0.2.3,<0.2.4`，因此 `0.2.2` 候选版会拒绝该范围。先审查图的副本及其精确软件包引用的兼容性，再将版本范围调整为包含 `0.2.2`，并对审查后的草稿执行 Check 和 Apply。配置迁移与 `pkg requirements` 保留图中声明的产品范围。
+产品边界使用 SemVer，包含下界、不包含上界。新图默认从当前 IsOS 版本到下一补丁版（不含）；保存保留已编写的范围。无软件包的图使用空 `packages` 映射。产品、图和软件包版本相互独立。
 
 软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见启动 profile。
 
@@ -90,28 +88,15 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 
 选中的 EOS 实例运行在 EOS 归属进程中。一个 Dispatcher 只服务该实例内的部件，因此仅服务一个机器人。多个 Dispatcher 可划分同一机器人的部件；整个机群的调度和协作仍在 Dispatcher 职责之外。
 
-<a id="migration"></a><a id="doc-sdk-node-migrate-a-saved-profile-or-package-implementation"></a>
-
-## 迁移保存配置或软件包实现
-
-保存的扁平图 `0.2.1` 与嵌套归属方运行时 profile `0.2.1` 是不同契约，按归属接口及结构区分。IsOS 将保存的 `nodes` 映射转换为选中归属方的 `cores`/层级投影；版本字符串相同不代表两种表示可互换。当前保存实例使用图 `0.2.1`，包含机器人/EOS 实例映射和规范路径键。
-
-使用当前图草稿保留所需的机器人 ID、节点设置、连接和精确软件包版本。审查 EOS 实例路径和 Dispatcher 部件绑定，然后[保存、验证并 Apply 草稿][doc:interfaces.server.isos.graph-api-v1]。应用后验证投递、拒绝、失败及 Stop。
-
-软件包迁移独立进行：实现字节或契约变化时发布新的精确版本，选择新固定版本，审查设置与端口并重新准入。并列安装不会升级图固定版本。开发载荷变化后必须显式重新链接。不同的数据含义需要独立载荷 ID；ABI 变化要求实现新 ABI 且核心支持。v2 原生接口不能替代 v1 通用软件输入。见[原生 ABI 选择][doc:sdk.native.choose-the-abi]和[软件包兼容性][doc:sdk.package.verified-package-admission]。
-
 <!-- doc-links:start -->
 [doc:contract.node]: <../type/descriptors_cn.md#doc-contract-node-source>
 [doc:design.isos.runtime]: <../../specs/core/isos/deployment_cn.md>
 [doc:interfaces]: <../../api_cn.md>
-[doc:interfaces.server.isos.graph-api-v1]: <../server/isos_cn.md#doc-interfaces-server-isos-graph-api-v1>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:packages.configure-and-compose]: <../../start/packages_cn.md#doc-packages-configure-and-compose>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
-[doc:sdk.native.choose-the-abi]: <native_cn.md#doc-sdk-native-choose-the-abi>
 [doc:sdk.node.debug-input-admission]: <registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.requirements]: <#图需求>
 [doc:sdk.node.saved-instances:en]: <../../../docs/api/node/saved-instances.md>
-[doc:sdk.package.verified-package-admission]: <../server/package-admission_cn.md#doc-sdk-package-verified-package-admission>
 <!-- doc-links:end -->

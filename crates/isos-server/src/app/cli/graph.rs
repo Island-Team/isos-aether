@@ -24,17 +24,6 @@ pub(crate) enum GraphCommand {
   Check { name: String },
   /// Apply the revision most recently checked for this deployment.
   Apply { name: String },
-  /// Preview or activate an identical graph using its verified UUID slots.
-  Cutover {
-    name: String,
-    #[arg(long)]
-    revision: Option<String>,
-    #[arg(long)]
-    approve_plan: Option<String>,
-    /// Additional deployment and target graph, as DEPLOYMENT=GRAPH.
-    #[arg(long, value_name = "DEPLOYMENT=GRAPH")]
-    also: Vec<String>,
-  },
 }
 
 pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Result<()> {
@@ -42,8 +31,7 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
   let name = match &command {
     GraphCommand::New { name, .. }
     | GraphCommand::Check { name }
-    | GraphCommand::Apply { name }
-    | GraphCommand::Cutover { name, .. } => name,
+    | GraphCommand::Apply { name } => name,
   };
   validate_deployment_name(name)?;
   let pool = paths.graph_pool_path(name);
@@ -54,23 +42,6 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
     .join(name);
   let check = invocation(deployment, &["graph", "check", name])?;
   let (action, revision, tip) = match &command {
-    GraphCommand::Cutover {
-      revision,
-      approve_plan,
-      also,
-      ..
-    } => {
-      let response = crate::domain::graph::cutover::switch(
-        paths,
-        deployment,
-        name,
-        revision.as_deref(),
-        approve_plan.as_deref(),
-        also,
-      )?;
-      println!("{}", serde_json::to_string_pretty(&response)?);
-      return Ok(());
-    }
     GraphCommand::New { template, .. } => {
       let draft = match template.as_str() {
         "mock" => starter::mock_draft(deployment)?,

@@ -747,10 +747,6 @@ anchor = "doc-sdk-node-node-declaration-rules"
 page = "sdk.node.registry-and-inspection"
 anchor = "doc-sdk-node-custom-node-registry-v023"
 
-[topics."sdk.node.migrate-a-saved-profile-or-package-implementation"]
-page = "sdk.node.saved-instances"
-anchor = "doc-sdk-node-migrate-a-saved-profile-or-package-implementation"
-
 [topics."sdk.node.debug-input-admission"]
 page = "sdk.node.registry-and-inspection"
 anchor = "doc-sdk-node-debug-input-admission"

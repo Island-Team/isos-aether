@@ -466,52 +466,6 @@ impl LineageRequirements {
   }
 }
 
-/// Preserve the verified bytes and any existing trust anchor when changing slots.
-pub(super) fn check_store_migration(
-  before: &[(PackagePin, VerifiedPackage)],
-  after: &[VerifiedPackage],
-) -> Result<()> {
-  let after: BTreeMap<_, _> = after
-    .iter()
-    .map(|package| (&package.release.id, package))
-    .collect();
-  ensure!(
-    before.len() == after.len(),
-    "UUID store migration changes the graph package closure"
-  );
-  for (pin, package) in before {
-    let old = &package.receipt;
-    let after = after
-      .get(&pin.id)
-      .with_context(|| format!("UUID store migration removes {}", pin.id))?;
-    let new = &after.receipt;
-    let same_authority = match (&old.center, &new.center) {
-      (None, _) => true,
-      (Some(source), Some(target)) => {
-        (source.source == target.source && source.key_id == target.key_id)
-          || identity_store::reviewed_historical_successor(after, &source.source, &source.key_id)?
-      }
-      _ => false,
-    };
-    ensure!(
-      old.version == new.version
-        && (old.package_uuid == new.package_uuid
-          || (old.package_uuid.is_none() && new.historical_attestation_sha256.is_some()))
-        && old.release_sha256 == new.release_sha256
-        && old.payload_sha256 == new.payload_sha256
-        && old
-          .asset_sha256
-          .as_ref()
-          .is_none_or(|asset| new.asset_sha256.as_ref() == Some(asset))
-        && same_authority,
-      "UUID store migration changes bound package {}@{}",
-      pin.id,
-      pin.version
-    );
-  }
-  Ok(())
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;

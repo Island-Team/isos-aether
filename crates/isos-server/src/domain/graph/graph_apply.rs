@@ -247,15 +247,6 @@ fn eos_presence_diagnostic(graph: &Value) -> Option<Diagnostic> {
 }
 
 pub fn prepare(paths: &Paths, name: &str, proposal: &Proposal) -> Result<Prepared, Diagnostic> {
-  prepare_with_packages(paths, name, proposal, None)
-}
-
-pub(super) fn prepare_with_packages(
-  paths: &Paths,
-  name: &str,
-  proposal: &Proposal,
-  verified: Option<&[packages::VerifiedPackage]>,
-) -> Result<Prepared, Diagnostic> {
   super::eos_topology::check_supported(&proposal.graph)?;
   super::requirements::check_isos(&proposal.graph, env!("CARGO_PKG_VERSION")).map_err(|error| {
     diagnostic(
@@ -266,15 +257,9 @@ pub(super) fn prepare_with_packages(
   })?;
   if proposal.graph["version"] == super::multi_eos::MULTI_VERSION {
     let saved = super::multi_eos::to_multi_flat(&proposal.graph)?;
-    let resolved;
-    let verified_packages = match verified {
-      Some(verified) => verified,
-      None => {
-        resolved = packages::verify_graph_packages(paths, &proposal.graph)
-          .map_err(|error| package_diagnostic(&error))?;
-        &resolved
-      }
-    };
+    let resolved = packages::verify_graph_packages(paths, &proposal.graph)
+      .map_err(|error| package_diagnostic(&error))?;
+    let verified_packages = &resolved;
     check_service_dependencies(&proposal.graph, verified_packages)?;
     super::hardware_bindings::verify(&saved, verified_packages)?;
     let (owner_catalogs, ei_catalog) = std::thread::scope(|scope| {
@@ -415,15 +400,9 @@ pub(super) fn prepare_with_packages(
         "graph permits only isos, ei, and eos cores",
       ));
     }
-    let resolved;
-    let verified_packages = match verified {
-      Some(verified) => verified,
-      None => {
-        resolved = packages::verify_graph_packages(paths, &proposal.graph)
-          .map_err(|error| package_diagnostic(&error))?;
-        &resolved
-      }
-    };
+    let resolved = packages::verify_graph_packages(paths, &proposal.graph)
+      .map_err(|error| package_diagnostic(&error))?;
+    let verified_packages = &resolved;
     check_service_dependencies(&proposal.graph, verified_packages)?;
     for graph_instance in graph_contract::instances(&proposal.graph) {
       if graph_instance.path.starts_with("eos/") {

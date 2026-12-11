@@ -40,7 +40,7 @@ Follow external package authoring to build, select, and qualify an implementatio
 
 <a id="doc-sdk-compatibility"></a><a id="compatibility"></a>
 
-**Version compatibility.** Package, graph, payload and wire [version identities][doc:versions.current-version-identities] evolve independently. Check [reader preflight][doc:sdk.package.reader-and-feature-preflight] and [saved graph or package migration][doc:sdk.node.migrate-a-saved-profile-or-package-implementation] when updating a pinned release. Qualification preserves the selected pin.
+**Version compatibility.** Package, graph, payload and wire [version identities][doc:versions.current-version-identities] evolve independently. Check [reader preflight][doc:sdk.package.reader-and-feature-preflight] when updating a pinned release. Qualification preserves the selected pin.
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
@@ -58,7 +58,6 @@ Follow external package authoring to build, select, and qualify an implementatio
 [doc:sdk.isos.run-the-single-file-example]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-run-the-single-file-example>
 [doc:sdk.native]: <native.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
-[doc:sdk.node.migrate-a-saved-profile-or-package-implementation]: <saved-instances.md#doc-sdk-node-migrate-a-saved-profile-or-package-implementation>
 [doc:sdk.node.namespaces]: <declaration.md#doc-sdk-node-namespaces>
 [doc:sdk.node.node-declaration-rules]: <declaration.md#doc-sdk-node-node-declaration-rules>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors.md#doc-sdk-node-unified-datatype-registration>

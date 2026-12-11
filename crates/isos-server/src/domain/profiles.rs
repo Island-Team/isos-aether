@@ -1,5 +1,4 @@
 //! Local launch homes and exact package selections over a shared verified store.
-pub(crate) mod cutover_journal;
 
 use crate::{
   app::config::{self, Paths},
@@ -43,7 +42,7 @@ enum ProfileSelections {
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct UuidSelections {
+struct UuidSelections {
   schema_version: u32,
   packages: BTreeMap<String, UuidSelection>,
 }
@@ -298,7 +297,13 @@ fn selection_path(paths: &Paths) -> PathBuf {
   paths.config.join("package-selections.json")
 }
 pub(crate) fn ensure_no_cutover(paths: &Paths) -> Result<()> {
-  cutover_journal::ensure_idle(paths)
+  match fs::symlink_metadata(paths.config.join("profile-cutover.json")) {
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+    Ok(_) => anyhow::bail!(
+      "profile cutover recovery is pending; recover with the previous product or use a fresh home"
+    ),
+    Err(error) => Err(error).context("inspect profile cutover journal"),
+  }
 }
 
 fn load_selections(paths: &Paths) -> Result<Option<ProfileSelections>> {
@@ -314,87 +319,6 @@ fn load_selections(paths: &Paths) -> Result<Option<ProfileSelections>> {
     );
   }
   Ok(Some(selected))
-}
-
-pub(crate) struct CutoverSelection {
-  pub before_sha256: String,
-  pub after: String,
-  slots: UuidSelections,
-}
-
-impl CutoverSelection {
-  pub(crate) fn verify_packages(&self, packages: &[packages::VerifiedPackage]) -> Result<()> {
-    self.slots.verify_packages(packages)
-  }
-}
-
-impl UuidSelections {
-  pub(crate) fn verify_packages(&self, packages: &[packages::VerifiedPackage]) -> Result<()> {
-    for package in packages {
-      ensure!(
-        self.packages.get(&package.release.id) == Some(&UuidSelection::new(package)?),
-        "target graph selects a different archive for {}@{} than the migrated profile",
-        package.release.id,
-        package.release.version
-      );
-    }
-    Ok(())
-  }
-}
-
-pub(crate) fn prepare_cutover_selection(paths: &Paths) -> Result<CutoverSelection> {
-  let before_sha256 = cutover_journal::selection_digest(paths)?;
-  let Some(ProfileSelections::Named(named)) = load_selections(paths)? else {
-    anyhow::bail!("profile cutover requires named package selections");
-  };
-  let mut packages = BTreeMap::new();
-  let mut uuids = std::collections::BTreeSet::new();
-  for (id, version) in named {
-    let before = packages::verify(paths, &id, &version)?;
-    let uuid = before
-      .receipt
-      .package_uuid
-      .as_deref()
-      .with_context(|| format!("profile package {id}@{version} has no verified UUID"))?;
-    let after = packages::identity_store::verify(paths, uuid, &version)
-      .with_context(|| format!("install the matching UUID archive for {id}@{version}"))?;
-    packages::package_config::require_matching_archives(&before, &after)?;
-    ensure!(
-      uuids.insert(uuid.to_owned()),
-      "profile selects the same UUID under different names"
-    );
-    packages.insert(id, UuidSelection::new(&after)?);
-  }
-  let slots = UuidSelections {
-    schema_version: 1,
-    packages,
-  };
-  let after = serde_json::to_string_pretty(&slots)?;
-  Ok(CutoverSelection {
-    before_sha256,
-    after,
-    slots,
-  })
-}
-
-/// Validate a journal's full receipt-bound selection from the live archives.
-pub(crate) fn recover_cutover_selection(paths: &Paths, after: &str) -> Result<UuidSelections> {
-  let slots: UuidSelections = serde_json::from_str(after)?;
-  ensure!(
-    slots.schema_version == 1 && !slots.packages.is_empty(),
-    "invalid cutover package selection"
-  );
-  let mut uuids = std::collections::BTreeSet::new();
-  for (id, selection) in &slots.packages {
-    let package = packages::identity_store::verify(paths, &selection.uuid, &selection.version)?;
-    ensure!(
-      &package.release.id == id
-        && *selection == UuidSelection::new(&package)?
-        && uuids.insert(&selection.uuid),
-      "cutover archive differs from the journal selection for {id}"
-    );
-  }
-  Ok(slots)
 }
 
 #[cfg(test)]
@@ -441,25 +365,6 @@ pub(crate) fn check_graph_pins(
   paths: &Paths,
   selected: &[(packages::PackagePin, packages::VerifiedPackage)],
 ) -> Result<()> {
-  check_graph_pins_with_replacement(paths, selected, None)
-}
-
-/// Admit an already verified same-release replacement for this stopped deployment.
-/// The caller holds the manager and store locks and has verified the exact source generation.
-pub(crate) fn check_cutover_pins(
-  paths: &Paths,
-  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
-  deployment: &str,
-  source_revision: &str,
-) -> Result<()> {
-  check_graph_pins_with_replacement(paths, selected, Some((deployment, source_revision)))
-}
-
-fn check_graph_pins_with_replacement(
-  paths: &Paths,
-  selected: &[(packages::PackagePin, packages::VerifiedPackage)],
-  replacement: Option<(&str, &str)>,
-) -> Result<()> {
   if let Some(profile) = load_selections(paths)? {
     for (pin, package) in selected {
       ensure!(
@@ -486,9 +391,6 @@ fn check_graph_pins_with_replacement(
           .context("invalid deployment directory")?;
         let bytes = fs::read(paths.node_graph_path(deployment))?;
         let revision = crate::domain::graph::graph_contract::revision(&bytes);
-        if replacement == Some((deployment, revision.as_str())) {
-          continue;
-        }
         let selection: serde_json::Value = serde_json::from_slice(&fs::read(selection)?)?;
         if selection["entries"].get(&revision).is_none() {
           continue;

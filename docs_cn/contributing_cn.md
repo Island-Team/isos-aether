@@ -87,7 +87,7 @@ Foundation C ABI 身份独立演进：不兼容变更同步更新规范头文件
 
 对于同时提供引导式和高级入口的功能，先从干净安装开始完成常用流程，再通过显式 API 或 CLI 重复相同操作。比较解析后的配置和诊断信息。修改一个受支持的高级配置，确认引导式编辑器打开并保存后仍保留该项。对于包管理边界，应分别通过对应入口验证安装、草稿校验和归属核心准入。涉及运行时变更时，在隔离部署中使用兼容的预构建产品及包，记录运行就绪、故障处理和停止结果。在归属文档中记录所涉及的契约、准确的测试命令及结果。
 
-修改 UUID 软件包存储或选择时，运行 `cargo test --locked -p isos-server --test package_index_cli`。确认签名 Center 可以提供名称和版本相同但 UUID 不同的软件包，并确认各精确选择在离线时保有独立的回执和配置。修改 UUID 的 Center 授权交接时，还须验证双签证明及批准、移除后恢复历史清单，并拒绝清单冲突及已退役授权方的新发布。验证证明分发时，使用隔离 Island-port 夹具导出的精确封装，对比批准前后的证明摘要及原回执。修改配置迁移时，验证预览只读、输入变化后旧批准被拒绝、批准复制保留源字节和已有不同内容的目标。即使 TOML 字节一致，也要确认槽位变化后须重新执行选择 Check。验证图切换时，先运行并停止使用具名槽位的生产夹具，再分别于切换前后注入故障。重启管理器，验证恢复后选中项的精确运行回执、归属方观测以及确认 Stop。使用已暂存的 MuJoCo 夹具及配套调试版启动器，在仅有环回接口的命名空间中运行 `python tests/rust/isos/uuid_cutover_product.py STAGE LAUNCHER`。脚本列出一次性暂存目录所需的文件。另建一次性暂存目录并加 `--named-profile`，验证多个已 Apply 的部署、共享选择及绑定写入被中断后的恢复，以及恢复期间对 Run 的隔离。
+修改 UUID 软件包存储或选择时，运行 `cargo test --locked -p isos-server --test package_index_cli`。确认签名 Center 可以提供名称和版本相同但 UUID 不同的软件包，并确认各精确选择在离线时保有独立的回执和配置。修改 UUID 的 Center 授权交接时，还须验证双签证明及批准、移除后恢复历史清单，并拒绝清单冲突及已退役授权方的新发布。验证证明分发时，使用隔离 Island-port 夹具导出的精确封装，对比批准前后的证明摘要及原回执。即使 TOML 字节一致，也要确认槽位变化后须重新执行选择 Check。
 
 修改签名索引镜像时运行 `cargo test --locked -p isos-server --bin isos mirror_refresh_and_offline_import`。Island-port 的 MySQL 互操作夹具提供原始签名封装供 IsOS 导入。确认安装回执保留原始来源，且篡改的封装或归档会被拒绝。验证索引密钥轮换时，使用 Island-port 的轮换夹具推进两种索引，再向持有旧缓存和已安装软件包的 IsOS 部署导入继任封装。确认必须使用新的签名修订，且安装回执和按 UUID 记录的授权保持一致。
 
@@ -180,7 +180,7 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 **证据保留。** 调查和评审期间，将完整验证输出保存到被忽略的 `data/test/<run-id>/`。退役原始结果前，在所属指南中记录源码标识、可复现命令、工作负载、结果与限制。保留未解决故障或当前评审所需的证据。清理可删除过时运行记录及可重建缓存。保留已保存的图、私有配置、软件包状态、归属方记忆、主动备份和运行中的归属方正在使用的文件。
 
-**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos-server app::config::tests`、`cargo test -p isos-server app::isosui::tests` 和 `cargo test -p isos-server app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、显式覆盖保留优先级、旧默认目录仅由显式迁移命令读取，以及带标记的私有文件不会进入软件包。
+**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos-server app::config::tests`、`cargo test -p isos-server app::isosui::tests` 和 `cargo test -p isos-server app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、显式覆盖保留优先级、配置直接在所选数据根目录初始化，以及带标记的私有文件不会进入软件包。
 
 **数据类型注册验收：** 运行 `cargo test --locked -p island-node-sdk -p eos-node-interface -p eos-profile -p isos-builtin-nodes -p eos-builtin-nodes`、`cargo test --locked -p isos-server --test edge_admission` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_datatype_registry.py tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_export.py tests/ei/ei/test_node_registry.py tests/ei/ei/test_node_payload_contracts.py`。两个 SDK 使用同一一致性夹具；测试覆盖标准身份兼容性、贡献冲突、描述符完整性、载荷拒绝和归属语义。下述节点调试验收还在真实服务边界检查选定数据类型描述符及来源。日志保存在忽略的 `data/test/<run-id>/` 下。
 

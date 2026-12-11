@@ -14,7 +14,9 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 ## 2026-12-11
 
-The next product candidate is `0.2.2`, one patch after the published `v0.2.1` source beta. The saved graph format is `0.2.1`, one patch after the released graph format `0.2.0`. Package and wire contracts have independent version histories. Guided package authoring moves to TOML v1, and existing deployments use the explicit configuration migration before switching to the data root. See [package authoring][doc:sdk.package.scaffolds] and [configuration][doc:start.cli.configuration].
+The next product candidate is `0.2.2`, one patch after the published `v0.2.1` source beta. The saved graph format is `0.2.1`, one patch after the released graph format `0.2.0`. Package and wire contracts have independent version histories. Guided package authoring moves to TOML v1, and editable configuration uses the selected data root. See [package authoring][doc:sdk.package.scaffolds] and [configuration][doc:start.cli.configuration].
+
+**Unified registry qualification.** The Linux x86_64 source build and the installed `0.2.2` candidate produced identical catalog references and contributions from the same TOML and Protobuf fixture. Both archives passed `pkg verify`. Source and installed Mock UI runs and the installed external EI Python run reached confirmed Stop. Installed qualification hid the checkout and used loopback only. The installed Rust SDK passed offline authoring with an initially empty Cargo home.
 
 Rust crates now live in `crates/` under `island-` (shared platform), `isos-` (manager), and `eos-` (hardware owner) names. Update Cargo package selectors and Rust SDK imports to the names in the [source map][doc:system.overview]. Use the executable names documented in [first use][doc:isos.first-use].
 

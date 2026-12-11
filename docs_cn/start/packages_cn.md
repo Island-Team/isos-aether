@@ -156,7 +156,7 @@ isos pkg identity adopt vendor/camera 1.2.3 --center lab --approve-plan APPROVAL
 
 离线接纳时，先在配置了同一可信来源的联网机器上保存 Center 的签名索引响应，并用 `isos pkg index historical-proof SOURCE ID VERSION` 保存证明。在离线机器导入索引，随后在预览与批准两步中都传入 `--statement FILE` 和原始归档 `--asset FILE`。批准接纳时索引及证明均须有效。证明到期后仍可离线验证已安装回执。
 
-接纳会将已验证归档复制到 UUID 存储，并保留已有的具名安装。具名安装已有签名来源时，Center 与签名密钥必须一致。确认是同一个已验证发行版后，预览并批准复制已保存配置，再将保存的节点图绑定到 UUID 槽位。恢复已移除的旧发行版槽位时，使用已发布证明和同一精确归档。独立回执格式见[软件包契约][doc:sdk.package]。
+接纳会将已验证归档复制到 UUID 存储，并保留已有的具名安装。具名安装已有签名来源时，Center 与签名密钥必须一致。编写新的保存图时选择已验证的 UUID 槽位。恢复已移除的旧发行版槽位时，使用已发布证明和同一精确归档。独立回执格式见[软件包契约][doc:sdk.package]。
 
 ### 通过继任 Center 恢复旧发行版
 
@@ -270,7 +270,7 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 选择并验证图的软件包后，运行 `isos pkg bind-lineage --graph FILE` 预览完整的软件包谱系和当前文件修订。将返回的修订作为 `--revision SHA256` 传入即可保存绑定。明确替换绑定的发行版或刷新本地源码后，应再次查看预览。此命令使用已验证的身份生成绑定，不安装包，也不修改节点上的包引用。若整个依赖闭包绑定同一个签名 Center，同步会根据固定密钥及绑定来源的批准，从该 Center 的已验证索引恢复缺失包。若依赖来自多个来源，请在同步前显式恢复缺失包。参见[图需求][doc:sdk.node.requirements]。
 
-对于已安装到 UUID 存储的依赖闭包，运行 `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` 预览，随后传入 `--revision SHA256` 保存。请先通过所选签名 Center 安装每个精确发行版。保存的固定引用仅使用发行清单中的规范名称。迁移已绑定的命名槽需要原有的已验证闭包，并比对原有 UUID、摘要及已固定的 Center 来源和密钥。
+对于已安装到 UUID 存储的依赖闭包，运行 `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` 预览，随后传入 `--revision SHA256` 保存。请先通过所选签名 Center 安装每个精确发行版。保存的固定引用仅使用发行清单中的规范名称。首次绑定 UUID 时使用新图。已绑定 UUID 的图按保存的精确绑定验证。
 
 升级已绑定到 UUID 存储的图时，先安装目标发行版，再在单独的草稿中修改软件包引用。运行 `isos pkg bind-lineage --graph FILE --from-draft DRAFT --uuid-store --center SOURCE` 预览。把返回的两个摘要分别作为 `--revision SHA256 --draft-revision SHA256` 传入，以替换保存文件。保留的包名须继续使用同一 UUID。保留的 UUID 须继续使用同一 Center 和密钥，包括通过已审核的包名变更进行升级。Run 前先 Sync 并 Apply 更新后的图。
 
@@ -323,22 +323,7 @@ isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
 
 若软件包声明了检查器文件输入，在对应字段中填写绝对路径。Check 读取本地文件，并向软件包检查器提供只读快照。即使已保存的 TOML 修订未变，就地修改文件也可能使状态从 **已检查** 变为 **未检查**。Run 前须通过 Apply 验证新输入。参见[软件包配置契约][doc:sdk.package.configuration]。
 
-<details>
-<summary>配置迁移与部署切换</summary>
-
-对于 UUID 存储中的发行版，`pkg configure` 和 `pkg config` 使用 `<uuid>@<version>`。TOML 中的 `[package].id` 仍使用原始清单 ID。配置和经批准的设置输出按已验证 UUID 和精确版本分别保存。已有保存的覆盖配置时，先在部署选用的 profile 中运行 `isos pkg config migrate NAME@VERSION UUID@VERSION`，再将图绑定到 UUID 存储。两个槽位必须包含同一已验证归档。签名授权方须一致，或 UUID 槽位中的旧发行版已通过记录的继任交接恢复。此操作可离线执行，每次处理一个部署中的一个精确引用。
-
-先运行命令预览，再使用返回的 `approval` 作为 `--approve-plan SHA256` 重跑。预览包含部署作用域、输入摘要及目标状态。批准时重新检查回执与配置字节是否匹配，再将源覆盖配置逐字节保存为私有副本。源配置变化后需要重新预览。若目标已包含相同的覆盖配置且批准的输入仍匹配，可以重复使用同一批准。目标已保存不同内容时，命令保留该内容并报告冲突。具名覆盖配置继续可用。若需主动修改配置，请使用带修订检查的导入。
-
-准备好所需覆盖配置后，绑定并同步图。软件包声明了检查器时，检查新的选择，再 Apply 图。迁移只复制覆盖配置。设置流程仍使用已声明的本机路径，通过的 Check 回执仍属于原来的选择。
-
-对于默认主目录中已 Apply 的部署，以新的图库名称保存一份内容相同的图，并将副本绑定到 UUID 存储。保留原有软件包名称和版本。停止部署后，运行 `isos graph cutover NAME` 预览。若已知副本的确切保存修订，可传入 `--revision SHA256`。核对源图、目标图、精确回执摘要和配置修订，再将返回的批准值作为 `--approve-plan SHA256` 重跑。
-
-切换需要两个归档闭包均已验证。目标图绑定后，可离线切换。管理器在一次操作中验证当前部署及归档身份，逐字节准备已保存的覆盖配置，执行目标准入和必需的软件包 Check，再发布目标生成产物并切换图绑定。准备失败时，原部署仍被选中。如果命令报告切换结果不确定，使用相同修订和批准重试以读取选中结果。命令会报告已选中的修订，或完成同一替换项的准备。切换成功后，再单独启动部署。对于具名 profile，此操作同时切换 profile 的共享软件包选择及所有受影响部署。先停止该 profile 的所有部署。为每个当前已 Apply 且使用 profile 软件包的图准备一个 UUID 绑定副本，并为全部已选软件包安装匹配的 UUID 归档。除 `--deployment` 选中的部署外，使用 `--also DEPLOYMENT=GRAPH` 指定其他每个受影响的部署。预览列出各部署的新旧修订。已 Apply 且未使用软件包的图保持原绑定。
-
-激活中断后，profile 进入恢复状态。在原操作完成前，Run、Restart 以及图和软件包的修改均被拒绝。Stop 和状态查询仍可使用。选择待处理计划中的一个目标，使用原有 `--approve-plan` 重试 `graph cutover`。恢复日志已记录完整目标集合，因此可以省略 `--also`。IsOS 验证已准备好的生成产物，并在完成前检查每个激活文件是否仍与原始字节或目标字节匹配。文件在 IsOS 外被修改时，先恢复记录的输入，再重试。
-
-</details>
+**UUID 配置。** 对于 UUID 存储中的发行版，`pkg configure` 和 `pkg config` 使用 `<uuid>@<version>`。TOML 中的 `[package].id` 仍使用原始清单 ID。配置和经批准的设置输出按已验证 UUID 和精确版本分别保存。
 
 **组合预览。** 在目标图上预览软件包节点集：
 
@@ -386,7 +371,7 @@ isos pkg remove vendor/camera RELEASE
 isos pkg new vendor/camera --interface isos_node_v1
 ```
 
-CLI 创建包含 `isos-package.toml` 入口与起始文件的软件包目录。[软件包脚手架指南][doc:sdk.package.scaffolds]说明源码格式、构建目标和现有检出的迁移方法。参阅[开发与发布软件包][doc:packages.qualification-and-publication]验收并发布归档。
+CLI 创建包含 `isos-package.toml` 入口与起始文件的软件包目录。[软件包脚手架指南][doc:sdk.package.scaffolds]说明源码格式和构建目标。参阅[开发与发布软件包][doc:packages.qualification-and-publication]验收并发布归档。
 
 ## 故障与恢复
 
@@ -426,12 +411,12 @@ CLI 创建包含 `isos-package.toml` 入口与起始文件的软件包目录。[
 | [安装与验证](#install-link-verify) | `install`, `verify`, `link`, `add-path` | 批准发行版安装、验证清单和归档、链接已验证文件或登记开发检出。 |
 | [管理谱系](#install-link-verify) | `identity list`, `identity verify`, `identity authority`, `identity transfer`, `identity adopt`, `identity historical-evidence`, `identity remove` | 查看或接纳 UUID 槽、转移权限、导出证据或删除精确槽。 |
 | [选择软件包](#doc-packages-sync-exact-graph-pins) | `sync`, `requirements`, `bind-lineage` | 准备图的精确引用、刷新需求或保存已验证谱系绑定。 |
-| [配置](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | 编辑、查看、验证、检查、导入或迁移软件包配置，并查看检查记录。 |
+| [配置](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import` | 编辑、查看、验证、检查或导入软件包配置，并查看检查记录。 |
 | [组合](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | 查找可复用节点与完整图、预览节点集或导入图。 |
 | [维护](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | 审查更新、安装可用升级或删除精确命名槽。`remove` 是别名。 |
 | [编写](#package-authoring) | `new` | 创建软件包脚手架。 |
 
-精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。切换已验证软件包绑定时，参见[选择 profile](#launch-profiles)与[图切换][doc:packages.configure-and-compose]。完成软件包准备后，使用部署命令验证、Apply、启动、查看并 Stop。
+精确参数见 `isos pkg --help` 和 `isos pkg COMMAND --help`。通过[选择 profile](#launch-profiles)选用已验证软件包。完成软件包准备后，使用部署命令验证、Apply、启动、查看并 Stop。
 
 </details>
 
