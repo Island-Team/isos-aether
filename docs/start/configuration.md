@@ -16,7 +16,7 @@ Follow the [release installation guide][doc:isos.production] to install a publis
 #   EOS workers:  target/debug/aether-*
 #   EI runtime:   ei/bin
 #   UI assets:    ui/dist/local
-# Configuration: checkout files; override with ISOS_CONFIG / ISOSUI_CONFIG.
+# Configuration: data/isos/config; override with ISOS_CONFIG / ISOSUI_CONFIG.
 # Data: checkout data/ from any working directory; override with ISOS_HOME.
 ```
 
@@ -168,6 +168,8 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 
 **Move an existing default configuration.** Stop its deployment and manager before initializing the new configuration directory, then run `./isos config migrate` in a prepared workspace or `isos config migrate` for an installed user home. The command copies the configuration tree and publishes it atomically, leaving the original available. It rejects symlinks and other non-regular files and preserves an existing destination on retry. Explicit configuration file overrides, portable homes, named profiles and system mode keep their own paths.
 
+Review [saved graph compatibility][doc:sdk.node.requirements] after migrating configuration from an unreleased checkout.
+
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
 # config/; data/<owner>/; data/isos/run/
@@ -240,5 +242,6 @@ Folders are created only when needed. A directory named `cache` is always rebuil
 [doc:release]: <../release.md>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk.md>
 [doc:sdk.foundation]: <../api/node/foundation.md>
+[doc:sdk.node.requirements]: <../api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:start.cli.configuration:zh]: <../../docs_cn/start/configuration_cn.md>
 <!-- doc-links:end -->

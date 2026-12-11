@@ -16,7 +16,7 @@
 #   EOS 工作进程：target/debug/aether-*
 #   EI 运行时：ei/bin
 #   UI 资源：ui/dist/local
-# 配置：工作区文件；ISOS_CONFIG / ISOSUI_CONFIG 可显式覆盖。
+# 配置：data/isos/config；ISOS_CONFIG / ISOSUI_CONFIG 可显式覆盖。
 # 数据：从任意工作目录使用工作区 data/；ISOS_HOME 可显式覆盖。
 ```
 
@@ -168,6 +168,8 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 
 **迁移现有默认配置。** 初始化新配置目录前，先停止部署和管理器，再在已准备的工作区运行 `./isos config migrate`，或为安装版用户目录运行 `isos config migrate`。命令将配置树复制并原子发布，保留原目录；遇到符号链接或其他非常规文件时拒绝迁移。重试时保留现有目标。显式配置文件覆盖、便携目录、命名配置档案和系统模式仍使用各自的路径。
 
+从未发布的检出迁移配置后，检查[已保存图的兼容性][doc:sdk.node.requirements]。
+
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
 # config/；data/<owner>/；data/isos/run/
@@ -240,5 +242,6 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:release]: <../release_cn.md>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../api/node/foundation_cn.md>
+[doc:sdk.node.requirements]: <../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->
