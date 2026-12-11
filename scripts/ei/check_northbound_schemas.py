@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Check EI wire models against IsOS-owned northbound JSON Schemas.
-
-Root contract snapshots are checked against public models; --write-missing authors new identities only.
-"""
+"""Verify EI operator models against reviewed identities and optionally export schemas."""
 
 from __future__ import annotations
 
@@ -11,10 +8,13 @@ import importlib
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from scripts.shared_contracts import fingerprint
 
 from ei.core.bridge.operator.models.invoke import (
   PrimitiveInvokeAck,
@@ -37,6 +37,7 @@ from ei.core.bridge.operator.models.skills import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+LOCK = ROOT / "ei/core/bridge/operator/northbound.lock.json"
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 CASES = {
   "mission_command_request.v1.json": (
@@ -119,23 +120,53 @@ def cases() -> dict[str, tuple[str, type[BaseModel]]]:
   return result
 
 
+def schemas() -> dict[str, dict[str, Any]]:
+  return {
+    name: {"$schema": DRAFT, "$id": identity, **model.model_json_schema()}
+    for name, (identity, model) in sorted(cases().items())
+  }
+
+
+def verify(
+  documents: dict[str, dict[str, Any]], reviewed: dict[str, Any], *, allow_additions: bool = False
+) -> dict[str, Any]:
+  current = {
+    name: {"id": schema["$id"], "sha256": fingerprint(schema)}
+    for name, schema in documents.items()
+  }
+  identities = {entry["id"] for entry in current.values()}
+  if len(identities) != len(current):
+    raise ValueError("EI operator schema IDs must be unique")
+  names = reviewed.keys() if allow_additions else current.keys() | reviewed.keys()
+  for name in sorted(names):
+    if current.get(name) != reviewed.get(name):
+      raise ValueError(f"EI operator schema differs from the reviewed lock: {name}")
+  return current
+
+
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--write-missing", action="store_true", help="Author missing contracts only; never overwrite an existing identity")
+  parser.add_argument("--output", type=Path, help="Write verified JSON Schemas to this directory")
+  parser.add_argument(
+    "--write-lock", action="store_true", help="Add new schema identities to the reviewed lock"
+  )
   args = parser.parse_args()
-  target = ROOT / "contract/schemas/northbound"
-  models = cases()
-  for name, (schema_id, model) in models.items():
-    expected = {"$schema": DRAFT, "$id": schema_id, **model.model_json_schema()}
-    path = target / name
-    if not path.exists() and args.write_missing:
-      path.write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if not path.exists():
-      raise SystemExit(f"Missing shared EI operator contract: {path}")
-    actual = json.loads(path.read_text(encoding="utf-8"))
-    if actual != expected:
-      raise SystemExit(f"EI wire model differs from IsOS contract: {path}")
-  print(f"Checked {len(models)} EI operator model contracts")
+  documents = schemas()
+  try:
+    current = verify(
+      documents, json.loads(LOCK.read_text(encoding="utf-8")), allow_additions=args.write_lock
+    )
+  except ValueError as error:
+    raise SystemExit(str(error)) from error
+  if args.write_lock:
+    LOCK.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+  if args.output is not None:
+    args.output.mkdir(parents=True, exist_ok=True)
+    for name, schema in documents.items():
+      (args.output / name).write_text(
+        json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+      )
+  print(f"Checked {len(documents)} EI operator model contracts")
 
 
 if __name__ == "__main__":

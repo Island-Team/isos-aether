@@ -1,0 +1,202 @@
+{
+  "chat_ChatAck.v1.json": {
+    "id": "ei.contracts.northbound.chat.ChatAck.v1",
+    "sha256": "1c14bb99ea1c4c2ec936f6cdd9195de065b5bfa2e305aeab3462531be393a6ab"
+  },
+  "chat_ChatError.v1.json": {
+    "id": "ei.contracts.northbound.chat.ChatError.v1",
+    "sha256": "9437f969209ccb9b698086d8a7d42ad393ba9a79606103d94691e07d3c535ea6"
+  },
+  "chat_ChatRequest.v1.json": {
+    "id": "ei.contracts.northbound.chat.ChatRequest.v1",
+    "sha256": "77d256f4c16702bc8ba733932d4163f7a3ad362f3ea8c515acfb656993af1e59"
+  },
+  "mission_MissionCancelRequest.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionCancelRequest.v1",
+    "sha256": "5708f49fd33a7068fe71b9335d1a575f5a4ff6a6eb28476e43cf1f21a4709f6d"
+  },
+  "mission_MissionCommandMission.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionCommandMission.v1",
+    "sha256": "b2316bcfd6bd1aaf27a093adf5d5e20c0927e71f7ffebdade6fc202104f704f4"
+  },
+  "mission_MissionCreateRequest.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionCreateRequest.v1",
+    "sha256": "418e9dab8029d415f9dc84405f07c4940a66758f584eb12a57b6b9990c9662bd"
+  },
+  "mission_MissionDocumentProjection.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionDocumentProjection.v1",
+    "sha256": "aba01d711fe8a8f85aa2a60f517de44164e356e9e15176310598b52d0f88891b"
+  },
+  "mission_MissionHistoryEntry.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionHistoryEntry.v1",
+    "sha256": "c680230ec1d0ddbd4381fd06282aeffcb87eccaaf9ba6c11f03d05c95c2e4123"
+  },
+  "mission_MissionPriorityRequest.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionPriorityRequest.v1",
+    "sha256": "36732c3432aeef35867244b6e385b4859526693016985f69d82e00c898e2edd2"
+  },
+  "mission_MissionTableEntry.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionTableEntry.v1",
+    "sha256": "933330b3cb6daff5d654f0b007318ba1b8d85fdefa404fb53032ae173ccf86a1"
+  },
+  "mission_MissionTableSnapshot.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionTableSnapshot.v1",
+    "sha256": "89260b16acbff7018da03297c86020e667cf47e8dab9894f5a10d020b77938b4"
+  },
+  "mission_MissionUpdateRequest.v1.json": {
+    "id": "ei.contracts.northbound.mission.MissionUpdateRequest.v1",
+    "sha256": "0f7a7344e5e260cba71bca6fbefb84b0ca4c47b55b7eeaff19bef66c65e492ce"
+  },
+  "mission_PlanProjection.v1.json": {
+    "id": "ei.contracts.northbound.mission.PlanProjection.v1",
+    "sha256": "d720cbce662d2474c2be90fd02131bea79ae0302c1401a78dae9c962c8f2f869"
+  },
+  "mission_command_ack.v1.json": {
+    "id": "ei.contracts.northbound.mission_command_ack.v1",
+    "sha256": "25259d899af7e0c337ea60bb4c35c2c455fc8b81597db56d8059e66bd9e4c56c"
+  },
+  "mission_command_error.v1.json": {
+    "id": "ei.contracts.northbound.mission_command_error.v1",
+    "sha256": "c3c77919863e9dd886b81770f69b121664841b160717c450afe797ed54b31564"
+  },
+  "mission_command_request.v1.json": {
+    "id": "ei.contracts.northbound.mission_command_request.v1",
+    "sha256": "3c56e39ae93c2690bd439f23a0a96223cd4cdd846772db895a0cbe43156f291a"
+  },
+  "perceptions_PerceptionResource.v1.json": {
+    "id": "ei.contracts.northbound.perceptions.PerceptionResource.v1",
+    "sha256": "9648145e78b70c7a687c0b90be448c6a767497cd07ff07cb0851fc4035b5a749"
+  },
+  "perceptions_PerceptionsSnapshot.v1.json": {
+    "id": "ei.contracts.northbound.perceptions.PerceptionsSnapshot.v1",
+    "sha256": "7013d5115e98f11c1965d2bf978fb474738c17b9ccf96399914c495d46785ccb"
+  },
+  "plan_ActionProjection.v1.json": {
+    "id": "ei.contracts.northbound.plan.ActionProjection.v1",
+    "sha256": "8c374fa9e4c0e37388676d12e5c85d90fba560351b1fa26ada7f9d3a97181261"
+  },
+  "plan_DecisionGraph.v1.json": {
+    "id": "ei.contracts.northbound.plan.DecisionGraph.v1",
+    "sha256": "45b12d065ccd683f52db31457cfdaa49c75d238ee4575659edde091cc25ba027"
+  },
+  "plan_PlanStepProjection.v1.json": {
+    "id": "ei.contracts.northbound.plan.PlanStepProjection.v1",
+    "sha256": "fa9068c9e4c9ffea72a9ab6a917603b98b00d0433e96f868e98659052b848d59"
+  },
+  "plan_PlannedStepProjection.v1.json": {
+    "id": "ei.contracts.northbound.plan.PlannedStepProjection.v1",
+    "sha256": "e7633f8ae7b75e20d8717f1752fa1402dbcc1a4961e08b0e440eb0012cf7d08a"
+  },
+  "primitive_invoke_ack.v1.json": {
+    "id": "ei.contracts.northbound.primitive_invoke_ack.v1",
+    "sha256": "605c3f5952f0f1a018753a5116511dd35188a5902d238de76b1fc4208c456337"
+  },
+  "primitive_invoke_error.v1.json": {
+    "id": "ei.contracts.northbound.primitive_invoke_error.v1",
+    "sha256": "00e9805fa99a2ae4e8f7850caeec48b596478c1ea9512c1c10075f164668e1d0"
+  },
+  "primitive_invoke_request.v1.json": {
+    "id": "ei.contracts.northbound.primitive_invoke_request.v1",
+    "sha256": "5a75b08ced254724c9058b4f07cf394cd2ce09536ad69e43306dd57692945ade"
+  },
+  "primitives_NumericRange.v1.json": {
+    "id": "ei.contracts.northbound.primitives.NumericRange.v1",
+    "sha256": "20b378c66bc70603e7b6b0391c976b21fff9f2a4af8a42980103833f3a753c4f"
+  },
+  "primitives_PrimitiveDependency.v1.json": {
+    "id": "ei.contracts.northbound.primitives.PrimitiveDependency.v1",
+    "sha256": "2e039bf97496490150eb00652f5fa2f1819c5af8352e62663c84d52cb4a41f5f"
+  },
+  "primitives_PrimitiveDescriptor.v1.json": {
+    "id": "ei.contracts.northbound.primitives.PrimitiveDescriptor.v1",
+    "sha256": "bd3d528765e9e74d8ab2a8a261c7545fa1e6f292b89449cc83996b1f2607eb49"
+  },
+  "primitives_snapshot.v1.json": {
+    "id": "ei.contracts.northbound.primitives_snapshot.v1",
+    "sha256": "b1d84661a11d97f99ffd57a92bf6e4ed6ee31711f92ccc6f4002f64ddef341c2"
+  },
+  "review_ReviewAck.v1.json": {
+    "id": "ei.contracts.northbound.review.ReviewAck.v1",
+    "sha256": "d58b839abb99d47d7247b4654b939c956662abf2d09da2616e26ef82f5493a29"
+  },
+  "review_ReviewError.v1.json": {
+    "id": "ei.contracts.northbound.review.ReviewError.v1",
+    "sha256": "1154eb45f81d6a489c4408e65504634842d2973760559abbb5338a98126e7f22"
+  },
+  "review_ReviewRequest.v1.json": {
+    "id": "ei.contracts.northbound.review.ReviewRequest.v1",
+    "sha256": "66d77c28848ba8c4b525822eaeb9ea3ddf02f3d9774929c7189c12106ce8c7ce"
+  },
+  "skill_command_ack.v1.json": {
+    "id": "ei.contracts.northbound.skill_command_ack.v1",
+    "sha256": "fc50cf3473cee2ed86b047f0cec127a4a1f341324f94c3083a42059685bf4876"
+  },
+  "skill_command_error.v1.json": {
+    "id": "ei.contracts.northbound.skill_command_error.v1",
+    "sha256": "01d04b315e990a8fe2f332ba1f336c61b25e0d44be1d12d49f2b89ab1cb88593"
+  },
+  "skill_command_request.v1.json": {
+    "id": "ei.contracts.northbound.skill_command_request.v1",
+    "sha256": "0c4d658ce5ad546d3bf321ad22d879d2d7cb44d3670cc58cf14a785593b3a674"
+  },
+  "skill_execution_snapshot.v1.json": {
+    "id": "ei.contracts.northbound.skill_execution_snapshot.v1",
+    "sha256": "c2f2a3463dbe237fa519e06f01feffa2599777062eacea350ec0e5adac904fe5"
+  },
+  "skill_watch_request.v1.json": {
+    "id": "ei.contracts.northbound.skill_watch_request.v1",
+    "sha256": "e13cad3afe5aba5119b7ff2c9748293b66969c5edb1b549ea5545940a0b43cf8"
+  },
+  "skills_SkillCancelRequest.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillCancelRequest.v1",
+    "sha256": "3f94f4757f4ab86d36a61121e2645f1b5cbd5143cf16dedcaaeb3974a832f524"
+  },
+  "skills_SkillDescriptor.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillDescriptor.v1",
+    "sha256": "81150769a3bcbfa536bb06a60afac94d07c50df7289a02a1aca670af1a48f843"
+  },
+  "skills_SkillGetExecutionRequest.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillGetExecutionRequest.v1",
+    "sha256": "54272003c044dd08400ea965bc981dab47ef7f8beb542840caaaf7d8d70c996a"
+  },
+  "skills_SkillIdentity.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillIdentity.v1",
+    "sha256": "c5b7d62a811b2884c75b27c709d513c7944fa7d6550a81f13d8039cfa9e6a32c"
+  },
+  "skills_SkillLookupRequest.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillLookupRequest.v1",
+    "sha256": "51af9ed8ed02366e02791471820f143d46e2d1b27553352adc98ff0f4141370c"
+  },
+  "skills_SkillPrimitiveReference.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillPrimitiveReference.v1",
+    "sha256": "81388ae8b6168f97f41320ba436daa70a74dae63a0dd74d50ca0d41034b13097"
+  },
+  "skills_SkillResource.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillResource.v1",
+    "sha256": "c5fc830bcb2305813fb52138b1ad14f71931260b36f2e85e4a110ddfd9aeedca"
+  },
+  "skills_SkillStartRequest.v1.json": {
+    "id": "ei.contracts.northbound.skills.SkillStartRequest.v1",
+    "sha256": "0e9c4d543e794c5980ec8740518734e221f41d14a3a92325793b408a2789fac6"
+  },
+  "skills_snapshot.json": {
+    "id": "ei.contracts.northbound.skills_snapshot.v2",
+    "sha256": "daf6011c433c6444aada34d7c552f3333d4d57b6b413a2bf75fbfaf1e6255989"
+  },
+  "status_BackendStatus.v1.json": {
+    "id": "ei.contracts.northbound.status.BackendStatus.v1",
+    "sha256": "21e61c29973e54b414e885b46a3002a04218e46f8cd41128eb7c9ba83dd231f2"
+  },
+  "status_BackendStatusFrame.v1.json": {
+    "id": "ei.contracts.northbound.status.BackendStatusFrame.v1",
+    "sha256": "f4b7e40392638993457e5ff9a59bcbeefa704b57a72fdeca02a26ad661c8c0d8"
+  },
+  "status_ServerStatus.v1.json": {
+    "id": "ei.contracts.northbound.status.ServerStatus.v1",
+    "sha256": "609cbbfe15696c37ec4b9dfb4bab960e19f8bd643ec8a94091c62676b774bac9"
+  },
+  "status_SubsystemStatus.v1.json": {
+    "id": "ei.contracts.northbound.status.SubsystemStatus.v1",
+    "sha256": "acf10dd2397c4f0ae49d4b38bb8ce95ad352306892b98df6bcaed7d627e08f7f"
+  }
+}
