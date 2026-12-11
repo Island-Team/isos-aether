@@ -1,6 +1,8 @@
 //! Verify the generated inventory and retained Protobuf sources of a package.
 
-use super::release::{DataType, NodeContributions};
+use super::release::{
+  DataType, EI_PYTHON_PACKAGE_PAYLOADS, EI_PYTHON_WORKER, NodeContributions, Release,
+};
 use crate::domain::packages::{checked_file, read_bounded};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -137,19 +139,49 @@ fn verify_plain_catalog(files: &[CatalogFile], root: &Path, types: &[DataType]) 
   Ok(())
 }
 
-pub(crate) fn verify_payload(root: &Path, contributions: Option<&NodeContributions>) -> Result<()> {
+pub(crate) fn verify_payload(root: &Path, release: &Release) -> Result<()> {
+  let python_descriptors = root.join("generated/proto/types.json").try_exists()?;
   match fs::symlink_metadata(root.join(INDEX_PATH)) {
-    Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+    Err(error) if error.kind() == ErrorKind::NotFound => {
+      ensure!(
+        !python_descriptors,
+        "plain Protobuf descriptors require a generated package catalog"
+      );
+      return Ok(());
+    }
     result => result?,
   };
   let path =
     checked_file(root, INDEX_PATH, false).context("unsafe generated package catalog index")?;
   let catalog: GeneratedCatalog = serde_json::from_slice(&read_bounded(&path, 64 * 1024)?)
     .context("invalid generated package catalog index")?;
-  catalog.verify(
-    root,
-    contributions.context("generated catalog requires release contributions")?,
-  )
+  let contributions = release
+    .node_contributions
+    .as_ref()
+    .context("generated catalog requires release contributions")?;
+  ensure!(
+    !python_descriptors || catalog.plain_catalog.is_some(),
+    "plain Protobuf descriptors require a plain catalog"
+  );
+  if python_descriptors
+    && contributions
+      .processes
+      .iter()
+      .any(|process| process.lifecycle_adapter == EI_PYTHON_WORKER)
+  {
+    ensure!(
+      release
+        .compatibility
+        .as_ref()
+        .is_some_and(|compatibility| compatibility
+          .required_owner_capabilities
+          .iter()
+          .any(|capability| capability.owner == "ei"
+            && capability.capability == EI_PYTHON_PACKAGE_PAYLOADS)),
+      "plain Protobuf Python workers require the {EI_PYTHON_PACKAGE_PAYLOADS} capability"
+    );
+  }
+  catalog.verify(root, contributions)
 }
 
 impl GeneratedCatalog {

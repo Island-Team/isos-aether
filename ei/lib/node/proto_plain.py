@@ -18,7 +18,12 @@ MAX_PROJECTED_FIELDS = 4096
 
 
 def project(
-  raw: bytes, sources: list[str], package_uuid: str, exports: list[str]
+  raw: bytes,
+  sources: list[str],
+  package_uuid: str,
+  exports: list[str],
+  *,
+  discover: bool = False,
 ) -> dict[str, Any]:
   files = descriptor_pb2.FileDescriptorSet.FromString(raw).file
   messages: dict[str, tuple[descriptor_pb2.DescriptorProto, str]] = {}
@@ -90,7 +95,7 @@ def project(
       "additionalProperties": False,
     }
 
-  catalog = {}
+  versions = {}
   for selection in sorted(exports):
     match = re.fullmatch(
       r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)(?:@v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)))?",
@@ -100,10 +105,25 @@ def project(
     if match is None:
       raise ValueError(f"invalid Protobuf export: {selection}")
     name, version = match[1], match[2] or "1.0"
-    if name not in roots or name in catalog:
+    if (name not in roots and not discover) or name in versions:
       raise ValueError(f"export must name a unique local top-level message: {name}")
+    versions[name] = version
+
+  catalog = {}
+  rejected = {}
+  names = roots if discover else versions.keys()
+  if len(names) > 128:
+    raise ValueError("Protobuf projection accepts at most 128 top-level candidates")
+  for name in sorted(names):
+    version = versions.get(name, "1.0")
     wire: dict[str, Any] = {}
-    schema = shape(name, (), wire, [MAX_PROJECTED_FIELDS])
+    try:
+      schema = shape(name, (), wire, [MAX_PROJECTED_FIELDS])
+    except ValueError as error:
+      if not discover:
+        raise
+      rejected[name] = str(error)
+      continue
     identifier = f"pkg.p{package_uuid.replace('-', '')}.{name}@v{version}"
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     schema["$id"] = f"urn:isos:type:{identifier}"
@@ -128,4 +148,5 @@ def project(
     "policy": FORMAT,
     "files": sorted(file.name for file in files),
     "exports": catalog,
+    "rejected": rejected,
   }

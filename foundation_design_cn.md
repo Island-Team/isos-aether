@@ -116,21 +116,20 @@ message Sign {
 }
 ```
 
-**节点。** `worker.py` 使用生成的 SDK 类型，将每个端口的声明放在其回调或发布句柄旁。拟新增的 SDK 简写根据构建锁定的清单及初始默认值解析节点的精确后缀。
+**节点。** EI 工作进程通过 Protobuf 消息的全限定名绑定端口。SDK 解析经过审阅的类型版本，并验证端口的 JSON 值。
 
 ```python
-from ei.lib.node import Node, Setup, node
-from generated.types import Reading, Sign
+from ei.lib.node import Node, Setup, node, package_payload
 
 
 @node("ei.cognition.pkg_vendor_counter.classify")
 class Classify(Node):
   def setup(self, setup: Setup) -> None:
-    self.sign = setup.output("sign", Sign)
-    setup.input("reading", Reading, self.on_reading)
+    self.sign = setup.output("sign", package_payload("counter.Sign"))
+    setup.input("reading", package_payload("counter.Reading"), self.on_reading)
 
-  def on_reading(self, value: Reading) -> None:
-    self.sign.publish(Sign(positive=value.value > 0))
+  def on_reading(self, value: dict[str, int]) -> None:
+    self.sign.publish({"positive": value["value"] > 0})
 ```
 
 **内部 Protobuf。** IsOS 为所有软件包统一维护示例中的 `catalog.proto`。它定义类型头和节点配置档的端口部分。完整节点目录还包含设置、生命周期及实现元数据。回调接收类型化载荷。
@@ -233,7 +232,7 @@ isos pkg build --source . --output ./dist
 | 解析与复制 | 读取活动的池配置和包入口。按摘要将所选产品、软件包及精确依赖的源码导入池中。复用已有字节并组装所选的只读快照。 |
 | 生成类型 | 从快照编译描述符集，在 SDK 加载或构建节点前生成运行时模式投影和类型化绑定。锁定工具和投影输入。端口或导出项引用不受支持的公开载荷时报告问题。 |
 | 生成节点元数据 | 将节点的静态 SDK 声明导出到池中。绑定端口类型，选择本地导出项，生成类型头、节点配置档和使用索引，并验证身份及与所属方无关的元数据。 |
-| 打包与验证 | 将 Python 工作进程和探针复制到归档，包含软件包的精确 Protobuf 源码和所需生成绑定，写入生成目录及其摘要。归档携带已安装所属方使用的注册描述符和节点条目，检查时也可从这些条目派生使用索引。EI SDK 从已验证的软件包载荷加载 `generated.types`。通过精确身份引用产品规范输入和依赖。验证暂存归档并写出 `dist/release.json` 和 `dist/payload.tar.gz`。 |
+| 打包与验证 | 将 Python 工作进程和探针复制到归档，包含软件包的精确 Protobuf 源码和所需生成绑定，写入生成目录及其摘要。归档携带已安装所属方使用的注册描述符和节点条目，检查时也可从这些条目派生使用索引。EI SDK 从已验证的软件包归档加载生成的载荷描述符。通过精确身份引用产品规范输入和依赖。验证暂存归档并写出 `dist/release.json` 和 `dist/payload.tar.gz`。 |
 
 Build 更新池及所选输出目录。输出先暂存，验证成功后才可见。重试可按摘要复用已完成的输入。仅修改节点时重新导出节点并打包，可复用类型产物。修改 Protobuf 时暂存新字节并重新生成受影响的类型产物。已发布描述符或节点接口发生变化时，构建会要求新的精确锁定项，然后才打包变更。检出目录仍是源码权威，作者负责修改手写文件，安装和发布各由自己的命令处理。
 
@@ -257,11 +256,11 @@ dist/
 
 ## 软件包模式生成与锁定
 
-**已支持显式选择的载荷。** 软件包可在 `proto/types.proto` 定义载荷，用 `protobuf.sources` 选择其他源码文件。首次生成时用 `--export` 选择面向图的消息。默认预览路径是 `build/contracts/`，应将它加入软件包的忽略文件，也可用 `--output` 选择其他忽略目录。从节点端口自动选取类型及生成 SDK 句柄仍是目标。
+通过 `package_payload` 声明端口的 EI 软件包可直接从节点生成导出列表。独立导出或没有 EI 工作进程的软件包使用 `--export`。默认预览目录是 `build/contracts/`，请将其加入软件包的忽略文件，或用 `--output` 选择其他忽略目录。
 
 ```sh
-isos proto generate --source . --export counter.Reading --export counter.Sign
-isos proto generate --source . --export counter.Reading --export counter.Sign --write-lock
+isos proto generate --source .
+isos proto generate --source . --write-lock
 isos proto generate --source . --check
 ```
 

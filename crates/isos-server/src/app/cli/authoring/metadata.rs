@@ -2,7 +2,9 @@
 use super::{ARCHIVE, Package};
 use crate::domain::{
   packages,
-  registry::release::{Compatibility, EI_PYTHON_WORKER, OwnerCapability},
+  registry::release::{
+    Compatibility, EI_PYTHON_PACKAGE_PAYLOADS, EI_PYTHON_WORKER, OwnerCapability,
+  },
 };
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
@@ -23,6 +25,7 @@ impl ReleaseMetadata {
     version: &str,
     mut compatibility: Option<Compatibility>,
     python: bool,
+    python_package_payloads: bool,
   ) -> Result<Self> {
     let repository = package
       .source_url
@@ -69,14 +72,22 @@ impl ReleaseMetadata {
     }
     if let (true, Some(compatibility)) = (python, &mut compatibility) {
       let capabilities = &mut compatibility.required_owner_capabilities;
-      if !capabilities
-        .iter()
-        .any(|entry| entry.owner == "ei" && entry.capability == EI_PYTHON_WORKER)
+      for capability in [
+        Some(EI_PYTHON_WORKER),
+        python_package_payloads.then_some(EI_PYTHON_PACKAGE_PAYLOADS),
+      ]
+      .into_iter()
+      .flatten()
       {
-        capabilities.push(OwnerCapability {
-          owner: "ei".into(),
-          capability: EI_PYTHON_WORKER.into(),
-        });
+        if !capabilities
+          .iter()
+          .any(|entry| entry.owner == "ei" && entry.capability == capability)
+        {
+          capabilities.push(OwnerCapability {
+            owner: "ei".into(),
+            capability: capability.into(),
+          });
+        }
       }
     }
 
@@ -189,7 +200,7 @@ mod tests {
       source_url: Some("https://github.com/vendor/camera".into()),
     };
     let assert_rejected = |package: &Package, message: &str| {
-      let error = ReleaseMetadata::resolve(root.path(), package, "0.2.0", None, false)
+      let error = ReleaseMetadata::resolve(root.path(), package, "0.2.0", None, false, false)
         .err()
         .unwrap();
       assert!(error.to_string().contains(message), "{error}");

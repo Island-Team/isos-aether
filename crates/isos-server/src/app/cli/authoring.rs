@@ -308,6 +308,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     version,
     spec.compatibility,
     has_python,
+    has_python && has_contract_lock,
   )?;
 
   fs::create_dir_all(output)?;
@@ -347,13 +348,24 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     .as_ref()
     .map(|config| configuration::stage(&source, stage.path(), config, &spec.package.id))
     .transpose()?;
+  let prepared = catalog::prepare_plain(
+    &source,
+    stage.path(),
+    spec.protobuf.as_ref(),
+    &spec.package.uuid,
+  )?;
   let mut inventory = PackageInventory::default();
   for (name, target) in &targets {
     let output = stage.path().join(name);
     fs::create_dir(&output)?;
     match target.interface {
       TargetInterface::EiWorker => {
-        let binary = python::export(&source, target, &output)?;
+        let binary = python::export(
+          &source,
+          target,
+          &output,
+          prepared.as_ref().map(|types| types.types_path.as_path()),
+        )?;
         let entrypoint = format!("workers/{name}.py");
         inventory.add_worker(
           target,
@@ -388,7 +400,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     &source,
     stage.path(),
     spec.protobuf.as_ref(),
-    &spec.package.uuid,
+    prepared,
     &mut contributions,
     &mut archive,
   )?;

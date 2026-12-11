@@ -247,6 +247,11 @@ class ExternalNode:
         config["instance"]["node_type"],
       ]
 
+    if adapter == PYTHON_WORKER:
+      generated = "generated/proto/types.json"
+      if os.path.lexists(Path(root) / generated):
+        command.extend(("--contracts", str(_safe_file(Path(root), generated))))
+
     self._directory = tempfile.TemporaryDirectory(prefix="ei-node-")
     self._path = str(Path(self._directory.name) / "node.sock")
     self._emit = emit

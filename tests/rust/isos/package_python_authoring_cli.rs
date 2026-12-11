@@ -239,3 +239,160 @@ assert not worker.ready()
     String::from_utf8_lossy(&owner.stderr)
   );
 }
+
+#[test]
+#[ignore = "requires ISOS_EI_TEST_PYTHON pointing to the prepared EI environment"]
+fn plain_package_ports_select_payloads_and_run_from_the_verified_archive() {
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  let python = std::env::var("ISOS_EI_TEST_PYTHON").unwrap();
+  let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("../..")
+    .canonicalize()
+    .unwrap();
+  let home = root.join("home");
+  let run = |args: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(args)
+      .current_dir(root)
+      .env("ISOS_HOME", &home)
+      .env("PYTHONPATH", &repo)
+      .env_remove("ISOS_CONFIG")
+      .env_remove("ISOS_MODE")
+      .output()
+      .unwrap()
+  };
+  let pass = |args: &[&str]| {
+    let result = run(args);
+    assert!(
+      result.status.success(),
+      "{args:?}: {}",
+      String::from_utf8_lossy(&result.stderr)
+    );
+  };
+
+  pass(&[
+    "pkg",
+    "new",
+    "test/proto-worker",
+    "--sdk-source",
+    &python,
+    "--output",
+    "worker",
+  ]);
+  let source = root.join("worker");
+  fs::create_dir(source.join("proto")).unwrap();
+  fs::write(
+    source.join("proto/types.proto"),
+    r#"syntax = "proto3";
+package example;
+message Reading { int32 value = 1; }
+message Result { bool positive = 1; }
+message Unused { int32 value = 1; }
+message Internal { string text = 1; }
+"#,
+  )
+  .unwrap();
+  fs::write(
+    source.join("worker.py"),
+    r#"from ei.lib.node import Node, node, package_payload
+
+@node("ei.cognition.pkg_test_proto_worker.classify@v0.2")
+class Classify(Node):
+  def setup(self, setup):
+    setup.input("reading", package_payload("example.Reading"), self.receive)
+    self.result = setup.output("result", package_payload("example.Result"))
+
+  def receive(self, reading):
+    self.result.publish({"positive": reading["value"] > 0})
+"#,
+  )
+  .unwrap();
+
+  pass(&["proto", "generate", "--source", "worker", "--write-lock"]);
+  pass(&["proto", "generate", "--source", "worker", "--check"]);
+  let lock: Value =
+    serde_json::from_slice(&fs::read(source.join("contracts.lock.json")).unwrap()).unwrap();
+  let exports = lock["exports"].as_object().unwrap();
+  assert_eq!(
+    exports.keys().collect::<Vec<_>>(),
+    ["example.Reading", "example.Result"]
+  );
+  assert_eq!(lock["standalone"], serde_json::json!([]));
+  pass(&["pkg", "build", "--source", "worker", "--output", "bundle"]);
+  let release: Value =
+    serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
+  assert!(
+    release["compatibility"]["required_owner_capabilities"]
+      .as_array()
+      .unwrap()
+      .contains(&serde_json::json!({"owner":"ei","capability":"ei-python-package-payloads-v1"}))
+  );
+  pass(&[
+    "pkg",
+    "verify",
+    "bundle/release.json",
+    "bundle/payload.tar.gz",
+  ]);
+
+  let install = [
+    "pkg",
+    "install",
+    "--manifest",
+    "bundle/release.json",
+    "--asset",
+    "bundle/payload.tar.gz",
+    "--allow-unapproved",
+  ];
+  let preview = run(&install);
+  let stderr = String::from_utf8_lossy(&preview.stderr);
+  let approval = stderr
+    .lines()
+    .find_map(|line| line.split_once("--approve-plan ").map(|(_, digest)| digest))
+    .unwrap_or_else(|| panic!("{stderr}"));
+  let mut approved = install.to_vec();
+  approved.extend(["--approve-plan", approval]);
+  pass(&approved);
+  fs::rename(&source, root.join("hidden-checkout")).unwrap();
+
+  let result = Command::new(&python)
+    .arg("-c")
+    .arg(
+      r#"
+import sys
+from ei.core.system.node_registry import load_registry
+from ei.core.system.node_runtime import ExternalNode
+node_type = "ei.cognition.pkg_test_proto_worker.classify@v0.2"
+entry = load_registry([{"id":"test/proto-worker","version":"0.2.0","path":sys.argv[1]}])[node_type]
+outputs = []
+worker = ExternalNode(
+    entry["_package_root"], entry["_entrypoint"],
+    {"instance":{"node_type":node_type, "settings":{}}, "run_id":"plain-proto","revision":"a"*64},
+    outputs.append, adapter=entry["implementation"]["lifecycle_adapter"],
+)
+try:
+    assert worker.ready()
+    worker.input({"port":"reading","payload":{"value":7}})
+    assert outputs == [{"port":"result","payload":{"positive":True}}]
+    try:
+        worker.input({"port":"reading","payload":{"value":"7"}})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid payload passed the verified descriptor")
+finally:
+    worker.stop()
+assert not worker.ready()
+"#,
+    )
+    .arg(home.join("data/isos/state/packages/test/proto-worker/0.2.0"))
+    .env("PATH", "")
+    .env("PYTHONPATH", &repo)
+    .output()
+    .unwrap();
+  assert!(
+    result.status.success(),
+    "{}",
+    String::from_utf8_lossy(&result.stderr)
+  );
+}

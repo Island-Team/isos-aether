@@ -88,6 +88,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "features": [
       "managed-config-v1",
       "node-extensions-v1",
+      "ei-python-package-payloads-v1",
       "ei-python-worker-v1",
       "eos-gateway-client-v2",
       "ei-evidence-scheduler-v1",
@@ -96,6 +97,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   assert setup_reply["identity"]["features"] == [
     "setup-v3",
     "node-extensions-v1",
+    "ei-python-package-payloads-v1",
     "ei-python-worker-v1",
     "catalog",
     "custom-node-v1",

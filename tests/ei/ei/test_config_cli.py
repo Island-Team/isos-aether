@@ -11,10 +11,12 @@ from typing import Any, cast
 
 import grpc
 import pytest
+from grpc_health.v1 import health, health_pb2, health_pb2_grpc
+
 from ei.config_cli import main
 from ei.core.bridge.eos import EosClient
 from ei.lib.config import GatewayConfig, load_mode_config, resolve_etc_root
-from grpc_health.v1 import health, health_pb2, health_pb2_grpc
+from ei.reader_features import product_version
 
 
 def test_ei_etc_and_explicit_root(monkeypatch, tmp_path: Path) -> None:
@@ -152,7 +154,7 @@ def test_setup_identity_reports_product_and_contract_versions(
   status, response = _invoke(monkeypatch, capsys, "setup", request)
   _, described = _invoke(monkeypatch, capsys, "describe")
   assert status == 0
-  assert described["data"]["version"] == "0.2.3"
+  assert described["data"]["version"] == product_version()
   assert response == {
     "schema_version": 3,
     "ok": True,
@@ -191,6 +193,7 @@ def test_setup_identity_reports_product_and_contract_versions(
       "features": [
         "setup-v3",
         "node-extensions-v1",
+        "ei-python-package-payloads-v1",
         "ei-python-worker-v1",
         "catalog",
         "custom-node-v1",

@@ -1,5 +1,6 @@
 //! Versioned release metadata; downloading is deliberately separate from validation.
 
+pub const EI_PYTHON_PACKAGE_PAYLOADS: &str = "ei-python-package-payloads-v1";
 pub const EI_PYTHON_WORKER: &str = "ei-python-worker-v1";
 pub(crate) const UUID_DEPENDENCY_SCHEMA: &str = "0.2.4";
 

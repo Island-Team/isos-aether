@@ -112,11 +112,11 @@ sources = ["example/types.proto"]
 
 ## 从普通 Protobuf 生成模式
 
-在 `proto/types.proto` 中定义图载荷，并在创建软件包锁时选择其顶层消息。若需指定其他源码文件，使用现有的 `protobuf.sources`。普通投影支持封闭的 proto3 记录，其中可包含 `int32`、`bool`、嵌套记录和可选字段。普通字段的 JSON 键必须出现，即使值为零或 false。其他已支持的约束及能力使用现有注解投影。
+在 `proto/types.proto` 中用顶层消息定义面向图的载荷。在 EI 工作进程中，将 `ei.lib.node` 的 `package_payload("counter.Reading")` 传给端口的 `setup.input` 或 `setup.output`。Generate 读取端口声明来选取消息。软件包 Build 收录已验证的描述符并声明运行所需的 EI 软件包载荷能力。可使用 `protobuf.sources` 指定其他源码。普通投影支持含 `int32`、`bool`、嵌套记录及可选字段的闭合 proto3 记录。普通字段的 JSON 键必须存在，字段值可为零或假。
 
 ```sh
-isos proto generate --source . --export counter.Reading
-isos proto generate --source . --export counter.Reading --write-lock
+isos proto generate --source .
+isos proto generate --source . --write-lock
 isos proto generate --source . --check
 isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
@@ -124,7 +124,7 @@ isos pkg verify dist/release.json dist/payload.tar.gz
 
 审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、源码和导入摘要。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。可通过生成的 `catalog.json` 解析路径，需要时将描述符交给 `isos pkg bindings`。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。
 
-首次审阅后，省略 `--export` 会复用锁中的完整选择。要更改导出项，请传入完整列表。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+独立导出或没有 EI 工作进程的软件包使用 `--export counter.Reading` 选取消息。没有 EI 工作进程的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
 
 ## 为脚手架添加检查器
 

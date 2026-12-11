@@ -114,9 +114,12 @@ fn stage_protos(source: &Path, spec: &ProtoSources) -> Result<ProtoInputs> {
 }
 
 impl ProtoInputs {
-  fn compile(&self, output: &Path, plain: Option<(&str, &[String])>) -> Result<()> {
+  fn compile(&self, output: &Path, plain: Option<(&str, &[String], bool)>) -> Result<()> {
     let mut command = super::python::proto_compiler(&self.root, output)?;
-    if let Some((uuid, exports)) = plain {
+    if let Some((uuid, exports, discover)) = plain {
+      if discover {
+        command.arg("--discover");
+      }
       command.args(["--package-uuid", uuid]);
       for export in exports {
         command.args(["--export", export]);
@@ -151,34 +154,69 @@ impl ProtoInputs {
   }
 }
 
-pub(super) fn build(
+pub(super) struct Prepared {
+  inputs: ProtoInputs,
+  reviewed: plain::Reviewed,
+  pub(super) types_path: std::path::PathBuf,
+}
+
+pub(super) fn prepare_plain(
   source: &Path,
   staging: &Path,
   spec: Option<&ProtoSources>,
   package_uuid: &str,
+) -> Result<Option<Prepared>> {
+  let Some(lock) = plain::read_lock(source)? else {
+    return Ok(None);
+  };
+  let defaults = ProtoSources::default();
+  let inputs = stage_protos(source, spec.unwrap_or(&defaults))?;
+  let work = tempfile::tempdir_in(staging)?;
+  let mut reviewed = plain::compile(&inputs, work.path(), package_uuid, &lock.selections())?;
+  reviewed.lock.standalone = lock.standalone.clone();
+  lock.verify(&reviewed.lock)?;
+  let directory = tempfile::tempdir_in(staging)?.keep();
+  let types_path = directory.join("types.json");
+  std::fs::write(
+    &types_path,
+    super::source_manifest::encode_json(&reviewed.types())?,
+  )?;
+  Ok(Some(Prepared {
+    inputs,
+    reviewed,
+    types_path,
+  }))
+}
+
+pub(super) fn build(
+  source: &Path,
+  staging: &Path,
+  spec: Option<&ProtoSources>,
+  prepared: Option<Prepared>,
   contributions: &mut Value,
   archive: &mut Archive,
 ) -> Result<()> {
-  let lock = plain::read_lock(source)?;
-  let defaults = ProtoSources::default();
-  let spec = spec.or_else(|| lock.as_ref().map(|_| &defaults));
   let mut plain_catalog = None;
-  let proto_sources = if let Some(proto) = spec {
+  let projected = if let Some(prepared) = prepared {
+    prepared.reviewed.check_graph_exports(contributions)?;
+    plain_catalog = Some(prepared.reviewed.append(archive)?);
+    Some((
+      prepared.reviewed.types(),
+      prepared.inputs.append_sources(archive)?,
+    ))
+  } else if let Some(proto) = spec {
     let inputs = stage_protos(source, proto)?;
     let work = tempfile::tempdir_in(staging)?;
-    let compiled: Vec<Value> = if let Some(lock) = lock {
-      let reviewed = plain::compile(&inputs, work.path(), package_uuid, &lock.selections())?;
-      lock.verify(&reviewed.lock)?;
-      plain_catalog = Some(reviewed.append(archive)?);
-      reviewed.types()
-    } else {
-      inputs.compile(work.path(), None)?;
-      serde_json::from_slice(&packages::read_bounded(
-        &work.path().join("data_types.json"),
-        4 * 1024 * 1024,
-      )?)?
-    };
-    let references = inputs.append_sources(archive)?;
+    inputs.compile(work.path(), None)?;
+    let compiled: Vec<Value> = serde_json::from_slice(&packages::read_bounded(
+      &work.path().join("data_types.json"),
+      4 * 1024 * 1024,
+    )?)?;
+    Some((compiled, inputs.append_sources(archive)?))
+  } else {
+    None
+  };
+  let proto_sources = if let Some((compiled, references)) = projected {
     let object = contributions
       .as_object_mut()
       .context("SDK contributions must be an object")?;

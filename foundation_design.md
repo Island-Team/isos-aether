@@ -116,21 +116,20 @@ message Sign {
 }
 ```
 
-**Node.** `worker.py` uses generated SDK types and declares each port beside its callback or publisher. The proposed SDK shorthand resolves the node’s exact suffix from the build’s pinned inventory and initial default.
+**Node.** The EI worker binds each port to a Protobuf message by its fully qualified name. The SDK resolves the reviewed type version and validates JSON values at the port.
 
 ```python
-from ei.lib.node import Node, Setup, node
-from generated.types import Reading, Sign
+from ei.lib.node import Node, Setup, node, package_payload
 
 
 @node("ei.cognition.pkg_vendor_counter.classify")
 class Classify(Node):
   def setup(self, setup: Setup) -> None:
-    self.sign = setup.output("sign", Sign)
-    setup.input("reading", Reading, self.on_reading)
+    self.sign = setup.output("sign", package_payload("counter.Sign"))
+    setup.input("reading", package_payload("counter.Reading"), self.on_reading)
 
-  def on_reading(self, value: Reading) -> None:
-    self.sign.publish(Sign(positive=value.value > 0))
+  def on_reading(self, value: dict[str, int]) -> None:
+    self.sign.publish({"positive": value["value"] > 0})
 ```
 
 **Inner Protobuf.** IsOS owns the illustrative `catalog.proto` once for all packages. It defines the head and the port portion of a node profile. The full node catalog also carries settings, lifecycle, and implementation metadata. Callbacks receive the typed payloads.
@@ -233,7 +232,7 @@ isos pkg build --source . --output ./dist
 | Resolve and copy | Read the active pool configuration and package entry. Import the selected product, package, and exact dependency sources into the pool by digest. Reuse existing bytes and assemble the selected read-only snapshot. |
 | Generate types | Compile from the snapshot and generate the descriptor set, runtime schema projections, and typed SDK bindings before the SDK loads or builds the node. Pin the tool and projection inputs. Report unsupported public payloads where a port or export requests them. |
 | Generate node metadata | Export the node’s static SDK declarations into the pool. Bind port types, select local exports, and generate the type heads, node profiles, and usage index. Validate identity and owner-independent metadata. |
-| Pack and verify | Copy the Python worker and probe into the archive, include the package’s exact Protobuf sources and required generated bindings, and write the generated catalog and its digests. The archive carries the registry descriptors and node entries used by installed owners. The EI SDK loads `generated.types` from the verified package payload. The usage index can also be derived from those entries during inspection. Reference canonical and dependency inputs by exact identity. Verify the staged archive and write `dist/release.json` and `dist/payload.tar.gz`. |
+| Pack and verify | Copy the Python worker and probe into the archive, include the package’s exact Protobuf sources and required generated bindings, and write the generated catalog and its digests. The archive carries the registry descriptors and node entries used by installed owners. The EI SDK loads generated payload descriptors from the verified package archive. The usage index can also be derived from those entries during inspection. Reference canonical and dependency inputs by exact identity. Verify the staged archive and write `dist/release.json` and `dist/payload.tar.gz`. |
 
 Build updates the pool and the requested output directory. Outputs are staged and become visible only after validation. A retry can reuse completed inputs by digest. A node-only edit reruns node export and package assembly and can reuse the type artifacts. A Protobuf edit stages new bytes and invalidates the affected type artifacts. For a changed published descriptor or node interface, Build requires a new exact pin before it packages the change. The checkout remains the source of truth, with authored files edited by the author and installation or publication handled by their own commands.
 
@@ -257,11 +256,11 @@ The shared registry validates metadata for IsOS, EI, and EOS. The selected SDK o
 
 ## Package schema generation and lock
 
-**Implemented for explicitly selected payloads.** A package can keep its payload definitions in `proto/types.proto` and set `protobuf.sources` for a different source list. Select graph-facing messages with `--export` on first generation. The default preview path is `build/contracts/`. Configure the package to ignore it or use `--output` to select another ignored directory. Automatic selection from node ports and generated SDK handles remain target integrations.
+An EI package with `package_payload` port declarations can generate its export list directly from the node. Use `--export` for standalone exports or packages without an EI worker. The default preview directory is `build/contracts/`. Add it to the package’s ignore file or choose an ignored path with `--output`.
 
 ```sh
-isos proto generate --source . --export counter.Reading --export counter.Sign
-isos proto generate --source . --export counter.Reading --export counter.Sign --write-lock
+isos proto generate --source .
+isos proto generate --source . --write-lock
 isos proto generate --source . --check
 ```
 

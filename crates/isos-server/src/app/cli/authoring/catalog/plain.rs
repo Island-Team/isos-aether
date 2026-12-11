@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-  collections::BTreeMap,
+  collections::{BTreeMap, BTreeSet},
   fs,
   io::{ErrorKind, Write},
   path::{Path, PathBuf},
@@ -26,6 +26,8 @@ pub(super) struct Lock {
   package_uuid: String,
   inputs: BTreeMap<String, String>,
   exports: BTreeMap<String, LockedExport>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub(super) standalone: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -139,11 +141,23 @@ pub(super) fn compile(
     (1..=128).contains(&exports.len()),
     "select 1 to 128 graph payloads with --export"
   );
-  inputs.compile(work, Some((uuid, exports)))?;
-  let projection: Projection = serde_json::from_slice(&packages::read_bounded(
+  inputs.compile(work, Some((uuid, exports, false)))?;
+  review(inputs, uuid, read_projection(work)?, None)
+}
+
+fn read_projection(work: &Path) -> Result<Projection> {
+  Ok(serde_json::from_slice(&packages::read_bounded(
     &work.join("plain_types.json"),
     MAX_BYTES,
-  )?)?;
+  )?)?)
+}
+
+fn review(
+  inputs: &ProtoInputs,
+  uuid: &str,
+  projection: Projection,
+  standalone: Option<Vec<String>>,
+) -> Result<Reviewed> {
   ensure!(
     projection.policy == POLICY,
     "unsupported package projection policy"
@@ -176,12 +190,92 @@ pub(super) fn compile(
       package_uuid: uuid.into(),
       inputs: files,
       exports: locked,
+      standalone,
     },
     projection,
   })
 }
 
+fn select_ports(projection: &Projection, nodes: &[Value]) -> BTreeSet<String> {
+  let symbols: BTreeMap<_, _> = projection
+    .exports
+    .iter()
+    .map(|(symbol, item)| (item.descriptor.id.as_str(), symbol))
+    .collect();
+  nodes
+    .iter()
+    .flat_map(crate::domain::registry::graph_contracts::ports)
+    .filter_map(|(_, port)| port["data_type"].as_str())
+    .filter_map(|id| symbols.get(id))
+    .map(|name| (*name).clone())
+    .collect()
+}
+
+fn discover(
+  source: &Path,
+  inputs: &ProtoInputs,
+  work: &Path,
+  spec: &crate::app::cli::authoring::Source,
+  versions: &[String],
+  standalone: Vec<String>,
+) -> Result<Reviewed> {
+  let uuid = &spec.package.uuid;
+  inputs.compile(work, Some((uuid, versions, true)))?;
+  let mut projection = read_projection(work)?;
+  let candidates = work.join("plain_types.json");
+  let mut nodes = Vec::new();
+  for target in spec
+    .nodes
+    .iter()
+    .filter(|item| item.interface == super::super::TargetInterface::EiWorker)
+  {
+    let stage = tempfile::tempdir_in(work)?;
+    super::super::python::export(source, target, stage.path(), Some(&candidates))?;
+    let inventory: Value = serde_json::from_reader(fs::File::open(
+      stage.path().join("inventory/inventory.json"),
+    )?)?;
+    nodes.extend(
+      inventory["nodes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|node| node["node_type"].clone()),
+    );
+  }
+  let mut selected = select_ports(&projection, &nodes);
+  for symbol in &standalone {
+    ensure!(
+      projection.exports.contains_key(symbol),
+      "standalone Protobuf export {symbol} is unavailable or unsupported"
+    );
+    selected.insert(symbol.clone());
+  }
+  ensure!(
+    !selected.is_empty(),
+    "no generated Protobuf payloads are used by graph ports; use --export for a standalone type"
+  );
+  projection
+    .exports
+    .retain(|symbol, _| selected.contains(symbol));
+  review(inputs, uuid, projection, Some(standalone))
+}
+
 impl Reviewed {
+  pub(super) fn check_graph_exports(&self, contributions: &Value) -> Result<()> {
+    if let Some(standalone) = &self.lock.standalone {
+      let nodes = contributions["node_types"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+      let mut selected = select_ports(&self.projection, nodes);
+      selected.extend(standalone.iter().cloned());
+      ensure!(
+        selected == self.projection.exports.keys().cloned().collect(),
+        "graph port usage differs from contracts.lock.json; review with isos proto generate --write-lock"
+      );
+    }
+    Ok(())
+  }
+
   pub(super) fn types(&self) -> Vec<Value> {
     self
       .projection
@@ -293,13 +387,54 @@ pub(in crate::app) fn generate(
       })
       .collect()
   };
-  ensure!(
-    !selected.is_empty(),
-    "select local messages with --export when creating the package lock"
-  );
-  let inputs = stage_protos(&source, &spec.protobuf.unwrap_or_default())?;
+  let defaults = super::ProtoSources::default();
+  let inputs = stage_protos(&source, spec.protobuf.as_ref().unwrap_or(&defaults))?;
   let work = tempfile::tempdir()?;
-  let result = compile(&inputs, work.path(), uuid, &selected)?;
+  let result = if spec
+    .nodes
+    .iter()
+    .any(|target| target.interface == super::super::TargetInterface::EiWorker)
+  {
+    let mut versions = BTreeMap::new();
+    if let Some(lock) = &previous {
+      for selection in lock.selections() {
+        versions.insert(
+          selection.split('@').next().unwrap_or_default().to_owned(),
+          selection,
+        );
+      }
+    }
+    let standalone = if exports.is_empty() {
+      previous
+        .as_ref()
+        .map_or_else(Vec::new, |lock| lock.standalone.clone().unwrap_or_default())
+    } else {
+      let mut names = BTreeSet::new();
+      for selection in selected {
+        let symbol = selection.split('@').next().unwrap_or_default().to_owned();
+        ensure!(
+          names.insert(symbol.clone()),
+          "duplicate Protobuf export {symbol}"
+        );
+        versions.insert(symbol, selection);
+      }
+      names.into_iter().collect()
+    };
+    discover(
+      &source,
+      &inputs,
+      work.path(),
+      &spec,
+      &versions.into_values().collect::<Vec<_>>(),
+      standalone,
+    )?
+  } else {
+    ensure!(
+      !selected.is_empty(),
+      "select local messages with --export when creating the package lock"
+    );
+    compile(&inputs, work.path(), uuid, &selected)?
+  };
   if write_lock && let Some(previous) = &previous {
     previous.allows_update(&result.lock)?;
   }

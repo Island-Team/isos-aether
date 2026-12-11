@@ -111,7 +111,12 @@ pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
   Ok(command)
 }
 
-pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
+pub(super) fn export(
+  source: &Path,
+  target: &NodeTarget,
+  output: &Path,
+  contracts: Option<&Path>,
+) -> Result<PathBuf> {
   ensure!(
     valid_python_module(&target.target),
     "invalid Python worker module name"
@@ -131,6 +136,9 @@ pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Resul
   let module = output.join(&filename);
   let original = packages::checked_file(source, &filename, false)?;
   fs::copy(original, &module).context("stage Python worker module")?;
+  if let Some(path) = contracts {
+    exporter.arg("--contracts").arg(path);
+  }
   let result = exporter
     .arg(&module)
     .current_dir(source)
