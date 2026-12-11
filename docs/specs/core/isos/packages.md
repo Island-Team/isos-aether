@@ -12,7 +12,7 @@ The [system architecture][doc:system.overview.package-execution] shows how a ver
 
 **Authoring.** `isos-package.toml` is the common source entry for the guided builder. Each node target names an owner interface and a build target. Today the guided targets are the EI Python stage and the EOS v1 software library. An authorized checkout install invokes the same CLI’s `pkg build` when it finds the source entry. Checkouts using the custom `build.sh` entry can supply other supported interfaces through the same `release.json` manifest and archive. Declared EOS runtime services can ship alongside the node targets. See the [source entry and scaffold contract][doc:sdk.package.scaffolds].
 
-**Registration.** The manager accepts a signed release, a supplied release archive, or the archive produced by an explicitly authorized checkout build. The source build can publish a development `source` slot. The manifest retains its numeric build version and the receipt records the source origin. The graph’s `source` selector therefore resolves to the verified development slot, while an exact numbered pin resolves to its selected named or UUID slot. `pkg list` reports named slots, and `pkg identity list` reports UUID slots. The [operator workflow][doc:packages] owns the commands and approval steps.
+**Registration.** The manager stages the archive from a signed release, a supplied manifest and payload, or an explicitly authorized checkout build. It checks any [generated catalog][doc:sdk.package.package-release-contract] against the release contributions before publishing the receipt. A source build can publish a development `source` slot. The manifest retains its numeric build version and the receipt records the source origin. The graph’s `source` selector therefore resolves to the verified development slot, while an exact numbered pin resolves to its selected named or UUID slot. The [operator workflow][doc:packages] owns the commands and approval steps.
 
 **Host selection.** The selected contribution supplies its owner, implementation kind, versioned ABI or worker protocol, and any service binding. The manager resolves exact files, declarations and resource grants before passing them to the relevant owner. The owner validates the host capability, then loads the library, starts its child, or binds the selected service socket. Language, archive origin and successful installation confer no execution capability by themselves.
 
@@ -42,11 +42,11 @@ Named slots use the original manifest ID and version. UUID slots use UUID and ve
 
 ## Shared registration and runtime hosting
 
-**Implemented.** The shared declarations and datatypes live in `contract/`. IsOS and EOS use the Rust `island-node-sdk` for reusable declaration, validation and local hosting mechanisms. EI translates Python declarations into the shared format and validates them in its Python SDK. All three already use `island-foundation` for lower-level primitives. EI uses the shipped Python facade for shared operations such as identities and clocks, and the shared transport contract for owner exchanges.
+IsOS and EOS use `island-node-sdk` for reusable declaration, validation and local hosting mechanisms. EI translates Python declarations into the shared format. All three use `island-foundation` for lower-level primitives. EI uses its shipped Python facade for shared operations such as identities and clocks, and the shared transport contract for owner exchanges.
 
 **Shared datatype registration.** The EI SDK passes serialized datatype descriptors, contributions and references through a bounded versioned binding to the Rust `island-node-sdk` validator. Source builds prepare the shared library, and the installed Python wheel carries it. Registration checks descriptor validity, identity and exact collisions. Owner-independent checks for complete node declarations are a separate migration step. The manager still verifies release receipts and bytes. Owners still decide which interfaces and routes they can admit. Registry validation consumes declarations as data, so validating an archive does not execute its node callbacks.
 
-**Runtime boundary.** Keep Python lifecycle hooks, queues, scheduling and cancellation in the EI SDK. Reuse the existing foundation bindings for common primitives and generate Python types and protocol constants from the same contracts as Rust. Use a native binding when sharing a Rust implementation of behavior. IsOS and EOS continue to share Rust SDK hosting mechanisms and choose their own ABI, worker or service adapters. Verify that the Python binding and direct Rust callers produce the same results for valid declarations, collisions and malformed inputs. Then verify the owner handoff and Stop in a source run and in the installed product with its checkout hidden.
+**Runtime boundary.** The EI SDK owns Python lifecycle callbacks, queues, scheduling and cancellation. IsOS and EOS use Rust SDK hosting mechanisms with the ABI, worker or service adapter each owner admits. Registry intake verifies static declarations. Owners instantiate the selected implementations and confirm Stop for the run.
 
 The [unified registry and authoring plan][doc:foundation.design] records the migration order and qualification gates.
 
@@ -95,6 +95,7 @@ Start with the [packages module](../../../../crates/isos-server/src/domain/packa
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:sdk.package.configuration]: <../../../api/package/configuration.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions.md>
+[doc:sdk.package.package-release-contract]: <../../../api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <../../../api/package/qualification.md>
 [doc:sdk.package.scaffolds]: <../../../api/package/scaffolds.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission.md>

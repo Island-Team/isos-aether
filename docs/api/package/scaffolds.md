@@ -106,11 +106,11 @@ root = "proto"
 sources = ["example/types.proto"]
 ```
 
-The builder retains the exact source bytes and writes the generated node and datatype catalogs into the archive. The manager verifies their digests and checks the catalog entries against the release manifest. A TOML package can publish datatypes without a node build target. See the [release manifest][doc:sdk.package.package-release-contract].
+The builder retains the exact source bytes and writes the generated node and datatype catalogs and their index into the archive. The manager verifies their digests and checks the catalog entries against the release manifest. A TOML package can publish datatypes without a node build target. See the [release manifest][doc:sdk.package.package-release-contract].
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
-**Existing checkouts.** The builder and dependency editor also accept a single [JSON v3 source entry](../../../contract/schemas/isos/package-source.v3.json) named `isos-package.json`. A checkout containing both source entries fails. To switch to TOML, move the same values into the equivalent TOML tables and arrays, add `format_version = 1`, and remove the previous file. Keep the package UUID.
+**Migrate a JSON checkout.** Guided Build and dependency editing read `isos-package.toml` with `format_version = 1`. For a checkout previously authored with `isos-package.json`, move its values into the equivalent TOML tables and arrays described above. Preserve the package UUID and exact dependency pins, remove the retired source file, and rebuild and Check the checkout. This changes the authoring entry. Historical release manifests, archives, and installed receipts retain their original identities.
 
 ## Add a checker to a scaffold
 
@@ -181,7 +181,7 @@ license = "Apache-2.0"
 source_url = "https://github.com/vendor/camera"
 
 [compatibility]
-isos_min_inclusive = "0.2.3"
+isos_min_inclusive = "0.2.2"
 isos_max_exclusive = "0.3.0"
 ```
 

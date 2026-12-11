@@ -106,11 +106,11 @@ root = "proto"
 sources = ["example/types.proto"]
 ```
 
-构建器保留源码的精确字节，并将生成的节点和数据类型目录写入归档。管理器验证文件摘要，并核对目录条目与发行清单。TOML 软件包可以只发布数据类型，无需节点构建目标。参阅[发行清单][doc:sdk.package.package-release-contract]。
+构建器保留源码的精确字节，并将生成的节点、数据类型目录及其索引写入归档。管理器验证文件摘要，并核对目录条目与发行清单。TOML 软件包可以只发布数据类型，无需节点构建目标。参阅[发行清单][doc:sdk.package.package-release-contract]。
 
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
-**现有检出。** 构建器和依赖编辑器也接受名为 `isos-package.json` 的 [JSON v3 源码入口](../../../contract/schemas/isos/package-source.v3.json)。若检出目录同时存在两种入口，操作失败。要切换到 TOML，请将同一组值写入等价的 TOML 表与数组，添加 `format_version = 1`，并移除旧入口。请保留软件包 UUID。
+**迁移 JSON 检出。** 引导式 Build 和依赖编辑读取 `format_version = 1` 的 `isos-package.toml`。如果检出原来使用 `isos-package.json`，请将各值改写成上文所述的等价 TOML 表和数组，保留软件包 UUID 和精确依赖引用，移除已退役的源码入口，然后重新构建并运行 Check。此操作更换编写入口，历史发行清单、归档和安装回执保留原有标识。
 
 ## 为脚手架添加检查器
 
@@ -181,7 +181,7 @@ license = "Apache-2.0"
 source_url = "https://github.com/vendor/camera"
 
 [compatibility]
-isos_min_inclusive = "0.2.3"
+isos_min_inclusive = "0.2.2"
 isos_max_exclusive = "0.3.0"
 ```
 

@@ -12,7 +12,7 @@ IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码
 
 **编写。** `isos-package.toml` 是引导式构建器的统一源码入口。每个节点目标声明归属方接口与构建目标。目前引导式构建支持 EI Python 阶段和 EOS v1 软件库。授权安装源码目录时，管理器若发现源码入口，就调用同一 CLI 的 `pkg build`。通过自定义 `build.sh` 入口构建的目录，也可将其他受支持的接口作为同一格式的 `release.json` 清单与归档交付。已声明的 EOS 运行时服务也可以与节点目标一同打包。格式见[源码入口与脚手架契约][doc:sdk.package.scaffolds]。
 
-**注册。** 管理器接受签名发行版、给定的发行归档，或显式授权的源码目录构建所产出的归档。源码构建可发布到开发用 `source` 槽位，清单保留数字构建版本，回执记录源码来源。因此，图中的 `source` 选择解析为已验证的开发槽位，精确数字版本则解析为选定的具名或 UUID 槽位。`pkg list` 列出具名槽位，`pkg identity list` 列出 UUID 槽位。命令及批准步骤见[操作指南][doc:packages]。
+**注册。** 管理器暂存签名发行版、给定清单及载荷或显式授权检出构建提供的归档。发布回执前，管理器按发行版贡献核对[生成目录][doc:sdk.package.package-release-contract]。源码构建可发布开发用 `source` 槽位。清单保留数字构建版本，回执记录源码来源。图的 `source` 选择解析为已验证的开发槽位，精确数字版本则解析为选定的命名或 UUID 槽位。[操作流程][doc:packages]给出命令和批准步骤。
 
 **宿主选择。** 所选贡献声明归属方、实现种类、版本化 ABI 或工作进程协议，以及所需的服务绑定。管理器解析精确的文件、声明与资源授权，再交接给相应归属方。归属方验证宿主能力，然后加载库、启动直属子进程或绑定所选服务套接字。编程语言、归档来源和安装成功本身均不授予执行能力。
 
@@ -42,11 +42,11 @@ flowchart TD
 
 ## 共享注册与运行时托管
 
-**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `island-node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `island-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
+IsOS 和 EOS 使用 `island-node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式。三个核心均使用 `island-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
 
 **共享数据类型注册。** EI SDK 通过有界且版本化的绑定，把序列化数据类型描述符、贡献和引用交给 Rust `island-node-sdk` 验证器。源码构建准备共享库，安装版 Python wheel 随附共享库。注册校验描述符有效性、身份和精确冲突。整个节点声明的归属方无关校验是后续独立迁移步骤。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
 
-**运行时边界。** Python 生命周期回调、队列、调度和取消保留在 EI SDK。通用原语复用现有基础库绑定，Python 类型和协议常量与 Rust 一起从同一契约生成。需要复用 Rust 行为实现时，通过原生绑定调用。IsOS 和 EOS 继续共用 Rust SDK 的托管机制，并选择各自的 ABI、工作进程或服务适配器。使用有效声明、冲突和格式错误的输入验证 Python 绑定与 Rust 直接调用的结果一致，再在源码运行和隐藏源码目录的已安装产品中验证归属方交接及 Stop。
+**运行时边界。** EI SDK 负责 Python 生命周期回调、队列、调度和取消。IsOS 和 EOS 使用 Rust SDK 的托管机制及各自归属方准入的 ABI、工作进程或服务适配器。注册阶段验证静态声明，归属方实例化选定的实现并确认本次运行的 Stop。
 
 [统一注册及编写计划][doc:foundation.design]记录迁移顺序和验收条件。
 
@@ -95,6 +95,7 @@ flowchart TD
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:sdk.package.configuration]: <../../../api/package/configuration_cn.md>
 [doc:sdk.package.contributions]: <../../../api/package/contributions_cn.md>
+[doc:sdk.package.package-release-contract]: <../../../api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <../../../api/package/qualification_cn.md>
 [doc:sdk.package.scaffolds]: <../../../api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <../../../api/server/package-admission_cn.md>

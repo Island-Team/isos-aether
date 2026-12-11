@@ -2,11 +2,11 @@
 
 [English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。 [统一注册及编写计划][doc:foundation.design]跟踪共享 Rust 验证器及基于 Protobuf 的软件包目录。
+IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。端口载荷使用[统一数据类型注册表][doc:sdk.node.unified-datatype-registration]。[统一注册及编写计划][doc:foundation.design]记录尚未完成的工作。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
-## 自定义节点注册表（v0.2.3）
+## 自定义节点注册表
 
 IsOS 使用本地声明及所选 EI、EOS 归属方目录，为该图组成一个选定目录。两种注册入口遵循相同的节点声明和端口契约。
 
@@ -85,4 +85,5 @@ isos node info ei/bridge/input/trigger --json
 [doc:sdk.node.node-data-types]: <../type/descriptors_cn.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.registry-and-inspection:en]: <../../../docs/api/node/registry-and-inspection.md>
 [doc:sdk.node.type]: <declaration_cn.md#doc-sdk-node-type>
+[doc:sdk.node.unified-datatype-registration]: <../type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

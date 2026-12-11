@@ -386,7 +386,7 @@ Product updates are separate: `isos update` checks the unified product's publish
 isos pkg new vendor/camera --interface isos_node_v1
 ```
 
-The CLI creates a package directory with an `isos-package.toml` entry and starter files. For schemas, configuration defaults, build targets, and publication, see [package scaffolds][doc:sdk.package.scaffolds] and [develop and release a package][doc:packages.qualification-and-publication].
+The CLI creates a package directory with an `isos-package.toml` entry and starter files. The [package scaffold guide][doc:sdk.package.scaffolds] covers the source format, build targets, and migration of existing checkouts. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
 
 ## Failure and recovery
 
