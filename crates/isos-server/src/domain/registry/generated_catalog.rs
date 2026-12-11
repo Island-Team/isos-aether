@@ -1,14 +1,15 @@
 //! Verify the generated inventory and retained Protobuf sources of a package.
 
 use super::release::{DataType, NodeContributions};
-use crate::domain::packages::checked_file;
+use crate::domain::packages::{checked_file, read_bounded};
 use anyhow::{Context, Result, ensure};
-use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs::File, io::Read, path::Path};
+use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
 
-const CONTRACT: &str = "isos.package-catalog@v1";
+pub(crate) const INDEX_PATH: &str = "generated/catalog.json";
+pub(crate) const CONTRACT: &str = "isos.package-catalog@v1";
 const CATALOG_BYTES: u64 = 4 * 1024 * 1024;
 const PROTO_BYTES: u64 = 1024 * 1024;
 const MAX_PROTO_SOURCES: usize = 128;
@@ -30,10 +31,19 @@ pub struct CatalogFile {
   pub sha256: String,
 }
 
-pub(super) fn deserialize_present<'de, D: Deserializer<'de>>(
-  deserializer: D,
-) -> std::result::Result<Option<GeneratedCatalog>, D::Error> {
-  GeneratedCatalog::deserialize(deserializer).map(Some)
+pub(crate) fn verify_payload(root: &Path, contributions: Option<&NodeContributions>) -> Result<()> {
+  match fs::symlink_metadata(root.join(INDEX_PATH)) {
+    Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+    result => result?,
+  };
+  let path =
+    checked_file(root, INDEX_PATH, false).context("unsafe generated package catalog index")?;
+  let catalog: GeneratedCatalog = serde_json::from_slice(&read_bounded(&path, 64 * 1024)?)
+    .context("invalid generated package catalog index")?;
+  catalog.verify(
+    root,
+    contributions.context("generated catalog requires release contributions")?,
+  )
 }
 
 impl GeneratedCatalog {
@@ -118,13 +128,7 @@ impl CatalogFile {
   fn read_checked(&self, root: &Path, max: u64) -> Result<Vec<u8>> {
     let path = checked_file(root, &self.path, false)
       .context("unsafe or missing generated package catalog file")?;
-    let file = File::open(path)?;
-    let mut bytes = Vec::new();
-    file.take(max + 1).read_to_end(&mut bytes)?;
-    ensure!(
-      bytes.len() as u64 <= max,
-      "generated package catalog file exceeds its byte limit"
-    );
+    let bytes = read_bounded(&path, max)?;
     ensure!(
       hex::encode(Sha256::digest(&bytes)) == self.sha256,
       "generated package catalog digest mismatch"
@@ -137,7 +141,7 @@ impl CatalogFile {
 mod tests {
   use super::*;
   use serde_json::json;
-  use std::fs;
+  use std::{fs, fs::File};
 
   fn fixture() -> (tempfile::TempDir, GeneratedCatalog, NodeContributions) {
     let root = tempfile::tempdir().unwrap();
@@ -207,6 +211,11 @@ mod tests {
       .unwrap(),
     )
     .unwrap();
+    fs::write(
+      root.path().join(INDEX_PATH),
+      serde_json::to_vec(&catalog).unwrap(),
+    )
+    .unwrap();
     let archive = root.path().join("package.tar.gz");
     let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(
       File::create(&archive).unwrap(),
@@ -224,6 +233,9 @@ mod tests {
     builder
       .append_path_with_name(lineage_file, "package-lineage.json")
       .unwrap();
+    builder
+      .append_path_with_name(root.path().join(INDEX_PATH), INDEX_PATH)
+      .unwrap();
     builder.into_inner().unwrap().finish().unwrap();
     let archive_bytes = fs::read(&archive).unwrap();
     let archive_sha256 = hex::encode(Sha256::digest(&archive_bytes));
@@ -238,28 +250,10 @@ mod tests {
         "size_bytes":archive_bytes.len(), "sha256":archive_sha256
       }]
     });
-    manifest["schema_version"] = json!("0.2.3");
-    let legacy: Release = serde_json::from_value(manifest.clone()).unwrap();
-    legacy.validate().unwrap();
-    manifest["schema_version"] = json!("0.2.4");
-    assert!(
-      serde_json::to_value(legacy)
-        .unwrap()
-        .get("generated_catalog")
-        .is_none()
-    );
-    manifest["generated_catalog"] = Value::Null;
-    assert!(serde_json::from_value::<Release>(manifest.clone()).is_err());
-    manifest["generated_catalog"] = serde_json::to_value(catalog).unwrap();
     let release: Release = serde_json::from_value(manifest.clone()).unwrap();
     release.validate().unwrap();
-    manifest["schema_version"] = json!("0.2.3");
-    assert!(
-      serde_json::from_value::<Release>(manifest)
-        .unwrap()
-        .validate()
-        .is_err()
-    );
+    manifest["generated_catalog"] = serde_json::to_value(&catalog).unwrap();
+    assert!(serde_json::from_value::<Release>(manifest).is_err());
 
     let paths = Paths {
       config: root.path().join("config"),
@@ -267,15 +261,6 @@ mod tests {
       runtime: root.path().join("run"),
       qualification_projection: None,
     };
-    let mut stale_source_pin = release.clone();
-    stale_source_pin
-      .generated_catalog
-      .as_mut()
-      .unwrap()
-      .proto_sources[0]
-      .sha256 = "b".repeat(64);
-    assert!(packages::install_local(&paths, &stale_source_pin, &archive).is_err());
-    assert!(packages::verify(&paths, "test/inventory", "0.2.0").is_err());
     let installed = packages::install_local(&paths, &release, &archive).unwrap_or_else(|error| {
       panic!(
         "{error:#} {:?}",

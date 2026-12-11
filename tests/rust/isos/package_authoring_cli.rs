@@ -360,20 +360,27 @@ message Sample {
     "{}",
     String::from_utf8_lossy(&built.stderr)
   );
+  let read_catalog = |path: &str| -> Value {
+    let archive = fs::File::open(root.path().join(path).join("payload.tar.gz")).unwrap();
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+    let entry = archive
+      .entries()
+      .unwrap()
+      .map(Result::unwrap)
+      .find(|entry| entry.path().unwrap() == Path::new("generated/catalog.json"))
+      .unwrap();
+    serde_json::from_reader(entry).unwrap()
+  };
+  let catalog = read_catalog("output");
   let release: Value =
     serde_json::from_slice(&fs::read(root.path().join("output/release.json")).unwrap()).unwrap();
   assert_eq!(
     release["node_contributions"]["data_types"][0]["id"],
     "qualification.sample@v0.1"
   );
-  assert_eq!(
-    release["generated_catalog"]["proto_sources"][0]["path"],
-    "proto/sample.proto"
-  );
-  assert_eq!(
-    release["generated_catalog"]["node_types"]["path"],
-    "generated/node-types.json"
-  );
+  assert!(release.get("generated_catalog").is_none());
+  assert_eq!(catalog["proto_sources"][0]["path"], "proto/sample.proto");
+  assert_eq!(catalog["node_types"]["path"], "generated/node-types.json");
   let verified = invoke(&[
     "pkg",
     "verify",
@@ -391,9 +398,7 @@ message Sample {
     "{}",
     String::from_utf8_lossy(&rebuilt.stderr)
   );
-  let second: Value =
-    serde_json::from_slice(&fs::read(root.path().join("rebuild/release.json")).unwrap()).unwrap();
-  assert_eq!(second["generated_catalog"], release["generated_catalog"]);
+  assert_eq!(read_catalog("rebuild"), catalog);
 
   let sample = source.join("proto/sample.proto");
   let original = fs::read_to_string(&sample).unwrap();

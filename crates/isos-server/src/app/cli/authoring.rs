@@ -375,7 +375,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     archive.append_path_with_name(path, relative)?;
   }
   let mut contributions = source_manifest::merge(inventory.contributions(), linked)?;
-  let catalog = catalog::build(
+  catalog::build(
     &source,
     stage.path(),
     spec.protobuf.as_ref(),
@@ -398,7 +398,6 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         "size_bytes":size_bytes,"sha256":hex::encode(hash.finalize())}],
       "node_contributions":contributions
   });
-  release["generated_catalog"] = serde_json::to_value(catalog)?;
   if let Some(config) = configuration {
     release["package_config"] = serde_json::to_value(config.manifest)?;
   }

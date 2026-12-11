@@ -1,6 +1,6 @@
 //! Build archive-owned catalog files and project explicitly selected Protobuf inputs.
 use super::{File, Path, Sha256, fs, packages};
-use crate::domain::registry::generated_catalog::{CatalogFile, GeneratedCatalog};
+use crate::domain::registry::generated_catalog::{CONTRACT, CatalogFile, GeneratedCatalog, INDEX_PATH};
 use anyhow::{Context, Result, ensure};
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
@@ -102,7 +102,7 @@ pub(super) fn build(
   spec: Option<&ProtoSources>,
   contributions: &mut Value,
   archive: &mut Archive,
-) -> Result<GeneratedCatalog> {
+) -> Result<()> {
   let proto_sources = if let Some(proto) = spec {
     let (compiled, references) = staged_protos(source, staging, proto, archive)?;
     let object = contributions
@@ -140,10 +140,12 @@ pub(super) fn build(
     );
     append(archive, path.into(), &json)
   };
-  Ok(GeneratedCatalog {
-    contract: "isos.package-catalog@v1".into(),
+  let index = GeneratedCatalog {
+    contract: CONTRACT.into(),
     node_types: copied("node_types", "generated/node-types.json")?,
     types: copied("data_types", "generated/types.json")?,
     proto_sources,
-  })
+  };
+  append(archive, INDEX_PATH.into(), &serde_json::to_vec(&index)?)?;
+  Ok(())
 }
