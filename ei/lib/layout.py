@@ -64,24 +64,21 @@ class Layout:
     return self.share / "prompts"
 
   @property
-  def flat_ei_config(self) -> Path | None:
-    """Recognize the shared flat tree by an EI-owned file, not a directory."""
-    common = self.prefix.parent / "config"
-    if self.prefix.name == "ei" and any(
-      (common / name).is_file() for name in ("ei.toml", "prompt.toml")
-    ):
-      return common
-    return None
+  def uses_common_config(self) -> bool:
+    """Recognize the checkout and bundle layouts with sibling configuration."""
+    return self.is_source_ei_checkout or self.prefix.parts[-3:] == (
+      "share",
+      "isos",
+      "ei",
+    )
 
   @property
   def ei_defaults(self) -> Path:
     """Factory configuration inspected by IsOS before managed launch."""
-    if self.flat_ei_config is not None:
-      return self.flat_ei_config
+    if self.uses_common_config:
+      return self.prefix.parent / "config"
     if self.mode is Mode.SYSTEM:
       return self.prefix / "share/defaults/ei"
-    if self.is_source_ei_checkout:
-      return self.prefix.parent / "config"
     return self.share / "defaults/ei"
 
   @property
@@ -109,10 +106,8 @@ class Layout:
       ):
         return self.etc
       return self.etc / _component(component)
-    if self.is_source_ei_checkout and component == "ei":
-      return self.prefix.parent / "config"
-    if component == "ei" and self.flat_ei_config is not None:
-      return self.flat_ei_config
+    if component == "ei" and self.uses_common_config:
+      return self.ei_defaults
     return self.etc / _component(component)
 
   def component_state(self, component: str) -> Path:

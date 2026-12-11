@@ -136,7 +136,7 @@ def configured_resources(
     )
     if custom is not None:
       config_path = custom
-    elif common.is_file() or layout.is_source_ei_checkout:
+    elif layout.uses_common_config:
       config_path = common
     else:
       bundled = layout.prefix / "etc/island.toml"
@@ -158,9 +158,7 @@ def configured_resources(
   defaults = layout.share / "defaults/island.toml"
   if layout.mode is Mode.SYSTEM and (layout.prefix / "etc/island.toml").is_file():
     defaults = layout.prefix / "share/defaults/island.toml"
-  if layout.is_source_ei_checkout:
-    defaults = layout.prefix.parent / "config/eos.toml"
-  if common.is_file():
+  if layout.uses_common_config:
     defaults = common
   product = load(config_path, defaults=defaults)
   return SharedResources.resolve(product, layout)
