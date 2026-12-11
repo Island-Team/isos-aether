@@ -110,7 +110,7 @@ IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI
 
 EOS 生成资源在源码检出中被忽略，并随产品交付到 `share/isos/contract/` 中的固定路径。全新检出须先 Build，再检查目录、指纹与生成产物。`--no-build` 安装校验现有文件。Check、Apply 和 Run 使用已有文件。
 
-**纳入 Git 的文件。** 提交手写的 JSON Schema，包括图和载荷校验规则，以及对照 EI 模型审核的快照。提交手写 Protobuf、TypeScript 源码、目录和指纹锁。构建将可重现的 EOS 和 IsOS 客户端模式写入 `data/generated/contracts/installer/schemas/`。已发布的生成模式仍由锁文件绑定，以便复现安装。发行组装将这些模式暂存到逻辑路径 `contract/schemas/` 下。Rust 将内嵌的客户端投影生成到 Cargo 输出目录。本地预览和中间模式保留在被忽略的构建目录。
+**纳入 Git 的文件。** 提交手写的 JSON Schema，包括图和载荷校验规则。EI 操作接口模型使用审阅过的摘要锁，JSON 模式由构建生成。提交手写 Protobuf、TypeScript 源码、目录和指纹锁。构建将可重现的 EOS 和 IsOS 客户端模式写入 `data/generated/contracts/installer/schemas/`。已发布的生成模式仍由锁文件绑定，以便复现安装。发行组装将这些模式暂存到逻辑路径 `contract/schemas/` 下。Rust 将内嵌的客户端投影生成到 Cargo 输出目录。本地预览和中间模式保留在被忽略的构建目录。
 
 **查看规范类型。** 使用 `isos type list` 列出精确 ID，使用 `isos type list --json` 获取 JSON 数组，或使用 `isos type info joint_state@v0.2` 查看完整描述符。这些命令离线读取编译后的规范注册表。官方 SDK 文件见[软件包负载绑定][doc:sdk.package.bindings]，软件包贡献的端口类型可通过所属节点的查看命令获取。
 

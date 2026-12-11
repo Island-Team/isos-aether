@@ -30,9 +30,9 @@ A primitive output connects to exactly one compatible actuator input. Dispatcher
 
 ## EOS control admission
 
-> Historical contract. This interface is not implemented by the current button-to-mock-arm graph. See [arm control](eos.md#arm_control) for the active data and command path and owner lifecycle for setup, Run, Status, and Stop.
+The current saved graph `0.2.1` has `isos`, `ei`, and robot-bound EOS instances and uses the owner activation route in arm control. The single-part `eos.dispatcher.parts.part@v0.2` node selects one typed hardware command port; the multi-part `eos.dispatcher.parts.control_event@v0.2` node selects several within one EOS instance; each hardware node has one Dispatcher owner. Dispatcher remains the sole actuator admission route. Rust skill workers request primitives through the same broker; graph-authored action sequences are outside this contract.
 
-The current saved graph `0.2.1` has `isos`, `ei`, and robot-bound EOS instances and uses the owner activation route in arm control. The single-part `eos.dispatcher.parts.part@v0.2` node selects one typed hardware command port; the multi-part `eos.dispatcher.parts.control_event@v0.2` node selects several within one EOS instance; each hardware node has one Dispatcher owner. The older loopback `isos.eos_dispatcher.primitive_base@v0.2` and `isos.eos_dispatcher.primitive_manipulator@v0.2` binding design is historical and not the current control route. Dispatcher remains the sole actuator admission route. Rust skill workers request primitives through the same broker; graph-authored action sequences are outside this contract.
+The standalone EOS control bridge runs when explicitly enabled. The bundled button-to-mock-arm graph calls the EOS owner directly through the [arm activation interface][doc:interfaces.server.eos.eos-demo-arm-activation].
 
 <a id="control--loopback-api"></a>
 
@@ -565,6 +565,7 @@ EOS uses the shared owner-debugging contract with `core:"eos"`. IsOS converts EO
 [doc:design.eos.pools]: <../../specs/core/eos/pools.md>
 [doc:design.isos.logger]: <../../specs/core/isos/logs.md>
 [doc:interfaces]: <../../api.md>
+[doc:interfaces.server.eos.eos-demo-arm-activation]: <#eos-demo-arm-activation>
 [doc:interfaces.server.eos:zh]: <../../../docs_cn/api/server/eos_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:interfaces.server.isos.owner-session]: <isos.md#doc-interfaces-server-isos-owner-session>

@@ -53,9 +53,7 @@ flowchart TD
 | [EOS](#doc-system-overview-eos) | Linux 原生插件或归属方管理的进程 | EOS 运行时在准入的路由上调用已验证的 C ABI 库以运行软件、硬件或媒体实现。EOS 归属方使用已声明的生命周期适配器启动受支持的软件包进程。 |
 | 由软件包服务提供后端的 EOS 硬件 | 已验证的原生适配器与声明的 `runtime_services` 条目 | IsOS 监管服务进程。EOS 通过所选适配器使用私有端点，并保留 Dispatcher 准入与设备 Stop 权限。 |
 
-**计划中的注册与运行时划分。** 共用一套基础库提供通用原语。IsOS 和 EOS 使用其 Rust API 和共享 Rust 节点 SDK。发现与 Apply 阶段，EI 可通过轻量 Python 绑定调用同一个 Rust 注册验证器。Run 阶段，EI 保留 Python 节点宿主，并通过现有基础库绑定调用通用原语。具体边界和验证要求见[注册与运行时设计][doc:design.isos.pkg.shared-registration]。
-
-[基础库设计][doc:foundation.design]说明计划中的静态契约、生成目录、开发与发行版数据根目录及统一类型注册表。
+IsOS 和 EOS 使用共享 Rust 节点 SDK。EI 通过共享 Rust 验证器登记数据类型，并在自身运行时承载 Python 节点。Foundation 提供通用原语。参见[注册与运行时承载][doc:design.isos.pkg.shared-registration]。
 
 **计划。** 将源码和已安装发行版的验收扩展到每个受支持的软件包执行接口。发行门禁已重放随发行版运行的 EI 工作进程，软件包 Check 还支持其他归属方重放路径。要验证两种产品形式的一致性，每类接口都需要可复现的候选归档，并在两种产品形式中通过相同的软件包和图命令进行重放。在获得这些证据前，应分别说明运行时或源码构建器的支持范围，以及特定发行包的验收范围。
 
@@ -253,7 +251,6 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:design.isos.ui.webui]: <specs/core/isos/workbench_cn.md>
 [doc:eos]: <../eos/README_cn.md>
 [doc:examples]: <../examples/README_cn.md>
-[doc:foundation.design]: <../foundation_design_cn.md>
 [doc:interfaces]: <api_cn.md>
 [doc:isos.first-use]: <start_cn.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>

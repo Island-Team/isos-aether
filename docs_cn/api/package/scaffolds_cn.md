@@ -4,8 +4,6 @@
 
 SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.toml`、起始源码，以及面向所选归属方接口的资格检查用例。
 
-[统一注册及编写计划][doc:foundation.design]记录其余软件包工作。
-
 ## 创建软件包
 
 在希望放置软件包目录的位置运行 `isos pkg new`。默认使用软件包 ID 的最后一段，在终端当前目录下新建子目录。例如，`vendor/counter` 创建 `./counter/`。使用 `--output PATH` 可指定其他新目录。相对路径以终端当前目录为基准，目标的父目录须已存在。
@@ -98,7 +96,7 @@ uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
 
 SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用自定义构建流程。
 
-**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器。IsOS 将列出的源码、产品契约源码和编译器的标准导入暂存到同一只读 Protobuf 快照。软件包构建按摘要复用精确源码字节及快照。在活动的管理器 `isos.toml` 中设置 `[contracts].root` 可选择池的绝对路径，默认使用 `<data-root>/cache/contracts/`。源码仍在检出目录编辑，已验证归档携带软件包的精确 Protobuf 字节。
+**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器。IsOS 将列出的源码、产品契约源码和编译器的标准导入暂存到同一只读 Protobuf 快照。代码生成和`proto generate` 和软件包 Build 按摘要复用精确源码字节及快照。在活动的管理器 `isos.toml` 中设置 `[contracts].root` 可选择池的绝对路径，默认使用 `<data-root>/cache/contracts/`。源码仍在检出目录编辑，已验证归档携带软件包的精确 Protobuf 字节。导入可引用 `protobuf.sources` 中的其他文件或快照中的产品和编译器包含文件。声明软件包依赖不会将依赖项的 Protobuf 源码加入快照。
 
 ```toml
 [protobuf]
@@ -115,13 +113,15 @@ sources = ["example/types.proto"]
 使用 `--with-proto` 创建 EI 工作进程或 EOS C++ 节点脚手架。脚手架包含一份普通 `proto/types.proto`、一份实现和一个验收探针，并为各端口绑定示例类型。在 Protobuf 中编辑载荷，然后审阅生成的契约并构建。
 
 ```sh
-isos pkg new vendor/counter --with-proto
+isos pkg new example/counter --with-proto
 cd counter
 ```
 
 对于 EOS C++，在脚手架命令中添加 `--interface isos_node_v1`。
 
-在 `proto/types.proto` 中用顶层消息定义面向图的载荷。在 EI 工作进程中，将 `ei.lib.node` 的 `package_payload("counter.Reading")` 传给端口的 `setup.input` 或 `setup.output`。Generate 读取端口声明来选取消息。软件包 Build 收录已验证的描述符并声明运行所需的 EI 软件包载荷能力。可使用 `protobuf.sources` 指定其他源码。普通投影支持含 `int32`、`bool`、嵌套记录及可选字段的闭合 proto3 记录。普通字段的 JSON 键必须存在，字段值可为零或假。
+EI 脚手架创建 `isos-package.toml`、`worker.py`、`proto/types.proto` 和验收探针。EOS C++ 脚手架提供 `node.cpp`、CMake 文件和 SDK 头文件。构建生成的目录随软件包归档交付。
+
+在 `proto/types.proto` 中用顶层消息定义面向图的载荷。上述脚手架声明 `vendor_example.package_counter.Sample`。在 EI 工作进程中，将 `ei.lib.node` 的 `package_payload("vendor_example.package_counter.Sample")` 传给端口的 `setup.input` 或 `setup.output`。Generate 读取端口声明来选取消息。软件包 Build 收录已验证的描述符并声明运行所需的 EI 软件包载荷能力。可使用 `protobuf.sources` 指定其他源码。普通投影支持含 `int32`、`bool`、嵌套记录及可选字段的闭合 proto3 记录。普通字段的 JSON 键必须存在，字段值可为零或假。
 
 ```sh
 isos proto generate --source .
@@ -131,9 +131,9 @@ isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
 ```
 
-审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、公开端口配置、源码和导入摘要。公开端口配置变更时须选择新的精确节点 ID。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。预览的 `catalog.json` 指向模式、类型头、描述符，以及可生成的 Rust、Python 和 C++ 绑定。使用这些可重新生成的 SDK 文件时，只需提交软件包契约锁和源码。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。在干净的检出目录中，`--check` 校验已审阅的锁且不创建预览。若默认预览已存在，或显式指定了 `--output`，Check 还会比较这些生成文件。
+审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、公开端口配置、源码和导入摘要。公开端口配置变更时须选择新的精确节点 ID。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。预览的 `catalog.json` 指向模式、类型头、描述符，以及可生成的 Rust、Python 和 C++ 绑定。使用这些可重新生成的 SDK 文件时，只需提交软件包契约锁和源码。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。在干净的检出目录中，`--check` 校验已审阅的锁且不创建预览。默认预览包含目录文件，或显式指定了 `--output` 时，Check 还会比较生成文件。
 
-独立导出或没有节点构建目标的软件包使用 `--export counter.Reading` 选取消息。没有节点构建目标的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+使用 `--export counter.Reading` 独立导出消息。若软件包既没有 SDK 节点目标，也没有链接的节点声明，首次运行须显式选取导出项。后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
 
 **EOS C++ 端口。** 使用 Protobuf 全限定名引入生成的头文件，例如 `#include <isos/payloads/counter.Reading.hpp>`，并通过现有的 C++ `Input` 或 `Output` 模板绑定 `isos::payloads::p_counter::m_Reading`。Generate 使用候选绑定构建并运行节点清单导出器，从中选取端口使用的类型。Build 重新提供已审阅的头文件，检出目录及归档只需保留 Protobuf 源码和锁文件。脚手架的 CMake 辅助函数会添加暂存的头文件目录。自定义 CMake 目标可将 `${ISOS_GENERATED_CONTRACTS_DIR}` 加入节点和清单目标的头文件搜索路径。
 
@@ -255,7 +255,6 @@ isos pkg add-path ./counter --allow-source-build
 指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
 
 <!-- doc-links:start -->
-[doc:foundation.design]: <../../../foundation_design_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>

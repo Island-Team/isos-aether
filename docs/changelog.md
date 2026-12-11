@@ -12,6 +12,10 @@ See the [root README][doc:versions.current-version-identities] for current versi
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
+## 2026-12-12
+
+**Foundation contract cutover.** EI and EOS C++ scaffolds can generate package payloads from plain Protobuf and discover their exports from graph ports. Reviewed package locks pin the payloads and public port profiles. The command graph uses the event-ID payloads, and EI Build exports operator schemas from its typed models. See [package authoring][doc:sdk.package.scaffolds] and the [release catalog][doc:sdk.package.package-release-contract].
+
 ## 2026-12-11
 
 The next product candidate is `0.2.2`, one patch after the published `v0.2.1` source beta. The saved graph format is `0.2.1`, one patch after the released graph format `0.2.0`. Package and wire contracts have independent version histories. Guided package authoring moves to TOML v1, and editable configuration uses the selected data root. See [package authoring][doc:sdk.package.scaffolds] and [configuration][doc:start.cli.configuration].
@@ -274,6 +278,7 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:sdk.package.package-release-contract]: <api/package/manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:start.cli.configuration]: <start/configuration.md>
 [doc:system.overview]: <architecture.md>

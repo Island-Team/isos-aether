@@ -2,7 +2,7 @@
 
 [中文][doc:sdk.node.registry-and-inspection:zh] | [API][doc:interfaces] > Node registry and inspection
 
-IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging. Port payloads use the [shared datatype registry][doc:sdk.node.unified-datatype-registration]. The [unified registry and authoring plan][doc:foundation.design] tracks the remaining work.
+IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging. Port payloads use the [shared datatype registry][doc:sdk.node.unified-datatype-registration].
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -14,6 +14,8 @@ IsOS assembles one selected catalog for the graph from its local declarations an
 - **External packages.** Declare types in the release’s `node_contributions`. The manager verifies the exact selected `{id,version}` release and its package files, and the selected owner must support the declared implementation. The instance selects the type by its registered ID and exact package pin. An external declaration that conflicts with a built-in type ID is rejected.
 
 The selected catalog is the common input to type lookup and graph admission. Each route still needs the applicable owner claims, and each implementation must meet its owner’s readiness checks.
+
+The public catalog includes a `type_usage` index keyed by exact datatype ID. Each entry lists the node type, port name, and direction, with the package pin when present. IsOS derives it from the selected catalog’s declared ports.
 
 <a id="registry--package-and-core-registry-boundary"></a>
 
@@ -77,7 +79,6 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 ```
 
 <!-- doc-links:start -->
-[doc:foundation.design]: <../../../foundation_design.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:sdk.native]: <native.md>

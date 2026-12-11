@@ -50,84 +50,6 @@ The [generic local publication router][doc:sdk.node.graph-edges] applies to SDK 
 
 An absent required input is an IsOS graph warning. EI accepts the selected projection, but a disconnected activation path cannot pass the owner activation-path check and cannot forward to EOS. An unconnected arm-status consumer receives no observation.
 
-<a id="hosting-ei-layer-migration"></a>
-
-## EI layer migration
-
-Bridge placements include `bridge/input`, `bridge/output`, `bridge/link`, `bridge/monitor` and `bridge/command`; context and model nodes use Cognition, while queue/planner/memory use Mission. Old IO/Evidence/Governance type identities are not aliases: update both node keys and selected types, rewrite all input references, then validate and Apply. Starter and demo files already use the current identities. Contributed packages must publish declarations matching their selected placement; changing a path alone cannot reinterpret an installed declaration.
-
-The process-local stage identities are `isos.ei_bridge.gateway`, `isos.ei_bridge.admission`, `isos.ei_cognition.builder`, `isos.ei_mission.queue`, `isos.ei_mission.planner` and `isos.ei_bridge.health`, retaining the `@v0.2` suffix. These are distinct from public owner-catalog IDs. No model/tool/learned-skill/evaluator placeholder is registered.
-
-The registered context path is now part formatter → context compiler → model inference → semantic-action translator. The former `cognition/perception/admission`, `cognition/intent/context`, `cognition/state/arm_status` and `cognition/context/builder` graph types are removed. Internal observation stores and the process-local stage APIs below remain library composition; they do not register those removed graph nodes. See the [context nodes][doc:nodes.ei.cognition.context] and [translator][doc:nodes.ei.bridge.command].
-
-<a id="hosting-shared-stage-value"></a>
-
-## Shared stage value
-
-```json
-{
-  "event_id": "01JAZQ3D5Q4N8PK1Y3V6W0M2BS",
-  "run_id": "run-20261101-01",
-  "backend": "robot-a",
-  "observed_at": "2026-11-01T08:00:00Z",
-  "kind": "resource",
-  "source_node": "isos/ei_bridge/link/gateway",
-  "payload": {
-    "backend": "robot-a",
-    "reference": "camera/front",
-    "sample": {
-      "text": "arm ready",
-      "eos_robot_id": "robot-a"
-    }
-  }
-}
-```
-
-| Field | Type / unit | Purpose | Owner |
-|---|---|---|---|
-| `event_id` / `run_id` | string | Correlate evidence and run | EI event producer |
-| `backend` | string | EOS source identity | Link validates |
-| `observed_at` | UTC time | Source observation time | Evidence source |
-| `kind` / `payload` | enum / typed value | Observation class and content | Perception admission |
-
-<a id="hosting-stage-catalog-and-ports"></a>
-
-## Stage catalog and ports
-
-These six registered stages come from `ei/core/system/stages.py`. Port names locate internal dataflow; IsOS remains authoritative for the editable graph contract.
-
-| Registered type | Layer / group | Inputs | Outputs |
-| --- | --- | --- | --- |
-| `isos.ei_bridge.gateway@v0.2` | bridge / link | `gateway`, `proposal` | `discovery`, `resource`, `result`, `health` |
-| `isos.ei_bridge.admission@v0.2` | bridge / observations | `resource`, `hearing`, `result` | `observations` |
-| `isos.ei_cognition.builder@v0.2` | cognition / context | `observations`, `body`, `memory` | `snapshot` |
-| `isos.ei_mission.queue@v0.2` | mission / queue | `intent`, `result` | `selected`, `lifecycle` |
-| `isos.ei_mission.planner@v0.2` | mission / decision | `selected`, `snapshot` | `proposal`, `plan_state` |
-| `isos.ei_bridge.health@v0.2` | bridge / monitor | `health` | `status` |
-
-The A01 local runtime rejects events from another run, future or invalid timestamps, and events older than 300 seconds at receipt. Resource admission requires nonempty `sample.text` and `sample.eos_robot_id`. Rejection diagnostics identify a stable code, source node, and event ID; a corrected event can reuse its ID after validation failure.
-
-<a id="hosting-runtime-values"></a>
-
-### Runtime values
-
-| Value or setting | Type / unit | Purpose and default | Validation, owner, compatibility |
-|---|---|---|---|
-| `resource` | EOS typed resource reference + sample / source units | Evidence; no default. | EOS owns payload; link validates source and schema. Unknown references do not become capabilities. |
-| `discovery` | complete EOS resource/capability generation / none | Link readiness and exact bindings; absent until a full generation completes. | Link owns atomic publication; partial or conflicting discovery fails closed. EOS owns underlying protobuf fields. |
-| `body` | validated EOS body snapshot / source units | Optional hardware context; absent until discovery. | EOS owns physical descriptors; link verifies robot and resource identity before context reads it. |
-| `observations` | bounded sequence/snapshot / source units | Evidence available to context; empty when valid but none seen. | Perception owns admission, ordering, coalescing, and omission count. New observation variants require admission policy. |
-| `snapshot` | bounded context document / tokens | Model-readable state; empty optional sections allowed. | Context owns total token budget and deterministic ordering; does not contain raw secret or unbounded media. |
-| `intent` / `selected` | mission document and revision / none | Operator request and selected work; absent when queue empty. | Missions owns identity, source, priority, version, and checkpoint; stale revision rejected. |
-| `lifecycle` | mission ID, revision and state transition / none | Communicates mission changes; absent until a transition occurs. | Missions owns monotonic revisions and durable checkpoint; duplicate transition IDs are idempotent, conflicts fail. |
-| `proposal` | typed planned primitive reference / none | Candidate action; no default. | Decision owns model parsing; must reference backend, device, primitive, version and arguments. It has no execution authority. |
-| `plan_state` | plan ID, revision, phase and outcome / none | Reports planning progress; absent until a mission is selected. | Decision owns; invalid transitions and stale revision fail, and model timeout is not success. |
-| `result` | EOS operation identity and terminal state / none | Feedback; no default. | EOS owns terminal operation semantics, link validates identity; timeout/cancel is not success. |
-| `health` | backend status / none | Report connectivity degradation. | Backend monitor owns; no EI emergency latch or reset. |
-| `status` | health state / none | Operator-visible monitor projection; initialized as unavailable. | Monitor owns transitions; stale or partial backend state never maps to healthy. |
-
-Local `StageValue` is a Python object rather than a separate server wire protocol. The example is a readable projection; the actual `payload` is `StagePayload(kind, fields)`, and `received_at` defaults to current UTC.
-
 <a id="direct-stage-calls"></a><a id="doc-sdk-ei-worker-direct-stage-calls"></a>
 
 ## Direct stage calls
@@ -143,8 +65,6 @@ The handlers in ei/core/system/node_runtime.py accept in-process input calls wit
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
-[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:sdk.ei.worker:zh]: <../../../../docs_cn/specs/core/ei/worker_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections.md#doc-sdk-node-graph-edges>

@@ -50,84 +50,6 @@ v1 原生 host 的 `log` 回调每次接收不超过 2,048 字节的 UTF-8 消�
 
 缺少必需输入属于 IsOS 图警告。EI 接受所选投影，但断开的激活路径无法通过所有者激活路径检查，也不会向 EOS 转发。未连接的机械臂状态消费节点不会收到观测。
 
-<a id="hosting-ei-层迁移"></a>
-
-## EI 层迁移
-
-Bridge 的公开位置为 `bridge/input`、`bridge/output`、`bridge/link`、`bridge/monitor` 及 `bridge/command`；上下文和模型位于 Cognition，队列/规划器/记忆位于 Mission。旧 IO/Evidence/Governance 类型不是别名。迁移时同步修改节点路径、所选类型及全部输入引用，再验证并 Apply。起始及演示文件使用当前身份，贡献包须发布与所选位置匹配的声明；仅改变路径不能重新解释已安装的声明。
-
-进程内阶段身份为 `isos.ei_bridge.gateway`、`isos.ei_bridge.admission`、`isos.ei_cognition.builder`、`isos.ei_mission.queue`、`isos.ei_mission.planner` 与 `isos.ei_bridge.health`，保留 `@v0.2` 后缀。它们区别于公开所有者目录 ID。不注册模型／工具／学习技能／评估器占位。
-
-<a id="hosting-公共阶段值"></a>
-
-## 公共阶段值
-
-```json
-{
-  "event_id": "01JAZQ3D5Q4N8PK1Y3V6W0M2BS",
-  "run_id": "run-20261101-01",
-  "backend": "robot-a",
-  "observed_at": "2026-11-01T08:00:00Z",
-  "kind": "resource",
-  "source_node": "isos/ei_bridge/link/gateway",
-  "payload": {
-    "backend": "robot-a",
-    "reference": "camera/front",
-    "sample": {
-      "text": "arm ready",
-      "eos_robot_id": "robot-a"
-    }
-  }
-}
-```
-
-| 字段 | 类型 / 单位 | 用途 | 所有者 |
-|---|---|---|---|
-| `event_id` / `run_id` | 字符串 | 关联证据与运行 | EI 事件生产者 |
-| `backend` | 字符串 | EOS 来源身份 | 链路验证 |
-| `observed_at` | UTC 时间 | 来源观测时间 | 证据来源 |
-| `kind` / `payload` | 枚举 / 类型化值 | 观测分类与内容 | 感知准入 |
-
-<a id="hosting-阶段目录与端口"></a>
-
-## 阶段目录与端口
-
-下表对应 `ei/core/system/stages.py` 的六个已注册阶段。端口名称用于定位内部数据流；可编辑图契约仍由 IsOS 定义。
-
-| 注册类型 | 层 / 组 | 输入 | 输出 |
-| --- | --- | --- | --- |
-| `isos.ei_bridge.gateway@v0.2` | bridge / link | `gateway`, `proposal` | `discovery`, `resource`, `result`, `health` |
-| `isos.ei_bridge.admission@v0.2` | bridge / observations | `resource`, `hearing`, `result` | `observations` |
-| `isos.ei_cognition.builder@v0.2` | cognition / context | `observations`, `body`, `memory` | `snapshot` |
-| `isos.ei_mission.queue@v0.2` | mission / queue | `intent`, `result` | `selected`, `lifecycle` |
-| `isos.ei_mission.planner@v0.2` | mission / decision | `selected`, `snapshot` | `proposal`, `plan_state` |
-| `isos.ei_bridge.health@v0.2` | bridge / monitor | `health` | `status` |
-
-A01 本地运行时拒绝其他 run 的事件、未来或无效时间戳，以及接收时超过 300 秒的事件。Resource 准入要求 `sample.text` 和 `sample.eos_robot_id` 均为非空字符串。拒绝诊断带稳定代码、源节点和事件 ID；校验失败后，修正事件可以复用该 ID。
-
-<a id="hosting-运行值"></a>
-
-### 运行值
-
-| 值或设置 | 类型 / 单位 | 用途与默认值 | 验证、所有者与兼容性 |
-|---|---|---|---|
-| `resource` | EOS 有类型资源引用与样本 / 源单位 | 证据；无默认值。 | EOS 拥有 payload；link 验证来源和 schema；未知引用不能变成能力。 |
-| `discovery` | 完整的 EOS 资源/能力发现代际 / 无 | Link 就绪及精确绑定；完整代际完成前不存在。 | Link 原子发布；部分或冲突的发现默认拒绝；底层 protobuf 字段由 EOS 拥有。 |
-| `body` | 已验证的 EOS body 快照 / 源单位 | 可选硬件上下文；发现前不存在。 | EOS 拥有物理描述；link 验证 robot 和资源身份后才交给 context。 |
-| `observations` | 有界序列/快照 / 源单位 | 提供给 context 的证据；有效但尚无证据时为空。 | Perception 管理准入、排序、合并、省略计数；新观测变体需要准入策略。 |
-| `snapshot` | 有界上下文文档 / token | 供模型读取的状态；允许空的可选区块。 | Context 管理总 token 预算和确定性排序；不含原始秘密或无限媒体。 |
-| `intent` / `selected` | Mission 文档与修订 / 无 | 操作员请求与已选工作；队列空时不存在。 | Missions 管理身份、来源、优先级、版本和 checkpoint；拒绝过期修订。 |
-| `lifecycle` | Mission ID、修订和状态转移 / 无 | 传递 Mission 变化；发生转移前不存在。 | Missions 管理单调修订和持久 checkpoint；同 ID 重复转移幂等，冲突失败。 |
-| `proposal` | 有类型的规划 primitive 引用 / 无 | 候选动作；无默认值。 | Decision 解析模型输出；必须引用 backend、device、primitive、version 和参数；没有执行权。 |
-| `plan_state` | Plan ID、修订、阶段和结果 / 无 | 报告规划进度；选中 Mission 前不存在。 | Decision 管理；无效转移和过期修订失败，模型超时不算成功。 |
-| `result` | EOS 操作 ID 与终结状态 / 无 | 反馈；无默认值。 | EOS 管理终结操作语义，link 验证身份；超时和取消不是成功。 |
-| `health` | 后端状态 / 无 | 报告连接降级。 | 后端监控拥有；无 EI 紧急锁存或重置。 |
-| `status` | 健康状态 / 无 | 面向操作员的监控投影；初始化为不可用。 | Monitor 管理状态转移；过期或部分 backend 状态不能映射为健康。 |
-
-本地 `StageValue` 是 Python 对象而非独立服务器线协议。示例是其便于阅读的投影；实际 `payload` 使用 `StagePayload(kind, fields)`，还带默认当前 UTC 的 `received_at`。
-
-当前注册的上下文路径为部件格式化 → 上下文编译器 → 模型推理 → 语义动作转换器。原 `cognition/perception/admission`、`cognition/intent/context`、`cognition/state/arm_status` 和 `cognition/context/builder` 图节点类型已移除。内部观测存储与下述进程内阶段 API 保留为库组合，不再注册这些已移除的图节点。参见[上下文节点][doc:nodes.ei.cognition.context]和[转换器][doc:nodes.ei.bridge.command]。
-
 <a id="direct-stage-calls"></a><a id="doc-sdk-ei-worker-direct-stage-calls"></a>
 
 ## 直接阶段调用
@@ -143,8 +65,6 @@ ei/core/system/node_runtime.py 中的处理器接受进程内 input 调用，其
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:interfaces.server.isos.ei-to-eos-projection-compatibility]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-ei-to-eos-projection-compatibility>
-[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
-[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.worker:en]: <../../../../docs/specs/core/ei/worker.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
 [doc:sdk.node.graph-edges]: <../../../api/node/data-and-connections_cn.md#doc-sdk-node-graph-edges>

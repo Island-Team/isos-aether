@@ -2,7 +2,7 @@
 
 [English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。端口载荷使用[统一数据类型注册表][doc:sdk.node.unified-datatype-registration]。[统一注册及编写计划][doc:foundation.design]记录尚未完成的工作。
+IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。端口载荷使用[统一数据类型注册表][doc:sdk.node.unified-datatype-registration]。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -14,6 +14,8 @@ IsOS 使用本地声明及所选 EI、EOS 归属方目录，为该图组成一�
 - **外部软件包。** 在发行版的 `node_contributions` 中声明类型。管理器验证精确选定的 `{id,version}` 发行版及包内文件，所选归属方必须支持声明的实现。实例通过注册类型 ID 和精确软件包锁定选择类型。外部声明若与内置类型 ID 冲突，将被拒绝。
 
 类型查找和图准入都使用选定目录。每条路由仍须获得适用的归属方声明，每项实现也须通过归属方的就绪检查。
+
+公共目录提供以精确数据类型 ID 为键的 `type_usage` 索引。每条记录列出节点类型、端口名称和方向，并在适用时包含软件包锁定项。IsOS 根据选中目录中声明的端口生成此索引。
 
 <a id="registry--软件包与核心注册边界"></a>
 
@@ -77,7 +79,6 @@ isos node info ei/bridge/input/trigger --json
 ```
 
 <!-- doc-links:start -->
-[doc:foundation.design]: <../../../foundation_design_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:sdk.native]: <native_cn.md>

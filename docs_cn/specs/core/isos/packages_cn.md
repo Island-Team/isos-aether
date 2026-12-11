@@ -48,7 +48,13 @@ IsOS 和 EOS 使用 `island-node-sdk` 复用声明、验证与本地托管机制
 
 **运行时边界。** EI SDK 负责 Python 生命周期回调、队列、调度和取消。IsOS 和 EOS 使用 Rust SDK 的托管机制及各自归属方准入的 ABI、工作进程或服务适配器。注册阶段验证静态声明，归属方实例化选定的实现并确认本次运行的 Stop。
 
-[统一注册及编写计划][doc:foundation.design]记录迁移顺序和验收条件。
+### Protobuf 构建与目录设计
+
+软件包生成器将声明的源码、产品规范 Protobuf 和可用的编译器包含文件一起暂存。按摘要寻址的源码存储复用相同字节。每个快照包含路径到摘要的索引及只读导入树。IsOS 在复用前验证缓存字节，通过暂存目录重命名发布完整快照。发行清单中的依赖参与软件包选择。Protobuf 导入解析使用已暂存的软件包、产品和编译器源码。
+
+对于普通 Protobuf，生成器投影候选载荷并读取 SDK 端口声明，保留引用的类型及显式独立导出项。审阅后的锁绑定已解析输入、类型标识及公开端口配置。Build 对照锁编译并校验导出的节点声明，再将目录写入归档。Verify 根据发行贡献重新计算类型使用情况与端口配置。Foundation 目录投影共享元数据，路线准入和运行权限由各归属方负责。
+
+[软件包构建指南][doc:sdk.package.scaffolds]说明 Protobuf 源码暂存和锁文件审阅。[发行清单][doc:sdk.package.package-release-contract]定义生成目录及其验证规则。
 
 ## 图准入与 Check
 
@@ -89,7 +95,6 @@ flowchart TD
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
-[doc:foundation.design]: <../../../../foundation_design_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
