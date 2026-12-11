@@ -14,20 +14,20 @@ Use [node authoring](#start-with-one-file) to define typed settings, payloads, p
 
 | Library / interface | Callable boundary | Limits and ownership |
 | --- | --- | --- |
-| [`eos-node-sdk`](../../../../eos/lib/node/src/lib.rs) | Typed declarations, compiled factories, explicit local hosts/router and native software export | [Authoring](#start-with-one-file). Pools remain owner-injected resources; generic software graph hosts support synchronous transforms. |
-| [`aether-node-profile`](../../../../eos/core/profile/src/lib.rs) | `Profile`, node registry and exact data descriptors; `isolated`, `pool`, `scene_data`, `camera_flow` modules | Parse and validate before constructing runtime nodes. Catalog registration does not supply a runnable route. Isolated handlers have [direct-call contracts][doc:sdk.eos.library] in the SDK. |
-| [`aether-system`](../../../../eos/core/system/src/lib.rs) | `providers`, `pool`, `io::control`, `profile`, `worker` | Owner/runtime integration. Private control uses bounded I/O and deadlines; actuator requests still require Dispatcher admission. Internal Rust modules are not a remotely accessible node service. |
-| [`aether-node`](../../../../eos/node/node.rs) | Built-in hardware, inference, pool modules and native `api()` table | Native callback lifecycle is create → start → input/health → stop → destroy. A failed Stop cannot prove safe unload. |
-| [`aether-skill`](../../../../eos/lib/skill/src/lib.rs) | `Skill`, `Host`, `Descriptor`, `Completion`, `serve` | Confined executable SDK; `Host::call_primitive` is brokered. `Host::is_cancelled` exposes cancellation. No direct adapter access. |
+| [`eos-node-interface`](../../../../crates/eos-node-interface/src/lib.rs) | Typed declarations, compiled factories, explicit local hosts/router and native software export | [Authoring](#start-with-one-file). Pools remain owner-injected resources; generic software graph hosts support synchronous transforms. |
+| [`eos-profile`](../../../../crates/eos-profile/src/lib.rs) | `Profile`, node registry and exact data descriptors; `isolated`, `pool`, `scene_data`, `camera_flow` modules | Parse and validate before constructing runtime nodes. Catalog registration does not supply a runnable route. Isolated handlers have [direct-call contracts][doc:sdk.eos.library] in the SDK. |
+| [`eos-owner`](../../../../crates/eos-owner/src/lib.rs) | `providers`, `pool`, `io::control`, `profile`, `worker` | Owner/runtime integration. Private control uses bounded I/O and deadlines; actuator requests still require Dispatcher admission. Internal Rust modules are not a remotely accessible node service. |
+| [`eos-builtin-nodes`](../../../../crates/eos-builtin-nodes/node.rs) | Built-in hardware, inference, pool modules and native `api()` table | Native callback lifecycle is create → start → input/health → stop → destroy. A failed Stop cannot prove safe unload. |
+| [`eos-skill`](../../../../crates/eos-skill/src/lib.rs) | `Skill`, `Host`, `Descriptor`, `Completion`, `serve` | Confined executable SDK; `Host::call_primitive` is brokered. `Host::is_cancelled` exposes cancellation. No direct adapter access. |
 | [Native v1 header](../../../../contract/node/isos_node_v1.h) / [v2 header](../../../../contract/node/isos_node.h) | Plugin callback table and host callbacks | v1 host offers `emit` and `log`; v2 also carries Stop-proof handling. Neither is a generic IsOS/EI/EOS introspection library. The owner validates ABI version, table size, callback presence and verified library digest. |
 
 <a id="skills_rust"></a><a id="skills_rust--rust-skill-executable-contract"></a><a id="rust-skill-executable-contract"></a><a id="doc-sdk-eos-rust-skill-executable-contract"></a>
 
 ## Rust skill executable contract
 
-EOS runs selected Rust skill executables as confined child processes. An author implements the `aether_skill::Skill` trait and calls `aether_skill::serve` from `main`. The skill declares one `Descriptor` with a name, SemVer version, description, object-valued parameter and result JSON Schemas, declared primitives, and reentrancy. A single executable may register up to 256 skills. Names use lowercase letters, digits, `.`, `_`, and `-`; each separator must be followed by a letter or digit.
+EOS runs selected Rust skill executables as confined child processes. An author implements the `eos_skill::Skill` trait and calls `eos_skill::serve` from `main`. The skill declares one `Descriptor` with a name, SemVer version, description, object-valued parameter and result JSON Schemas, declared primitives, and reentrancy. A single executable may register up to 256 skills. Names use lowercase letters, digits, `.`, `_`, and `-`; each separator must be followed by a letter or digit.
 
-The author contract is [`eos/lib/skill/src/lib.rs`](../../../../eos/lib/skill/src/lib.rs). `Skill::execute` receives a command ID, object arguments, and a `Host`. `Host::call_primitive` is the only actuator route. The result is one `Completion` with an object result. `Host::is_cancelled` reports a Stop request. EOS validates descriptor schemas and primitive declarations before publishing the catalog, then validates execution arguments and broker admission for each request.
+The author contract is [`crates/eos-skill/src/lib.rs`](../../../../crates/eos-skill/src/lib.rs). `Skill::execute` receives a command ID, object arguments, and a `Host`. `Host::call_primitive` is the only actuator route. The result is one `Completion` with an object result. `Host::is_cancelled` reports a Stop request. EOS validates descriptor schemas and primitive declarations before publishing the catalog, then validates execution arguments and broker admission for each request.
 
 <a id="skills_rust--graph-selection"></a><a id="graph-selection"></a>
 
@@ -51,9 +51,9 @@ The skill process cannot open a network socket or create another process. Its pr
 
 ### Authoring and verification
 
-The runnable [`echo` example](../../../../eos/lib/skill/examples/echo.rs) shows the trait and completion shape. Build a skill as a Linux executable whose final filename ends in `.skill`; use a Cargo locked build. Build the binary with Cargo, include it in a verified IsOS skill release, and select its exact path through the graph.
+The runnable [`echo` example](../../../../crates/eos-skill/examples/echo.rs) shows the trait and completion shape. Build a skill as a Linux executable whose final filename ends in `.skill`; use a Cargo locked build. Build the binary with Cargo, include it in a verified IsOS skill release, and select its exact path through the graph.
 
-Run `cargo fmt --all -- --check`, `cargo test -p aether-skill`, and `cargo test -p aether-runtime --features test-hooks --test rust_skill_worker --test rust_skill_catalog`. The process tests cover catalog admission, changed payload rejection, brokered primitive calls, completion and child reap.
+Run `cargo fmt --all -- --check`, `cargo test -p eos-skill`, and `cargo test -p eos-runtime --features test-hooks --test rust_skill_worker --test rust_skill_catalog`. The process tests cover catalog admission, changed payload rejection, brokered primitive calls, completion and child reap.
 
 <a id="provider-configuration"></a><a id="local-configuration"></a><a id="doc-sdk-eos-local-configuration"></a>
 
@@ -141,21 +141,21 @@ Dispatcher classifies a valid reply as `completed` when `accepted:true` and `sta
 
 The owner gives the native worker a private verified `output_types` list of `{node,port,data_type}` for each declared native output, plus full `data_types` descriptors for referenced contributed types. Before queuing any local edge or returning an emission, the worker requires an exact output-port declaration and validates the payload against that type's bound and schema. An invalid emission fails the input without invoking downstream nodes.
 
-The Rust `eos-node-sdk` crate lets one authored file contain a node's typed settings, payloads, port declarations and behavior. The same compiled declaration supplies its catalog metadata and runtime factory. Its source is under `eos/lib/node/`; shipped node declarations and node-specific algorithms live under `eos/node/<layer>/<group>/<node>.rs`. Cargo crate and executable names remain compatible with the existing installation.
+The Rust `eos-node-interface` crate lets one authored file contain a node's typed settings, payloads, port declarations and behavior. The same compiled declaration supplies its catalog metadata and runtime factory. Its source is under `crates/eos-node-interface/`; shipped node declarations and node-specific algorithms live under `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs`. Use the Cargo package name for builds and the executable names in the [EOS launch guide][doc:eos.first-use] for process commands.
 
 <a id="start-with-one-file"></a><a id="doc-sdk-eos-start-with-one-file"></a>
 
 ## Start with one file
 
-The complete [single-file example](../../../../eos/lib/node/examples/single_file.rs) declares settings and a numeric sample once using `settings!` and `payload!`, implements `Node`, and exports the native v1 adapter. Run these commands from the repository root:
+The complete [single-file example](../../../../crates/eos-node-interface/examples/single_file.rs) declares settings and a numeric sample once using `settings!` and `payload!`, implements `Node`, and exports the native v1 adapter. Run these commands from the repository root:
 
 ```sh
-cargo run -p eos-node-sdk --example single_file
-cargo run -p eos-node-sdk --example single_file -- inspect
+cargo run -p eos-node-interface --example single_file
+cargo run -p eos-node-interface --example single_file -- inspect
 mkdir -p data/test/eos-sdk
-cargo run -p eos-node-sdk --example single_file -- export data/test/eos-sdk/inventory
-cargo build -p eos-node-sdk --example single_file_native
-cargo run -p eos-node-sdk --example single_file -- export-native target/debug/examples/libsingle_file_native.so data/test/eos-sdk/package
+cargo run -p eos-node-interface --example single_file -- export data/test/eos-sdk/inventory
+cargo build -p eos-node-interface --example single_file_native
+cargo run -p eos-node-interface --example single_file -- export-native target/debug/examples/libsingle_file_native.so data/test/eos-sdk/package
 ```
 
 Local execution prints a scaled sample. `inspect` prints the compiled inventory without constructing a node or opening runtime resources. Exports require a fresh destination and never overwrite existing files or write canonical contracts. The ordinary export contains review metadata; native export additionally stages the shared library, digest and an EOS-compatible `node-types.json` sidecar. The example uses exact package identity `example/sdk`, version `0.2.3`; independent packages choose their own identity.
@@ -180,7 +180,7 @@ A package-local datatype uses `Datatype::local`. A canonical reference uses `Dat
 
 ## Built-in discovery
 
-The node build script deterministically discovers trusted source files at `eos/node/<layer>/<group>/<node>.rs`. A public `compiled()` function returns the compiled SDK node; existing specialized owner/adapter declarations use `declaration()` and node-owned host requirements. The collector validates identity and placement against the source path. It never scans an arbitrary package directory at runtime. New ordinary SDK nodes require no second catalog tuple or central constructor match. A built-in entrypoint returns `Result<CompiledNode>` from `CompiledNode::compile::<N>()`; keep the standalone CLI and `export_native_v1!` symbol export in an independent native library, not in the built-in owner module.
+The node build script deterministically discovers trusted source files at `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs`. A public `compiled()` function returns the compiled SDK node; existing specialized owner/adapter declarations use `declaration()` and node-owned host requirements. The collector validates identity and placement against the source path. It never scans an arbitrary package directory at runtime. New ordinary SDK nodes require no second catalog tuple or central constructor match. A built-in entrypoint returns `Result<CompiledNode>` from `CompiledNode::compile::<N>()`; keep the standalone CLI and `export_native_v1!` symbol export in an independent native library, not in the built-in owner module.
 
 Layer helpers use `<layer>/<layer>.rs`, group helpers use `<group>/<group>.rs`, and node helpers use `<node>_<module>.rs`. Generated module wiring and registry collections are build outputs; do not edit them. Direct-only definitions remain unavailable to graph execution until their owner lifecycle and routes are qualified. Catalog presence does not prove readiness.
 
@@ -203,11 +203,11 @@ The generic graph SDK/native v1 host rejects unimplemented pool dependency bindi
 <a id="ei-and-eos-authoring-shape"></a>
 **EI and EOS authoring shape:**
 
-Like the [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape], ordinary EOS SDK nodes keep settings, payloads, ports and behavior in one leaf file. Add `eos/node/<layer>/<group>/<node>.rs` with `pub fn compiled() -> Result<CompiledNode>`; discovery generates module wiring even for a new layer or group, so a second catalog or central constructor edit is unnecessary. Helpers are optional. Public reusable types additionally follow root `contract/` governance. Specialized hardware, pool and inference hosts retain explicit owner bindings and admission; their declarations are not templates for ordinary software transforms.
+Like the [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape], ordinary EOS SDK nodes keep settings, payloads, ports and behavior in one leaf file. Add `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` with `pub fn compiled() -> Result<CompiledNode>`; discovery generates module wiring even for a new layer or group, so a second catalog or central constructor edit is unnecessary. Helpers are optional. Public reusable types additionally follow root `contract/` governance. Specialized hardware, pool and inference hosts retain explicit owner bindings and admission; their declarations are not templates for ordinary software transforms.
 
 The common declaration shape does not imply identical scheduling. EI supports graph FIFO admission, timers and cooperative tasks. EOS owner SDK callbacks currently use synchronous native delivery; its explicit local FIFO router is a separate composing-host API. Ports must still use a supported carrier and admitted route, and actuator commands retain Dispatcher admission.
 
-The [IsOS SDK][doc:sdk.isos] uses the same shared Rust infrastructure from `crates/node-sdk/` behind its owner facade. The IsOS server invokes its own compiled UI nodes through admitted events.
+The [IsOS SDK][doc:sdk.isos] uses the same shared Rust infrastructure from `crates/island-node-sdk/` behind its owner facade. The IsOS server invokes its own compiled UI nodes through admitted events.
 
 `Runtime::instance()` returns the owner-assigned instance identity; nodes use it to validate their own configured bindings without accepting a caller-supplied identity.
 
@@ -308,6 +308,7 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:contracts.unified-contract-validation]: <../../../api/type/descriptors.md#doc-contracts-unified-contract-validation>
 [doc:design.eos]: <../eos.md>
 [doc:design.eos.sdk]: <node-host.md>
+[doc:eos.first-use]: <../../../start/eos.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>

@@ -45,7 +45,7 @@ def test_embedded_schemas_without_checkout(tmp_path: Path) -> None:
   import shutil
 
   shutil.copytree(
-    ROOT / "crates/isos-foundation/python/isos_foundation",
+    ROOT / "crates/island-foundation/python/isos_foundation",
     tmp_path / "isos_foundation",
     ignore=shutil.ignore_patterns("_native", "__pycache__"),
   )

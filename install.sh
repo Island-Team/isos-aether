@@ -232,7 +232,7 @@ if (( ${#EI_WHEELS[@]} != 1 )); then
 fi
 command -v uv >/dev/null || { echo 'uv is required to install EI dependencies' >&2; exit 127; }
 shopt -s nullglob
-FOUNDATION_WHEELS=("$ROOT/crates/isos-foundation/dist/isos_foundation-${VERSION}-py3-none-linux_"*.whl)
+FOUNDATION_WHEELS=("$ROOT/crates/island-foundation/dist/isos_foundation-${VERSION}-py3-none-linux_"*.whl)
 shopt -u nullglob
 if (( ${#FOUNDATION_WHEELS[@]} != 1 )); then
   echo "expected exactly one Linux foundation wheel for ${VERSION}; found ${#FOUNDATION_WHEELS[@]}" >&2
@@ -261,7 +261,7 @@ done
 [[ -z "${ISOS_PROFILE:-}" ]] || PROFILE_REQUEST=1
 if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
   WORKSPACE_ROOT="$(pwd -P)"
-  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos" ]]; then
+  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
     WORKSPACE_CHECKOUT=1
     export ISOS_HOME="$WORKSPACE_ROOT"
     if [[ -f "$WORKSPACE_ROOT/config/ui.toml" ]]; then

@@ -10,15 +10,15 @@ from pathlib import Path
 
 import tomllib
 
-CRATES = ("isos-foundation", "node-sdk", "isos-node-sdk")
+CRATES = ("island-foundation", "island-node-sdk", "isos-node-interface")
 PAYLOAD_CATALOG = Path("contract/schemas/node/payloads.json")
 SDK_FILES = (
     "LICENSE",
-    "crates/isos-foundation/examples/bridge_peer.rs",
+    "crates/island-foundation/examples/bridge_peer.rs",
     "tests/rust/isos-foundation/fixtures/identity.json",
-    "crates/isos-node-sdk/examples/isos_single_file.rs",
-    "crates/node-sdk/build.rs",
-    "crates/node-sdk/contract_data.rs",
+    "crates/isos-node-interface/examples/isos_single_file.rs",
+    "crates/island-node-sdk/build.rs",
+    "crates/island-node-sdk/contract_data.rs",
     "tests/rust/node-sdk/owners.rs",
     "contract/fixtures/foundation/conformance.json",
     "contract/node/datatype-registry-v1.fixture.json",
@@ -38,7 +38,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-isos-node-sdk = { path = "../sdk/crates/isos-node-sdk" }
+isos-node-interface = { path = "../sdk/crates/isos-node-interface" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 """

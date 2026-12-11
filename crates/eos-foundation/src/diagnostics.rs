@@ -6,7 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
-use isos_foundation::logging::{LogPolicy, WriteConfig};
+use island_foundation::logging::{LogPolicy, WriteConfig};
 
 static WRITE_LOSSES: AtomicU64 = AtomicU64::new(0);
 static SETTINGS: OnceLock<Result<DiagnosticSettings, String>> = OnceLock::new();
@@ -127,8 +127,8 @@ pub fn write(
   message: &str,
   run_id: Option<&str>,
 ) -> io::Result<()> {
-  let timestamp = isos_foundation::time::utc_timestamp().map_err(io::Error::other)?;
-  let clean = |value: &str| isos_foundation::logging::sanitize_text(value, 4096);
+  let timestamp = island_foundation::time::utc_timestamp().map_err(io::Error::other)?;
+  let clean = |value: &str| island_foundation::logging::sanitize_text(value, 4096);
   let mut record = serde_json::json!({
     "timestamp": timestamp,
     "level": level.to_ascii_lowercase(),
@@ -169,7 +169,7 @@ pub fn append_record(dir: &Path, record: &serde_json::Value) -> io::Result<()> {
   }
   fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
   let settings = settings()?;
-  isos_foundation::logging::append_record(
+  island_foundation::logging::append_record(
     dir,
     &settings.stem,
     record,

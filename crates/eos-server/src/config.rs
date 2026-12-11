@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::time::Duration;
-use aether_lib::io::read_bounded;
-use aether_node_profile::{NodeTypeRegistry, Profile, PRIMITIVE_SPECS};
+use eos_foundation::io::read_bounded;
+use eos_profile::{NodeTypeRegistry, Profile, PRIMITIVE_SPECS};
 use serde_json::json;
 use crate::transport::http::{read_request, reply};
 

@@ -8,7 +8,7 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
-use aether_node_profile::NodeTypeRegistry;
+use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -87,7 +87,7 @@ fn stream_case(work: Workload) -> Value {
       && work.seconds <= 120
   );
   let evidence =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/test/20261121-pool-streaming");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/test/20261121-pool-streaming");
   fs::create_dir_all(&evidence).unwrap();
   let directory = tempfile::Builder::new()
     .prefix("stream-fixture-")
@@ -159,7 +159,7 @@ const isos_node_api_v1*isos_node_v1(void){return &api;}
   fs::write(&source, source_code).unwrap();
   let output = Command::new("cc")
     .args(["-shared", "-fPIC", "-O2", "-I"])
-    .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node"))
+    .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node"))
     .arg(&source)
     .arg("-o")
     .arg(&library)
@@ -256,12 +256,11 @@ const isos_node_api_v1*isos_node_v1(void){return &api;}
     graph["cores"]["eos"]["pool_budget_bytes"] = json!(work.budget_bytes);
   }
   let registry = NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
-  let profile =
-    aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry);
+  let profile = eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry);
   let budget = profile
     .as_ref()
     .ok()
-    .and_then(|p| aether_node_profile::pool::runtime_budget(p, &registry).ok());
+    .and_then(|p| eos_profile::pool::runtime_budget(p, &registry).ok());
   let revision = "a".repeat(64);
   let running = exchange(
     &socket,

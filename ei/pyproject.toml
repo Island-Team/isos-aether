@@ -77,8 +77,8 @@ exclude = [
   "generated/eos/**",
 ]
 executionEnvironments = [
-  { root = ".", extraPaths = ["..", ".", "../crates/isos-foundation/python"] },
-  { root = "package", extraPaths = ["package", ".", "../crates/isos-foundation/python"] },
+  { root = ".", extraPaths = ["..", ".", "../crates/island-foundation/python"] },
+  { root = "package", extraPaths = ["package", ".", "../crates/island-foundation/python"] },
 ]
 
 [tool.importlinter]
@@ -203,4 +203,4 @@ source_modules = ["ei.core.cognition", "ei.core.mission", "ei.core.bridge"]
 forbidden_modules = ["ei.node"]
 
 [tool.uv.sources]
-isos-foundation = { path = "../crates/isos-foundation", editable = true }
+isos-foundation = { path = "../crates/island-foundation", editable = true }

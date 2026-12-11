@@ -8,15 +8,15 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 两个共享接口为三个执行核心提供支持。这五个部分描述源码中的接口。一个软件包可通过统一发行清单向多个受支持的核心提供实现，每个实现都按其宿主契约检查。
 
-**节点 SDK。** [共享声明][doc:sdk.node]定义载荷描述符、设置、端口与本地生命周期。Rust 归属方门面重新导出 `node-sdk`，EI 用 Python 实现这些声明。
+**节点 SDK。** [共享声明][doc:sdk.node]定义载荷描述符、设置、端口与本地生命周期。Rust 归属方门面重新导出 `island-node-sdk`，EI 用 Python 实现这些声明。
 
-**共享基础。** [共享基础库][doc:sdk.foundation]为 Rust 和 Python 提供时钟、身份、诊断及原生绑定。[有界 CPU 桥接][doc:sdk.infra]支持传输。`isos-infra` 为 ML 基础设施预留。
+**共享基础。** [共享基础库][doc:sdk.foundation]为 Rust 和 Python 提供时钟、身份、诊断及原生绑定。[有界 CPU 桥接][doc:sdk.infra]支持传输。`island-infra` 为 ML 基础设施预留。
 
-**IsOS。** [IsOS SDK][doc:sdk.isos]通过 Rust `isos-node-sdk` 编写由服务器调用的内置 UI 节点。
+**IsOS。** [IsOS SDK][doc:sdk.isos]通过 Rust `isos-node-interface` 编写由服务器调用的内置 UI 节点。
 
 **EI。** [EI SDK][doc:sdk.ei.authoring]通过 `ei.lib.node` 编写 Python 节点，并提供 Cognition、Mission 库及工作进程托管。
 
-**EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-sdk` 编写软件节点、技能与原生适配器。
+**EOS。** [EOS SDK][doc:sdk.eos]通过 Rust `eos-node-interface` 编写软件节点、技能与原生适配器。
 
 导入所选核心的 SDK。共享 Rust SDK 不依赖核心门面。共享载荷定义位于根目录 `contract/` 下；[数据类型注册表][doc:sdk.node.unified-datatype-registration]负责精确描述符身份与碰撞检查。使用 Core 服务时必须声明版本化依赖。使用 Foundation 传输仍须通过核心的路由准入；资源授权与执行器准入由 EOS 负责。
 

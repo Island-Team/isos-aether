@@ -14,20 +14,20 @@ SDK 提供特定的编写接口。向归属方发出请求时使用 [HTTP 归属
 
 | 库 / 接口 | 调用边界 | 限制及所有权 |
 | --- | --- | --- |
-| [`eos-node-sdk`](../../../../eos/lib/node/src/lib.rs) | 类型化声明、编译工厂、显式本地宿主/路由和原生软件导出 | [编写](#start-with-one-file)。池保持所有者注入资源；通用软件图宿主支持同步变换。 |
-| [`aether-node-profile`](../../../../eos/core/profile/src/lib.rs) | `Profile`、节点注册表、精确数据描述符；`isolated`、`pool`、`scene_data`、`camera_flow` 模块 | 先解析及验证再构造运行时节点。目录注册不提供可执行路线。隔离处理器的[直接调用契约][doc:sdk.eos.library]位于 SDK。 |
-| [`aether-system`](../../../../eos/core/system/src/lib.rs) | `providers`、`pool`、`io::control`、`profile`、`worker` | 所有者/运行时集成。私有控制有 I/O 及期限界限；执行器请求仍要求 Dispatcher 准入。内部 Rust 模块不是节点的远程服务。 |
-| [`aether-node`](../../../../eos/node/node.rs) | 内置硬件、推理、池模块与原生 `api()` 表 | 回调生命周期为 create → start → input/health → stop → destroy。Stop 失败不能证明可安全卸载。 |
-| [`aether-skill`](../../../../eos/lib/skill/src/lib.rs) | `Skill`、`Host`、`Descriptor`、`Completion`、`serve` | 受限可执行程序 SDK；`Host::call_primitive` 由代理处理，`Host::is_cancelled` 暴露取消状态，不提供适配器直接访问。 |
+| [`eos-node-interface`](../../../../crates/eos-node-interface/src/lib.rs) | 类型化声明、编译工厂、显式本地宿主/路由和原生软件导出 | [编写](#start-with-one-file)。池保持所有者注入资源；通用软件图宿主支持同步变换。 |
+| [`eos-profile`](../../../../crates/eos-profile/src/lib.rs) | `Profile`、节点注册表、精确数据描述符；`isolated`、`pool`、`scene_data`、`camera_flow` 模块 | 先解析及验证再构造运行时节点。目录注册不提供可执行路线。隔离处理器的[直接调用契约][doc:sdk.eos.library]位于 SDK。 |
+| [`eos-owner`](../../../../crates/eos-owner/src/lib.rs) | `providers`、`pool`、`io::control`、`profile`、`worker` | 所有者/运行时集成。私有控制有 I/O 及期限界限；执行器请求仍要求 Dispatcher 准入。内部 Rust 模块不是节点的远程服务。 |
+| [`eos-builtin-nodes`](../../../../crates/eos-builtin-nodes/node.rs) | 内置硬件、推理、池模块与原生 `api()` 表 | 回调生命周期为 create → start → input/health → stop → destroy。Stop 失败不能证明可安全卸载。 |
+| [`eos-skill`](../../../../crates/eos-skill/src/lib.rs) | `Skill`、`Host`、`Descriptor`、`Completion`、`serve` | 受限可执行程序 SDK；`Host::call_primitive` 由代理处理，`Host::is_cancelled` 暴露取消状态，不提供适配器直接访问。 |
 | [原生 v1 头文件](../../../../contract/node/isos_node_v1.h) / [v2 头文件](../../../../contract/node/isos_node.h) | 插件回调表与宿主回调 | v1 宿主提供 `emit` 和 `log`；v2 增加 Stop 证明处理。两者都不是通用 IsOS/EI/EOS 内省库。所有者验证 ABI 版本、表大小、回调及库摘要。 |
 
 <a id="skills_rust_cn"></a><a id="skills_rust_cn--rust-技能可执行程序契约"></a><a id="rust-技能可执行程序契约"></a><a id="doc-sdk-eos-rust-skill-executable-contract"></a>
 
 ## Rust 技能可执行程序契约
 
-EOS 在受限子进程中运行已选中的 Rust 技能可执行程序。作者实现 `aether_skill::Skill` trait，并在 `main` 中调用 `aether_skill::serve`。技能的 `Descriptor` 声明名称、SemVer 版本、说明、对象类型的参数和结果 JSON Schema、primitive 以及可重入性。一个可执行程序最多注册 256 个技能。名称使用小写字母、数字、`.`、`_` 和 `-`；分隔符后必须跟字母或数字。
+EOS 在受限子进程中运行已选中的 Rust 技能可执行程序。作者实现 `eos_skill::Skill` trait，并在 `main` 中调用 `eos_skill::serve`。技能的 `Descriptor` 声明名称、SemVer 版本、说明、对象类型的参数和结果 JSON Schema、primitive 以及可重入性。一个可执行程序最多注册 256 个技能。名称使用小写字母、数字、`.`、`_` 和 `-`；分隔符后必须跟字母或数字。
 
-编写接口见 [`eos/lib/skill/src/lib.rs`](../../../../eos/lib/skill/src/lib.rs)。`Skill::execute` 接收命令 ID、对象参数和 `Host`。`Host::call_primitive` 是唯一的执行器调用路径。返回值为一次 `Completion`，其结果是对象。`Host::is_cancelled` 表示 Stop 请求。EOS 在发布目录前验证描述符、Schema 和 primitive 声明，并在每次执行时验证参数和 broker 准入。
+编写接口见 [`crates/eos-skill/src/lib.rs`](../../../../crates/eos-skill/src/lib.rs)。`Skill::execute` 接收命令 ID、对象参数和 `Host`。`Host::call_primitive` 是唯一的执行器调用路径。返回值为一次 `Completion`，其结果是对象。`Host::is_cancelled` 表示 Stop 请求。EOS 在发布目录前验证描述符、Schema 和 primitive 声明，并在每次执行时验证参数和 broker 准入。
 
 <a id="skills_rust_cn--图选择"></a><a id="图选择"></a>
 
@@ -51,9 +51,9 @@ EOS 进程节点可设置 `settings.skill_executables`，最多包含 16 个明�
 
 ### 编写与验证
 
-可运行的 [`echo` 示例](../../../../eos/lib/skill/examples/echo.rs)展示 trait 与完成结果。技能构建为 Linux 可执行程序，最终文件名以 `.skill` 结尾，并使用 Cargo 锁定构建。使用 Cargo 构建二进制文件，将其放入经 IsOS 验证的技能 release，并通过图选择精确路径。
+可运行的 [`echo` 示例](../../../../crates/eos-skill/examples/echo.rs)展示 trait 与完成结果。技能构建为 Linux 可执行程序，最终文件名以 `.skill` 结尾，并使用 Cargo 锁定构建。使用 Cargo 构建二进制文件，将其放入经 IsOS 验证的技能 release，并通过图选择精确路径。
 
-执行 `cargo fmt --all -- --check`、`cargo test -p aether-skill` 和 `cargo test -p aether-runtime --features test-hooks --test rust_skill_worker --test rust_skill_catalog`。进程测试覆盖目录准入、变更 payload 拒绝、经 broker 的 primitive 调用、完成和子进程回收。
+执行 `cargo fmt --all -- --check`、`cargo test -p eos-skill` 和 `cargo test -p eos-runtime --features test-hooks --test rust_skill_worker --test rust_skill_catalog`。进程测试覆盖目录准入、变更 payload 拒绝、经 broker 的 primitive 调用、完成和子进程回收。
 
 <a id="provider-configuration"></a><a id="本地配置"></a><a id="doc-sdk-eos-local-configuration"></a>
 
@@ -145,21 +145,21 @@ Dispatcher 将 `accepted:true` 且 `status` 缺省或为 `"succeeded"` 的有效
 
 所有者向原生工作进程提供私有的、已验证的 `output_types` 列表，其中每项为 `{node,port,data_type}`，并提供被引用的贡献数据类型的完整 `data_types` 描述符。在将输出加入本地连线队列或返回之前，工作进程要求输出端口与声明精确匹配，并按该数据类型的大小上限和 schema 校验载荷。无效输出会使本次输入失败，下游节点不会被调用。
 
-Rust `eos-node-sdk` crate 允许在一个编写文件中定义节点的类型化设置、载荷、端口和行为。同一编译声明提供目录元数据和运行时工厂。通用框架位于 `eos/lib/node/`；内置节点声明及专属算法位于 `eos/node/<layer>/<group>/<node>.rs`。Cargo crate 名称和可执行文件名称保持现有安装兼容。
+Rust `eos-node-interface` crate 允许在一个编写文件中定义节点的类型化设置、载荷、端口和行为。同一编译声明提供目录元数据和运行时工厂。通用框架位于 `crates/eos-node-interface/`；内置节点声明及专属算法位于 `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs`。构建时使用 Cargo 包名，启动进程时使用 [EOS 首次使用][doc:eos.first-use]中列出的可执行文件名。
 
 <a id="从单文件开始"></a><a id="start-with-one-file"></a><a id="doc-sdk-eos-start-with-one-file"></a>
 
 ## 从单文件开始
 
-完整的[单文件示例](../../../../eos/lib/node/examples/single_file.rs) 使用 `settings!`、`payload!` 一次定义设置和数值载荷，实现 `Node`，并导出原生 v1 适配器。从仓库根目录运行：
+完整的[单文件示例](../../../../crates/eos-node-interface/examples/single_file.rs) 使用 `settings!`、`payload!` 一次定义设置和数值载荷，实现 `Node`，并导出原生 v1 适配器。从仓库根目录运行：
 
 ```sh
-cargo run -p eos-node-sdk --example single_file
-cargo run -p eos-node-sdk --example single_file -- inspect
+cargo run -p eos-node-interface --example single_file
+cargo run -p eos-node-interface --example single_file -- inspect
 mkdir -p data/test/eos-sdk
-cargo run -p eos-node-sdk --example single_file -- export data/test/eos-sdk/inventory
-cargo build -p eos-node-sdk --example single_file_native
-cargo run -p eos-node-sdk --example single_file -- export-native target/debug/examples/libsingle_file_native.so data/test/eos-sdk/package
+cargo run -p eos-node-interface --example single_file -- export data/test/eos-sdk/inventory
+cargo build -p eos-node-interface --example single_file_native
+cargo run -p eos-node-interface --example single_file -- export-native target/debug/examples/libsingle_file_native.so data/test/eos-sdk/package
 ```
 
 本地执行输出缩放后的样本。`inspect` 输出编译清单，不构造节点或打开运行时资源。导出要求新的目标目录，不覆盖现有文件，也不写入规范契约。普通导出包含供审查的元数据；原生导出还暂存共享库、摘要和 EOS 兼容的 `node-types.json` sidecar。示例固定使用包 `example/sdk`、版本 `0.2.3`；独立包选择自己的身份。
@@ -184,7 +184,7 @@ SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.pa
 
 ## 内置发现
 
-节点构建脚本按确定顺序发现 `eos/node/<layer>/<group>/<node>.rs` 下的受信任源码。公开 `compiled()` 函数返回编译 SDK 节点；现有专用所有者/适配器声明使用 `declaration()` 和节点自有的宿主要求。收集器检查身份、放置与源码路径一致，不在运行时扫描任意包目录。新增普通 SDK 节点无需另一份目录元组或中央构造分支。内置入口通过 `CompiledNode::compile::<N>()` 返回 `Result<CompiledNode>`；独立 CLI 与 `export_native_v1!` 符号导出保留在独立原生库，不放入内置所有者模块。
+节点构建脚本按确定顺序发现 `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` 下的受信任源码。公开 `compiled()` 函数返回编译 SDK 节点；现有专用所有者/适配器声明使用 `declaration()` 和节点自有的宿主要求。收集器检查身份、放置与源码路径一致，不在运行时扫描任意包目录。新增普通 SDK 节点无需另一份目录元组或中央构造分支。内置入口通过 `CompiledNode::compile::<N>()` 返回 `Result<CompiledNode>`；独立 CLI 与 `export_native_v1!` 符号导出保留在独立原生库，不放入内置所有者模块。
 
 层复用使用 `<layer>/<layer>.rs`，组复用使用 `<group>/<group>.rs`，节点辅助文件使用 `<node>_<module>.rs`。模块连接及注册集合属于生成构建产物，不应手改。仅直接调用的定义在所有者生命周期和路由通过资格验证前仍不允许图执行。目录存在不证明就绪。
 
@@ -207,11 +207,11 @@ EOS 所有者适配器支持同步软件变换，发布值经过现有工作进�
 <a id="ei-与-eos-的编写形式"></a>
 **EI 与 EOS 的编写形式：**
 
-与 [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape] 一样，普通 EOS SDK 节点在一个叶子文件中保留设置、载荷、端口与行为。在 `eos/node/<layer>/<group>/<node>.rs` 添加 `pub fn compiled() -> Result<CompiledNode>`；即使新增层或组，发现过程也会生成模块连接，因此无需第二份目录或中央构造分支。辅助文件可选。公开复用类型还需遵循根目录 `contract/` 治理。专用硬件、池与推理宿主保留显式所有者绑定和准入，其声明不作为普通软件变换的模板。
+与 [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape] 一样，普通 EOS SDK 节点在一个叶子文件中保留设置、载荷、端口与行为。在 `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` 添加 `pub fn compiled() -> Result<CompiledNode>`；即使新增层或组，发现过程也会生成模块连接，因此无需第二份目录或中央构造分支。辅助文件可选。公开复用类型还需遵循根目录 `contract/` 治理。专用硬件、池与推理宿主保留显式所有者绑定和准入，其声明不作为普通软件变换的模板。
 
 共同声明形式不代表调度完全相同。EI 支持图 FIFO 准入、定时器与协作任务。EOS 所有者 SDK 回调目前使用同步原生投递，其显式本地 FIFO 路由器属于独立的组合宿主 API。端口仍需使用受支持载体及已准入路由，执行器命令继续经过 Dispatcher 准入。
 
-[IsOS SDK][doc:sdk.isos] 通过所属所有者门面复用 `crates/node-sdk/` 的相同 Rust 基础设施。IsOS 服务器通过已准入事件调用编译后的 UI 节点。
+[IsOS SDK][doc:sdk.isos] 通过所属所有者门面复用 `crates/island-node-sdk/` 的相同 Rust 基础设施。IsOS 服务器通过已准入事件调用编译后的 UI 节点。
 
 `Runtime::instance()` 返回归属方分配的实例身份，节点可据此校验自身绑定，无需接受调用者提供的身份。
 
@@ -312,6 +312,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:contracts.unified-contract-validation]: <../../../api/type/descriptors_cn.md#doc-contracts-unified-contract-validation>
 [doc:design.eos]: <../eos_cn.md>
 [doc:design.eos.sdk]: <node-host_cn.md>
+[doc:eos.first-use]: <../../../start/eos_cn.md>
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:nodes.eos]: <../../../architecture_cn.md#doc-specs-nodes-eos>

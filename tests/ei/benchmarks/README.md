@@ -115,7 +115,7 @@ A 50 ms-per-frame slow RGB consumer over five seconds delivered socket 86/150 an
 
 ## Production CPU codec comparison
 
-`infra.py` drives the actual `isos_foundation.transport` codec against the Rust `isos-foundation` echo peer, using the same control/tensor/cloud/image fixture layouts. It reports bounded synchronous RTT, complete payload/metadata validation and descriptor cleanup. Each SHM request and response allocates and seals an immutable buffer; the temporary reusable-slot probe above has different costs and lifetime guarantees. See the [owning runtime guide][doc:design.ei.runtime.bridge.cpu-owner-data-lane] for commands, results and limitations. Current production node input remains admitted JSON; a codec benchmark does not enable arbitrary binary node ports.
+`infra.py` drives the actual `isos_foundation.transport` codec against the Rust `island-foundation` echo peer, using the same control/tensor/cloud/image fixture layouts. It reports bounded synchronous RTT, complete payload/metadata validation and descriptor cleanup. Each SHM request and response allocates and seals an immutable buffer; the temporary reusable-slot probe above has different costs and lifetime guarantees. See the [owning runtime guide][doc:design.ei.runtime.bridge.cpu-owner-data-lane] for commands, results and limitations. Current production node input remains admitted JSON; a codec benchmark does not enable arbitrary binary node ports.
 
 <a id="eos-ei-dataflow"></a>
 
@@ -130,7 +130,7 @@ The external package process composes the production `Admission`, `PartContextNo
 Build release binaries before correctness checks and timed runs. Run cases sequentially with no concurrent builds. From repository root:
 
 ```sh
-CARGO_BUILD_JOBS=2 cargo build --release -p aether-runtime --bins --lib
+CARGO_BUILD_JOBS=2 cargo build --release -p eos-runtime --bins --lib
 EOS_EI_BENCH_BIN_DIR="$PWD/target/release" PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m pytest tests/ei/benchmarks/test_dataflow_eos.py tests/ei/benchmarks/test_dataflow_faults.py tests/ei/benchmarks/test_dataflow_report.py tests/ei/benchmarks/test_dataflow_endpoints.py -q
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.dataflow --bin-dir target/release --suite smoke --seconds 5 --warmup 2 --output data/test/eos-ei-smoke
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.dataflow --bin-dir target/release --suite matrix --seconds 5 --warmup 2 --output data/test/eos-ei-matrix

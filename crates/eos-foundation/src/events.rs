@@ -563,7 +563,7 @@ impl<T> OptionTranspose<T> for Option<Option<T>> {
 }
 
 fn utc_timestamp() -> io::Result<String> {
-  isos_foundation::time::utc_timestamp().map_err(io::Error::other)
+  island_foundation::time::utc_timestamp().map_err(io::Error::other)
 }
 
 #[cfg(test)]

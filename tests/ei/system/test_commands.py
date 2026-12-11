@@ -33,8 +33,8 @@ def test_ei_build_recipe_uses_synchronized_environment(
   )
   assert log.read_text().splitlines() == [
     (
-      f"build {root}/../crates/isos-foundation "
-      f"--out-dir {root}/../crates/isos-foundation/dist --wheel"
+      f"build {root}/../crates/island-foundation "
+      f"--out-dir {root}/../crates/island-foundation/dist --wheel"
     ),
     "sync --locked --python 3.12 --all-extras --no-install-project",
     "sync --locked --python 3.12 --all-extras --no-build-isolation",

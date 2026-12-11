@@ -19,7 +19,7 @@
 | --- | --- | --- | --- | --- |
 | 输入 `frame` | `image_frame@v0.2` | `unix_socket` / `stream` | `one`，必需 | 无官方声明速率；跟随所选相机及用户下游速率上限。 |
 
-简要载荷是包含来源身份、采样时间／序列、尺寸、编码与所选帧表示的图像帧信封；[相机模式][doc:types.hardware.imageframev02]定义精确字段和字节约束。没有输出端口或节点设置，默认设置对象为空。协议 `eos/camera-flow-to-isos/1` 的数据类为 `image`。省略输入速率请求不增加上限；存在时，下游较低 `desired_rate_hz.max` 限制传递，不调度采集。[节点源码](../../../../../crates/isos-node/ui/monitor/camera.rs)声明端口。
+简要载荷是包含来源身份、采样时间／序列、尺寸、编码与所选帧表示的图像帧信封；[相机模式][doc:types.hardware.imageframev02]定义精确字段和字节约束。没有输出端口或节点设置，默认设置对象为空。协议 `eos/camera-flow-to-isos/1` 的数据类为 `image`。省略输入速率请求不增加上限；存在时，下游较低 `desired_rate_hz.max` 限制传递，不调度采集。[节点源码](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)声明端口。
 
 相机节点接口定义 `image_frame@v0.2` 的模式与示例。
 

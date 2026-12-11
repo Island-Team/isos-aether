@@ -30,7 +30,7 @@
 | `encoding` | enum / — | 必需，jpeg 或 rgb8。 |
 | `data` | string / base64 | 必需，有界图像字节；rgb8 解码长度为 width × height × 3；JPEG 解码尺寸必须匹配。 |
 
-内置描述符建议编码 JSON 载荷不超过 20 MiB，并将其作为默认上限。明确获准的图像池或来源观测可选择更大的有限字节上限；EOS 将该上限传播到来源、直通写入器及匹配导出的规范缓存，并校验完整内存计划。此载荷类型没有固定的 4K、8K 或其他分辨率上限。尺寸、编码、字节长度及精确模式仍须校验；设备、编解码器或传输路线可有独立限制。其他注册类型保留描述符字节上限。见[池大小配置][doc:sdk.eos.pools]。拒绝未知字段。精确模式见 [registry](../../../../eos/core/profile/src/registry.rs)。
+内置描述符建议编码 JSON 载荷不超过 20 MiB，并将其作为默认上限。明确获准的图像池或来源观测可选择更大的有限字节上限；EOS 将该上限传播到来源、直通写入器及匹配导出的规范缓存，并校验完整内存计划。此载荷类型没有固定的 4K、8K 或其他分辨率上限。尺寸、编码、字节长度及精确模式仍须校验；设备、编解码器或传输路线可有独立限制。其他注册类型保留描述符字节上限。见[池大小配置][doc:sdk.eos.pools]。拒绝未知字段。精确模式见 [registry](../../../../crates/eos-profile/src/registry.rs)。
 
 ```json
 {
@@ -55,7 +55,7 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 
 ### `point_cloud@v0.2`
 
-`point_cloud@v0.2` 为有界 JSON XYZ 点云；其模式源是 [`aether-node`](../../../../contract/schemas/node/point_cloud.v0.2.schema.json)。
+`point_cloud@v0.2` 为有界 JSON XYZ 点云；其模式源是 [`eos-builtin-nodes`](../../../../contract/schemas/node/point_cloud.v0.2.schema.json)。
 
 | 字段 | 类型 / 单位 | 验证 |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 }
 ```
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 <!-- doc-links:start -->
 [doc:sdk.eos.pools]: <../../../specs/core/eos/pool-sdk_cn.md>

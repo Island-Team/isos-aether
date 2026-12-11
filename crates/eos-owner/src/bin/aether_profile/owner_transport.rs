@@ -331,7 +331,7 @@ mod tests {
     let _incoming =
       Incoming::start(UnixListener::bind(&socket).unwrap(), inventory.clone()).unwrap();
     let health = || {
-      let response = isos_foundation::http::request(
+      let response = island_foundation::http::request(
         &socket,
         "GET",
         "/v1/health",
@@ -349,7 +349,7 @@ mod tests {
     inventory.queue("eos-runtime");
     inventory.queue("dispatcher:arm");
     inventory.mark("eos-runtime", "starting", None);
-    let identity = isos_foundation::http::request(
+    let identity = island_foundation::http::request(
       &socket,
       "GET",
       "/v1/setup-identity",

@@ -8,7 +8,7 @@ A package release declares the node types, resources, processes, and runtime ser
 
 ## Contribution collections and implementation sources
 
-The release parser rejects unknown fields; an omitted defaulted collection is empty. Authors should consult the actual [`Release` and contribution structs](../../../crates/isos/src/domain/registry/release.rs) when generating manifests, rather than inferring fields from a package kind. A structurally valid manifest still needs selected-owner support and valid referenced bytes.
+The release parser rejects unknown fields; an omitted defaulted collection is empty. Authors should consult the actual [`Release` and contribution structs](../../../crates/isos-server/src/domain/registry/release.rs) when generating manifests, rather than inferring fields from a package kind. A structurally valid manifest still needs selected-owner support and valid referenced bytes.
 
 | `node_contributions` collection | Meaning and authoritative detail |
 | --- | --- |
@@ -21,7 +21,7 @@ The release parser rejects unknown fields; an omitted defaulted collection is em
 | `runtime_services` | Selected service executable, node types, local configuration and resource requirements; [service fields](#doc-sdk-package-runtime-service-fields). |
 | `node_sets` | Reusable declared node templates and parameter bindings. They are authoring material and do not replace validation of the resulting graph. Exact `NodeSet`, `NodeParameter`, and `NodeTemplate` fields are defined in the linked source. |
 
-A receipt is manager-owned verification evidence, not another publisher-authored manifest. Its current representation is [`Receipt`](../../../crates/isos/src/domain/packages/mod.rs); package authors supply release metadata and payload bytes, and IsOS writes the receipt only after verification. Never hand-edit a receipt to accept changed bytes. The [package guide][doc:packages] explains install, local linking, source refresh, and recovery. The [registry design][doc:design.isos.pkg] explains staging and atomic publication internally.
+A receipt is manager-owned verification evidence, not another publisher-authored manifest. Its current representation is [`Receipt`](../../../crates/isos-server/src/domain/packages/mod.rs); package authors supply release metadata and payload bytes, and IsOS writes the receipt only after verification. Never hand-edit a receipt to accept changed bytes. The [package guide][doc:packages] explains install, local linking, source refresh, and recovery. The [registry design][doc:design.isos.pkg] explains staging and atomic publication internally.
 
 <a id="resources"></a><a id="resources--generic-package-resources"></a><a id="doc-sdk-package-generic-package-resources"></a>
 

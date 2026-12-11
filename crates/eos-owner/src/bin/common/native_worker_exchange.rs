@@ -9,7 +9,7 @@ pub(crate) fn exchange(socket: &Path, body: &Value) -> Result<Value, String> {
   if bytes.len() > 64 * 1024 {
     return Err("native command too large".into());
   }
-  let reply = isos_foundation::unix_stream::exchange_to_eof(
+  let reply = island_foundation::unix_stream::exchange_to_eof(
     socket,
     &bytes,
     MAX_NATIVE_REPLY,

@@ -11,8 +11,8 @@ EOS connects the deployment to hardware or simulation through adapters. IsOS sta
 A [verified product release][doc:isos.production] includes EOS. To build and check EOS for development, run these commands from the repository root.
 
 ```sh
-cargo build -p aether-runtime --bins --lib -p aether-server
-cargo test -p aether-runtime --bin aether-profile --bin aether-runtime --test arm_activation
+cargo build -p eos-runtime --bins --lib -p eos-server
+cargo test -p eos-runtime --bin aether-profile --bin aether-runtime --test arm_activation
 isos tui # Inspect the applied deployment.
 ```
 

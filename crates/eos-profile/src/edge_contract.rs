@@ -84,8 +84,8 @@ fn class_for(
   }
   if source.node_type.starts_with("eos.")
     && target.node_type.starts_with("eos.")
-    && (aether_node::inference::definition(&source.node_type).is_some()
-      || aether_node::inference::definition(&target.node_type).is_some()
+    && (eos_builtin_nodes::inference::definition(&source.node_type).is_some()
+      || eos_builtin_nodes::inference::definition(&target.node_type).is_some()
       || source.node_type.starts_with("eos.pool."))
   {
     return EosEdgeClass::EosLocal;

@@ -4,9 +4,9 @@
 
 [中文][doc:design.eos.sdk:zh] | [Hardware resources and command admission][doc:design.eos] > Hardware node discovery and construction
 
-EOS builds runtime nodes from authored declarations and hands them the resources and lifecycle the owner admits. A built-in file at `eos/node/<layer>/<group>/<node>.rs` owns the declaration and concrete algorithm. Layer and group helpers use namesake files, while complex node helpers use the node name as a prefix.
+EOS builds runtime nodes from authored declarations and hands them the resources and lifecycle the owner admits. A built-in file at `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` owns the declaration and concrete algorithm. Layer and group helpers use namesake files, while complex node helpers use the node name as a prefix.
 
-The shared `crates/node-sdk/` compiles typed settings and payloads, creates runtime factories, validates values, and provides an explicit local router. The EOS facade in `eos/lib/node/` owns the native adapter. IsOS uses the shared foundation through `isos-node-sdk`. EOS Core owns profile admission, owner and worker composition, broker resources, provider transport, Dispatcher, and shutdown. Installed Cargo package, binary, and shared-library names remain compatible.
+The shared `crates/island-node-sdk/` compiles typed settings and payloads, creates runtime factories, validates values, and provides an explicit local router. The EOS facade in `crates/eos-node-interface/` owns the native adapter. IsOS uses the shared foundation through `isos-node-interface`. EOS Core owns profile admission, owner and worker composition, broker resources, provider transport, Dispatcher, and shutdown. Installed Cargo package, binary, and shared-library names remain compatible.
 
 ## Discovery and construction
 

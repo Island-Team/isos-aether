@@ -281,13 +281,14 @@ pub fn canonical_node_path(path: &str) -> Option<String> {
 }
 
 pub fn is_dispatcher_type(node_type: &str) -> bool {
-  aether_node::runtime::uses(node_type, aether_node::runtime::Host::Dispatcher)
+  eos_builtin_nodes::runtime::uses(node_type, eos_builtin_nodes::runtime::Host::Dispatcher)
 }
 
 impl NodeProfile {
   /// Normalize legacy robot bindings and one-part instances for the shared admission core.
   pub fn dispatcher_parts(&self) -> Vec<toml::Value> {
-    if aether_node::runtime::binding(&self.node_type).is_some_and(|binding| binding.dispatcher_part)
+    if eos_builtin_nodes::runtime::binding(&self.node_type)
+      .is_some_and(|binding| binding.dispatcher_part)
     {
       let mut part: toml::map::Map<String, toml::Value> =
         self.settings.clone().into_iter().collect();
@@ -554,7 +555,7 @@ impl Profile {
   }
 
   fn validate_demo_status_pool(&self) -> Result<(), ProfileError> {
-    let ids = aether_node::skill::demo::STATUS_POOL_CHAIN;
+    let ids = eos_builtin_nodes::skill::demo::STATUS_POOL_CHAIN;
     let all: Vec<_> = self.all_nodes().collect();
     if all.len() != ids.len() {
       return Err(ProfileError(
@@ -567,7 +568,7 @@ impl Profile {
         let mut matches = all
           .iter()
           .copied()
-          .filter(|node| aether_node::skill::demo::matches_stage(&node.node_type, id));
+          .filter(|node| eos_builtin_nodes::skill::demo::matches_stage(&node.node_type, id));
         let node = matches
           .next()
           .ok_or_else(|| ProfileError(format!("EOS demo requires {id}")))?;
@@ -579,7 +580,7 @@ impl Profile {
       .collect::<Result<Vec<_>, _>>()?;
     let arm = stages[3];
     let parts = stages[2].dispatcher_parts();
-    let part_port = aether_node::skill::demo::dispatcher_port(&stages[2].node_type);
+    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&stages[2].node_type);
     if parts.len() != 1
       || parts[0]["hardware_node"].as_str() != Some(arm.path())
       || parts[0]["hardware_input"].as_str() != Some("command")
@@ -668,19 +669,19 @@ impl Profile {
 
   /// The mock worker is permitted to run for observation when the command chain is disconnected.
   pub fn demo_activation_chain_complete(&self) -> bool {
-    let kinds = aether_node::skill::demo::activation_chain();
+    let kinds = eos_builtin_nodes::skill::demo::activation_chain();
     let Some(stages) = kinds
       .iter()
       .map(|kind| {
         self
           .all_nodes()
-          .find(|node| aether_node::skill::demo::matches_stage(&node.node_type, kind))
+          .find(|node| eos_builtin_nodes::skill::demo::matches_stage(&node.node_type, kind))
       })
       .collect::<Option<Vec<_>>>()
     else {
       return false;
     };
-    let part_port = aether_node::skill::demo::dispatcher_port(&stages[2].node_type);
+    let part_port = eos_builtin_nodes::skill::demo::dispatcher_port(&stages[2].node_type);
     if stages[2]
       .settings
       .get("input_mode")
@@ -1159,7 +1160,7 @@ impl Profile {
                       c.owner == "isos" && c.id == port.data_type.id() && c.version == "1.1"
                     }) && registry
                       .data_type(port.data_type.id())
-                      .is_some_and(|d| node_sdk::command_metadata(d).is_ok())
+                      .is_some_and(|d| island_node_sdk::command_metadata(d).is_ok())
                   }),
                   _ => false,
                 };

@@ -201,7 +201,7 @@ def test_packaged_binding_loads_its_library_without_checkout(tmp_path: Path) -> 
 
   package = (
     Path(__file__).resolve().parents[3]
-    / "crates/isos-foundation/python/isos_foundation"
+    / "crates/island-foundation/python/isos_foundation"
   )
   installed = tmp_path / "pkg/isos_foundation"
   shutil.copytree(

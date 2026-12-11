@@ -2,11 +2,11 @@
 use std::sync::LazyLock;
 include!(concat!(env!("OUT_DIR"), "/node_registry.rs"));
 fn checked(
-  node: eos_node_sdk::CompiledNode,
+  node: eos_node_interface::CompiledNode,
   layer: &str,
   group: &str,
   name: &str,
-) -> eos_node_sdk::CompiledNode {
+) -> eos_node_interface::CompiledNode {
   let metadata = node.metadata();
   assert_eq!(
     node.id().split('@').next(),
@@ -27,7 +27,7 @@ fn checked(
   );
   node
 }
-static REGISTRY: LazyLock<eos_node_sdk::Registry> = LazyLock::new(|| {
+static REGISTRY: LazyLock<eos_node_interface::Registry> = LazyLock::new(|| {
   let canonical = crate::contracts::all_data_types()
     .into_iter()
     .filter(|d| {
@@ -36,9 +36,11 @@ static REGISTRY: LazyLock<eos_node_sdk::Registry> = LazyLock::new(|| {
         && d["media_type"] == "application/json"
         && d["schema"]["type"] == "object"
     })
-    .map(|d| eos_node_sdk::Datatype::from_shared_descriptor(d).expect("canonical JSON descriptor"));
+    .map(|d| {
+      eos_node_interface::Datatype::from_shared_descriptor(d).expect("canonical JSON descriptor")
+    });
   let mut registry =
-    eos_node_sdk::Registry::with_canonical(canonical).expect("canonical inventory");
+    eos_node_interface::Registry::with_canonical(canonical).expect("canonical inventory");
   for node in compiled_nodes() {
     registry
       .insert(node)
@@ -46,7 +48,7 @@ static REGISTRY: LazyLock<eos_node_sdk::Registry> = LazyLock::new(|| {
   }
   registry
 });
-pub fn registry() -> &'static eos_node_sdk::Registry {
+pub fn registry() -> &'static eos_node_interface::Registry {
   &REGISTRY
 }
 pub fn node_types() -> Vec<serde_json::Value> {

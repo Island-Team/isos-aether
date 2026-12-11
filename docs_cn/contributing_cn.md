@@ -75,7 +75,7 @@ Foundation C ABI 身份独立演进：不兼容变更同步更新规范头文件
 
 选择新的保存图格式版本前，先检查最近适用公开发行版的版本映射（`contract/version-support.toml`，旧版为 `config/version-support.toml`），再递增其中的图身份。产品标签和未发布的开发格式编号不能作为此基线。在变更记录中写明所选发行版与图版本。
 
-引入新的软件包发行模式时，验证现有清单摘要与精确锁定，拒绝旧模式中的新必需字段，并用选定的依赖闭包验证构建、软件包安装与已安装图的准入。软件包模式版本独立于产品与图的版本。验证检查发布的依赖时，运行 `cargo test --locked -p isos --bin isos domain::packages::qualification::tests`，覆盖归档传递闭包的暂存、重复摘要校验与可变链接拒绝。
+引入新的软件包发行模式时，验证现有清单摘要与精确锁定，拒绝旧模式中的新必需字段，并用选定的依赖闭包验证构建、软件包安装与已安装图的准入。软件包模式版本独立于产品与图的版本。验证检查发布的依赖时，运行 `cargo test --locked -p isos-server --bin isos domain::packages::qualification::tests`，覆盖归档传递闭包的暂存、重复摘要校验与可变链接拒绝。
 
 先定义兼容性与受影响读取器，再更新编写契约、实现、消费者、夹具和两种语言。检查生成差异。资格验证与发布要求分别由[软件包契约][doc:sdk.package]和[产品发行指南][doc:release]定义。
 
@@ -87,21 +87,21 @@ Foundation C ABI 身份独立演进：不兼容变更同步更新规范头文件
 
 对于同时提供引导式和高级入口的功能，先从干净安装开始完成常用流程，再通过显式 API 或 CLI 重复相同操作。比较解析后的配置和诊断信息。修改一个受支持的高级配置，确认引导式编辑器打开并保存后仍保留该项。对于包管理边界，应分别通过对应入口验证安装、草稿校验和归属核心准入。涉及运行时变更时，在隔离部署中使用兼容的预构建产品及包，记录运行就绪、故障处理和停止结果。在归属文档中记录所涉及的契约、准确的测试命令及结果。
 
-修改 UUID 软件包存储或选择时，运行 `cargo test --locked -p isos --test package_index_cli`。确认签名 Center 可以提供名称和版本相同但 UUID 不同的软件包，并确认各精确选择在离线时保有独立的回执和配置。修改 UUID 的 Center 授权交接时，还须验证双签证明及批准、移除后恢复历史清单，并拒绝清单冲突及已退役授权方的新发布。验证证明分发时，使用隔离 Island-port 夹具导出的精确封装，对比批准前后的证明摘要及原回执。修改配置迁移时，验证预览只读、输入变化后旧批准被拒绝、批准复制保留源字节和已有不同内容的目标。即使 TOML 字节一致，也要确认槽位变化后须重新执行选择 Check。验证图切换时，先运行并停止使用具名槽位的生产夹具，再分别于切换前后注入故障。重启管理器，验证恢复后选中项的精确运行回执、归属方观测以及确认 Stop。使用已暂存的 MuJoCo 夹具及配套调试版启动器，在仅有环回接口的命名空间中运行 `python tests/rust/isos/uuid_cutover_product.py STAGE LAUNCHER`。脚本列出一次性暂存目录所需的文件。另建一次性暂存目录并加 `--named-profile`，验证多个已 Apply 的部署、共享选择及绑定写入被中断后的恢复，以及恢复期间对 Run 的隔离。
+修改 UUID 软件包存储或选择时，运行 `cargo test --locked -p isos-server --test package_index_cli`。确认签名 Center 可以提供名称和版本相同但 UUID 不同的软件包，并确认各精确选择在离线时保有独立的回执和配置。修改 UUID 的 Center 授权交接时，还须验证双签证明及批准、移除后恢复历史清单，并拒绝清单冲突及已退役授权方的新发布。验证证明分发时，使用隔离 Island-port 夹具导出的精确封装，对比批准前后的证明摘要及原回执。修改配置迁移时，验证预览只读、输入变化后旧批准被拒绝、批准复制保留源字节和已有不同内容的目标。即使 TOML 字节一致，也要确认槽位变化后须重新执行选择 Check。验证图切换时，先运行并停止使用具名槽位的生产夹具，再分别于切换前后注入故障。重启管理器，验证恢复后选中项的精确运行回执、归属方观测以及确认 Stop。使用已暂存的 MuJoCo 夹具及配套调试版启动器，在仅有环回接口的命名空间中运行 `python tests/rust/isos/uuid_cutover_product.py STAGE LAUNCHER`。脚本列出一次性暂存目录所需的文件。另建一次性暂存目录并加 `--named-profile`，验证多个已 Apply 的部署、共享选择及绑定写入被中断后的恢复，以及恢复期间对 Run 的隔离。
 
-修改签名索引镜像时运行 `cargo test --locked -p isos --bin isos mirror_refresh_and_offline_import`。Island-port 的 MySQL 互操作夹具提供原始签名封装供 IsOS 导入。确认安装回执保留原始来源，且篡改的封装或归档会被拒绝。验证索引密钥轮换时，使用 Island-port 的轮换夹具推进两种索引，再向持有旧缓存和已安装软件包的 IsOS 部署导入继任封装。确认必须使用新的签名修订，且安装回执和按 UUID 记录的授权保持一致。
+修改签名索引镜像时运行 `cargo test --locked -p isos-server --bin isos mirror_refresh_and_offline_import`。Island-port 的 MySQL 互操作夹具提供原始签名封装供 IsOS 导入。确认安装回执保留原始来源，且篡改的封装或归档会被拒绝。验证索引密钥轮换时，使用 Island-port 的轮换夹具推进两种索引，再向持有旧缓存和已安装软件包的 IsOS 部署导入继任封装。确认必须使用新的签名修订，且安装回执和按 UUID 记录的授权保持一致。
 
-修改软件包中心来源设置时，运行 `cargo test --locked -p isos --test package_index_cli package_center_sources` 和 `cargo test --locked -p isos --bin isos package_catalog::source_tests`。验证离线导入和安装、移除及重新添加来源、索引回退拒绝和并发写入。检查回环来源准入及发现功能的已启用来源列表。运行 `npm --prefix ui test -- PackageDiscovery.test.tsx` 验证界面中的添加和移除流程。
+修改软件包中心来源设置时，运行 `cargo test --locked -p isos-server --test package_index_cli package_center_sources` 和 `cargo test --locked -p isos-server --bin isos package_catalog::source_tests`。验证离线导入和安装、移除及重新添加来源、索引回退拒绝和并发写入。检查回环来源准入及发现功能的已启用来源列表。运行 `npm --prefix ui test -- PackageDiscovery.test.tsx` 验证界面中的添加和移除流程。
 
-修改软件包中心的批量刷新时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos --bin isos catalog_index::refresh::tests::batch_refresh` 和 `cargo test --locked -p isos --test package_index_cli package_index_batch`。确认批量操作逐来源报告结果，刷新失败保留原验证字节，已禁用来源不进入批量刷新。再运行软件包发现功能的界面测试，确认可读取已验证缓存的失败来源仍可浏览。
+修改软件包中心的批量刷新时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --bin isos catalog_index::refresh::tests::batch_refresh` 和 `cargo test --locked -p isos-server --test package_index_cli package_index_batch`。确认批量操作逐来源报告结果，刷新失败保留原验证字节，已禁用来源不进入批量刷新。再运行软件包发现功能的界面测试，确认可读取已验证缓存的失败来源仍可浏览。
 
-修改签名发现功能时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos --test package_index_cli signed_discovery`。用同一个离线签名夹具比较 CLI 和 HTTP 结果，包括筛选后的分页、精确发行身份以及已验证的历史包名。确认不兼容或无法读取的元数据仍能在未筛选的结果中显示。运行 `npm --prefix ui test -- PackageDiscovery.test.tsx` 验证界面筛选及发行详情。
+修改签名发现功能时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_index_cli signed_discovery`。用同一个离线签名夹具比较 CLI 和 HTTP 结果，包括筛选后的分页、精确发行身份以及已验证的历史包名。确认不兼容或无法读取的元数据仍能在未筛选的结果中显示。运行 `npm --prefix ui test -- PackageDiscovery.test.tsx` 验证界面筛选及发行详情。
 
-修改签名软件包更新时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos --test package_index_cli signed_updates`。验证连续补丁候选、同来源授权、精确配置引用，以及索引缺失或过期时的行为。比较查看更新前已有图、具名配置和安装回执的字节。运行 `npm --prefix ui test -- IsosHome.package.test.tsx` 验证预览拒绝及显式下载批准。
+修改签名软件包更新时，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_index_cli signed_updates`。验证连续补丁候选、同来源授权、精确配置引用，以及索引缺失或过期时的行为。比较查看更新前已有图、具名配置和安装回执的字节。运行 `npm --prefix ui test -- IsosHome.package.test.tsx` 验证预览拒绝及显式下载批准。
 
-修改软件包检查器时，运行 `cargo test --locked -p node-sdk package_check`、`cargo test --locked -p isos --bin isos domain::packages::package_check` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_package_check_sdk.py`。使用 `c++ -std=c++17 -Wall -Wextra -Werror -static -I eos/lib/node/include tests/rust/aether-node-sdk/package_check.cpp -o /tmp/isos-cpp-check-test` 构建并运行 C++ 协议夹具。在配备 bubblewrap、静态 C++17 工具链和 CPython 3.12 的 Linux 上，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos --test package_check_files_cli -- --ignored`，验证原生链接、Python 归档安装、Check 和实时选择状态。仅改变文件字节，确认已保存的 TOML 修订保持不变且结果变为未检查。还应验证 Python 运行时字节变更会阻止安装，Run 会拒绝输入已变化的已应用版本。
+修改软件包检查器时，运行 `cargo test --locked -p island-node-sdk package_check`、`cargo test --locked -p isos-server --bin isos domain::packages::package_check` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_package_check_sdk.py`。使用 `c++ -std=c++17 -Wall -Wextra -Werror -static -I crates/eos-node-interface/include tests/rust/aether-node-sdk/package_check.cpp -o /tmp/isos-cpp-check-test` 构建并运行 C++ 协议夹具。在配备 bubblewrap、静态 C++17 工具链和 CPython 3.12 的 Linux 上，在仅有环回接口的网络命名空间中运行 `cargo test --locked -p isos-server --test package_check_files_cli -- --ignored`，验证原生链接、Python 归档安装、Check 和实时选择状态。仅改变文件字节，确认已保存的 TOML 修订保持不变且结果变为未检查。还应验证 Python 运行时字节变更会阻止安装，Run 会拒绝输入已变化的已应用版本。
 
-修改检查器编写流程时，运行 `cargo test --locked -p isos --test package_checker_authoring_cli`。在具备相同工具和 Cargo 依赖缓存且仅有环回接口的 Linux 命名空间中，把 `ISOS_EI_TEST_PYTHON` 设置为 EI SDK 解释器的绝对路径，并用 `-- --ignored --test-threads=1` 运行同一目标。测试构建并验证每种脚手架，安装归档，移除检出目录，然后分别验证通过和拒绝的配置。Python 引导流程测试使用默认目标目录，确认再次准备到同一目录时会被拒绝，且目录原有字节保持不变。显式路径测试还会检查另行指定的输出目录。在使用 glibc 的 Linux 上验证某个特定的本地 CPython 3.12 安装时，将 `ISOS_TEST_CPYTHON` 设为该可信解释器的路径。CLI 步骤见[软件包编写流程][doc:sdk.package.scaffolds]。
+修改检查器编写流程时，运行 `cargo test --locked -p isos-server --test package_checker_authoring_cli`。在具备相同工具和 Cargo 依赖缓存且仅有环回接口的 Linux 命名空间中，把 `ISOS_EI_TEST_PYTHON` 设置为 EI SDK 解释器的绝对路径，并用 `-- --ignored --test-threads=1` 运行同一目标。测试构建并验证每种脚手架，安装归档，移除检出目录，然后分别验证通过和拒绝的配置。Python 引导流程测试使用默认目标目录，确认再次准备到同一目录时会被拒绝，且目录原有字节保持不变。显式路径测试还会检查另行指定的输出目录。在使用 glibc 的 Linux 上验证某个特定的本地 CPython 3.12 安装时，将 `ISOS_TEST_CPYTHON` 设为该可信解释器的路径。CLI 步骤见[软件包编写流程][doc:sdk.package.scaffolds]。
 
 验证套件导入时，检查摘要不符和不安全条目均被拒绝，并保留已存在的目标目录。将目标解释器准备的套件导入到 PATH 无 Python 的环境中，比对运行时文件，再移除套件和检出目录，对已安装的软件包检查可通过与应拒绝的设置。若仅将套件解释器替换为其他架构版本，导入时应失败。
 
@@ -112,7 +112,7 @@ Foundation C ABI 身份独立演进：不兼容变更同步更新规范头文件
 修改签名依赖处理时，使用配套的生产归属方产物，在仅启用环回接口的 Linux 网络命名空间中重跑原生 MuJoCo 资格验证测试。将 `ISOS_TEST_NATIVE_QUALIFICATION_FIXTURE` 设为夹具目录。其 `data/` 下应包含仅含原生服务的模式 `0.2.4` MuJoCo `0.2.8` 发行模板及对应归档，根目录应包含 `graph.nodes.json` 和 `package.toml`。模板命名为 `data/release-template.json`。测试要求托管运行确认 Stop，并在移除原始存储和索引后到达本地 GitHub 预检替身。暂存回执被篡改时，测试要求在预检前拒绝。
 
 ```sh
-cargo test --locked -p isos --test package_index_cli -- \
+cargo test --locked -p isos-server --test package_index_cli -- \
   --ignored alias_qualification::qualifies_historical_dependencies_and_replays_checked_release_offline
 ```
 
@@ -180,9 +180,9 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 **证据保留。** 调查和评审期间，将完整验证输出保存到被忽略的 `data/test/<run-id>/`。退役原始结果前，在所属指南中记录源码标识、可复现命令、工作负载、结果与限制。保留未解决故障或当前评审所需的证据。清理可删除过时运行记录及可重建缓存。保留已保存的图、私有配置、软件包状态、归属方记忆、主动备份和运行中的归属方正在使用的文件。
 
-**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos app::config::tests`、`cargo test -p isos app::isosui::tests` 和 `cargo test -p isos app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、旧本地覆盖保留优先级，以及带标记的私有文件不会进入软件包。
+**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos-server app::config::tests`、`cargo test -p isos-server app::isosui::tests` 和 `cargo test -p isos-server app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、旧本地覆盖保留优先级，以及带标记的私有文件不会进入软件包。
 
-**数据类型注册验收：** 运行 `cargo test --locked -p node-sdk -p eos-node-sdk -p aether-node-profile -p isos-node -p aether-node`、`cargo test --locked -p isos --test edge_admission` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_datatype_registry.py tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_export.py tests/ei/ei/test_node_registry.py tests/ei/ei/test_node_payload_contracts.py`。两个 SDK 使用同一一致性夹具；测试覆盖标准身份兼容性、贡献冲突、描述符完整性、载荷拒绝和归属语义。下述节点调试验收还在真实服务边界检查选定数据类型描述符及来源。日志保存在忽略的 `data/test/<run-id>/` 下。
+**数据类型注册验收：** 运行 `cargo test --locked -p island-node-sdk -p eos-node-interface -p eos-profile -p isos-builtin-nodes -p eos-builtin-nodes`、`cargo test --locked -p isos-server --test edge_admission` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_datatype_registry.py tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_export.py tests/ei/ei/test_node_registry.py tests/ei/ei/test_node_payload_contracts.py`。两个 SDK 使用同一一致性夹具；测试覆盖标准身份兼容性、贡献冲突、描述符完整性、载荷拒绝和归属语义。下述节点调试验收还在真实服务边界检查选定数据类型描述符及来源。日志保存在忽略的 `data/test/<run-id>/` 下。
 
 修改生成器或使用绑定的 SDK 时，运行[软件包绑定检查][doc:sdk.package.generated-payload-bindings]。测试构建生成的 Rust 和 C++ 代码、加载 Python 绑定，并核对描述符身份、标量兼容性、嵌套校验行为和产物哈希。验证可空字段的缺失、显式 null 和具体值，覆盖嵌套字段与数组元素。比较已知和未知的字符串选项，并按原版锁文件格式验证旧的生成字符串绑定。确认不受支持的联合类型会被拒绝。
 
@@ -198,15 +198,15 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 验证 EOS 软件发布时，使用 Mock 图及原生软件包已准入的软件调试输入。确认 EOS 归属方产生预期类型结果，拒绝无效与过期输入，并确认 Stop。以归档的精确探测文件和封存的归属方证据核对检查发布重放。
 
-验证 IsOS 端点发布时，使用相同的隔离归属方与工具链配置运行 `cargo test --locked -p isos --test package_authoring_cli -- --ignored isos_endpoint_qualification`。验证类型化服务结果、动作成功、确认取消、拒绝过期请求及确认 Stop。检查覆盖不足或未准入的端点会使资格检查失败，并验证修改端点凭据会在本地预检前阻止发布。
+验证 IsOS 端点发布时，使用相同的隔离归属方与工具链配置运行 `cargo test --locked -p isos-server --test package_authoring_cli -- --ignored isos_endpoint_qualification`。验证类型化服务结果、动作成功、确认取消、拒绝过期请求及确认 Stop。检查覆盖不足或未准入的端点会使资格检查失败，并验证修改端点凭据会在本地预检前阻止发布。
 
-验证混合软件发布时，在仅有环回接口的命名空间中运行 `cargo test --locked -p isos --test package_mixed_qualification_cli -- --ignored --nocapture`，并准备匹配的 EI 与 EOS 归属方、EI Python 解释器和 C++17 工具链。三个归属方的夹具还需要已缓存的 Rust 构建依赖。分别验证共享图与独立图，确认每个已声明归属方的证据均为必需，并使用本地发布替身验证重新检查。
+验证混合软件发布时，在仅有环回接口的命名空间中运行 `cargo test --locked -p isos-server --test package_mixed_qualification_cli -- --ignored --nocapture`，并准备匹配的 EI 与 EOS 归属方、EI Python 解释器和 C++17 工具链。三个归属方的夹具还需要已缓存的 Rust 构建依赖。分别验证共享图与独立图，确认每个已声明归属方的证据均为必需，并使用本地发布替身验证重新检查。
 
-验证混合硬件与软件发布时，在仅有环回接口的 Linux 命名空间中使用双服务版离线原生夹具，并准备 EI 运行环境及 SDK 解释器。运行 `cargo test --locked -p isos --test package_index_cli -- --ignored mixed_native_services_and_python_worker_qualify_offline`。测试创建独立的 Mock 软件图，并将 EI worker 构建到同一个归档中。使用过滤条件 `shared_native_services_and_python_worker_qualify_offline` 在同一个图中验证两个归属方，并核对同一份 Run 回执、同时就绪及确认的 Stop。验证精确的服务预设设备、归属方结果、服务依赖、独立的图配置范围和确认 Stop。移除一种图角色或修改记录的组合证据，确认其在 GitHub 预检之前阻止发布资格检查。使用同一个原生夹具和带有 libcrypto 的 C++17 工具链运行 `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_camera_pool_qualifies_offline`。验证原生回调收到的两帧精确相机图像、过期和停止后的请求拒绝，以及检查发布拒绝修改后的路由证据。
+验证混合硬件与软件发布时，在仅有环回接口的 Linux 命名空间中使用双服务版离线原生夹具，并准备 EI 运行环境及 SDK 解释器。运行 `cargo test --locked -p isos-server --test package_index_cli -- --ignored mixed_native_services_and_python_worker_qualify_offline`。测试创建独立的 Mock 软件图，并将 EI worker 构建到同一个归档中。使用过滤条件 `shared_native_services_and_python_worker_qualify_offline` 在同一个图中验证两个归属方，并核对同一份 Run 回执、同时就绪及确认的 Stop。验证精确的服务预设设备、归属方结果、服务依赖、独立的图配置范围和确认 Stop。移除一种图角色或修改记录的组合证据，确认其在 GitHub 预检之前阻止发布资格检查。使用同一个原生夹具和带有 libcrypto 的 C++17 工具链运行 `cargo test --locked -p isos-server --test package_index_cli -- --ignored routed_native_camera_pool_qualifies_offline`。验证原生回调收到的两帧精确相机图像、过期和停止后的请求拒绝，以及检查发布拒绝修改后的路由证据。
 
-验证 EOS Mock 机械臂状态路由时，准备 EOS 和 EI 归属方及 C++17 工具链。在仅有环回接口的 Linux 命名空间中运行 `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored routed_mock_arm_status_pool_qualifies_offline`。确认原生回调收到来自产品自带 Mock 机械臂的两条精确观测，原始发布及池游标均递增，过期和停止后的请求均被拒绝，并已确认 Stop。夹具使用内置 Mock 图，并检查错误的生产节点、`latest` 绑定和被修改的重放证据均会被拒绝。
+验证 EOS Mock 机械臂状态路由时，准备 EOS 和 EI 归属方及 C++17 工具链。在仅有环回接口的 Linux 命名空间中运行 `cargo test --locked -p isos-server --test package_cpp_authoring_cli -- --ignored routed_mock_arm_status_pool_qualifies_offline`。确认原生回调收到来自产品自带 Mock 机械臂的两条精确观测，原始发布及池游标均递增，过期和停止后的请求均被拒绝，并已确认 Stop。夹具使用内置 Mock 图，并检查错误的生产节点、`latest` 绑定和被修改的重放证据均会被拒绝。
 
-验证由服务支持的关节状态路由时，使用相同的双服务仿真器夹具，运行 `cargo test --locked -p isos --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`。将回调收到的类型化关节观测与归属方保留的样本对照，包括内嵌时钟和来源时间。核对 Check 与检查发布的独立 Run 身份及其已确认的 Stop 凭据。让生产者继续使用精确选中的服务预设，并验证替换来源或使用不推进游标的选择会被拒绝。
+验证由服务支持的关节状态路由时，使用相同的双服务仿真器夹具，运行 `cargo test --locked -p isos-server --test package_index_cli -- --ignored routed_native_joint_pool_qualifies_offline`。将回调收到的类型化关节观测与归属方保留的样本对照，包括内嵌时钟和来源时间。核对 Check 与检查发布的独立 Run 身份及其已确认的 Stop 凭据。让生产者继续使用精确选中的服务预设，并验证替换来源或使用不推进游标的选择会被拒绝。
 
 若要在提升发布草稿之前验证下载的归档，请在启用 `lo` 的仅环回网络命名空间中使用相应的路由夹具及产品归属方。辅助程序使用 Python 3、OpenSSL 和 `ip`。为测试管理器启用原生 TLS 根证书，以便发布命令使用临时夹具 CA。本地 TLS 端点处理精确目录查询、发布预检和提交。验证预检发送精确清单，并在刷新过期的合成凭据后重试一次。GitHub 夹具复用具备精确资产的草稿，拒绝用例只修改最后下载的归档。有效发行必须记录独立的下载重放 Run 和确认的 Stop，之后才能提升夹具草稿。随后 CLI 提交同一清单并报告开发者提交已获目录批准。
 
@@ -216,7 +216,7 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 bash tests/rust/isos/support/with_checked_release_catalog.sh \
   data/test/downloaded-release \
   "$FIXTURE_RELEASE_PATH" \
-  cargo test --offline --locked -p isos --features reqwest/rustls-tls-native-roots \
+  cargo test --offline --locked -p isos-server --features reqwest/rustls-tls-native-roots \
   --test package_index_cli -- --ignored downloaded_routed_native_camera_pool_release_replays_offline
 ```
 
@@ -224,7 +224,7 @@ bash tests/rust/isos/support/with_checked_release_catalog.sh \
 
 运行 Mock 机械臂状态夹具时，查询路径使用 `/api/packages/v2/packages/test/counter/releases/0.2.1`，保留同一 TLS 功能，并使用 `--test package_cpp_authoring_cli -- --ignored downloaded_routed_mock_arm_status_pool_release_replays_offline`。确认预检被拒绝或接口不可用时，命令在执行任何 GitHub 写入前停止。
 
-临时 CA 仅用于发布子进程。生产构建使用标准信任配置。在同一网络命名空间运行 `cargo test --locked -p isos --bin isos app::auth::tests`，确认凭据请求在收到 HTTP 307 或 308 响应后停止。
+临时 CA 仅用于发布子进程。生产构建使用标准信任配置。在同一网络命名空间运行 `cargo test --locked -p isos-server --bin isos app::auth::tests`，确认凭据请求在收到 HTTP 307 或 308 响应后停止。
 
 若要使用真实 Package Center 验证离线客户端，请在仅环回网络命名空间运行 `python3 tests/rust/isos/support/catalog_publication_interop.py prepare FIXTURE ISOS_BINARY`。在 Island-port 提交验收测试中将生成的 `bundle/release.json` 用作 `ISLAND_PORT_TEST_PUBLICATION_MANIFEST`，并将 `ISLAND_PORT_TEST_PUBLICATION_EXPORT` 设为临时目录。然后用同一脚本执行 `consume FIXTURE ISOS_BINARY --port-export EXPORT`，验证签名发现、对篡改归档的拒绝，以及精确的 UUID 安装。
 
@@ -232,26 +232,26 @@ bash tests/rust/isos/support/with_checked_release_catalog.sh \
 
 验证检查复用时，比较同一已验证范围内重叠 CLI 和 HTTP 请求返回的检查器随机标识。配置被拒绝后重新发起检查，应获得新的标识。重新格式化已通过的 TOML，保存并再次 Apply，检查结果应相同。改变已声明输入文件的字节，应使先前检查变为未检查。
 
-**源码软件包与依赖计划：** 运行 `cargo test -p isos domain::packages`、`cargo test -p isos --test package_profiles_cli` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_registry.py`，覆盖无 Git 的当前磁盘源码构建、依赖获取前批准、完整 profile 选择、归档大小边界、构建失败保留及不覆盖编辑的图导入。更广管理器检查使用新构建 EOS profile：先运行 `cargo build -p aether-runtime --bin aether-profile`，再运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" cargo test -p isos`。这些检查不代表已发布版本或物理硬件资格。
+**源码软件包与依赖计划：** 运行 `cargo test -p isos-server domain::packages`、`cargo test -p isos-server --test package_profiles_cli` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_registry.py`，覆盖无 Git 的当前磁盘源码构建、依赖获取前批准、完整 profile 选择、归档大小边界、构建失败保留及不覆盖编辑的图导入。更广管理器检查使用新构建 EOS profile：先运行 `cargo build -p eos-runtime --bin aether-profile`，再运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" cargo test -p isos-server`。这些检查不代表已发布版本或物理硬件资格。
 
 软件包 profile CLI 测试覆盖原 ID 和不同 ID 下复制 UUID、显式移动检出目录、过期的移动确认，以及已登记检出在 Sync 时产出不同 UUID。管理器的软件包测试还会在发布候选后注入源码绑定写入失败，并验证旧回执和检出绑定得到保留。
 
-**图软件包验证：** `cargo test -p isos --test graph_requirements_cli --test package_profiles_cli` 已通过，覆盖可移植需求、隔离选择、精确版本移除和旧主目录保护。全新 profile 还通过真实 EI 与 EOS mock 归属方的精确修订 Apply、自动 `run --no-ui` 及已确认部署 Stop；不兼容产品范围和过期 Apply 修订均被拒绝。这些检查证明 mock 运行时边界；完整命令与归属方回执保存在忽略的 `data/test/graph-package-profiles/` 下。
+**图软件包验证：** `cargo test -p isos-server --test graph_requirements_cli --test package_profiles_cli` 已通过，覆盖可移植需求、隔离选择、精确版本移除和旧主目录保护。全新 profile 还通过真实 EI 与 EOS mock 归属方的精确修订 Apply、自动 `run --no-ui` 及已确认部署 Stop；不兼容产品范围和过期 Apply 修订均被拒绝。这些检查证明 mock 运行时边界；完整命令与归属方回执保存在忽略的 `data/test/graph-package-profiles/` 下。
 
-**演示迁移验收：** 构建当前归属方后，运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos --bin isos -- --test-threads=1` 和 `ei/.venv/bin/python tests/test_robot_graph.py`。这些检查将 CLI 与 API 草稿和标准演示节点映射比较，保留已有保存文件，并验证布局覆盖、相机路径与图组合。包准入使用隔离主目录和当前已验证的仿真软件包候选，再按[首次使用流程][doc:isos.first-deployment]验证并 Apply 初始化图的准确修订。该准入检查不启动模拟器或模型服务，也不代表物理执行合格。EOS profile 测试覆盖小数相机频率及声明数值边界。完整输出保存在忽略的 `data/test/<run-id>/` 下。
+**演示迁移验收：** 构建当前归属方后，运行 `ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" cargo test --locked -p isos-server --bin isos -- --test-threads=1` 和 `ei/.venv/bin/python tests/test_robot_graph.py`。这些检查将 CLI 与 API 草稿和标准演示节点映射比较，保留已有保存文件，并验证布局覆盖、相机路径与图组合。包准入使用隔离主目录和当前已验证的仿真软件包候选，再按[首次使用流程][doc:isos.first-deployment]验证并 Apply 初始化图的准确修订。该准入检查不启动模拟器或模型服务，也不代表物理执行合格。EOS profile 测试覆盖小数相机频率及声明数值边界。完整输出保存在忽略的 `data/test/<run-id>/` 下。
 
-**演示磁盘加载验收：** 运行 `cargo test --locked -p isos domain::graph::starter::tests`、`cargo test --locked -p isos app::server::routes::graph_pool::tests` 及 `cd ui && npm test -- ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`。这些单元和客户端模拟检查已通过，覆盖磁盘图及设置、坐标与镜像重载，按准确修订保存至 `demo`，以及过期写入、文件缺失、Git 冲突标记的拒绝，且不会替换源文件。检查不启动硬件。完整日志保存在忽略的 `data/test/<run-id>/` 下。
+**演示磁盘加载验收：** 运行 `cargo test --locked -p isos-server domain::graph::starter::tests`、`cargo test --locked -p isos-server app::server::routes::graph_pool::tests` 及 `cd ui && npm test -- ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`。这些单元和客户端模拟检查已通过，覆盖磁盘图及设置、坐标与镜像重载，按准确修订保存至 `demo`，以及过期写入、文件缺失、Git 冲突标记的拒绝，且不会替换源文件。检查不启动硬件。完整日志保存在忽略的 `data/test/<run-id>/` 下。
 
-**节点调试验收：** 使用 `cargo build --locked -p isos-foundation -p isos -p aether-runtime` 构建当前归属方可执行文件，再运行 `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`。此隔离的真实服务器/mock 运行时检查验证 EI 类型化发布与被动 echo、EOS 观测 echo、无效载荷/端口/允许列表拒绝、过期 run 和保存版本拒绝、Ctrl-C 分离及 Stop。归属方单元套件还覆盖 EOS 正常 worker 投递、worker 失败和被覆盖的 EI 样本。运行 `cargo test --locked -p aether-system --lib` 及 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`。本次交付的这些检查已通过，仅证明该 mock/运行时边界，不证明硬件或已发布软件包。将 ISOS_DEBUG_EVIDENCE 设置为被忽略的绝对目录，可保留集成环境及日志。
+**节点调试验收：** 使用 `cargo build --locked -p island-foundation -p isos-server -p eos-runtime` 构建当前归属方可执行文件，再运行 `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`。此隔离的真实服务器/mock 运行时检查验证 EI 类型化发布与被动 echo、EOS 观测 echo、无效载荷/端口/允许列表拒绝、过期 run 和保存版本拒绝、Ctrl-C 分离及 Stop。归属方单元套件还覆盖 EOS 正常 worker 投递、worker 失败和被覆盖的 EI 样本。运行 `cargo test --locked -p eos-owner --lib` 及 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`。本次交付的这些检查已通过，仅证明该 mock/运行时边界，不证明硬件或已发布软件包。将 ISOS_DEBUG_EVIDENCE 设置为被忽略的绝对目录，可保留集成环境及日志。
 
-**服务器连接验收：** 同一真实服务器冒烟检查还覆盖包装图输入经过按钮 → EI → EOS mock 机械臂的完整链路、终态结果、重复事件去重、保留归属方身份的 manager 重启，以及每个控制 socket 存在未完成请求时的状态读取和 Stop。运行 `cargo test --locked -p isos-foundation`、`cargo test --locked -p aether-system --lib` 和 `cargo test --locked -p aether-server`，验证帧解析、有界连接积压、慢速对端、完整请求队列及关闭回归。构建当前归属方程序后，运行 `ISOS_AETHER_PROFILE_BIN="$PWD/target/debug/aether-profile" ei/.venv/bin/python -m pytest -q tests/ei/ei/test_cpu_bridge_owner.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_owner_service.py tests/ei/ei/test_eos_link.py`。显式指定程序使缺少真实归属方可执行文件时失败而非跳过。这些检查覆盖内联/共享内存交换、并发通道复用、不重放的拒绝、Stop 取消及重新打开发现；不证明物理硬件延迟。完整日志保留在 `data/test/<run-id>/`。
+**服务器连接验收：** 同一真实服务器冒烟检查还覆盖包装图输入经过按钮 → EI → EOS mock 机械臂的完整链路、终态结果、重复事件去重、保留归属方身份的 manager 重启，以及每个控制 socket 存在未完成请求时的状态读取和 Stop。运行 `cargo test --locked -p island-foundation`、`cargo test --locked -p eos-owner --lib` 和 `cargo test --locked -p eos-server`，验证帧解析、有界连接积压、慢速对端、完整请求队列及关闭回归。构建当前归属方程序后，运行 `ISOS_AETHER_PROFILE_BIN="$PWD/target/debug/aether-profile" ei/.venv/bin/python -m pytest -q tests/ei/ei/test_cpu_bridge_owner.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_owner_service.py tests/ei/ei/test_eos_link.py`。显式指定程序使缺少真实归属方可执行文件时失败而非跳过。这些检查覆盖内联/共享内存交换、并发通道复用、不重放的拒绝、Stop 取消及重新打开发现；不证明物理硬件延迟。完整日志保留在 `data/test/<run-id>/`。
 
 **演示启动恢复验收：** 运行下列模拟/边界测试，覆盖缺包时保留图和精确修订、按需启动所属服务、EOS 源码槽及篡改库拒绝，以及 UI 自动恢复且不重放生命周期操作。开发构建必须显式选择当前调试所属程序。隔离 HTTP 冒烟验证了缺包时服务可用，以及恢复已验证包后无需重启即可恢复目录。现场源码演示已通过 Apply、RoboCasa/EOS/EI 就绪、被动观测与实时摄像头读取，以及确认 Stop；这不验证实际硬件或模型任务成功。完整命令和收据保留在忽略的 `data/test/demo-open-launch-20261127/`。
 
 ```sh
 ISOS_AETHER_BIN_DIR="$PWD/target/debug" ISOS_EI_BIN_DIR="$PWD/ei/bin" \
-  cargo test --locked -p isos --bin isos -- --test-threads=1
-cargo test --locked -p aether-node-profile
+  cargo test --locked -p isos-server --bin isos -- --test-threads=1
+cargo test --locked -p eos-profile
 (cd ui && npm test && npm run typecheck && npm run build:local && npm run build:tui)
 ```
 
@@ -261,14 +261,14 @@ cargo test --locked -p aether-node-profile
 ei/.venv/bin/python -m pytest -q \
   tests/ei/ei/test_proto_capabilities.py tests/ei/ei/test_robot_tasks.py \
   tests/ei/ei/test_robot_control.py tests/ei/ei/test_explicit_robot_chain.py
-cargo test -p node-sdk -p aether-node-profile
-cargo test -p aether-system --lib profile::owner
-cargo test -p aether-runtime --test dispatcher_worker
-cargo test -p aether-runtime --test proto_capability
-cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
+cargo test -p island-node-sdk -p eos-profile
+cargo test -p eos-owner --lib profile::owner
+cargo test -p eos-runtime --test dispatcher_worker
+cargo test -p eos-runtime --test proto_capability
+cargo test -p isos-server protobuf_capabilities_require_the_selected_owner_feature
 ```
 
-**扁平图配置 Apply 验收。** 构建当前归属方并准备好 EI 后，运行 `ei/.venv/bin/python tests/rust/isos/flat_config_preflight_cli.py`。此隔离的 Mock 图检查调用真实归属方适配器，验证准确修订的 Apply 仅采集 EI 所属的默认配置，且修改无关的 UI 配置后保持同一生成版本。失败和恢复用例通过 `cargo test --locked -p isos --bin isos domain::graph::generated::tests` 验证。
+**扁平图配置 Apply 验收。** 构建当前归属方并准备好 EI 后，运行 `ei/.venv/bin/python tests/rust/isos/flat_config_preflight_cli.py`。此隔离的 Mock 图检查调用真实归属方适配器，验证准确修订的 Apply 仅采集 EI 所属的默认配置，且修改无关的 UI 配置后保持同一生成版本。失败和恢复用例通过 `cargo test --locked -p isos-server --bin isos domain::graph::generated::tests` 验证。
 
 ## 验证夹具
 

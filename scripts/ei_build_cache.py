@@ -13,7 +13,7 @@ from rust_build_cache import generated_foundation_artifact, output_fingerprint, 
 
 ROOT = Path(__file__).resolve().parents[1]
 EI = ROOT / "ei"
-FOUNDATION = ROOT / "crates/isos-foundation"
+FOUNDATION = ROOT / "crates/island-foundation"
 
 
 def wheel(project: Path) -> Path | None:
@@ -48,7 +48,7 @@ def main() -> int:
   stamp = EI / "dist/.isos-ei-inputs.sha256"
   if ei_wheel is None or foundation_wheel is None:
     return 1
-  products = output_fingerprint([ei_wheel, foundation_wheel, target_dir() / "release/libisos_foundation.so"])
+  products = output_fingerprint([ei_wheel, foundation_wheel, target_dir() / "release/libisland_foundation.so"])
   if not products:
     return 1
   value = fingerprint() + "\n" + products

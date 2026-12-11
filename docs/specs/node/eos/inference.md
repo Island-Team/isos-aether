@@ -22,7 +22,7 @@ Inference is input-driven, with no periodic request or default result frequency.
 
 ### Registration and lifecycle
 
-The built-in inference definitions are colocated with their factory in [aether-node](../../../../eos/node/inference/inference.rs). The profile registry imports these declarations, and EOS Setup and the worker use the same type lookup to validate and construct instances. Installed package declarations remain separately verified. There is no folder scan or provider-driven registration. These eight types are graph-runnable; the six existing isolated-library types remain direct-only until separately qualified.
+The built-in inference definitions are colocated with their factory in [eos-builtin-nodes](../../../../crates/eos-builtin-nodes/inference/inference.rs). The profile registry imports these declarations, and EOS Setup and the worker use the same type lookup to validate and construct instances. Installed package declarations remain separately verified. There is no folder scan or provider-driven registration. These eight types are graph-runnable; the six existing isolated-library types remain direct-only until separately qualified.
 
 Instances use `eos/<instance>/inference/<group>/<name>` in saved graph `0.2.1`; the EOS owner projection uses local `eos/inference/<group>/<name>`. These are software nodes with no hardware adapter, movement limits or actuator inputs. They use the generic worker's lifecycle and run fence. Setup rejects invalid settings and missing/wrong-capability providers. Start creates only selected instances; input validates exact port and type before calling the selected provider. Stop seals the instance, and subsequent input is rejected. A failed call emits no fabricated result.
 

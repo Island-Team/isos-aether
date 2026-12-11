@@ -64,7 +64,7 @@ pub struct PoolBroker {
 }
 pub(super) struct Inner {
   identity: RunIdentity,
-  generation: isos_foundation::identity::Id,
+  generation: island_foundation::identity::Id,
   pub(super) state: Mutex<State>,
   metadata: usize,
   storage: Mutex<Vec<Weak<Storage>>>,
@@ -481,7 +481,7 @@ impl PoolBroker {
       .collect::<Result<Vec<_>>>()?;
     let limits = nodes
       .iter()
-      .map(|n| aether_node_profile::pool::MetadataNodeLimits {
+      .map(|n| eos_profile::pool::MetadataNodeLimits {
         resource_count: n.pools.len() as u64,
         lease_count: n.max_leases as u64,
         task_count: n.max_tasks as u64,
@@ -489,7 +489,7 @@ impl PoolBroker {
         copy_count: n.max_copies as u64,
       })
       .collect::<Vec<_>>();
-    let bytes = aether_node_profile::pool::metadata_reserved_bytes(&blocks, &limits)
+    let bytes = eos_profile::pool::metadata_reserved_bytes(&blocks, &limits)
       .map_err(|_| PoolError::InvalidConfig)?;
     usize::try_from(bytes).map_err(|_| PoolError::InvalidConfig)
   }
@@ -678,7 +678,7 @@ impl PoolBroker {
     {
       return Err(PoolError::ResourceExhausted);
     }
-    let generation = isos_foundation::identity::Id::random().map_err(|_| PoolError::Io)?;
+    let generation = island_foundation::identity::Id::random().map_err(|_| PoolError::Io)?;
     let inner = Arc::new(Inner {
       generation,
       storage: Mutex::new(Vec::new()),

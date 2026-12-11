@@ -11,7 +11,7 @@ use std::{
   thread,
   time::Duration,
 };
-use aether_node_profile::NodeTypeRegistry;
+use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -80,7 +80,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     .replace(r#"\"width_px\":1"#, r#"\"width_px\":256"#)
     .replace(r#"\"height_px\":1"#, r#"\"height_px\":128"#);
   fs::write(&source, source_code).unwrap();
-  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
   let output = Command::new("cc")
     .args(["-shared", "-fPIC", "-I"])
     .arg(header)
@@ -210,7 +210,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
   }}}});
   let packages = json!([{"id":"vendor/mock","version":"0.2.0","path":store,"payload_root":root}]);
   let registry = NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
-  aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
   let missing_frequency = exchange(
     &owner_socket,
     "run",
@@ -303,7 +303,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
 
   let demo_source = fs::read_to_string(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../../tests/fixtures/graph/demo-only.nodes.json"
+    "/../../tests/fixtures/graph/demo-only.nodes.json"
   ))
   .unwrap();
   let demo: Value = serde_json::from_str(&demo_source).unwrap();
@@ -325,8 +325,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     {"id":"vendor/vision","version":"0.2.0","path":second_store,"payload_root":second_store}]);
   let mixed_registry =
     NodeTypeRegistry::with_contribution_files(&[sidecar.clone(), second_sidecar.clone()]).unwrap();
-  aether_node_profile::Profile::from_json_with_registry(&mixed.to_string(), &mixed_registry)
-    .unwrap();
+  eos_profile::Profile::from_json_with_registry(&mixed.to_string(), &mixed_registry).unwrap();
   let mixed_run = exchange(
     &owner_socket,
     "run",
@@ -401,7 +400,7 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
 fn v2_service_observation_reaches_separately_pinned_v1_software() {
   let dir = tempfile::tempdir().unwrap();
   let root = dir.path();
-  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
   let source_store = root.join("source-package");
   let sink_store = root.join("sink-package");
   fs::create_dir_all(source_store.join("lib")).unwrap();
@@ -554,7 +553,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   let registry =
     NodeTypeRegistry::with_contribution_files(&[source_sidecar.clone(), sink_sidecar.clone()])
       .unwrap();
-  aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
   let packages = json!([{"id":"vendor/service-camera","version":"0.2.1","path":source_store,"payload_root":source_store},
     {"id":"vendor/software-sink","version":"0.2.1","path":sink_store,"payload_root":sink_store}]);
   let generation = format!(
@@ -595,8 +594,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
     "id":"front","node_type":"eos.interface.egress.camera_flow@v0.2","label":"Front vision",
     "description":"Camera transfer","inputs":{"frame":{"node":"eos/hardware/camera/front","output":"frame"}}
   }}}}});
-  aether_node_profile::Profile::from_json_with_registry(&vision_graph.to_string(), &registry)
-    .unwrap();
+  eos_profile::Profile::from_json_with_registry(&vision_graph.to_string(), &registry).unwrap();
   let missing_frequency = exchange(
     &owner_socket,
     "run",

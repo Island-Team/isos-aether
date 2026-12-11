@@ -34,11 +34,11 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 
 **游标恢复。** IsOS 按时间合并已接受的管理器及 owner 记录。签名不透明游标绑定过滤、运行、文件身份及字节偏移；轮转或运行变化在安全边界恢复并报告缺口。owner 池及其来源游标跨管理器会话诊断重置保留。读取拒绝符号链接、无效或超大记录和来源核心不符。空闲范围保留旧 owner 历史，但管理器记录限当前会话；部署范围跨核心只选精确运行。
 
-**验证。** 使用 `cargo test -p isos runtime::logs -- --test-threads=1`、`cargo test -p isos --test log_layout_cli -- --test-threads=1` 和 `ei/.venv/bin/python -m pytest tests/rust/isos/test_launcher_stop.py -q` 复现布局、保留、重新连接和 Stop 检查。真实进程布局测试只启动空闲 owner，不应用图或控制硬件。本地证据保留在被忽略的 `data/test/runtime-logging/` 和 `data/test/logging-cleanup/`；轮转与采样使用有界夹具验证，而非八小时硬件运行。
+**验证。** 使用 `cargo test -p isos-server runtime::logs -- --test-threads=1`、`cargo test -p isos-server --test log_layout_cli -- --test-threads=1` 和 `ei/.venv/bin/python -m pytest tests/rust/isos/test_launcher_stop.py -q` 复现布局、保留、重新连接和 Stop 检查。真实进程布局测试只启动空闲 owner，不应用图或控制硬件。本地证据保留在被忽略的 `data/test/runtime-logging/` 和 `data/test/logging-cleanup/`；轮转与采样使用有界夹具验证，而非八小时硬件运行。
 
-**目录故障检查。** `cargo test -p isos --bin isos node_options` 通过 15 项前提条件与锁定选择测试；`cargo test -p isos --bin isos manager_log` 通过嵌套错误与脱敏回归；`cargo test -p isos-foundation --lib` 通过 61 项共享原语测试。管理器单元测试通过 550 项，另有三项显式依赖环境的跳过项。此次修复的命令与输出保留在被忽略的 `data/test/demo-runtime-repair/`。
+**目录故障检查。** `cargo test -p isos-server --bin isos node_options` 通过 15 项前提条件与锁定选择测试；`cargo test -p isos-server --bin isos manager_log` 通过嵌套错误与脱敏回归；`cargo test -p island-foundation --lib` 通过 61 项共享原语测试。管理器单元测试通过 550 项，另有三项显式依赖环境的跳过项。此次修复的命令与输出保留在被忽略的 `data/test/demo-runtime-repair/`。
 
-**节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
+**节点诊断检查。** 运行 `cargo test -p isos-server --bin isos runtime::logs` 和 `cargo test -p isos-server --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
 
 ## 日志验证夹具
 

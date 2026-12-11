@@ -1,6 +1,6 @@
 """Real CLI → IsOS → EI/EOS mock-runtime node-debug acceptance.
 
-Build `cargo build --locked -p isos-foundation -p isos -p aether-runtime`, then run this file with
+Build `cargo build --locked -p island-foundation -p isos-server -p eos-runtime`, then run this file with
 ei/.venv/bin/python. No live hardware or model service is used.
 """
 
@@ -38,12 +38,12 @@ def ei_fixture(home):
                     ei / "node/bridge/input/endpoint_probe.py")
     # Python -m prioritizes its working directory over PYTHONPATH. Enter the
     # isolated source root for each owner process, including subordinate workers.
-    shutil.copytree(ROOT / "crates/isos-foundation/python",
-                    source / "crates/isos-foundation/python", ignore=shutil.ignore_patterns("__pycache__"))
-    native = source / "target/debug/libisos_foundation.so"
+    shutil.copytree(ROOT / "crates/island-foundation/python",
+                    source / "crates/island-foundation/python", ignore=shutil.ignore_patterns("__pycache__"))
+    native = source / "target/debug/libisland_foundation.so"
     native.parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / "target/debug/libisos_foundation.so", native)
-    shutil.copyfile(ROOT / "crates/isos-foundation/pyproject.toml", source / "crates/isos-foundation/pyproject.toml")
+    shutil.copyfile(ROOT / "target/debug/libisland_foundation.so", native)
+    shutil.copyfile(ROOT / "crates/island-foundation/pyproject.toml", source / "crates/island-foundation/pyproject.toml")
     bindir = ei / "bin"
     for command in ("ei", "ei-config"):
         wrapper = bindir / command

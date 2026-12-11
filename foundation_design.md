@@ -15,7 +15,7 @@ The execution path describes one call boundary. A node can use multiple paths on
 | In-process C ABI plugin | A supported owner loads an exact, verified library and calls its versioned C function table. Rust and C++ can export that table. | Verified external packages where the owner advertises the ABI. The owner validates the ABI and owns opaque handles, buffer lifetimes and Stop. |
 | Out-of-process client and service | The client calls a separate process over an admitted IPC or network protocol. | The owning process supervises its direct workers. An independently deployed service owns its lifecycle. The client owns deadlines and cancellation. |
 
-The native registry is build-generated discovery for the SDK declarations. It does not grant module loading or another execution path. A repository contributor can add a direct-call built-in and rebuild the product. Customers of a prebuilt product add nodes through the external interfaces its owners advertise. IsOS and EOS use the Rust `isos-foundation` library directly for shared worker primitives. EOS keeps its Dispatcher admission and device Stop proof when a native hardware adapter calls a service. [Developer guides][doc:develop.node-execution]
+The native registry is build-generated discovery for the SDK declarations. It does not grant module loading or another execution path. A repository contributor can add a direct-call built-in and rebuild the product. Customers of a prebuilt product add nodes through the external interfaces its owners advertise. IsOS and EOS use the Rust `island-foundation` library directly for shared worker primitives. EOS keeps its Dispatcher admission and device Stop proof when a native hardware adapter calls a service. [Developer guides][doc:develop.node-execution]
 
 ## Shared profiles and IsOS UI events
 
@@ -27,7 +27,7 @@ Build the same registry and components for source and installed releases. The in
 
 ## Shared foundation and unified type registry
 
-**Shared mechanisms.** Keep one `isos-foundation` for generic clocks, identities, diagnostics, bounded I/O, framing, and memory. Share declaration compilation and registry validation in the Rust `node-sdk`. IsOS and EOS call the SDK directly. EI uses a thin Python binding for owner-independent registry checks during export, discovery, and Apply. EI keeps Python callbacks, queues, and cancellation in its existing SDK and reuses the foundation binding for shared runtime primitives.
+**Shared mechanisms.** Keep one `island-foundation` for generic clocks, identities, diagnostics, bounded I/O, framing, and memory. Share declaration compilation and registry validation in the Rust `island-node-sdk`. IsOS and EOS call the SDK directly. EI uses a thin Python binding for owner-independent registry checks during export, discovery, and Apply. EI keeps Python callbacks, queues, and cancellation in its existing SDK and reuses the foundation binding for shared runtime primitives.
 
 **Authored type.** A type declaration identifies a Protobuf message by its import-root-relative file path and fully qualified symbol. It also supplies its stable registry ID and version, codec, byte bound, and validation constraints. Author portable constraints in Protobuf options when the projection can preserve their meaning, including required presence, explicit null, finite choices, and collection bounds. Fields the projection cannot preserve must be resolved before migrating that type. Folder placement helps authors find a definition. The declared ID and schema determine its meaning.
 

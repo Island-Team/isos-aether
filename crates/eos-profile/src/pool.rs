@@ -126,7 +126,7 @@ impl ResourceBinding {
     }
   }
 }
-pub const INGEST_TYPE: &str = aether_node::pool::ingest::writer::TYPE_ID;
+pub const INGEST_TYPE: &str = eos_builtin_nodes::pool::ingest::writer::TYPE_ID;
 pub fn is_ingest(node_type: &str) -> bool {
   node_type == INGEST_TYPE
 }
@@ -199,7 +199,9 @@ pub fn ingest_ports(
 
 /// Exact data type consumed by a declared resource; arbitrary blob bindings are not admitted.
 pub fn resource_type(node_type: &str, resource: &str) -> Option<&'static str> {
-  if resource == "frame" && aether_node::inference::definition(node_type).is_some_and(|d| d.frame) {
+  if resource == "frame"
+    && eos_builtin_nodes::inference::definition(node_type).is_some_and(|d| d.frame)
+  {
     return Some("image_frame@v0.2");
   }
   if resource == "data" {
@@ -208,17 +210,17 @@ pub fn resource_type(node_type: &str, resource: &str) -> Option<&'static str> {
   None
 }
 pub fn is_image_snapshot(node_type: &str) -> bool {
-  node_type == aether_node::interface::egress::image_snapshot::TYPE_ID
+  node_type == eos_builtin_nodes::interface::egress::image_snapshot::TYPE_ID
 }
 pub fn export_type(node_type: &str) -> Option<&'static str> {
   if is_image_snapshot(node_type) {
     return Some("image_frame@v0.2");
   }
-  aether_node::pool::export_type(node_type)
+  eos_builtin_nodes::pool::export_type(node_type)
 }
 /// Host export contributions are exact typed declarations, never executable package code.
 pub fn is_snapshot(node_type: &str) -> bool {
-  node_type == aether_node::interface::egress::status_snapshot::TYPE_ID
+  node_type == eos_builtin_nodes::interface::egress::status_snapshot::TYPE_ID
 }
 pub fn is_export_definition(definition: &crate::NodeType) -> bool {
   if is_snapshot(&definition.id) {
@@ -888,9 +890,9 @@ pub fn runtime_budget(
   let mut mock = false;
   let mut owner_rpc = false;
   for node in profile.all_nodes() {
-    mock |=
-      aether_node::runtime::binding(&node.node_type).is_some_and(|binding| binding.mock_workspace);
-    if aether_node::inference::definition(&node.node_type).is_some() {
+    mock |= eos_builtin_nodes::runtime::binding(&node.node_type)
+      .is_some_and(|binding| binding.mock_workspace);
+    if eos_builtin_nodes::inference::definition(&node.node_type).is_some() {
       payload = payload
         .checked_add(inference_worker_reservation())
         .ok_or_else(|| fail("inference worker budget overflow"))?;
@@ -898,7 +900,7 @@ pub fn runtime_budget(
     let definition = registry
       .get(&node.node_type)
       .ok_or_else(|| fail("unknown runtime node"))?;
-    owner_rpc |= aether_node::inference::definition(&node.node_type).is_some()
+    owner_rpc |= eos_builtin_nodes::inference::definition(&node.node_type).is_some()
       || is_export_definition(definition);
     if definition
       .implementation
@@ -909,12 +911,12 @@ pub fn runtime_budget(
         .checked_add(6 * 1024 * 1024)
         .ok_or_else(|| fail("media lane workspace overflow"))?;
     }
-    let excluded = aether_node::runtime::binding(&node.node_type).is_some_and(|binding| {
+    let excluded = eos_builtin_nodes::runtime::binding(&node.node_type).is_some_and(|binding| {
       matches!(
         binding.host,
-        aether_node::runtime::Host::Demo
-          | aether_node::runtime::Host::Dispatcher
-          | aether_node::runtime::Host::Bridge
+        eos_builtin_nodes::runtime::Host::Demo
+          | eos_builtin_nodes::runtime::Host::Dispatcher
+          | eos_builtin_nodes::runtime::Host::Bridge
       )
     }) || definition.lifecycle == crate::Lifecycle::Process;
     if !excluded {
@@ -1011,7 +1013,7 @@ pub fn copy_reservation(max_sample_bytes: u64) -> Result<u64, ProfileError> {
 
 /// Two bounded media workspaces, four 1 MiB HTTP/correlation buffers, and lane/provider stacks.
 pub fn inference_worker_reservation() -> u64 {
-  2 * aether_node::inference::MAX_PAYLOAD_BYTES as u64
+  2 * eos_builtin_nodes::inference::MAX_PAYLOAD_BYTES as u64
     + 4 * 1024 * 1024
     + 2 * inference_thread_stack_bytes() as u64
 }

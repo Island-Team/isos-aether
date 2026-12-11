@@ -8,7 +8,7 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
-use aether_node_profile::NodeTypeRegistry;
+use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -62,7 +62,7 @@ fn writer_case(
   failure: FailureCase,
 ) -> Value {
   let evidence =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/test/20261121-general-pool-writer");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/test/20261121-general-pool-writer");
   fs::create_dir_all(&evidence).unwrap();
   let directory = tempfile::Builder::new()
     .prefix("owner-fixture-")
@@ -109,7 +109,7 @@ static const isos_node_api_v1 api={1,sizeof(isos_node_api_v1),create,start,input
 const isos_node_api_v1 *isos_node_v1(void) { return &api; }
 "#.replace("FRAME_PATH",frame_file.to_str().unwrap()).replace("ENABLE_PATH",enable_file.to_str().unwrap());
   fs::write(&source, source_code).unwrap();
-  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+  let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
   let output = Command::new("cc")
     .args(["-shared", "-fPIC", "-I"])
     .arg(header)
@@ -258,8 +258,8 @@ const isos_node_api_v1 *isos_node_v1(void) { return &api; }
     .validate_data_payload_with_limit(type_id, &frame["payload"], max_sample)
     .unwrap();
   let profile =
-    aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
-  let budget = aether_node_profile::pool::runtime_budget(&profile, &registry).unwrap();
+    eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+  let budget = eos_profile::pool::runtime_budget(&profile, &registry).unwrap();
   let run = exchange(
     &owner_socket,
     "run",
@@ -397,7 +397,7 @@ fn large_vision_writer_performance() {
     .map(|(w, h)| camera_writer_case(w, h, 20))
     .collect();
   let evidence =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/test/20261121-general-pool-writer");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/test/20261121-general-pool-writer");
   fs::create_dir_all(&evidence).unwrap();
   let report = json!({"path":"native hardware ABI emit -> graph writer -> pool -> owner private snapshot plus exported latest_output JSON","transport":"JSON/Base64 ABI and owner socket; trusted host borrowed resource, owned JSON read reply; RGB8 export JSON/Base64; binary Vision subscription is JPEG-only","build":"release","workload":"20 serial manual hardware observe + private pool snapshot + exported latest_output rounds, no warmup or CPU affinity; background source 0.01 Hz gated until post-Run memory baseline","results":results});
   fs::write(
@@ -476,7 +476,7 @@ fn raw_4k_rgb_reaches_real_owner_snapshot_and_export_with_explicit_budget() {
   let result = camera_writer_case(3840, 2160, 1);
   assert_eq!(result["width"], 3840);
   let evidence =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../data/test/20261121-pool-streaming");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/test/20261121-pool-streaming");
   fs::create_dir_all(&evidence).unwrap();
   fs::write(
     evidence.join("writer-4k-owner-smoke.json"),

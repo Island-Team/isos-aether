@@ -30,7 +30,7 @@ cmake -S . -B "$BUILD_DIR" -DISLAND_BUILD_TESTS=ON
 cmake --build "$BUILD_DIR"
 ctest --test-dir "$BUILD_DIR" --output-on-failure
 python3 scripts/check_doc_links.py --all
-python3 crates/isos/tools/check_isos_docs.py
+python3 crates/isos-server/tools/check_isos_docs.py
 ```
 
 Set `BUILD_DIR`, `TMPDIR`, and `CARGO_TARGET_DIR` to suitable absolute locations when the checkout filesystem is small. Owner-specific test commands and any applicable hardware or simulator replay belong in the candidate receipt; record qualification separately for the published tag.

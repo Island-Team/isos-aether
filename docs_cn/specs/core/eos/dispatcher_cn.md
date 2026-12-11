@@ -68,7 +68,7 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 
 <a id="scheduling-visionservice-集成位置"></a><a id="visionservice-集成位置"></a>
 
-**VisionService 集成位置。** 旧 `VisionService` 采集宿主已移除。具体图像验证属于 `eos/node/interface/egress/camera_flow.rs`；原生来源回调与媒体传递属于 System 所有者。当前支持的传递与 Stop 边界见[视觉传输][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]及[池运行时][doc:design.eos.pools]。上述调度不变量不代表已移除采集宿主仍通过资格验证。
+**VisionService 集成位置。** 旧 `VisionService` 采集宿主已移除。具体图像验证属于 `crates/eos-builtin-nodes/interface/egress/camera_flow.rs`；原生来源回调与媒体传递属于 System 所有者。当前支持的传递与 Stop 边界见[视觉传输][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]及[池运行时][doc:design.eos.pools]。上述调度不变量不代表已移除采集宿主仍通过资格验证。
 
 <a id="scheduling-诊断与验收"></a><a id="诊断与验收"></a>
 

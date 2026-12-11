@@ -42,9 +42,9 @@ flowchart TD
 
 ## 共享注册与运行时托管
 
-**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `isos-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
+**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `island-node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `island-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
 
-**计划中的注册机制。** 将不依赖归属方的目录检查集中到一套 Rust `node-sdk` 实现中，由 IsOS 和 EOS 直接调用。EI SDK 可在导出、发现和 Apply 阶段，通过轻量且版本化的 Python 绑定将序列化声明与已验证清单数据交给同一验证器。验证器返回描述符身份、冲突结果及结构化诊断。绑定置于节点 SDK 边界，并随源码构建及发行版安装匹配的 EI SDK。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
+**计划中的注册机制。** 将不依赖归属方的目录检查集中到一套 Rust `island-node-sdk` 实现中，由 IsOS 和 EOS 直接调用。EI SDK 可在导出、发现和 Apply 阶段，通过轻量且版本化的 Python 绑定将序列化声明与已验证清单数据交给同一验证器。验证器返回描述符身份、冲突结果及结构化诊断。绑定置于节点 SDK 边界，并随源码构建及发行版安装匹配的 EI SDK。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
 
 **运行时边界。** Python 生命周期回调、队列、调度和取消保留在 EI SDK。通用原语复用现有基础库绑定，Python 类型和协议常量与 Rust 一起从同一契约生成。需要复用 Rust 行为实现时，通过原生绑定调用。IsOS 和 EOS 继续共用 Rust SDK 的托管机制，并选择各自的 ABI、工作进程或服务适配器。使用有效声明、冲突和格式错误的输入验证 Python 绑定与 Rust 直接调用的结果一致，再在源码运行和隐藏源码目录的已安装产品中验证归属方交接及 Stop。
 
@@ -81,7 +81,7 @@ flowchart TD
 
 经审查的卸载以精确存储槽位与回执摘要标识目标。执行时，管理器在移除锁保护下重新验证回执并检查引用，包括已登记 profile、已应用图和活动运行。引用检查失败时阻止移除。未应用的普通图池草稿不参与检查。
 
-实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
+实现入口见 [packages 模块](../../../../crates/isos-server/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos-server/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos-server/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

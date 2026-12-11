@@ -1,23 +1,24 @@
 [package]
-name = "aether-runtime"
+name = "eos-runtime"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
+name = "aether_runtime"
 crate-type = ["cdylib"]
 
 [dependencies]
-aether-system = { path = "../eos-owner" }
-aether-node = { path = "../eos-builtin-nodes" }
+eos-owner = { path = "../eos-owner" }
+eos-builtin-nodes = { path = "../eos-builtin-nodes" }
 
 [dev-dependencies]
-aether-node-profile = { path = "../eos-profile" }
+eos-profile = { path = "../eos-profile" }
 serde_json = "1"
 sha2 = "0.10"
 libc = "0.2"
-eos-node-sdk = { path = "../eos-node-interface" }
-isos-foundation = { path = "../isos-foundation" }
+eos-node-interface = { path = "../eos-node-interface" }
+island-foundation = { path = "../island-foundation" }
 tempfile = "3"
 
 [[test]]

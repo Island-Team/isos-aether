@@ -4,7 +4,7 @@
 
 [English][doc:design.isos.sdk:en] | [图部署与进程监督][doc:design.isos] > 内置节点发现与 UI 事件托管
 
-IsOS 从 `crates/isos-node/<layer>/<group>/<node>.rs` 构建仓库内置 Rust 节点声明。编译后的注册表包含类型声明及构造函数。对 UI 事件节点，发现步骤还注册叶模块的事件绑定和回调。同一次构建也包含按声明的展示元数据渲染这些节点的工作台组件。
+IsOS 从 `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs` 构建仓库内置 Rust 节点声明。编译后的注册表包含类型声明及构造函数。对 UI 事件节点，发现步骤还注册叶模块的事件绑定和回调。同一次构建也包含按声明的展示元数据渲染这些节点的工作台组件。
 
 ## 选择并调用节点
 

@@ -67,7 +67,7 @@ fn exchange(socket: &Path, op: &str, request: Value) -> Value {
 fn generated_package_runs_deduplicates_rejects_and_confirms_stop() {
   let temp = tempfile::tempdir().unwrap();
   let root = temp.path();
-  let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+  let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let generated = root.join("generated");
   let build = Command::new(repo.join("ei/.venv/bin/python"))
     .current_dir(&repo)
@@ -174,9 +174,8 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     "resources":{"posture":{"pool":"posture", "max_borrowed_bytes":1024, "max_copy_bytes":262144}}
   });
   let registry =
-    aether_node_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar))
-      .unwrap();
-  aether_node_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
+    eos_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
+  eos_profile::Profile::from_json_with_registry(&graph.to_string(), &registry).unwrap();
   let socket = root.join("owner.sock");
   let _owner = Process(
     Command::new(env!("CARGO_BIN_EXE_aether-profile"))

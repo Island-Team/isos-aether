@@ -2,13 +2,13 @@
 
 [中文][doc:sdk.isos:zh] | [Graph deployment and process supervision][doc:design.isos] > IsOS server-owned UI node SDK
 
-Use the Rust `isos-node-sdk` crate to declare typed settings, payloads, ports, and behavior. The compiled declaration supplies the catalog entry and the runtime factory. The IsOS server owns the active node instance and invokes it after validating the caller, active profile, run and revision.
+Use the Rust `isos-node-interface` crate to declare typed settings, payloads, ports, and behavior. The compiled declaration supplies the catalog entry and the runtime factory. The IsOS server owns the active node instance and invokes it after validating the caller, active profile, run and revision.
 
 <a id="choose-the-host"></a>
 
 ## Choose the host
 
-Repository UI nodes live in `crates/isos-node/<layer>/<group>/<node>.rs`. Source and installed builds run the compiled declaration through the same IsOS server. Use the [execution guides][doc:develop.node-execution] for other owners and verified external package interfaces.
+Repository UI nodes live in `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs`. Source and installed builds run the compiled declaration through the same IsOS server. Use the [execution guides][doc:develop.node-execution] for other owners and verified external package interfaces.
 
 The IsOS UI node profile selects a registered type and settings through the standard saved graph. An IsOS UI event node has `implementation.kind: "built_in"`, `interface: "isos.ui.node.v1"`, and `version: "1"`. Its presentation extension has ID `isos.ui.component`, version `1`, kind `presentation`, and a `config` with a supported component and event. This metadata selects an installed Workbench component. Server admission determines whether the event can reach the node.
 
@@ -23,12 +23,12 @@ The browser renders the component and submits a typed request. The Rust node con
 
 ## Run the single-file example
 
-The [single-file example](../../../../crates/isos-node-sdk/examples/isos_single_file.rs) declares a scale setting and handles typed input `sample` to publish `scaled`. Run from the repository root.
+The [single-file example](../../../../crates/isos-node-interface/examples/isos_single_file.rs) declares a scale setting and handles typed input `sample` to publish `scaled`. Run from the repository root.
 
 ```sh
-cargo run -p isos-node-sdk --example isos_single_file -- local
-cargo run -p isos-node-sdk --example isos_single_file -- inspect
-cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-sdk-example/inventory
+cargo run -p isos-node-interface --example isos_single_file -- local
+cargo run -p isos-node-interface --example isos_single_file -- inspect
+cargo run -p isos-node-interface --example isos_single_file -- export data/test/isos-sdk-example/inventory
 ```
 
 Local execution prints the scaled value. Inspection and export exercise the declaration without instantiating a deployed graph node. Export writes deterministic inventory to the selected output directory.
@@ -37,7 +37,7 @@ Local execution prints the scaled value. Inspection and export exercise the decl
 
 ## Declare one node
 
-Keep settings, payload models, ports and callbacks in the node leaf. `settings!` and `payload!` generate strict Serde models and closed object schemas. `Node::metadata()` supplies the versioned identity and placement. `Node::declare(&mut Setup)` declares ports without acquiring resources. `isos_node_sdk::compile::<N>()` compiles the declaration and the factory together.
+Keep settings, payload models, ports and callbacks in the node leaf. `settings!` and `payload!` generate strict Serde models and closed object schemas. `Node::metadata()` supplies the versioned identity and placement. `Node::declare(&mut Setup)` declares ports without acquiring resources. `isos_node_interface::compile::<N>()` compiles the declaration and the factory together.
 
 Declare a versioned datatype and encoded byte limit for each port. `Setup::input::<P>` and `output::<P>` bind typed ports. Use the existing carrier and protocol settings for an admitted route.
 
@@ -47,7 +47,7 @@ Declare a versioned datatype and encoded byte limit for each port. `Setup::input
 
 ## Add a repository built-in
 
-Place the node leaf beneath `crates/isos-node/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Helpers use `<node>_<module>.rs`, `<group>/<group>.rs`, or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
+Place the node leaf beneath `crates/isos-builtin-nodes/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Helpers use `<node>_<module>.rs`, `<group>/<group>.rs`, or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
 
 <a id="verify-and-deliver"></a>
 

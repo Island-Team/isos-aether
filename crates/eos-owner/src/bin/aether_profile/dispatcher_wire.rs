@@ -1,6 +1,6 @@
 //! Versioned SDK command admission and translation to the durable Dispatcher protocol.
-use aether_node::contracts::CommandWire;
-use aether_node_profile::NodeTypeRegistry;
+use eos_builtin_nodes::contracts::CommandWire;
+use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 

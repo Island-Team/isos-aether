@@ -162,7 +162,7 @@ flowchart LR
     Place["归属目录"] --> Declare["SDK 声明"] --> Discover["发现"] --> Verify["验证"]
 ```
 
-**归属目录**。将声明和实现放在对应核心的节点目录下，即 `crates/isos-node/`、`ei/node/` 或 `eos/node/`。外部包则采用自己的检出布局，并通过已验证发行版声明包内实现。
+**归属目录**。将声明和实现放在对应核心的节点目录下，即 `crates/isos-builtin-nodes/`、`ei/node/` 或 `crates/eos-builtin-nodes/`。外部包则采用自己的检出布局，并通过已验证发行版声明包内实现。
 
 <a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--注册节点类型"></a><a id="ports"></a><a id="ports--节点端口"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--设置与选择器"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--节点声明规则"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--节点数据类型"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--隔离节点库与场景描述符身份"></a><a id="edges"></a><a id="edges--图连接"></a><a id="doc-sdk-node-graph-edges"></a><a id="publication-multiplicity"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 
@@ -248,7 +248,7 @@ flowchart LR
 }
 ```
 
-先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-node/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 

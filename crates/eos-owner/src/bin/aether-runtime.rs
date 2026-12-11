@@ -19,7 +19,7 @@ use crate::node_diagnostics;
 #[path = "aether_runtime/dispatcher.rs"]
 mod dispatcher;
 use crate::eos_log;
-use aether_node::hardware::mock::{Arm, ArmObserver, MAX_EVENTS_PER_RUN, STOP, valid_id};
+use eos_builtin_nodes::hardware::mock::{Arm, ArmObserver, MAX_EVENTS_PER_RUN, STOP, valid_id};
 struct SamplingConfig {
   interval_ms: u64,
   freshness_timeout_ms: u64,
@@ -216,7 +216,7 @@ fn respond(
           || value["revision"] != revision
           || value["node"] != arm.source_node
           || value["port"] != "command"
-          || !aether_node::hardware::mock::valid_dispatcher_source(dispatcher)
+          || !eos_builtin_nodes::hardware::mock::valid_dispatcher_source(dispatcher)
         {
           json!({"ok":false,"error":"dispatcher_admission_required"})
         } else if let Err(error) = target {
@@ -484,7 +484,7 @@ fn serve(
   Ok(())
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
-  aether_lib::diagnostics::initialize()?;
+  eos_foundation::diagnostics::initialize()?;
   let args: Vec<_> = env::args().collect();
   if args.get(1).is_some_and(|arg| arg == "dispatcher-worker") {
     return dispatcher::serve_worker().map_err(Into::into);

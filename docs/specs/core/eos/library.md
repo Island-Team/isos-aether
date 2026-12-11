@@ -47,7 +47,7 @@ Direct-call qualification covers payload validation, unavailable dependencies, s
 
 ### Output schema: `physical_event@v0.2`
 
-All fields are required; additional fields reject. The [registry schema](../../../../eos/core/profile/src/registry.rs) is authoritative.
+All fields are required; additional fields reject. The [registry schema](../../../../crates/eos-profile/src/registry.rs) is authoritative.
 
 | Field | Type and constraint |
 | --- | --- |
@@ -84,7 +84,7 @@ The input `joint_state@v0.2` structure and example are defined in [shared manipu
 
 ### Payload schemas and valid examples
 
-The [registry schemas](../../../../eos/core/profile/src/registry.rs) require all listed fields and reject additional fields. Numeric values must be finite.
+The [registry schemas](../../../../crates/eos-profile/src/registry.rs) require all listed fields and reject additional fields. Numeric values must be finite.
 
 ### `device_status@v0.2`
 

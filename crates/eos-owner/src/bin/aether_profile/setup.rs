@@ -4,7 +4,7 @@ use std::{
   error::Error,
   io::{Read, Write},
 };
-use aether_node_profile::{DataClass, DeliveryMode, NodeKind, NodeTypeRegistry, PortTransport, Profile};
+use eos_profile::{DataClass, DeliveryMode, NodeKind, NodeTypeRegistry, PortTransport, Profile};
 use serde_json::{json, Value};
 const MAX_REQUEST_BYTES: u64 = 1024 * 1024;
 const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
@@ -65,7 +65,7 @@ fn options_for_draft(graph: &Value, registry: &NodeTypeRegistry) -> Value {
           let rows: Vec<_> = families.iter().filter(|family| {
             family.descriptor.device_kinds.contains(&definition.kind)
               && family.package.as_ref().map(|pin| json!(pin)) == node.get("package").cloned()
-              && (!node["node_type"].as_str().is_some_and(|id| aether_node::runtime::binding(id).is_some_and(|binding| binding.mock_workspace)) || family.descriptor.id == "mock-arm")
+              && (!node["node_type"].as_str().is_some_and(|id| eos_builtin_nodes::runtime::binding(id).is_some_and(|binding| binding.mock_workspace)) || family.descriptor.id == "mock-arm")
           }).map(|family| {
             let available = family.compiled || registry.verified_adapter_library_for_family(&family.descriptor.id).is_ok();
             json!({"value":family.descriptor.id,"label":family.descriptor.id,
@@ -114,10 +114,10 @@ pub(crate) struct RoutePlan {
 }
 
 fn is_demo_node(node_type: &str) -> bool {
-  aether_node::runtime::uses(node_type, aether_node::runtime::Host::Demo)
+  eos_builtin_nodes::runtime::uses(node_type, eos_builtin_nodes::runtime::Host::Demo)
 }
 fn is_direct_only_node(node_type: &str) -> bool {
-  aether_node::runtime::uses(node_type, aether_node::runtime::Host::DirectOnly)
+  eos_builtin_nodes::runtime::uses(node_type, eos_builtin_nodes::runtime::Host::DirectOnly)
 }
 
 fn command_route_allowed(source: Option<&WorkerKind>, target: Option<&WorkerKind>) -> bool {
@@ -129,7 +129,7 @@ fn worker_link_supported(source: WorkerKind, target: WorkerKind) -> bool {
 }
 
 fn demo_cross_host_output_supported(node_type: &str, output: &str) -> bool {
-  aether_node::runtime::binding(node_type)
+  eos_builtin_nodes::runtime::binding(node_type)
     .is_some_and(|binding| binding.observation_output == Some(output))
 }
 
@@ -143,13 +143,13 @@ pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
   {
     group.nodes.retain(|_, node| {
       is_demo_node(&node.node_type)
-        || (aether_node_profile::is_dispatcher_type(&node.node_type)
+        || (eos_profile::is_dispatcher_type(&node.node_type)
           && node.dispatcher_parts().iter().any(|part| {
             part["hardware_node"]
               .as_str()
               .and_then(|path| profile.node(path))
               .is_some_and(|target| {
-                aether_node::runtime::binding(&target.node_type)
+                eos_builtin_nodes::runtime::binding(&target.node_type)
                   .is_some_and(|binding| binding.mock_workspace)
               })
           }))
@@ -157,7 +157,7 @@ pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
     for node in group
       .nodes
       .values_mut()
-      .filter(|node| aether_node_profile::is_dispatcher_type(&node.node_type))
+      .filter(|node| eos_profile::is_dispatcher_type(&node.node_type))
     {
       if let Some(parts) = node
         .settings
@@ -169,7 +169,7 @@ pub(crate) fn demo_projection(profile: &Profile) -> Result<Profile, String> {
             .as_str()
             .and_then(|path| profile.node(path))
             .is_some_and(|target| {
-              aether_node::runtime::binding(&target.node_type)
+              eos_builtin_nodes::runtime::binding(&target.node_type)
                 .is_some_and(|binding| binding.mock_workspace)
             })
         });
@@ -194,7 +194,8 @@ pub(crate) fn route_plan(
   // The owner API is the general command ingress. Only the built-in demo
   // skill currently has a graph-to-admission bridge; never accept inert edges.
   for part in profile.all_nodes().filter(|node| {
-    aether_node::runtime::binding(&node.node_type).is_some_and(|binding| binding.dispatcher_part)
+    eos_builtin_nodes::runtime::binding(&node.node_type)
+      .is_some_and(|binding| binding.dispatcher_part)
   }) {
     let hardware = part
       .settings
@@ -209,12 +210,12 @@ pub(crate) fn route_plan(
           .and_then(|value| value.as_str())
           == Some("delta")
           || !hardware.is_some_and(|node| {
-            aether_node::runtime::binding(&node.node_type)
+            eos_builtin_nodes::runtime::binding(&node.node_type)
               .is_some_and(|binding| binding.mock_workspace)
           })
           || source.output != "command"
           || !profile.node(&source.node).is_some_and(|node| {
-            aether_node::runtime::binding(&node.node_type)
+            eos_builtin_nodes::runtime::binding(&node.node_type)
               .is_some_and(|binding| binding.command_output == Some(source.output.as_str()))
               && node.package.is_none()
           })
@@ -238,32 +239,31 @@ pub(crate) fn route_plan(
   if demo_count != 0 {
     demo_projection(profile)?;
   }
-  aether_node_profile::pool::runtime_budget(profile, registry)
-    .map_err(|error| error.to_string())?;
+  eos_profile::pool::runtime_budget(profile, registry).map_err(|error| error.to_string())?;
   let mut workers = BTreeMap::new();
   for node in nodes {
     let Some(definition) = registry.get(&node.node_type) else {
       return Err(format!("unknown_node_type: {}", node.node_type));
     };
     for binding in node.resources.values() {
-      if binding.selection == aether_node_profile::pool::PoolSelection::History
-        && !aether_node_profile::pool::is_export(&node.node_type, registry)
+      if binding.selection == eos_profile::pool::PoolSelection::History
+        && !eos_profile::pool::is_export(&node.node_type, registry)
       {
         return Err("resource_history_unsupported_by_node_abi".into());
       }
-      if binding.access == aether_node_profile::pool::PoolAccess::Borrow
-        && !aether_node_profile::pool::is_export(&node.node_type, registry)
+      if binding.access == eos_profile::pool::PoolAccess::Borrow
+        && !eos_profile::pool::is_export(&node.node_type, registry)
       {
         return Err("resource_borrow_unsupported_by_node_abi".into());
       }
     }
-    if aether_node_profile::pool::is_export(&node.node_type, registry)
-      || aether_node_profile::pool::is_ingest(&node.node_type)
+    if eos_profile::pool::is_export(&node.node_type, registry)
+      || eos_profile::pool::is_ingest(&node.node_type)
     {
       workers.insert(node.path().to_owned(), WorkerKind::Native);
       continue;
     }
-    if let Some(descriptor) = aether_node::inference::definition(&node.node_type) {
+    if let Some(descriptor) = eos_builtin_nodes::inference::definition(&node.node_type) {
       if node.package.is_some() {
         return Err("builtin_inference_package_forbidden".into());
       }
@@ -272,7 +272,7 @@ pub(crate) fn route_plan(
       let provider_id = settings["provider_id"]
         .as_str()
         .ok_or("inference_provider_id_missing")?;
-      aether_node::inference::Node::new(
+      eos_builtin_nodes::inference::Node::new(
         &node.node_type,
         &settings,
         node.path(),
@@ -290,7 +290,7 @@ pub(crate) fn route_plan(
       workers.insert(node.path().to_owned(), WorkerKind::Demo);
       continue;
     }
-    if aether_node_profile::is_dispatcher_type(&node.node_type) {
+    if eos_profile::is_dispatcher_type(&node.node_type) {
       profile
         .effective_ports(node, registry)
         .map_err(|error| error.to_string())?;
@@ -304,20 +304,20 @@ pub(crate) fn route_plan(
         node.node_type
       ));
     }
-    if aether_node::runtime::uses(&node.node_type, aether_node::runtime::Host::Bridge) {
+    if eos_builtin_nodes::runtime::uses(&node.node_type, eos_builtin_nodes::runtime::Host::Bridge) {
       workers.insert(node.path().to_owned(), WorkerKind::OwnerBridge);
       continue;
     }
     if node.node_type.starts_with("eos.process.") && node.package.is_some() {
       continue;
     }
-    if let Some(compiled) = aether_node::declarations::registry()
+    if let Some(compiled) = eos_builtin_nodes::declarations::registry()
       .get(&node.node_type)
       .filter(|node| node.executable())
     {
       if node.package.is_some()
         || definition.kind != NodeKind::Software
-        || definition.lifecycle != aether_node_profile::Lifecycle::Internal
+        || definition.lifecycle != eos_profile::Lifecycle::Internal
       {
         return Err("sdk_builtin_requires_internal_software".into());
       }
@@ -420,8 +420,8 @@ pub(crate) fn route_plan(
             input.data_type.id(),
             "base_movement" | "manipulator_movement" | "control_request" | "command_outcome"
           );
-        if aether_node_profile::is_dispatcher_type(&producer.node_type)
-          || aether_node_profile::is_dispatcher_type(&target.node_type)
+        if eos_profile::is_dispatcher_type(&producer.node_type)
+          || eos_profile::is_dispatcher_type(&target.node_type)
         {
           continue;
         }
@@ -443,8 +443,8 @@ pub(crate) fn route_plan(
             && route["input"] == *input_name
         });
         if !route_exists
-          && !aether_node_profile::pool::is_ingest(&target.node_type)
-          && !aether_node_profile::pool::is_ingest(&producer.node_type)
+          && !eos_profile::pool::is_ingest(&target.node_type)
+          && !eos_profile::pool::is_ingest(&producer.node_type)
         {
           return Err(format!(
             "unsupported_authored_route: {}/{input_name}",
@@ -888,7 +888,8 @@ mod tests {
     );
     assert_eq!(
       reply["catalog"]["types"].as_array().unwrap().len(),
-      21 + aether_node::inference::definitions().count() + aether_node::pool::node_types().len()
+      21 + eos_builtin_nodes::inference::definitions().count()
+        + eos_builtin_nodes::pool::node_types().len()
     );
     assert_eq!(
       reply["catalog"]["direct_only_types"]

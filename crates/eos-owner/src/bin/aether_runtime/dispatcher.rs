@@ -165,7 +165,7 @@ pub fn serve_worker() -> Result<(), String> {
             .and_then(|fields| fields.remove("deadline_monotonic_ns"))
           {
             let now =
-              isos_foundation::time::monotonic_now_ns().map_err(DeliveryFailure::Rejected)?;
+              island_foundation::time::monotonic_now_ns().map_err(DeliveryFailure::Rejected)?;
             if deadline.as_u64().is_none_or(|end| now >= end) {
               return Err(DeliveryFailure::Rejected(
                 "command deadline expired before release".into(),

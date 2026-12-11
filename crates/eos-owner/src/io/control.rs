@@ -39,7 +39,7 @@ fn exchange(
     return Err("control request exceeds bounds".into());
   }
   encoded.push(b'\n');
-  let mut stream = isos_foundation::bridge::connect_bounded(socket, remaining(deadline)?)
+  let mut stream = island_foundation::bridge::connect_bounded(socket, remaining(deadline)?)
     .map_err(|error| error.to_string())?;
   let mut written = 0;
   while written < encoded.len() {
@@ -107,7 +107,9 @@ mod tests {
     let listener = UnixListener::bind(&path).unwrap();
     assert_eq!(unsafe { libc::listen(listener.as_raw_fd(), 1) }, 0);
     let _clients: Vec<_> = (0..2)
-      .map(|_| isos_foundation::bridge::connect_bounded(&path, Duration::from_millis(40)).unwrap())
+      .map(|_| {
+        island_foundation::bridge::connect_bounded(&path, Duration::from_millis(40)).unwrap()
+      })
       .collect();
     let started = Instant::now();
     assert!(exchange(

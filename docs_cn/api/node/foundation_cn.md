@@ -2,9 +2,9 @@
 
 [English][doc:sdk.foundation:en] | [编写节点与软件包扩展][doc:sdk] > IsOS 共享基础
 
-`isos-foundation` 拥有 IsOS 管理器、EI 和 EOS 共用的 Rust 原语：时钟与时钟域身份、有界诊断记录及本地写入器、有界 I/O、Unix 交换、CPU 共享内存和会话帧。Python `isos_foundation` 包通过同一原生库调用时间、记录处理和仿真时钟对齐。它是各进程中的库，不是第四个 owner、全局时钟守护进程，也不要求本地日志经过管理器。
+`island-foundation` 拥有 IsOS 管理器、EI 和 EOS 共用的 Rust 原语：时钟与时钟域身份、有界诊断记录及本地写入器、有界 I/O、Unix 交换、CPU 共享内存和会话帧。Python `isos_foundation` 包通过同一原生库调用时间、记录处理和仿真时钟对齐。它是各进程中的库，不是第四个 owner、全局时钟守护进程，也不要求本地日志经过管理器。
 
-所属 owner 仍拥有准入、生命周期事件、资源预算、认证策略、节点行为及 Stop 证明。原生节点[插件 ABI][doc:sdk.native] 是另一接口；加载基础库不会注册图端口或授予硬件权限。`isos-infra` 保留给 ML 基础设施，不再拥有这些通用原语；此预留不提供已实现的 ML 服务。
+所属 owner 仍拥有准入、生命周期事件、资源预算、认证策略、节点行为及 Stop 证明。原生节点[插件 ABI][doc:sdk.native] 是另一接口；加载基础库不会注册图端口或授予硬件权限。`island-infra` 保留给 ML 基础设施，不再拥有这些通用原语；此预留不提供已实现的 ML 服务。
 
 图与发布引用见[部署与数据追踪设计][doc:system.overview.time-trace]，受管 `run_id` 的格式见[管理器部署标识][doc:design.isos.runtime.deployment-id]。
 
@@ -180,11 +180,11 @@ Python `append_event(directory, stem, event, *, max_bytes=8388608, backups=5, po
 启动消费者前先构建工作区原生组件；日志或时钟调用不会触发运行时构建。`./install_dev.sh` 将已构建库放入 Python 包，即使构建使用配置的自定义 Cargo 目标目录；打包时同样放入。EI 环境声明本地 foundation 包依赖。运行时先选择包内 `_native/libisos_foundation.so`，源码工作区随后可选择其标准 `target/debug` 或 `target/release` 构建；不搜索任意工作目录，也不在导入时构建。Wheel 包含对应平台原生库。原生库缺失或不兼容时抛出带安装提示的 `FoundationError`，不会静默改用 Python 时钟／日志。源码与打包消费者使用同一 ABI。EI 时钟／观测门面保留应用注入及 EI 策略，委托共用机制；EOS 保留 owner 门面及事件策略。IsOS 管理器的收集、运行范围和 Stop 证据与生产原语分开。
 
 ```sh
-cargo build --locked -p isos-foundation
-cargo test --locked -p isos-foundation
+cargo build --locked -p island-foundation
+cargo test --locked -p island-foundation
 ```
 
-[共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。基础迁移与之后的 EOS 源目录重构相互独立；此接口不要求移动 EOS crate 目录。
+[共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

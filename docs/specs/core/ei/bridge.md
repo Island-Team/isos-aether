@@ -64,7 +64,7 @@ A supervised heartbeat probes backends sequentially, records one fault per thres
 
 System separates data-session mechanics, private Unix exchange and bounded logs. Concrete activation and receipt-path policy lives beside the trigger node; Core delegates with owner state and callbacks rather than embedding built-in IDs.
 
-Linux owner adapters reuse persistent Unix streams and sealed immutable memfd snapshots through isos-foundation and isos_foundation.transport. The [infrastructure contract][doc:sdk.infra] owns framing, peer/run admission, descriptor rules and budgets. Each owner has a separate bounded data listener, so incomplete frames and idle clients do not occupy its lifecycle socket. Dispatch retains owner locking and serialized state mutation; an independent transport does not make domain execution parallel.
+Linux owner adapters reuse persistent Unix streams and sealed immutable memfd snapshots through island-foundation and isos_foundation.transport. The [infrastructure contract][doc:sdk.infra] owns framing, peer/run admission, descriptor rules and budgets. Each owner has a separate bounded data listener, so incomplete frames and idle clients do not occupy its lifecycle socket. Dispatch retains owner locking and serialized state mutation; an independent transport does not make domain execution parallel.
 
 EI caches one outbound channel per owner path and run/revision. Concurrent first publishers share its pending handshake. A short cache lock protects replacement and eviction without covering socket I/O; Stop clears the cache and shuts down sockets to wake blocked handshakes and replies. A failure can evict only the same channel, never a later replacement.
 

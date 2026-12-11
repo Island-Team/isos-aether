@@ -1,5 +1,5 @@
 //! SDK command ingress; all actuation remains subject to owner Dispatcher admission.
-use eos_node_sdk::{
+use eos_node_interface::{
   CompiledNode, Datatype, Node, Payload, Result, Runtime, SdkError,
   Settings, Setup,
 };
@@ -97,7 +97,7 @@ mod tests {
     let observed = publications.clone();
     let runtime = Runtime::new(
       &definition,
-      eos_node_sdk::Router::new(1),
+      eos_node_interface::Router::new(1),
       "eos/interface/ingress/command",
     )
     .unwrap()

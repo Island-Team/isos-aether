@@ -2,20 +2,20 @@
 
 [中文][doc:eos:zh] | [EOS first use][doc:eos.first-use] > EOS source
 
-EOS connects a deployment to devices and simulators. It retains typed observations for readers and admits actuator requests before they reach hardware. Use this source map to find node declarations, SDK interfaces, graph admission, or the owner runtime.
+EOS connects a deployment to devices and simulators. It retains typed observations for readers and admits actuator requests before they reach hardware. EOS Rust crates live under the repository root’s `crates/` directory. Use this source map to find node declarations, SDK interfaces, graph admission, or the owner runtime.
 
 The [node SDK][doc:sdk.eos] covers authoring, the [runtime design][doc:design.eos.sdk] covers node hosting, and the [pool contract][doc:sdk.eos.pools] covers retained observations and resource grants.
 
 | Source | Responsibility |
 | --- | --- |
-| `node/<layer>/<group>/<node>.rs` | declarations and concrete built-in behavior; namesake layer/group files hold reuse. |
-| `lib/node/` | generic typed authoring, compilation, local runtime, FIFO router and native software adapter. |
-| `lib/foundation/` | clocks, diagnostics, bounded I/O and journal primitives. |
-| `lib/skill/` | confined skill executable SDK. |
-| `core/profile/` | graph/package admission and compatible direct-call facades. |
-| `core/system/` | owner/worker orchestration, provider transport and pool broker. |
-| `core/server/` | gateway and server transport. |
-| `core/runtime/` | installed executable/library compatibility entrypoints. |
+| `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` | declarations and concrete built-in behavior; namesake layer/group files hold reuse. |
+| `crates/eos-node-interface/` | generic typed authoring, compilation, local runtime, FIFO router and native software adapter. |
+| `crates/eos-foundation/` | clocks, diagnostics, bounded I/O and journal primitives. |
+| `crates/eos-skill/` | confined skill executable SDK. |
+| `crates/eos-profile/` | graph/package admission and compatible direct-call facades. |
+| `crates/eos-owner/` | owner/worker orchestration, provider transport and pool broker. |
+| `crates/eos-server/` | gateway and server transport. |
+| `crates/eos-runtime/` | installed executable/library compatibility entrypoints. |
 
 Cargo package names, binary names, public graph IDs and ABI identities retain their existing compatibility rules. Pools remain owned and admitted by EOS Core; node SDK queues do not replace them. Generated source collections are Cargo build outputs.
 

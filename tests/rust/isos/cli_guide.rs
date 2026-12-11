@@ -287,7 +287,10 @@ fn canonical_datatypes_are_inspectable_without_a_deployment() {
   let info = isos(&home, &["type", "info", id]);
   assert!(info.status.success());
   let descriptor: serde_json::Value = serde_json::from_slice(&info.stdout).unwrap();
-  assert_eq!(descriptor, node_sdk::contracts::data_type(id).unwrap());
+  assert_eq!(
+    descriptor,
+    island_node_sdk::contracts::data_type(id).unwrap()
+  );
 
   let missing = isos(&home, &["type", "info", "joint_state"]);
   assert!(!missing.status.success());

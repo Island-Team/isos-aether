@@ -3,7 +3,7 @@ use super::{PoolError, Result};
 /// EOS policy wrapper around the shared immutable CPU allocation mechanism.
 pub struct SharedMapping {
   #[cfg(target_os = "linux")]
-  inner: isos_foundation::memory::SharedMapping,
+  inner: island_foundation::memory::SharedMapping,
 }
 impl SharedMapping {
   pub fn new(bytes: &[u8]) -> Result<Self> {
@@ -12,7 +12,7 @@ impl SharedMapping {
     }
     #[cfg(target_os = "linux")]
     {
-      isos_foundation::memory::SharedMapping::new(bytes)
+      island_foundation::memory::SharedMapping::new(bytes)
         .map(|inner| Self { inner })
         .map_err(|_| PoolError::Io)
     }

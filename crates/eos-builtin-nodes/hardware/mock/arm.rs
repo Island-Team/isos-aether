@@ -260,13 +260,13 @@ impl Arm {
       "state":state,"reason_code":reason_code})
   }
   fn record(&mut self, event_id: &str, source_node: &str, result: &Value) -> std::io::Result<()> {
-    aether_lib::command_journal::append(self.journal.as_mut(), event_id, source_node, result)
+    eos_foundation::command_journal::append(self.journal.as_mut(), event_id, source_node, result)
   }
   pub fn load_journal(&mut self, path: &Path, run_id: &str, revision: &str) -> std::io::Result<()> {
     if !path.exists() {
       return Ok(());
     }
-    aether_lib::command_journal::replay(path, |event_id, source, result| {
+    eos_foundation::command_journal::replay(path, |event_id, source, result| {
       if !valid_id(
         event_id,
         if valid_dispatcher_source(source) {

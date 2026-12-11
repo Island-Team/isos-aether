@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def configure_foundation_import(root: Path = ROOT) -> None:
     """Select this source checkout's or staged product's declared dependency."""
     package_root = (
-        root / "crates/isos-foundation/python"
+        root / "crates/island-foundation/python"
         if (root / "Cargo.toml").is_file()
         else root / "ei/pkg"
     )

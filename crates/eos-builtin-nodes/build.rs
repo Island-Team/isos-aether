@@ -18,7 +18,7 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
     .collect::<Vec<_>>();
   layers.sort();
   let mut registry =
-    String::from("pub fn compiled_nodes() -> Vec<eos_node_sdk::CompiledNode> { vec![\n");
+    String::from("pub fn compiled_nodes() -> Vec<eos_node_interface::CompiledNode> { vec![\n");
   let mut root_modules = String::new();
   let mut bindings = String::from("fn bindings() -> Vec<(String, Binding)> { vec![\n");
   let mut routes =
@@ -92,7 +92,7 @@ pub(crate) fn discover_nodes(root: &std::path::Path, output: &std::path::Path) {
         if source.contains("pub fn compiled()") {
           registry.push_str(&format!("checked(crate::{layer_name}::{group_name}::{node_name}::compiled().expect(\"valid compiled node\"), \"{layer_name}\", \"{group_name}\", \"{node_name}\"),\n"));
         } else if source.contains("pub fn declaration()") {
-          registry.push_str(&format!("checked(eos_node_sdk::CompiledNode::declaration(crate::{layer_name}::{group_name}::{node_name}::declaration()).expect(\"valid node declaration\"), \"{layer_name}\", \"{group_name}\", \"{node_name}\"),\n"));
+          registry.push_str(&format!("checked(eos_node_interface::CompiledNode::declaration(crate::{layer_name}::{group_name}::{node_name}::declaration()).expect(\"valid node declaration\"), \"{layer_name}\", \"{group_name}\", \"{node_name}\"),\n"));
         }
       }
       fs::write(

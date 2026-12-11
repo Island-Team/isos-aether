@@ -1,12 +1,12 @@
 //! Owner-hosted SDK carrier for graph-bound virtual camera control.
-use eos_node_sdk::{
+use eos_node_interface::{
   CompiledNode, Datatype, Node, Payload, PortContract, PortOptions, Result, Runtime, Setup,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 pub const TYPE_ID: &str = "eos.interface.ingress.camera_control@v0.2";
-eos_node_sdk::settings! { pub struct Config {} }
+eos_node_interface::settings! { pub struct Config {} }
 #[derive(Deserialize, Serialize)]
 #[serde(transparent)]
 struct Control(Value);
@@ -47,7 +47,7 @@ impl Node for Ingress {
     Ok(Self { runtime })
   }
   fn input(&mut self, _: &str, value: Value) -> Result<()> {
-    let payload = relay(&value).map_err(eos_node_sdk::SdkError)?;
+    let payload = relay(&value).map_err(eos_node_interface::SdkError)?;
     self
       .runtime
       .output("control")?
@@ -97,7 +97,7 @@ mod tests {
     let recorded = publications.clone();
     let runtime = Runtime::new(
       &definition,
-      eos_node_sdk::Router::new(1),
+      eos_node_interface::Router::new(1),
       "eos/interface/ingress/camera_0",
     )
     .unwrap()

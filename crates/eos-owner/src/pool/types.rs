@@ -76,7 +76,7 @@ pub struct Cursor {
   pub revision: String,
   pub run_id: String,
   pub pool: String,
-  pub generation: isos_foundation::identity::Id,
+  pub generation: island_foundation::identity::Id,
   pub epoch: u64,
   pub sequence: u64,
 }
@@ -131,7 +131,7 @@ pub struct SampleInfo {
 /// Its deployment scope is supplied by the containing sample's identity.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct PublicationOrigin {
-  pub generation: isos_foundation::identity::Id,
+  pub generation: island_foundation::identity::Id,
   pub node: String,
   pub port: String,
   pub pool: String,

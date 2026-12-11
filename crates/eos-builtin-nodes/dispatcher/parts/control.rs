@@ -1,5 +1,5 @@
 //! Graph command admission node backed by the owner Dispatcher.
-use eos_node_sdk::{
+use eos_node_interface::{
   CompiledNode, Datatype, Node, Payload, Result, Runtime, SdkError,
   Settings, Setup,
 };
@@ -151,7 +151,7 @@ mod tests {
     let observed = intents.clone();
     let runtime = Runtime::new(
       &definition,
-      eos_node_sdk::Router::new(1),
+      eos_node_interface::Router::new(1),
       "eos/dispatcher/parts/control",
     )
     .unwrap()
@@ -179,7 +179,7 @@ mod tests {
     for field in ["dispatcher", "part_port", "node", "port", "extra"] {
       let runtime = Runtime::new(
         &definition,
-        eos_node_sdk::Router::new(1),
+        eos_node_interface::Router::new(1),
         "eos/dispatcher/parts/control",
       )
       .unwrap()
@@ -205,7 +205,7 @@ mod tests {
       config["parts"][0]["port"] = json!(name);
       let runtime = Runtime::new(
         &definition,
-        eos_node_sdk::Router::new(1),
+        eos_node_interface::Router::new(1),
         "eos/dispatcher/parts/control",
       )
       .unwrap();
@@ -216,7 +216,7 @@ mod tests {
     config["parts"].as_array_mut().unwrap().push(part);
     let runtime = Runtime::new(
       &definition,
-      eos_node_sdk::Router::new(1),
+      eos_node_interface::Router::new(1),
       "eos/dispatcher/parts/control",
     )
     .unwrap();

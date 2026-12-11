@@ -115,7 +115,7 @@ Smoke 通过条件为载荷完整有序、完成/替换/拒绝精确记账、最
 
 ## 生产 CPU 编解码器对比
 
-`infra.py` 使用真实 `isos_foundation.transport` 编解码器与 Rust `isos-foundation` 回显对端，复用 control／tensor／cloud／image 负载布局，报告有界同步 RTT、完整载荷／元数据校验及描述符清理。每个 SHM 请求和回复均分配并封印不可变缓冲区；上述临时可复用槽位探针具有不同成本与寿命保证。命令、结果和局限见[所属运行时指南][doc:design.ei.runtime.bridge.cpu-owner-data-lane]。当前生产节点输入仍为受准入控制的 JSON；编解码器基准不会启用任意二进制节点端口。
+`infra.py` 使用真实 `isos_foundation.transport` 编解码器与 Rust `island-foundation` 回显对端，复用 control／tensor／cloud／image 负载布局，报告有界同步 RTT、完整载荷／元数据校验及描述符清理。每个 SHM 请求和回复均分配并封印不可变缓冲区；上述临时可复用槽位探针具有不同成本与寿命保证。命令、结果和局限见[所属运行时指南][doc:design.ei.runtime.bridge.cpu-owner-data-lane]。当前生产节点输入仍为受准入控制的 JSON；编解码器基准不会启用任意二进制节点端口。
 
 <a id="eos-ei-dataflow"></a>
 
@@ -130,7 +130,7 @@ Smoke 通过条件为载荷完整有序、完成/替换/拒绝精确记账、最
 先构建 release 二进制，再运行正确性检查和计时。各 case 顺序执行，计时期间不要并行构建。从仓库根目录运行：
 
 ```sh
-CARGO_BUILD_JOBS=2 cargo build --release -p aether-runtime --bins --lib
+CARGO_BUILD_JOBS=2 cargo build --release -p eos-runtime --bins --lib
 EOS_EI_BENCH_BIN_DIR="$PWD/target/release" PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m pytest tests/ei/benchmarks/test_dataflow_eos.py tests/ei/benchmarks/test_dataflow_faults.py tests/ei/benchmarks/test_dataflow_report.py tests/ei/benchmarks/test_dataflow_endpoints.py -q
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.dataflow --bin-dir target/release --suite smoke --seconds 5 --warmup 2 --output data/test/eos-ei-smoke
 PYTHONPATH="$PWD/ei:$PWD" ei/.venv/bin/python -m tests.ei.benchmarks.dataflow --bin-dir target/release --suite matrix --seconds 5 --warmup 2 --output data/test/eos-ei-matrix

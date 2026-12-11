@@ -4,7 +4,7 @@
 
 这些夹具为 EOS 提供固定的事件记录，用于验证通用 JSONL 信封和事件字段。
 
-`examples.jsonl` 包含三条中英文契约完全相同的示例。`check_events.py` 校验 UTF-8 JSONL 封装、字段上限、包摘要、共享文档链接、中英文一致性以及十三种非法变体。`cases.json` 以稳定 ID、变更和期望结果冻结 27 个实现与边界重放用例。Rust 生产者由 `cargo test -p aether-lib`、`cargo test -p aether-runtime --test events` 验证。
+`examples.jsonl` 包含三条中英文契约完全相同的示例。`check_events.py` 校验 UTF-8 JSONL 封装、字段上限、包摘要、共享文档链接、中英文一致性以及十三种非法变体。`cases.json` 以稳定 ID、变更和期望结果冻结 27 个实现与边界重放用例。Rust 生产者由 `cargo test -p eos-foundation`、`cargo test -p eos-runtime --test events` 验证。
 
 EOS 测试捕获三个常驻程序的 stderr，保留 runtime 既有 stdout ready 行，并启动桩 package hardware 子进程验证启动、backend 失联及先停后 reap。用同一个 `run_id` 配对 IsOS P06 捕获重放，并验证 spawn 前包／Apply 故障只具有 IsOS 管理器会话 ID。检查解析字段和原始字节，确保密钥、提示词、图像帧、参数、路径及子进程输出不泄露。`eos_ready` 是本地 runtime 转移；IsOS status 是部署就绪的权威。
 

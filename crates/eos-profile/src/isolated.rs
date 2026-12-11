@@ -5,7 +5,7 @@ use std::{
 };
 use serde_json::Value;
 use crate::ProfileError;
-use aether_node::direct::{self, DirectError};
+use eos_builtin_nodes::direct::{self, DirectError};
 pub use direct::{IsolatedHealth, TypedOutput};
 
 fn profile(error: DirectError) -> ProfileError {
@@ -51,7 +51,7 @@ pub trait EmergencyStopService {
   fn request_stop(&mut self, run_id: &str, reason: &str) -> Result<String, ProfileError>;
 }
 struct StopAdapter<S>(S);
-impl<S: EmergencyStopService> aether_node::safety::device::estop::EmergencyStopService
+impl<S: EmergencyStopService> eos_builtin_nodes::safety::device::estop::EmergencyStopService
   for StopAdapter<S>
 {
   fn request_stop(&mut self, run_id: &str, reason: &str) -> Result<String, DirectError> {
@@ -62,11 +62,11 @@ impl<S: EmergencyStopService> aether_node::safety::device::estop::EmergencyStopS
   }
 }
 pub struct IsolatedEstop<S: EmergencyStopService>(
-  aether_node::safety::device::estop::IsolatedEstop<StopAdapter<S>>,
+  eos_builtin_nodes::safety::device::estop::IsolatedEstop<StopAdapter<S>>,
 );
 impl<S: EmergencyStopService> IsolatedEstop<S> {
   pub fn start(run_id: &str, service: S) -> Result<Self, ProfileError> {
-    aether_node::safety::device::estop::IsolatedEstop::start(run_id, StopAdapter(service))
+    eos_builtin_nodes::safety::device::estop::IsolatedEstop::start(run_id, StopAdapter(service))
       .map(Self)
       .map_err(profile)
   }
@@ -90,7 +90,7 @@ impl<S: EmergencyStopService> IsolatedEstop<S> {
 }
 
 /// Owner supplies the storage root; graph settings cannot choose paths.
-pub struct EpisodeRecorder(aether_node::evidence::episode::recorder::EpisodeRecorder);
+pub struct EpisodeRecorder(eos_builtin_nodes::evidence::episode::recorder::EpisodeRecorder);
 impl EpisodeRecorder {
   pub fn start(
     root: &Path,
@@ -98,7 +98,7 @@ impl EpisodeRecorder {
     episode_id: &str,
     max_bytes: u64,
   ) -> Result<Self, ProfileError> {
-    aether_node::evidence::episode::recorder::EpisodeRecorder::start(
+    eos_builtin_nodes::evidence::episode::recorder::EpisodeRecorder::start(
       root, run_id, episode_id, max_bytes,
     )
     .map(Self)
@@ -115,14 +115,14 @@ impl EpisodeRecorder {
   }
 }
 
-pub struct DatasetManifest(aether_node::dataset::export::manifest::DatasetManifest);
+pub struct DatasetManifest(eos_builtin_nodes::dataset::export::manifest::DatasetManifest);
 impl DatasetManifest {
   pub fn start(
     root: &Path,
     run_id: &str,
     authorized: BTreeSet<String>,
   ) -> Result<Self, ProfileError> {
-    aether_node::dataset::export::manifest::DatasetManifest::start(root, run_id, authorized)
+    eos_builtin_nodes::dataset::export::manifest::DatasetManifest::start(root, run_id, authorized)
       .map(Self)
       .map_err(profile)
   }

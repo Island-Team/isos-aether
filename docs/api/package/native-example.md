@@ -6,7 +6,7 @@ A library, a node type declaration, and a release manifest are enough to registe
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
-The smallest native contribution needs a library, a type declaration, and a release manifest. The following example follows the native EI release validation fixture in [`release.rs`](../../../crates/isos/src/domain/registry/release.rs). It deliberately declares no ports, so it demonstrates registration and lifecycle without claiming a graph delivery route. The repository's [`demo_stage.c`](../../../ei/native/demo_stage.c) supplies a minimal v1 lifecycle implementation you can adapt.
+The smallest native contribution needs a library, a type declaration, and a release manifest. The following example follows the native EI release validation fixture in [`release.rs`](../../../crates/isos-server/src/domain/registry/release.rs). It deliberately declares no ports, so it demonstrates registration and lifecycle without claiming a graph delivery route. The repository's [`demo_stage.c`](../../../ei/native/demo_stage.c) supplies a minimal v1 lifecycle implementation you can adapt.
 
 ```text
 payload/

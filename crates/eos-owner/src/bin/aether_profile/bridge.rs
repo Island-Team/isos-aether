@@ -17,11 +17,11 @@ use std::{
   thread::{self, JoinHandle},
   time::Duration,
 };
-use isos_foundation::bridge::{Frame, Kind, Payload, peer_uid, receive_frame_with_limit, send_frame};
+use island_foundation::bridge::{Frame, Kind, Payload, peer_uid, receive_frame_with_limit, send_frame};
 use serde_json::{Value, json};
 
-pub use isos_foundation::contract::INPUT_LIMIT;
-use isos_foundation::{contract, session};
+pub use island_foundation::contract::INPUT_LIMIT;
+use island_foundation::{contract, session};
 const REPLY_LIMIT: usize = contract::EOS_REPLY_LIMIT;
 const TIMEOUT: Duration = Duration::from_secs(contract::FRAME_TIMEOUT_SECONDS);
 
@@ -76,7 +76,7 @@ impl Server {
           "unsafe bridge path",
         ));
       }
-      match isos_foundation::bridge::connect_bounded(&path, TIMEOUT) {
+      match island_foundation::bridge::connect_bounded(&path, TIMEOUT) {
         Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => fs::remove_file(&path)?,
         _ => {
           return Err(io::Error::new(
@@ -346,7 +346,7 @@ fn serve_client(
 struct CachedChannel {
   run_id: String,
   revision: String,
-  channel: isos_foundation::bridge::Channel,
+  channel: island_foundation::bridge::Channel,
 }
 /// One bounded owner pool. Cancellation controls do not share the request mutex.
 #[derive(Default)]
@@ -428,9 +428,13 @@ impl Outgoing {
       }
       let hello =
         serde_json::to_vec(&self.hello(run_id, revision)).map_err(|_| "ei_bridge_failed")?;
-      let channel =
-        isos_foundation::bridge::Channel::connect(&path, &hello, contract::EI_REPLY_LIMIT, TIMEOUT)
-          .map_err(|_| "ei_bridge_unavailable")?;
+      let channel = island_foundation::bridge::Channel::connect(
+        &path,
+        &hello,
+        contract::EI_REPLY_LIMIT,
+        TIMEOUT,
+      )
+      .map_err(|_| "ei_bridge_unavailable")?;
       let hello: Value =
         serde_json::from_slice(channel.hello_metadata()).map_err(|_| "ei_bridge_failed")?;
       session::PeerPair::read("hello_ack", &hello).map_err(|_| "ei_bridge_incompatible")?;
@@ -575,8 +579,9 @@ mod backlog_tests {
     assert_eq!(unsafe { libc::listen(listener.as_raw_fd(), 1) }, 0);
     let mut clients = Vec::new();
     for _ in 0..2 {
-      clients
-        .push(isos_foundation::bridge::connect_bounded(&path, Duration::from_millis(40)).unwrap());
+      clients.push(
+        island_foundation::bridge::connect_bounded(&path, Duration::from_millis(40)).unwrap(),
+      );
     }
     let started = std::time::Instant::now();
     let error = match Server::bind(&owner) {

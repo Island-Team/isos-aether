@@ -18,7 +18,7 @@ use std::{
 };
 use serde_json::{json, Value};
 use base64::Engine;
-use aether_node_profile::{DataTypeDescriptor, NodeTypeRegistry};
+use eos_profile::{DataTypeDescriptor, NodeTypeRegistry};
 use crate::pool_runtime::{OutputPools, ResourceRead};
 use crate::pool::SharedSample;
 use crate::node_diagnostics::{FlushOnExit, NodeDiagnostics};
@@ -208,7 +208,7 @@ struct InferenceWorker {
 }
 impl InferenceWorker {
   fn new(
-    mut node: aether_node::inference::Node,
+    mut node: eos_builtin_nodes::inference::Node,
     mut provider: crate::providers::Client,
   ) -> Result<Self, String> {
     let (sender, jobs) = mpsc::sync_channel::<InferenceJob>(1);
@@ -217,7 +217,7 @@ impl InferenceWorker {
     let cancelled = stopped.clone();
     let thread = std::thread::Builder::new()
       .name("eos-inference".into())
-      .stack_size(aether_node_profile::pool::inference_thread_stack_bytes())
+      .stack_size(eos_profile::pool::inference_thread_stack_bytes())
       .spawn(move || {
         while let Ok(mut job) = jobs.recv() {
           if cancelled.load(Ordering::Acquire) {
@@ -338,16 +338,16 @@ struct SdkOutputBatch {
   bytes: usize,
 }
 struct SdkNode {
-  host: Option<eos_node_sdk::Host>,
-  runtime: eos_node_sdk::Runtime,
-  router: eos_node_sdk::Router,
+  host: Option<eos_node_interface::Host>,
+  runtime: eos_node_interface::Runtime,
+  router: eos_node_interface::Router,
   outputs: Arc<std::sync::Mutex<SdkOutputBatch>>,
   active: Arc<AtomicBool>,
 }
 impl SdkNode {
   #[cfg(test)]
   fn open(
-    definition: &eos_node_sdk::CompiledNode,
+    definition: &eos_node_interface::CompiledNode,
     settings: Value,
     path: &str,
     output_budget: usize,
@@ -356,7 +356,7 @@ impl SdkNode {
   }
 
   fn open_logged(
-    definition: &eos_node_sdk::CompiledNode,
+    definition: &eos_node_interface::CompiledNode,
     settings: Value,
     path: &str,
     output_budget: usize,
@@ -368,7 +368,7 @@ impl SdkNode {
     if !definition.pool_requirements().is_empty() {
       return Err("sdk_pool_runtime_unavailable".into());
     }
-    let router = eos_node_sdk::Router::new(1);
+    let router = eos_node_interface::Router::new(1);
     if output_budget == 0 {
       return Err("sdk_output_budget_missing".into());
     }
@@ -377,29 +377,29 @@ impl SdkNode {
     let active = Arc::new(AtomicBool::new(false));
     let emitting = active.clone();
     let owner_thread = std::thread::current().id();
-    let runtime = eos_node_sdk::Runtime::new(definition, router.clone(), path)?.with_emitter(
+    let runtime = eos_node_interface::Runtime::new(definition, router.clone(), path)?.with_emitter(
       Arc::new(move |source, payload| {
         if std::thread::current().id() != owner_thread || !emitting.load(Ordering::Acquire) {
-          return Err(eos_node_sdk::SdkError(
+          return Err(eos_node_interface::SdkError(
             "sdk_emission_requires_synchronous_callback".into(),
           ));
         }
         let port = source
           .rsplit('/')
           .next()
-          .ok_or_else(|| eos_node_sdk::SdkError("sdk_output_port_missing".into()))?;
+          .ok_or_else(|| eos_node_interface::SdkError("sdk_output_port_missing".into()))?;
         let value = json!({"port":port,"payload":payload});
         let bytes = serde_json::to_vec(&value)?.len();
         let mut batch = batch
           .lock()
-          .map_err(|_| eos_node_sdk::SdkError("sdk_output_batch_poisoned".into()))?;
+          .map_err(|_| eos_node_interface::SdkError("sdk_output_batch_poisoned".into()))?;
         if batch.values.len() >= 64
           || batch
             .bytes
             .checked_add(bytes)
             .is_none_or(|sum| sum > output_budget)
         {
-          return Err(eos_node_sdk::SdkError(
+          return Err(eos_node_interface::SdkError(
             "sdk_callback_output_budget_exceeded".into(),
           ));
         }
@@ -425,20 +425,22 @@ impl SdkNode {
       let emitting = active.clone();
       runtime.with_dispatcher(Arc::new(move |request, receipt| {
         if std::thread::current().id() != owner_thread || !emitting.load(Ordering::Acquire) {
-          return Err(eos_node_sdk::SdkError(
+          return Err(eos_node_interface::SdkError(
             "sdk_dispatch_requires_synchronous_callback".into(),
           ));
         }
         let mut batch = batch
           .lock()
-          .map_err(|_| eos_node_sdk::SdkError("sdk_output_batch_poisoned".into()))?;
+          .map_err(|_| eos_node_interface::SdkError("sdk_output_batch_poisoned".into()))?;
         if batch
           .values
           .iter()
           .any(|value| value.get("dispatcher_intent").is_some())
           || serde_json::to_vec(&request)?.len() > 32768
         {
-          return Err(eos_node_sdk::SdkError("sdk_dispatch_batch_limit".into()));
+          return Err(eos_node_interface::SdkError(
+            "sdk_dispatch_batch_limit".into(),
+          ));
         }
         batch
           .values
@@ -465,7 +467,7 @@ impl SdkNode {
       outputs,
       active,
     };
-    if let Err(error) = node.call(eos_node_sdk::Host::start) {
+    if let Err(error) = node.call(eos_node_interface::Host::start) {
       let _ = node.stop();
       return Err(error);
     }
@@ -479,7 +481,7 @@ impl SdkNode {
   }
   fn call(
     &mut self,
-    action: impl FnOnce(&mut eos_node_sdk::Host) -> eos_node_sdk::Result<()>,
+    action: impl FnOnce(&mut eos_node_interface::Host) -> eos_node_interface::Result<()>,
   ) -> Result<(), Box<dyn Error>> {
     self.active.store(true, Ordering::Release);
     let called = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -592,7 +594,7 @@ impl GraphImplementation {
             json!({"port":"snapshot","payload":envelope["combined_snapshot"]}),
           ])
         } else {
-          let mut outputs = aether_node::pool::export_outputs(envelope);
+          let mut outputs = eos_builtin_nodes::pool::export_outputs(envelope);
           for output in &mut outputs {
             output["port"] = json!(output_port);
           }
@@ -605,7 +607,12 @@ impl GraphImplementation {
   fn health(&self) -> i32 {
     match self {
       Self::Native(node) => node.health(),
-      Self::Sdk(node) => i32::from(node.host.as_ref().is_some_and(eos_node_sdk::Host::ready)),
+      Self::Sdk(node) => i32::from(
+        node
+          .host
+          .as_ref()
+          .is_some_and(eos_node_interface::Host::ready),
+      ),
       Self::Media(node) => node.health(),
       Self::PoolExport { stopped, .. } | Self::PoolIngest { stopped } => i32::from(!*stopped),
       Self::Inference { worker } => worker.health(),
@@ -627,7 +634,10 @@ impl GraphImplementation {
   fn stopped(&self) -> bool {
     match self {
       Self::Native(node) => node.stopped,
-      Self::Sdk(node) => !node.host.as_ref().is_some_and(eos_node_sdk::Host::ready),
+      Self::Sdk(node) => !node
+        .host
+        .as_ref()
+        .is_some_and(eos_node_interface::Host::ready),
       Self::Media(node) => node.health() == 0,
       Self::PoolExport { stopped, .. } | Self::PoolIngest { stopped } => *stopped,
       Self::Inference { worker } => worker.stopped.load(Ordering::Acquire),
@@ -637,7 +647,7 @@ impl GraphImplementation {
     matches!(self, Self::Native(node) if !node.api_v2.is_null() && node.actuator.is_some())
   }
 }
-impl aether_node::inference::Provider for crate::providers::Client {
+impl eos_builtin_nodes::inference::Provider for crate::providers::Client {
   fn call(&mut self, capability: &str, request: &Value) -> Result<Value, String> {
     crate::providers::Client::call(self, capability, request)
   }
@@ -888,7 +898,7 @@ impl NativeGraph {
           let type_id = definition["node"]["node_type"]
             .as_str()
             .ok_or("sdk_node_type_missing")?;
-          let compiled = aether_node::declarations::registry()
+          let compiled = eos_builtin_nodes::declarations::registry()
             .get(type_id)
             .ok_or("sdk_node_type_unknown")?;
           SdkNode::open_logged(
@@ -925,7 +935,7 @@ impl NativeGraph {
           let type_id = definition["node"]["node_type"]
             .as_str()
             .ok_or("inference node type missing")?;
-          let node = aether_node::inference::Node::new(
+          let node = eos_builtin_nodes::inference::Node::new(
             type_id,
             &definition["node"]["settings"],
             path,
@@ -933,7 +943,7 @@ impl NativeGraph {
             config["revision"].as_str().ok_or("revision missing")?,
           )?;
           let provider = serde_json::from_value(definition["provider"].clone())?;
-          let capability = aether_node::inference::definition(type_id)
+          let capability = eos_builtin_nodes::inference::definition(type_id)
             .ok_or("inference type unknown")?
             .capability;
           let provider = crate::providers::Client::new(provider, capability, node.timeout_ms())?;
@@ -1177,9 +1187,8 @@ impl NativeGraph {
       &pool_outputs,
       config,
     )?;
-    let reply_limit =
-      usize::try_from(aether_node_profile::pool::owner_reply_plan(&output_limits)?.0)
-        .map_err(|_| "native reply bound exceeds platform range")?;
+    let reply_limit = usize::try_from(eos_profile::pool::owner_reply_plan(&output_limits)?.0)
+      .map_err(|_| "native reply bound exceeds platform range")?;
     let delivery_budget = config["pool_budget_bytes"]
       .as_u64()
       .and_then(|bytes| usize::try_from(bytes).ok())
@@ -3386,7 +3395,7 @@ int retained_emit(void) {{
   struct SdkSettings {
     mode: String,
   }
-  impl eos_node_sdk::Settings for SdkSettings {
+  impl eos_node_interface::Settings for SdkSettings {
     fn schema() -> Value {
       json!({"type":"object","additionalProperties":false,"required":["mode"],
         "properties":{"mode":{"type":"string","enum":["emit","fail","startup","start_fail","overflow","stop_retry","create_panic","start_panic","input_panic","stop_panic","background","batch"]}}})
@@ -3396,9 +3405,9 @@ int retained_emit(void) {{
   struct SdkPayload {
     value: i32,
   }
-  impl eos_node_sdk::Payload for SdkPayload {
-    fn datatype() -> eos_node_sdk::Datatype {
-      eos_node_sdk::Datatype::local(
+  impl eos_node_interface::Payload for SdkPayload {
+    fn datatype() -> eos_node_interface::Datatype {
+      eos_node_interface::Datatype::local(
         "vendor.fixture.state@v0.2",
         json!({"type":"object","additionalProperties":false,"required":["value"],"properties":{"value":{"type":"integer"}}}),
         128,
@@ -3407,19 +3416,22 @@ int retained_emit(void) {{
   }
   struct SdkFixture {
     mode: String,
-    output: eos_node_sdk::Publisher,
+    output: eos_node_interface::Publisher,
     stop_attempts: usize,
   }
-  impl eos_node_sdk::Node for SdkFixture {
+  impl eos_node_interface::Node for SdkFixture {
     type Settings = SdkSettings;
     fn metadata() -> Value {
       json!({"id":"eos.fixture.sdk.transform@v0.2"})
     }
-    fn declare(setup: &mut eos_node_sdk::Setup) -> eos_node_sdk::Result<()> {
+    fn declare(setup: &mut eos_node_interface::Setup) -> eos_node_interface::Result<()> {
       setup.input::<SdkPayload>("data")?;
       setup.output::<SdkPayload>("data")
     }
-    fn create(settings: SdkSettings, runtime: eos_node_sdk::Runtime) -> eos_node_sdk::Result<Self> {
+    fn create(
+      settings: SdkSettings,
+      runtime: eos_node_interface::Runtime,
+    ) -> eos_node_interface::Result<Self> {
       if settings.mode == "create_panic" {
         panic!("fixture create panic");
       }
@@ -3429,12 +3441,12 @@ int retained_emit(void) {{
         stop_attempts: 0,
       })
     }
-    fn start(&mut self) -> eos_node_sdk::Result<()> {
+    fn start(&mut self) -> eos_node_interface::Result<()> {
       if self.mode == "start_panic" {
         panic!("fixture start panic");
       }
       if self.mode == "start_fail" {
-        return Err(eos_node_sdk::SdkError("fixture_start_failure".into()));
+        return Err(eos_node_interface::SdkError("fixture_start_failure".into()));
       }
       if self.mode == "startup" {
         self
@@ -3443,12 +3455,14 @@ int retained_emit(void) {{
       }
       Ok(())
     }
-    fn input(&mut self, _: &str, payload: Value) -> eos_node_sdk::Result<()> {
+    fn input(&mut self, _: &str, payload: Value) -> eos_node_interface::Result<()> {
       if self.mode == "input_panic" {
         panic!("fixture input panic");
       }
       if self.mode == "fail" {
-        return Err(eos_node_sdk::SdkError("fixture_callback_failure".into()));
+        return Err(eos_node_interface::SdkError(
+          "fixture_callback_failure".into(),
+        ));
       }
       if self.mode == "background" {
         let publisher = self.output.clone();
@@ -3473,19 +3487,21 @@ int retained_emit(void) {{
       }
       Ok(())
     }
-    fn stop(&mut self) -> eos_node_sdk::Result<()> {
+    fn stop(&mut self) -> eos_node_interface::Result<()> {
       self.stop_attempts += 1;
       if self.mode == "stop_panic" {
         panic!("fixture stop panic");
       }
       if self.mode == "stop_retry" && self.stop_attempts == 1 {
-        return Err(eos_node_sdk::SdkError("fixture_stop_unconfirmed".into()));
+        return Err(eos_node_interface::SdkError(
+          "fixture_stop_unconfirmed".into(),
+        ));
       }
       Ok(())
     }
   }
   fn sdk_fixture(mode: &str) -> Result<SdkNode, Box<dyn Error>> {
-    let compiled = eos_node_sdk::CompiledNode::compile::<SdkFixture>()?;
+    let compiled = eos_node_interface::CompiledNode::compile::<SdkFixture>()?;
     SdkNode::open(
       &compiled,
       json!({"mode":mode}),
@@ -3544,15 +3560,16 @@ int retained_emit(void) {{
     assert!(!panic_stop.stop());
     assert!(!panic_stop.host.as_ref().unwrap().ready());
     drop(panic_stop);
-    let definition = eos_node_sdk::CompiledNode::compile::<SdkFixture>().unwrap();
+    let definition = eos_node_interface::CompiledNode::compile::<SdkFixture>().unwrap();
     let mut tiny = SdkNode::open(&definition, json!({"mode":"emit"}), "tiny", 1).unwrap();
     assert!(tiny
       .input(&json!({"port":"data","payload":{"value":7}}))
       .is_err());
     assert!(!tiny.host.as_ref().unwrap().ready());
-    let metadata_only =
-      eos_node_sdk::CompiledNode::declaration(json!({"id":"eos.fixture.sdk.unavailable@v0.2"}))
-        .unwrap();
+    let metadata_only = eos_node_interface::CompiledNode::declaration(
+      json!({"id":"eos.fixture.sdk.unavailable@v0.2"}),
+    )
+    .unwrap();
     assert!(SdkNode::open(&metadata_only, json!({}), "unavailable", 65536).is_err());
     let mut batch = sdk_fixture("batch").unwrap();
     assert_eq!(
@@ -3568,31 +3585,31 @@ int retained_emit(void) {{
     assert!(retry.stop());
   }
   struct SdkPoolFixture;
-  impl eos_node_sdk::Node for SdkPoolFixture {
+  impl eos_node_interface::Node for SdkPoolFixture {
     type Settings = SdkSettings;
     fn metadata() -> Value {
       json!({"id":"eos.fixture.sdk.pool@v0.2"})
     }
-    fn declare(setup: &mut eos_node_sdk::Setup) -> eos_node_sdk::Result<()> {
+    fn declare(setup: &mut eos_node_interface::Setup) -> eos_node_interface::Result<()> {
       setup.pool(
         "sample",
-        eos_node_sdk::PoolRequirement {
+        eos_node_interface::PoolRequirement {
           type_id: "image_frame@v0.2".into(),
           max_sample_bytes: 128,
-          access: eos_node_sdk::PoolAccess::Read,
+          access: eos_node_interface::PoolAccess::Read,
         },
       )
     }
-    fn create(_: SdkSettings, _: eos_node_sdk::Runtime) -> eos_node_sdk::Result<Self> {
+    fn create(_: SdkSettings, _: eos_node_interface::Runtime) -> eos_node_interface::Result<Self> {
       panic!("unbound owner pool requirements must reject before construction")
     }
-    fn input(&mut self, _: &str, _: Value) -> eos_node_sdk::Result<()> {
+    fn input(&mut self, _: &str, _: Value) -> eos_node_interface::Result<()> {
       Ok(())
     }
   }
   #[test]
   fn sdk_owner_rejects_pool_dependencies_before_factory_construction() {
-    let definition = eos_node_sdk::CompiledNode::compile::<SdkPoolFixture>().unwrap();
+    let definition = eos_node_interface::CompiledNode::compile::<SdkPoolFixture>().unwrap();
     let error = SdkNode::open(&definition, json!({"mode":"emit"}), "pool", 65536)
       .err()
       .unwrap();
@@ -3610,31 +3627,33 @@ int retained_emit(void) {{
       self.0.dropped.store(true, Ordering::Release);
     }
   }
-  impl eos_node_sdk::Node for RetainedSdk {
+  impl eos_node_interface::Node for RetainedSdk {
     type Settings = SdkSettings;
     fn metadata() -> Value {
       json!({"id":"eos.fixture.sdk.retained@v0.2"})
     }
-    fn declare(_: &mut eos_node_sdk::Setup) -> eos_node_sdk::Result<()> {
+    fn declare(_: &mut eos_node_interface::Setup) -> eos_node_interface::Result<()> {
       Ok(())
     }
-    fn create(_: SdkSettings, _: eos_node_sdk::Runtime) -> eos_node_sdk::Result<Self> {
+    fn create(_: SdkSettings, _: eos_node_interface::Runtime) -> eos_node_interface::Result<Self> {
       Ok(Self(SDK_STOP_SENTINEL.lock().unwrap().take().unwrap()))
     }
-    fn input(&mut self, _: &str, _: Value) -> eos_node_sdk::Result<()> {
+    fn input(&mut self, _: &str, _: Value) -> eos_node_interface::Result<()> {
       Ok(())
     }
-    fn stop(&mut self) -> eos_node_sdk::Result<()> {
+    fn stop(&mut self) -> eos_node_interface::Result<()> {
       if self.0.allow_stop.load(Ordering::Acquire) {
         Ok(())
       } else {
-        Err(eos_node_sdk::SdkError("resource_stop_unconfirmed".into()))
+        Err(eos_node_interface::SdkError(
+          "resource_stop_unconfirmed".into(),
+        ))
       }
     }
   }
   #[test]
   fn sdk_unconfirmed_stop_retains_live_resource_until_process_containment() {
-    let definition = eos_node_sdk::CompiledNode::compile::<RetainedSdk>().unwrap();
+    let definition = eos_node_interface::CompiledNode::compile::<RetainedSdk>().unwrap();
     let make = || {
       let sentinel = Arc::new(StopSentinel {
         allow_stop: AtomicBool::new(false),
@@ -4013,7 +4032,7 @@ int retained_emit(void) {{
     let graph = NativeGraph::open(&config).unwrap();
     assert_eq!(
       graph.delivery_budget,
-      aether_node_profile::pool::owner_reply_plan(&graph.output_limits)
+      eos_profile::pool::owner_reply_plan(&graph.output_limits)
         .unwrap()
         .0 as usize
     );
@@ -4074,7 +4093,7 @@ int retained_emit(void) {{
     let source = directory.path().join("node.c");
     let library = directory.path().join("node.so");
     fs::write(&source, r#"
-#include "isos_node.h"
+#include "isos_builtin_nodes.h"
 #include <stdio.h>
 #include <stdlib.h>
 struct isos_node_v2_handle { const isos_node_host_v2 *host; unsigned sequence; };
@@ -4171,7 +4190,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     let source = directory.path().join("node.c");
     let library = directory.path().join("node.so");
     fs::write(&source, r#"
-#include "isos_node.h"
+#include "isos_builtin_nodes.h"
 #include <stdlib.h>
 #include <string.h>
 struct isos_node_v2_handle { const isos_node_host_v2 *host; };
@@ -5247,7 +5266,7 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
   fn sdk_command_carrier_reaches_dispatcher_only_through_graph_edge() {
     let ingress = "eos/interface/ingress/command";
     let dispatcher = "eos/dispatcher/parts/control";
-    use aether_node::contracts::CommandWire;
+    use eos_builtin_nodes::contracts::CommandWire;
     for (ingress_type, dispatcher_type, wire) in [
       (
         "eos.interface.ingress.command@v0.2",

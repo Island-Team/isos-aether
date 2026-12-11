@@ -3,7 +3,7 @@ use std::{
   fs,
   path::{Path, PathBuf},
 };
-use aether_node_profile::NodeTypeRegistry;
+use eos_profile::NodeTypeRegistry;
 use serde_json::Value;
 
 pub(super) fn selected(

@@ -69,7 +69,7 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 
 节点未定义多个生产者的仲裁或优先级选择，也不提供同步多部件事务。当前实现每个部件仅选择一个硬件输入，并拒绝重复选择同一硬件，因此同时具有 `command` 与 `mode` 的硬件不会自动得到两条受支持的路由。Run 要求每个执行器硬件节点均有所有者，并仅向命令 API 开放该所有者选定的输入。即使类型声明了 `mode`，未选中的 `mode` 输入仍不可调用。多个部件端口不保证并行执行或独立锁；同一 EOS owner 内可能共享硬件 worker。
 
-每个 Dispatcher 拥有独立的准入子进程与持久日志。Stop 关闭准入并停止所拥有部件；它属于 owner 生命周期操作。[运行时设计][doc:design.eos.dispatcher]说明通用日志和释放机制；[EOS API][doc:interfaces.server.eos]定义 owner 请求和结果。端口定义见[注册表](../../../../../eos/core/profile/src/registry.rs)和[有效端口派生](../../../../../eos/core/profile/src/lib.rs)。
+每个 Dispatcher 拥有独立的准入子进程与持久日志。Stop 关闭准入并停止所拥有部件；它属于 owner 生命周期操作。[运行时设计][doc:design.eos.dispatcher]说明通用日志和释放机制；[EOS API][doc:interfaces.server.eos]定义 owner 请求和结果。端口定义见[注册表](../../../../../crates/eos-profile/src/registry.rs)和[有效端口派生](../../../../../crates/eos-profile/src/lib.rs)。
 
 <a id="配置及时序"></a>
 **配置及时序：** 所选硬件绑定决定命名端口集合；不存在通用默认部件列表。每对端口继承所选硬件载体和交付契约。命令到达时准入，没有周期输出频率或生成的默认命令。图边频率上限、适配器命令限制和命令期限分别检查；频率上限不授予运动权威。

@@ -24,7 +24,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
   static QUEUE: OnceLock<Option<mpsc::SyncSender<Entry>>> = OnceLock::new();
   QUEUE
     .get_or_init(|| {
-      let dir = aether_lib::diagnostics::directory().ok()?;
+      let dir = eos_foundation::diagnostics::directory().ok()?;
       let (send, recv) = mpsc::sync_channel(256);
       std::thread::Builder::new()
         .name("eos-node-logs".into())
@@ -33,7 +33,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
             match entry {
               Entry::Record(record) => {
                 write_losses(&dir);
-                if aether_lib::diagnostics::append_record(&dir, &record).is_err() {
+                if eos_foundation::diagnostics::append_record(&dir, &record).is_err() {
                   LOST.fetch_add(1, Ordering::Relaxed);
                 }
               }
@@ -53,7 +53,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
 fn write_losses(dir: &Path) {
   let dropped = LOST.swap(0, Ordering::Relaxed);
   if dropped != 0
-    && aether_lib::diagnostics::write(
+    && eos_foundation::diagnostics::write(
       dir,
       "node_runtime",
       "warn",
@@ -125,7 +125,7 @@ impl NodeDiagnostics {
     let Some(queue) = queue() else {
       return;
     };
-    let Ok(timestamp) = isos_foundation::time::utc_timestamp() else {
+    let Ok(timestamp) = island_foundation::time::utc_timestamp() else {
       return;
     };
     let mut fields = json!({"eos_instance":self.instance,"revision":self.revision});
@@ -138,7 +138,7 @@ impl NodeDiagnostics {
       "source": concat!("eos.node_runtime@aether-v", env!("CARGO_PKG_VERSION")),
       "level": level,
       "event_code": code,
-      "message": isos_foundation::logging::sanitize_text(message, 4096),
+      "message": island_foundation::logging::sanitize_text(message, 4096),
       "run_id": self.run_id,
       "node_path": self.pointer,
       "fields": fields

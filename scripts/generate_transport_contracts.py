@@ -111,8 +111,8 @@ def generate() -> dict[Path, str]:
     rust.append(f'pub const SCHEMAS_JSON: &str = r###"{schema_json}"###;')
     python.extend(["SCHEMAS = json.loads(", f"  {schema_json!r}", ")"])
     return {
-        ROOT / "crates/isos-foundation/src/contract.rs": "\n".join(rust) + "\n",
-        ROOT / "crates/isos-foundation/python/isos_foundation/transport/_contract.py": "\n".join(python) + "\n",
+        ROOT / "crates/island-foundation/src/contract.rs": "\n".join(rust) + "\n",
+        ROOT / "crates/island-foundation/python/isos_foundation/transport/_contract.py": "\n".join(python) + "\n",
     }
 
 

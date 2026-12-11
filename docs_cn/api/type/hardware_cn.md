@@ -65,7 +65,7 @@
 | `position_m` | 在该坐标系中的位置。按 `[x, y, z]` 顺序给出三个有限值，单位为米。 |
 | `orientation_xyzw` | 在该坐标系中的旋转。按 `[x, y, z, w]` 顺序给出单位四元数的四个有限分量。 |
 
-适配器检查四元数的模长及声明的坐标系。参见[注册表 Schema](../../../eos/core/profile/src/registry.rs)。
+适配器检查四元数的模长及声明的坐标系。参见[注册表 Schema](../../../crates/eos-profile/src/registry.rs)。
 
 ```json
 {

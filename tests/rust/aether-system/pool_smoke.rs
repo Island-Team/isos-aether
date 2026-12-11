@@ -1,6 +1,6 @@
 //! Broker smoke and measurement baseline for hardware-independent ingest design.
 //! Synthetic bytes exclude hardware, schema validation, graph routing and IPC costs.
-use aether_system::pool::*;
+use eos_owner::pool::*;
 use serde_json::json;
 use std::hint::black_box;
 use std::time::{Duration, Instant};

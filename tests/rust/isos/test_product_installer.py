@@ -94,8 +94,8 @@ class ProductInstallerTest(unittest.TestCase):
       "ei/bin",
       "ei/package",
       "ei/dist",
-      "crates/isos",
-      "crates/isos-foundation/dist",
+      "crates/isos-server",
+      "crates/island-foundation/dist",
     ):
       (self.checkout / directory).mkdir(parents=True)
     (self.checkout / "config").mkdir()
@@ -113,7 +113,7 @@ class ProductInstallerTest(unittest.TestCase):
     )
     (
       self.checkout
-      / "crates/isos-foundation/dist/isos_foundation-0.2.3-py3-none-linux_x86_64.whl"
+      / "crates/island-foundation/dist/isos_foundation-0.2.3-py3-none-linux_x86_64.whl"
     ).write_bytes(b"stub")
     fake_bin = self.root / "fake-bin"
     fake_bin.mkdir()
@@ -184,7 +184,7 @@ esac
       program.write_text("#!/bin/sh\nexit 0\n")
       program.chmod(0o755)
     (binary.parent / "libaether_runtime.so").write_bytes(b"stub")
-    foundation = self.checkout / "target/debug/libisos_foundation.so"
+    foundation = self.checkout / "target/debug/libisland_foundation.so"
     foundation.parent.mkdir(parents=True, exist_ok=True)
     foundation.write_bytes(b"native-foundation")
 
@@ -649,7 +649,7 @@ esac
     (self.checkout / "config/isos/launch.toml").unlink()
     custom = self.checkout / "custom-target/debug/isos"
     custom.parent.mkdir(parents=True)
-    (custom.parent / "libisos_foundation.so").write_bytes(b"native-foundation")
+    (custom.parent / "libisland_foundation.so").write_bytes(b"native-foundation")
     called = self.root / "refresh-called"
     custom.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" > '{called}'\n")
     custom.chmod(0o755)

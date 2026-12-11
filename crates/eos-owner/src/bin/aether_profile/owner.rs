@@ -2,7 +2,7 @@
 #[path = "dispatcher_wire.rs"]
 mod dispatcher_wire;
 use dispatcher_wire::{command_receipt, owner_command, validate_sdk_dispatcher_batch, DispatcherGrant};
-use aether_node::contracts::CommandWire;
+use eos_builtin_nodes::contracts::CommandWire;
 
 use crate::node_diagnostics::NodeDiagnostics;
 use std::{
@@ -25,7 +25,7 @@ use std::{
   time::{Duration, Instant},
 };
 
-use aether_node_profile::{NodeKind, NodeTypeRegistry, Profile};
+use eos_profile::{NodeKind, NodeTypeRegistry, Profile};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use crate::pool_runtime::OutputPools;
@@ -37,10 +37,7 @@ mod transport;
 mod process_inventory;
 
 // A declared node setting owns capture cadence; adapter frequency is legacy fallback.
-fn source_frequency(
-  node: &aether_node_profile::NodeProfile,
-  registry: &NodeTypeRegistry,
-) -> Option<f64> {
+fn source_frequency(node: &eos_profile::NodeProfile, registry: &NodeTypeRegistry) -> Option<f64> {
   let setting = registry
     .get(&node.node_type)?
     .settings
@@ -92,7 +89,7 @@ struct State {
   observation_pools: Option<Arc<OutputPools>>,
   pool_sources: BTreeSet<(String, String)>,
   status_readers: BTreeMap<String, StatusReader>,
-  service_endpoints: Vec<(Value, aether_node_profile::NodeProfile)>,
+  service_endpoints: Vec<(Value, eos_profile::NodeProfile)>,
   package_child: Option<super::package_runtime::ProcessChild>,
   package_inputs: super::package_runtime::PackageInputs,
   package_socket: std::path::PathBuf,
@@ -135,7 +132,7 @@ struct State {
   vision_ports: BTreeMap<String, String>,
   vision_token: String,
   camera_sessions: BTreeMap<String, camera::Session>,
-  camera_controls: Vec<aether_node_profile::camera_control::Binding>,
+  camera_controls: Vec<eos_profile::camera_control::Binding>,
   external_dispatchers: BTreeMap<String, super::external_dispatcher::DispatcherClient>,
   external_part_owners: BTreeMap<(String, String), (String, String)>,
   external_ports: BTreeMap<(String, String), String>,
@@ -281,7 +278,7 @@ fn stop_cross_sampler(state: &mut State) {
 fn start_cross_sampler(state: &mut State, registry: &NodeTypeRegistry) -> Result<(), String> {
   let stop = Arc::new(AtomicBool::new(false));
   let snapshot = Arc::new(Mutex::new(CrossSnapshot::default()));
-  let ceiling = aether_node_profile::pool::mock_compatibility_reservation()
+  let ceiling = eos_profile::pool::mock_compatibility_reservation()
     .map_err(|error| error.to_string())? as usize;
   let domain = state
     .pool_domain
@@ -698,7 +695,7 @@ fn check_selected_services(state: &mut State) {
 
 fn adapter_command_payload<'a>(
   node_type: &str,
-  port: &aether_node_profile::Port,
+  port: &eos_profile::Port,
   payload: &'a Value,
 ) -> Result<Cow<'a, Value>, &'static str> {
   if port
@@ -713,12 +710,12 @@ fn adapter_command_payload<'a>(
   let standard = port.contract.as_ref().is_some_and(|contract| {
     contract.owner == "isos" && contract.id == port.data_type.id() && contract.version == "1.0"
   });
-  aether_node::hardware::command_for_adapter(node_type, &port.name, payload, standard)
+  eos_builtin_nodes::hardware::command_for_adapter(node_type, &port.name, payload, standard)
 }
 
 fn worker_stop_proof(socket: &Path) -> Result<(), String> {
   let deadline = Instant::now() + Duration::from_secs(2);
-  let mut worker = isos_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
+  let mut worker = island_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
     .map_err(|_| "worker Stop endpoint unavailable")?;
   worker
     .set_write_timeout(Some(Duration::from_secs(2)))
@@ -943,7 +940,7 @@ fn matches_dispatcher_part(request: &Value, dispatcher_id: &str, part_port: &str
 /// instance, but cannot supply an endpoint, generation, or configuration hash.
 fn service_handoff<'a>(
   request: &'a Value,
-  node: &aether_node_profile::NodeProfile,
+  node: &eos_profile::NodeProfile,
 ) -> Result<Option<&'a Value>, &'static str> {
   let Some(instance) = node.adapter.settings.get("service_instance") else {
     return Ok(None);
@@ -988,7 +985,7 @@ fn service_handoff<'a>(
 
 fn probe_service_handoff(
   handoff: &Value,
-  node: &aether_node_profile::NodeProfile,
+  node: &eos_profile::NodeProfile,
   run_id: &str,
   revision: &str,
   deadline: Instant,
@@ -1033,7 +1030,7 @@ fn probe_service_handoff(
   let remaining = deadline
     .checked_duration_since(Instant::now())
     .ok_or("service_not_ready")?;
-  let mut stream = isos_foundation::bridge::connect_bounded(Path::new(socket), remaining)
+  let mut stream = island_foundation::bridge::connect_bounded(Path::new(socket), remaining)
     .map_err(|_| "service_not_ready")?;
   let body = serde_json::to_vec(&json!({"version":"2.0.0","id":"eos-health","node":device,
     "op":"health","generation_id":expected}))
@@ -1166,7 +1163,7 @@ fn journal_result(state: &State, event_id: &str) -> Value {
 }
 
 fn worker_state(socket: &Path, run_id: &str) -> Option<&'static str> {
-  let Ok(mut stream) = isos_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
+  let Ok(mut stream) = island_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
   else {
     return None;
   };
@@ -1228,7 +1225,7 @@ pub fn serve_with_loader(
     if !fs::symlink_metadata(socket)?.file_type().is_socket() {
       return Err("owner socket already exists".into());
     }
-    match isos_foundation::bridge::connect_bounded(socket, Duration::from_secs(2)) {
+    match island_foundation::bridge::connect_bounded(socket, Duration::from_secs(2)) {
       Err(error) if error.kind() == std::io::ErrorKind::ConnectionRefused => {
         fs::remove_file(socket)?
       }
@@ -1311,11 +1308,11 @@ pub fn serve_with_loader(
             && !state.run_id.is_empty()
             && metadata["run_id"] == state.run_id
             && metadata["revision"] == state.revision
-            && isos_foundation::session::PeerPair::read("hello", &metadata)
+            && island_foundation::session::PeerPair::read("hello", &metadata)
               .is_ok_and(|received| received == state.cpu_outgoing.expected_inbound_peer());
           let value = if accepted {
             let metadata =
-              isos_foundation::session::hello_ack("eos", &state.run_id, &state.revision);
+              island_foundation::session::hello_ack("eos", &state.run_id, &state.revision);
             match state.cpu_outgoing.expected_inbound_peer() {
               Some(peer) => peer.reverse().attach(metadata),
               None => metadata,
@@ -1497,7 +1494,7 @@ fn respond_buffered(
     return write_json(
       stream,
       200,
-      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"session_id":state.session_id,"data_session_version":isos_foundation::contract::PEER_SESSION_VERSION,"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"processes":state.processes.snapshot()["processes"],"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
+      &json!({"schema_version":1,"core":"eos","state":if inhibited && combined==Some("ready") {"degraded"} else {combined.unwrap_or(if state.run_id.is_empty() {"idle"} else {"failed"})},"run_id":if state.run_id.is_empty() {None} else {Some(state.run_id.as_str())},"session_id":state.session_id,"data_session_version":island_foundation::contract::PEER_SESSION_VERSION,"revision":if state.revision.is_empty() {None} else {Some(state.revision.as_str())},"movement_inhibited":inhibited,"dispatchers":dispatchers,"observation_samples_skipped":state.skipped_mock_samples,"setup_schema_version":3,"processes":state.processes.snapshot()["processes"],"data_admission_open":!state.stopping && !state.run_id.is_empty()}),
     );
   }
   if method == "GET" && path.starts_with("/v1/logs") {
@@ -1579,7 +1576,7 @@ fn respond_buffered(
     if session.is_some_and(|value| {
       value
         .as_str()
-        .is_none_or(|id| isos_foundation::identity::Id::parse(id).is_err())
+        .is_none_or(|id| island_foundation::identity::Id::parse(id).is_err())
     }) {
       return write_json(stream, 400, &json!({"error":"invalid_core_session"}));
     }
@@ -1618,7 +1615,7 @@ fn respond_buffered(
       &json!({"error":"session_fenced_bridge_required"}),
     );
   }
-  if op == "input" && isos_foundation::session::validate("owner_input", &request).is_err() {
+  if op == "input" && island_foundation::session::validate("owner_input", &request).is_err() {
     return write_json(stream, 400, &json!({"error":"invalid_envelope"}));
   }
   let selected_registry = match request_registry(op, &request, registry, state) {
@@ -1686,7 +1683,7 @@ fn respond_buffered(
               .is_some_and(|path| Path::new(path).is_absolute())
           })
           .and_then(|(source, target)| {
-            isos_foundation::session::PeerPair::new(source, target).ok()
+            island_foundation::session::PeerPair::new(source, target).ok()
           });
         if peer.is_none() {
           return write_json(stream, 400, &json!({"error":"invalid_ei_owner_session"}));
@@ -1903,11 +1900,11 @@ fn run_native(
   }
   let mut nodes = Vec::new();
   let mut edges = Vec::new();
-  let output_limits = match aether_node_profile::pool::output_limits(profile, registry) {
+  let output_limits = match eos_profile::pool::output_limits(profile, registry) {
     Ok(limits) => limits,
     Err(error) => return json!({"ok":false,"error":error.to_string()}),
   };
-  let camera_controls = match aether_node_profile::camera_control::bindings(profile, registry) {
+  let camera_controls = match eos_profile::camera_control::bindings(profile, registry) {
     Ok(routes) => routes,
     Err(error) => return json!({"ok":false,"error":error.to_string()}),
   };
@@ -1925,18 +1922,18 @@ fn run_native(
   let mut external_bindings = Vec::new();
   let mut service_endpoints = Vec::new();
   for node in profile.all_nodes() {
-    let graph_dispatcher = aether_node_profile::is_dispatcher_type(&node.node_type)
-      && node.inputs.contains_key("request");
+    let graph_dispatcher =
+      eos_profile::is_dispatcher_type(&node.node_type) && node.inputs.contains_key("request");
     if demo_nodes.contains(node.path()) && !graph_dispatcher {
       continue;
     }
-    if aether_node_profile::is_dispatcher_type(&node.node_type) && !graph_dispatcher {
+    if eos_profile::is_dispatcher_type(&node.node_type) && !graph_dispatcher {
       continue;
     }
     let Some(definition) = registry.get(&node.node_type) else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"unknown_node_type"});
     };
-    if aether_node_profile::pool::is_image_snapshot(&node.node_type) {
+    if eos_profile::pool::is_image_snapshot(&node.node_type) {
       vision_transfers.insert(node.path().to_owned(), node.path().to_owned());
       vision_ports.insert(node.path().to_owned(), "frame".into());
     }
@@ -1952,7 +1949,7 @@ fn run_native(
       vision_ports.insert(node.path().to_owned(), source.output.clone());
       continue;
     }
-    if node.node_type == aether_node_profile::camera_control::TYPE_ID {
+    if node.node_type == eos_profile::camera_control::TYPE_ID {
       continue;
     }
     if process
@@ -1977,12 +1974,12 @@ fn run_native(
       }
       service_endpoints.push((handoff.clone(), node.clone()));
     }
-    let pool_export = aether_node_profile::pool::is_export(&node.node_type, registry);
-    let pool_ingest = aether_node_profile::pool::is_ingest(&node.node_type);
-    let sdk = aether_node::declarations::registry()
+    let pool_export = eos_profile::pool::is_export(&node.node_type, registry);
+    let pool_ingest = eos_profile::pool::is_ingest(&node.node_type);
+    let sdk = eos_builtin_nodes::declarations::registry()
       .get(&node.node_type)
       .is_some_and(|node| node.executable());
-    if let Some(compiled) = aether_node::declarations::registry().get(&node.node_type) {
+    if let Some(compiled) = eos_builtin_nodes::declarations::registry().get(&node.node_type) {
       if let Some(receipt) = compiled.dispatcher_receipt() {
         let dispatcher = if graph_dispatcher {
           node.path()
@@ -1995,7 +1992,7 @@ fn run_native(
         };
         if profile
           .node(dispatcher)
-          .is_none_or(|node| !aether_node_profile::is_dispatcher_type(&node.node_type))
+          .is_none_or(|node| !eos_profile::is_dispatcher_type(&node.node_type))
         {
           return json!({"ok":false,"error":"sdk_dispatcher_grant_invalid"});
         }
@@ -2016,7 +2013,7 @@ fn run_native(
         );
       }
     }
-    let inference = aether_node::inference::definition(&node.node_type);
+    let inference = eos_builtin_nodes::inference::definition(&node.node_type);
     let inference_provider = if let Some(descriptor) = inference {
       if node.package.is_some() {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"builtin_inference_package_forbidden"});
@@ -2056,7 +2053,7 @@ fn run_native(
       {
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"camera_process_binding_missing"});
       }
-      let exact_pin = |pin: &aether_node_profile::PackageRef| {
+      let exact_pin = |pin: &eos_profile::PackageRef| {
         process.as_ref().is_some_and(|launch| {
           pin.id == launch.package_id() && pin.version == launch.package_version()
         })
@@ -2090,8 +2087,8 @@ fn run_native(
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_actuator_requires_dispatcher"});
     };
     let mut instance = json!({"path":node.path(),"library":library,"node":node});
-    if aether_node_profile::pool::is_snapshot(&node.node_type) {
-      match aether_node_profile::capability::resolve(profile, registry, node) {
+    if eos_profile::pool::is_snapshot(&node.node_type) {
+      match eos_profile::capability::resolve(profile, registry, node) {
         Ok(Some(capabilities)) => instance["node"]["settings"]["capabilities"] = capabilities,
         Ok(None) => {}
         Err(error) => return json!({"ok":false,"error":error.to_string()}),
@@ -2163,13 +2160,13 @@ fn run_native(
         && effective_outputs.iter().any(|port| {
           port.name == "observation"
             && port.data_type.id() == "joint_state@v0.2"
-            && port.data_class == Some(aether_node_profile::DataClass::Observation)
-            && port.transport == Some(aether_node_profile::PortTransport::InProcess)
-            && port.delivery_mode == aether_node_profile::DeliveryMode::Event
+            && port.data_class == Some(eos_profile::DataClass::Observation)
+            && port.transport == Some(eos_profile::PortTransport::InProcess)
+            && port.delivery_mode == eos_profile::DeliveryMode::Event
         })
         && profile.cores.get("eos").is_some_and(|core| {
           core.pools.values().any(|pool| {
-            matches!(pool.kind, aether_node_profile::pool::PoolKind::Status)
+            matches!(pool.kind, eos_profile::pool::PoolKind::Status)
               && pool.source_node == node.path()
               && pool.source_port == "observation"
               && pool.type_id == "joint_state@v0.2"
@@ -2186,12 +2183,12 @@ fn run_native(
             .is_some_and(|c| c.owner == "isos" && c.id == port.data_type.id() && c.version == "1.1")
         })
         && effective_outputs.iter().any(|port| {
-          port.data_class == Some(aether_node_profile::DataClass::Observation)
-            && port.transport == Some(aether_node_profile::PortTransport::InProcess)
-            && port.delivery_mode == aether_node_profile::DeliveryMode::Event
+          port.data_class == Some(eos_profile::DataClass::Observation)
+            && port.transport == Some(eos_profile::PortTransport::InProcess)
+            && port.delivery_mode == eos_profile::DeliveryMode::Event
             && profile.cores.get("eos").is_some_and(|core| {
               core.pools.values().any(|pool| {
-                matches!(pool.kind, aether_node_profile::pool::PoolKind::Status)
+                matches!(pool.kind, eos_profile::pool::PoolKind::Status)
                   && pool.source_node == node.path()
                   && pool.source_port == port.name
                   && pool.type_id == port.data_type.id()
@@ -2275,7 +2272,7 @@ fn run_native(
       for source in sources.values() {
         if profile
           .node(&source.node)
-          .is_some_and(|producer| aether_node_profile::is_dispatcher_type(&producer.node_type))
+          .is_some_and(|producer| eos_profile::is_dispatcher_type(&producer.node_type))
         {
           // Admission sends this command directly to the native adapter. The
           // graph edge is a typed ownership declaration, not a worker route.
@@ -2362,10 +2359,10 @@ fn run_native(
   }
   for link in &ei_links {
     if let Some(node) = profile.all_nodes().find(|node| {
-      node.path() == link.source && aether_node_profile::pool::is_export(&node.node_type, registry)
+      node.path() == link.source && eos_profile::pool::is_export(&node.node_type, registry)
     }) {
-      let qualified = aether_node_profile::pool::is_image_snapshot(&node.node_type)
-        || aether_node_profile::pool::is_snapshot(&node.node_type)
+      let qualified = eos_profile::pool::is_image_snapshot(&node.node_type)
+        || eos_profile::pool::is_snapshot(&node.node_type)
         || node
           .resources
           .get("data")
@@ -2376,7 +2373,7 @@ fn run_native(
               .and_then(|core| core.pools.get(&binding.pool))
               .map(|pool| {
                 pool.max_sample_bytes <= 32 * 1024
-                  && binding.selection != aether_node_profile::pool::PoolSelection::History
+                  && binding.selection != eos_profile::pool::PoolSelection::History
               })
           })
           .unwrap_or(false);
@@ -2449,7 +2446,7 @@ fn run_native(
     let _ = fs::remove_file(&worker_socket);
   }
   let has_mock_dispatcher = profile.all_nodes().any(|node| {
-    aether_node_profile::is_dispatcher_type(&node.node_type)
+    eos_profile::is_dispatcher_type(&node.node_type)
       && node.dispatcher_parts().iter().any(|part| {
         profile
           .node(part["hardware_node"].as_str().unwrap_or(""))
@@ -2480,7 +2477,7 @@ fn run_native(
   let mut claimed_hardware = BTreeSet::new();
   let explicit: Vec<_> = profile
     .all_nodes()
-    .filter(|node| aether_node_profile::is_dispatcher_type(&node.node_type))
+    .filter(|node| eos_profile::is_dispatcher_type(&node.node_type))
     .collect();
   if explicit.is_empty() {
     if !external_bindings.is_empty() {
@@ -2633,7 +2630,7 @@ fn run_native(
     data_types.push(descriptor);
   }
   let core = profile.cores.get("eos");
-  let budget = match aether_node_profile::pool::runtime_budget(profile, registry) {
+  let budget = match eos_profile::pool::runtime_budget(profile, registry) {
     Ok(budget) => budget,
     Err(error) => {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"pool_plan_invalid","diagnostic":error.to_string()})
@@ -2710,8 +2707,8 @@ fn run_native(
   state.export_nodes = profile
     .all_nodes()
     .filter(|node| {
-      aether_node_profile::pool::is_export(&node.node_type, registry)
-        && !aether_node_profile::pool::is_image_snapshot(&node.node_type)
+      eos_profile::pool::is_export(&node.node_type, registry)
+        && !eos_profile::pool::is_image_snapshot(&node.node_type)
     })
     .map(|node| node.path().to_owned())
     .collect();
@@ -2729,7 +2726,7 @@ fn run_native(
     if let Some(definition) = registry.get(&node.node_type) {
       for endpoint in &definition.endpoints {
         if node.debug_endpoints.contains(&endpoint.name)
-          && endpoint.role == eos_node_sdk::EndpointRole::Service
+          && endpoint.role == eos_node_interface::EndpointRole::Service
           && definition.safety_adapter_type.is_some()
           && definition.outputs.iter().any(|port| {
             port.name == endpoint.output && port.data_type.id() == "command_receipt@v0.1"
@@ -2766,11 +2763,10 @@ fn run_native(
   state.native_inputs = native_inputs;
   state.sdk_dispatcher_grants = sdk_dispatcher_grants;
   state.native_outputs = native_outputs;
-  let (reply_limit, reply_scratch) =
-    match aether_node_profile::pool::owner_reply_plan(&output_limits) {
-      Ok(plan) => plan,
-      Err(error) => return json!({"ok":false,"error":error.to_string()}),
-    };
+  let (reply_limit, reply_scratch) = match eos_profile::pool::owner_reply_plan(&output_limits) {
+    Ok(plan) => plan,
+    Err(error) => return json!({"ok":false,"error":error.to_string()}),
+  };
   state.native_reply_limit = reply_limit as usize;
   state.native_reply_scratch = reply_scratch as usize;
   state.native_output_limits = output_limits;
@@ -2865,7 +2861,7 @@ fn run_demo(
   let joint_names_csv = joint_names.join(",");
   let arm_path = arm_node.path().to_owned();
   let mock_dispatcher = profile.all_nodes().find(|node| {
-    aether_node_profile::is_dispatcher_type(&node.node_type)
+    eos_profile::is_dispatcher_type(&node.node_type)
       && node
         .dispatcher_parts()
         .iter()
@@ -3599,7 +3595,7 @@ fn lifecycle(
     let Some(frame) = (frames.len() == 1).then(|| &frames[0]["output"]["payload"]) else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"vision_frame_missing"});
     };
-    if aether_node_profile::camera_flow::validate_frame_with_limit(
+    if eos_profile::camera_flow::validate_frame_with_limit(
       frame,
       registry,
       admitted_output_limit(
@@ -3697,7 +3693,7 @@ fn lifecycle(
     let Some(deadline) = request["deadline_monotonic_ns"].as_u64() else {
       return json!({"ok":false,"error":"missing_endpoint_deadline"});
     };
-    if isos_foundation::time::monotonic_now_ns().map_or(true, |now| {
+    if island_foundation::time::monotonic_now_ns().map_or(true, |now| {
       deadline <= now
         || deadline.saturating_sub(now) > request["deadline_ms"].as_u64().unwrap_or(0) * 1_000_000
     }) {
@@ -3790,7 +3786,7 @@ fn lifecycle(
       && (sample["node"] != source
         || sample["output"]["port"] != source_port
         || sample["sequence"].as_u64().is_none()
-        || aether_node_profile::camera_flow::validate_frame_with_limit(
+        || eos_profile::camera_flow::validate_frame_with_limit(
           &sample["output"]["payload"],
           registry,
           admitted_output_limit(
@@ -4066,7 +4062,7 @@ fn lifecycle(
       }
     }
     let Ok(mut worker) =
-      isos_foundation::bridge::connect_bounded(&state.worker_socket, Duration::from_secs(2))
+      island_foundation::bridge::connect_bounded(&state.worker_socket, Duration::from_secs(2))
     else {
       if op == "observe" {
         mark_native_observation_error(state, "worker_unavailable");
@@ -4287,7 +4283,7 @@ fn lifecycle(
       };
     }
     let Ok(mut worker) =
-      isos_foundation::bridge::connect_bounded(activation_socket, Duration::from_secs(3))
+      island_foundation::bridge::connect_bounded(activation_socket, Duration::from_secs(3))
     else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"worker_unavailable"});
     };
@@ -4329,7 +4325,7 @@ fn lifecycle(
       &state.worker_socket
     };
     let Ok(mut worker) =
-      isos_foundation::bridge::connect_bounded(result_socket, Duration::from_secs(2))
+      island_foundation::bridge::connect_bounded(result_socket, Duration::from_secs(2))
     else {
       return json!({"schema_version":1,"core":"eos","ok":false,"error":"worker_unavailable"});
     };
@@ -4616,7 +4612,7 @@ fn owner_bounded_exchange_with_limits(
   reply_limit: usize,
   scratch: usize,
 ) -> Result<Value, String> {
-  let mut worker = isos_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
+  let mut worker = island_foundation::bridge::connect_bounded(socket, Duration::from_secs(2))
     .map_err(|_| "worker_unavailable")?;
   worker
     .set_read_timeout(Some(Duration::from_secs(2)))
@@ -5059,7 +5055,7 @@ fn write_json_limited(
 
 #[cfg(test)]
 mod tests {
-  use aether_node::hardware::translate_external_command;
+  use eos_builtin_nodes::hardware::translate_external_command;
 
   #[test]
   fn worker_stop_proof_requires_a_response_before_child_exit() {
@@ -5144,7 +5140,7 @@ mod tests {
 
   #[test]
   fn fenced_requests_reuse_runs_admitted_package_catalog() {
-    let fallback = aether_node_profile::NodeTypeRegistry::builtin();
+    let fallback = eos_profile::NodeTypeRegistry::builtin();
     let mut selected = fallback.clone();
     let mut marker = selected.get("eos.hardware.mock.arm@v0.2").unwrap().clone();
     marker.id = "eos.hardware.mock.marker@v0.2".into();
@@ -5178,7 +5174,7 @@ mod tests {
   use super::*;
   #[test]
   fn stopped_runs_retire_outgoing_caches_for_new_endpoint_paths() {
-    use isos_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
+    use island_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
     let directory = tempfile::tempdir().unwrap();
     let registry = NodeTypeRegistry::builtin();
     let revision = "a".repeat(64);
@@ -5204,7 +5200,7 @@ mod tests {
           &Frame {
             kind: Kind::Ack,
             sequence: 0,
-            metadata: serde_json::to_vec(&isos_foundation::session::hello_ack(
+            metadata: serde_json::to_vec(&island_foundation::session::hello_ack(
               "ei",
               &peer_run,
               &peer_revision,
@@ -5262,7 +5258,7 @@ mod tests {
 
   #[test]
   fn cpu_pending_forward_delivers_shared_data_and_acknowledges() {
-    use isos_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
+    use island_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("ei.sock");
     let listener = UnixListener::bind(directory.path().join("ei.sock.bridge")).unwrap();
@@ -5284,7 +5280,7 @@ mod tests {
         &Frame {
           kind: Kind::Ack,
           sequence: 0,
-          metadata: serde_json::to_vec(&isos_foundation::session::hello_ack(
+          metadata: serde_json::to_vec(&island_foundation::session::hello_ack(
             "ei",
             "run_1",
             &peer_revision,
@@ -5375,7 +5371,7 @@ mod tests {
 
   #[test]
   fn stalled_cpu_ack_keeps_stop_responsive_and_retains_worker_slot() {
-    use isos_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
+    use island_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("ei.sock");
     let legacy = UnixListener::bind(&socket).unwrap();
@@ -5398,7 +5394,7 @@ mod tests {
         &Frame {
           kind: Kind::Ack,
           sequence: 0,
-          metadata: serde_json::to_vec(&isos_foundation::session::hello_ack(
+          metadata: serde_json::to_vec(&island_foundation::session::hello_ack(
             "ei",
             "run_1",
             &peer_revision,
@@ -5548,7 +5544,7 @@ mod tests {
     assert!(!slot.load(Ordering::Acquire));
   }
   fn accept_ei_input(listener: UnixListener, check: impl FnOnce(&Value)) {
-    use isos_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
+    use island_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
     let (mut stream, _) = listener.accept().unwrap();
     stream
       .set_read_timeout(Some(Duration::from_secs(2)))
@@ -5561,14 +5557,14 @@ mod tests {
     assert_eq!(hello.kind, Kind::Hello);
     assert_eq!(
       metadata,
-      isos_foundation::session::hello("eos", "ei", "run_1", &revision)
+      island_foundation::session::hello("eos", "ei", "run_1", &revision)
     );
     send_frame(
       &mut stream,
       &Frame {
         kind: Kind::Ack,
         sequence: 0,
-        metadata: serde_json::to_vec(&isos_foundation::session::hello_ack(
+        metadata: serde_json::to_vec(&island_foundation::session::hello_ack(
           "ei", "run_1", &revision,
         ))
         .unwrap(),
@@ -5784,7 +5780,7 @@ mod tests {
 
   #[test]
   fn mock_pool_retained_generation_blocks_restart_until_owned_copy_released() {
-    let ceiling = aether_node_profile::pool::mock_compatibility_reservation().unwrap() as usize;
+    let ceiling = eos_profile::pool::mock_compatibility_reservation().unwrap() as usize;
     let domain = crate::pool::PoolDomain::new(ceiling);
     let source = "eos/hardware/mock/arm_observer";
     let revision = "a".repeat(64);
@@ -6220,7 +6216,7 @@ mod tests {
 
   #[test]
   fn protobuf_adapter_contract_preserves_new_package_commands_without_name_branches() {
-    let mut port: aether_node_profile::Port = serde_json::from_value(json!({
+    let mut port: eos_profile::Port = serde_json::from_value(json!({
       "name":"command", "data_type":"vendor.robot.posture@v0.1", "required":false,
       "contract":{"owner":"isos", "id":"vendor.robot.posture@v0.1", "version":"1.1"}
     }))
@@ -6277,7 +6273,7 @@ mod tests {
       NodeTypeRegistry::builtin()
         .validate_data_payload(data_type, &payload)
         .unwrap();
-      let mut port: aether_node_profile::Port = serde_json::from_value(json!({
+      let mut port: eos_profile::Port = serde_json::from_value(json!({
         "name":name,"data_type":data_type,"required":false,
         "contract":{"owner":"isos","id":data_type,"version":"1.0"}
       }))
@@ -6305,7 +6301,7 @@ mod tests {
 
   #[test]
   fn standard_adapter_contract_rejects_invalid_control_modes_and_axes() {
-    let mode: aether_node_profile::Port = serde_json::from_value(json!({
+    let mode: eos_profile::Port = serde_json::from_value(json!({
       "name":"mode","data_type":"control_mode_command@v0.2","required":false,
       "contract":{"owner":"isos","id":"control_mode_command@v0.2","version":"1.0"}
     }))
@@ -6318,7 +6314,7 @@ mod tests {
       )
       .is_err());
     }
-    let axes: aether_node_profile::Port = serde_json::from_value(json!({
+    let axes: eos_profile::Port = serde_json::from_value(json!({
       "name":"command","data_type":"normalized_axes_command@v0.2","required":false,
       "contract":{"owner":"isos","id":"normalized_axes_command@v0.2","version":"1.0"}
     }))
@@ -6517,7 +6513,7 @@ mod tests {
     assert_eq!(unsafe { libc::listen(listener.as_raw_fd(), 1) }, 0);
     let _clients: Vec<_> = (0..2)
       .map(|_| {
-        isos_foundation::bridge::connect_bounded(&socket, Duration::from_millis(40)).unwrap()
+        island_foundation::bridge::connect_bounded(&socket, Duration::from_millis(40)).unwrap()
       })
       .collect();
     let started = Instant::now();
@@ -6877,7 +6873,7 @@ mod tests {
       .unwrap(),
     );
     registry.register(definition).unwrap();
-    let mut node: aether_node_profile::NodeProfile = serde_json::from_value(json!({"id":"camera","label":"Camera","node_type":"eos.hardware.mock.cadence@v0.2","adapter":{"settings":{"frequency_hz":3}}})).unwrap();
+    let mut node: eos_profile::NodeProfile = serde_json::from_value(json!({"id":"camera","label":"Camera","node_type":"eos.hardware.mock.cadence@v0.2","adapter":{"settings":{"frequency_hz":3}}})).unwrap();
     assert_eq!(source_frequency(&node, &registry), Some(30.0));
     node.settings.insert(
       "capture_frequency_hz".into(),

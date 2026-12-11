@@ -20,7 +20,7 @@ def target_dir() -> Path:
 
 def generated_foundation_artifact(path: Path) -> bool:
   relative = path.relative_to(ROOT)
-  return relative.parts[:2] == ("crates", "isos-foundation") and any(
+  return relative.parts[:2] == ("crates", "island-foundation") and any(
     part in {"build", "dist", "_native"} or part.endswith(".egg-info")
     for part in relative.parts[2:]
   )
@@ -65,7 +65,7 @@ def main() -> int:
   mode, action = sys.argv[1:]
   directory = target_dir() / ("debug" if mode == "dev" else "release")
   stamp = target_dir() / f".isos-rust-{mode}-inputs.sha256"
-  outputs = [directory / name for name in PROGRAMS] + [directory / "libisos_foundation.so"]
+  outputs = [directory / name for name in PROGRAMS] + [directory / "libisland_foundation.so"]
   value = fingerprint(mode) + "\n" + output_fingerprint(outputs)
   if action == "check":
     return 0 if stamp.is_file() and stamp.read_text().strip() == value and all(path.is_file() for path in outputs) else 1

@@ -74,7 +74,7 @@ isos pkg bindings types/calibration.json --output generated-calibration --check
 
 类型化选项使用 `isos.package-bindings.v4` 锁文件格式。`--check` 仍可逐字节验证旧版锁文件，包括枚举描述符此前生成的普通字符串绑定。其他显式受支持类型上的枚举约束继续使用原有字段类型，并按精确描述符校验。
 
-在 Rust 中，将 `bindings.rs` 作为模块引入，并在消费端 crate 中依赖 `node-sdk`。输入可用 `setup.input::<calibration::Payload>("sample")` 声明。在直接 JSON 边界使用 `Payload::from_value` 或 `to_value` 校验值。在 Python 中，把 `bindings.py` 作为模块加载，通过 `setup.input("sample", calibration.CODEC, self.accept)` 声明输入，并在处理器注解中使用 `Payload` 类型。需要直接调用时使用 `calibration.validate(value)` 获得带类型的值。嵌套记录在绑定内依次命名为 `Record1`、`Record2` 等。数组使用 Rust 的 `Vec`、Python 的 `list` 与 C++ 的 `std::vector`。三种绑定公开相同的 `TYPE_ID` 和 `DESCRIPTOR_SHA256`。正常的软件包构建会导出节点引用的描述符。
+在 Rust 中，将 `bindings.rs` 作为模块引入，并在消费端 crate 中依赖 `island-node-sdk`。输入可用 `setup.input::<calibration::Payload>("sample")` 声明。在直接 JSON 边界使用 `Payload::from_value` 或 `to_value` 校验值。在 Python 中，把 `bindings.py` 作为模块加载，通过 `setup.input("sample", calibration.CODEC, self.accept)` 声明输入，并在处理器注解中使用 `Payload` 类型。需要直接调用时使用 `calibration.validate(value)` 获得带类型的值。嵌套记录在绑定内依次命名为 `Record1`、`Record2` 等。数组使用 Rust 的 `Vec`、Python 的 `list` 与 C++ 的 `std::vector`。三种绑定公开相同的 `TYPE_ID` 和 `DESCRIPTOR_SHA256`。正常的软件包构建会导出节点引用的描述符。
 
 在使用所提供的[原生封装][doc:sdk.native]的 C++17 EOS 节点目标中引入 `bindings.hpp`。该头文件依赖原生封装与 C++ 标准库。对较早生成的模板，用生成绑定所用 CLI 新建模板，并复制其中的 `sdk/isos_node_v1.hpp` 和 `sdk/isos_node_json.hpp`。生成器会输出 `Payload` 的完整限定名。对于类型 ID `vendor.test.calibration@v0.1`，在模板的 `node.cpp` 中使用生成的类型声明端口。
 
@@ -89,7 +89,7 @@ constexpr isos::eos::Output<Calibration> measured{"measured"};
 
 在节点声明中使用 `sample.declaration()` 和 `measured.declaration()`，并将填充后的 `Calibration` 实例传给 `host.emit(measured, value)`。C++ 字段标识符使用 `field_` 前缀，将下划线转义为 `Z5f`，将大写 `Z` 转义为 `Z5a`。整数与数值字段使用 `isos::eos::JsonNumber`，支持有符号整数、无符号整数或有限的 binary64 数值。`encode_json()` 将填充后的记录序列化。EOS 在图交付前，按已注册的模式与字节上限校验发出的值。在原生回调中使用 `sample.decode(envelope)`，或在直接 JSON 边界使用 `Calibration::decode_json(bytes)`。两者都返回拥有数据的 `std::optional<Calibration>`，并拒绝无效的 JSON、缺失必填字段、重复或额外字段、不兼容的字段类型和超出编码字节上限的载荷。直接解码检查生成的结构及字节上限。对于准入的图数据，EOS 宿主检查描述符中的数值范围、数组长度上限等约束。生成的头文件还公开精确的 `DESCRIPTOR_JSON` 以供检查。
 
-使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行原生软件包测试，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
+使用 C++17 编译器和已准备好的 EI Python 解释器运行 `cargo test --locked -p isos-server --test package_bindings_cli`。测试编译 Rust 和 C++ 绑定，加载 Python 绑定，核对标量记录及结构化记录的描述符与摘要是否一致，并比较三种绑定如何处理省略键、显式 null、可空字段的具体值，以及通过与被拒绝的字符串选项。使用 EOS 二进制运行原生软件包测试，以已安装的归档验证含嵌套可空值的载荷交付、拒绝及 Stop。
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>

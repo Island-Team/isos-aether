@@ -1,5 +1,5 @@
-use isos_node::{Host, bridge_adapters, compiled_nodes, declarations, hosts};
-use isos_node_sdk::{Payload, Result};
+use isos_builtin_nodes::{Host, bridge_adapters, compiled_nodes, declarations, hosts};
+use isos_node_interface::{Payload, Result};
 use serde_json::{Value, json};
 
 #[test]
@@ -32,7 +32,7 @@ fn compiled_builtin_catalog_preserves_existing_public_declarations() -> Result<(
 
 #[test]
 fn activation_builder_uses_the_canonical_payload() {
-  use isos_node::ui::button::trigger::{Activation, activation};
+  use isos_builtin_nodes::ui::button::trigger::{Activation, activation};
   assert_eq!(
     serde_json::to_value(activation("click-1").unwrap()).unwrap(),
     json!({"event_id":"click-1","kind":"activate"})
@@ -65,20 +65,22 @@ fn workbench_callbacks_emit_canonical_outputs_from_native_declarations() -> Resu
       json!({"component":component,"event":event})
     );
     let mut instance = json!({"node_type":profile["id"]});
-    assert_eq!(isos_node::workbench_host(&instance), Some(host));
+    assert_eq!(isos_builtin_nodes::workbench_host(&instance), Some(host));
     instance["package"] = json!({"id":"vendor/untrusted","version":"1.0.0"});
-    assert!(isos_node::workbench_host(&instance).is_none());
+    assert!(isos_builtin_nodes::workbench_host(&instance).is_none());
   }
   let button_instance = json!({"node_type":button["id"]});
   let click = json!({"event_id":"click-1","kind":"activate"});
   assert_eq!(
-    isos_node::dispatch_ui_event(&button_instance, "activate", click.clone())?,
+    isos_builtin_nodes::dispatch_ui_event(&button_instance, "activate", click.clone())?,
     click
   );
-  assert!(isos_node::dispatch_ui_event(&button_instance, "submit", click.clone()).is_err());
+  assert!(
+    isos_builtin_nodes::dispatch_ui_event(&button_instance, "submit", click.clone()).is_err()
+  );
   let wrong_settings = json!({"node_type":button["id"],"settings":{"undeclared":true}});
-  assert!(isos_node::dispatch_ui_event(&wrong_settings, "activate", click).is_err());
-  assert!(isos_node::dispatch_ui_event(
+  assert!(isos_builtin_nodes::dispatch_ui_event(&wrong_settings, "activate", click).is_err());
+  assert!(isos_builtin_nodes::dispatch_ui_event(
     &button_instance,
     "activate",
     json!({"event_id":"click-1","kind":"command"})
@@ -86,7 +88,7 @@ fn workbench_callbacks_emit_canonical_outputs_from_native_declarations() -> Resu
   .is_err());
   let text_instance = json!({"node_type":text["id"]});
   let submit = |value: &str| {
-    isos_node::dispatch_ui_event(
+    isos_builtin_nodes::dispatch_ui_event(
       &text_instance,
       "submit",
       json!({
@@ -106,13 +108,13 @@ fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
     "target_type":"ei.bridge.input.trigger@v0.2","input":"activation",
     "transport":"unix_socket","delivery_mode":"event","data_type":"button_activation@v0.2",
     "contract":{"owner":"isos","id":"button-activation","version":"1"}});
-  assert!(isos_node::accepts_route(&route)?);
+  assert!(isos_builtin_nodes::accepts_route(&route)?);
   route["contract"]["version"] = json!("2");
-  assert!(!isos_node::accepts_route(&route)?);
+  assert!(!isos_builtin_nodes::accepts_route(&route)?);
   route["source_type"] = json!("isos.ui.custom.source@v0.2");
-  assert!(!isos_node::accepts_route(&route)?);
-  for route in isos_node::routes() {
-    assert!(isos_node::accepts_route(&route)?);
+  assert!(!isos_builtin_nodes::accepts_route(&route)?);
+  for route in isos_builtin_nodes::routes() {
+    assert!(isos_builtin_nodes::accepts_route(&route)?);
   }
   assert_eq!(compiled_nodes()?.len(), 5);
   Ok(())
@@ -120,8 +122,8 @@ fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
 
 #[test]
 fn compiled_camera_host_rejects_bad_frames_and_fences_after_stop() -> Result<()> {
-  use isos_node_sdk::{Router, Runtime};
-  let definition = isos_node::ui::monitor::camera::compiled()?;
+  use isos_node_interface::{Router, Runtime};
+  let definition = isos_builtin_nodes::ui::monitor::camera::compiled()?;
   let router = Router::new(1);
   let runtime = Runtime::new(&definition, router, "monitor")?;
   let mut host = definition.instantiate(json!({}), runtime)?;
@@ -141,7 +143,7 @@ fn compiled_camera_host_rejects_bad_frames_and_fences_after_stop() -> Result<()>
 
 #[test]
 fn camera_control_uses_canonical_pose_contract() -> Result<()> {
-  use isos_node::ui::control::camera::{Control, compiled};
+  use isos_builtin_nodes::ui::control::camera::{Control, compiled};
   let definition = compiled()?;
   assert!(Control::datatype().canonical);
   let metadata = definition.metadata();

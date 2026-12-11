@@ -31,7 +31,7 @@ def plan(
     for scope in scopes:
         if scope == "docs":
             add(python, "scripts/format.py", "--scope", "docs", "--check")
-            add(python, "crates/isos/tools/check_isos_docs.py")
+            add(python, "crates/isos-server/tools/check_isos_docs.py")
             for fixture in (
                 "test_format_docs.py",
                 "test_check.py",
@@ -78,10 +78,10 @@ def plan(
                 "-m",
                 "ruff",
                 "check",
-                "crates/isos-foundation/python",
-                "crates/isos-foundation/setup.py",
+                "crates/island-foundation/python",
+                "crates/island-foundation/setup.py",
             )
-            add(python, "-m", "pyright", "crates/isos-foundation/python")
+            add(python, "-m", "pyright", "crates/island-foundation/python")
             add(python, "-m", "pyright", cwd=ROOT / "ei")
             add(
                 str(Path(python).parent / "lint-imports"),
@@ -121,7 +121,7 @@ def plan(
                 "tests/ei/ei/test_builtin_discovery.py",
                 "-q",
             )
-            add("cargo", "test", "-p", "isos-node")
+            add("cargo", "test", "-p", "isos-builtin-nodes")
         elif suite == "camera-control":
             add(
                 python,
@@ -138,7 +138,7 @@ def plan(
                 "cargo",
                 "test",
                 "-p",
-                "aether-runtime",
+                "eos-runtime",
                 "--bin",
                 "aether-profile",
                 "explicit_route_executes_carrier_service_and_stop_fences_it",
@@ -162,7 +162,7 @@ def run(steps: list[tuple[Path, list[str]]], output: Path) -> int:
     output.mkdir(parents=True, exist_ok=False)
     environment = os.environ.copy()
     roots = [
-        str(ROOT / "crates/isos-foundation/python"),
+        str(ROOT / "crates/island-foundation/python"),
         str(ROOT),
         str(ROOT / "ei"),
         str(ROOT / "ei/package"),

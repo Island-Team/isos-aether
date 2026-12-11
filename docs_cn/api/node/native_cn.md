@@ -61,7 +61,7 @@ ABI3 二进制来源（包括经写入器或导出转发的来源）的图像导
 
 ### C++ 软件节点封装
 
-[C++ 封装](../../../eos/lib/node/include/isos_node_v1.hpp)使用 EOS 已有的 v1 软件回调。对支持嵌套记录和同类型数组的封闭 JSON 记录，使用[生成的软件包绑定][doc:sdk.package.generated-payload-bindings]。其他记录的载荷描述符与 JSON 编码器放在节点旁。用同一套 `Input<T>` 与 `Output<T>` 句柄绑定节点声明与回调。空载荷模式引用 EOS 中已注册的描述符。节点自有载荷声明精确的对象模式与字节上限。节点接收借用的 JSON 输入信封。使用生成的绑定时，在已声明的输入句柄上调用 `sample.decode(envelope)` 以获得拥有数据的值。结果为空表示端口不匹配或载荷无效。自定义回调仍可读取借用的 JSON 信封中的路由元数据。封装通过 `Host::emit` 编码类型化输出，EOS 宿主按已注册的约束与上限检查发出的图数据，再进行路由。
+[C++ 封装](../../../crates/eos-node-interface/include/isos_node_v1.hpp)使用 EOS 已有的 v1 软件回调。对支持嵌套记录和同类型数组的封闭 JSON 记录，使用[生成的软件包绑定][doc:sdk.package.generated-payload-bindings]。其他记录的载荷描述符与 JSON 编码器放在节点旁。用同一套 `Input<T>` 与 `Output<T>` 句柄绑定节点声明与回调。空载荷模式引用 EOS 中已注册的描述符。节点自有载荷声明精确的对象模式与字节上限。节点接收借用的 JSON 输入信封。使用生成的绑定时，在已声明的输入句柄上调用 `sample.decode(envelope)` 以获得拥有数据的值。结果为空表示端口不匹配或载荷无效。自定义回调仍可读取借用的 JSON 信封中的路由元数据。封装通过 `Host::emit` 编码类型化输出，EOS 宿主按已注册的约束与上限检查发出的图数据，再进行路由。
 
 实现节点构造函数与 `input` 回调。例如，输入与输出使用同一生成载荷类型时，可以转发解码后的值。
 
@@ -74,7 +74,7 @@ std::int32_t input(std::string_view envelope) {
 
 继承 `SoftwareNode` 可使用同步启动、健康检查和 Stop 的默认实现，也可显式提供这些回调。封装将 C++ 异常映射为原生回调失败。每个目标调用一次 `ISOS_EOS_NATIVE_NODE`。[软件包脚手架][doc:sdk.package.scaffolds]从同一份源码构建声明和 C ABI 库。默认使用事件投递。将类型化 `Input<T>` 或 `Output<T>` 的第三个字段设为 `DataClass::Image`，即可用精确的已注册数据类型声明图像事件端口。使用 `DataClass::Observation` 声明进程内观测事件端口，例如使用已注册 `arm_monitor_state@v0.2` 数据类型的输入端口。EOS 负责保存图的路由准入和投递载荷的校验。专用硬件和 Dispatcher 准入使用各自的归属接口。
 
-运行 `cargo test --locked -p isos --test package_cpp_authoring_cli` 验证脚手架与离线安装。若要验证已安装归档的类型化投递，将 `ISOS_TEST_EOS_BIN_DIR` 设为兼容的 `aether-profile` 和 `aether-runtime` 二进制文件所在目录。运行 `cargo test --locked -p isos --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`。真实 EOS 宿主测试验证两个同步原生节点、必填及可选的可空字段、旧修订拒绝和确认 Stop。
+运行 `cargo test --locked -p isos-server --test package_cpp_authoring_cli` 验证脚手架与离线安装。若要验证已安装归档的类型化投递，将 `ISOS_TEST_EOS_BIN_DIR` 设为兼容的 `aether-profile` 和 `aether-runtime` 二进制文件所在目录。运行 `cargo test --locked -p isos-server --test package_cpp_authoring_cli -- --ignored installed_cpp_archive_enters_eos_catalog_and_processes_events`。真实 EOS 宿主测试验证两个同步原生节点、必填及可选的可空字段、旧修订拒绝和确认 Stop。
 
 <!-- doc-links:start -->
 [doc:sdk]: <authoring_cn.md>

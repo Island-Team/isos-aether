@@ -268,7 +268,7 @@ impl ProcessLaunch {
 
 pub(super) fn validate_inputs(
   inputs: &PackageInputs,
-  registry: &aether_node_profile::NodeTypeRegistry,
+  registry: &eos_profile::NodeTypeRegistry,
 ) -> Result<(), String> {
   for sidecar in &inputs.sidecars {
     if !sidecar.is_absolute() {

@@ -1,5 +1,5 @@
 [package]
-name = "eos-node-sdk"
+name = "eos-node-interface"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-node-sdk = { path = "../node-sdk" }
+island-node-sdk = { path = "../island-node-sdk" }
 sha2 = "0.10"
 
 [dev-dependencies]

@@ -19,7 +19,7 @@ pub fn validate_frame_with_limit(
   registry
     .validate_data_payload_with_limit("image_frame@v0.2", frame, admitted_limit)
     .map_err(|error| error.to_string())?;
-  aether_node::interface::egress::camera_flow::validate_frame_encoding(frame)
+  eos_builtin_nodes::interface::egress::camera_flow::validate_frame_encoding(frame)
 }
 
 #[cfg(test)]

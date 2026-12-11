@@ -1,12 +1,12 @@
-//! cargo run -p eos-node-sdk --example single_file -- [inspect|export DIR|export-native LIBRARY DIR]
+//! cargo run -p eos-node-interface --example single_file -- [inspect|export DIR|export-native LIBRARY DIR]
 use std::{path::Path, time::Duration};
-use eos_node_sdk::{
+use eos_node_interface::{
   CompiledNode, Node, NodeLogLevel, Payload, Registry, Result, Router, Runtime, Setup, export,
 };
 use serde_json::{json, Value};
 
-eos_node_sdk::settings! {struct Config { scale:u32 }}
-eos_node_sdk::payload! {struct Sample("example.sample@v0.2",128) { value:f64 }}
+eos_node_interface::settings! {struct Config { scale:u32 }}
+eos_node_interface::payload! {struct Sample("example.sample@v0.2",128) { value:f64 }}
 struct Scale {
   config: Config,
   runtime: Runtime,
@@ -59,7 +59,7 @@ fn main() -> Result<()> {
       return export(&registry, Path::new(&args[2]));
     }
     Some("export-native") if args.len() == 4 => {
-      return eos_node_sdk::export_native(
+      return eos_node_interface::export_native(
         &definition,
         &json!({"id":"example/sdk","version":"0.2.3"}),
         Path::new(&args[2]),
@@ -70,7 +70,7 @@ fn main() -> Result<()> {
       println!("{USAGE}");
       return Ok(());
     }
-    Some(_) => return Err(eos_node_sdk::SdkError(USAGE.into())),
+    Some(_) => return Err(eos_node_interface::SdkError(USAGE.into())),
     None => {}
   }
   let router = Router::new(1);
@@ -91,4 +91,4 @@ fn main() -> Result<()> {
   Ok(())
 }
 
-eos_node_sdk::export_native_v1!(Scale);
+eos_node_interface::export_native_v1!(Scale);

@@ -64,7 +64,7 @@ Ink TUI 使用 IsOS 的进程、就绪及日志投影，通过 IsOS 发出生命
 
 System 分离数据会话机制、私有 Unix 交换和有界日志。具体激活及回执路径策略位于 trigger 节点旁；Core 接收 owner 状态与回调，不嵌入内置 ID。
 
-Linux owner 适配器通过 isos-foundation 和 isos_foundation.transport 复用持久 Unix 流及密封不可变 memfd 快照。[基础设施契约][doc:sdk.infra]定义帧、对端与运行准入、描述符及预算。各 owner 使用独立有界数据监听，残缺帧和空闲客户端不占用生命周期 socket。分发仍遵守 owner 锁和串行状态修改；独立传输不代表领域执行并行。
+Linux owner 适配器通过 island-foundation 和 isos_foundation.transport 复用持久 Unix 流及密封不可变 memfd 快照。[基础设施契约][doc:sdk.infra]定义帧、对端与运行准入、描述符及预算。各 owner 使用独立有界数据监听，残缺帧和空闲客户端不占用生命周期 socket。分发仍遵守 owner 锁和串行状态修改；独立传输不代表领域执行并行。
 
 EI 按 owner 路径及运行／修订缓存一条出站通道。首次并发发布共享正在进行的握手。短时缓存锁保护替换及移除，不覆盖 socket I/O；Stop 清空缓存并关闭 socket 收发，唤醒阻塞的握手与回复等待。失败只能移除原通道，不能移除之后的替代通道。
 

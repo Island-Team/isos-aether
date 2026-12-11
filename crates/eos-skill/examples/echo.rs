@@ -1,4 +1,4 @@
-use aether_skill::{Completion, Descriptor, Invocation, Skill};
+use eos_skill::{Completion, Descriptor, Invocation, Skill};
 use serde_json::json;
 
 struct Echo;
@@ -26,7 +26,7 @@ impl Skill for Echo {
     }
   }
 
-  fn execute(&self, invocation: Invocation<'_>) -> Result<Completion, aether_skill::SkillError> {
+  fn execute(&self, invocation: Invocation<'_>) -> Result<Completion, eos_skill::SkillError> {
     Ok(Completion {
       accepted: true,
       reason_code: "ok".into(),
@@ -37,7 +37,7 @@ impl Skill for Echo {
 }
 
 fn main() {
-  if let Err(error) = aether_skill::serve(&[Box::new(Echo)]) {
+  if let Err(error) = eos_skill::serve(&[Box::new(Echo)]) {
     eprintln!("{error}");
     std::process::exit(1);
   }

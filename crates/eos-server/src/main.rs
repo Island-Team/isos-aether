@@ -11,10 +11,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use aether_lib::events::{
+use eos_foundation::events::{
   Event, EventSink, DiagnosticSink, Reason, Source, Stage, local_run_id, valid_digest, valid_run_id,
 };
-use aether_lib::time::SystemClock;
+use eos_foundation::time::SystemClock;
 use crate::transport::http::{read_request, reply, reply_with_headers};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -40,25 +40,25 @@ extern "C" fn on_signal(_: libc::c_int) {
 }
 
 fn main() {
-  if let Err(error) = aether_lib::diagnostics::initialize() {
+  if let Err(error) = eos_foundation::diagnostics::initialize() {
     eprintln!("aether-server: invalid logging configuration: {error}");
     std::process::exit(1);
   }
   if env::args().nth(1).as_deref() == Some("--capabilities") {
     println!(
       "{}",
-      json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":aether_node_profile::GRAPH_VERSION,
+      json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":eos_profile::GRAPH_VERSION,
             "node_type_version":"0.2","supported_graph_versions":["0.2.1"],
             "supported_node_type_versions":["0.2"],
-            "supported_node_types":aether_node_profile::builtin_reader_node_types(),
+            "supported_node_types":eos_profile::builtin_reader_node_types(),
             "binary":"aether-server",
             "features":["node-extensions-v1","short-paths","node-types","data-idl","primitive-binding","catalog"]})
     );
     return;
   }
   if let Err(error) = launch() {
-    if let Ok(directory) = aether_lib::diagnostics::directory() {
-      aether_lib::diagnostics::report(
+    if let Ok(directory) = eos_foundation::diagnostics::directory() {
+      eos_foundation::diagnostics::report(
         &directory,
         "bridge",
         "error",
@@ -516,7 +516,7 @@ fn serve(
   };
   let command_id = result_phase.and_then(|phase| result_events::public_command_id(&control, phase));
   if result_phase == Some(result_events::Phase::Followup) {
-    return match aether_system::io::control::request_with_response_limit(
+    return match eos_owner::io::control::request_with_response_limit(
       socket,
       &control,
       MAX_RESULT_RESPONSE_BYTES + 1,
@@ -552,7 +552,7 @@ fn serve(
       ),
     };
   }
-  match aether_system::io::control::request(socket, &control) {
+  match eos_owner::io::control::request(socket, &control) {
     Ok(response) => send_control_response(
       stream,
       response,
@@ -566,7 +566,7 @@ fn serve(
   }
 }
 
-fn send_control_response<W: std::io::Write, C: aether_lib::time::Clock>(
+fn send_control_response<W: std::io::Write, C: eos_foundation::time::Clock>(
   stream: &mut TcpStream,
   response: Value,
   origin: Option<&str>,

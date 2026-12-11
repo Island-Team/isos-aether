@@ -1,7 +1,7 @@
 //! EOS lifecycle event and command-journal policies over the shared IsOS foundation.
 //!
 //! Generic clocks and I/O are compatibility exports; their implementation lives
-//! in `isos-foundation`. Owner-specific event admission and journals stay here.
+//! in `island-foundation`. Owner-specific event admission and journals stay here.
 
 pub mod io;
 pub mod events;

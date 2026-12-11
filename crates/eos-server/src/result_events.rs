@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::Mutex;
 
-use aether_lib::events::{Event, EventSink, valid_run_id};
-use aether_lib::time::Clock;
+use eos_foundation::events::{Event, EventSink, valid_run_id};
+use eos_foundation::time::Clock;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -164,8 +164,8 @@ impl ResultEvents {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use aether_lib::events::Source;
-  use aether_lib::time::SystemClock;
+  use eos_foundation::events::Source;
+  use eos_foundation::time::SystemClock;
   use std::io;
   use std::io::Read;
   use std::net::{TcpListener, TcpStream};

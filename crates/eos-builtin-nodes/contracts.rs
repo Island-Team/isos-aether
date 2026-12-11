@@ -1,5 +1,5 @@
 //! EOS facade for the shared canonical payload inventory.
-pub use eos_node_sdk::contracts::{all_data_types, data_type, data_types};
+pub use eos_node_interface::contracts::{all_data_types, data_type, data_types};
 
 pub const LEGACY_COMMAND: &str = "robot_command@v0.1";
 pub const EVENT_COMMAND: &str = "robot_command@v0.2";
@@ -49,10 +49,10 @@ impl CommandWire {
     }
   }
 
-  pub fn port(self, id: &str, transport: &str) -> eos_node_sdk::PortOptions {
-    eos_node_sdk::PortOptions {
+  pub fn port(self, id: &str, transport: &str) -> eos_node_interface::PortOptions {
+    eos_node_interface::PortOptions {
       transport: transport.into(),
-      contract: Some(eos_node_sdk::PortContract {
+      contract: Some(eos_node_interface::PortContract {
         owner: "eos".into(),
         id: id.into(),
         version: self.version().into(),
@@ -62,8 +62,8 @@ impl CommandWire {
   }
 }
 
-pub(crate) fn command_datatype(id: &str) -> eos_node_sdk::Datatype {
-  eos_node_sdk::Datatype::from_shared_descriptor(
+pub(crate) fn command_datatype(id: &str) -> eos_node_interface::Datatype {
+  eos_node_interface::Datatype::from_shared_descriptor(
     all_data_types()
       .into_iter()
       .find(|value| value["id"] == id)

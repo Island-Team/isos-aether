@@ -93,7 +93,8 @@ pub fn resolve(
     let descriptor = registry
       .data_type(port.data_type.id())
       .ok_or_else(|| fail("selected capability datatype is unavailable"))?;
-    let metadata = node_sdk::command_metadata(descriptor).map_err(|e| fail(&e.to_string()))?;
+    let metadata =
+      island_node_sdk::command_metadata(descriptor).map_err(|e| fail(&e.to_string()))?;
     if metadata
       .completion_checks
       .iter()

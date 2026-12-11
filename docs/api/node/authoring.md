@@ -8,15 +8,15 @@ An IsOS package supplies versioned declarations and implementations through the 
 
 Two shared interfaces support the three execution owners. These five parts describe source interfaces. A package can contribute to multiple supported owners through a common release manifest, with each implementation checked against its hosting contract.
 
-**Node SDK.** The [shared declarations][doc:sdk.node] define payload descriptors, settings, ports, and local lifecycle. The Rust owner facades re-export `node-sdk`. EI implements the declarations in Python.
+**Node SDK.** The [shared declarations][doc:sdk.node] define payload descriptors, settings, ports, and local lifecycle. The Rust owner facades re-export `island-node-sdk`. EI implements the declarations in Python.
 
-**Foundation.** The [shared foundation][doc:sdk.foundation] supplies clocks, identities, diagnostics, and native bindings in Rust and Python. A [bounded CPU bridge][doc:sdk.infra] supports transport. `isos-infra` is reserved for ML infrastructure.
+**Foundation.** The [shared foundation][doc:sdk.foundation] supplies clocks, identities, diagnostics, and native bindings in Rust and Python. A [bounded CPU bridge][doc:sdk.infra] supports transport. `island-infra` is reserved for ML infrastructure.
 
 **IsOS.** Use the [IsOS SDK][doc:sdk.isos] to author built-in Rust UI nodes invoked by the IsOS server.
 
 **EI.** The [EI SDK][doc:sdk.ei.authoring] authors Python nodes through `ei.lib.node`, with Cognition and Mission libraries and worker hosting.
 
-**EOS.** The [EOS SDK][doc:sdk.eos] authors software nodes, skills, and native adapters through Rust `eos-node-sdk`.
+**EOS.** The [EOS SDK][doc:sdk.eos] authors software nodes, skills, and native adapters through Rust `eos-node-interface`.
 
 Import the selected owner SDK. The shared Rust SDK has no dependency on an owner facade. Shared payload definitions live in the root `contract/` tree, and the [datatype registry][doc:sdk.node.unified-datatype-registration] enforces exact descriptor identity and collision rules. Core services require a declared, versioned dependency. Using a Foundation transport still requires owner route admission, and EOS controls resource grants and actuator admission.
 

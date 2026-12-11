@@ -528,7 +528,7 @@ impl OutputPools {
       .get("capabilities")
       .cloned()
       .unwrap_or_else(|| json!({}));
-    aether_node::interface::egress::status_snapshot::capability_availability(
+    eos_builtin_nodes::interface::egress::status_snapshot::capability_availability(
       &mut capabilities,
       &members,
     );

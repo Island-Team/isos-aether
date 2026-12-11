@@ -11,8 +11,8 @@ EOS 通过适配器连接部署与硬件或仿真器。IsOS 使用只读 Apply �
 [已验证的产品发行包][doc:isos.production]包含 EOS。开发时，在仓库根目录运行以下命令构建并检查 EOS。
 
 ```sh
-cargo build -p aether-runtime --bins --lib -p aether-server
-cargo test -p aether-runtime --bin aether-profile --bin aether-runtime --test arm_activation
+cargo build -p eos-runtime --bins --lib -p eos-server
+cargo test -p eos-runtime --bin aether-profile --bin aether-runtime --test arm_activation
 isos tui # 检查已应用的部署。
 ```
 

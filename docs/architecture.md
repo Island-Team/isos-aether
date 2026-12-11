@@ -75,7 +75,7 @@ Apply binds the saved graph to verified inputs and generates owner configuration
 
 EI focuses on a common harness for decision systems and a framework for model inference. The harness connects **Bridge** observation and external I/O, **Cognition** context and model calls, and **Mission** tasks, plans, memory, and execution state. **System** composes and supervises these layers. [EI design specs][doc:design.ei]
 
-**Inference framework target.** Within EI’s inference graph, a node represents model weights and the computation that uses them. An edge carries tensors between those nodes. This graph sits inside EI’s inference implementation. The deployment graph declares the inference capability and its public ports. The target uses Rust for shared infrastructure across the decision harness and inference framework, with reusable model execution in `crates/isos-infra/`. Today, the implemented inference node calls an external HTTP model service that owns the weights. [Current inference runtime][doc:design.ei.cognition.model]
+**Inference framework target.** Within EI’s inference graph, a node represents model weights and the computation that uses them. An edge carries tensors between those nodes. This graph sits inside EI’s inference implementation. The deployment graph declares the inference capability and its public ports. The target uses Rust for shared infrastructure across the decision harness and inference framework, with reusable model execution in `crates/island-infra/`. Today, the implemented inference node calls an external HTTP model service that owns the weights. [Current inference runtime][doc:design.ei.cognition.model]
 
 <a id="eos"></a><a id="whole-core-composition"></a><a id="implemented-foundation"></a><a id="future-focus"></a><a id="robot-control-graph"></a><a id="doc-system-overview-eos"></a>
 
@@ -109,21 +109,21 @@ The major branches below follow the reader’s path from the repository introduc
 
 ### Repository layout
 
-The directories below separate deployment management, cognition, hardware execution, user interfaces and shared contracts.
+The Rust workspace lives in `crates/`. Crate names begin with `island-` for shared platform code, `isos-` for the manager and its interfaces and `eos-` for the hardware owner.
 
-**`crates/isos/`:** The Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. Start here for deployment lifecycle or server changes; see Graph deployment and process supervision.
+**`crates/isos-server/`.** Builds the `isos` command for the Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. See [graph deployment and process supervision][doc:design.isos].
 
-**`crates/isos-node/`:** IsOS built-in node declarations and their concrete behavior, including UI input and monitoring nodes. A node’s ports and settings belong with its declaration.
+**`crates/isos-builtin-nodes/`.** IsOS built-in node declarations and their behavior, including UI input and monitoring. A node’s ports and settings belong with its declaration.
 
-**`crates/isos-node-sdk/`:** The authoring SDK for IsOS built-ins. It shares typed declarations and local lifecycle mechanisms. The IsOS server owns selected nodes. See the [IsOS SDK][doc:sdk.isos].
+**`crates/isos-node-interface/`.** The IsOS Rust authoring SDK compiles typed node declarations. The IsOS server owns the selected node instances. See the [IsOS SDK][doc:sdk.isos].
 
-**`crates/node-sdk/`:** Shared Rust node infrastructure used through the IsOS and EOS SDKs. It provides declarations, datatype registration and validation, and local lifecycle/delivery mechanisms. Reusable payload definitions come from `contract/`; the node contract defines their public rules.
+**Shared Rust crates.** `crates/island-node-sdk/` supplies declarations, datatype registration, validation and local lifecycle and delivery for the IsOS and EOS SDKs. `crates/island-foundation/` supplies shared clock, identity, diagnostic and transport primitives. `crates/island-infra/` is reserved for ML infrastructure.
 
 **`ei/`:** The Python cognition and execution-bookkeeping component. `ei/node/` contains concrete nodes, `ei/lib/node/` supplies their SDK, and `ei/core/` contains reusable Cognition, Mission, Bridge and lifecycle services. Node-specific behavior stays with its node; shared algorithms and owner services belong in Context, inference and mission execution.
 
-**[`eos/`][doc:eos].** The Rust hardware and execution component, including device adapters and Dispatcher admission for actuator commands. `eos/node/` contains concrete nodes, `eos/lib/node/` supplies the EOS SDK facade, and `eos/core/` owns reusable runtime, validation and resource services; see Hardware resources and command admission.
+**EOS.** `crates/eos-builtin-nodes/` contains concrete nodes, `crates/eos-node-interface/` supplies the EOS SDK, and `crates/eos-profile/` verifies graphs and selected packages. `crates/eos-owner/` owns supervision, runtime mechanisms and Dispatcher admission. `crates/eos-runtime/` provides the installed runtime entrypoints. See the [EOS source map][doc:eos] for the remaining crates.
 
-**`ui/`:** The React browser workbench and Ink terminal interface, together with their shared client services. These clients inspect and operate deployments through server APIs; deployment and actuator admission remain with their owners. See [Workbench design][doc:design.isos.ui.webui].
+**`ui/`.** The `isos-ui` package contains the React browser workbench, the Ink terminal interface and their shared client services. These clients inspect and operate deployments through server APIs; deployment and actuator admission remain with their owners. See [Workbench design][doc:design.isos.ui.webui].
 
 **`contract/`:** Shared machine-readable interfaces: payload schemas, protocols, native headers, conformance fixtures and generated bindings. Repository-owned reusable public datatypes are defined here and exposed through SDKs; external packages supply their own namespaced descriptors through the same registry. Types private to one node or Core module stay beside their owner. The [contract source map][doc:contracts] identifies authored sources and generated consumers.
 

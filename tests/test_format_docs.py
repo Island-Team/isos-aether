@@ -220,7 +220,8 @@ class DocumentationFormatTests(unittest.TestCase):
 
     def test_repository_mirror_check_covers_new_guides_and_fenced_headings(self):
         spec = importlib.util.spec_from_file_location(
-            "isos_doc_checks", format_docs.ROOT / "crates/isos/tools/check_isos_docs.py"
+            "isos_doc_checks",
+            format_docs.ROOT / "crates/isos-server/tools/check_isos_docs.py",
         )
         checker = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(checker)

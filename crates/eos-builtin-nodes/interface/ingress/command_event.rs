@@ -1,7 +1,7 @@
 //! The event-ID command envelope uses the same ingress admission as v0.1.
 use super::command::compile_event;
 use crate::contracts::CommandWire;
-use eos_node_sdk::{CompiledNode, Result};
+use eos_node_interface::{CompiledNode, Result};
 use serde_json::{json, Value};
 
 pub const TYPE_ID: &str = "eos.interface.ingress.command_event@v0.2";

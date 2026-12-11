@@ -113,7 +113,7 @@ fn create_fixture(
       (include_str!("eos_pool_witness.cpp").to_owned(), "image")
     }
     Route::JointStatus => {
-      let joint_state = &node_sdk::contracts::data_type(JOINT_STATE).unwrap()["schema"];
+      let joint_state = &island_node_sdk::contracts::data_type(JOINT_STATE).unwrap()["schema"];
       let witness = json!({"type":"object","additionalProperties":false,
         "required":["observation"],"properties":{"observation":joint_state}});
       let source = include_str!("eos_status_witness.cpp")

@@ -2,13 +2,13 @@
 
 [English][doc:sdk.isos:en] | [图部署与进程监督][doc:design.isos] > IsOS 服务器拥有的 UI 节点 SDK
 
-使用 Rust `isos-node-sdk` crate 声明类型化设置、载荷、端口及行为。编译后的声明提供目录条目与运行时构造函数。IsOS 服务器拥有活动节点实例，核验调用方、活动配置档、运行及修订后调用节点。
+使用 Rust `isos-node-interface` crate 声明类型化设置、载荷、端口及行为。编译后的声明提供目录条目与运行时构造函数。IsOS 服务器拥有活动节点实例，核验调用方、活动配置档、运行及修订后调用节点。
 
 <a id="选择宿主"></a><a id="choose-the-host"></a>
 
 ## 选择宿主
 
-仓库 UI 节点位于 `crates/isos-node/<layer>/<group>/<node>.rs`。源码版和安装版在相同的 IsOS 服务器中运行编译后的声明。其他所属方及已验证外部软件包的支持接口见[执行路径开发指南][doc:develop.node-execution]。
+仓库 UI 节点位于 `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs`。源码版和安装版在相同的 IsOS 服务器中运行编译后的声明。其他所属方及已验证外部软件包的支持接口见[执行路径开发指南][doc:develop.node-execution]。
 
 IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。UI 事件节点使用 `implementation.kind: "built_in"`、`interface: "isos.ui.node.v1"` 及 `version: "1"`。展示扩展使用 ID `isos.ui.component`、版本 `1`、种类 `presentation`。其 `config` 包含受支持的组件和事件。元数据选择已安装的工作台组件，事件能否到达节点由服务器准入决定。
 
@@ -23,12 +23,12 @@ IsOS UI 节点通过标准保存图配置档选择已注册的类型及设置。
 
 ## 运行单文件示例
 
-[单文件示例](../../../../crates/isos-node-sdk/examples/isos_single_file.rs)声明缩放设置，处理类型化输入 `sample` 并发布 `scaled`。在仓库根目录运行。
+[单文件示例](../../../../crates/isos-node-interface/examples/isos_single_file.rs)声明缩放设置，处理类型化输入 `sample` 并发布 `scaled`。在仓库根目录运行。
 
 ```sh
-cargo run -p isos-node-sdk --example isos_single_file -- local
-cargo run -p isos-node-sdk --example isos_single_file -- inspect
-cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-sdk-example/inventory
+cargo run -p isos-node-interface --example isos_single_file -- local
+cargo run -p isos-node-interface --example isos_single_file -- inspect
+cargo run -p isos-node-interface --example isos_single_file -- export data/test/isos-sdk-example/inventory
 ```
 
 本地执行打印缩放后的值。检查及导出验证声明，无需实例化已部署的图节点。导出向选定目录写入确定性的清单。
@@ -37,7 +37,7 @@ cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-s
 
 ## 声明一个节点
 
-设置、载荷模型、端口和回调位于同一个节点叶文件。`settings!` 和 `payload!` 生成严格 Serde 模型及闭合对象模式。`Node::metadata()` 提供版本身份和位置。`Node::declare(&mut Setup)` 声明端口且不获取资源。`isos_node_sdk::compile::<N>()` 同时编译声明及构造函数。
+设置、载荷模型、端口和回调位于同一个节点叶文件。`settings!` 和 `payload!` 生成严格 Serde 模型及闭合对象模式。`Node::metadata()` 提供版本身份和位置。`Node::declare(&mut Setup)` 声明端口且不获取资源。`isos_node_interface::compile::<N>()` 同时编译声明及构造函数。
 
 为每个端口声明版本化数据类型与编码字节上限。`Setup::input::<P>` 及 `output::<P>` 绑定类型化端口。沿用已准入路由的载体及协议设置。
 
@@ -47,7 +47,7 @@ cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-s
 
 ## 添加仓库内置节点
 
-将节点叶文件放在 `crates/isos-node/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。辅助模块使用 `<node>_<module>.rs`、`<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
+将节点叶文件放在 `crates/isos-builtin-nodes/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。辅助模块使用 `<node>_<module>.rs`、`<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
 
 <a id="verify-and-deliver"></a>
 

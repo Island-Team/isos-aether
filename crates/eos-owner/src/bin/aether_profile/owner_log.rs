@@ -9,7 +9,7 @@ use std::{
 /// a byte offset into the append-only JSONL file and advances only past whole
 /// records, so reconnecting callers can resume without losing a partial line.
 pub fn read_after(after: u64) -> io::Result<serde_json::Value> {
-  read_after_path(&aether_lib::diagnostics::jsonl_path()?, after)
+  read_after_path(&eos_foundation::diagnostics::jsonl_path()?, after)
 }
 
 fn read_after_path(path: &Path, after: u64) -> io::Result<serde_json::Value> {

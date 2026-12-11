@@ -51,7 +51,7 @@
 }
 ```
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 <!-- doc-links:start -->
 [doc:types.hardware]: <../hardware_cn.md>

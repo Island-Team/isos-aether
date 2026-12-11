@@ -5,7 +5,7 @@ use std::{
   fs,
   path::{Path, PathBuf},
 };
-use aether_node_profile::{NodeTypeRegistry, Profile};
+use eos_profile::{NodeTypeRegistry, Profile};
 #[path = "aether_profile/setup.rs"]
 mod setup;
 #[path = "aether_profile/bridge.rs"]
@@ -22,7 +22,7 @@ mod package_registry;
 mod external_dispatcher;
 use crate::eos_log;
 const PROFILE_FEATURES: [&str; 6] = [
-  aether_node_profile::capability::FEATURE,
+  eos_profile::capability::FEATURE,
   "catalog",
   "node-extensions-v1",
   "setup-v3",
@@ -39,7 +39,7 @@ fn validate_file(path: &Path, registry: &NodeTypeRegistry) -> Result<(), Box<dyn
     return Err("EOS graph exceeds 1 MiB".into());
   }
   let graph: serde_json::Value = serde_json::from_slice(&bytes)?;
-  if graph["version"] != aether_node_profile::GRAPH_VERSION
+  if graph["version"] != eos_profile::GRAPH_VERSION
     || graph["cores"]
       .as_object()
       .is_none_or(|cores| cores.len() != 1 || !cores.contains_key("eos"))
@@ -52,13 +52,13 @@ fn validate_file(path: &Path, registry: &NodeTypeRegistry) -> Result<(), Box<dyn
   Ok(())
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
-  aether_lib::diagnostics::initialize()?;
+  eos_foundation::diagnostics::initialize()?;
   if env::args().nth(1).as_deref() == Some("--capabilities") {
     println!(
       "{}",
-      serde_json::json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":aether_node_profile::GRAPH_VERSION,
+      serde_json::json!({"product_version":env!("CARGO_PKG_VERSION"),"graph_version":eos_profile::GRAPH_VERSION,
       "node_type_version":"0.2","supported_graph_versions":["0.2.1"],"supported_node_type_versions":["0.2"],
-      "supported_node_types":aether_node_profile::builtin_reader_node_types(),"binary":"aether-profile","features":PROFILE_FEATURES})
+      "supported_node_types":eos_profile::builtin_reader_node_types(),"binary":"aether-profile","features":PROFILE_FEATURES})
     );
     return Ok(());
   }

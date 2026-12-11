@@ -7,14 +7,14 @@ pub fn append_with_run(
   message: &str,
   run_id: Option<&str>,
 ) -> io::Result<()> {
-  let dir = aether_lib::diagnostics::directory()?;
+  let dir = eos_foundation::diagnostics::directory()?;
   if !dir.is_absolute() {
     return Err(io::Error::new(
       io::ErrorKind::InvalidInput,
       "EOS diagnostic directory must be absolute",
     ));
   }
-  aether_lib::diagnostics::write(
+  eos_foundation::diagnostics::write(
     &dir,
     source.strip_prefix("eos.").unwrap_or(source),
     level,

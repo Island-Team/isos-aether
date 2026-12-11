@@ -1,4 +1,4 @@
-#[path = "../../../crates/isos-node/discovery.rs"]
+#[path = "../../../crates/isos-builtin-nodes/discovery.rs"]
 mod discovery;
 
 use std::fs;

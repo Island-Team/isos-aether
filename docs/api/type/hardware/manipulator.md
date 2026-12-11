@@ -32,7 +32,7 @@ The standard joint-position command shared by mock and package manipulators. Ver
 | `joint_names` | Nonempty array of unique nonempty strings; must fully match declared hardware joint order | — | Required; no default |
 | `position_rad` | Nonempty finite numeric array; same length as joint names; within hardware limits | rad | Required; no default |
 
-Values are absolute target positions, not increments. Unknown fields reject. The mock requires its declared six joints; package adapters use their own declarations. The [registry schema](../../../../eos/core/profile/src/registry.rs) defines structure; the hardware boundary checks order, length, health, and limits.
+Values are absolute target positions, not increments. Unknown fields reject. The mock requires its declared six joints; package adapters use their own declarations. The [registry schema](../../../../crates/eos-profile/src/registry.rs) defines structure; the hardware boundary checks order, length, health, and limits.
 
 ```json
 {
@@ -79,7 +79,7 @@ The mock hardware observer and status pool share this JSON object. It has exactl
 | `state` | `ready`, `degraded`, `stale`, or `stopped` | — | Observation validity. | Required; no default. |
 | `reason_code` | string or null | — | Null when ready; otherwise cause such as `sample_timeout`. | Required, including explicit null. |
 
-All fields are required and unknown fields reject. [`builtin_data_schema`](../../../../eos/core/profile/src/registry.rs) is the executable definition; runtime validation also checks state and reason consistency. A valid payload is:
+All fields are required and unknown fields reject. [`builtin_data_schema`](../../../../crates/eos-profile/src/registry.rs) is the executable definition; runtime validation also checks state and reason consistency. A valid payload is:
 
 ```json
 {
@@ -103,7 +103,7 @@ The monitor rejects stale or invalid observations; the [arm monitor API][doc:int
 
 `sample`, ordered `joint_names`, `position_rad`, and `velocity_rad_s`; EOS checks that vector lengths match.
 
-The `joint_state@v0.2` schema requires all four fields and rejects unknown fields. `joint_names` is a nonempty array of unique nonempty strings; `position_rad` and `velocity_rad_s` are nonempty arrays of finite numbers in rad and rad/s. The three arrays must have matching lengths. The [shared sample schema][doc:types.hardware.sample] supplies source time, clock, sequence, and frame. See the [registry schema](../../../../eos/core/profile/src/registry.rs).
+The `joint_state@v0.2` schema requires all four fields and rejects unknown fields. `joint_names` is a nonempty array of unique nonempty strings; `position_rad` and `velocity_rad_s` are nonempty arrays of finite numbers in rad and rad/s. The three arrays must have matching lengths. The [shared sample schema][doc:types.hardware.sample] supplies source time, clock, sequence, and frame. See the [registry schema](../../../../crates/eos-profile/src/registry.rs).
 
 ```json
 {

@@ -41,7 +41,7 @@ impl Session {
 
 fn exchange(
   handoff: &Value,
-  node: &aether_node_profile::NodeProfile,
+  node: &eos_profile::NodeProfile,
   request: &Value,
 ) -> Result<Value, String> {
   let socket = handoff["socket_path"]
@@ -179,7 +179,7 @@ pub(super) fn control(state: &mut State, request: &Value, live: bool) -> Value {
       body[key] = v.clone();
     }
   }
-  let mut body = match aether_node::interface::ingress::camera_control::relay(&body) {
+  let mut body = match eos_builtin_nodes::interface::ingress::camera_control::relay(&body) {
     Ok(payload) => payload,
     Err(_) => return fail("camera_payload_invalid"),
   };
@@ -234,7 +234,7 @@ mod tests {
     );
     state
       .camera_controls
-      .push(aether_node_profile::camera_control::Binding {
+      .push(eos_profile::camera_control::Binding {
         control_source_path: "isos/ui/control/camera_0".into(),
         ingress_path: "eos/interface/ingress/camera_0".into(),
         source_path: "eos/hardware/camera/free".into(),
@@ -292,7 +292,7 @@ mod tests {
         stream.write_all(&bytes).unwrap();
       }
     });
-    let mut node:aether_node_profile::NodeProfile=serde_json::from_value(json!({"id":"free","node_type":"eos.hardware.camera.device@v0.2","label":"Free","description":"test","observation":null,"movement":null,"adapter":{"type":"test","settings":{"device_id":"cam-0"}}})).unwrap();
+    let mut node:eos_profile::NodeProfile=serde_json::from_value(json!({"id":"free","node_type":"eos.hardware.camera.device@v0.2","label":"Free","description":"test","observation":null,"movement":null,"adapter":{"type":"test","settings":{"device_id":"cam-0"}}})).unwrap();
     node.path = "eos/hardware/camera/free".into();
     let mut state = State::default();
     state
@@ -300,7 +300,7 @@ mod tests {
       .insert("eos/interface/egress/camera_0".into(), node.path.clone());
     state
       .camera_controls
-      .push(aether_node_profile::camera_control::Binding {
+      .push(eos_profile::camera_control::Binding {
         control_source_path: "isos/ui/control/camera_0".into(),
         ingress_path: "eos/interface/ingress/camera_0".into(),
         source_path: node.path.clone(),

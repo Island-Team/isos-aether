@@ -16,10 +16,10 @@ static TYPE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   jsonschema::validator_for(&source).expect("embedded node type IDL is valid")
 });
 
-pub use node_sdk::DataTypeDescriptor;
-use node_sdk::DataTypeOrigin;
+pub use island_node_sdk::DataTypeDescriptor;
+use island_node_sdk::DataTypeOrigin;
 #[cfg(test)]
-use node_sdk::compiled_data_schema;
+use island_node_sdk::compiled_data_schema;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -243,7 +243,7 @@ pub struct NodeType {
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub interaction_roles: Vec<String>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  pub endpoints: Vec<node_sdk::EndpointDescriptor>,
+  pub endpoints: Vec<island_node_sdk::EndpointDescriptor>,
   pub id: String,
   /// Operator-facing type description.
   pub description: String,
@@ -390,7 +390,7 @@ pub struct NodeTypeRegistry {
   types: BTreeMap<String, NodeType>,
   safety_adapters: BTreeMap<String, SafetyAdapterType>,
   packages: BTreeMap<String, PackageRef>,
-  data_types: node_sdk::DataTypeRegistry,
+  data_types: island_node_sdk::DataTypeRegistry,
   data_packages: BTreeMap<String, PackageRef>,
   codecs: BTreeSet<String>,
   adapter_families: BTreeMap<String, AdapterFamilyDescriptor>,
@@ -610,21 +610,21 @@ impl NodeTypeRegistry {
   pub fn builtin() -> Self {
     let mut registry = Self::default();
     registry.codecs.insert("json_v1".into());
-    for descriptor in aether_node::contracts::data_types("registry") {
+    for descriptor in eos_builtin_nodes::contracts::data_types("registry") {
       registry
         .register_builtin_data_type(
           serde_json::from_value(descriptor).expect("canonical data descriptor"),
         )
         .expect("valid canonical built-in data type");
     }
-    for descriptor in aether_node::pool::data_types() {
+    for descriptor in eos_builtin_nodes::pool::data_types() {
       registry
         .register_builtin_data_type(
           serde_json::from_value(descriptor).expect("pool data descriptor"),
         )
         .expect("valid pool data type");
     }
-    for descriptor in aether_node::inference::data_types() {
+    for descriptor in eos_builtin_nodes::inference::data_types() {
       registry
         .register_builtin_data_type(
           serde_json::from_value(descriptor).expect("inference data descriptor"),
@@ -698,7 +698,7 @@ impl NodeTypeRegistry {
     );
     // Inline SDK payloads are compiled alongside their node. Shared identities
     // retain their canonical descriptor and cannot be replaced by local types.
-    for node in aether_node::declarations::registry().inventory() {
+    for node in eos_builtin_nodes::declarations::registry().inventory() {
       for descriptor in node["data_types"].as_array().expect("compiled datatypes") {
         let id = descriptor["id"].as_str().expect("datatype identity");
         if let Some(existing) = registry.data_types.get(id) {
@@ -716,7 +716,7 @@ impl NodeTypeRegistry {
         }
       }
     }
-    for descriptor in aether_node::declarations::registry().metadata() {
+    for descriptor in eos_builtin_nodes::declarations::registry().metadata() {
       registry
         .register_builtin(
           serde_json::from_value(descriptor).expect("compiled built-in declaration"),
@@ -758,7 +758,7 @@ impl NodeTypeRegistry {
           (implementation.kind == "native_plugin"
             && implementation.abi.as_deref() == Some("isos_node_v1"))
             || (implementation.kind == "built_in"
-              && aether_node::declarations::registry()
+              && eos_builtin_nodes::declarations::registry()
                 .get(&node.id)
                 .is_some_and(|definition| definition.executable()))
         })
@@ -815,7 +815,8 @@ impl NodeTypeRegistry {
         "target_type":"eos.interface.egress.camera_flow@v0.2","input":"frame",
         "transport":"in_process","delivery_mode":"event","data_type":"image_frame@v0.2",
         "contract":{"owner":"eos","id":"image_frame@v0.2","version":"0.2"}}));
-      for definition in aether_node::inference::definitions().filter(|definition| definition.frame)
+      for definition in
+        eos_builtin_nodes::inference::definitions().filter(|definition| definition.frame)
       {
         routes.push(serde_json::json!({"source_type":camera.id,"output":"frame",
           "target_type":definition.type_id,"input":"frame",
@@ -839,7 +840,7 @@ impl NodeTypeRegistry {
         }
       }
     }
-    for mut route in aether_node::declarations::routes() {
+    for mut route in eos_builtin_nodes::declarations::routes() {
       let target_type = route["target_type"].as_str().unwrap_or("");
       let input = route["input"].as_str().unwrap_or("");
       let source_type = route["source_type"].as_str().unwrap_or("");
@@ -981,7 +982,7 @@ impl NodeTypeRegistry {
         "invalid admitted payload bound for {id}"
       )));
     }
-    node_sdk::validate_data_payload(descriptor, payload, admitted_limit)
+    island_node_sdk::validate_data_payload(descriptor, payload, admitted_limit)
       .map_err(|error| ProfileError(error.to_string()))?;
     if id == "pose_state@v0.2" {
       let orientation = payload["orientation_xyzw"]
@@ -1357,7 +1358,7 @@ impl NodeTypeRegistry {
             "protobuf command requires exact typed actuator binding".into(),
           ));
         }
-        node_sdk::command_metadata(descriptor).map_err(|e| ProfileError(e.to_string()))?;
+        island_node_sdk::command_metadata(descriptor).map_err(|e| ProfileError(e.to_string()))?;
       }
       if !self.codecs.contains(&descriptor.codec) {
         return Err(ProfileError(format!(
@@ -1478,7 +1479,7 @@ impl NodeTypeRegistry {
         definition.id
       )));
     }
-    node_sdk::validate_endpoints(&value).map_err(|error| ProfileError(error.to_string()))?;
+    island_node_sdk::validate_endpoints(&value).map_err(|error| ProfileError(error.to_string()))?;
     let expected_prefix = if definition.core == "isos" {
       format!("{}.{}.", definition.core, definition.layer)
     } else {

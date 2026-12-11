@@ -75,7 +75,7 @@ Apply 将保存图绑定到已验证的输入并生成归属方配置。Run 复�
 
 EI 聚焦通用决策系统运行框架和模型推理框架。决策框架连接 **Bridge** 的观测与对外 I/O、**Cognition** 的上下文与模型调用，以及 **Mission** 的任务、计划、记忆和执行状态。**System** 组合并监管这些层。[EI 设计规格][doc:design.ei]
 
-**推理框架目标。** 在 EI 的推理图中，节点表示模型权重及使用这些权重的计算，边在节点之间传递张量。推理图位于 EI 的推理实现内部，部署图声明推理能力及其公开端口。目标是用 Rust 实现决策框架与推理框架的共享基础设施，并将可复用的模型执行机制放在 `crates/isos-infra/`。当前已实现的推理节点调用外部 HTTP 模型服务，由该服务持有模型权重。[当前推理运行时][doc:design.ei.cognition.model]
+**推理框架目标。** 在 EI 的推理图中，节点表示模型权重及使用这些权重的计算，边在节点之间传递张量。推理图位于 EI 的推理实现内部，部署图声明推理能力及其公开端口。目标是用 Rust 实现决策框架与推理框架的共享基础设施，并将可复用的模型执行机制放在 `crates/island-infra/`。当前已实现的推理节点调用外部 HTTP 模型服务，由该服务持有模型权重。[当前推理运行时][doc:design.ei.cognition.model]
 
 <a id="eos"></a><a id="全核心组成"></a><a id="已实现基础"></a><a id="未来重点"></a><a id="机器人控制图"></a><a id="doc-system-overview-eos"></a>
 
@@ -109,21 +109,21 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 
 ### 仓库布局
 
-以下目录分别承载部署管理、认知、硬件执行、用户界面及共享契约。
+Rust 工作区位于 `crates/`。共享平台 crate 以 `island-` 开头，管理器及其接口以 `isos-` 开头，硬件归属方以 `eos-` 开头。
 
-**`crates/isos/`：** Rust 部署管理器与本地 API 服务端，负责读取保存图、验证选定软件包、应用部署及监督归属方进程。部署生命周期或服务端改动从此处开始，见 图部署与进程监督。
+**`crates/isos-server/`。** Rust 部署管理器与本地 API 服务端构建 `isos` 命令。它负责读取保存图、验证选定软件包、应用部署及监督归属方进程。见[图部署与进程监督][doc:design.isos]。
 
-**`crates/isos-node/`：** IsOS 内置节点的声明及具体行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
+**`crates/isos-builtin-nodes/`。** IsOS 内置节点的声明及行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
 
-**`crates/isos-node-sdk/`：** IsOS 内置节点编写 SDK，共享类型化声明及生命周期机制。已选节点由 IsOS 服务器拥有，见 [IsOS SDK][doc:sdk.isos]。
+**`crates/isos-node-interface/`。** IsOS Rust 编写 SDK 编译类型化节点声明。IsOS 服务器拥有选中的节点实例。见 [IsOS SDK][doc:sdk.isos]。
 
-**`crates/node-sdk/`：** 通过 IsOS 与 EOS SDK 使用的共享 Rust 节点基础，提供声明、数据类型注册与验证，以及本地生命周期和投递机制。可复用载荷定义来自 `contract/`，公开规则由节点契约维护。
+**共享 Rust crate。** `crates/island-node-sdk/` 为 IsOS 和 EOS SDK 提供声明、数据类型注册、验证及本地生命周期与投递。`crates/island-foundation/` 提供共享时钟、身份、诊断及传输原语。`crates/island-infra/` 为机器学习基础设施保留。
 
 **`ei/`：** Python 认知与执行记账组件。`ei/node/` 保存具体节点，`ei/lib/node/` 提供节点 SDK，`ei/core/` 承载可复用的 Cognition、Mission、Bridge 和生命周期服务。节点特有行为留在节点旁，共享算法及归属方服务属于 上下文、推理与任务执行。
 
-**[`eos/`][doc:eos]。** Rust 硬件与执行组件，包括设备适配器和执行器命令的 Dispatcher 准入。`eos/node/` 保存具体节点，`eos/lib/node/` 提供 EOS SDK 门面，`eos/core/` 拥有可复用的运行时、验证和资源服务，见 硬件资源与命令准入。
+**EOS。** `crates/eos-builtin-nodes/` 保存具体节点，`crates/eos-node-interface/` 提供 EOS SDK，`crates/eos-profile/` 验证图及选定软件包。`crates/eos-owner/` 负责监督、运行时机制与 Dispatcher 准入，`crates/eos-runtime/` 提供安装版本的运行时入口。其他 crate 见 [EOS 源码地图][doc:eos]。
 
-**`ui/`：** React 浏览器工作台、Ink 终端界面及其共享客户端服务。客户端通过服务端 API 检查和操作部署，部署与执行器准入仍由各归属方负责，见[工作台设计][doc:design.isos.ui.webui]。
+**`ui/`。** `isos-ui` 包包含 React 浏览器工作台、Ink 终端界面及其共享客户端服务。客户端通过服务端 API 检查和操作部署，部署与执行器准入仍由各归属方负责，见[工作台设计][doc:design.isos.ui.webui]。
 
 **`contract/`：** 共享的机器可读接口，包括载荷模式、协议、原生头文件、一致性夹具和生成绑定。仓库拥有的可复用公开数据类型在此定义，并由 SDK 暴露；外部软件包通过同一注册表提供自己的命名空间描述符。仅供单个节点或 Core 模块使用的私有类型留在其归属旁。[契约源码地图][doc:contracts]区分编写源与生成消费者。
 

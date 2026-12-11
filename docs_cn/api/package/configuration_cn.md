@@ -14,7 +14,7 @@ JSON 描述符包含 `contract:"isos.package-config@v1"`、`schema_version:"0.1.
 
 检查器可输出 `status:"error"` 并以零状态退出，以报告对有效请求的配置拒绝。子进程超出 10 秒执行期限时，管理器返回 `package_check_timeout`；结果无效或超出大小限制时返回 `package_check_invalid_reply`；异常退出时返回 `package_check_process_failed`；无法准备、启动或监督子进程时返回 `package_check_unavailable`。其他失败可使用 `package_check_failed`。Check 和 Apply 共用这些错误码。执行诊断省略检查器输出及主机路径。
 
-Rust 检查器可将检查函数传给 `isos_node_sdk::package_check::serve_stdio`。SDK 读取一个请求，校验版本和消息边界，并写入有界结果。配置检查完成但拒绝配置时，回调返回包含 `Status::Error` 的 `Reply`。请为目标平台构建自包含的可执行文件。
+Rust 检查器可将检查函数传给 `isos_node_interface::package_check::serve_stdio`。SDK 读取一个请求，校验版本和消息边界，并写入有界结果。配置检查完成但拒绝配置时，回调返回包含 `Status::Error` 的 `Reply`。请为目标平台构建自包含的可执行文件。
 
 Apply 选中声明检查器的软件包时，请求使用 `scope:"selection"`、已保存的 `config` 及按顺序排列的服务实例 ID 列表 `services`。两种作用域使用相同的结果架构。选中软件包但未选中服务时，选择检查请求中的服务列表为空。
 
@@ -24,7 +24,7 @@ Apply 选中声明检查器的软件包时，请求使用 `scope:"selection"`、
 
 管理器把生效的输入 ID 和内容哈希纳入选择 Check 及已应用版本。就地修改文件后，Apply 会在 Run 前检查变化的输入。Rust 辅助函数支持两版请求。使用描述符架构 `0.2.0` 的软件包仍接收原有请求，且没有文件挂载。
 
-**C++ 检查器。** 使用 C++ 脚手架 `sdk/` 中的 `isos_package_check.hpp` 及配套的 `isos_node_json.hpp`，也可从 [SDK 源码](../../../eos/lib/node/include/isos_package_check.hpp)获取同一头文件。为发行目标链接自包含的 C++17 可执行文件，例如 `c++ -std=c++17 -static -I sdk check.cpp -o check`。程序以 `isos::package_check::serve_stdio(check)` 的返回值作为退出状态。回调接收 `const Request&`，返回包含状态 `Status::Ok` 或 `Status::Error`、消息及可选字段指针的 `Reply`。可通过 `request.at("/host/field")` 读取字段的 JSON 值。
+**C++ 检查器。** 使用 C++ 脚手架 `sdk/` 中的 `isos_package_check.hpp` 及配套的 `isos_node_json.hpp`，也可从 [SDK 源码](../../../crates/eos-node-interface/include/isos_package_check.hpp)获取同一头文件。为发行目标链接自包含的 C++17 可执行文件，例如 `c++ -std=c++17 -static -I sdk check.cpp -o check`。程序以 `isos::package_check::serve_stdio(check)` 的返回值作为退出状态。回调接收 `const Request&`，返回包含状态 `Status::Ok` 或 `Status::Error`、消息及可选字段指针的 `Reply`。可通过 `request.at("/host/field")` 读取字段的 JSON 值。
 
 **Python 检查器。** 使用描述符架构 `0.4.0`。把包内脚本相对路径写入 `check.entrypoint`，其 SHA-256 写入 `check.sha256`，并通过 `check.python.root` 和 `check.python.files[]` 声明运行时。数组里的每项包含相对于运行时根目录的 `path` 及 `sha256`。必须包含 `bin/python3.12` 与标准库 ZIP `lib/python312.zip`。如果运行时仅包含基础解释器和纯 Python 标准库，使用不压缩的 ZIP。使用动态链接运行时时，将加载器放到 `lib/loader.so`，并以链接器所用名称将依赖的共享库放到 `lib/`。所需的 CPython 扩展模块放到 `lib/python3.12/lib-dynload/`。经验证的运行时上限为 128 个文件、64 MiB。脚本接收 v2 请求，未激活任何文件输入时其中的 `inputs` 为空对象。
 

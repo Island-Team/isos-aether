@@ -4,7 +4,7 @@
 
 [中文][doc:design.isos.sdk:zh] | [Graph deployment and process supervision][doc:design.isos] > Built-in discovery and UI event hosting
 
-IsOS builds repository-owned Rust node declarations from `crates/isos-node/<layer>/<group>/<node>.rs`. The compiled registry contains the type declaration and factory. For UI event nodes, discovery also registers the leaf's event binding and callback. The same build includes the Workbench components that render their declared presentation metadata.
+IsOS builds repository-owned Rust node declarations from `crates/isos-builtin-nodes/<layer>/<group>/<node>.rs`. The compiled registry contains the type declaration and factory. For UI event nodes, discovery also registers the leaf's event binding and callback. The same build includes the Workbench components that render their declared presentation metadata.
 
 ## Select and invoke a node
 

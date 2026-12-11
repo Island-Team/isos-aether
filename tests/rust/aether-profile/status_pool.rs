@@ -1,4 +1,4 @@
-use aether_node_profile::{DataClass, NodeTypeRegistry, PortTransport, SettingType};
+use eos_profile::{DataClass, NodeTypeRegistry, PortTransport, SettingType};
 
 #[test]
 fn status_pool_declares_exact_read_only_observation_contract() {

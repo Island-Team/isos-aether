@@ -89,7 +89,7 @@ class ScriptRuntimeTest(unittest.TestCase):
             (root / "Cargo.toml").touch()
         package = (
             root
-            / ("crates/isos-foundation/python" if source else "ei/pkg")
+            / ("crates/island-foundation/python" if source else "ei/pkg")
             / "isos_foundation"
         )
         package.mkdir(parents=True)
