@@ -10,7 +10,7 @@ EOS 将部署连接到设备与仿真器，为读取方保留类型化观测，�
 | --- | --- |
 | `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` | 节点声明及具体内置行为；同名层／组文件保存复用逻辑。 |
 | `crates/eos-node-interface/` | 通用类型化编写、编译、本地运行时、FIFO 路由及原生软件适配器。 |
-| `crates/eos-foundation/` | 时钟、诊断、有界 I/O 和日志基础。 |
+| `crates/eos-lib/` | 时钟、诊断、有界 I/O 和日志基础。 |
 | `crates/eos-skill/` | 受限技能可执行文件 SDK。 |
 | `crates/eos-profile/` | 图／软件包准入及兼容直接调用门面。 |
 | `crates/eos-owner/` | 归属方／工作进程编排、provider 传输和池 broker。 |

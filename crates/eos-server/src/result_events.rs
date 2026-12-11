@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::Mutex;
 
-use eos_foundation::events::{Event, EventSink, valid_run_id};
-use eos_foundation::time::Clock;
+use eos_lib::events::{Event, EventSink, valid_run_id};
+use eos_lib::time::Clock;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -164,8 +164,8 @@ impl ResultEvents {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use eos_foundation::events::Source;
-  use eos_foundation::time::SystemClock;
+  use eos_lib::events::Source;
+  use eos_lib::time::SystemClock;
   use std::io;
   use std::io::Read;
   use std::net::{TcpListener, TcpStream};

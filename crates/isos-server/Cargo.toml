@@ -43,7 +43,7 @@ island-foundation = { path = "../island-foundation" }
 island-node-sdk = { path = "../island-node-sdk" }
 
 [dev-dependencies]
-eos-foundation = { path = "../eos-foundation" }
+eos-lib = { path = "../eos-lib" }
 tower = { version = "0.5", features = ["util"] }
 
 [[test]]

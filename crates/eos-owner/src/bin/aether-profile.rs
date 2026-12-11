@@ -52,7 +52,7 @@ fn validate_file(path: &Path, registry: &NodeTypeRegistry) -> Result<(), Box<dyn
   Ok(())
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
-  eos_foundation::diagnostics::initialize()?;
+  eos_lib::diagnostics::initialize()?;
   if env::args().nth(1).as_deref() == Some("--capabilities") {
     println!(
       "{}",

@@ -11,10 +11,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use eos_foundation::events::{
+use eos_lib::events::{
   Event, EventSink, DiagnosticSink, Reason, Source, Stage, local_run_id, valid_digest, valid_run_id,
 };
-use eos_foundation::time::SystemClock;
+use eos_lib::time::SystemClock;
 use crate::transport::http::{read_request, reply, reply_with_headers};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -40,7 +40,7 @@ extern "C" fn on_signal(_: libc::c_int) {
 }
 
 fn main() {
-  if let Err(error) = eos_foundation::diagnostics::initialize() {
+  if let Err(error) = eos_lib::diagnostics::initialize() {
     eprintln!("aether-server: invalid logging configuration: {error}");
     std::process::exit(1);
   }
@@ -57,8 +57,8 @@ fn main() {
     return;
   }
   if let Err(error) = launch() {
-    if let Ok(directory) = eos_foundation::diagnostics::directory() {
-      eos_foundation::diagnostics::report(
+    if let Ok(directory) = eos_lib::diagnostics::directory() {
+      eos_lib::diagnostics::report(
         &directory,
         "bridge",
         "error",
@@ -566,7 +566,7 @@ fn serve(
   }
 }
 
-fn send_control_response<W: std::io::Write, C: eos_foundation::time::Clock>(
+fn send_control_response<W: std::io::Write, C: eos_lib::time::Clock>(
   stream: &mut TcpStream,
   response: Value,
   origin: Option<&str>,

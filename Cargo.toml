@@ -1,7 +1,7 @@
 [workspace]
 members = [
   "crates/eos-builtin-nodes",
-  "crates/eos-foundation",
+  "crates/eos-lib",
   "crates/eos-node-interface",
   "crates/eos-owner",
   "crates/eos-profile",

@@ -10,7 +10,7 @@ The [node SDK][doc:sdk.eos] covers authoring, the [runtime design][doc:design.eo
 | --- | --- |
 | `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` | declarations and concrete built-in behavior; namesake layer/group files hold reuse. |
 | `crates/eos-node-interface/` | generic typed authoring, compilation, local runtime, FIFO router and native software adapter. |
-| `crates/eos-foundation/` | clocks, diagnostics, bounded I/O and journal primitives. |
+| `crates/eos-lib/` | clocks, diagnostics, bounded I/O and journal primitives. |
 | `crates/eos-skill/` | confined skill executable SDK. |
 | `crates/eos-profile/` | graph/package admission and compatible direct-call facades. |
 | `crates/eos-owner/` | owner/worker orchestration, provider transport and pool broker. |

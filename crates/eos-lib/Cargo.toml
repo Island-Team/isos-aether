@@ -1,5 +1,5 @@
 [package]
-name = "eos-foundation"
+name = "eos-lib"
 version.workspace = true
 edition.workspace = true
 description = "Small shared primitives and bounded EOS events"

@@ -24,7 +24,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
   static QUEUE: OnceLock<Option<mpsc::SyncSender<Entry>>> = OnceLock::new();
   QUEUE
     .get_or_init(|| {
-      let dir = eos_foundation::diagnostics::directory().ok()?;
+      let dir = eos_lib::diagnostics::directory().ok()?;
       let (send, recv) = mpsc::sync_channel(256);
       std::thread::Builder::new()
         .name("eos-node-logs".into())
@@ -33,7 +33,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
             match entry {
               Entry::Record(record) => {
                 write_losses(&dir);
-                if eos_foundation::diagnostics::append_record(&dir, &record).is_err() {
+                if eos_lib::diagnostics::append_record(&dir, &record).is_err() {
                   LOST.fetch_add(1, Ordering::Relaxed);
                 }
               }
@@ -53,7 +53,7 @@ fn queue() -> Option<&'static mpsc::SyncSender<Entry>> {
 fn write_losses(dir: &Path) {
   let dropped = LOST.swap(0, Ordering::Relaxed);
   if dropped != 0
-    && eos_foundation::diagnostics::write(
+    && eos_lib::diagnostics::write(
       dir,
       "node_runtime",
       "warn",

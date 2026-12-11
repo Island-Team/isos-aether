@@ -164,16 +164,16 @@ mod identity_tests {
     );
     let mut eos_bytes = Vec::new();
     {
-      let sink = eos_foundation::events::EventSink::new(
-        eos_foundation::events::Source::Eos,
+      let sink = eos_lib::events::EventSink::new(
+        eos_lib::events::Source::Eos,
         "r_shared_id".to_owned(),
         &mut eos_bytes,
-        eos_foundation::time::SystemClock,
+        eos_lib::time::SystemClock,
       )
       .unwrap();
       sink
         .emit_correlated(
-          eos_foundation::events::Event::Ready { node_count: 1 },
+          eos_lib::events::Event::Ready { node_count: 1 },
           None,
           Some(&correlation),
         )

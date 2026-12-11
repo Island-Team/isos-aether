@@ -6,7 +6,7 @@ license.workspace = true
 autobins = false
 
 [dependencies]
-eos-foundation = { path = "../eos-foundation" }
+eos-lib = { path = "../eos-lib" }
 eos-node-interface = { path = "../eos-node-interface" }
 island-foundation = { path = "../island-foundation" }
 eos-profile = { path = "../eos-profile" }

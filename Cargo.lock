@@ -418,7 +418,7 @@ name = "eos-builtin-nodes"
 version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
- "eos-foundation",
+ "eos-lib",
  "eos-node-interface",
  "jpeg-decoder",
  "jsonschema",
@@ -431,7 +431,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "eos-foundation"
+name = "eos-lib"
 version = "0.2.3"
 dependencies = [
  "island-foundation",
@@ -457,7 +457,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "eos-builtin-nodes",
- "eos-foundation",
+ "eos-lib",
  "eos-node-interface",
  "eos-profile",
  "island-foundation",
@@ -506,7 +506,7 @@ name = "eos-server"
 version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
- "eos-foundation",
+ "eos-lib",
  "eos-owner",
  "eos-profile",
  "libc",
@@ -1080,7 +1080,7 @@ dependencies = [
  "chrono",
  "clap",
  "clap_complete",
- "eos-foundation",
+ "eos-lib",
  "flate2",
  "futures-util",
  "hex",

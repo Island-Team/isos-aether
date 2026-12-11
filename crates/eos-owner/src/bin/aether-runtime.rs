@@ -484,7 +484,7 @@ fn serve(
   Ok(())
 }
 pub fn main() -> Result<(), Box<dyn Error>> {
-  eos_foundation::diagnostics::initialize()?;
+  eos_lib::diagnostics::initialize()?;
   let args: Vec<_> = env::args().collect();
   if args.get(1).is_some_and(|arg| arg == "dispatcher-worker") {
     return dispatcher::serve_worker().map_err(Into::into);

@@ -9,7 +9,7 @@ name = "aether-server"
 path = "src/main.rs"
 
 [dependencies]
-eos-foundation = { path = "../eos-foundation" }
+eos-lib = { path = "../eos-lib" }
 eos-owner = { path = "../eos-owner" }
 eos-profile = { path = "../eos-profile" }
 serde_json = "1"
