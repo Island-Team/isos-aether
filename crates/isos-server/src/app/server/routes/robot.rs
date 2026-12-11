@@ -8,11 +8,7 @@ use std::os::fd::AsRawFd;
 fn robot_controller(node: &Value) -> bool {
   matches!(
     node["node_type"].as_str(),
-    Some(
-      "ei.cognition.context.robot_event@v0.2"
-        | "ei.cognition.context.robot@v0.2"
-        | "ei.bridge.command.robot@v0.2"
-    )
+    Some("ei.cognition.context.robot_event@v0.2" | "ei.bridge.command.robot@v0.2")
   )
 }
 
@@ -287,7 +283,7 @@ mod tests {
     graph["cores"]["isos"]["layers"]["ui"]["groups"]["text"]["nodes"]["goal"] =
       json!({"node_type":isos_builtin_nodes::ui::text::input::TYPE});
     graph["cores"]["ei"]["layers"]["cognition"]["groups"]["context"]["nodes"]["robot"] = json!({
-      "node_type":"ei.cognition.context.robot@v0.2",
+      "node_type":"ei.cognition.context.robot_event@v0.2",
       "inputs":{"goal":{"sources":[{"node":"isos/ui/text/goal","output":"text"}],"desired_rate_hz":{"max":1}}}
     });
     assert!(!robot_controller(

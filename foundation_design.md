@@ -21,6 +21,8 @@ Each core also owns its server API. The IsOS Web client and TUI import their sha
 
 **Implemented authoring boundary.** Package Build emits a verified type usage index from graph port declarations, and the manager applies the same projection to IsOS, EI, and EOS graph catalogs. EI owner-only inputs can take Python models directly. They remain typed at runtime and stay outside the generated graph contracts. Existing shared payload schemas still use their current sources during the Protobuf migration.
 
+**Command graph cutover.** The EI dispatch and robot context nodes and the EOS ingress and multi-part Dispatcher use the published `_event@v0.2` node types. For a saved graph using a retired variant, replace its node type with the corresponding event variant and keep the node path. Custom graph nodes must bind `robot_command@v0.2` or `command_receipt@v0.2` and use `event_id`. The private EOS debug response continues to use `command_id`.
+
 ## Unified Protobuf pool
 
 The IsOS-managed Protobuf pool gives the compiler and catalog generator one filesystem root for repository and package builds. The repository and package checkouts remain the editing locations. Each build selects a read-only snapshot inside the pool that contains the repository or installed product’s canonical inputs, the package sources, and the exact verified dependency closure. IsOS resolves imports inside that snapshot and rejects missing imports, ambiguous paths, duplicate fully qualified symbols, and direct imports from undeclared dependencies. A transitive import follows the declaring provider’s locked closure.

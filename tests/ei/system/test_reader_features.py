@@ -60,7 +60,6 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   assert identity["supported_graph_versions"] == ["0.2.1"]
   assert identity["supported_node_type_versions"] == ["0.2"]
   assert identity["supported_node_types"] == [
-    "ei.bridge.command.dispatch@v0.2",
     "ei.bridge.command.dispatch_event@v0.2",
     "ei.bridge.command.robot@v0.2",
     "ei.bridge.command.translator@v0.2",
@@ -73,7 +72,6 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
     "ei.bridge.output.model_monitor@v0.2",
     "ei.cognition.context.compiler@v0.2",
     "ei.cognition.context.part@v0.2",
-    "ei.cognition.context.robot@v0.2",
     "ei.cognition.context.robot_event@v0.2",
     "ei.cognition.model.anthropic@v0.2",
     "ei.cognition.model.infer@v0.2",

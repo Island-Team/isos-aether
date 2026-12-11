@@ -36,7 +36,7 @@ def fragment() -> dict:
         },
     }
     result["nodes"]["eos/primary/dispatcher/parts/control"] = {
-        "node_type": "eos.dispatcher.parts.control@v0.2",
+        "node_type": "eos.dispatcher.parts.control_event@v0.2",
         "settings": {
             "parts": [
                 {"port": "torso", "hardware_node": body, "hardware_input": "command"}

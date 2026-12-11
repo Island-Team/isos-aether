@@ -259,13 +259,9 @@ def compose(
     dispatcher_node = nodes.get(dispatcher)
     if (
         dispatcher_node is None
-        or dispatcher_node["node_type"] not in (
-            "eos.dispatcher.parts.control@v0.2",
-            "eos.dispatcher.parts.control_event@v0.2",
-        )
+        or dispatcher_node["node_type"] != "eos.dispatcher.parts.control_event@v0.2"
     ):
         raise ValueError("discovered Dispatcher must exist in the hardware fragment")
-    dispatcher_node["node_type"] = "eos.dispatcher.parts.control_event@v0.2"
     dispatcher_node.setdefault("inputs", {})["request"] = {
         "node": ingress,
         "output": "command",

@@ -26,7 +26,7 @@ include!(concat!(env!("OUT_DIR"), "/skill_demo_modules.rs"));
 pub const STATUS_POOL_CHAIN: [&str; 6] = [
   "eos.interface.ingress.trigger@v0.2",
   "eos.skill.demo.joint_position@v0.2",
-  "eos.dispatcher.parts.control@v0.2",
+  "eos.dispatcher.parts.control_event@v0.2",
   "eos.hardware.mock.arm@v0.2",
   "eos.hardware.mock.arm_observer@v0.2",
   "eos.hardware.status.pool@v0.2",

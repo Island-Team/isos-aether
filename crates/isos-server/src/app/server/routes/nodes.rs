@@ -28,7 +28,7 @@ const CHAIN: [(&str, &str, &str); 6] = [
     "command",
     "activation",
   ),
-  ("eos.dispatcher.parts.control@v0.2", "arm", "arm"),
+  ("eos.dispatcher.parts.control_event@v0.2", "arm", "arm"),
   ("eos.hardware.mock.arm@v0.2", "observation", "command"),
 ];
 

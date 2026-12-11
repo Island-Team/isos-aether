@@ -558,13 +558,6 @@ mod tests {
       project_field(&schema).unwrap().0.type_name(Language::Rust),
       "Choice1"
     );
-    assert_eq!(
-      project_field(&schema, false)
-        .unwrap()
-        .0
-        .type_name(Language::Rust),
-      "Nullable<String>"
-    );
   }
 
   #[test]

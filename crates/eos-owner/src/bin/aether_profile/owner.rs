@@ -2,7 +2,7 @@
 #[path = "dispatcher_wire.rs"]
 mod dispatcher_wire;
 use dispatcher_wire::{command_receipt, owner_command, validate_sdk_dispatcher_batch, DispatcherGrant};
-use eos_builtin_nodes::contracts::CommandWire;
+use eos_builtin_nodes::contracts::RECEIPT_TYPE;
 
 use crate::node_diagnostics::NodeDiagnostics;
 use std::{
@@ -1996,11 +1996,10 @@ fn run_native(
         {
           return json!({"ok":false,"error":"sdk_dispatcher_grant_invalid"});
         }
-        let Some(wire) = compiled
+        if !compiled
           .outputs()
-          .find(|port| port.name == receipt)
-          .and_then(|port| CommandWire::from_receipt(port.datatype.id.as_str()))
-        else {
+          .any(|port| port.name == receipt && port.datatype.id == RECEIPT_TYPE)
+        {
           return json!({"ok":false,"error":"dispatcher_receipt_port_invalid"});
         };
         sdk_dispatcher_grants.insert(
@@ -2008,7 +2007,6 @@ fn run_native(
           DispatcherGrant {
             dispatcher: dispatcher.into(),
             receipt: receipt.into(),
-            wire,
           },
         );
       }
@@ -2728,9 +2726,10 @@ fn run_native(
         if node.debug_endpoints.contains(&endpoint.name)
           && endpoint.role == eos_node_interface::EndpointRole::Service
           && definition.safety_adapter_type.is_some()
-          && definition.outputs.iter().any(|port| {
-            port.name == endpoint.output && port.data_type.id() == "command_receipt@v0.1"
-          })
+          && definition
+            .outputs
+            .iter()
+            .any(|port| port.name == endpoint.output && port.data_type.id() == RECEIPT_TYPE)
         {
           state.debug_endpoints.insert(
             (node.path().into(), endpoint.name.clone()),
@@ -3713,7 +3712,7 @@ fn lifecycle(
       "port":input,"payload":request["payload"],"command_id":id,"run_id":run_id,"revision":revision,
       "dispatcher":dispatcher,"part_port":part,"deadline_monotonic_ns":deadline});
     let admission = lifecycle("command", &command, registry, state, socket);
-    let receipt = command_receipt(CommandWire::Legacy, &command, &admission);
+    let receipt = command_receipt("command_id", &command, &admission);
     return json!({"ok":true,"schema_version":1,"core":"eos","node":node,"port":endpoint,
       "run_id":run_id,"revision":revision,"id":id,"status":if receipt["ok"] == true {"succeeded"} else if receipt["outcome"] == "unknown" {"outcome_unknown"} else {"failed"},"result":receipt});
   }
@@ -4135,15 +4134,11 @@ fn lifecycle(
       }
       let source = emitted["node"].as_str().unwrap_or("");
       let port = emitted["receipt_port"].as_str().unwrap_or("");
-      let Some(grant) = state.sdk_dispatcher_grants.get(source) else {
-        return json!({"ok":false,"error":"sdk_dispatcher_capability_required"});
-      };
-      let wire = grant.wire;
       if state
         .native_outputs
         .get(&(source.into(), port.into()))
         .map(String::as_str)
-        != Some(wire.receipt())
+        != Some(RECEIPT_TYPE)
       {
         return json!({"ok":false,"error":"dispatcher_receipt_port_invalid"});
       }
@@ -4153,12 +4148,12 @@ fn lifecycle(
       } else {
         "command"
       };
-      let command = owner_command(wire, intent, operation, run_id, revision);
+      let command = owner_command(intent, operation, run_id, revision);
       let admission = match validate_sdk_command_type(intent, &state.external_ports) {
         Ok(()) => lifecycle(operation, &command, registry, state, socket),
         Err(error) => json!({"ok":false,"outcome":"rejected","error":error}),
       };
-      let receipt = command_receipt(wire, &command, &admission);
+      let receipt = command_receipt("event_id", &command, &admission);
       let output = json!({"node":source,"output":{"port":port,"payload":receipt}});
       state.sdk_receipts.insert(source.into(), output.clone());
       outputs.push(output);
@@ -7069,10 +7064,9 @@ mod tests {
       DispatcherGrant {
         dispatcher: "eos/dispatcher/parts/control".into(),
         receipt: "receipt".into(),
-        wire: CommandWire::Legacy,
       },
     )]);
-    let good = json!({"node":source,"receipt_port":"receipt","dispatcher_intent":{"op":"stop","command_id":"stop-1","dispatcher":"eos/dispatcher/parts/control"}});
+    let good = json!({"node":source,"receipt_port":"receipt","dispatcher_intent":{"op":"stop","event_id":"stop-1","dispatcher":"eos/dispatcher/parts/control"}});
     assert!(validate_sdk_dispatcher_batch(std::slice::from_ref(&good), &grants, &registry).is_ok());
     assert_eq!(
       validate_sdk_dispatcher_batch(&[good.clone(), good.clone()], &grants, &registry),
@@ -7126,7 +7120,7 @@ mod tests {
     let directory = tempfile::tempdir().unwrap();
     let path = "eos/interface/ingress/command";
     let revision = "a".repeat(64);
-    let output = json!({"node":path,"output":{"port":"receipt","payload":{"command_id":"stop-1","ok":true,"outcome":"stopped","dispatcher":"eos/dispatcher/parts/control","error":null}}});
+    let output = json!({"node":path,"output":{"port":"receipt","payload":{"event_id":"stop-1","ok":true,"outcome":"stopped","dispatcher":"eos/dispatcher/parts/control","error":null}}});
     let mut state = State {
       run_id: "run_1".into(),
       revision: revision.clone(),

@@ -44,16 +44,16 @@ mod catalog_visibility_tests {
     let catalog = json!({"types":[
       {"id":"eos.dispatcher.arm.delta@v0.2"},
       {"id":"isos.eos_dispatcher.primitive_base@v0.2"},
-      {"id":"eos.dispatcher.parts.control@v0.2"}
+      {"id":"eos.dispatcher.parts.control_event@v0.2"}
     ],"port_routes":[
       {"source_type":"eos.dispatcher.arm.delta@v0.2","target_type":"eos.hardware.mock.arm@v0.2"},
-      {"source_type":"eos.hardware.mock.arm@v0.2","target_type":"eos.dispatcher.parts.control@v0.2"}
+      {"source_type":"eos.hardware.mock.arm@v0.2","target_type":"eos.dispatcher.parts.control_event@v0.2"}
     ]});
     let visible = public_catalog(catalog, "0.3.1");
     assert_eq!(visible["types"].as_array().unwrap().len(), 1);
     assert_eq!(
       visible["types"][0]["id"],
-      "eos.dispatcher.parts.control@v0.2"
+      "eos.dispatcher.parts.control_event@v0.2"
     );
     assert_eq!(visible["port_routes"].as_array().unwrap().len(), 1);
   }

@@ -8,7 +8,7 @@ import { addNode, graphNodes, partNodeType, removeNode, renameNode, setDispatche
 import { PartBindingEditor } from '@/components/isos/PartBindingEditor';
 
 const part: NodeTypeDefinition = { id: partNodeType, core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] };
-const legacy = { ...part, id: 'eos.dispatcher.parts.control@v0.2' };
+const legacy = { ...part, id: 'eos.dispatcher.parts.control_event@v0.2' };
 const contract = { owner: 'isos', id: 'joint_position_command@v0.2', version: '1.0' };
 const armType: NodeTypeDefinition = { ...part, id: 'eos.hardware.mock.arm@v0.2', layer: 'hardware', group: 'mock', kind: 'manipulator', lifecycle: 'adapter', inputs: [{ name: 'command', required: true, data_class: 'command', data_type: contract.id, contract, transport: 'in_process', delivery_mode: 'event' }] };
 const types = [part, legacy, armType];

@@ -888,7 +888,7 @@ mod tests {
     );
     assert_eq!(
       reply["catalog"]["types"].as_array().unwrap().len(),
-      21 + eos_builtin_nodes::inference::definitions().count()
+      19 + eos_builtin_nodes::inference::definitions().count()
         + eos_builtin_nodes::pool::node_types().len()
     );
     assert_eq!(

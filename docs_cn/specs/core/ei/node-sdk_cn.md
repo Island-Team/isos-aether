@@ -251,8 +251,7 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 
 | 类型 | 层 / 组 | 图执行 |
 | --- | --- | --- |
-| [ei.bridge.command.dispatch@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
-| ei.bridge.command.dispatch_event@v0.2 | bridge/command | 可用 |
+| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command_cn.md) | bridge/command | 可用 |
 | ei.bridge.command.robot@v0.2 | bridge/command | 可用 |
 | ei.bridge.command.translator@v0.2 | bridge/command | 可用 |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input_cn.md) | bridge/input | 可用 |
@@ -264,8 +263,7 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | ei.bridge.output.model_monitor@v0.2 | bridge/output | 可用 |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context_cn.md) | cognition/context | 可用 |
 | ei.cognition.context.part@v0.2 | cognition/context | 可用 |
-| [ei.cognition.context.robot@v0.2](../../node/ei/cognition/context/robot_cn.md) | cognition/context | 可用 |
-| ei.cognition.context.robot_event@v0.2 | cognition/context | 可用 |
+| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot_cn.md) | cognition/context | 可用 |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model_cn.md) | cognition/model | 可用 |
 | ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.llama@v0.2 | cognition/model | 可用 |

@@ -601,6 +601,8 @@
     }
   ],
   "retired_schema_ids": [
+    "egia.contracts.node.command_receipt.v0.1",
+    "egia.contracts.node.robot_command.v0.1",
     "egia.contracts.perception.model.chat_completion_request.v1",
     "egia.contracts.perception.model.chat_completion_response.v1",
     "egia.contracts.perception.model.pose_request.v1",

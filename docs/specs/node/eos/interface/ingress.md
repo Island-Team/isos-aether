@@ -28,13 +28,13 @@ EOS receives the [button activation payload][doc:types.button-activation] with r
 
 <a id="command"></a><a id="eosinterfaceingresscommandv02"></a><a id="doc-nodes-eos-interface-eosinterfaceingresscommandv02"></a>
 
-## eos.interface.ingress.command@v0.2
+## eos.interface.ingress.command_event@v0.2
 
-The event-based robot graph selects `eos.interface.ingress.command_event@v0.2`, with the same settings and port names. Both `command` ports use `robot_command@v0.2`; ingress preserves `event_id` and connects to `eos.dispatcher.parts.control_event@v0.2`. The original `eos.interface.ingress.command@v0.2` uses the following v0.1 payload.
+Both `command` ports use `robot_command@v0.2`; ingress preserves `event_id` and connects to `eos.dispatcher.parts.control_event@v0.2`.
 
-This executable EOS SDK node receives `command: robot_command@v0.1` from the EI command bridge over the run-fenced Unix carrier, validates the envelope and publishes the same command through its in-process `command` output. Connect that output to the selected Dispatcher’s `request` input. Ingress does not invoke Dispatcher admission or emit receipts. The Dispatcher’s separate `receipt` output returns the actual admission outcome to EI context.
+This executable EOS SDK node receives `command: robot_command@v0.2` from the EI command bridge over the run-fenced Unix carrier, validates the envelope and publishes the same command through its in-process `command` output. Connect that output to the selected Dispatcher’s `request` input. Ingress does not invoke Dispatcher admission or emit receipts. The Dispatcher’s separate `receipt` output returns the actual admission outcome to EI context.
 
-The shared command carries `op`, `command_id` and owner-local `dispatcher`. `op: command` additionally names `node`, `port`, `part_port` and the exact hardware command `payload`. Optional `data_type` must match that hardware port. `op: stop` requests scoped Dispatcher Stop through the same graph path. Shared schemas own exact fields and bounds.
+The shared command carries `op`, `event_id` and owner-local `dispatcher`. `op: command` additionally names `node`, `port`, `part_port` and the exact hardware command `payload`. Optional `data_type` must match that hardware port. `op: stop` requests scoped Dispatcher Stop through the same graph path. Shared schemas own exact fields and bounds.
 
 | Setting | Default | Behavior |
 | --- | --- | --- |

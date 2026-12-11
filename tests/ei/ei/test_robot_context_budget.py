@@ -4,6 +4,7 @@ import copy
 import json
 
 import pytest
+
 from ei.node.cognition.context.robot_task import parse_decision
 from ei.node.cognition.model.compact import parse, render
 from ei.node.cognition.model.llama import GraphInferenceSettings, LlamaInference
@@ -123,7 +124,7 @@ def test_actual_backend_token_count_and_output_reservation(
 
 
 def test_context_has_no_independent_request_byte_limit():
-  from ei.node.cognition.context.robot import ContextSettings
+  from ei.node.cognition.context.robot_event import ContextSettings
 
   assert "max_model_request_bytes" not in ContextSettings.model_fields
   with pytest.raises(ValueError):

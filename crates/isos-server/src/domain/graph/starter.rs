@@ -516,7 +516,7 @@ mod tests {
     assert_eq!(flat["version"], "0.2.1");
     assert_eq!(
       flat["nodes"]["eos/primary/dispatcher/parts/control"]["node_type"],
-      "eos.dispatcher.parts.control@v0.2"
+      "eos.dispatcher.parts.control_event@v0.2"
     );
     assert_eq!(
       flat["nodes"]["eos/primary/hardware/mock/arm"]["inputs"]["command"],

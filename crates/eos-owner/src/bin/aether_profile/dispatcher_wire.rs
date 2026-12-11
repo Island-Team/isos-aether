@@ -1,5 +1,5 @@
 //! Versioned SDK command admission and translation to the durable Dispatcher protocol.
-use eos_builtin_nodes::contracts::CommandWire;
+use eos_builtin_nodes::contracts::COMMAND_TYPE;
 use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 pub(super) struct DispatcherGrant {
   pub dispatcher: String,
   pub receipt: String,
-  pub wire: CommandWire,
 }
 
 /// Validate the complete capability batch before admitting any effect. This
@@ -37,7 +36,7 @@ pub(super) fn validate_sdk_dispatcher_batch(
       return Err("sdk_dispatcher_grant_mismatch");
     }
     if registry
-      .validate_data_payload(grant.wire.command(), &emitted["dispatcher_intent"])
+      .validate_data_payload(COMMAND_TYPE, &emitted["dispatcher_intent"])
       .is_err()
     {
       return Err("invalid_command_payload");
@@ -46,7 +45,7 @@ pub(super) fn validate_sdk_dispatcher_batch(
   Ok(())
 }
 
-pub(super) fn command_receipt(wire: CommandWire, command: &Value, admission: &Value) -> Value {
+pub(super) fn command_receipt(identity_field: &str, command: &Value, admission: &Value) -> Value {
   let outcome = admission["outcome"]
     .as_str()
     .unwrap_or(if command["op"] == "stop_dispatcher" {
@@ -71,12 +70,11 @@ pub(super) fn command_receipt(wire: CommandWire, command: &Value, admission: &Va
   } else {
     "unknown"
   };
-  json!({(wire.id_field()):command["command_id"],"ok":admission["ok"]==true,"outcome":outcome,"dispatcher":command["dispatcher"],"error":admission.get("error").cloned().unwrap_or(Value::Null)})
+  json!({(identity_field):command["command_id"],"ok":admission["ok"]==true,"outcome":outcome,"dispatcher":command["dispatcher"],"error":admission.get("error").cloned().unwrap_or(Value::Null)})
 }
 
 /// Keep the exact caller identity for deduplication in the existing journal.
 pub(super) fn owner_command(
-  wire: CommandWire,
   intent: &Value,
   operation: &str,
   run_id: &str,
@@ -84,7 +82,7 @@ pub(super) fn owner_command(
 ) -> Value {
   let mut command = intent.clone();
   if let Some(object) = command.as_object_mut() {
-    if let Some(id) = object.remove(wire.id_field()) {
+    if let Some(id) = object.remove("event_id") {
       object.insert("command_id".into(), id);
     }
   }
@@ -118,51 +116,42 @@ mod tests {
   }
 
   #[test]
-  fn event_and_legacy_envelopes_reserve_the_same_command_identity() {
+  fn graph_events_retain_durable_identity_and_private_debug_receipts() {
     let dispatcher = "eos/dispatcher/parts/control";
-    let source = "eos/dispatcher/parts/control";
     let id = "id1_0123456789abcdef0123456789abcdef_1";
     let registry = NodeTypeRegistry::builtin();
-    let mut normalized = Vec::new();
-    for wire in [CommandWire::Legacy, CommandWire::Event] {
-      let grants = BTreeMap::from([(
-        source.into(),
-        DispatcherGrant {
-          dispatcher: dispatcher.into(),
-          receipt: "receipt".into(),
-          wire,
-        },
-      )]);
-      let intent = json!({"op":"stop",(wire.id_field()):id,"dispatcher":dispatcher});
-      let envelope = json!({"node":source,"receipt_port":"receipt","dispatcher_intent":intent});
-      assert_eq!(
-        validate_sdk_dispatcher_batch(std::slice::from_ref(&envelope), &grants, &registry),
-        Ok(())
-      );
-      let mut mixed = envelope;
-      mixed["dispatcher_intent"]["command_id"] = json!(id);
-      mixed["dispatcher_intent"]["event_id"] = json!(id);
-      assert_eq!(
-        validate_sdk_dispatcher_batch(&[mixed], &grants, &registry),
-        Err("invalid_command_payload")
-      );
-      let command = owner_command(wire, &intent, "stop_dispatcher", "run_1", &"a".repeat(64));
-      for (ok, outcome) in [
-        (true, "stopped"),
-        (false, "stop_uncertain"),
-        (true, "completed"),
-        (false, "rejected"),
-        (false, "unknown"),
-      ] {
-        let receipt = command_receipt(wire, &command, &json!({"ok":ok,"outcome":outcome}));
-        assert_eq!(receipt[wire.id_field()], id);
-        assert_eq!(receipt["outcome"], outcome);
-        assert!(registry
-          .validate_data_payload(wire.receipt(), &receipt)
-          .is_ok());
-      }
-      normalized.push(command);
-    }
-    assert_eq!(normalized[0], normalized[1]);
+    let grants = BTreeMap::from([(
+      dispatcher.into(),
+      DispatcherGrant {
+        dispatcher: dispatcher.into(),
+        receipt: "receipt".into(),
+      },
+    )]);
+    let intent = json!({"op":"stop","event_id":id,"dispatcher":dispatcher});
+    let envelope = json!({"node":dispatcher,"receipt_port":"receipt","dispatcher_intent":intent});
+    assert_eq!(
+      validate_sdk_dispatcher_batch(std::slice::from_ref(&envelope), &grants, &registry),
+      Ok(())
+    );
+    let mut mixed = envelope.clone();
+    mixed["dispatcher_intent"]["command_id"] = json!(id);
+    assert_eq!(
+      validate_sdk_dispatcher_batch(&[mixed], &grants, &registry),
+      Err("invalid_command_payload")
+    );
+    assert_eq!(
+      validate_sdk_dispatcher_batch(&[envelope.clone(), envelope], &grants, &registry),
+      Err("sdk_dispatcher_batch_limit")
+    );
+    let command = owner_command(&intent, "stop_dispatcher", "r-test", "revision");
+    assert_eq!(command["command_id"], id);
+    assert!(command.get("event_id").is_none());
+    let admission = json!({"ok":true,"outcome":"stopped"});
+    let graph = command_receipt("event_id", &command, &admission);
+    assert_eq!(graph["event_id"], id);
+    assert!(graph.get("command_id").is_none());
+    let debug = command_receipt("command_id", &command, &admission);
+    assert_eq!(debug["command_id"], id);
+    assert!(debug.get("event_id").is_none());
   }
 }

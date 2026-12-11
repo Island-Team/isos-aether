@@ -7,7 +7,7 @@
   "nodes": {
     "eos/primary/dispatcher/parts/control": {
       "label": "Native MuJoCo Dispatcher",
-      "node_type": "eos.dispatcher.parts.control@v0.2",
+      "node_type": "eos.dispatcher.parts.control_event@v0.2",
       "settings": {
         "parts": [
           {

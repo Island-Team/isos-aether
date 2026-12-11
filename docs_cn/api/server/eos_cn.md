@@ -32,7 +32,7 @@ IsOS 仅向 EOS 提供已保存图中选定的 `cores.eos` 投影及精确的已
 
 > 历史契约：当前按钮到模拟机械臂图未实现此接口。当前数据及命令路径参见[机械臂控制](eos_cn.md#arm_control_cn)；设置、Run、Status 和 Stop 参见所有者生命周期。
 
-当前保存图 `0.2.1` 包含 `isos`、`ei` 及绑定机器人的 EOS 实例，并使用机械臂控制中的所有者激活路线。单部件 `eos.dispatcher.parts.part@v0.2` 节点选择一个类型化硬件命令端口；现有 `eos.dispatcher.parts.control_event@v0.2` 和 `eos.dispatcher.parts.control@v0.2` 节点选择同一 EOS 实例中的多个端口；每个硬件节点只有一个 Dispatcher 所有者。旧回环 `isos.eos_dispatcher.primitive_base@v0.2` 与 `isos.eos_dispatcher.primitive_manipulator@v0.2` 绑定设计属于历史路线，不是当前控制路线。Dispatcher 仍是唯一执行器准入路线。Rust 技能工作进程经同一代理请求原语；图不编排动作序列。
+当前保存图 `0.2.1` 包含 `isos`、`ei` 及绑定机器人的 EOS 实例，并使用机械臂控制中的所有者激活路线。单部件 `eos.dispatcher.parts.part@v0.2` 节点选择一个类型化硬件命令端口；现有 `eos.dispatcher.parts.control_event@v0.2` 节点选择同一 EOS 实例中的多个端口；每个硬件节点只有一个 Dispatcher 所有者。旧回环 `isos.eos_dispatcher.primitive_base@v0.2` 与 `isos.eos_dispatcher.primitive_manipulator@v0.2` 绑定设计属于历史路线，不是当前控制路线。Dispatcher 仍是唯一执行器准入路线。Rust 技能工作进程经同一代理请求原语；图不编排动作序列。
 
 <a id="control_cn--回环-api"></a>
 
@@ -152,7 +152,7 @@ EOS 按[共享启动日志布局][doc:design.isos.logger]写入可读及结构�
 
 Run 时，IsOS 按精确图节点路径提供 `endpoints.package_services`。每项包含精确软件包 `{id,version}`、`service_instance`、绝对私有 `socket_path`、非空 `service_generation` 和 SHA-256 `config_digest`。EOS 先核对已保存节点的软件包固定版本和服务实例，再将端点注入工作进程实例。图作者写入的端点或代次会被拒绝。仅供所有者使用的 `POST /v1/command` 接受 `{schema_version:1,core:"eos",op:"command",run_id,revision,node,port,dispatcher,part_port,command_id,payload}`，处理已声明的执行器端口，包括内置模拟器。`dispatcher` 为规范路径 `eos/dispatcher/parts/<id>`，`part_port` 必须匹配该端口声明的所有者。`command_id` 是运行范围内的 1–128 字符标识，使用字母、数字、`.`、`_` 与 `-`；重复标识去重，冲突载荷拒绝。带运行身份围栏的交换复用 Run 已准入的精确类型目录；命令调用方无需重新发送包路径。它校验类型化载荷、核对底盘坐标系与机械臂关节维度，再通过该运行的 Dispatcher 转发。
 
-调试服务调用通过本地归属方的 `POST /v1/debug-endpoint` 进入同一 Dispatcher 命令路径。EOS 从当前已应用实例的端点、硬件输入和部件绑定解析目标，在物理释放前检查本机单调时限。响应的 `result` 字段包含 Dispatcher 的[命令回执][doc:types.hardware.command-receipt]。外层 `status` 为 `succeeded`、`failed` 或 `outcome_unknown`。结果不确定时，内层回执为 `outcome:"unknown"`。外层 `ok:true` 表示服务返回了回执，命令是否成功由 `result.ok` 表示。部署 Stop 关闭调用准入。
+调试服务调用通过本地归属方的 `POST /v1/debug-endpoint` 进入同一 Dispatcher 命令路径。EOS 从当前已应用实例的端点、硬件输入和部件绑定解析目标，在物理释放前检查本机单调时限。响应在 `result` 中返回 Dispatcher 结果，并在 `result.command_id` 中保留准确的请求标识。外层 `status` 为 `succeeded`、`failed` 或 `outcome_unknown`。结果不确定时，内层回执为 `outcome:"unknown"`。外层 `ok:true` 表示服务返回了回执，命令是否成功由 `result.ok` 表示。部署 Stop 关闭调用准入。
 
 所有者接收带 `source_node`、`source_port`、`node`、`port` 和 `payload` 的输入，校验图中精确的输入连接和类型化载荷，接纳已声明的 EI 或 IsOS 来源节点，并管理 EOS 本地工作进程连线。独立运行的 EOS 提供 `/v1/input`。受管理的 EI 和 EOS 通过[所有者帧协议数据通道][doc:sdk.infra]交换图数据。对于已准入的 EOS→EI 边，EOS 使用相同的运行 ID、修订版以及来源和目标路径转发输出载荷。
 
@@ -194,7 +194,7 @@ Linux 上 Run 打开同级 `<owner-socket>.bridge`，通过持久 CPU socket／S
 
 一个独立接收线程最多缓存 16 个尚未收全的 HTTP 请求，以及 16 个等待串行生命周期处理器执行的完整请求。生命周期操作执行期间接收仍会继续，等待分发不消耗接收期限。每个未收全的请求使用两秒单调时钟接收期限、8 KiB 请求头上限及原有 1 MiB 正文上限；未完成或缓慢分片发送的客户端不会拖延完整的 health 或 Stop 请求。容量用尽时关闭新连接且不执行请求。接收超时且对端能够接收小型错误时，返回 HTTP 408 和 `request_timeout`。每个直接响应也使用一个两秒写入期限，缓慢读取的客户端不能无限续期。只有帧结构完整且有效的 HTTP 请求才能进入所有者分发；原有运行、修订及 Dispatcher 检查仍然生效。
 
-对于已保存的 `eos.dispatcher.parts.control_event@v0.2`、`eos.dispatcher.parts.control@v0.2` 或 `eos.dispatcher.parts.part@v0.2` 节点，IsOS 向所选 EOS 所有者发送 `{schema_version:1,core:"eos",op:"stop_dispatcher",run_id,revision,dispatcher:"eos/dispatcher/parts/<id>"}`。路径是该所有者的本地路径；IsOS 先验证对应的五段已保存节点路径。所有者关闭该 Dispatcher 的准入子进程，并向共用原生工作进程发送 `stop_parts`，仅停止绑定该 Dispatcher 的硬件节点。响应包含 `schema_version:1`、`core:"eos"`、`ok`、`state`（`stopped` 或 `stop_uncertain`）、`run_id`、`revision`、本地 `dispatcher` 路径，以及 `stopped_parts`（本地硬件节点路径）。关闭准入或部件 Stop 失败时，`ok:false` 且 `state:"stop_uncertain"`；其他 Dispatcher 保持运行。Dispatcher 身份缺失或无效时返回 `dispatcher_path_required` 或 `dispatcher_path_invalid`；Dispatcher 不可用时返回 `dispatcher_unavailable`。
+对于已保存的 `eos.dispatcher.parts.control_event@v0.2` 或 `eos.dispatcher.parts.part@v0.2` 节点，IsOS 向所选 EOS 所有者发送 `{schema_version:1,core:"eos",op:"stop_dispatcher",run_id,revision,dispatcher:"eos/dispatcher/parts/<id>"}`。路径是该所有者的本地路径；IsOS 先验证对应的五段已保存节点路径。所有者关闭该 Dispatcher 的准入子进程，并向共用原生工作进程发送 `stop_parts`，仅停止绑定该 Dispatcher 的硬件节点。响应包含 `schema_version:1`、`core:"eos"`、`ok`、`state`（`stopped` 或 `stop_uncertain`）、`run_id`、`revision`、本地 `dispatcher` 路径，以及 `stopped_parts`（本地硬件节点路径）。关闭准入或部件 Stop 失败时，`ok:false` 且 `state:"stop_uncertain"`；其他 Dispatcher 保持运行。Dispatcher 身份缺失或无效时返回 `dispatcher_path_required` 或 `dispatcher_path_invalid`；Dispatcher 不可用时返回 `dispatcher_unavailable`。
 
 面向 EOS 所有者的明确部件命令包含 `op:"command"`、准确的 `run_id` 和 `revision`、本地硬件 `node` 和命令输入 `port`、类型化 `payload`、`command_id`、本地 `dispatcher:"eos/dispatcher/parts/<id>"`，以及具名 `part_port`。所有者验证该 Dispatcher 拥有对应硬件节点，且 `part_port` 是选定硬件输入派生出的 Dispatcher 端口。明确身份缺失或不匹配时返回 `ok:false,error:"dispatcher_part_identity_mismatch"`，不释放命令。结果回显 `schema_version:1`、`core:"eos"`、`ok`、`run_id`、`revision`、`dispatcher`、`part_port`、`command_id`、`outcome` 和 `error`。每个 Dispatcher 使用独立的准入子进程及持久日志；同一 EOS 所有者内的原生硬件适配器工作进程仍共用，因此其丢失可能影响该实例的所有 Dispatcher。
 
@@ -252,7 +252,7 @@ IsOS 在 Apply 前探测选定的 EOS 可执行文件。`aether-profile --capabi
 
 - `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`
-- `eos.dispatcher.parts.control_event@v0.2` 和 `eos.dispatcher.parts.control@v0.2`（多部件控制；原模拟机械臂专用增量 Dispatcher 已不再注册）
+- `eos.dispatcher.parts.control_event@v0.2`（多部件控制；原模拟机械臂专用增量 Dispatcher 已不再注册）
 - `eos.hardware.mock.arm@v0.2`
 
 `binary` 为 `aether-profile`；功能列表为 `catalog`、`setup-v3`、`arm-activation-owner` 和 `validate-file`。目录还提供 `button_activation@v0.2` 与 `joint_position_command@v0.2` 数据类型。实时健康状态和激活结果来自所有者生命周期及机械臂控制。

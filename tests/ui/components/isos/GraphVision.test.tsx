@@ -12,7 +12,7 @@ describe('graph-driven Vision page', () => {
   it('shows session controls for the explicit context controller on the Vision page', () => {
     const explicit = structuredClone(graph);
     explicit.cores.isos.layers.ui.groups.text = { nodes: { goal: { id: 'goal', node_type: 'isos.ui.text.input@v0.2', label: 'Goal', description: '' } } };
-    explicit.cores.ei = { layers: { cognition: { groups: { context: { nodes: { robot: { id: 'robot', node_type: 'ei.cognition.context.robot@v0.2', label: 'Context', description: '', inputs: { goal: { node: 'isos/ui/text/goal', output: 'text' } } } } } } } } };
+    explicit.cores.ei = { layers: { cognition: { groups: { context: { nodes: { robot: { id: 'robot', node_type: 'ei.cognition.context.robot_event@v0.2', label: 'Context', description: '', inputs: { goal: { node: 'isos/ui/text/goal', output: 'text' } } } } } } } } };
     const html = renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={explicit} revision="" status={null} visible={false} />);
     expect(html).toContain('Send goal');
     expect(html).toContain('Start');

@@ -29,9 +29,9 @@ Stop 使用现有所有者局部停止操作，先关闭本节点的 Dispatcher 
 
 <a id="eosdispatcherpartscontrolv02"></a>
 
-## `eos.dispatcher.parts.control@v0.2`
+## `eos.dispatcher.parts.control_event@v0.2`
 
-事件型机器人图选用事件变体。其 `request` 和 `receipt` 端口使用 `robot_command@v0.2` 和 `command_receipt@v0.2`，携带同一个 `event_id`。载体、设置、准入和 Stop 与原变体一致。下文描述原变体的 v0.1 端口。Dispatcher 私有日志保留调用方提供的精确 ID。
+`request` 和 `receipt` 端口使用 `robot_command@v0.2` 和 `command_receipt@v0.2`，携带同一个 `event_id`。Dispatcher 私有日志保留调用方提供的精确 ID。
 
 一个 Dispatcher 服务一个机器人的多个硬件部件。每个所选部件具有同名输入与输出，例如 `base`、`arm_left`、`arm_right`、`torso`、`head` 和 `gripper`。这些名字是部件端口示例，不是固定端口集合。一个机器人可以有多个 Dispatcher；每个硬件部件只有一个 Dispatcher 所有者。
 
@@ -45,7 +45,7 @@ flowchart LR
 
 Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有实时、数据类为命令的硬件输入（包括名为 `mode` 的输入）都必须使用精确绑定到该硬件节点及输入的 Dispatcher 输出。载荷类型相同或软件包声明路线并不授予执行器准入。仅声明的节点库端口不提供可执行命令路线。
 
-命令入口通过显式进程内图边，把标准 `robot_command@v0.1` 信封发布至本节点的固定 `request` 输入。Dispatcher 检查信封目标是本节点，且目标部件匹配配置的 `parts` 绑定，再交给 owner 现有准入机制处理。入口不以服务调用方式调用 Dispatcher。独立的 `receipt: command_receipt@v0.1` Unix 输出将实际结果返回 EI 上下文；请求排队不表示已经运动。Stop 请求通过相同 `request` 输入，使用 `op: stop`。回执保留及运行与图版本围栏仍由 owner 负责。
+命令入口通过显式进程内图边，把标准 `robot_command@v0.2` 信封发布至本节点的固定 `request` 输入。Dispatcher 检查信封目标是本节点，且目标部件匹配配置的 `parts` 绑定，再交给 owner 现有准入机制处理。入口不以服务调用方式调用 Dispatcher。独立的 `receipt: command_receipt@v0.2` Unix 输出将实际结果返回 EI 上下文；请求排队不表示已经运动。Stop 请求通过相同 `request` 输入，使用 `op: stop`。回执保留及运行与图版本围栏仍由 owner 负责。
 
 `request` 输入是可选的：仅通过 API 控制或使用现有类型化部件输入的图无需连接它。通过 `request` 提交命令时，图 `inputs` 可省略硬件特定部件输入。现有类型化部件输入仍支持合格的直接生产者。各硬件输入仍绑定其精确 Dispatcher 输出。`parts` 中不得使用保留名 `request` 与 `receipt`；重复部件名或硬件归属会拒绝验证。
 
@@ -55,8 +55,8 @@ Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有�
 
 | 方向 | 端口 | 使用的契约 | 行为 |
 | --- | --- | --- | --- |
-| 输入 | `request` | `robot_command@v0.1`，`in_process`，事件 | 接收目标为本 Dispatcher 及所绑定部件的命令信封，或指定 Stop。 |
-| 输出 | `receipt` | `command_receipt@v0.1`，`unix_socket`，事件 | 报告实际准入结果。 |
+| 输入 | `request` | `robot_command@v0.2`，`in_process`，事件 | 接收目标为本 Dispatcher 及所绑定部件的命令信封，或指定 Stop。 |
+| 输出 | `receipt` | `command_receipt@v0.2`，`unix_socket`，事件 | 报告实际准入结果。 |
 | 输入 | 所选部件名 `P` | 该部件硬件命令输入的精确类型描述符 | 接收一个类型化命令并执行准入检查。 |
 | 输出 | 同名 `P` | 与输入相同的命令类型和载荷模式 | 准入后向对应硬件部件释放命令。 |
 

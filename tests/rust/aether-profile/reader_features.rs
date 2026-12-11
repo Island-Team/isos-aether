@@ -11,6 +11,6 @@ fn built_in_reader_ids_are_current_and_sorted() {
   assert!(ids.iter().any(|id| id == "eos.hardware.mock.arm@v0.2"));
   assert!(ids
     .iter()
-    .any(|id| id == "eos.dispatcher.parts.control@v0.2"));
+    .any(|id| id == "eos.dispatcher.parts.control_event@v0.2"));
   assert!(!ids.iter().any(|id| id == "eos.dispatcher.arm.delta@v0.2"));
 }

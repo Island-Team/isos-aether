@@ -103,7 +103,7 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
     capabilities: [], settings: [],
     inputs: [{ name: 'command', data_type: 'normalized_axes_command@v0.2', required: true }],
     outputs: [
-      { name: 'receipt', data_type: 'command_receipt@v0.1', transport: 'none', delivery_mode: 'declaration', required: false },
+      { name: 'receipt', data_type: 'command_receipt@v0.2', transport: 'none', delivery_mode: 'declaration', required: false },
       { name: 'observation', data_type: 'pose_state@v0.2', required: false },
     ],
   };
@@ -129,9 +129,9 @@ it('shows selected catalog endpoint contracts and distinguishes graph debug opt-
   await act(async () => card.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
   const details = document.querySelector('.node-graph-info-card')!;
   expect(details.textContent).toContain('Request command · normalized_axes_command@v0.2');
-  expect(details.textContent).toContain('Reply receipt · command_receipt@v0.1');
+  expect(details.textContent).toContain('Reply receipt · command_receipt@v0.2');
   expect(details.textContent).toContain('Goal command · normalized_axes_command@v0.2');
-  expect(details.textContent).toContain('Result receipt · command_receipt@v0.1');
+  expect(details.textContent).toContain('Result receipt · command_receipt@v0.2');
   expect(details.textContent).toContain('Feedback observation · pose_state@v0.2');
   expect(details.textContent).toContain('Debug enabled in graph · subject to owner admission');
   expect(details.textContent).toContain('Debug disabled in graph');

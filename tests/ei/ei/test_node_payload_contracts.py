@@ -6,6 +6,8 @@ import copy
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
+
 from ei.core.system.builtins import claims
 from ei.lib.contracts import (
   MANIFEST,
@@ -23,7 +25,6 @@ from ei.node.cognition.model.model import (
   InferenceResult,
 )
 from ei.node.node import DATA_TYPES
-from jsonschema import Draft202012Validator
 
 
 def _fixture() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
@@ -77,9 +78,9 @@ def test_payload_catalog_rejects_namespace_takeover() -> None:
 )
 def test_payload_refs_are_offline_declared_and_acyclic(reference: str) -> None:
   manifest, documents = _fixture()
-  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["loop"] = {
-    "$ref": reference
-  }
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
+    "loop"
+  ] = {"$ref": reference}
   with pytest.raises(ValueError):
     resolve_catalog(manifest, documents)
 
@@ -89,15 +90,15 @@ def test_payload_refs_reject_excessive_depth_and_missing_local_definition() -> N
   nested: dict[str, Any] = {"type": "number"}
   for _ in range(70):
     nested = {"items": nested}
-  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"]["deep"] = (
-    nested
-  )
+  documents["foundation/schemas/node/arm_monitor_state.v0.2.schema.json"]["properties"][
+    "deep"
+  ] = nested
   with pytest.raises(ValueError, match="depth exceeded"):
     resolve_catalog(manifest, documents)
   manifest, documents = _fixture()
-  documents["foundation/schemas/node/model_request.v0.2.schema.json"]["properties"]["missing"] = {
-    "$ref": "#/$defs/Missing"
-  }
+  documents["foundation/schemas/node/model_request.v0.2.schema.json"]["properties"][
+    "missing"
+  ] = {"$ref": "#/$defs/Missing"}
   with pytest.raises(ValueError, match="unresolved schema fragment"):
     resolve_catalog(manifest, documents)
 
@@ -110,9 +111,7 @@ def test_ei_consumers_use_exact_canonical_payload_descriptors() -> None:
     descriptor("arm_monitor_state@v0.2"),
     descriptor("image_frame@v0.2"),
     descriptor("robot_snapshot@v0.1"),
-    descriptor("robot_command@v0.1"),
     descriptor("robot_command@v0.2"),
-    descriptor("command_receipt@v0.1"),
     descriptor("command_receipt@v0.2"),
   ]
   # Generated node declarations can discover shared types in a different order.

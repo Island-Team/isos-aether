@@ -140,7 +140,7 @@ A valid JSON payload:
 
 ## Control command receipts
 
-The event-based robot graph sends [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
+The event-based robot graph sends [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json). Both graph payloads carry `event_id`. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The private EOS debug response retains its `command_id` field.
 
 ```json
 {
@@ -152,11 +152,11 @@ The event-based robot graph sends [`robot_command@v0.2`](../../../contract/found
 }
 ```
 
-`command_receipt@v0.1` is the EOS Dispatcher result carried by the [multi-part Dispatcher's receipt output][doc:nodes.eos.dispatcher] and returned in the [EOS debug service response][doc:interfaces.server.eos.eos-package-node-contributions]. Its owner is `eos`. It uses JSON v1 (`application/json`) with a maximum payload of 32,768 bytes. All five fields are required and extra fields are rejected.
+`command_receipt@v0.2` is the EOS Dispatcher result carried by the [multi-part Dispatcher's receipt output][doc:nodes.eos.dispatcher]. Its owner is `eos`. It uses JSON v1 (`application/json`) with a maximum payload of 32,768 bytes. All five fields are required and extra fields are rejected.
 
 | Field | Meaning and constraints |
 | --- | --- |
-| `command_id` | Correlates the receipt with its request. String of 1–128 characters. |
+| `event_id` | Correlates the receipt with its request. String of 1–128 characters. |
 | `ok` | Boolean. True for a completed command or confirmed scoped Stop. |
 | `outcome` | `completed` for a successful command, `rejected` for a rejected command, `unknown` for an uncertain command outcome, `stopped` for a confirmed scoped Stop, or `stop_uncertain` for an unconfirmed scoped Stop. |
 | `dispatcher` | Dispatcher node path, at most 256 characters. |
@@ -166,7 +166,7 @@ A completed command
 
 ```json
 {
-  "command_id": "arm-1",
+  "event_id": "arm-1",
   "ok": true,
   "outcome": "completed",
   "dispatcher": "eos/dispatcher/parts/control",
@@ -178,7 +178,7 @@ A command rejected before release
 
 ```json
 {
-  "command_id": "arm-2",
+  "event_id": "arm-2",
   "ok": false,
   "outcome": "rejected",
   "dispatcher": "eos/dispatcher/parts/control",
@@ -186,7 +186,7 @@ A command rejected before release
 }
 ```
 
-The [canonical schema](../../../contract/foundation/schemas/node/command_receipt.v0.1.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
+The [canonical schema](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
 
 <a id="doc-types-hardware-chore"></a><a id="chore-requests"></a>
 
@@ -196,7 +196,6 @@ The [canonical schema](../../../contract/foundation/schemas/node/command_receipt
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos]: <../server/eos.md>
-[doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>

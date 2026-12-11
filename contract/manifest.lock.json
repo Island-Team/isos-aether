@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "6d2619707b56734a6882dd8d6d536973559c257d23d5d7d577018052fd92f0b6",
+  "catalog_sha256": "d303f661275eaac388e1a89ea776bea933fb073f37733224dc24a3ec943a373e",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -161,11 +161,6 @@
       "path": "foundation/schemas/node/camera_control.v0.1.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "cef5a2f6c4816168873e1e6d91d7bbb19a8720014ca5bdec8d31e8552777c117"
-    },
-    {
-      "path": "foundation/schemas/node/command_receipt.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "4b87689ec587978b33fdc2d7e315d87c2ac3efe0652dee340524371accca0abb"
     },
     {
       "path": "foundation/schemas/node/command_receipt.v0.2.schema.json",
@@ -550,7 +545,7 @@
     {
       "path": "foundation/schemas/node/payloads.json",
       "catalog": "node-payload-catalog",
-      "sha256": "718992bed26f5e87e902d2e6db237a774db1981049f5ca38f36b166f37c93d2f"
+      "sha256": "29ca084f64c8481f31b479addeb9e84f3f899b79dd86131ea2e4736a0df743df"
     },
     {
       "path": "foundation/schemas/node/physical_detection.v0.2.schema.json",
@@ -596,11 +591,6 @@
       "path": "foundation/schemas/node/resource_bundle.v0.2.schema.json",
       "catalog": "node-payload-schemas",
       "sha256": "f243a7e0b75a92c987a8646c09450b7cbb3bba99cb002c02a3d825dbd3e3af1e"
-    },
-    {
-      "path": "foundation/schemas/node/robot_command.v0.1.schema.json",
-      "catalog": "node-payload-schemas",
-      "sha256": "94bec78a136770138719d6178935162fecb69a1e4a805b5bc64b6d5a9e1427db"
     },
     {
       "path": "foundation/schemas/node/robot_command.v0.2.schema.json",
@@ -1865,13 +1855,6 @@
       ]
     },
     {
-      "id": "egia.contracts.node.command_receipt.v0.1",
-      "sha256": "4b87689ec587978b33fdc2d7e315d87c2ac3efe0652dee340524371accca0abb",
-      "locations": [
-        "foundation/schemas/node/command_receipt.v0.1.schema.json#"
-      ]
-    },
-    {
       "id": "egia.contracts.node.command_receipt.v0.2",
       "sha256": "4584bb331cf7c9f49fa72d766744c4ec971abd4a1250fb4fb388d70efbd14250",
       "locations": [
@@ -2464,13 +2447,6 @@
       "sha256": "f243a7e0b75a92c987a8646c09450b7cbb3bba99cb002c02a3d825dbd3e3af1e",
       "locations": [
         "foundation/schemas/node/resource_bundle.v0.2.schema.json#"
-      ]
-    },
-    {
-      "id": "egia.contracts.node.robot_command.v0.1",
-      "sha256": "94bec78a136770138719d6178935162fecb69a1e4a805b5bc64b6d5a9e1427db",
-      "locations": [
-        "foundation/schemas/node/robot_command.v0.1.schema.json#"
       ]
     },
     {

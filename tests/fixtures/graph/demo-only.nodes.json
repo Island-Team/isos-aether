@@ -111,7 +111,7 @@
               "nodes": {
                 "control": {
                   "id": "control",
-                  "node_type": "eos.dispatcher.parts.control@v0.2",
+                  "node_type": "eos.dispatcher.parts.control_event@v0.2",
                   "label": "Robot parts dispatcher",
                   "description": "Admit commands to selected hardware parts",
                   "inputs": {

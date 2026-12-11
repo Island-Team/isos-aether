@@ -8,8 +8,10 @@ import threading
 import time
 
 import pytest
-from ei.node.bridge.command.dispatch_event import EventCommandDispatch
-from ei.node.cognition.context.robot_event import EventRobotContext
+from pydantic import ValidationError
+
+from ei.node.bridge.command.dispatch_event import CommandDispatch
+from ei.node.cognition.context.robot_event import RobotContext
 from ei.node.cognition.context.robot_task import (
   EvidenceCheck,
   changed_evidence,
@@ -18,7 +20,6 @@ from ei.node.cognition.context.robot_task import (
   same_measurements,
 )
 from ei.node.cognition.model.compact import parse as parse_context
-from pydantic import ValidationError
 from tests.ei.ei.test_explicit_robot_chain import runtime
 from tests.ei.ei.test_robot_control import (
   goal,
@@ -85,9 +86,9 @@ class Chain:
     self.hold = hold
     self.reply_transform = lambda reply: reply
     self.nodes = {}
-    self.nodes["bridge"] = runtime(EventCommandDispatch, self.bridge_output)
+    self.nodes["bridge"] = runtime(CommandDispatch, self.bridge_output)
     self.nodes["context"] = runtime(
-      EventRobotContext,
+      RobotContext,
       self.context_output,
       {
         "task_control": True,

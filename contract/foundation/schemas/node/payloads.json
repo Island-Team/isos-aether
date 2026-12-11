@@ -26,7 +26,6 @@
     "base_twist_hold_command.v0.2.schema.json",
     "button_activation.v0.2.schema.json",
     "camera_control.v0.1.schema.json",
-    "command_receipt.v0.1.schema.json",
     "command_receipt.v0.2.schema.json",
     "contact_event.v0.2.schema.json",
     "context_section.v0.1.schema.json",
@@ -111,7 +110,6 @@
     "prediction.v0.2.schema.json",
     "primitive_proposal.v0.2.schema.json",
     "resource_bundle.v0.2.schema.json",
-    "robot_command.v0.1.schema.json",
     "robot_command.v0.2.schema.json",
     "robot_snapshot.v0.1.schema.json",
     "sample_request.v0.2.schema.json",
@@ -1571,22 +1569,6 @@
       "owner": "eos",
       "preserve_local_refs": false,
       "descriptor": {
-        "id": "robot_command@v0.1",
-        "version": "0.1",
-        "codec": "json_v1",
-        "media_type": "application/json",
-        "max_payload_bytes": 32768,
-        "purpose": "Fenced SDK Dispatcher admission robot command",
-        "schema": {
-          "$ref": "robot_command.v0.1.schema.json"
-        }
-      }
-    },
-    {
-      "group": "registry",
-      "owner": "eos",
-      "preserve_local_refs": false,
-      "descriptor": {
         "id": "robot_command@v0.2",
         "version": "0.2",
         "codec": "json_v1",
@@ -1595,22 +1577,6 @@
         "purpose": "Fenced SDK Dispatcher admission robot command",
         "schema": {
           "$ref": "robot_command.v0.2.schema.json"
-        }
-      }
-    },
-    {
-      "group": "registry",
-      "owner": "eos",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "id": "command_receipt@v0.1",
-        "version": "0.1",
-        "codec": "json_v1",
-        "media_type": "application/json",
-        "max_payload_bytes": 32768,
-        "purpose": "Fenced SDK Dispatcher admission command receipt",
-        "schema": {
-          "$ref": "command_receipt.v0.1.schema.json"
         }
       }
     },

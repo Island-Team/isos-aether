@@ -249,8 +249,7 @@ Construction must release acquired resources if it raises before returning. A re
 
 | Type | Layer / group | Graph execution |
 | --- | --- | --- |
-| [ei.bridge.command.dispatch@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
-| ei.bridge.command.dispatch_event@v0.2 | bridge/command | available |
+| [ei.bridge.command.dispatch_event@v0.2](../../node/ei/bridge/command.md) | bridge/command | available |
 | ei.bridge.command.robot@v0.2 | bridge/command | available |
 | ei.bridge.command.translator@v0.2 | bridge/command | available |
 | [ei.bridge.input.arm_status@v0.2](../../node/ei/bridge/input.md) | bridge/input | available |
@@ -262,8 +261,7 @@ Construction must release acquired resources if it raises before returning. A re
 | ei.bridge.output.model_monitor@v0.2 | bridge/output | available |
 | [ei.cognition.context.compiler@v0.2](../../node/ei/cognition/context.md) | cognition/context | available |
 | ei.cognition.context.part@v0.2 | cognition/context | available |
-| [ei.cognition.context.robot@v0.2](../../node/ei/cognition/context/robot.md) | cognition/context | available |
-| ei.cognition.context.robot_event@v0.2 | cognition/context | available |
+| [ei.cognition.context.robot_event@v0.2](../../node/ei/cognition/context/robot.md) | cognition/context | available |
 | [ei.cognition.model.anthropic@v0.2](../../node/ei/cognition/model.md) | cognition/model | available |
 | ei.cognition.model.infer@v0.2 | cognition/model | available |
 | ei.cognition.model.llama@v0.2 | cognition/model | available |
