@@ -146,3 +146,24 @@ fn requirements_refresh_requires_explicit_conversion_of_owner_local_shape() {
   assert!(String::from_utf8_lossy(&output.stderr).contains("convert the graph"));
   assert_eq!(fs::read(&file).unwrap(), bytes);
 }
+
+#[test]
+fn unfinished_profile_cutover_blocks_graph_updates() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path().join("home");
+  let journal = home.join("config/profile-cutover.json");
+  fs::create_dir_all(journal.parent().unwrap()).unwrap();
+  fs::write(&journal, b"pending cutover").unwrap();
+  let file = temp.path().join("graph.nodes.json");
+  let original = serde_json::to_vec(&graph()).unwrap();
+  fs::write(&file, &original).unwrap();
+
+  let output = isos(
+    &home,
+    &["pkg", "requirements", "--graph", file.to_str().unwrap()],
+  );
+  assert!(!output.status.success());
+  assert!(String::from_utf8_lossy(&output.stderr).contains("profile cutover recovery is pending"));
+  assert_eq!(fs::read(file).unwrap(), original);
+  assert_eq!(fs::read(journal).unwrap(), b"pending cutover");
+}
