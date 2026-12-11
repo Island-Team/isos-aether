@@ -304,7 +304,7 @@ impl Reviewed {
         descriptor_path.into(),
         source_manifest::encode_json(descriptor)?,
       );
-      heads.push(crate::domain::registry::generated_catalog::type_head(
+      heads.push(crate::domain::registry::graph_contracts::type_head(
         descriptor,
       ));
     }

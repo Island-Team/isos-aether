@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package isos.foundation.catalog.v1;
+
+// Generated from the exact registered datatype. Port usage has its own index.
+message TypeHead {
+  string type_id = 1;
+  string codec = 2;
+  string media_type = 3;
+  string purpose = 4;
+  uint32 max_payload_bytes = 5;
+}
+
+// Public graph metadata. Presence preserves the owner's declaration.
+message Port {
+  string name = 1;
+  string type_id = 2;
+  optional string transport = 3;
+  optional string delivery_mode = 4;
+  optional string data_class = 5;
+  optional string cardinality = 6;
+  optional bool required = 7;
+
+  message Protocol {
+    string owner = 1;
+    string id = 2;
+    string version = 3;
+  }
+
+  Protocol contract = 8;
+  optional string description = 9;
+  optional double frequency_hz = 10;
+  optional double max_rate_hz = 11;
+}
+
+message NodePortProfile {
+  string node_type = 1;
+  optional string interface = 2;
+  repeated Port inputs = 3;
+  repeated Port outputs = 4;
+}
+
+message Catalog {
+  repeated TypeHead type_heads = 1;
+  repeated NodePortProfile node_profiles = 2;
+}

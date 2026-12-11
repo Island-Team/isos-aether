@@ -1,7 +1,7 @@
 //! Build archive-owned catalog files and project explicitly selected Protobuf inputs.
 use super::{File, Path, Sha256, packages};
 use crate::domain::registry::{
-  generated_catalog::{CONTRACT, CatalogFile, GeneratedCatalog, INDEX_PATH},
+  generated_catalog::{CONTRACT, CatalogFile, FOUNDATION_PATH, GeneratedCatalog, INDEX_PATH},
   graph_contracts, proto_pool,
 };
 use anyhow::{Context, Result, ensure};
@@ -262,11 +262,24 @@ pub(super) fn build(
     usage.len() <= 4 * 1024 * 1024,
     "generated type usage is too large"
   );
+  let datatypes = serde_json::from_value::<Vec<_>>(
+    contributions
+      .get("data_types")
+      .cloned()
+      .unwrap_or_else(|| Value::Array(Vec::new())),
+  )?;
+  let foundation =
+    super::source_manifest::encode_json(&graph_contracts::foundation_catalog(nodes, &datatypes))?;
+  ensure!(
+    foundation.len() <= 4 * 1024 * 1024,
+    "generated foundation catalog is too large"
+  );
   let index = GeneratedCatalog {
     contract: CONTRACT.into(),
     node_types,
     types,
     type_usage: Some(append(archive, "generated/type-usage.json".into(), &usage)?),
+    foundation_catalog: Some(append(archive, FOUNDATION_PATH.into(), &foundation)?),
     proto_sources,
     plain_catalog,
   };

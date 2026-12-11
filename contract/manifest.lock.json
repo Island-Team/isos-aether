@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "aacbd07fb1780fb474bd657cb281c072dbf8a76323d10779d6e61c7a1baca8b3",
+  "catalog_sha256": "6d2619707b56734a6882dd8d6d536973559c257d23d5d7d577018052fd92f0b6",
   "artifacts": [
     {
       "path": "foundation/fixtures/conformance.json",
@@ -926,6 +926,11 @@
       "path": "proto/external/http/http.proto",
       "catalog": "external-interfaces",
       "sha256": "0f8f058c0aa38953860b8cde9b3d76f7c73d7d87f00d76081e2a4a0485a6aaeb"
+    },
+    {
+      "path": "proto/foundation/catalog/v1/catalog.proto",
+      "catalog": "foundation-graph-catalog",
+      "sha256": "7580cf24eb4ab836361338e12f24de47ede5931251d4a52ec90b1757c5567500"
     },
     {
       "path": "proto/gateway.proto",

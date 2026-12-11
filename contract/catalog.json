@@ -2,6 +2,25 @@
   "format_version": 1,
   "catalogs": [
     {
+      "id": "foundation-graph-catalog",
+      "kind": "protobuf-message",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "graph",
+        "registry"
+      ],
+      "paths": [
+        "proto/foundation/catalog/v1/*.proto"
+      ],
+      "purpose": "Define the generated type heads and public graph port profiles.",
+      "origin": "authored"
+    },
+    {
       "id": "node-interfaces",
       "kind": "graph-schema",
       "owner": "isos",

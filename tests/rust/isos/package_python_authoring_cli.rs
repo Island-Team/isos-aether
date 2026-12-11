@@ -335,6 +335,53 @@ class Classify(Node):
     "bundle/payload.tar.gz",
   ]);
 
+  let descriptor = root.join("foundation.pb");
+  let result = Command::new(&python)
+    .args(["-m", "grpc_tools.protoc"])
+    .arg(format!("-I{}", repo.join("contract/proto").display()))
+    .arg(format!("--descriptor_set_out={}", descriptor.display()))
+    .arg("foundation/catalog/v1/catalog.proto")
+    .output()
+    .unwrap();
+  assert!(
+    result.status.success(),
+    "{}",
+    String::from_utf8_lossy(&result.stderr)
+  );
+  let result = Command::new(&python)
+    .arg("-c")
+    .arg(
+      r#"
+import sys, tarfile
+from google.protobuf import descriptor_pb2, descriptor_pool, json_format, message_factory
+pool = descriptor_pool.DescriptorPool()
+with open(sys.argv[1], "rb") as source:
+    for file in descriptor_pb2.FileDescriptorSet.FromString(source.read()).file:
+        pool.Add(file)
+catalog_type = message_factory.GetMessageClass(
+    pool.FindMessageTypeByName("isos.foundation.catalog.v1.Catalog")
+)
+with tarfile.open(sys.argv[2]) as archive:
+    catalog = json_format.Parse(
+        archive.extractfile("generated/foundation-catalog.json").read(), catalog_type()
+    )
+assert len(catalog.type_heads) == 2
+profiles = list(catalog.node_profiles)
+assert len(profiles) == 1 and profiles[0].interface == "ei.owner.stage.v1"
+assert profiles[0].inputs[0].type_id.endswith(".example.Reading@v1.0")
+assert profiles[0].outputs[0].type_id.endswith(".example.Result@v1.0")
+"#,
+    )
+    .arg(descriptor)
+    .arg(root.join("bundle/payload.tar.gz"))
+    .output()
+    .unwrap();
+  assert!(
+    result.status.success(),
+    "{}",
+    String::from_utf8_lossy(&result.stderr)
+  );
+
   let install = [
     "pkg",
     "install",

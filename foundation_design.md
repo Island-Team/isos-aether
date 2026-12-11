@@ -25,7 +25,7 @@ Each core also owns its server API. The IsOS Web client and TUI import their sha
 
 The IsOS-managed Protobuf pool gives the compiler and catalog generator one filesystem root for repository and package builds. The repository and package checkouts remain the editing locations. Each build selects a read-only snapshot inside the pool that contains the repository or installed product’s canonical inputs, the package sources, and the exact verified dependency closure. IsOS resolves imports inside that snapshot and rejects missing imports, ambiguous paths, duplicate fully qualified symbols, and direct imports from undeclared dependencies. A transitive import follows the declaring provider’s locked closure.
 
-**Author inputs.** A node using registered types needs one implementation file, plus the shared build entry for an external package. A package introducing payloads can add one `proto/types.proto` for all its nodes. IsOS exports the local top-level messages used by public ports of the selected build targets. Declare a standalone export in the package entry when a message has no public port yet. Imports from the product and verified dependencies use their existing exact handles. Helpers remain in the reachable descriptor set.
+**Author inputs.** A node using registered types needs one implementation file, plus the shared build entry for an external package. A package introducing payloads can add one `proto/types.proto` for all its nodes. IsOS exports the local top-level messages used by public ports of the selected build targets. Select a standalone message with `--export` when it has no public port yet. Imports from the product and verified dependencies use their existing exact handles. Helpers remain in the reachable descriptor set.
 
 **Type heads.** IsOS generates catalog metadata for each exported type. The head records the exact type ID, codec, media type, purpose, and encoded byte ceiling. The generator derives the descriptor’s version and the JSON Schema’s `$id` from that type ID. The head and schema project to the existing seven-field registry descriptor. New package-owned type IDs use `pkg.p<uuid-without-hyphens>.<protobuf-symbol>@v<version>`, with UUID ownership verified before registration. Symbol mapping preserves case and rejects collisions. Authors can pin an explicit stable name in the package entry. Package renames keep the UUID namespace. Canonical and previously published IDs keep their recorded definitions. The archive index binds the exact source symbol and bytes, dependency provenance, generator version, and generated artifacts.
 
@@ -33,7 +33,7 @@ The IsOS-managed Protobuf pool gives the compiler and catalog generator one file
 
 **Projection.** Start with a pinned `json_v1` preset for closed records with `int32` and `bool` fields. The preset requires ordinary scalar keys and uses Protobuf `optional` to mark keys that may be absent. Preserve missing keys, zero, and false at the JSON boundary. Required keys are an IsOS projection rule. The Protobuf binary representation follows its own [field presence rules][protobuf-field-presence]. The preset supplies a generated purpose and a 4,096-byte encoded ceiling. Use explicit export settings when a contract needs units, extra constraints, exact enum strings, nullability, or a different supported codec or byte bound. Reject shapes that the selected projection cannot preserve and report the source field. Existing constraint-aware projections cover their published contracts during migration.
 
-**Versioning.** Keep the existing package source format and owner interfaces. The scaffold supplies the package release version, and the SDK supplies the initial node suffix and payload version. Subsequent builds reuse the pins from the verified contract inventory. The normalized wire definition and runtime descriptor determine whether a published type can be reused. Comments, new consumers, and implementation-only edits preserve its type ID. A change to a published field tag, schema, codec, or descriptor byte bound requires an explicit new type version once in the package entry, such as `version = "1.1"` under `[protobuf.exports."counter.Reading"]`. Apply the same rule to the node ID when its own public interface changes. Publication checks those exact IDs against the current verified registry. Cache digests identify build inputs and artifacts.
+**Versioning.** Keep the existing package source format and owner interfaces. The scaffold supplies the package release version, and the SDK supplies the initial node suffix and payload version. Subsequent builds reuse the pins from the verified contract inventory. The normalized wire definition and runtime descriptor determine whether a published type can be reused. Comments, new consumers, and implementation-only edits preserve its type ID. A change to a published field tag, schema, codec, or descriptor byte bound requires an explicit new type version once when regenerating the lock, such as `--export counter.Reading@v1.1`. Apply the same rule to the node ID when its own public interface changes. Publication checks those exact IDs against the current verified registry. Cache digests identify build inputs and artifacts.
 
 ## Shared contract folder
 
@@ -72,7 +72,7 @@ Owner SDK exporters write static node declarations inside the same root. They re
 
 ## Worked example
 
-This EI example uses a proposed generated Python module with the existing SDK declaration shape. The package selects its synchronous worker interface once. The generator reads the payloads and finds which ones to export from the node’s port declarations.
+This EI example resolves generated payloads through the existing SDK declaration shape. The package selects its synchronous worker interface once. The generator reads the payloads and finds which ones to export from the node’s port declarations.
 
 ```text
 counter/
@@ -132,45 +132,7 @@ class Classify(Node):
     self.sign.publish({"positive": value["value"] > 0})
 ```
 
-**Inner Protobuf.** IsOS owns the illustrative `catalog.proto` once for all packages. It defines the head and the port portion of a node profile. The full node catalog also carries settings, lifecycle, and implementation metadata. Callbacks receive the typed payloads.
-
-```proto
-syntax = "proto3";
-package isos.catalog;
-
-message TypeHead {
-  string type_id = 1;
-  string codec = 2;
-  string media_type = 3;
-  string purpose = 4;
-  uint32 max_payload_bytes = 5;
-}
-
-message Port {
-  string name = 1;
-  string type_id = 2;
-  string transport = 3;
-  string delivery_mode = 4;
-  string data_class = 5;
-  string cardinality = 6;
-  bool required = 7;
-
-  message Protocol {
-    string owner = 1;
-    string id = 2;
-    string version = 3;
-  }
-
-  Protocol contract = 8;
-}
-
-message NodePortProfile {
-  string node_type = 1;
-  string interface = 2;
-  repeated Port inputs = 3;
-  repeated Port outputs = 4;
-}
-```
+**Inner Protobuf.** IsOS owns one [catalog.proto](contract/proto/foundation/catalog/v1/catalog.proto) for all packages. Package Build writes its `Catalog` message as `generated/foundation-catalog.json` in the archive. The manager verifies the type heads and ordered public port profiles against the node and datatype declarations.
 
 The generated head for `counter.Reading` is shown in Protobuf text format. Its JSON Schema uses `urn:isos:type:<type_id>` as `$id` and defines a closed object with a required `value` key in the signed 32-bit range. IsOS also generates a head and schema for `counter.Sign`.
 
@@ -290,7 +252,7 @@ contract/
 
 This tree shows the target organization within the canonical Protobuf root. Keep existing import names available until their build and installed consumers migrate. Place shared definitions beside the core, layer, or group folders that use them. Group is the usual leaf. Declared ownership and versioned interfaces govern admission independently of this directory layout.
 
-**Foundation.** Use `contract/foundation/` for repository-wide contracts that have no single execution owner. The foundation C ABI, shared transport framing description, and transport conformance fixtures live there. The target adds the inner catalog Protobuf for type heads and port profiles, and other shared identity definitions used across the cores. Keep generated catalog records and bindings in the pool. Owner settings and protocols follow the ownership rules above. `island-foundation` implements shared runtime primitives. Placement of a contract under `foundation/` does not introduce a runtime dependency on that crate.
+**Foundation.** Use `contract/foundation/` for repository-wide contracts that have no single execution owner. The foundation C ABI, shared transport framing description, and transport conformance fixtures live there. The inner catalog Protobuf for type heads and port profiles lives at `contract/proto/foundation/catalog/v1/catalog.proto`. Additional identities shared across the cores follow the same ownership. Keep generated catalog records and bindings in the pool. Owner settings and protocols follow the ownership rules above. `island-foundation` implements shared runtime primitives. Placement of a contract under `foundation/` does not introduce a runtime dependency on that crate.
 
 **Node profiles.** Keep repository-owned static setup profiles in `contract/profiles/`. Build derives registered node port profiles and catalog entries from the owner SDK declarations. Saved deployments, instance overrides, and applied owner profiles belong in the selected data root.
 

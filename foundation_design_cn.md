@@ -25,7 +25,7 @@ IsOS、EI 和 EOS 使用相同规则。例如，EI 节点可以直接把 Python 
 
 IsOS 管理的 Protobuf 池为仓库构建和软件包构建提供一个共用的文件系统根目录，供编译器和目录生成器读取。仓库和软件包检出目录仍是源码编辑位置。每次构建从池中选用一份只读快照，包含仓库或已安装产品的规范输入、软件包源码和已验证的精确依赖闭包。IsOS 在快照中解析导入，拒绝缺失导入、含糊路径、重复的完整符号名，以及直接导入未声明的依赖。传递导入使用声明方锁定的依赖闭包。
 
-**编写输入。** 使用已注册类型的节点只需一个实现文件，外部软件包还需一份包内共用的构建入口。引入载荷的软件包可用一个 `proto/types.proto` 服务包内所有节点。IsOS 导出选定构建目标的公开端口所使用的本地顶层消息。尚无公开端口使用的消息可在包入口声明为独立导出项。来自产品或已验证依赖的导入复用已有的精确类型句柄。辅助消息保留在可达的描述符集合中。
+**编写输入。** 使用已注册类型的节点只需一个实现文件，外部软件包还需一份包内共用的构建入口。引入载荷的软件包可用一个 `proto/types.proto` 服务包内所有节点。IsOS 导出选定构建目标的公开端口所使用的本地顶层消息。尚无公开端口使用的消息可用 `--export` 选作独立导出项。来自产品或已验证依赖的导入复用已有的精确类型句柄。辅助消息保留在可达的描述符集合中。
 
 **类型头。** IsOS 为每个导出类型生成目录元数据，记录精确类型 ID、编解码器、媒体类型、用途和编码字节上限。生成器根据类型 ID 派生描述符版本和 JSON Schema 的 `$id`。类型头和生成的模式共同投影为现有的七字段注册描述符。软件包新增类型 ID 使用 `pkg.p<不含连字符的 UUID>.<Protobuf 完整符号>@v<版本>`，注册前验证 UUID 的归属。符号映射保留大小写并拒绝冲突。作者可在包入口显式锁定稳定名称。软件包改名时保留 UUID 命名空间，规范及已发布 ID 保留原定义。归档索引绑定精确源码符号和字节、依赖来源、生成器版本与生成产物。
 
@@ -33,7 +33,7 @@ IsOS 管理的 Protobuf 池为仓库构建和软件包构建提供一个共用�
 
 **投影。** 第一阶段锁定 `json_v1` 预设，支持由 `int32` 和 `bool` 字段组成的封闭记录。普通标量键必须出现，以 Protobuf `optional` 表示键可以省略。在 JSON 边界保留键缺失、零与 false 的区别。必填键是 IsOS 的投影规则，Protobuf 二进制表示遵循自身的[字段存在性规则][protobuf-field-presence]。预设生成用途说明，并给出 4,096 字节的编码上限。契约需要单位、额外约束、精确枚举字符串、可空性、其他受支持的编解码器或不同字节上限时，可显式配置导出项。投影无法保留语义时拒绝并定位源码字段。迁移期间，已有的约束投影继续服务其已发布契约。
 
-**版本。** 延用现有软件包源码格式及所属方接口。脚手架提供软件包发行版本，SDK 提供初始节点后缀和载荷版本。后续构建复用已验证契约清单的锁定项。规范化的线协议定义和运行时描述符决定能否复用已发布的类型。注释、新增消费端和仅修改实现的变更保留类型 ID。已发布字段编号、模式、编解码器或描述符字节上限变化时，须在包入口为受影响类型指定一次新版本，例如在 `[protobuf.exports."counter.Reading"]` 下设置 `version = "1.1"`。节点公开接口发生变化时，其 ID 遵循相同规则。发布时对照当前已验证注册表检查这些精确 ID。缓存摘要用于识别构建输入与产物。
+**版本。** 延用现有软件包源码格式及所属方接口。脚手架提供软件包发行版本，SDK 提供初始节点后缀和载荷版本。后续构建复用已验证契约清单的锁定项。规范化的线协议定义和运行时描述符决定能否复用已发布的类型。注释、新增消费端和仅修改实现的变更保留类型 ID。已发布字段编号、模式、编解码器或描述符字节上限变化时，须在重新生成锁时为受影响类型指定一次新版本，例如 `--export counter.Reading@v1.1`。节点公开接口发生变化时，其 ID 遵循相同规则。发布时对照当前已验证注册表检查这些精确 ID。缓存摘要用于识别构建输入与产物。
 
 ## 共用契约目录
 
@@ -132,45 +132,7 @@ class Classify(Node):
     self.sign.publish({"positive": value["value"] > 0})
 ```
 
-**内部 Protobuf。** IsOS 为所有软件包统一维护示例中的 `catalog.proto`。它定义类型头和节点配置档的端口部分。完整节点目录还包含设置、生命周期及实现元数据。回调接收类型化载荷。
-
-```proto
-syntax = "proto3";
-package isos.catalog;
-
-message TypeHead {
-  string type_id = 1;
-  string codec = 2;
-  string media_type = 3;
-  string purpose = 4;
-  uint32 max_payload_bytes = 5;
-}
-
-message Port {
-  string name = 1;
-  string type_id = 2;
-  string transport = 3;
-  string delivery_mode = 4;
-  string data_class = 5;
-  string cardinality = 6;
-  bool required = 7;
-
-  message Protocol {
-    string owner = 1;
-    string id = 2;
-    string version = 3;
-  }
-
-  Protocol contract = 8;
-}
-
-message NodePortProfile {
-  string node_type = 1;
-  string interface = 2;
-  repeated Port inputs = 3;
-  repeated Port outputs = 4;
-}
-```
+**内部 Protobuf。** IsOS 为所有软件包维护一份 [catalog.proto](contract/proto/foundation/catalog/v1/catalog.proto)。软件包 Build 将其中的 `Catalog` 消息写入归档的 `generated/foundation-catalog.json`。管理器对照节点和数据类型声明校验类型头及按顺序排列的公共端口配置。
 
 以下是 `counter.Reading` 类型头的 Protobuf 文本表示。其 JSON Schema 以 `urn:isos:type:<type_id>` 作为 `$id`，定义带必填 `value` 键的封闭对象，值域为有符号 32 位整数。IsOS 同时生成 `counter.Sign` 的类型头与模式。
 
