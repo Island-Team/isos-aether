@@ -48,7 +48,7 @@ IsOS and EOS use `island-node-sdk` for reusable declaration, validation and loca
 
 **Runtime boundary.** The EI SDK owns Python lifecycle callbacks, queues, scheduling and cancellation. IsOS and EOS use Rust SDK hosting mechanisms with the ABI, worker or service adapter each owner admits. Registry intake verifies static declarations. Owners instantiate the selected implementations and confirm Stop for the run.
 
-The [unified registry and authoring plan][doc:foundation.design] records the migration order and qualification gates.
+The [package build guide][doc:sdk.package.scaffolds] describes Protobuf source staging and lock review. The [release manifest][doc:sdk.package.package-release-contract] defines the generated catalog and its verification rules.
 
 ## Graph admission and Check
 
@@ -89,7 +89,6 @@ Start with the [packages module](../../../../crates/isos-server/src/domain/packa
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.pkg:zh]: <../../../../docs_cn/specs/core/isos/packages_cn.md>
-[doc:foundation.design]: <../../../../foundation_design.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/packages.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>

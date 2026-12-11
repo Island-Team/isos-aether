@@ -48,7 +48,7 @@ IsOS 和 EOS 使用 `island-node-sdk` 复用声明、验证与本地托管机制
 
 **运行时边界。** EI SDK 负责 Python 生命周期回调、队列、调度和取消。IsOS 和 EOS 使用 Rust SDK 的托管机制及各自归属方准入的 ABI、工作进程或服务适配器。注册阶段验证静态声明，归属方实例化选定的实现并确认本次运行的 Stop。
 
-[统一注册及编写计划][doc:foundation.design]记录迁移顺序和验收条件。
+[软件包构建指南][doc:sdk.package.scaffolds]说明 Protobuf 源码暂存和锁文件审阅。[发行清单][doc:sdk.package.package-release-contract]定义生成目录及其验证规则。
 
 ## 图准入与 Check
 
@@ -89,7 +89,6 @@ flowchart TD
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
-[doc:foundation.design]: <../../../../foundation_design_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>

@@ -54,7 +54,7 @@ The EI owner's private `POST /v1/node-input` accepts `schema_version:1`, `core:"
 
 [Setup exchange](ei.md#setup)
 
-The selected `ei-config` identity reports product `0.2.2`, graph `0.2.1`, node type `0.2`, `supported_graph_versions:["0.2.1"]`, `supported_node_type_versions:["0.2"]`, sorted graph-selectable stage types, and setup schema `3`. Direct-only cognition types appear in the catalog but are omitted from `supported_node_types` because normal graph setup rejects them. Its features include `setup-v3`, `catalog`, `custom-node-v1`, `graph-0.2-ei-projection`, `health-only-owner-v1`, `activation-owner-v1`.
+The selected `ei-config` identity reports product `0.2.2`, graph `0.2.1`, node type `0.2`, `supported_graph_versions:["0.2.1"]`, `supported_node_type_versions:["0.2"]`, sorted graph-selectable stage types, and setup schema `3`. Direct-only cognition types appear in the catalog but are omitted from `supported_node_types` because normal graph setup rejects them. Its features include `setup-v3`, `node-extensions-v1`, `ei-python-package-payloads-v1`, `ei-python-worker-v1`, `catalog`, `custom-node-v1`, `graph-0.2-ei-projection`, `health-only-owner-v1`, `activation-owner-v1`.
 
 The selected `ei` runtime probe reports `managed-config-v1`, `eos-gateway-client-v2`, `ei-evidence-scheduler-v1`. IsOS compares required features and selected executable bytes before Apply, Run, and Restart. A probe is read-only and cannot grant process or actuator authority.
 

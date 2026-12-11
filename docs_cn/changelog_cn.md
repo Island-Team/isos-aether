@@ -12,6 +12,10 @@
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
 
+## 2026-12-12
+
+**Foundation 契约切换。** EI 和 EOS C++ 脚手架可从普通 Protobuf 生成软件包载荷，并从图端口发现导出项。审阅后的软件包锁固定载荷和公开端口配置。命令图使用事件 ID 载荷，EI Build 从类型化模型导出操作接口模式。参阅[软件包编写][doc:sdk.package.scaffolds]和[发行目录][doc:sdk.package.package-release-contract]。
+
 ## 2026-12-11
 
 下一产品候选版为 `0.2.2`，比已发布的源码 Beta 版 `v0.2.1` 高一个补丁版本。已保存图格式为 `0.2.1`，比已发布图格式 `0.2.0` 高一个补丁版本。软件包和线协议契约各有独立版本历史。引导式软件包编写改用 TOML v1，可编辑配置使用所选数据根目录。参阅[软件包编写][doc:sdk.package.scaffolds]和[配置][doc:start.cli.configuration]。
@@ -274,6 +278,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:start.cli.configuration]: <start/configuration_cn.md>
 [doc:system.overview]: <architecture_cn.md>

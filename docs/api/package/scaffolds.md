@@ -4,8 +4,6 @@
 
 The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.toml`, starter source, and a qualification probe for the selected owner interface.
 
-The [unified registry and authoring plan][doc:foundation.design] tracks the remaining package work.
-
 ## Create a package
 
 Run `isos pkg new` from the directory where you want the package folder. By default, the last part of the package ID names a new folder inside the terminal's current directory. For example, `vendor/counter` creates `./counter/`. Use `--output PATH` to select another fresh directory. Relative paths resolve from the terminal's current directory. The parent must exist.
@@ -98,7 +96,7 @@ A package can link an inventory and launch plan without adopting the scaffold’
 
 The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the custom build workflow.
 
-**Package-owned Protobuf.** Add `[protobuf]` to the TOML entry and list each package-owned input in `sources`. Paths are relative to `root`, which defaults to `proto`. The builder uses the prepared EI launcher and a local Protobuf compiler. IsOS stages the listed sources, the product contract sources, and the compiler’s standard imports in a single read-only Protobuf snapshot. Package Build reuses exact source bytes and snapshots by digest. Set `[contracts].root` in the active manager `isos.toml` to choose an absolute pool path. The default is `<data-root>/cache/contracts/`. The source tree remains the editing location, and verified archives carry the package’s exact Protobuf bytes.
+**Package-owned Protobuf.** Add `[protobuf]` to the TOML entry and list each package-owned input in `sources`. Paths are relative to `root`, which defaults to `proto`. The builder uses the prepared EI launcher and a local Protobuf compiler. IsOS stages the listed sources, the product contract sources, and the compiler’s standard imports in a single read-only Protobuf snapshot. `proto generate` and Package Build reuse exact source bytes and snapshots by digest. Set `[contracts].root` in the active manager `isos.toml` to choose an absolute pool path. The default is `<data-root>/cache/contracts/`. The source tree remains the editing location, and verified archives carry the package’s exact Protobuf bytes.
 
 ```toml
 [protobuf]
@@ -115,13 +113,15 @@ The builder retains the exact source bytes and writes the generated node and dat
 Pass `--with-proto` to scaffold an EI worker or EOS C++ node with one plain `proto/types.proto`, one implementation, and a qualification probe. The scaffold binds the sample type at each port. Edit the payload in Protobuf and review the generated contract before building.
 
 ```sh
-isos pkg new vendor/counter --with-proto
+isos pkg new example/counter --with-proto
 cd counter
 ```
 
 Use `--interface isos_node_v1` on the scaffold command for EOS C++.
 
-Define each graph payload as a top-level message in `proto/types.proto`. In an EI worker, pass `package_payload("counter.Reading")` from `ei.lib.node` to the port’s `setup.input` or `setup.output`. Generate reads the worker’s port declarations to select those messages. Package Build includes the verified descriptors and declares the EI package-payload capability required at runtime. For an alternate source list, use the existing `protobuf.sources` entry. The plain projection supports closed proto3 records with `int32`, `bool`, nested records, and optional fields. Ordinary fields require a JSON key, including when the value is zero or false. Use the existing annotated projection for its supported constraints and capabilities.
+The EI scaffold creates `isos-package.toml`, `worker.py`, `proto/types.proto`, and a qualification probe. The EOS C++ scaffold supplies `node.cpp`, CMake files, and SDK headers. Build puts the generated catalogs in the package archive.
+
+Define each graph payload as a top-level message in `proto/types.proto`. The sample above declares `vendor_example.package_counter.Sample`. In an EI worker, pass `package_payload("vendor_example.package_counter.Sample")` from `ei.lib.node` to the port’s `setup.input` or `setup.output`. Generate reads the worker’s port declarations to select those messages. Package Build includes the verified descriptors and declares the EI package-payload capability required at runtime. For an alternate source list, use the existing `protobuf.sources` entry. The plain projection supports closed proto3 records with `int32`, `bool`, nested records, and optional fields. Ordinary fields require a JSON key, including when the value is zero or false. Use the existing annotated projection for its supported constraints and capabilities.
 
 ```sh
 isos proto generate --source .
@@ -131,9 +131,9 @@ isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
 ```
 
-Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, public port profiles, and source and import digests. Select a new exact node ID when its public port profile changes. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. The preview’s `catalog.json` identifies the generated schemas, heads, descriptors, and available Rust, Python, and C++ bindings by exact type ID. Keep the reviewed package lock and sources in version control. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds. On a clean checkout, `--check` verifies the reviewed lock without creating a preview. When a default preview already exists or you specify `--output`, Check also compares those generated files.
+Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, public port profiles, and source and import digests. Select a new exact node ID when its public port profile changes. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. The preview’s `catalog.json` identifies the generated schemas, heads, descriptors, and available Rust, Python, and C++ bindings by exact type ID. Keep the reviewed package lock and sources in version control. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds. On a clean checkout, `--check` verifies the reviewed lock without creating a preview. Check compares generated files when the default preview contains a catalog or when you specify `--output`.
 
-For a standalone export or a package without a node build target, select messages with `--export counter.Reading`. For a package without a node build target, later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
+Use `--export counter.Reading` for a standalone message. For a package with neither SDK node targets nor linked node declarations, select the exports explicitly on the first run. Later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
 
 **EOS C++ ports.** Include the generated header using the full Protobuf name, such as `#include <isos/payloads/counter.Reading.hpp>`, and bind `isos::payloads::p_counter::m_Reading` through the existing C++ `Input` or `Output` template. Generate builds and runs the node inventory exporter with candidate bindings and selects the types used on its ports. Build provides the reviewed headers again, so the checkout and archive only need the Protobuf source and reviewed lock. The scaffold’s CMake helper adds the staged include directory. Custom CMake targets can add `${ISOS_GENERATED_CONTRACTS_DIR}` to both the node and inventory target includes.
 
@@ -255,7 +255,6 @@ isos pkg add-path ./counter --allow-source-build
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.
 
 <!-- doc-links:start -->
-[doc:foundation.design]: <../../../foundation_design.md>
 [doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
