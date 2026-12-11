@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(IsOS VERSION 0.2.3 LANGUAGES NONE)
+project(IsOS VERSION 0.2.2 LANGUAGES NONE)
 
 # Development build convenience only. Product installation is owned by install.sh.
 option(ISLAND_BUILD_EOS "Build the EOS Rust v2 runtime" ON)

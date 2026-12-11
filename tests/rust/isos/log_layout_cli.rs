@@ -341,7 +341,7 @@ fn managed_launches_switch_between_flat_replacement_and_retained_archives() {
   assert!(!base.join("old.log").exists());
   assert!(fs::symlink_metadata(base.join("latest")).is_err());
   let text = fs::read_to_string(base.join("isos.log")).unwrap();
-  assert!(text.contains("@IsOS-aether-v0.2.3[INFO]["));
+  assert!(text.contains("@IsOS-aether-v0.2.2[INFO]["));
   assert!(!text.contains('\u{1b}'));
   assert!(!text.contains("http_request"));
   assert!(

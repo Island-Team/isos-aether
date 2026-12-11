@@ -653,7 +653,7 @@ fn browser_events_correlate_long_utf8_id_and_reject_contradictory_result() {
     (&first, "InProgress", "submit"),
     (&second, "Completed", "followup"),
   ] {
-    assert_eq!(event["source"], "eos.bridge@aether-v0.2.3");
+    assert_eq!(event["source"], "eos.bridge@aether-v0.2.2");
     assert_eq!(event["event_code"], "bridge_primitive_result");
     assert_eq!(event["node_path"], serde_json::Value::Null);
     assert_eq!(

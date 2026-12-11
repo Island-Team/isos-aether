@@ -123,10 +123,10 @@ Each UTF-8 line is one JSON object with these required fields:
 | --- | --- |
 | `timestamp` | UTC RFC 3339 timestamp |
 | `level` | Lowercase `debug`, `info`, `warn`, or `error` |
-| `source` | `eos.<layer>.<group>.<node>@aether-v0.2.3` for a node, or `eos.<source-file>@aether-v0.2.3` for a system process |
+| `source` | `eos.<layer>.<group>.<node>@aether-v0.2.2` for a node, or `eos.<source-file>@aether-v0.2.2` for a system process |
 | `message` | Human-readable diagnostic text; no embedded unescaped newline |
 
-Run-scoped records include `run_id`. The mock source is `eos.hardware.mock.arm@aether-v0.2.3`. Owner and worker system sources are `eos.aether_profile.owner@aether-v0.2.3` and `eos.aether_runtime.worker@aether-v0.2.3`. A Run or Stop failure includes the owner error code in `message`. The owner emits one worker-loss error when health or status first observes it. Logs provide diagnostics; owner lifecycle and activation replies determine readiness, command outcome, and Stop confirmation.
+Run-scoped records include `run_id`. The mock source is `eos.hardware.mock.arm@aether-v0.2.2`. Owner and worker system sources are `eos.aether_profile.owner@aether-v0.2.2` and `eos.aether_runtime.worker@aether-v0.2.2`. A Run or Stop failure includes the owner error code in `message`. The owner emits one worker-loss error when health or status first observes it. Logs provide diagnostics; owner lifecycle and activation replies determine readiness, command outcome, and Stop confirmation.
 
 Retained bridge/config binaries write bounded diagnostics into this same file through `LocalCoreLog`. They do not write a second `events.jsonl` file. The current graph does not launch those binaries.
 
@@ -248,7 +248,7 @@ EOS closes actuator admission and obtains Stop proof before terminating an EOS-o
 
 [Setup](eos.md#setup_v1) · Owner lifecycle
 
-IsOS probes the selected EOS executable before Apply. `aether-profile --capabilities` reports source package version `0.2.3`, owner projection graph format `0.2.1`, and node type version `0.2`. The current four-node demo control chain uses:
+IsOS probes the selected EOS executable before Apply. `aether-profile --capabilities` reports source package version `0.2.2`, owner projection graph format `0.2.1`, and node type version `0.2`. The current four-node demo control chain uses:
 
 - `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`

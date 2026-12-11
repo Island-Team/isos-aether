@@ -118,7 +118,7 @@ def qualify(
             timeout=15,
         )
         payload = json.loads(result.stdout)
-        assert payload["product_version"] == "0.2.3", payload
+        assert payload["product_version"] == "0.2.2", payload
         save(Path(executable).name + "-capabilities", payload)
 
     probe(bins / "aether-profile")

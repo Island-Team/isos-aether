@@ -219,7 +219,7 @@ def _render_diagnostic_json(
     else "error"
     if event_dict.get("level") in {"critical", "fatal", "exception"}
     else event_dict.get("level"),
-    "source": f"ei.{source_path}.py@aether-v0.2.3",
+    "source": f"ei.{source_path}.py@aether-v0.2.2",
     "event_code": code,
     "message": code.replace("_", " ")
     if code != "ei_event"

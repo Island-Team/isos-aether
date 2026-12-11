@@ -10,7 +10,7 @@ EI 归属方通过 Unix socket 提供私有 HTTP，并以本地文件权限控�
 
 EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `ei.log` 和 `ei.jsonl`。独立工具追加到已解析的共享日志根目录；`ISOS_LOG_DIR` 显式选择绝对私有目录。IsOS 通过私有 owner `/v1/logs` 接口收集有界运行状态记录；生命周期和健康回复保持独立。
 
-每条记录包含 `timestamp`（RFC 3339 UTC）、`level`（`debug`、`info`、`warn` 或 `error`）、`source`、`event_code` 与 `message`。节点来源格式为 `<core>.<layer>.<group>.<node>@aether-v0.2.3`；系统代码使用点分文件路径，例如 `ei.owner_service.py@aether-v0.2.3`。可选字段包括 `run_id`、`correlation_id` 及有界且已清理的 `fields`。JSONL 记录自身不含显示前缀。EI 在写入前清理秘密、URL、提示、媒体及原始负载。
+每条记录包含 `timestamp`（RFC 3339 UTC）、`level`（`debug`、`info`、`warn` 或 `error`）、`source`、`event_code` 与 `message`。节点来源格式为 `<core>.<layer>.<group>.<node>@aether-v0.2.2`；系统代码使用点分文件路径，例如 `ei.owner_service.py@aether-v0.2.2`。可选字段包括 `run_id`、`correlation_id` 及有界且已清理的 `fields`。JSONL 记录自身不含显示前缀。EI 在写入前清理秘密、URL、提示、媒体及原始负载。
 
 所有者在同一文件中记录工作进程启动、意外退出及 Stop。日志记录只是诊断证据，不是命令，也不能证明物理执行成功。日志写入失败不会改变所有者生命周期回复。
 
@@ -56,7 +56,7 @@ EI 所有者的私有 `POST /v1/node-input` 接受 `schema_version:1`、`core:"e
 
 [Setup 交换](ei_cn.md#setup_cn)
 
-选定的 `ei-config` 身份报告产品版本 `0.2.3`、图格式 `0.2.1`、节点类型版本 `0.2`、`supported_graph_versions:["0.2.1"]`、`supported_node_type_versions:["0.2"]`、排序后的可在图中选择的阶段类型，以及 setup 模式 `3`。仅供直接调用的认知类型列于目录，但不列于 `supported_node_types`，因为普通图设置会拒绝这些类型。其特性包含 `setup-v3`、`catalog`、`custom-node-v1`、`graph-0.2-ei-projection`、`health-only-owner-v1`、`activation-owner-v1`。
+选定的 `ei-config` 身份报告产品版本 `0.2.2`、图格式 `0.2.1`、节点类型版本 `0.2`、`supported_graph_versions:["0.2.1"]`、`supported_node_type_versions:["0.2"]`、排序后的可在图中选择的阶段类型，以及 setup 模式 `3`。仅供直接调用的认知类型列于目录，但不列于 `supported_node_types`，因为普通图设置会拒绝这些类型。其特性包含 `setup-v3`、`catalog`、`custom-node-v1`、`graph-0.2-ei-projection`、`health-only-owner-v1`、`activation-owner-v1`。
 
 选定的 `ei` 运行时探针报告 `managed-config-v1`、`eos-gateway-client-v2`、`ei-evidence-scheduler-v1`。IsOS 在 Apply、Run 和 Restart 前比较所需特性及选定可执行文件字节。探针只读，不能授予进程或执行器权限。
 
@@ -80,7 +80,7 @@ IsOS 使用一份有界 JSON 请求调用选定的 `ei-config` 进程，操作�
 }
 ```
 
-身份报告源码产品版本 `0.2.3`、图格式 `0.2.1`、节点类型版本 `0.2`、精确支持集合、setup 模式版本 `3` 及选定特性。EI 所需的 EOS Gateway、Capability 与 Skill 服务版本是独立的线协议身份。
+身份报告源码产品版本 `0.2.2`、图格式 `0.2.1`、节点类型版本 `0.2`、精确支持集合、setup 模式版本 `3` 及选定特性。EI 所需的 EOS Gateway、Capability 与 Skill 服务版本是独立的线协议身份。
 
 有效 `validate` 请求的响应不含生成文件。节点被拒绝时，EI 返回指向准确字段的 JSON Pointer 和稳定代码；消息仅供诊断。
 

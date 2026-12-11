@@ -1,6 +1,6 @@
 {
   "name": "isos-ui",
-  "version": "0.2.3",
+  "version": "0.2.2",
   "private": true,
   "description": "Public IsOS configuration editor",
   "license": "Apache-2.0",

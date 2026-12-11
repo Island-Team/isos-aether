@@ -137,7 +137,7 @@ class EventSink:
     body = {
       "timestamp": utc_timestamp(self._clock),
       "level": level,
-      "source": "ei.lib/observability/events.py@aether-v0.2.3",
+      "source": "ei.lib/observability/events.py@aether-v0.2.2",
       "node_path": node_path,
       "event_code": code,
       "run_id": self.run_id,

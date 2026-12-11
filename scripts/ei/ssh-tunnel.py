@@ -308,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
           "ssh-tunnel",
           {
             "level": level,
-            "source": "ei.ssh_tunnel@aether-v0.2.3",
+            "source": "ei.ssh_tunnel@aether-v0.2.2",
             "message": line.rstrip("\r\n"),
             "event_code": "process_output",
             "fields": {"log_kind": "status" if operational else "detail"},

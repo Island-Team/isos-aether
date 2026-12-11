@@ -304,7 +304,7 @@ fn bootstrap_records(base: &Path, launch_id: Option<&str>) -> Result<Vec<Value>>
       .split(|b| *b == b'\n')
       .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
       .filter(|record| {
-        record["source"] == "isos.launcher@aether-v0.2.3"
+        record["source"] == "isos.launcher@aether-v0.2.2"
           && record["fields"]["launch_id"] == launch_id
       })
       .collect(),
@@ -644,7 +644,7 @@ mod lifecycle_tests {
     assert!(!jsonl.contains("token=private"));
     assert!(!text.contains("Detailed cause"));
     assert_eq!(text.lines().count(), 1);
-    assert!(text.starts_with("isos.runtime.isos.event@IsOS-aether-v0.2.3[ERROR]["));
+    assert!(text.starts_with("isos.runtime.isos.event@IsOS-aether-v0.2.2[ERROR]["));
     assert!(!text.contains('\u{1b}'));
   }
 }
@@ -665,7 +665,7 @@ mod bootstrap_tests {
     let base = paths.log_base();
     directory(&base).unwrap();
     for id in ["lold", "lcurrent"] {
-      let event = json!({"timestamp":"2026-11-29T10:00:00Z","level":"info","source":"isos.launcher@aether-v0.2.3","event_code":"diagnostic_message","message":format!("{id} starting"),"fields":{"launch_id":id}});
+      let event = json!({"timestamp":"2026-11-29T10:00:00Z","level":"info","source":"isos.launcher@aether-v0.2.2","event_code":"diagnostic_message","message":format!("{id} starting"),"fields":{"launch_id":id}});
       island_foundation::logging::append_record(
         &base,
         "launcher",
@@ -684,7 +684,7 @@ mod bootstrap_tests {
     assert!(jsonl.contains("lcurrent starting"));
     assert!(!jsonl.contains("lold starting"));
     assert_eq!(text.lines().count(), 1);
-    assert!(text.contains("@IsOS-aether-v0.2.3[INFO]["));
+    assert!(text.contains("@IsOS-aether-v0.2.2[INFO]["));
   }
 
   #[test]

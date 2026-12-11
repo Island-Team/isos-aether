@@ -26,7 +26,7 @@ The MuJoCo checkout used here builds through its own `build.sh`, which calls `to
   "release_url": "https://github.com/Island-Team/isos-mujoco-sim/releases/tag/v0.2.8",
   "contracts": ["mujoco-v2", "isos.package-lineage.v1", "isos.package-uuid.1a3400de-5895-41a4-b9c7-bb7588820a33"],
   "compatibility": {
-    "isos_min_inclusive": "0.2.3",
+    "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.3.0",
     "required_owner_capabilities": [{"owner": "isos", "capability": "package-service-v1"}, {"owner": "eos", "capability": "native-plugin-v2"}]
   },

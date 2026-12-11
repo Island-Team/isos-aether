@@ -123,10 +123,10 @@ EOS 按[共享启动日志布局][doc:design.isos.logger]写入可读及结构�
 | --- | --- |
 | `timestamp` | UTC RFC 3339 时间戳 |
 | `level` | 小写的 `debug`、`info`、`warn` 或 `error` |
-| `source` | 节点使用 `eos.<层>.<组>.<节点>@aether-v0.2.3`；系统进程使用 `eos.<源文件>@aether-v0.2.3` |
+| `source` | 节点使用 `eos.<层>.<组>.<节点>@aether-v0.2.2`；系统进程使用 `eos.<源文件>@aether-v0.2.2` |
 | `message` | 人可读的诊断文本；换行必须经过 JSON 转义 |
 
-属于一次运行的记录包含 `run_id`。模拟来源是 `eos.hardware.mock.arm@aether-v0.2.3`。所有者和工作进程的系统来源分别是 `eos.aether_profile.owner@aether-v0.2.3` 与 `eos.aether_runtime.worker@aether-v0.2.3`。Run 或 Stop 失败时，`message` 包含所有者错误码。健康或状态首次观察到工作进程丢失时，所有者写入一条错误。日志用于诊断；就绪、命令结果和 Stop 确认由所有者生命周期与激活回复决定。
+属于一次运行的记录包含 `run_id`。模拟来源是 `eos.hardware.mock.arm@aether-v0.2.2`。所有者和工作进程的系统来源分别是 `eos.aether_profile.owner@aether-v0.2.2` 与 `eos.aether_runtime.worker@aether-v0.2.2`。Run 或 Stop 失败时，`message` 包含所有者错误码。健康或状态首次观察到工作进程丢失时，所有者写入一条错误。日志用于诊断；就绪、命令结果和 Stop 确认由所有者生命周期与激活回复决定。
 
 保留的 bridge/config 程序通过 `LocalCoreLog` 将有界诊断写入同一个文件。它们不写第二个 `events.jsonl` 文件。当前图不启动这些程序。
 
@@ -248,7 +248,7 @@ EOS 在终止 EOS 自有子进程前关闭执行器准入并取得 Stop 证明�
 
 [设置](eos_cn.md#setup_v1_cn) · 所有者生命周期
 
-IsOS 在 Apply 前探测选定的 EOS 可执行文件。`aether-profile --capabilities` 报告源码包版本 `0.2.3`、所有者投影图格式 `0.2.1` 及节点类型版本 `0.2`。当前四节点演示控制链使用：
+IsOS 在 Apply 前探测选定的 EOS 可执行文件。`aether-profile --capabilities` 报告源码包版本 `0.2.2`、所有者投影图格式 `0.2.1` 及节点类型版本 `0.2`。当前四节点演示控制链使用：
 
 - `eos.interface.ingress.trigger@v0.2`
 - `eos.skill.demo.joint_position@v0.2`

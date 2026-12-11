@@ -275,13 +275,13 @@ mod tests {
     let output = fs::read_to_string(dir.join("eos.jsonl")).unwrap();
     let first: serde_json::Value = serde_json::from_str(output.lines().next().unwrap()).unwrap();
     assert_eq!(first["level"], "error");
-    assert_eq!(first["source"], "eos.runtime@aether-v0.2.3");
+    assert_eq!(first["source"], "eos.runtime@aether-v0.2.2");
     assert_eq!(first["run_id"], "r_test");
     assert_eq!(first["event_code"], "profile_invalid");
     assert!(output.len() < 5000);
     assert!(fs::read_to_string(dir.join("eos.log"))
       .unwrap()
-      .starts_with("eos.runtime@IsOS-aether-v0.2.3[ERROR]["));
+      .starts_with("eos.runtime@IsOS-aether-v0.2.2[ERROR]["));
     write(
       &dir,
       "runtime",

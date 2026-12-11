@@ -36,8 +36,8 @@
 ```json
 {
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {
       "vendor/custom": "1.2.3"
     }
@@ -69,8 +69,8 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 {
   "version": "0.2.1",
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {}
   },
   "robots": {

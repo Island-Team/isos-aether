@@ -50,7 +50,7 @@ def _write_core_log(level: str, message: str, **fields: object) -> None:
   record = {
     "timestamp": utc_timestamp(),
     "level": level,
-    "source": "ei.owner_service.py@aether-v0.2.3",
+    "source": "ei.owner_service.py@aether-v0.2.2",
     "message": message,
     "event_code": "ei_owner_diagnostic",
     **fields,
@@ -129,7 +129,7 @@ class NodeLogWriter:
             {
               "timestamp": utc_timestamp(),
               "level": level,
-              "source": "ei.node.runtime@aether-v0.2.3",
+              "source": "ei.node.runtime@aether-v0.2.2",
               "event_code": event_code,
               "message": message,
               "run_id": run_id,

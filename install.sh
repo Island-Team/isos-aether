@@ -14,11 +14,11 @@ if INSTALL_LOG_DIR="$(python3 "$ROOT/scripts/log_directory.py" "$ROOT" --install
 fi
 log_install() {
   [[ -n "$INSTALL_LOG" ]] || return 0
-  python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" "$1" isos.install@aether-v0.2.3 "$2" --installer 2>/dev/null || return 0
+  python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" "$1" isos.install@aether-v0.2.2 "$2" --installer 2>/dev/null || return 0
 }
 log_build_output() {
   if [[ -n "$INSTALL_LOG" ]]; then
-    python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.3 --stdin --installer 2>/dev/null || return 0
+    python3 "$ROOT/scripts/jsonl_log.py" "$INSTALL_LOG" info isos.install.build@aether-v0.2.2 --stdin --installer 2>/dev/null || return 0
   else
     cat
   fi

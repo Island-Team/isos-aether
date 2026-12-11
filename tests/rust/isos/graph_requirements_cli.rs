@@ -20,7 +20,7 @@ fn isos(home: &Path, args: &[&str]) -> Output {
 fn graph() -> Value {
   json!({"version":"0.2.1", "robots":{"robot":{"name":"Test robot"}},
     "eos_instances":{"primary":{"robot_id":"robot"}},"nodes":{},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{}}})
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{}}})
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn basic_flags_do_not_initialize_home_and_report_same_product_version() {
     );
     assert_eq!(
       String::from_utf8(output.stdout).unwrap().trim(),
-      "isos 0.2.3"
+      "isos 0.2.2"
     );
     assert!(!home.exists());
   }

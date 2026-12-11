@@ -25,7 +25,7 @@ def test_readable_renderer_excludes_multiline_prompt() -> None:
   assert "prompt=" not in rendered
   assert "Preamble" not in rendered
   assert rendered.startswith(
-    "ei.core.cognition.context.py@IsOS-aether-v0.2.3[INFO][2026-08-18T10:00:00Z]: first context snapshot"
+    "ei.core.cognition.context.py@IsOS-aether-v0.2.2[INFO][2026-08-18T10:00:00Z]: first context snapshot"
   )
 
 
@@ -116,7 +116,7 @@ def test_console_only_colors_severity_and_uses_blue_for_debug(monkeypatch) -> No
     {"event": "diagnostic", "level": "debug", "logger": "ei.test", "timestamp": "-"},
   )
   assert "\x1b[34m[DEBUG]\x1b[0m" in rendered
-  assert rendered.startswith("ei.test.py@IsOS-aether-v0.2.3")
+  assert rendered.startswith("ei.test.py@IsOS-aether-v0.2.2")
   assert "\x1b[" not in rendered.split(": ", 1)[1]
 
 

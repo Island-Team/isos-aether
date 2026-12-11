@@ -70,13 +70,13 @@ def test_one_core_jsonl_has_common_envelope_and_context(log_dir: Path) -> None:
   event = _events(log_dir)[0]
   assert {"timestamp", "level", "source", "message"} <= event.keys()
   assert event["level"] == "warn"
-  assert event["source"] == "ei.core.test.py@aether-v0.2.3"
+  assert event["source"] == "ei.core.test.py@aether-v0.2.2"
   assert event["message"] == "health probe"
   assert event["fields"]["detail"] == "ready"
   assert event["fields"]["mission_id"] == "mission-1"
   readable = (log_dir / "ei.log").read_text(encoding="utf-8").splitlines()
   assert len(readable) == 1
-  assert readable[0].startswith("ei.core.test.py@IsOS-aether-v0.2.3[WARN][")
+  assert readable[0].startswith("ei.core.test.py@IsOS-aether-v0.2.2[WARN][")
   assert "health probe" in readable[0]
   assert "detail=" not in readable[0]
   assert not (log_dir / "events.jsonl").exists()
@@ -141,7 +141,7 @@ def test_native_policy_samples_flow_and_keeps_it_out_of_readable_logs(
   record = {
     "timestamp": "2026-11-29T10:00:00.000Z",
     "level": "info",
-    "source": "ei.test.py@aether-v0.2.3",
+    "source": "ei.test.py@aether-v0.2.2",
     "event_code": "resource_read",
     "message": "Resource read",
     "fields": {"log_kind": "flow", "stream_id": "camera"},

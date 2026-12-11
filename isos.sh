@@ -85,7 +85,7 @@ log_launcher() {
     fi
     mkdir -p "$selected_dir" 2>/dev/null || return 0
     chmod 700 "$selected_dir" 2>/dev/null || return 0
-    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.3 "$2" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
+    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.2 "$2" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
   fi
   return 0
 }

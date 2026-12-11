@@ -49,7 +49,7 @@ mod tests {
   #[test]
   fn bundled_map_matches_build_and_known_contracts() {
     let map = bundled().unwrap();
-    assert_eq!(map.product_version, "0.2.3");
+    assert_eq!(map.product_version, "0.2.2");
   }
 
   #[test]

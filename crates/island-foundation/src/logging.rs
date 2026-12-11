@@ -954,7 +954,7 @@ mod tests {
     assert!(text.contains("<excluded>"));
     assert!(render_readable(&event)
       .unwrap()
-      .starts_with("test@IsOS-aether-v0.2.3[WARN]"));
+      .starts_with("test@IsOS-aether-v0.2.2[WARN]"));
     assert_eq!(sanitize_text("ééé", 3), "é");
   }
   #[test]
@@ -1043,7 +1043,7 @@ mod tests {
   }
 
   fn policy_event(level: &str, kind: &str) -> Value {
-    json!({"timestamp":"2026-11-29T00:00:00.000Z","level":level,"source":"eos.runtime@aether-v0.2.3","event_code":"sample_status","message":"Stream status","node_path":"/nodes/camera","run_id":"run_a","fields":{"log_kind":kind,"sequence":17}})
+    json!({"timestamp":"2026-11-29T00:00:00.000Z","level":level,"source":"eos.runtime@aether-v0.2.2","event_code":"sample_status","message":"Stream status","node_path":"/nodes/camera","run_id":"run_a","fields":{"log_kind":kind,"sequence":17}})
   }
 
   #[test]
@@ -1051,9 +1051,9 @@ mod tests {
     let event = policy_event("info", "status");
     assert_eq!(
       render_readable(&event).unwrap(),
-      "eos.runtime@IsOS-aether-v0.2.3[INFO][2026-11-29T00:00:00.000Z]: [/nodes/camera] Stream status\n"
+      "eos.runtime@IsOS-aether-v0.2.2[INFO][2026-11-29T00:00:00.000Z]: [/nodes/camera] Stream status\n"
     );
-    assert_eq!(event["source"], "eos.runtime@aether-v0.2.3");
+    assert_eq!(event["source"], "eos.runtime@aether-v0.2.2");
     assert!(!render_readable(&event).unwrap().contains("sequence="));
     assert!(!render_readable(&event).unwrap().contains("run_id="));
     assert!(!render_readable(&event).unwrap().contains('\u{1b}'));
@@ -1073,7 +1073,7 @@ mod tests {
         "\x1b[{color}m[{}]\x1b[0m",
         level.to_ascii_uppercase()
       )));
-      assert!(colored.starts_with("eos.runtime@IsOS-aether-v0.2.3"));
+      assert!(colored.starts_with("eos.runtime@IsOS-aether-v0.2.2"));
       assert!(colored.ends_with(": [/nodes/camera] Stream status\n"));
     }
   }

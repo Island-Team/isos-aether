@@ -46,7 +46,7 @@ it('distinguishes same-pin releases and scopes Check to the saved graph UUID', a
   const saved = snapshot(revision);
   saved.graph.graph = { ...saved.graph.graph };
   saved.graph.graph.requirements = {
-    isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', packages: { [pin.id]: pin.version },
+    isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: { [pin.id]: pin.version },
     package_lineage: { schema_version: '0.1.2', packages: {
       [pin.id]: { version: pin.version, uuid: second, center: { source: 'lab-second', key_id }, asset_sha256, release_sha256, payload_sha256 },
     } },

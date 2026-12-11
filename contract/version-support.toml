@@ -1,5 +1,5 @@
 schema = "isos.version-support@v2"
-product_version = "0.2.3"
+product_version = "0.2.2"
 target_graph_format = "0.2.1"
 isos_http_schema = "0.1.0"
 package_contract = "isos.package@v1"

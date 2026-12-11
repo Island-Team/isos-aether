@@ -36,8 +36,8 @@ Saved graph `0.2.1` requires a top-level `requirements` object. It declares the 
 ```json
 {
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {
       "vendor/custom": "1.2.3"
     }
@@ -69,8 +69,8 @@ This excerpt shows the robot and EOS instance maps in a single-EOS graph. The de
 {
   "version": "0.2.1",
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {}
   },
   "robots": {

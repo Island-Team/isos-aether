@@ -36,7 +36,7 @@ fn graph(root: &Path, version: Option<&str>) -> std::path::PathBuf {
     ),
     None => (json!({}), json!({})),
   };
-  let value = json!({"version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},"nodes":nodes,"requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":packages}});
+  let value = json!({"version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},"nodes":nodes,"requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":packages}});
   let path = root.join(format!("graph-{}.json", version.unwrap_or("empty")));
   fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
   path

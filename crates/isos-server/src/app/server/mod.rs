@@ -1247,7 +1247,7 @@ mod tests {
         assert_eq!(body["data"]["lines"][0]["message"], "ready");
         assert_eq!(
           body["data"]["lines"][0]["source"],
-          "isos.runtime.isos.event@aether-v0.2.3"
+          "isos.runtime.isos.event@aether-v0.2.2"
         );
         assert!(body["data"]["next_cursor"].is_string());
       }
@@ -1342,8 +1342,8 @@ mod tests {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let run_id = store.manager_scope_id().unwrap();
     fs::write(&path, format!("{}\n{}\n",
-      json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"ready","run_id":run_id}),
-      json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"failed","run_id":run_id})
+      json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.2","event_code":"diagnostic_message","message":"ready","run_id":run_id}),
+      json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.2","event_code":"diagnostic_message","message":"failed","run_id":run_id})
     )).unwrap();
     for (route, status, expected) in [
       (

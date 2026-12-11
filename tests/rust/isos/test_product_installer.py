@@ -108,12 +108,12 @@ class ProductInstallerTest(unittest.TestCase):
     (self.checkout / "config/isos/launch.toml").write_text(
       '[launch]\nmode = "dev"\n'
     )
-    (self.checkout / "ei/dist/ei-0.2.3-py3-none-linux_x86_64.whl").write_bytes(
+    (self.checkout / "ei/dist/ei-0.2.2-py3-none-linux_x86_64.whl").write_bytes(
       b"stub"
     )
     (
       self.checkout
-      / "crates/island-foundation/dist/isos_foundation-0.2.3-py3-none-linux_x86_64.whl"
+      / "crates/island-foundation/dist/isos_foundation-0.2.2-py3-none-linux_x86_64.whl"
     ).write_bytes(b"stub")
     fake_bin = self.root / "fake-bin"
     fake_bin.mkdir()
@@ -168,7 +168,7 @@ fi
       """#!/bin/sh
 set -eu
 case "$1" in
-  --version) echo 'isos 0.2.3' ;;
+  --version) echo 'isos 0.2.2' ;;
   build-official-bindings)
     [ "$2" = --output ]
     mkdir -p "$3/types/text_message"
@@ -321,7 +321,7 @@ esac
       self.assertEqual(installed.read_bytes(), (self.checkout / f"config/{name}.toml").read_bytes())
     self.assertTrue(archive.is_file())
     release = json.loads((self.prefix / "current/RELEASE.json").read_text())
-    self.assertEqual(release["product_version"], "0.2.3")
+    self.assertEqual(release["product_version"], "0.2.2")
     self.assertEqual(release["schema_version"], "1")
     sdk = self.prefix / "current/share/isos/sdk"
     inventory = (sdk / "SDK.json").read_bytes()

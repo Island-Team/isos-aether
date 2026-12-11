@@ -172,7 +172,7 @@ wheels = [
 
 [[package]]
 name = "ei"
-version = "0.2.3"
+version = "0.2.2"
 source = { editable = "." }
 dependencies = [
     { name = "googleapis-common-protos" },
@@ -472,7 +472,7 @@ wheels = [
 
 [[package]]
 name = "isos-foundation"
-version = "0.2.3"
+version = "0.2.2"
 source = { editable = "../crates/island-foundation" }
 dependencies = [
     { name = "jsonschema" },

@@ -676,7 +676,7 @@ def test_real_ei_worker_runs_health_only_without_configuration(
     ]
     assert all(
       {"timestamp", "level", "source", "message"} <= record.keys()
-      and record["source"] == "ei.owner_service.py@aether-v0.2.3"
+      and record["source"] == "ei.owner_service.py@aether-v0.2.2"
       for record in records
     )
   finally:

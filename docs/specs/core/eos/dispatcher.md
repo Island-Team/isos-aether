@@ -44,7 +44,7 @@ Stop records retain role, run ID, stop kind (`MotionStop`, `RobotStop`, or `Safe
 
 The EOS owner and arm worker append to the instance diagnostic files selected by the [shared launch log layout][doc:design.isos.logger]. IsOS reads operational owner pages for its log panel. The owner API returns lifecycle and activation results; log records remain local.
 
-Each record has a UTC RFC 3339 timestamp, lowercase level, source, and message. Run-scoped records include the run ID. The mock arm source is `eos.hardware.mock.arm@aether-v0.2.3`; worker system events use `eos.aether_runtime.worker@aether-v0.2.3`. The owner records a worker loss once when observed and records failed Run or Stop outcomes. An activation reply, rather than a log line, proves the command's terminal result.
+Each record has a UTC RFC 3339 timestamp, lowercase level, source, and message. Run-scoped records include the run ID. The mock arm source is `eos.hardware.mock.arm@aether-v0.2.2`; worker system events use `eos.aether_runtime.worker@aether-v0.2.2`. The owner records a worker loss once when observed and records failed Run or Stop outcomes. An activation reply, rather than a log line, proves the command's terminal result.
 
 ## Route scheduling
 

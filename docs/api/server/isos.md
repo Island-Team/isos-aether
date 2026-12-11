@@ -103,8 +103,8 @@ Send a current saved-graph draft, for example:
   "graph": {
     "version": "0.2.1",
     "requirements": {
-      "isos_min_inclusive": "0.2.3",
-      "isos_max_exclusive": "0.2.4",
+      "isos_min_inclusive": "0.2.2",
+      "isos_max_exclusive": "0.2.3",
       "packages": {}
     },
     "robots": {
@@ -600,7 +600,7 @@ IsOS publishes the new run scope before starting children. HTTP 500 `log_scope_p
 
 Persists best-effort UI diagnostics through the deployment log writer under the selected root data tree. Send `{schema_version:"0.1.0",entries:[{timestamp,level,event_code,message}]}`. A batch has 1–16 entries and at most 32 KiB; timestamps are RFC3339 UTC with `Z`, messages have 1–2048 UTF-8 bytes without control characters, event codes have 1–64 lowercase letters/digits/underscores, and severity uses the shared five levels. Unknown fields and invalid batches return 400; oversized bodies return 413; the process-wide 64-entry/second limit returns 429. Normal Host/Origin admission applies. Success returns `data.accepted`; storage failure returns 500.
 
-IsOS supplies the source `isos.ui.browser@aether-v0.2.3`, reception timestamp, and current server scope; the browser cannot supply owner/run authority. The producer timestamp is retained as `fields.client_timestamp`. The configured severity floor applies before persistence. Eligible operational records enter readable `isos.log`; JSONL detail follows the shared policy. A valid accepted batch may contain records filtered by that policy. UI records are diagnostic text and never readiness or Stop evidence. The browser batches once per second, retains a bounded local ring, and drops failed batches without replay or recursive logging.
+IsOS supplies the source `isos.ui.browser@aether-v0.2.2`, reception timestamp, and current server scope; the browser cannot supply owner/run authority. The producer timestamp is retained as `fields.client_timestamp`. The configured severity floor applies before persistence. Eligible operational records enter readable `isos.log`; JSONL detail follows the shared policy. A valid accepted batch may contain records filtered by that policy. UI records are diagnostic text and never readiness or Stop evidence. The browser batches once per second, retains a bounded local ring, and drops failed batches without replay or recursive logging.
 
 ### GET /api/isos/v1/runtime/logs/ws
 
@@ -643,7 +643,7 @@ Returns the selected `default_interface`, `locale`, resolved `api_origin`, and `
 
 ### GET /api/isos/v1/system/version
 
-Returns the independent API schema, IsOS package version, and bundled local version-support map. Example response: `{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.3","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.3","target_graph_format":"0.2.1","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.3"}},"error":null}`. The version map is compiled from `contract/version-support.toml` and does not contact GitHub. Package inventory and exact release metadata come from the IsOS package manager, not this build map. Clients reject an unsupported `api_schema_version`; a product version is not a wire compatibility test. A rejected Host or Origin returns a safe structured 403 error.
+Returns the independent API schema, IsOS package version, and bundled local version-support map. Example response: `{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.2","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.2","target_graph_format":"0.2.1","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.4"}},"error":null}`. The version map is compiled from `contract/version-support.toml` and does not contact GitHub. Package inventory and exact release metadata come from the IsOS package manager, not this build map. Clients reject an unsupported `api_schema_version`; a product version is not a wire compatibility test. A rejected Host or Origin returns a safe structured 403 error.
 
 | Field | Type / unit | Purpose and validation | Absence/default |
 | --- | --- | --- | --- |
@@ -846,13 +846,13 @@ An operator who has independently verified physical safety may run `isos physica
 
 ## Local core log contract
 
-Each core writes a private operational `.log` and a same-name UTF-8 JSONL diagnostic companion. Readable logs retain process milestones, changed status, warnings and errors; explicit debug severity also enables debug status. Tagged data/flow details remain JSONL-only under the shared policy. Text uses `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message` with embedded controls escaped; canonical JSON source IDs keep `@aether-v0.2.3`. Terminal/Web views share that header, default to INFO and color severity only: error red, warning yellow, info green, debug blue. Files remain plain text. EOS/EI expose operational records through private `GET /v1/logs`; IsOS validates and retains bounded per-core pools for API/workbench history. Logs never prove health or actuator state; deployment status and owner replies remain authoritative.
+Each core writes a private operational `.log` and a same-name UTF-8 JSONL diagnostic companion. Readable logs retain process milestones, changed status, warnings and errors; explicit debug severity also enables debug status. Tagged data/flow details remain JSONL-only under the shared policy. Text uses `<module>@IsOS-aether-v0.2.2[LEVEL][UTC timestamp]: message` with embedded controls escaped; canonical JSON source IDs keep `@aether-v0.2.2`. Terminal/Web views share that header, default to INFO and color severity only: error red, warning yellow, info green, debug blue. Files remain plain text. EOS/EI expose operational records through private `GET /v1/logs`; IsOS validates and retains bounded per-core pools for API/workbench history. Logs never prove health or actuator state; deployment status and owner replies remain authoritative.
 
 | Field | Type | Rule |
 | --- | --- | --- |
 | `timestamp` | RFC3339 UTC string | Required; producer time with `Z` suffix. |
 | `level` | string | Required: `trace`, `debug`, `info`, `warn`, or `error`. |
-| `source` | string | Required logical identity: `<core>.<layer>.<group>.<node>@aether-v0.2.3` for a graph node, or a core-qualified system component such as `isos.runtime.manager.diagnostic@aether-v0.2.3`. |
+| `source` | string | Required logical identity: `<core>.<layer>.<group>.<node>@aether-v0.2.2` for a graph node, or a core-qualified system component such as `isos.runtime.manager.diagnostic@aether-v0.2.2`. |
 | `message` | string | Required bounded human diagnostic; no secrets or raw hardware payloads. |
 | `event_code` | string | Required stable machine code; missing or invalid codes are rejected and reported as a collector gap. |
 | `run_id`, `correlation_id` | strings | Optional operation identity for joining status and HTTP errors. |
@@ -865,7 +865,7 @@ A representative record is:
 {
   "timestamp": "2026-11-09T09:24:22.340Z",
   "level": "info",
-  "source": "eos.hardware.mock.adapter@aether-v0.2.3",
+  "source": "eos.hardware.mock.adapter@aether-v0.2.2",
   "message": "Mock hardware is ready",
   "event_code": "mock_hardware_ready",
   "run_id": "r-example"
@@ -927,7 +927,7 @@ When an owner rejects a setup request with typed diagnostics, IsOS records up to
   "identity": {
     "core": "eos",
     "setup_schema_version": 3,
-    "product_version": "0.2.3",
+    "product_version": "0.2.2",
     "graph_version": "0.2.1",
     "node_type_version": "0.2"
   }

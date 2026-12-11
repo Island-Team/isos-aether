@@ -129,7 +129,7 @@ fn graph(version: &str) -> Value {
       "node_type":"isos.process.service.camera@v0.1",
       "package":{"id":"lab/camera","version":version}
     }},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4",
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3",
       "packages":{"lab/camera":version}}
   })
 }

@@ -1448,7 +1448,7 @@ mod tests {
       assert_eq!(request["core"], "eos");
       assert_eq!(request["op"], "identity");
       let body = serde_json::to_vec(&json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[],"identity":{
-        "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3
+        "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.2","setup_schema_version":3
       }})).unwrap();
       write!(
         stream,
@@ -1496,7 +1496,7 @@ mod tests {
         assert_eq!(request["core"], "eos");
         assert!(request.get("packages").is_none());
         let body = serde_json::to_vec(&json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[],"identity":{
-          "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3,
+          "core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.2","setup_schema_version":3,
           "features":if supported {json!(["node-extensions-v1"])} else {json!([])}
         }})).unwrap();
         write!(
@@ -1562,7 +1562,7 @@ mod tests {
               let mut reply = json!({"schema_version":3,"ok":true,"diagnostics":[],"files":[]});
               if op == "identity" {
                 assert!(request.get("packages").is_none());
-                reply["identity"] = json!({"core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.3","setup_schema_version":3,
+                reply["identity"] = json!({"core":"eos","graph_version":"0.2.1","node_type_version":"0.2","product_version":"0.2.2","setup_schema_version":3,
               "features":if supported {json!(["node-extensions-v1"])} else {json!([])}});
               } else {
                 assert_eq!(request["packages"][0]["id"], "vendor/extensions");
@@ -1634,7 +1634,7 @@ mod tests {
       "graph_version": "0.2.1",
       "node_type_version": "0.2",
       "setup_schema_version": SETUP_SCHEMA_VERSION,
-      "product_version": "0.2.3"
+      "product_version": "0.2.2"
     });
     assert!(validate_identity("eos", &identity).is_ok());
     identity["product_version"] = json!("0.2.1");
