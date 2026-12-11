@@ -51,8 +51,8 @@ class ProductInstallerTest(unittest.TestCase):
       "(output / 'Cargo.toml').write_text('SDK source fixture')\n"
     )
     for relative in (
-      "eos/lib/node/include/isos_node_v1.hpp",
-      "eos/lib/node/include/isos_node_json.hpp",
+      "crates/eos-node-interface/include/isos_node_v1.hpp",
+      "crates/eos-node-interface/include/isos_node_json.hpp",
       "contract/node/isos_node_v1.h",
     ):
       header = self.checkout / relative

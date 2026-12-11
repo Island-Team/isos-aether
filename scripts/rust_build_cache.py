@@ -37,7 +37,7 @@ def fingerprint(mode: str) -> str:
   digest.update(mode.encode())
   paths = [ROOT / "Cargo.toml", ROOT / "Cargo.lock",
            ROOT / "contract/version-support.toml"]
-  paths += [path for directory in (ROOT / "crates", ROOT / "eos", ROOT / "contract", ROOT / "templates", ROOT / ".cargo") if directory.exists()
+  paths += [path for directory in (ROOT / "crates", ROOT / "contract", ROOT / "templates", ROOT / ".cargo") if directory.exists()
             for path in directory.rglob("*") if path.is_file() and not generated_foundation_artifact(path) and not any(part in {"target", "__pycache__", ".git"} for part in path.parts)]
   paths += [path for path in ROOT.glob("rust-toolchain*") if path.is_file()]
   for path in sorted(paths):

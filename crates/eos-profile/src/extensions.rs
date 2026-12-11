@@ -215,7 +215,7 @@ mod shared_vectors {
   #[test]
   fn all_readers_follow_the_same_extension_vectors() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
-      "../../../../tests/fixtures/node_extensions/cases.json"
+      "../../../tests/fixtures/node_extensions/cases.json"
     ))
     .unwrap();
     for case in cases {

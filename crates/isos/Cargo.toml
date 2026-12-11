@@ -39,7 +39,7 @@ isos-foundation = { path = "../isos-foundation" }
 node-sdk = { path = "../node-sdk" }
 
 [dev-dependencies]
-aether-lib = { path = "../../eos/lib/foundation" }
+aether-lib = { path = "../eos-foundation" }
 tower = { version = "0.5", features = ["util"] }
 
 [[test]]

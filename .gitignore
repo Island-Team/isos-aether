@@ -9,8 +9,8 @@ Testing/
 compile_commands.json
 
 # Runtime logs and state
-/eos/core/runtime/data/
-/eos/core/system/data/
+/crates/eos-runtime/data/
+/crates/eos-owner/data/
 
 # Deployment-specific integrations and bindings
 /etc/eos/eos.toml

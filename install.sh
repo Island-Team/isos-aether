@@ -194,7 +194,7 @@ python3.12 "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" 
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
 mkdir -p "$SDK/include"
-cp "$ROOT/eos/lib/node/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
+cp "$ROOT/crates/eos-node-interface/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
   "$ROOT/contract/node/isos_node_v1.h" "$SDK/include/"
 python3.12 "$ROOT/scripts/stage_rust_authoring_sdk.py" --source "$ROOT" --cargo "$CARGO_BIN" --output "$SDK/rust"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"

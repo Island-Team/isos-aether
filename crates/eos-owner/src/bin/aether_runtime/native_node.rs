@@ -3324,7 +3324,7 @@ int retained_emit(void) {{
         start_failure=u8::from(start_failure), stop_failure=u8::from(stop_failure),
         stop_path=stopped.display(), destroy_path=destroyed.display(), unload_path=unloaded.display(),
       )).unwrap();
-      let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+      let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
       let build = std::process::Command::new("cc")
         .args(["-shared", "-fPIC", "-I"])
         .arg(header)
@@ -4098,7 +4098,7 @@ static void destroy(isos_node_v2_handle *n){free(n);}
 static const isos_node_api_v2 api={2,sizeof(isos_node_api_v2),create,start,observe,command,health,stop,destroy};
 const isos_node_api_v2 *isos_node_v2(void){return &api;}
 "#).unwrap();
-    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
     let output = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
       .arg(header)
@@ -4193,7 +4193,7 @@ static void destroy(isos_node_v2_handle *n){free(n);}
 static const isos_node_api_v2 api={2,sizeof(isos_node_api_v2),create,start,observe,command,health,stop,destroy};
 const isos_node_api_v2 *isos_node_v2(void){return &api;}
 "#).unwrap();
-    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
     let build = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
       .arg(header)
@@ -4330,7 +4330,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
       std::thread::sleep(Duration::from_millis(10));
     }
     let jpeg = std::fs::read(
-      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/fixtures/media/camera.jpg"),
+      Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/media/camera.jpg"),
     )
     .unwrap();
     let mut publish = UnixStream::connect(&socket).unwrap();
@@ -4402,7 +4402,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     }
     let jpeg = std::fs::read(
       Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../tests/ei/fixtures/media/camera-1280x720.jpg"),
+        .join("../../tests/ei/fixtures/media/camera-1280x720.jpg"),
     )
     .unwrap();
     let mut publish = UnixStream::connect(&socket).unwrap();
@@ -4687,7 +4687,7 @@ static void destroy(isos_node_handle *node) { free(node); }
 static const isos_node_api_v1 api={1,sizeof(isos_node_api_v1),create,start,input,health,stop,destroy};
 const isos_node_api_v1 *isos_node_v1(void) { return &api; }
 "#).unwrap();
-    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
     let output = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
       .arg(&header)
@@ -4851,7 +4851,7 @@ static void destroy(isos_node_handle *node) {{free(node);}}
 static const isos_node_api_v1 api={{1,sizeof(isos_node_api_v1),create,start,input,health,stop,destroy}};
 const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
 "#, marker.display())).unwrap();
-    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node");
+    let header = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node");
     let build = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
       .arg(header)
@@ -5008,7 +5008,7 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
     fs::write(&source, "\n#include \"isos_node_v1.h\"\n#include <stdlib.h>\n#include <stdio.h>\nstruct isos_node_handle {const isos_node_host_v1 *host;unsigned sequence;};\nstatic int32_t create(const uint8_t *c,size_t z,const isos_node_host_v1 *h,isos_node_handle **o){(void)c;(void)z;*o=calloc(1,sizeof(**o));(*o)->host=h;return 0;}\nstatic int32_t start(isos_node_handle *n){return n?0:-1;}\nstatic int32_t input(isos_node_handle *n,const uint8_t *b,size_t z){(void)b;(void)z;char out[4096];int count=snprintf(out,sizeof(out),\"{\\\"port\\\":\\\"frame\\\",\\\"payload\\\":{\\\"sample\\\":{\\\"source_time_ns\\\":1,\\\"clock\\\":\\\"simulation\\\",\\\"sequence\\\":%u,\\\"frame_id\\\":\\\"front\\\"},\\\"width_px\\\":2,\\\"height_px\\\":1,\\\"encoding\\\":\\\"jpeg\\\",\\\"data\\\":\\\"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5/ooooA//2Q==\\\"}}\",++n->sequence);return n->host->emit(n->host->context,(uint8_t*)out,count);}\nstatic int32_t health(isos_node_handle *n){return n?1:0;}\nstatic int32_t stop(isos_node_handle *n){return n?0:-1;}\nstatic void destroy(isos_node_handle *n){free(n);}\nstatic const isos_node_api_v1 api={1,sizeof(isos_node_api_v1),create,start,input,health,stop,destroy};\nconst isos_node_api_v1 *isos_node_v1(void){return &api;}\n").unwrap();
     let output = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
-      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node"))
+      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node"))
       .arg(&source)
       .arg("-o")
       .arg(&library)

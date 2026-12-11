@@ -792,7 +792,7 @@ int main() {
     ),
   )
   .unwrap();
-  let sdk = repository.join("eos/lib/node/include");
+  let sdk = repository.join("crates/eos-node-interface/include");
   let abi = repository.join("contract/node");
   let cxx = std::env::var_os("CXX").unwrap_or_else(|| "c++".into());
   let compile_cpp = |args: &[&str]| {

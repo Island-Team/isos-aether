@@ -17,7 +17,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
-                "eos/node/pool/vision/export.rs",
+                "crates/eos-builtin-nodes/pool/vision/export.rs",
             ):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 ),
             ):
                 initial = rust_build_cache.fingerprint("dev")
-                node = root / "eos/node/pool/vision/export.rs"
+                node = root / "crates/eos-builtin-nodes/pool/vision/export.rs"
                 node.write_text("changed node\n")
                 self.assertNotEqual(initial, rust_build_cache.fingerprint("dev"))
                 node.unlink()

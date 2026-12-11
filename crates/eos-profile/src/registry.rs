@@ -10,7 +10,7 @@ use crate::{valid_segment, NodeKind, NodeProfile, PackageRef, ProfileError};
 
 static TYPE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let source: serde_json::Value = serde_json::from_str(include_str!(
-    "../../../../contract/node/node-type.v2.schema.json"
+    "../../../contract/node/node-type.v2.schema.json"
   ))
   .expect("embedded node type IDL is JSON");
   jsonschema::validator_for(&source).expect("embedded node type IDL is valid")

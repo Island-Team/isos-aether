@@ -402,7 +402,7 @@ const isos_node_api_v3*isos_node_v3(void){{return &api;}}
 "#,entered.display())).unwrap();
     let built = std::process::Command::new("cc")
       .args(["-shared", "-fPIC", "-I"])
-      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../contract/node"))
+      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/node"))
       .arg(&source)
       .arg("-o")
       .arg(&library)

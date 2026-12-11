@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 #[allow(dead_code)]
-#[path = "../../../eos/lib/node/examples/single_file.rs"]
+#[path = "../../../crates/eos-node-interface/examples/single_file.rs"]
 mod single_file;
 
 struct Owner(std::process::Child);

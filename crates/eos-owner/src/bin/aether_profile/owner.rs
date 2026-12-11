@@ -6398,7 +6398,7 @@ mod tests {
   fn package_handoff_matches_exact_pin_and_rejects_authored_endpoint() {
     let source = fs::read_to_string(concat!(
       env!("CARGO_MANIFEST_DIR"),
-      "/../../../tests/fixtures/graph/demo-only.nodes.json"
+      "/../../tests/fixtures/graph/demo-only.nodes.json"
     ))
     .unwrap();
     let registry = NodeTypeRegistry::builtin();

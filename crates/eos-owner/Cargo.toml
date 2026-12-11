@@ -6,11 +6,11 @@ license.workspace = true
 autobins = false
 
 [dependencies]
-aether-lib = { path = "../../lib/foundation" }
-eos-node-sdk = { path = "../../lib/node" }
-isos-foundation = { path = "../../../crates/isos-foundation" }
-aether-node-profile = { path = "../profile" }
-aether-node = { path = "../../node" }
+aether-lib = { path = "../eos-foundation" }
+eos-node-sdk = { path = "../eos-node-interface" }
+isos-foundation = { path = "../isos-foundation" }
+aether-node-profile = { path = "../eos-profile" }
+aether-node = { path = "../eos-builtin-nodes" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
@@ -25,8 +25,8 @@ tempfile = "3"
 
 [[test]]
 name = "pool_smoke"
-path = "../../../tests/rust/aether-system/pool_smoke.rs"
+path = "../../tests/rust/aether-system/pool_smoke.rs"
 
 [[test]]
 name = "process_socket"
-path = "../../../tests/rust/aether-system/process_socket.rs"
+path = "../../tests/rust/aether-system/process_socket.rs"

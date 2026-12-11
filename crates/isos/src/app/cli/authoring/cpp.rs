@@ -7,13 +7,13 @@ use std::{
   process::Command,
 };
 
-const FACADE: &[u8] = include_bytes!("../../../../../../eos/lib/node/include/isos_node_v1.hpp");
+const FACADE: &[u8] = include_bytes!("../../../../../eos-node-interface/include/isos_node_v1.hpp");
 const JSON_READER: &[u8] =
-  include_bytes!("../../../../../../eos/lib/node/include/isos_node_json.hpp");
+  include_bytes!("../../../../../eos-node-interface/include/isos_node_json.hpp");
 const PACKAGE_CHECK: &[u8] =
-  include_bytes!("../../../../../../eos/lib/node/include/isos_package_check.hpp");
+  include_bytes!("../../../../../eos-node-interface/include/isos_package_check.hpp");
 const C_ABI: &[u8] = include_bytes!("../../../../../../contract/node/isos_node_v1.h");
-const CMAKE: &[u8] = include_bytes!("../../../../../../eos/lib/node/cmake/IsosNode.cmake");
+const CMAKE: &[u8] = include_bytes!("../../../../../eos-node-interface/cmake/IsosNode.cmake");
 pub(super) const TARGET: &str = "eos-node";
 
 pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> {

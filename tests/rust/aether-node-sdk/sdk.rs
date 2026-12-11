@@ -609,7 +609,7 @@ fn panicking_callback_fences_runtime_before_unwinding_to_owner() {
 }
 
 #[allow(dead_code)]
-#[path = "../../../eos/lib/node/examples/single_file.rs"]
+#[path = "../../../crates/eos-node-interface/examples/single_file.rs"]
 mod single_file;
 #[test]
 fn example_exports_exact_bridge_and_factory_catalog_with_pinned_library() {

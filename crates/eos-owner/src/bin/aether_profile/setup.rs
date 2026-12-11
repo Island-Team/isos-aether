@@ -631,7 +631,7 @@ mod tests {
   }
   fn demo_profile() -> Profile {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-      .join("../../../tests/fixtures/graph/demo-only.nodes.json");
+      .join("../../tests/fixtures/graph/demo-only.nodes.json");
     let mut projection: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let eos = projection["cores"]["eos"].clone();
     projection["cores"] = json!({"eos":eos});
