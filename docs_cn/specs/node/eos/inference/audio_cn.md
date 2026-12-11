@@ -16,7 +16,7 @@ EOS 音频推理节点通过[共享信封][doc:nodes.eos.inference.envelope]接�
 
 ## ASR
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/asr_request.v1.json)和[响应](../../../../../contract/schemas/models/asr_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/asr_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/asr_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ EOS 音频推理节点通过[共享信封][doc:nodes.eos.inference.envelope]接�
 
 ## VAD
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/vad_request.v1.json)和[响应](../../../../../contract/schemas/models/vad_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/vad_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/vad_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ EOS 音频推理节点通过[共享信封][doc:nodes.eos.inference.envelope]接�
 
 ## TTS
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/tts_request.v1.json)和[响应](../../../../../contract/schemas/models/tts_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/tts_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/tts_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |

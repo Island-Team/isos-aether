@@ -47,7 +47,7 @@ EOS 接收[按钮激活载荷][doc:types.button-activation]，运行 ID、修订
 
 ## eos.interface.ingress.camera_control@v0.2
 
-EOS owner 承载此虚拟相机载体。必填 `control` 输入通过 `unix_socket` 接收显式连接的 `isos.ui.control.camera@v0.2` 节点发出的 `camera_control@v0.1` 事件；进程内 `control` 输出仅连接相机可选的软件 `control` 输入。两端使用统一的 `isos` / `camera_control@v0.1` / `0.1` 契约。[共享 schema](../../../../../contract/schemas/node/camera_control.v0.1.schema.json) 定义获取、绝对姿态和释放的字段与边界；运行、修订、源和入口路径属于传输信封，不进入该载荷。
+EOS owner 承载此虚拟相机载体。必填 `control` 输入通过 `unix_socket` 接收显式连接的 `isos.ui.control.camera@v0.2` 节点发出的 `camera_control@v0.1` 事件；进程内 `control` 输出仅连接相机可选的软件 `control` 输入。两端使用统一的 `isos` / `camera_control@v0.1` / `0.1` 契约。[共享 schema](../../../../../contract/foundation/schemas/node/camera_control.v0.1.schema.json) 定义获取、绝对姿态和释放的字段与边界；运行、修订、源和入口路径属于传输信封，不进入该载荷。
 
 本节点没有设置或周期频率。owner 在执行载体和相机输入适配器前，验证完整声明的控制链及所选包服务功能。单独的只读相机监视节点不授予控制权限。会话、序号、30 Hz 更新上限及空闲过期遵循[相机服务契约][doc:interfaces.server.isos.post-apiisosv1visioncontrol]。无效载荷、外部路径或过期会话在发布或服务副作用前拒绝。Stop 关闭准入并清除租约，保留最后确认的旁观相机姿态。此路径不提交执行器命令，也不修改机器人传感器姿态。
 

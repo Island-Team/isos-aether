@@ -7,7 +7,7 @@ use serde_json::json;
 #[test]
 fn generic_publication_admission_conforms_to_shared_fixture() {
   let fixture: serde_json::Value = serde_json::from_str(include_str!(
-    "../../../contract/node/publication-router-v1.fixture.json"
+    "../../../contract/foundation/fixtures/publication-router-v1.fixture.json"
   ))
   .unwrap();
   let graph = &fixture["graph"];

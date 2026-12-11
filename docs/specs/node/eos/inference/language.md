@@ -6,7 +6,7 @@
 
 The language inference node `eos.inference.language.vlm@v0.2` sends text and explicitly supplied image context to the `vision.vlm` capability. Its `request` input carries `inference_vlm_request@v0.2`, and its `result` output carries `inference_vlm_result@v0.2` through the [shared contract][doc:nodes.eos.inference.envelope]. The caller supplies input data explicitly. Asset resolution, camera capture, skill invocation, and hardware commands fall outside this node’s scope.
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/vlm_request.v1.json) and [response](../../../../../contract/schemas/models/vlm_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/vlm_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/vlm_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |

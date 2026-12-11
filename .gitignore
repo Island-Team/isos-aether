@@ -119,9 +119,3 @@ secrets.toml
 !/config/isos.toml
 !/config/ui.toml
 /config/custom/
-
-# Keep pre-cutover EOS schema output out of source commits. Current output lives under data/.
-/contract/schemas/actions/*.json
-/contract/schemas/body/*.json
-/contract/schemas/world/*.json
-/contract/schemas/eos.manifest.json

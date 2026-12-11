@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pickCardFields } from '@/components/isos/card-settings';
-import type { SettingDefinition } from '../../../../contract/client/isos.v0.1.1';
+import type { SettingDefinition } from '../../../../contract/isos/client/isos.v0.1.6';
 
 const field = (name: string, dataType: SettingDefinition['data_type'] = 'string', selector?: SettingDefinition['selector']): SettingDefinition => ({ name, data_type: dataType, required: false, selector });
 

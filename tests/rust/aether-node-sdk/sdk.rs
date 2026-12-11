@@ -362,7 +362,7 @@ fn failed_stop_retains_instance_and_allows_cleanup_retry() {
 #[test]
 fn compiled_metadata_validates_against_existing_node_idl() {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/node/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
   ))
   .unwrap();
   let validator = jsonschema::validator_for(&schema).unwrap();
@@ -784,8 +784,10 @@ fn ordinary_executable_nodes_reject_specialized_lifecycles_and_actuators() {
 struct ArmObservation(Value);
 impl Payload for ArmObservation {
   fn datatype() -> Datatype {
-    let manifest: Value =
-      serde_json::from_str(include_str!("../../../contract/schemas/node/payloads.json")).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!(
+      "../../../contract/foundation/schemas/node/payloads.json"
+    ))
+    .unwrap();
     let mut descriptor = manifest["payloads"]
       .as_array()
       .unwrap()
@@ -794,7 +796,7 @@ impl Payload for ArmObservation {
       .unwrap()["descriptor"]
       .clone();
     let mut schema: Value = serde_json::from_str(include_str!(
-      "../../../contract/schemas/node/arm_monitor_state.v0.2.schema.json"
+      "../../../contract/foundation/schemas/node/arm_monitor_state.v0.2.schema.json"
     ))
     .unwrap();
     // This schema has no references. Canonical embedding removes document
@@ -873,7 +875,7 @@ fn canonical_observation_port_preserves_pool_contract_and_explicit_options() {
     json!(["result"])
   );
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/node/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
   ))
   .unwrap();
   jsonschema::validator_for(&schema)

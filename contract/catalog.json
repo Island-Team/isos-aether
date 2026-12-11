@@ -15,7 +15,7 @@
         "registry"
       ],
       "paths": [
-        "node/*.schema.json"
+        "foundation/schemas/graph/*.schema.json"
       ],
       "purpose": "Validate registered graph node types and instances.",
       "origin": "authored"
@@ -237,25 +237,9 @@
         "model-provider"
       ],
       "paths": [
-        "schemas/models/*.json"
+        "foundation/schemas/models/*.json"
       ],
       "purpose": "Validate provider-neutral requests and responses at the EOS model boundary.",
-      "origin": "authored"
-    },
-    {
-      "id": "model-schema-compatibility",
-      "kind": "json-schema",
-      "owner": "isos",
-      "consumers": [
-        "eos"
-      ],
-      "domains": [
-        "model-provider"
-      ],
-      "paths": [
-        "schemas/compat/models/*.json"
-      ],
-      "purpose": "Preserve pinned model schema identities outside the active node schema directory.",
       "origin": "authored"
     },
     {
@@ -388,7 +372,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/node/payloads.json"
+        "foundation/schemas/node/payloads.json"
       ],
       "purpose": "Node payload catalog.",
       "origin": "authored"
@@ -406,7 +390,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/node/*.schema.json"
+        "foundation/schemas/node/*.schema.json"
       ],
       "purpose": "Node payload schemas.",
       "origin": "authored"
@@ -424,7 +408,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "transport/aib1.json"
+        "foundation/transport/aib1.json"
       ],
       "purpose": "Cpu transport.",
       "origin": "authored"
@@ -442,7 +426,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/transport/*.json"
+        "foundation/schemas/transport/*.json"
       ],
       "purpose": "Cpu transport schemas.",
       "origin": "authored"
@@ -460,9 +444,9 @@
         "shared-contracts"
       ],
       "paths": [
-        "transport/fixtures/*.json",
-        "fixtures/*.json",
-        "node/*.fixture.json"
+        "foundation/transport/fixtures/*.json",
+        "foundation/fixtures/datatype-registry-v1.fixture.json",
+        "foundation/fixtures/publication-router-v1.fixture.json"
       ],
       "purpose": "Shared wire fixtures.",
       "origin": "authored"
@@ -472,17 +456,15 @@
       "kind": "typescript-model",
       "owner": "isos",
       "consumers": [
-        "isos",
-        "ei",
-        "eos"
+        "isos"
       ],
       "domains": [
         "shared-contracts"
       ],
       "paths": [
-        "client/*.ts"
+        "isos/client/*.ts"
       ],
-      "purpose": "Isos client models.",
+      "purpose": "TypeScript interfaces for the IsOS server’s Web and terminal clients.",
       "origin": "authored"
     },
     {
@@ -490,31 +472,17 @@
       "kind": "generated-json-schema",
       "owner": "isos",
       "consumers": [
-        "isos",
-        "ei",
-        "eos"
+        "isos"
       ],
       "domains": [
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/client-models.v0.1.0.json",
-        "schemas/isos/client-models.v0.1.1.json",
-        "schemas/isos/client-models.v0.1.2.json",
-        "schemas/isos/client-models.v0.1.3.json",
-        "schemas/isos/client-models.v0.1.4.json",
-        "schemas/isos/client-models.v0.1.5.json",
         "schemas/isos/client-models.v0.1.6.json",
-        "schemas/isos/packages-models.v0.1.0.json",
-        "schemas/isos/packages-models.v0.1.1.json",
-        "schemas/isos/packages-models.v0.1.2.json",
-        "schemas/isos/packages-models.v0.1.3.json",
-        "schemas/isos/packages-models.v0.1.4.json",
         "schemas/isos/packages-models.v0.1.5.json",
-        "schemas/isos/monitor-models.v0.1.0.json",
         "schemas/isos/monitor-models.v0.2.0.json"
       ],
-      "purpose": "Isos client schema.",
+      "purpose": "Generated projections used to validate IsOS HTTP responses.",
       "origin": "generated"
     },
     {
@@ -552,24 +520,6 @@
         "schemas/isos/package-source-toml.v1.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
-      "origin": "authored"
-    },
-    {
-      "id": "isos-package-source-compatibility",
-      "kind": "json-schema",
-      "owner": "isos",
-      "consumers": [
-        "isos"
-      ],
-      "domains": [
-        "shared-contracts"
-      ],
-      "paths": [
-        "schemas/compat/isos/package-source.v1.json",
-        "schemas/compat/isos/package-source.v2.json",
-        "schemas/isos/package-source.v3.json"
-      ],
-      "purpose": "Preserve retired package source schema identities for historical evidence.",
       "origin": "authored"
     },
     {
@@ -625,10 +575,42 @@
         "clock-alignment"
       ],
       "paths": [
-        "fixtures/foundation/*.json"
+        "foundation/fixtures/conformance.json"
       ],
       "purpose": "Exercise shared Rust and Python foundation conformance.",
       "origin": "authored"
     }
+  ],
+  "retired_schema_ids": [
+    "egia.contracts.perception.model.chat_completion_request.v1",
+    "egia.contracts.perception.model.chat_completion_response.v1",
+    "egia.contracts.perception.model.pose_request.v1",
+    "egia.contracts.perception.model.pose_response.v1",
+    "egia.contracts.perception.model.posture_request.v1",
+    "egia.contracts.perception.model.posture_response.v1",
+    "eos.contracts.perception.model.gemma_posture_request.v1",
+    "eos.contracts.perception.model.gemma_posture_response.v1",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.1.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.2.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.3.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.4.json",
+    "https://island.team/isos/contracts/isos/client-models.v0.1.5.json",
+    "https://island.team/isos/contracts/isos/monitor-models.v0.1.0.json",
+    "https://island.team/isos/contracts/isos/packages-models.v0.1.0.json",
+    "https://island.team/isos/contracts/isos/packages-models.v0.1.1.json",
+    "https://island.team/isos/contracts/isos/packages-models.v0.1.2.json",
+    "https://island.team/isos/contracts/isos/packages-models.v0.1.3.json",
+    "https://island.team/isos/contracts/isos/packages-models.v0.1.4.json",
+    "https://island.team/isos/contracts/node/node-instance.schema.json",
+    "https://island.team/isos/contracts/node/node-instance.v2.schema.json",
+    "https://island.team/isos/contracts/node/node-type.schema.json",
+    "https://island.team/isos/contracts/node/saved-node-instance.schema.json",
+    "https://island.team/isos/contracts/node/saved-node-instance.v2.schema.json",
+    "https://island.team/isos/contracts/package/source.v1.json",
+    "https://island.team/isos/contracts/package/source.v2.json",
+    "https://island.team/isos/contracts/package/source.v3.json",
+    "island.eos.model.grasp_plan_request.v1",
+    "island.eos.model.grasp_plan_response.v1"
   ]
 }

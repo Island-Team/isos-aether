@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getModelMonitorSnapshot } from '../../services/isos/monitor';
 import type { Language } from '../../types';
 
-import type { ModelMonitorSnapshot as ModelSnapshot } from '../../../../contract/client/monitor.v0.1.0';
+import type { ModelMonitorSnapshot as ModelSnapshot } from '../../../../contract/isos/client/monitor.v0.2.0';
 export function ModelMonitor({ lang, runId, revision, visible }: { lang: Language; runId?: string | null; revision: string; visible: boolean }): React.ReactElement {
   const [snapshot, setSnapshot] = useState<ModelSnapshot | null>(null);
   const [error, setError] = useState('');

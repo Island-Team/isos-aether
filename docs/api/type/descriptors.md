@@ -42,7 +42,7 @@ A descriptor retains exactly the seven fields above. Equal repeated references r
 
 Registry lookup is exact, deterministic and immutable to callers. SDK validation resolves schema references offline before message handling; unresolved references reject registration. JSON Schema dialect follows an explicit `$schema` or defaults to draft 2020-12. Generic byte/schema checks assert supported standard formats and use the registered descriptor and an explicitly admitted bound. Owner facades retain semantic validation and authorization: matching datatypes never create routes or grant movement. Existing EOS quaternion/channel checks and the separately admitted image-size policy remain owner contracts, not generic registry exceptions inferred by nodes.
 
-`node info` exposes each used datatype's complete descriptor, its canonical/package provenance and the owning port binding. Declaration metadata and effective runtime bounds must remain distinguishable. Configuration, service dependencies and unsupported capabilities must be explicit; an unavailable registry/owner cannot be replaced with guessed payload metadata. The shared conformance fixture `contract/node/datatype-registry-v1.fixture.json` checks identity, collisions, canonical protection and encoded payload rejection in both SDKs.
+`node info` exposes each used datatype's complete descriptor, its canonical/package provenance and the owning port binding. Declaration metadata and effective runtime bounds must remain distinguishable. Configuration, service dependencies and unsupported capabilities must be explicit; an unavailable registry/owner cannot be replaced with guessed payload metadata. The shared conformance fixture `contract/foundation/fixtures/datatype-registry-v1.fixture.json` checks identity, collisions, canonical protection and encoded payload rejection in both SDKs.
 
 <a id="doc-built-in-descriptors"></a><a id="built-in-descriptor-catalog"></a>
 
@@ -86,7 +86,7 @@ The general EOS hardware declarations add `image_frame@v0.2`, `base_state@v0.2`,
 }
 ```
 
-The registered JSON v1 encoding is bounded to 1,024 bytes. See the [canonical payload schema](../../../contract/schemas/node/button_activation.v0.2.schema.json) and [button delivery and duplicate handling][doc:nodes.isos.ui.input.button-group-interface].
+The registered JSON v1 encoding is bounded to 1,024 bytes. See the [canonical payload schema](../../../contract/foundation/schemas/node/button_activation.v0.2.schema.json) and [button delivery and duplicate handling][doc:nodes.isos.ui.input.button-group-interface].
 
 <a id="doc-contract-sources"></a><a id="shared-contracts-and-source-resources"></a>
 
@@ -98,19 +98,23 @@ IsOS maintains the shared machine-readable definitions under [`contract/`](../..
 
 | Area | Authoritative inputs and derived outputs |
 | --- | --- |
-| Datatype descriptors | [`schemas/node/payloads.json`](../../../contract/schemas/node/payloads.json) and its offline schema references define canonical graph payloads. |
-| Node declarations and native ABI | [`node/`](../../../contract/node) contains the authored graph schemas, native headers, and SDK conformance fixtures. |
+| Datatype descriptors | [`foundation/schemas/node/payloads.json`](../../../contract/foundation/schemas/node/payloads.json) and its offline schema references define canonical graph payloads. |
+| Node declarations and native ABI | [`node/`](../../../contract/node) contains the native headers. The shared node schemas and conformance fixtures live under `foundation/`. |
 | EOS services and payloads | [`proto/`](../../../contract/proto) defines the wire contracts. Build generates the 40 action, body, and world JSON Schemas and `schemas/eos.manifest.json`. The EOS HTTP annotations generate `schemas/north-http.openapi.json`. |
 | EI northbound models | [`schemas/northbound/`](../../../contract/schemas/northbound) contains the shared schemas checked against EI wire models. |
-| IsOS client and owner messages | [`client/`](../../../contract/client) holds the versioned TypeScript contracts for the UI and package operations. [`schemas/isos/`](../../../contract/schemas/isos) contains their JSON projections and the control and setup messages. |
-| Shared transport | [`transport/aib1.json`](../../../contract/transport/aib1.json), `schemas/transport/`, and shared fixtures define the [CPU bridge][doc:sdk.infra]. |
-| Private model validation | [`schemas/models/`](../../../contract/schemas/models) contains provider-neutral request and response schemas. Private implementation records stay with the component that owns them. |
+| IsOS client and owner messages | [`isos/client/`](../../../contract/isos/client) holds the versioned TypeScript contracts for the UI and package operations. [`schemas/isos/`](../../../contract/schemas/isos) contains their JSON projections and the control and setup messages. |
+| Shared transport | [`foundation/transport/aib1.json`](../../../contract/foundation/transport/aib1.json), `foundation/schemas/transport/`, and shared fixtures define the [CPU bridge][doc:sdk.infra]. |
+| Private model validation | [`foundation/schemas/models/`](../../../contract/foundation/schemas/models) contains provider-neutral request and response schemas. Private implementation records stay with the component that owns them. |
+
+The root also contains the release support matrix (`version-support.toml`), reviewed catalog and lock, and the shared foundation ABI. Keep product and SDK conformance inputs beside the contracts they exercise. Test-only IsOS HTTP, manager, and setup examples live in `tests/fixtures/isos-interfaces/`. Compatibility schemas stay at their pinned identities while supported readers or release evidence reference them.
 
 The generated EOS resources are ignored in the checkout and shipped at fixed paths under `share/isos/contract/`. A fresh checkout must Build before catalog, fingerprint, and generated-output checks. A `--no-build` install checks existing files. Check, Apply, and Run consume those files without generating them.
 
+**What belongs in Git.** Commit authored JSON Schemas, including graph and payload validation, and reviewed snapshots checked against EI models. Commit the authored Protobuf and TypeScript inputs and the catalog and fingerprint lock. Build writes reproducible EOS and IsOS client schemas into `data/generated/contracts/installer/schemas/`. The lock still pins public generated schemas for reproducible installation. Release assembly stages them under the logical `contract/schemas/` paths. Rust generates its embedded client projection into Cargo’s output directory. Local previews and intermediate schemas live in ignored build directories.
+
 **Inspect canonical types.** Run `isos type list` for exact IDs, `isos type list --json` for a JSON array, or `isos type info joint_state@v0.2` for the full descriptor. These commands read the compiled canonical registry offline. Use [package payload bindings][doc:sdk.package.bindings] for official SDK files and the owning node's inspection for package-contributed port types.
 
-**Build contract artifacts.** With `protoc` on PATH and the EI build environment prepared, run from the repository root.
+**Build contract artifacts.** With `protoc` and Node.js on PATH, the EI build environment prepared, and UI dependencies installed with `npm ci --prefix ui`, run from the repository root.
 
 ```sh
 cmake --preset default
@@ -118,11 +122,11 @@ cmake --build build/aether --target contract_proto
 cmake --build build/aether --target contract_schemas
 ```
 
-`contract_proto` compiles the authored `contract/proto/` tree to `build/aether/contracts/sources.pb`, including imported definitions. `contract_schemas` generates EOS action, body, and world JSON Schemas, their manifest, and North HTTP OpenAPI under `data/generated/contracts/installer/schemas/`. The targets are independent. Source installation uses the same generators and stages only files in the reviewed contract inventory. `--no-build` requires prepared artifacts that match the lock. Previously pinned model schemas without node consumers are stored in `contract/schemas/compat/models/` with their original identities and bytes.
+`contract_proto` compiles the authored `contract/proto/` tree to `build/aether/contracts/sources.pb`, including imported definitions. `contract_schemas` generates EOS action, body, and world JSON Schemas, their manifest, North HTTP OpenAPI, and IsOS client JSON Schemas under `data/generated/contracts/installer/schemas/`. The targets are independent. Source installation uses the same generators and stages only files in the reviewed contract inventory. `--no-build` requires prepared artifacts that match the lock.
 
 <a id="doc-contract-node-source"></a><a id="isos-node-contract-source"></a>
 
-**Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in saved graph format `0.2.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
+**Node schemas.** `foundation/schemas/graph/` holds the current registered type schema, normalized owner instance schema, saved instance schema, and pool schema. The saved graph map key identifies the instance. The owner projection carries its explicit `id`.
 
 <a id="doc-contract-proto-source"></a><a id="protobuf-contract-source"></a>
 
@@ -166,7 +170,7 @@ The catalog ships under `share/isos/contract/`. Its paths remain relative to tha
 
 ### Unified contract validation
 
-`manifest.lock.json` pins catalog coverage, artifact digests and schema identities. Duplicate identities with different definitions, unclassified artifacts, unresolved or remote references and changes to an already pinned schema identity fail validation. Give changed schemas new identities and review semantic compatibility at the owning interface.
+`manifest.lock.json` pins catalog coverage, artifact digests and schema identities. Duplicate identities with different definitions, unclassified artifacts, unresolved or remote references and changes to an already pinned schema identity fail validation. Give changed schemas new identities and review semantic compatibility at the owning interface. The catalog’s `retired_schema_ids` records explicitly withdrawn identities without retaining their schema definitions.
 
 **Refresh generated outputs.** Review additions and assign new identities where schemas change before running these commands.
 
@@ -192,9 +196,7 @@ EI checks loaded contract JSON against the compiled manifest fingerprint and pin
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../specs/core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
-[doc:sdk.native]: <../node/native.md>
 [doc:sdk.node]: <../../api.md#doc-api-nodes>
-[doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.package.bindings]: <../package/bindings.md>
 [doc:types.descriptors:zh]: <../../../docs_cn/api/type/descriptors_cn.md>

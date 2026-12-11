@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
-pub const MANIFEST: &str = "schemas/node/payloads.json";
+pub const MANIFEST: &str = "foundation/schemas/node/payloads.json";
 const MAX_DEPTH: usize = 64;
 
 pub fn relative_path(base: &str, reference: &str) -> Result<String, String> {
@@ -22,7 +22,7 @@ pub fn relative_path(base: &str, reference: &str) -> Result<String, String> {
     }
   }
   let path = parts.join("/");
-  if !path.starts_with("schemas/") || !path.ends_with(".json") {
+  if !path.starts_with("foundation/schemas/") || !path.ends_with(".json") {
     return Err(format!(
       "contract reference outside schema tree: {reference}"
     ));
@@ -434,7 +434,7 @@ mod tests {
     ] {
       let (manifest, mut documents) = fixture();
       documents
-        .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+        .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
         .unwrap()["properties"]["loop"] = json!({"$ref":reference});
       assert!(
         resolve(&manifest, &documents).is_err(),
@@ -451,14 +451,14 @@ mod tests {
       nested = json!({"items":nested});
     }
     documents
-      .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+      .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
       .unwrap()["properties"]["deep"] = nested;
     assert!(resolve(&manifest, &documents)
       .unwrap_err()
       .contains("depth exceeded"));
     let (manifest, mut documents) = fixture();
     documents
-      .get_mut("schemas/node/model_request.v0.2.schema.json")
+      .get_mut("foundation/schemas/node/model_request.v0.2.schema.json")
       .unwrap()["properties"]["missing"] = json!({"$ref":"#/$defs/Missing"});
     assert!(resolve(&manifest, &documents)
       .unwrap_err()
@@ -470,7 +470,7 @@ mod tests {
     for keyword in ["$dynamicRef", "$recursiveRef"] {
       let (manifest, mut documents) = fixture();
       documents
-        .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+        .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
         .unwrap()["properties"]["escape"] = json!({keyword:"https://example.invalid/remote"});
       assert!(resolve(&manifest, &documents)
         .unwrap_err()
@@ -481,7 +481,7 @@ mod tests {
     let literal_schema =
       json!({"const":literal,"default":literal,"examples":[literal],"enum":[literal]});
     documents
-      .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+      .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
       .unwrap()["properties"]["literal"] = literal_schema.clone();
     let result = resolve(&manifest, &documents).unwrap();
     let arm = result
@@ -501,7 +501,7 @@ mod tests {
     for target in [json!("not-a-schema"), json!([true, false])] {
       let (manifest, mut documents) = fixture();
       let document = documents
-        .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+        .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
         .unwrap();
       document["literal_target"] = target;
       document["properties"]["escape"] = json!({"$ref":"#/literal_target"});
@@ -516,7 +516,7 @@ mod tests {
     for (levels, description_size) in [(18, 0), (7, 80_000)] {
       let (manifest, mut documents) = fixture();
       let document = documents
-        .get_mut("schemas/node/arm_monitor_state.v0.2.schema.json")
+        .get_mut("foundation/schemas/node/arm_monitor_state.v0.2.schema.json")
         .unwrap();
       let mut definitions = serde_json::Map::new();
       definitions.insert(

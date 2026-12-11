@@ -22,7 +22,7 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 
 ### `lift_position_command@v0.1`
 
-`frame_id` names the datum frame. `height_m` is the target height in metres relative to that datum. See the [registered schema](../../../../contract/schemas/node/lift_position_command.v0.1.schema.json).
+`frame_id` names the datum frame. `height_m` is the target height in metres relative to that datum. See the [registered schema](../../../../contract/foundation/schemas/node/lift_position_command.v0.1.schema.json).
 
 ```json
 {
@@ -35,7 +35,7 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 
 ### `lift_velocity_command@v0.1`
 
-`velocity_m_s` is signed speed in metres per second along the lift axis. `lease_ms` is an integer from 1 to 1000 milliseconds and uses the [shared motion lease][doc:types.hardware.motion-lease]. See the [registered schema](../../../../contract/schemas/node/lift_velocity_command.v0.1.schema.json).
+`velocity_m_s` is signed speed in metres per second along the lift axis. `lease_ms` is an integer from 1 to 1000 milliseconds and uses the [shared motion lease][doc:types.hardware.motion-lease]. See the [registered schema](../../../../contract/foundation/schemas/node/lift_velocity_command.v0.1.schema.json).
 
 ```json
 {
@@ -48,7 +48,7 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 
 ### `torso_orientation_command@v0.1`
 
-`frame_id` names the reference frame. `angles_rad` maps 1 to 32 axis names to target angles in radians. Axis names contain 1 to 64 characters. See the [registered schema](../../../../contract/schemas/node/torso_orientation_command.v0.1.schema.json).
+`frame_id` names the reference frame. `angles_rad` maps 1 to 32 axis names to target angles in radians. Axis names contain 1 to 64 characters. See the [registered schema](../../../../contract/foundation/schemas/node/torso_orientation_command.v0.1.schema.json).
 
 ```json
 {
@@ -63,7 +63,7 @@ These payloads use JSON v1 and allow up to 16,384 encoded bytes each. All fields
 
 ### `gimbal_orientation_command@v0.1`
 
-`frame_id` names the mount frame. `pan_rad` and `tilt_rad` are target angles in radians. See the [registered schema](../../../../contract/schemas/node/gimbal_orientation_command.v0.1.schema.json).
+`frame_id` names the mount frame. `pan_rad` and `tilt_rad` are target angles in radians. See the [registered schema](../../../../contract/foundation/schemas/node/gimbal_orientation_command.v0.1.schema.json).
 
 ```json
 {

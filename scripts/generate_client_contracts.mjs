@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /** Project the canonical client contracts into offline JSON Schema. */
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
@@ -188,27 +189,49 @@ export function project(sourceText) {
   for (const name of declarations.keys()) named(name);
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    $id: 'https://island.team/isos/contracts/isos/client-models.v0.1.0.json',
     title: 'IsOS client wire and presentation contracts',
-    'x-source': 'client/isos.v0.1.0.ts',
     $defs: Object.fromEntries(Object.entries(definitions).sort(([a], [b]) => a.localeCompare(b))),
   };
 }
 
 function main() {
-  if (process.argv.slice(2).some((arg) => arg !== '--check')) throw new Error('Expected --check or no arguments');
-  for (const [name, version] of [['isos', '0.1.0'], ['isos', '0.1.1'], ['isos', '0.1.2'], ['isos', '0.1.3'], ['isos', '0.1.4'], ['isos', '0.1.5'], ['isos', '0.1.6'], ['packages', '0.1.0'], ['packages', '0.1.1'], ['packages', '0.1.2'], ['packages', '0.1.3'], ['packages', '0.1.4'], ['packages', '0.1.5'], ['monitor', '0.1.0'], ['monitor', '0.2.0']]) {
-    const source = path.join(root, `contract/client/${name}.v${version}.ts`);
-    const schemaName = name === 'isos' ? 'client-models' : `${name}-models`;
-    const target = path.join(root, `contract/schemas/isos/${schemaName}.v${version}.json`);
-    const value = project(readFileSync(source, 'utf8'));
-    if (name === 'isos') { value.$id = `https://island.team/isos/contracts/isos/client-models.v${version}.json`; value['x-source'] = `client/isos.v${version}.ts`; }
-    if (name === 'packages') { value.$id = `https://island.team/isos/contracts/isos/packages-models.v${version}.json`; value.title = 'Package installation plans and provenance'; value['x-source'] = `client/packages.v${version}.ts`; }
-    if (name === 'monitor') { value.$id = `https://island.team/isos/contracts/isos/monitor-models.v${version}.json`; value.title = 'Monitor camera control and inference contracts'; value['x-source'] = `client/monitor.v${version}.ts`; }
+  const args = process.argv.slice(2);
+  const check = args[0] === '--check';
+  if (check) args.shift();
+  if (args.length && (args.length !== 2 || args[0] !== '--output' || !args[1])) {
+    throw new Error('Usage: generate_client_contracts.mjs [--check] [--output DIR]');
+  }
+  const outputRoot = args[1] || path.join(root, 'data/generated/contracts/installer/schemas/isos');
+  if (!check) mkdirSync(outputRoot, { recursive: true });
+  const contracts = [
+    ['isos', 'client-models', '0.1.6'],
+    ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
+    ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],
+  ];
+  for (const [name, schemaName, version, title] of contracts) {
+    const source = `client/${name}.v${version}.ts`;
+    const target = path.join(outputRoot, `${schemaName}.v${version}.json`);
+    const projection = project(readFileSync(path.join(root, 'contract/isos', source), 'utf8'));
+    // The published projection pins its original source label as part of its identity.
+    const value = {
+      $schema: projection.$schema,
+      $id: `https://island.team/isos/contracts/isos/${schemaName}.v${version}.json`,
+      title: title ?? projection.title,
+      'x-source': source,
+      $defs: projection.$defs,
+    };
     const output = JSON.stringify(value, null, 2) + '\n';
-    if (process.argv.includes('--check')) {
-      if (readFileSync(target, 'utf8') !== output) throw new Error('Stale client contract projection: run node scripts/generate_client_contracts.mjs');
-    } else writeFileSync(target, output);
+    if (check) {
+      if (readFileSync(target, 'utf8') !== output) throw new Error(`Stale client contract projection: ${target}`);
+    } else {
+      const temporary = `${target}.${randomUUID()}.tmp`;
+      try {
+        writeFileSync(temporary, output, { flag: 'wx' });
+        renameSync(temporary, target);
+      } finally {
+        rmSync(temporary, { force: true });
+      }
+    }
   }
   console.log('Checked canonical client types and JSON Schema projection');
 }

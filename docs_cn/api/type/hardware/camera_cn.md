@@ -55,7 +55,7 @@ EOS 原生[媒体 ABI v3][doc:sdk.native.binary-media-abi-v3]以小型 JSON 元�
 
 ### `point_cloud@v0.2`
 
-`point_cloud@v0.2` 为有界 JSON XYZ 点云；其模式源是 [`eos-builtin-nodes`](../../../../contract/schemas/node/point_cloud.v0.2.schema.json)。
+`point_cloud@v0.2` 为有界 JSON XYZ 点云；其模式源是 [`eos-builtin-nodes`](../../../../contract/foundation/schemas/node/point_cloud.v0.2.schema.json)。
 
 | 字段 | 类型 / 单位 | 验证 |
 | --- | --- | --- |

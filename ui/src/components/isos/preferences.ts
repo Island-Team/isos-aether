@@ -14,10 +14,6 @@ export const START_PAGES: StartPage[] = ['graph', 'monitor', 'home'];
 export const PREFERENCES_VERSION = 1;
 /** The one record every Web preference is stored in. */
 export const PREFERENCES_KEY = `isosui:preferences:v${PREFERENCES_VERSION}`;
-/** Keys older builds wrote before preferences were unified; read once, then removed. */
-export const LEGACY_THEME_KEY = 'island-theme';
-export const LEGACY_ACCENT_KEY = 'island-accent';
-
 /** Every application preference the Web client owns. */
 export interface AppPreferences {
   version: typeof PREFERENCES_VERSION;
@@ -36,7 +32,7 @@ export interface AppPreferences {
 }
 
 /** The storage surface preferences need, so tests can stand in for `localStorage`. */
-export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function defaultPreferences(): AppPreferences {
   return { version: PREFERENCES_VERSION, theme: 'system', accent: 'teal', language: null, startPage: 'graph', rememberLastPage: true, lastPage: null, monitorLogs: false, monitorModel: true, monitorOpacity: 80 };
@@ -70,34 +66,20 @@ export function updatePreferences(current: AppPreferences, patch: Partial<Omit<A
   return normalizePreferences({ ...current, ...patch });
 }
 
-/** Legacy keys that predate the unified record, adopted once on first read. */
-export function migrateLegacyPreferences(storage: PreferenceStorage = localStorage): AppPreferences {
-  const preferences = defaultPreferences();
-  try {
-    const theme = storage.getItem(LEGACY_THEME_KEY);
-    if (theme === 'light' || theme === 'dark') preferences.theme = theme;
-    const accent = storage.getItem(LEGACY_ACCENT_KEY);
-    if (oneOf(ACCENTS, accent)) preferences.accent = accent;
-  } catch { /* Storage can be unavailable; defaults stay valid. */ }
-  return preferences;
-}
-
-/** Read the one preference record, adopting legacy theme/accent keys on first run. */
+/** Read the current preference record. */
 export function readPreferences(storage: PreferenceStorage = localStorage): AppPreferences {
   try {
     const raw = storage.getItem(PREFERENCES_KEY);
     if (raw !== null) return normalizePreferences(JSON.parse(raw) as unknown);
-  } catch { /* A corrupt record falls back to the legacy keys below. */ }
-  return migrateLegacyPreferences(storage);
+  } catch { /* A corrupt record falls back to defaults. */ }
+  return defaultPreferences();
 }
 
-/** Persist the complete record and retire the legacy duplicates it replaced. */
+/** Persist the complete preference record. */
 export function writePreferences(preferences: AppPreferences, storage: PreferenceStorage = localStorage): AppPreferences {
   const normalized = normalizePreferences(preferences);
   try {
     storage.setItem(PREFERENCES_KEY, JSON.stringify(normalized));
-    storage.removeItem(LEGACY_THEME_KEY);
-    storage.removeItem(LEGACY_ACCENT_KEY);
   } catch { /* A read-only browser keeps the in-memory preferences. */ }
   return normalized;
 }

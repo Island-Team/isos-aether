@@ -184,7 +184,7 @@ cargo build --locked -p island-foundation
 cargo test --locked -p island-foundation
 ```
 
-The [shared conformance fixtures](../../../contract/fixtures/foundation/conformance.json) use identity `isos.foundation@v1` and are exercised by Rust and Python readers. Use the [source checks][doc:contributing.verify-the-changed-boundary] for Rust/Python conformance, clock pause/reset/staleness, bounded output, failure and owner integration. A local library build is not a published package release.
+The [shared conformance fixtures](../../../contract/foundation/fixtures/conformance.json) use identity `isos.foundation@v1` and are exercised by Rust and Python readers. Use the [source checks][doc:contributing.verify-the-changed-boundary] for Rust/Python conformance, clock pause/reset/staleness, bounded output, failure and owner integration. A local library build is not a published package release.
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing.md#doc-contributing-verify-the-changed-boundary>

@@ -51,7 +51,7 @@
 }
 ```
 
-共用字段的[机器可读定义](../../../contract/schemas/node/hardware_fields.v0.2.schema.json)提供观测元数据、三维位置和四元数的结构。发布的载荷仍保留各自的版本与字段名称。
+共用字段的[机器可读定义](../../../contract/foundation/schemas/node/hardware_fields.v0.2.schema.json)提供观测元数据、三维位置和四元数的结构。发布的载荷仍保留各自的版本与字段名称。
 
 <a id="pose-state"></a><a id="pose_statev02"></a>
 
@@ -140,7 +140,7 @@
 
 ## 控制命令回执
 
-事件型机器人图发送 [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json)。0.2 版在两种载荷中均以 `event_id` 代替 `command_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。v0.1 图变体及现有调试服务继续使用下述 v0.1 回执。
+事件型机器人图发送 [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json)。0.2 版在两种载荷中均以 `event_id` 代替 `command_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。v0.1 图变体及现有调试服务继续使用下述 v0.1 回执。
 
 ```json
 {
@@ -186,7 +186,7 @@
 }
 ```
 
-[规范模式](../../../contract/schemas/node/command_receipt.v0.1.schema.json)定义载荷结构。`completed` 回执表示适配器边界报告命令处理成功。实际状态或目标是否达成应通过设备观测流确认。[原生适配器的私有应答][doc:sdk.eos.native-callbacks-and-worker-interface]与[归属方 API 响应封装][doc:interfaces.server.eos]各有独立的接口。
+[规范模式](../../../contract/foundation/schemas/node/command_receipt.v0.1.schema.json)定义载荷结构。`completed` 回执表示适配器边界报告命令处理成功。实际状态或目标是否达成应通过设备观测流确认。[原生适配器的私有应答][doc:sdk.eos.native-callbacks-and-worker-interface]与[归属方 API 响应封装][doc:interfaces.server.eos]各有独立的接口。
 
 <a id="doc-types-hardware-chore"></a><a id="事务请求"></a>
 

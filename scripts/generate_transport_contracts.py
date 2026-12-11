@@ -45,9 +45,9 @@ def manifest_digest(root: Path) -> str:
 
 def generate() -> dict[Path, str]:
     digest = manifest_digest(ROOT / "contract")
-    descriptor = load_json(ROOT / "contract/transport/aib1.json")
+    descriptor = load_json(ROOT / "contract/foundation/transport/aib1.json")
     schemas = {
-        name: load_json(ROOT / f"contract/schemas/transport/{name}.schema.json")
+        name: load_json(ROOT / f"contract/foundation/schemas/transport/{name}.schema.json")
         for name in descriptor["schemas"]
     }
     framing, session = descriptor["framing"], descriptor["session"]

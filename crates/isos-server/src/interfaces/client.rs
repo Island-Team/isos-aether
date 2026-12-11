@@ -6,9 +6,10 @@ use std::{
 };
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| {
-  serde_json::from_str(include_str!(
-    "../../../../contract/schemas/isos/client-models.v0.1.6.json"
-  ))
+  serde_json::from_str(include_str!(concat!(
+    env!("OUT_DIR"),
+    "/client-models.v0.1.6.json"
+  )))
   .expect("checked root client contract is JSON")
 });
 static VALIDATORS: LazyLock<Mutex<BTreeMap<String, Arc<jsonschema::Validator>>>> =

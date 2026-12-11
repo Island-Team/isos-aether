@@ -96,7 +96,7 @@ def schema_registry() -> Registry:
     raise ValueError(f"invalid configured JSON Schema: {exc}") from exc
 
 
-MANIFEST = "schemas/node/payloads.json"
+MANIFEST = "foundation/schemas/node/payloads.json"
 MAX_DEPTH = 64
 GROUPS = frozenset(
   {"registry", "pool", "inference", "ei", "isolated", "model", "stage"}
@@ -121,7 +121,7 @@ def relative_path(base: str, reference: str) -> str:
     else:
       parts.append(part)
   path = "/".join(parts)
-  if not path.startswith("schemas/") or not path.endswith(".json"):
+  if not path.startswith("foundation/schemas/") or not path.endswith(".json"):
     raise ValueError(f"contract reference outside schema tree: {reference}")
   return path
 

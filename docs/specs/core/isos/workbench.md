@@ -142,8 +142,6 @@ The Web client keeps every preference it owns in one record, `isosui:preferences
 
 **First launch.** With no stored record and no `?page=` in the URL, the client opens the node graph (2D). Later launches resolve the page in this order: an explicit `?page=` in the URL, then the remembered page while **remember the last page** is enabled, then the default page. A URL prefix (`/en/` or `/cn/`) still decides the interface language before the stored preference and the browser language.
 
-**Migration.** Records written before this page existed (`island-theme`, `island-accent`) are adopted on the first read and removed after the first write, so a returning browser keeps its theme and accent without a second migration step.
-
 **Terminal entry.** The Settings page exposes the TUI entry. Until that route ships, the entry reports that the terminal workbench is under development, and `isos tui` remains the current way to start the terminal client.
 
 **Scope.** The page manages client preferences only. Server-owned UI settings such as `ui.default_interface`, the locale and the poll intervals remain in `config/isosui.toml` and `/api/isos/v1/system/ui-config`; the page never rewrites them.

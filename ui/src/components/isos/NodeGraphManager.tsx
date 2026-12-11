@@ -8,7 +8,7 @@ import type { Language } from '@/types';
 import { hasActiveDeployment } from './deployment-phase';
 import { isMultiDispatcher, addNode, addableTypes, nodeIdPattern, admittedConnection, bindPrimitiveTarget, canonicalNodePath, connectNodes, disconnectInput, graphNodes, inputSources, nextNodeId, nodePath, packageGraphDraft, portInput, removeNode, renameNode, sameNodePath, dispatcherBindings, poolWriterType, setWriterPool, partNodeType, setPartBinding, setDispatcherParts, updateDesiredRate, updateNode, type WriterPoolLimits, type DispatcherPart, type PartBinding, type GraphNode } from './node-graph-edits';
 import { interfaceVisual, nodeVisualStyle, nodeInteractionRoles, portVisual, dataTypeColor } from './node-visuals';
-import { applyNodeDimensions, applyNodeSelection, asyncDemoLayout, DEFAULT_GRAPH_PANEL_WIDTHS, fitGraphPanelWidths, graphLayoutKey, graphMirrorKey, graphPanelWidthsKey, parseGraphPanelWidths, persistedGraphLayout, restoredGraphLayout, preserveNodePositions, resizeGraphPanel, removeSelectedNodes, type GraphPanelWidths, type NodeMirrors, type NodePositions, type NodeSizes } from './graph-canvas-state';
+import { applyNodeDimensions, applyNodeSelection, asyncDemoLayout, DEFAULT_GRAPH_PANEL_WIDTHS, fitGraphPanelWidths, graphPanelWidthsKey, parseGraphPanelWidths, persistedGraphLayout, restoredGraphLayout, preserveNodePositions, resizeGraphPanel, removeSelectedNodes, type GraphPanelWidths, type NodeMirrors, type NodePositions, type NodeSizes } from './graph-canvas-state';
 import { edgeContracts, edgeInputDiagnostics } from './edge-idl';
 import { validatedApply } from './validated-apply';
 import { clampInfoCard } from './node-info-card';
@@ -797,7 +797,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
       setTypes(catalog.types); setDataTypes(catalog.data_types || []); setAdapterCatalog(catalog);
       setDiagnostics([]); setWarnings([]); setValidatedEdges([]); setValidationStamp(null);
       setSelected([]); setSelectedEdge(''); setInspectorTarget('none'); setUndoStack([]); setRedoStack([]);
-      const { positions: loadedPositions, mirrors: loadedMirrors } = restoredGraphLayout(layout, localStorage.getItem(graphLayoutKey(entry.graph)), localStorage.getItem(graphMirrorKey(entry.graph)));
+      const { positions: loadedPositions, mirrors: loadedMirrors } = restoredGraphLayout(layout);
       setPositions(loadedPositions); setMirrors(loadedMirrors);
       setSavedLayout(JSON.stringify({ positions: loadedPositions, mirrors: loadedMirrors }));
       layoutFileRef.current = { name, revision: layout.revision };
@@ -899,7 +899,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
         if (document.pool_name) {
           const layout = await getGraphLayout(document.pool_name);
           if (catalogRequestId !== catalogReloadRequest.current || generation !== editGeneration.current || geometryGeneration !== layoutGeneration.current) return;
-          const { positions: loadedPositions, mirrors: loadedMirrors } = restoredGraphLayout(layout, localStorage.getItem(graphLayoutKey(document.graph)), localStorage.getItem(graphMirrorKey(document.graph)));
+          const { positions: loadedPositions, mirrors: loadedMirrors } = restoredGraphLayout(layout);
           setPositions(loadedPositions); setMirrors(loadedMirrors);
           setSavedLayout(JSON.stringify({ positions: loadedPositions, mirrors: loadedMirrors }));
           layoutFileRef.current = { name: document.pool_name, revision: layout.revision };

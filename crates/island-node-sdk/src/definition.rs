@@ -29,7 +29,7 @@ impl Owner {
 
 static NODE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/node/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
   ))
   .expect("embedded node IDL");
   jsonschema::validator_for(&schema).expect("valid embedded node IDL")

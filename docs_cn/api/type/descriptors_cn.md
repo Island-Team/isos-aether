@@ -42,7 +42,7 @@ IsOS 在软件包验证或 Apply 时检查描述符完整性、JSON Schema 语�
 
 注册表查找准确、顺序确定，调用方不能修改已注册定义。SDK 在消息处理前离线解析模式引用；无法解析的引用在注册时拒绝。JSON Schema 方言遵循显式 `$schema`，默认使用 draft 2020-12。通用字节与模式检查断言支持的标准格式，并使用注册描述符和显式准入的上限。归属方门面保留语义验证与授权：匹配数据类型不会创建路由或授予运动权限。既有 EOS 四元数、通道检查以及单独准入的图像大小策略仍属于归属方契约，不是节点自行推断的通用注册例外。
 
-`node info` 展示各使用数据类型的完整描述符、标准或包来源以及所属端口绑定。声明元数据与运行时有效上限必须保持可区分。配置、服务依赖与不支持的能力必须显式表达；注册表或归属方不可用时不能猜测载荷元数据。共享一致性夹具 `contract/node/datatype-registry-v1.fixture.json` 在两个 SDK 中检查身份、冲突、标准身份保护和编码载荷拒绝。
+`node info` 展示各使用数据类型的完整描述符、标准或包来源以及所属端口绑定。声明元数据与运行时有效上限必须保持可区分。配置、服务依赖与不支持的能力必须显式表达；注册表或归属方不可用时不能猜测载荷元数据。共享一致性夹具 `contract/foundation/fixtures/datatype-registry-v1.fixture.json` 在两个 SDK 中检查身份、冲突、标准身份保护和编码载荷拒绝。
 
 <a id="doc-built-in-descriptors"></a><a id="内置描述符目录"></a>
 
@@ -86,7 +86,7 @@ mock 图使用 JSON v1 [激活](#doc-types-button-activation)和[关节位置命
 }
 ```
 
-注册的 JSON v1 编码上限为 1,024 字节。详见[载荷模式定义](../../../contract/schemas/node/button_activation.v0.2.schema.json)和[按钮投递及重复事件处理][doc:nodes.isos.ui.input.button-group-interface]。
+注册的 JSON v1 编码上限为 1,024 字节。详见[载荷模式定义](../../../contract/foundation/schemas/node/button_activation.v0.2.schema.json)和[按钮投递及重复事件处理][doc:nodes.isos.ui.input.button-group-interface]。
 
 <a id="doc-contract-sources"></a><a id="共享契约与源码资源"></a>
 
@@ -98,19 +98,23 @@ IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI
 
 | 范围 | 权威输入与派生产物 |
 | --- | --- |
-| 数据类型描述符 | [`schemas/node/payloads.json`](../../../contract/schemas/node/payloads.json)及其离线模式引用定义规范图载荷。 |
-| 节点声明和原生 ABI | [`node/`](../../../contract/node)包含手写图模式、原生头文件和 SDK 一致性夹具。 |
+| 数据类型描述符 | [`foundation/schemas/node/payloads.json`](../../../contract/foundation/schemas/node/payloads.json)及其离线模式引用定义规范图载荷。 |
+| 节点声明和原生 ABI | [`node/`](../../../contract/node)包含原生头文件。共享节点模式和一致性夹具位于 `foundation/`。 |
 | EOS 服务和载荷 | [`proto/`](../../../contract/proto)定义线协议。Build 生成 action、body 和 world 的 40 份 JSON Schema 及 `schemas/eos.manifest.json`。EOS HTTP 注解生成 `schemas/north-http.openapi.json`。 |
 | EI 北向模型 | [`schemas/northbound/`](../../../contract/schemas/northbound)包含与 EI 线模型核对的共享模式。 |
-| IsOS 客户端与归属方消息 | [`client/`](../../../contract/client)包含用于 UI 和软件包操作的版本化 TypeScript 契约。[`schemas/isos/`](../../../contract/schemas/isos)包含生成的 JSON 投影及控制与设置消息。 |
-| 共享传输 | [`transport/aib1.json`](../../../contract/transport/aib1.json)、`schemas/transport/` 与共享夹具定义 [CPU bridge][doc:sdk.infra]。 |
-| 私有模型校验 | [`schemas/models/`](../../../contract/schemas/models)包含与提供方无关的请求和响应模式。私有实现记录留在所属组件。 |
+| IsOS 客户端与归属方消息 | [`isos/client/`](../../../contract/isos/client)包含用于 UI 和软件包操作的版本化 TypeScript 契约。[`schemas/isos/`](../../../contract/schemas/isos)包含生成的 JSON 投影及控制与设置消息。 |
+| 共享传输 | [`foundation/transport/aib1.json`](../../../contract/foundation/transport/aib1.json)、`foundation/schemas/transport/` 与共享夹具定义 [CPU bridge][doc:sdk.infra]。 |
+| 私有模型校验 | [`foundation/schemas/models/`](../../../contract/foundation/schemas/models)包含与提供方无关的请求和响应模式。私有实现记录留在所属组件。 |
+
+根目录还包含发行支持矩阵（`version-support.toml`）、受审阅的目录与锁文件，以及共享基础库 ABI。产品和 SDK 的一致性输入保留在其验证的契约旁。仅用于测试的 IsOS HTTP、管理器和初始化示例位于 `tests/fixtures/isos-interfaces/`。受支持的读取器或发行证据仍引用兼容模式时，保留其锁定身份。
 
 EOS 生成资源在源码检出中被忽略，并随产品交付到 `share/isos/contract/` 中的固定路径。全新检出须先 Build，再检查目录、指纹与生成产物。`--no-build` 安装校验现有文件。Check、Apply 和 Run 使用已有文件。
 
+**纳入 Git 的文件。** 提交手写的 JSON Schema，包括图和载荷校验规则，以及对照 EI 模型审核的快照。提交手写 Protobuf、TypeScript 源码、目录和指纹锁。构建将可重现的 EOS 和 IsOS 客户端模式写入 `data/generated/contracts/installer/schemas/`。已发布的生成模式仍由锁文件绑定，以便复现安装。发行组装将这些模式暂存到逻辑路径 `contract/schemas/` 下。Rust 将内嵌的客户端投影生成到 Cargo 输出目录。本地预览和中间模式保留在被忽略的构建目录。
+
 **查看规范类型。** 使用 `isos type list` 列出精确 ID，使用 `isos type list --json` 获取 JSON 数组，或使用 `isos type info joint_state@v0.2` 查看完整描述符。这些命令离线读取编译后的规范注册表。官方 SDK 文件见[软件包负载绑定][doc:sdk.package.bindings]，软件包贡献的端口类型可通过所属节点的查看命令获取。
 
-**构建契约产物。** 确保 PATH 中有 `protoc` 并准备好 EI 构建环境，然后从仓库根目录运行。
+**构建契约产物。** 确保 PATH 中有 `protoc` 和 Node.js，准备好 EI 构建环境，并执行 `npm ci --prefix ui` 安装 UI 依赖，然后从仓库根目录运行。
 
 ```sh
 cmake --preset default
@@ -118,11 +122,11 @@ cmake --build build/aether --target contract_proto
 cmake --build build/aether --target contract_schemas
 ```
 
-`contract_proto` 将 `contract/proto/` 中的源文件及导入定义编译为 `build/aether/contracts/sources.pb`。`contract_schemas` 在 `data/generated/contracts/installer/schemas/` 下生成 EOS action、body 和 world 的 JSON Schema、清单以及 North HTTP OpenAPI。两个目标可独立运行。从源码安装时，安装器使用相同的生成器，并按照审阅过的契约清单组装安装目录。`--no-build` 要求生成物已准备且通过清单校验。已固定但没有节点使用的模型 schema 保存在 `contract/schemas/compat/models/`，保留原有身份和字节。
+`contract_proto` 将 `contract/proto/` 中的源文件及导入定义编译为 `build/aether/contracts/sources.pb`。`contract_schemas` 在 `data/generated/contracts/installer/schemas/` 下生成 EOS action、body 和 world 的 JSON Schema、清单以及 North HTTP OpenAPI。两个目标可独立运行。从源码安装时，安装器使用相同的生成器，并按照审阅过的契约清单组装安装目录。`--no-build` 要求生成物已准备且通过清单校验。
 
 <a id="doc-contract-node-source"></a><a id="isos-节点契约源码"></a>
 
-**节点模式版本。** `saved-node-instance.schema.json` 描述保存图格式 `0.2.1` 的扁平节点值，由映射键提供保存实例 ID。`node-instance.schema.json` 描述包含显式 `id` 的规范化 `0.2.1` 归属方投影。`node-instance.v2.schema.json` 和 `saved-node-instance.v2.schema.json` 增加可选的[调试输入准入][doc:sdk.node.debug-input-admission]。`node-type.v2.schema.json` 声明端点。`node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json` 增加端点准入。模式版本与保存图格式独立演进。[原生 ABI 参考][doc:sdk.native]链接至定义布局的头文件。
+**节点模式。** `foundation/schemas/graph/` 保存当前注册类型模式、规范化归属方实例模式、保存实例模式及池模式。保存图通过映射键标识节点实例，归属方投影保留显式 `id`。
 
 <a id="doc-contract-proto-source"></a><a id="protobuf-契约源码"></a>
 
@@ -193,9 +197,7 @@ EI 将加载的契约 JSON 与编译时清单指纹和固定的资源摘要核�
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../specs/core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
-[doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node]: <../../api_cn.md#doc-api-nodes>
-[doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
 [doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
 [doc:sdk.package.bindings]: <../package/bindings_cn.md>
 [doc:types.descriptors:en]: <../../../docs/api/type/descriptors.md>

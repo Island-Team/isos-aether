@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAppearance, defaultPreferences, LEGACY_ACCENT_KEY, LEGACY_THEME_KEY, migrateLegacyPreferences, normalizePreferences, PREFERENCES_KEY, readPreferences, resolveLanguage, resolveStartPage, updatePreferences, writePreferences, type PreferenceStorage } from '@/components/isos/preferences';
+import { applyAppearance, defaultPreferences, normalizePreferences, PREFERENCES_KEY, readPreferences, resolveLanguage, resolveStartPage, updatePreferences, writePreferences, type PreferenceStorage } from '@/components/isos/preferences';
 
 function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage & { data: Record<string, string> } {
   const data = { ...initial };
@@ -7,7 +7,6 @@ function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage 
     data,
     getItem: (key: string): string | null => (Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null),
     setItem: (key: string, value: string): void => { data[key] = value; },
-    removeItem: (key: string): void => { delete data[key]; },
   };
 }
 
@@ -20,17 +19,9 @@ describe('app preferences', () => {
     expect(readPreferences(memoryStorage())).toEqual(defaultPreferences());
   });
 
-  it('adopts the legacy theme and accent keys on first read', () => {
-    const storage = memoryStorage({ [LEGACY_THEME_KEY]: 'dark', [LEGACY_ACCENT_KEY]: 'pink' });
-    const preferences = readPreferences(storage);
-    expect(preferences.theme).toBe('dark');
-    expect(preferences.accent).toBe('pink');
-    expect(preferences.startPage).toBe('graph');
-  });
-
-  it('keeps the unified record authoritative over legacy keys', () => {
-    const storage = memoryStorage({ [PREFERENCES_KEY]: JSON.stringify({ ...defaultPreferences(), theme: 'light' }), [LEGACY_THEME_KEY]: 'dark' });
-    expect(readPreferences(storage).theme).toBe('light');
+  it('uses defaults for records from before unified preferences', () => {
+    const storage = memoryStorage({ 'island-theme': 'dark', 'island-accent': 'pink' });
+    expect(readPreferences(storage)).toEqual(defaultPreferences());
   });
 
   it('falls back to defaults for corrupt JSON and unknown values', () => {
@@ -39,12 +30,10 @@ describe('app preferences', () => {
     expect(odd).toEqual({ ...defaultPreferences(), version: 1 });
   });
 
-  it('writes one record and retires the legacy duplicates', () => {
-    const storage = memoryStorage({ [LEGACY_THEME_KEY]: 'dark', [LEGACY_ACCENT_KEY]: 'pink' });
+  it('writes the current preference record', () => {
+    const storage = memoryStorage();
     const written = writePreferences(updatePreferences(defaultPreferences(), { theme: 'dark', accent: 'pink', lastPage: 'monitor' }), storage);
     expect(JSON.parse(storage.data[PREFERENCES_KEY] ?? '{}')).toEqual(written);
-    expect(storage.data).not.toHaveProperty(LEGACY_THEME_KEY);
-    expect(storage.data).not.toHaveProperty(LEGACY_ACCENT_KEY);
     expect(readPreferences(storage)).toEqual(written);
   });
 
@@ -85,9 +74,4 @@ describe('app preferences', () => {
     expect(explicit.dataset).toEqual({ theme: 'light', accent: 'amber' });
   });
 
-  it('keeps legacy migration idempotent', () => {
-    const storage = memoryStorage({ [LEGACY_THEME_KEY]: 'light' });
-    expect(migrateLegacyPreferences(storage).theme).toBe('light');
-    expect(migrateLegacyPreferences(storage).theme).toBe('light');
-  });
 });

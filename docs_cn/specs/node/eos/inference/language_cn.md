@@ -6,7 +6,7 @@
 
 语言推理节点 `eos.inference.language.vlm@v0.2` 将文本与显式提供的图像上下文发给 `vision.vlm` 能力。`request` 输入承载 `inference_vlm_request@v0.2`，`result` 输出按[共享契约][doc:nodes.eos.inference.envelope]承载 `inference_vlm_result@v0.2`。调用方显式提供输入数据。资源解析、相机采集、技能调用与硬件命令不属于该节点的职责。
 
-规范字段及嵌套 schema：[请求](../../../../../contract/schemas/models/vlm_request.v1.json)和[响应](../../../../../contract/schemas/models/vlm_response.v1.json)。
+规范字段及嵌套 schema：[请求](../../../../../contract/foundation/schemas/models/vlm_request.v1.json)和[响应](../../../../../contract/foundation/schemas/models/vlm_response.v1.json)。
 
 | 字段 | 类型／单位 | 用途、校验及缺省行为 |
 | --- | --- | --- |

@@ -184,7 +184,7 @@ cargo build --locked -p island-foundation
 cargo test --locked -p island-foundation
 ```
 
-[共享一致性夹具](../../../contract/fixtures/foundation/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。
+[共享一致性夹具](../../../contract/foundation/fixtures/conformance.json) 使用 `isos.foundation@v1` 身份，由 Rust 和 Python 读取器共同验证。通过[源码检查][doc:contributing.verify-the-changed-boundary]验证 Rust/Python 一致性、时钟暂停／重置／陈旧性、有界输出、失败及 owner 集成。本地库构建不等于软件包发布。
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

@@ -19,7 +19,7 @@ The frame route keeps the source sample and constructs a canonical JPEG request.
 
 ## Objects
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/detection_request.v1.json) and [response](../../../../../contract/schemas/models/detection_response.v1.json). The node validates both schema and semantic relationships.
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/detection_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/detection_response.v1.json). The node validates both schema and semantic relationships.
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Image coordinates use top-left origin; boxes are `[x1,y1,x2,y2]`. A confidence i
 
 ## Tracked humans
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/human_request.v1.json) and [response](../../../../../contract/schemas/models/human_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/human_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/human_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 
 ## Human pose
 
-Canonical fields and nested schemas: [request](../../../../../contract/schemas/models/human_pose_request.v1.json) and [response](../../../../../contract/schemas/models/human_pose_response.v1.json).
+Canonical fields and nested schemas: [request](../../../../../contract/foundation/schemas/models/human_pose_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/human_pose_response.v1.json).
 
 | Field | Type / unit | Purpose, validation and absence |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Canonical fields and nested schemas: [request](../../../../../contract/schemas/m
 
 ## Faces
 
-Canonical operation-specific fields: [request](../../../../../contract/schemas/models/face_request.v1.json) and [response](../../../../../contract/schemas/models/face_response.v1.json). The request and response operation must agree.
+Canonical operation-specific fields: [request](../../../../../contract/foundation/schemas/models/face_request.v1.json) and [response](../../../../../contract/foundation/schemas/models/face_response.v1.json). The request and response operation must agree.
 
 | Operation | Required request fields | Result and constraints |
 | --- | --- | --- |

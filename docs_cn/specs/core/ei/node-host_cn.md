@@ -20,7 +20,7 @@
 
 ## 图发布路由
 
-共享[连接契约][doc:sdk.node.graph-edges]定义 `publication_router_v1` 准入。`contract/node/publication-router-v1.fixture.json` 下共享夹具供 Python 与 Rust 读取器复用。EI SDK 编译器在可执行本地定义上声明已实现能力；图不可用定义不声明该能力。IsOS 在 Apply 时检查端点兼容性；EI 验证投影并构建输出到输入的绑定，此路径不查找节点组合路由。旧精确路由保留给跨核心及其他明确支持的宿主。本实现不声明 EOS 通用路由器。
+共享[连接契约][doc:sdk.node.graph-edges]定义 `publication_router_v1` 准入。`contract/foundation/fixtures/publication-router-v1.fixture.json` 下共享夹具供 Python 与 Rust 读取器复用。EI SDK 编译器在可执行本地定义上声明已实现能力；图不可用定义不声明该能力。IsOS 在 Apply 时检查端点兼容性；EI 验证投影并构建输出到输入的绑定，此路径不查找节点组合路由。旧精确路由保留给跨核心及其他明确支持的宿主。本实现不声明 EOS 通用路由器。
 
 绑定选择单目标或扇出，为每个目标输入创建一个由全部生产者共享的逻辑 FIFO 积压。每个目标独立校验并拥有其值，处理器不能修改另一消费者的值。处理器只接收载荷。来源记录用于运行围栏及诊断，不要求应用检查发布者身份。多个生产者共享输入时，图不隐式增加 join 或按来源交接。此 FIFO 路径不实现优先级调度或交付限速，Apply 拒绝这些控制，最小速率偏好仍为建议值。
 

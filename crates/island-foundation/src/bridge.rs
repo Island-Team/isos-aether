@@ -1016,11 +1016,11 @@ mod tests {
   fn shared_frame_golden_corpus() {
     for (source, expected) in [
       (
-        include_str!("../../../contract/transport/fixtures/frame_valid.json"),
+        include_str!("../../../contract/foundation/transport/fixtures/frame_valid.json"),
         true,
       ),
       (
-        include_str!("../../../contract/transport/fixtures/frame_invalid.json"),
+        include_str!("../../../contract/foundation/transport/fixtures/frame_invalid.json"),
         false,
       ),
     ] {

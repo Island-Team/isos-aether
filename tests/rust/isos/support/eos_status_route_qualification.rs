@@ -33,7 +33,7 @@ fn author(root: &Path, run: impl Fn(&[&str]) -> Output) -> PathBuf {
     toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
   let uuid = manifest["package"]["uuid"].as_str().unwrap();
   let mut observation: Value = serde_json::from_str(include_str!(
-    "../../../../contract/schemas/node/arm_monitor_state.v0.2.schema.json"
+    "../../../../contract/foundation/schemas/node/arm_monitor_state.v0.2.schema.json"
   ))
   .unwrap();
   let schema = observation.as_object_mut().unwrap();

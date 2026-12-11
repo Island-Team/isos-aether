@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 )
 def test_shared_golden_messages(filename: str, valid: bool) -> None:
   cases = json.loads(
-    (ROOT / "contract/transport/fixtures" / filename)
+    (ROOT / "contract/foundation/transport/fixtures" / filename)
     .read_text()
     .replace("$CONTRACT_DIGEST", CONTRACT_DIGEST)
   )
@@ -69,7 +69,7 @@ def test_shared_frame_golden_corpus(filename: str, valid: bool) -> None:
 
   from isos_foundation.transport import recv_frame
 
-  cases = json.loads((ROOT / "contract/transport/fixtures" / filename).read_text())
+  cases = json.loads((ROOT / "contract/foundation/transport/fixtures" / filename).read_text())
   for case in cases:
     sender, receiver = socket.socketpair()
     try:

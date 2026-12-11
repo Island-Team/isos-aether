@@ -51,7 +51,7 @@ Scalar values such as battery percentage have no coordinate frame to interpret. 
 }
 ```
 
-The [shared field schema](../../../contract/schemas/node/hardware_fields.v0.2.schema.json) defines observation metadata, 3D position and quaternion shapes. Published payloads retain their own versions and field names.
+The [shared field schema](../../../contract/foundation/schemas/node/hardware_fields.v0.2.schema.json) defines observation metadata, 3D position and quaternion shapes. Published payloads retain their own versions and field names.
 
 <a id="pose-state"></a><a id="pose_statev02"></a>
 
@@ -140,7 +140,7 @@ A valid JSON payload:
 
 ## Control command receipts
 
-The event-based robot graph sends [`robot_command@v0.2`](../../../contract/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
+The event-based robot graph sends [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json) and receives [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json). Version 0.2 uses `event_id` in place of `command_id` on both payloads. The receipt echoes the exact command identity. New generated identities use the [Foundation format][doc:sdk.foundation]. The owner uses the same value for durable admission and deduplication. The v0.1 graph variants and existing debug service continue using the following v0.1 receipt.
 
 ```json
 {
@@ -186,7 +186,7 @@ A command rejected before release
 }
 ```
 
-The [canonical schema](../../../contract/schemas/node/command_receipt.v0.1.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
+The [canonical schema](../../../contract/foundation/schemas/node/command_receipt.v0.1.schema.json) defines the payload shape. A `completed` receipt records successful command handling at the adapter boundary. Use the device's observation stream to verify physical state or target attainment. The [private native adapter acknowledgement][doc:sdk.eos.native-callbacks-and-worker-interface] and the [owner API envelopes][doc:interfaces.server.eos] are separate interfaces.
 
 <a id="doc-types-hardware-chore"></a><a id="chore-requests"></a>
 

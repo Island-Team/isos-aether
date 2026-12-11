@@ -62,7 +62,6 @@ export function graphLayoutKey(graph: NodeGraph): string {
   return asyncDemoLayout(graphNodes(graph, []).map((entry) => entry.path)) ? `${base}:status-pool-v1` : base;
 }
 
-export function graphMirrorKey(graph: NodeGraph): string { return `${graphLayoutKey(graph)}:mirrors`; }
 
 /** Materialize displayed coordinates before an insertion changes index-based defaults. */
 export function preserveNodePositions(paths: string[], positions: NodePositions): NodePositions {
@@ -125,10 +124,10 @@ export function persistedGraphLayout(graph: NodeGraph, positions: NodePositions,
   };
 }
 
-/** A saved file wins; import old browser geometry only before its first save. */
-export function restoredGraphLayout(document: WebUiGraphLayoutDocument, legacyPositions: string | null, legacyMirrors: string | null): { positions: NodePositions; mirrors: NodeMirrors } {
+/** Read geometry from the graph layout document. */
+export function restoredGraphLayout(document: WebUiGraphLayoutDocument): { positions: NodePositions; mirrors: NodeMirrors } {
   return {
-    positions: !document.revision && legacyPositions ? parseNodePositions(legacyPositions) : parseNodePositions(JSON.stringify(document.layout.positions)),
-    mirrors: !document.revision && legacyMirrors ? parseNodeMirrors(legacyMirrors) : parseNodeMirrors(JSON.stringify(document.layout.mirrors)),
+    positions: parseNodePositions(JSON.stringify(document.layout.positions)),
+    mirrors: parseNodeMirrors(JSON.stringify(document.layout.mirrors)),
   };
 }

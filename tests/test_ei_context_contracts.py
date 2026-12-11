@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-ROOT = Path(__file__).resolve().parents[1] / "contract/schemas/node"
+ROOT = Path(__file__).resolve().parents[1] / "contract/foundation/schemas/node"
 
 
 class EIContextContractTests(unittest.TestCase):

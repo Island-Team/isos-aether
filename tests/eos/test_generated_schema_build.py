@@ -24,9 +24,10 @@ def clean_contract(checkout):
             "world-runtime-schemas",
             "eos-schema-manifest",
             "north-http-description",
+            "isos-client-schema",
         }
     }
-    assert len(generated) == 42
+    assert len(generated) == 45
 
     def exclude(directory, names):
         base = Path(directory).relative_to(source)
@@ -36,12 +37,21 @@ def clean_contract(checkout):
     return generated
 
 
+def include_client_generator(checkout):
+    typescript = ROOT / "ui/node_modules/typescript"
+    deps = checkout / "ui/node_modules"
+    deps.mkdir(parents=True)
+    (deps / "typescript").symlink_to(typescript, target_is_directory=True)
+    shutil.copy2(ROOT / "ui/package.json", checkout / "ui/package.json")
+
+
 def test_clean_source_build_and_installed_resource_loading(tmp_path):
     source = tmp_path / "source"
     checkout = source / "contract"
     generated = clean_contract(checkout)
     scripts = source / "scripts"
     shutil.copytree(ROOT / "scripts", scripts)
+    include_client_generator(source)
     checker = [sys.executable, str(scripts / "check_contract_catalog.py")]
     missing = subprocess.run(checker, check=False, capture_output=True, text=True)
     assert missing.returncode != 0
@@ -54,6 +64,13 @@ def test_clean_source_build_and_installed_resource_loading(tmp_path):
         subprocess.run(command, check=True, capture_output=True, text=True)
         subprocess.run(
             [*command, "--check"], check=True, capture_output=True, text=True
+        )
+    for options in ([], ["--check"]):
+        subprocess.run(
+            ["node", str(scripts / "generate_client_contracts.mjs"), *options],
+            check=True,
+            capture_output=True,
+            text=True,
         )
     subprocess.run(checker, check=True, capture_output=True, text=True)
     assert not any((checkout / name).exists() for name in generated)
@@ -132,7 +149,9 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     generated = clean_contract(contract)
     scripts = root / "scripts"
     scripts.mkdir()
+    include_client_generator(root)
     for name in (
+        "generate_client_contracts.mjs",
         "generate_eos_contracts.py",
         "generate_north_http_openapi.py",
         "stage_install_contracts.py",
@@ -209,6 +228,11 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     assert not (root / "release/obsolete.json").exists()
     assert (root / "release/schemas/actions/arm_movej.v1.json").is_file()
     assert (root / "release/schemas/north-http.openapi.json").is_file()
+    client = generated_schemas / "isos/client-models.v0.1.6.json"
+    original_client = client.read_bytes()
+    client.unlink()
+    assert stage("missing-client").returncode != 0
+    client.write_bytes(original_client)
     openapi = generated_schemas / "north-http.openapi.json"
     openapi.write_text("{}")
     assert stage("damaged-release").returncode != 0

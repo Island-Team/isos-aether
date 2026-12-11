@@ -20,6 +20,8 @@ The next product candidate is `0.2.2`, one patch after the published `v0.2.1` so
 
 Rust crates now live in `crates/` under `island-` (shared platform), `isos-` (manager), and `eos-` (hardware owner) names. Update Cargo package selectors and Rust SDK imports to the names in the [source map][doc:system.overview]. Use the executable names documented in [first use][doc:isos.first-use].
 
+**Client contract cutover.** The Web client and TUI use the current contract in each client model family. Older source snapshots are retired. The retired projections are removed and their schema IDs are reserved against reuse. The Web client reads unified preferences and server-saved graph layout. Preferences or geometry saved only by older browsers fall back to the current defaults.
+
 ## 2026-12-10
 
 **Documentation conventions v2.0.3.** Put the overview and key takeaway directly under the title. Consolidate the API, runtime, and first-use overviews, and link to module details from the prose. See the [writing conventions][doc:conventions.documentation-structure-and-writing].

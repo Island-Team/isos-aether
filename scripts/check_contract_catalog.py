@@ -17,7 +17,7 @@ if __package__:
         check_pins,
         checkout_eos_schemas,
         contract_artifact,
-        eos_generated_path,
+        generated_schema_path,
         load_json,
         verify_lock,
     )
@@ -29,7 +29,7 @@ else:
         check_pins,
         checkout_eos_schemas,
         contract_artifact,
-        eos_generated_path,
+        generated_schema_path,
         load_json,
         verify_lock,
     )
@@ -60,7 +60,8 @@ def validate(root: Path) -> dict[str, str]:
     catalog = load_json(root / "catalog.json")
     if (
         not isinstance(catalog, dict)
-        or set(catalog) != {"format_version", "catalogs"}
+        or set(catalog) - {"format_version", "catalogs", "retired_schema_ids"}
+        or not {"format_version", "catalogs"} <= set(catalog)
         or type(catalog["format_version"]) is not int
         or catalog["format_version"] != 1
     ):
@@ -139,7 +140,7 @@ def validate(root: Path) -> dict[str, str]:
                 or ".." in Path(pattern).parts
             ):
                 raise ValueError(f"{identifier}: unsafe pattern {pattern!r}")
-            generated_pattern = eos_generated_path(Path(pattern))
+            generated_pattern = generated_schema_path(Path(pattern))
             if generated is not None and generated_pattern is not None:
                 artifact_root = generated
                 artifact_pattern = generated_pattern.as_posix()
@@ -194,10 +195,14 @@ def validate(root: Path) -> dict[str, str]:
         and path.relative_to(root).as_posix() != "catalog.json"
     }
     if generated is not None:
-        actual = {path for path in actual if eos_generated_path(Path(path)) is None}
+        actual = {path for path in actual if generated_schema_path(Path(path)) is None}
         for item in generated.rglob("*"):
             path = Path("schemas") / item.relative_to(generated)
-            if item.is_file() and item.suffix in SUFFIXES and eos_generated_path(path):
+            if (
+                item.is_file()
+                and item.suffix in SUFFIXES
+                and generated_schema_path(path)
+            ):
                 actual.add(path.as_posix())
     missing = sorted(actual - assigned.keys())
     if missing:
@@ -232,11 +237,25 @@ def main() -> int:
     args = parser.parse_args()
     try:
         assigned = validate(args.root)
-        catalogs = load_json(args.root / "catalog.json")["catalogs"]
+        catalog = load_json(args.root / "catalog.json")
+        catalogs = catalog["catalogs"]
+        retirement = catalog.get("retired_schema_ids", [])
+        if (
+            not isinstance(retirement, list)
+            or any(not isinstance(value, str) or not value for value in retirement)
+            or sorted(set(retirement)) != retirement
+        ):
+            raise ValueError("retired_schema_ids must be sorted unique schema IDs")
+        retired = frozenset(retirement)
         current = build_lock(args.root, assigned, catalogs)
+        reused = retired & {entry["id"] for entry in current["schemas"]}
+        if reused:
+            raise ValueError(
+                f"retired schema identities cannot be reused: {', '.join(sorted(reused))}"
+            )
         if args.baseline_lock is not None:
-            check_pins(load_json(args.baseline_lock), current)
-        verify_lock(args.root, current, write=args.write_lock)
+            check_pins(load_json(args.baseline_lock), current, retired=retired)
+        verify_lock(args.root, current, write=args.write_lock, retired=retired)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"contract catalog: {error}", file=sys.stderr)
         return 1
