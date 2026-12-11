@@ -48,6 +48,12 @@ IsOS and EOS use `island-node-sdk` for reusable declaration, validation and loca
 
 **Runtime boundary.** The EI SDK owns Python lifecycle callbacks, queues, scheduling and cancellation. IsOS and EOS use Rust SDK hosting mechanisms with the ABI, worker or service adapter each owner admits. Registry intake verifies static declarations. Owners instantiate the selected implementations and confirm Stop for the run.
 
+### Protobuf build and catalog design
+
+The package generator stages declared sources alongside canonical product Protobuf and available compiler includes. A digest-addressed source store deduplicates bytes. Each snapshot has a path-to-digest index and a read-only import tree. IsOS verifies cached bytes before reuse and publishes complete snapshots through a staged rename. Dependencies in the release manifest participate in package selection. Protobuf import resolution uses the staged package, product, and compiler sources.
+
+For plain Protobuf, the generator projects candidate payloads and reads SDK port declarations. It retains the referenced types and explicit standalone exports. The reviewed lock binds resolved inputs, type identities, and public port profiles. Build compiles against that lock, checks the exported node declarations, and writes the catalogs into the archive. Verify recomputes type usage and port profiles from the release contributions. The foundation catalog projects shared metadata while each owner retains route admission and runtime authority.
+
 The [package build guide][doc:sdk.package.scaffolds] describes Protobuf source staging and lock review. The [release manifest][doc:sdk.package.package-release-contract] defines the generated catalog and its verification rules.
 
 ## Graph admission and Check

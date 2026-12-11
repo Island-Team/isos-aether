@@ -96,7 +96,7 @@ uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
 
 SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用自定义构建流程。
 
-**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器。IsOS 将列出的源码、产品契约源码和编译器的标准导入暂存到同一只读 Protobuf 快照。代码生成和`proto generate` 和软件包 Build 按摘要复用精确源码字节及快照。在活动的管理器 `isos.toml` 中设置 `[contracts].root` 可选择池的绝对路径，默认使用 `<data-root>/cache/contracts/`。源码仍在检出目录编辑，已验证归档携带软件包的精确 Protobuf 字节。
+**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器。IsOS 将列出的源码、产品契约源码和编译器的标准导入暂存到同一只读 Protobuf 快照。代码生成和`proto generate` 和软件包 Build 按摘要复用精确源码字节及快照。在活动的管理器 `isos.toml` 中设置 `[contracts].root` 可选择池的绝对路径，默认使用 `<data-root>/cache/contracts/`。源码仍在检出目录编辑，已验证归档携带软件包的精确 Protobuf 字节。导入可引用 `protobuf.sources` 中的其他文件或快照中的产品和编译器包含文件。声明软件包依赖不会将依赖项的 Protobuf 源码加入快照。
 
 ```toml
 [protobuf]
