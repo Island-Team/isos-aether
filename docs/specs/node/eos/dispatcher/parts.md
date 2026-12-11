@@ -29,9 +29,9 @@ Stop closes this node's Dispatcher admission and stops its owned hardware using 
 
 <a id="eosdispatcherpartscontrolv02"></a>
 
-## `eos.dispatcher.parts.control@v0.2`
+## `eos.dispatcher.parts.control_event@v0.2`
 
-The event-based robot graph selects the event variant. Its `request` and `receipt` ports carry `robot_command@v0.2` and `command_receipt@v0.2` with the same `event_id`. Carrier, settings, admission, and Stop match the original variant, whose v0.1 ports are described below. The private Dispatcher journal retains the exact supplied ID.
+The `request` and `receipt` ports carry `robot_command@v0.2` and `command_receipt@v0.2` with the same `event_id`. The private Dispatcher journal retains the exact supplied ID.
 
 One Dispatcher serves several hardware parts of one robot. Each selected part has an input and output with the same name, for example `base`, `arm_left`, `arm_right`, `torso`, `head`, and `gripper`. These are illustrative part port names, not a fixed port set. One robot may have multiple Dispatchers; a hardware part has one Dispatcher owner.
 
@@ -45,7 +45,7 @@ flowchart LR
 
 A live graph command input on Dispatcher accepts an EOS interface or skill source. Every live command-class hardware input, including an input named `mode`, must use the exact Dispatcher output bound to that hardware node and input. Matching a payload type or declaring a package route does not grant actuator admission. Declaration-only library ports provide no executable command route.
 
-The command ingress publishes the canonical `robot_command@v0.1` envelope to this node’s static `request` input over an explicit in-process graph edge. Dispatcher checks that the envelope targets this exact node and a configured `parts` binding, then delegates to its owner’s existing admission mechanism. Ingress never calls Dispatcher as a service. The separate `receipt: command_receipt@v0.1` Unix output carries the actual result to EI context; a queued request does not imply movement. Stop requests use the same `request` input with `op: stop`. Receipt retention and run/revision fencing remain owner responsibilities.
+The command ingress publishes the canonical `robot_command@v0.2` envelope to this node’s static `request` input over an explicit in-process graph edge. Dispatcher checks that the envelope targets this exact node and a configured `parts` binding, then delegates to its owner’s existing admission mechanism. Ingress never calls Dispatcher as a service. The separate `receipt: command_receipt@v0.2` Unix output carries the actual result to EI context; a queued request does not imply movement. Stop requests use the same `request` input with `op: stop`. Receipt retention and run/revision fencing remain owner responsibilities.
 
 The `request` input is optional: API-only and existing typed-part graphs need not connect it. Graph `inputs` can omit the hardware-specific part inputs when commands use `request`. Existing typed part inputs remain supported for qualified direct producers. Each hardware input still binds its exact Dispatcher output. Part names `request` and `receipt` are reserved and cannot be selected in `parts`; duplicate part names or hardware claims reject validation.
 
@@ -55,8 +55,8 @@ The `request` input is optional: API-only and existing typed-part graphs need no
 
 | Direction | Port | Contract used | Behavior |
 | --- | --- | --- | --- |
-| Input | `request` | `robot_command@v0.1`, `in_process`, event | Receives a command envelope for this Dispatcher and an authored part, or scoped Stop. |
-| Output | `receipt` | `command_receipt@v0.1`, `unix_socket`, event | Reports the actual admission outcome. |
+| Input | `request` | `robot_command@v0.2`, `in_process`, event | Receives a command envelope for this Dispatcher and an authored part, or scoped Stop. |
+| Output | `receipt` | `command_receipt@v0.2`, `unix_socket`, event | Reports the actual admission outcome. |
 | Input | Selected part name `P` | Exact type descriptor of that part's hardware command input | Receives one typed command for admission. |
 | Output | Same name `P` | Same command type and payload schema as the input | Releases an admitted command to the corresponding hardware part. |
 

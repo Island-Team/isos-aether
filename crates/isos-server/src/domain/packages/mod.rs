@@ -607,10 +607,7 @@ fn checked_manifest_path(path: &Path) -> Result<PathBuf> {
 fn validate_payload(root: &Path, release: &Release) -> Result<Option<String>> {
   package_config::validate_package_files(root, release)?;
   graphs::validate_payload(root, release)?;
-  crate::domain::registry::generated_catalog::verify_payload(
-    root,
-    release.node_contributions.as_ref(),
-  )?;
+  crate::domain::registry::generated_catalog::verify_payload(root, release)?;
   if let Some(contributions) = &release.node_contributions {
     for service in &contributions.runtime_services {
       crate::domain::launch::validate_service_payload(root, release, service)?;

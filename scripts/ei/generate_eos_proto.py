@@ -53,28 +53,6 @@ def _files(root: Path) -> dict[str, bytes]:
   } if root.is_dir() else {}
 
 
-def _remove_retired_cache(path: Path, generated: Path) -> None:
-  """Remove the cache-only remains of the formerly tracked binding tree."""
-  if path.is_symlink() or not path.is_dir():
-    raise RuntimeError(f"remove the obsolete generated path before preparing EI: {path}")
-  for entry in path.rglob("*"):
-    relative = entry.relative_to(path)
-    if entry.is_symlink():
-      break
-    if entry.is_dir() and (
-      (generated / relative).is_dir()
-      or (entry.name == "__pycache__" and (generated / relative.parent).is_dir())
-    ):
-      continue
-    if entry.is_file() and entry.suffix == ".pyc" and entry.parent.name == "__pycache__":
-      continue
-    break
-  else:
-    shutil.rmtree(path)
-    return
-  raise RuntimeError(f"obsolete generated path contains unexpected files: {path}")
-
-
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument(
@@ -149,8 +127,10 @@ def main(argv: list[str] | None = None) -> int:
       print("EI source bindings link is absent or stale; run scripts/ei/generate_eos_proto.py", file=sys.stderr)
       return 1
     if not args.check and not linked:
-      if source_entry.exists() or source_entry.is_symlink():
-        _remove_retired_cache(source_entry, generated)
+      if source_entry.is_symlink():
+        source_entry.unlink()
+      elif source_entry.exists():
+        raise RuntimeError(f"move the existing path before preparing EI: {source_entry}")
       source_entry.symlink_to(os.path.relpath(destination, source_entry.parent), target_is_directory=True)
     if fresh_files == existing_files:
       return 0

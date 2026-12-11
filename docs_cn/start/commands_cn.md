@@ -152,6 +152,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg config history <pin>` | 以 JSON 输出当前部署中精确具名或 UUID 槽位最近的显式检查结果。 |
 | `isos pkg new <id> --interface <interface>` | 生成包含相应归属方 SDK 目标的软件包模板。 |
 | `isos pkg build --source <dir> --output <dir>` | 构建目标并导出可验证的发行布局。 |
+| `isos proto generate --source <dir> [--export <symbol>] [--write-lock\|--check]` | 生成软件包模式或审阅 Protobuf 锁。 |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | 在使用 glibc 的 Linux 上，用受信任的本地 CPython 3.12 准备软件包检查器运行环境。 |
 | `isos pkg prepare-checker-runtime --kit <archive> --sha256 <digest> [--output <dir>]` | 在 Linux x86_64 或 aarch64 上离线导入由摘要锁定的检查器运行时套件。 |
 | `isos pkg dep add <id-or-uuid> --version <version> --center <source>` | 在源码清单中记录经过签名验证的精确依赖。 |

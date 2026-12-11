@@ -8,8 +8,9 @@ import threading
 import time
 
 import pytest
-from ei.node.bridge.command.dispatch import CommandDispatch
-from ei.node.cognition.context.robot import RobotContext
+
+from ei.node.bridge.command.dispatch_event import CommandDispatch
+from ei.node.cognition.context.robot_event import RobotContext
 from tests.ei.ei.test_explicit_robot_chain import runtime
 from tests.ei.ei.test_robot_control import goal, snapshot
 
@@ -141,7 +142,7 @@ class Plant:
         {
           "port": "receipt",
           "payload": {
-            "command_id": command["command_id"],
+            "event_id": command["event_id"],
             "dispatcher": command["dispatcher"],
             "ok": self.outcome == "completed",
             "outcome": self.outcome,
@@ -194,7 +195,7 @@ def test_target_session_moves_base_with_one_inference_and_multiple_steps():
     assert plant.x == pytest.approx(0.1, abs=0.01)
     assert len(plant.prompts) == 1
     assert len(plant.commands) >= 2
-    assert len({c["command_id"] for c in plant.commands}) == len(plant.commands)
+    assert len({c["event_id"] for c in plant.commands}) == len(plant.commands)
     assert state["motion"]["outcome"] == "reached", state
   finally:
     plant.close()
@@ -495,7 +496,7 @@ def test_unknown_eos_receipt_ends_target_without_replay_or_completion():
     assert len(plant.commands) == 1
     assert context._goal_submitted_commands == 1
     assert context._goal_completed_commands == 0
-    assert state["last_command"]["command_id"] == plant.commands[0]["command_id"]
+    assert state["last_command"]["event_id"] == plant.commands[0]["event_id"]
     assert state["last_action"]["receipt"]["outcome"] == "unknown"
     time.sleep(0.1)
     assert len(plant.commands) == 1
@@ -524,9 +525,9 @@ def test_publication_failure_after_submitted_feedback_preserves_unknown_evidence
     assert len(plant.commands) == 1
     assert "last_command" not in state
     assert state["last_feedback"]["outcome"] == "unknown"
-    assert "command_id" not in state["last_feedback"]
-    assert "command_id" not in state["last_action"]["receipt"]
-    assert "command_id" not in state["motion"]["receipt"]
+    assert "event_id" not in state["last_feedback"]
+    assert "event_id" not in state["last_action"]["receipt"]
+    assert "event_id" not in state["motion"]["receipt"]
     assert "transport failed" in state["last_action"]["receipt"]["error"]
     time.sleep(0.1)
     assert len(plant.commands) == 1

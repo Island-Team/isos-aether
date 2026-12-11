@@ -116,7 +116,7 @@ pub(super) struct Model<'a> {
 }
 
 impl<'a> Model<'a> {
-  pub(super) fn project(descriptor: &'a DataTypeDescriptor, typed_choices: bool) -> Result<Self> {
+  pub(super) fn project(descriptor: &'a DataTypeDescriptor) -> Result<Self> {
     let schema = &descriptor.schema;
     ensure!(
       descriptor.codec == "json_v1"
@@ -128,7 +128,6 @@ impl<'a> Model<'a> {
     let mut projection = Projection {
       nested: Vec::new(),
       choices: Vec::new(),
-      typed_choices,
     };
     let root = object(schema, 0, &mut projection)?;
     Ok(Self {
@@ -174,7 +173,6 @@ impl<'a> Model<'a> {
 struct Projection<'a> {
   nested: Vec<Vec<Field<'a>>>,
   choices: Vec<Choice<'a>>,
-  typed_choices: bool,
 }
 
 fn portable_variant(wire: &str) -> Option<String> {
@@ -400,10 +398,8 @@ fn typed_kind<'a>(
   Ok(match shape {
     "boolean" => Kind::Boolean,
     "string" => string_kind(
-      projection
-        .typed_choices
-        .then(|| schema["enum"].as_array())
-        .flatten()
+      schema["enum"]
+        .as_array()
         .and_then(|values| finite_string_choices(values, nullable)),
       projection,
     ),
@@ -430,7 +426,7 @@ fn typed_kind<'a>(
 }
 
 fn string_kind<'a>(choice: Option<Choice<'a>>, projection: &mut Projection<'a>) -> Kind {
-  if let Some(choice) = choice.filter(|_| projection.typed_choices) {
+  if let Some(choice) = choice {
     projection.choices.push(choice);
     Kind::Choice(projection.choices.len())
   } else {
@@ -443,11 +439,10 @@ mod tests {
   use super::*;
   use serde_json::json;
 
-  fn project_field(schema: &Value, typed_choices: bool) -> Result<(Kind, Vec<Choice<'_>>)> {
+  fn project_field(schema: &Value) -> Result<(Kind, Vec<Choice<'_>>)> {
     let mut projection = Projection {
       nested: Vec::new(),
       choices: Vec::new(),
-      typed_choices,
     };
     let kind = kind(schema, 1, &mut projection)?;
     Ok((kind, projection.choices))
@@ -464,13 +459,13 @@ mod tests {
       schema: json!({"type": "object"}),
       max_payload_bytes: 4096,
     };
-    let model = Model::project(&descriptor, true).unwrap();
+    let model = Model::project(&descriptor).unwrap();
     assert!(matches!(&model.root, Root::Map(item) if matches!(**item, Kind::JsonValue)));
     assert!(model.is_structured());
     assert!(!model.has_nullable());
 
     let schema = json!({"type": "object", "additionalProperties": true});
-    let (shape, _) = project_field(&schema, true).unwrap();
+    let (shape, _) = project_field(&schema).unwrap();
     assert_eq!(shape.type_name(Language::Python), "dict[str, object]");
     assert_eq!(
       shape.type_name(Language::Rust),
@@ -480,7 +475,7 @@ mod tests {
     let schema = json!({"type": "object", "additionalProperties": {
       "type": "array", "items": {"type": ["string", "null"]}
     }});
-    let (shape, _) = project_field(&schema, true).unwrap();
+    let (shape, _) = project_field(&schema).unwrap();
     assert!(shape.has_nullable());
     assert_eq!(
       shape.type_name(Language::Python),
@@ -504,7 +499,7 @@ mod tests {
       json!({"type": "object", "anyOf": [{"type": "object"}]}),
       json!({"type": "object", "allOf": [{"type": "object"}]}),
     ] {
-      assert!(project_field(&schema, true).is_err(), "{schema}");
+      assert!(project_field(&schema).is_err(), "{schema}");
     }
   }
 
@@ -512,18 +507,18 @@ mod tests {
   fn infers_only_an_unambiguous_boolean_const() {
     for flag in [true, false] {
       let schema = json!({"const": flag});
-      let (shape, choices) = project_field(&schema, true).unwrap();
+      let (shape, choices) = project_field(&schema).unwrap();
       assert!(matches!(shape, Kind::Boolean));
       assert!(choices.is_empty());
     }
     let schema = json!({"const": true, "enum": [true]});
-    assert!(project_field(&schema, true).is_err());
+    assert!(project_field(&schema).is_err());
   }
 
   #[test]
   fn infers_finite_string_choices_without_altering_the_schema() {
     let schema = json!({"enum": ["ready", "idle", null]});
-    let (shape, choices) = project_field(&schema, true).unwrap();
+    let (shape, choices) = project_field(&schema).unwrap();
     assert_eq!(shape.type_name(Language::Rust), "Nullable<Choice1>");
     assert_eq!(choices[0].variants[0].wire, "ready");
     assert_eq!(choices[0].variants[0].name, "ValueReady");
@@ -531,12 +526,8 @@ mod tests {
     assert_eq!(choices[0].variants.len(), 2);
     assert!(schema.get("type").is_none());
 
-    let (shape, choices) = project_field(&schema, false).unwrap();
-    assert_eq!(shape.type_name(Language::Rust), "Nullable<String>");
-    assert!(choices.is_empty());
-
     let schema = json!({"type": "array", "items": {"const": "simulation"}});
-    let (shape, choices) = project_field(&schema, true).unwrap();
+    let (shape, choices) = project_field(&schema).unwrap();
     assert_eq!(shape.type_name(Language::Rust), "Vec<Choice1>");
     assert_eq!(choices[0].variants[0].wire, "simulation");
   }
@@ -554,28 +545,18 @@ mod tests {
       json!({"type": null, "enum": ["ready"]}),
       json!({"oneOf": [{"const": "ready"}, {"const": "idle"}]}),
     ] {
-      assert!(project_field(&schema, true).is_err(), "{schema}");
+      assert!(project_field(&schema).is_err(), "{schema}");
     }
 
     let schema = json!({"type": "string", "const": "ready"});
-    let (shape, choices) = project_field(&schema, true).unwrap();
+    let (shape, choices) = project_field(&schema).unwrap();
     assert!(matches!(shape, Kind::String));
     assert!(choices.is_empty());
 
     let schema = json!({"type": ["null", "string"], "enum": ["ready"]});
     assert_eq!(
-      project_field(&schema, true)
-        .unwrap()
-        .0
-        .type_name(Language::Rust),
+      project_field(&schema).unwrap().0.type_name(Language::Rust),
       "Choice1"
-    );
-    assert_eq!(
-      project_field(&schema, false)
-        .unwrap()
-        .0
-        .type_name(Language::Rust),
-      "Nullable<String>"
     );
   }
 
@@ -586,11 +567,11 @@ mod tests {
       .collect();
     values.push(Value::Null);
     let schema = json!({"enum": values});
-    let (_, choices) = project_field(&schema, true).unwrap();
+    let (_, choices) = project_field(&schema).unwrap();
     assert_eq!(choices[0].variants.len(), MAX_CHOICES);
 
     values.push(json!("one-more"));
     let schema = json!({"enum": values});
-    assert!(project_field(&schema, true).is_err());
+    assert!(project_field(&schema).is_err());
   }
 }

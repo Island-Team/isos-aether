@@ -127,10 +127,10 @@ pub(crate) fn snapshot(root: &Path, inputs: &BTreeMap<PathBuf, Vec<u8>>) -> Resu
     let index_path = stage.path().join("inputs.json");
     fs::write(&index_path, &manifest)?;
     fs::set_permissions(index_path, fs::Permissions::from_mode(0o444))?;
-    if let Err(error) = fs::rename(stage.path(), &directory) {
-      if !directory.is_dir() {
-        return Err(error).context("publish Protobuf snapshot");
-      }
+    if let Err(error) = fs::rename(stage.path(), &directory)
+      && !directory.is_dir()
+    {
+      return Err(error).context("publish Protobuf snapshot");
     }
   }
 

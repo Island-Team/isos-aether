@@ -279,17 +279,13 @@ fn descriptor_text(descriptor: &DataTypeDescriptor) -> Result<String> {
   Ok(serde_json::to_string(&portable)?)
 }
 
-fn outputs(
-  descriptor: &DataTypeDescriptor,
-  check_dir: Option<&Path>,
-) -> Result<BTreeMap<&'static str, Vec<u8>>> {
+pub(super) fn outputs(descriptor: &DataTypeDescriptor) -> Result<BTreeMap<&'static str, Vec<u8>>> {
   ensure!(
     island_node_sdk::contracts::data_type(&descriptor.id).is_none(),
     "canonical datatype requires the existing SDK contract"
   );
-  // Check the projection before schema compilation. External references are
-  // outside the generator's supported profile and must never trigger I/O.
-  let model = Model::project(descriptor, true)?;
+  // Reject unsupported shapes before compiling the descriptor's schema.
+  let model = Model::project(descriptor)?;
   let origin = DataTypeOrigin::Contributed;
   island_node_sdk::validate_data_type_descriptor(descriptor, origin)?;
   ensure!(
@@ -298,74 +294,54 @@ fn outputs(
   );
   let text = descriptor_text(descriptor)?;
   let digest = sha256(text.as_bytes());
-  // Published descriptors already using enums had plain string fields. Check
-  // can still reproduce those bindings exactly, while fresh output is typed.
-  let legacy_model = if check_dir.is_some() && !model.choices.is_empty() {
-    Some(Model::project(descriptor, false)?)
-  } else {
-    None
-  };
-  let initial = legacy_model.as_ref().unwrap_or(&model);
-  let mut outputs = language_outputs(initial, descriptor, &text, &digest, origin)?;
-  if let Some(dir) = check_dir
-    && !initial.is_structured()
-  {
-    let legacy = lock(
-      "isos.package-bindings.v1",
-      &descriptor.id,
-      &digest,
-      &outputs,
-    )?;
-    if file_matches(&dir.join("bindings.lock.json"), &legacy)? {
-      outputs.insert("bindings.lock.json", legacy);
-      return Ok(outputs);
-    }
-  }
-  if let Some(dir) = check_dir
-    && !initial.has_nullable()
-  {
-    let output = cpp::source(initial, descriptor, &text, &digest, false, origin)?;
-    outputs.insert("bindings.hpp", output.into_bytes());
-    let legacy = lock(
-      "isos.package-bindings.v2",
-      &descriptor.id,
-      &digest,
-      &outputs,
-    )?;
-    if file_matches(&dir.join("bindings.lock.json"), &legacy)? {
-      outputs.insert("bindings.lock.json", legacy);
-      return Ok(outputs);
-    }
-  }
-  if let (Some(dir), Some(legacy)) = (check_dir, &legacy_model) {
-    let cpp = cpp::source(legacy, descriptor, &text, &digest, true, origin)?;
-    outputs.insert("bindings.hpp", cpp.into_bytes());
-    let v3 = lock(
-      "isos.package-bindings.v3",
-      &descriptor.id,
-      &digest,
-      &outputs,
-    )?;
-    if file_matches(&dir.join("bindings.lock.json"), &v3)? {
-      outputs.insert("bindings.lock.json", v3);
-      return Ok(outputs);
-    }
-    outputs = language_outputs(&model, descriptor, &text, &digest, origin)?;
-  }
-  let cpp = cpp::source(&model, descriptor, &text, &digest, true, origin)?;
+  let mut outputs = language_outputs(&model, descriptor, &text, &digest, origin)?;
+  let cpp = cpp::source(&model, descriptor, &text, &digest, origin)?;
   outputs.insert("bindings.hpp", cpp.into_bytes());
   let current = lock(
-    if model.choices.is_empty() {
-      "isos.package-bindings.v3"
-    } else {
-      "isos.package-bindings.v4"
-    },
+    "isos.package-bindings.v4",
     &descriptor.id,
     &digest,
     &outputs,
   )?;
   outputs.insert("bindings.lock.json", current);
   Ok(outputs)
+}
+
+pub(crate) fn write_cpp_payload(
+  output: &Path,
+  symbol: &str,
+  descriptor: &DataTypeDescriptor,
+) -> Result<()> {
+  let parts = symbol.split('.').collect::<Vec<_>>();
+  ensure!(
+    parts.iter().all(|part| !part.is_empty()
+      && part
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')),
+    "invalid Protobuf symbol for C++ binding: {symbol}"
+  );
+  let (message, package) = parts.split_last().context("empty Protobuf symbol")?;
+  let model = Model::project(descriptor)?;
+  let origin = DataTypeOrigin::Contributed;
+  island_node_sdk::validate_data_type_descriptor(descriptor, origin)?;
+  let text = descriptor_text(descriptor)?;
+  let source = cpp::source(&model, descriptor, &text, &sha256(text.as_bytes()), origin)?;
+  let output = output.join("isos/payloads").join(format!("{symbol}.hpp"));
+  fs::create_dir_all(output.parent().context("missing C++ payload directory")?)?;
+  let namespace = package
+    .iter()
+    .map(|part| format!("::p_{part}"))
+    .collect::<String>();
+  let binding = cpp::namespace(&descriptor.id);
+  let mut file = OpenOptions::new()
+    .write(true)
+    .create_new(true)
+    .open(output)?;
+  writeln!(
+    file,
+    "#pragma once\n{source}\nnamespace isos::payloads{namespace} {{ using m_{message} = ::isos::bindings::{binding}::Payload; }}"
+  )?;
+  Ok(())
 }
 
 pub(crate) fn generate(input: &Path, output: &Path, check: bool) -> Result<()> {
@@ -379,7 +355,7 @@ pub(crate) fn generate(input: &Path, output: &Path, check: bool) -> Result<()> {
     "datatype descriptor exceeds 1 MiB"
   );
   let descriptor: DataTypeDescriptor = serde_json::from_slice(&bytes)?;
-  let outputs = outputs(&descriptor, check.then_some(output))?;
+  let outputs = outputs(&descriptor)?;
   if check {
     for (name, expected) in outputs {
       let path = output.join(name);

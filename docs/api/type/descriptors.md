@@ -101,8 +101,8 @@ IsOS maintains the shared machine-readable definitions under [`contract/`](../..
 | Datatype descriptors | [`foundation/schemas/node/payloads.json`](../../../contract/foundation/schemas/node/payloads.json) and its offline schema references define canonical graph payloads. |
 | Node declarations and native ABI | [`node/`](../../../contract/node) contains the native headers. The shared node schemas and conformance fixtures live under `foundation/`. |
 | EOS services and payloads | [`proto/`](../../../contract/proto) defines the wire contracts. Build generates the 40 action, body, and world JSON Schemas and `schemas/eos.manifest.json`. The EOS HTTP annotations generate `schemas/north-http.openapi.json`. |
-| EI northbound models | [`schemas/northbound/`](../../../contract/schemas/northbound) contains the shared schemas checked against EI wire models. |
-| IsOS client and owner messages | [`isos/client/`](../../../contract/isos/client) holds the versioned TypeScript contracts for the UI and package operations. [`schemas/isos/`](../../../contract/schemas/isos) contains their JSON projections and the control and setup messages. |
+| EI operator models | The [EI models](../../../ei/core/bridge/operator/models) own the wire shape. The owner lock pins published identities and digests. EI Build exports JSON under `data/generated/contracts/ei/northbound/`. |
+| IsOS client and owner messages | [`isos/client/`](../../../contract/isos/client) holds the versioned TypeScript contracts for the UI and package operations. Build writes their JSON projections into ignored output. The shared setup reply lives under [Foundation](../../../contract/foundation/schemas/setup/setup-reply.v3.json). |
 | Shared transport | [`foundation/transport/aib1.json`](../../../contract/foundation/transport/aib1.json), `foundation/schemas/transport/`, and shared fixtures define the [CPU bridge][doc:sdk.infra]. |
 | Private model validation | [`foundation/schemas/models/`](../../../contract/foundation/schemas/models) contains provider-neutral request and response schemas. Private implementation records stay with the component that owns them. |
 

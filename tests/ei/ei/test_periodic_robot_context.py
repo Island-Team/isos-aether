@@ -6,8 +6,9 @@ import json
 from queue import Empty, Queue
 
 import pytest
-from ei.node.bridge.command.dispatch import CommandDispatch
-from ei.node.cognition.context.robot import RobotContext
+
+from ei.node.bridge.command.dispatch_event import CommandDispatch
+from ei.node.cognition.context.robot_event import RobotContext
 from tests.ei.ei.test_explicit_robot_chain import runtime
 from tests.ei.ei.test_robot_control import goal, snapshot
 
@@ -86,7 +87,7 @@ def test_periodic_session_waits_for_each_answer_and_survives_missing_observation
       {
         "port": "receipt",
         "payload": {
-          "command_id": command["command_id"],
+          "event_id": command["event_id"],
           "dispatcher": command["dispatcher"],
           "ok": False,
           "outcome": "rejected",

@@ -24,7 +24,7 @@
 
 **载入当前节点演示。** 从图库打开纯软件 `demo` 图及其布局。该图将内置按钮连接到 EI 激活输入，无需外部软件包或 EOS 实例。载入、保存、Apply 和 Run 分别执行。
 
-文本节点卡片与 Vision 指令区根据唯一的 `text → goal` 图绑定发现显式 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot@v0.2` 会话控制器，同时保留旧机器人会话兼容。Start、Stop 与状态轮询指向该控制器。多个匹配控制器不会任意选择目标。这些 UI 控件不限制其他相同文本载荷之间的连线。
+文本节点卡片与 Vision 指令区根据唯一的 `text → goal` 图绑定发现显式 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot_event@v0.2` 会话控制器，同时保留旧机器人会话兼容。Start、Stop 与状态轮询指向该控制器。多个匹配控制器不会任意选择目标。这些 UI 控件不限制其他相同文本载荷之间的连线。
 
 **机器人目标交互。** `RobotCommand` 轮询所选控制器状态。任务模式下，只要任务准入开放，规划、执行和验证期间仍可发送目标，新任务按 FIFO 排队。Start 指向处理会话，不是逐个目标；会话已活动时再次 Start 会被拒绝。当前 Start 按钮没有区分正在处理与空闲状态。等待队列排空后，后续到达的目标需要再次 Start。队列及会话生命周期由 [Context 节点][doc:nodes.ei.cognition.context]拥有。
 

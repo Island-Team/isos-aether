@@ -9,6 +9,7 @@ pub(super) fn scaffold(
   sdk_source: Option<&Path>,
   id: &str,
   uuid: &str,
+  proto_package: Option<&str>,
 ) -> Result<NodeTarget> {
   let interpreter = sdk_source.map(std::path::absolute).transpose()?;
   if let Some(path) = &interpreter {
@@ -19,22 +20,29 @@ pub(super) fn scaffold(
   }
   let (namespace, name) = packages::validate_identity(id, VERSION)?;
   let group = format!("pkg_{namespace}_{name}").replace('-', "_");
-  fs::write(
-    stage.join("worker.py"),
-    include_str!("worker.py.in")
-      .replace("__NAMESPACE__", &format!("p{}", uuid.replace('-', "")))
-      .replace("__GROUP__", &group),
-  )?;
+  let (source, example, invalid) = match proto_package {
+    Some(package) => (
+      include_str!("worker_proto.py.in").replace("__PROTO_PACKAGE__", package),
+      json!({"value":7}),
+      json!({"value":"invalid"}),
+    ),
+    None => (
+      include_str!("worker.py.in").replace("__NAMESPACE__", &format!("p{}", uuid.replace('-', ""))),
+      json!({"text":"hello"}),
+      json!({"text":7}),
+    ),
+  };
+  fs::write(stage.join("worker.py"), source.replace("__GROUP__", &group))?;
   qualification::write_scaffold_probe(
     stage,
     EI_WORKER_PROBE_PATH,
     json!({
       "node_type": format!("ei.cognition.{group}.echo@v0.2"),
-      "input_port": "text",
-      "input": {"text": "hello"},
+      "input_port": if proto_package.is_some() { "sample" } else { "text" },
+      "input": example,
       "output_port": "result",
-      "expected_output": {"text": "hello"},
-      "invalid_input": {"text": 7},
+      "expected_output": example,
+      "invalid_input": invalid,
     }),
   )?;
   Ok(NodeTarget {
@@ -111,7 +119,12 @@ pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
   Ok(command)
 }
 
-pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
+pub(super) fn export(
+  source: &Path,
+  target: &NodeTarget,
+  output: &Path,
+  contracts: Option<&Path>,
+) -> Result<PathBuf> {
   ensure!(
     valid_python_module(&target.target),
     "invalid Python worker module name"
@@ -131,6 +144,9 @@ pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Resul
   let module = output.join(&filename);
   let original = packages::checked_file(source, &filename, false)?;
   fs::copy(original, &module).context("stage Python worker module")?;
+  if let Some(path) = contracts {
+    exporter.arg("--contracts").arg(path);
+  }
   let result = exporter
     .arg(&module)
     .current_dir(source)

@@ -1,0 +1,11 @@
+#include "isos_node_v1.hpp"
+
+struct Sample {
+  std::uint64_t value;
+  static constexpr isos::eos::Datatype datatype{
+      "__NAMESPACE__.__GROUP__.sample@v0.1", "0.1", "Count of admitted sample events",
+      R"({"type":"object","required":["value"],"additionalProperties":false,"properties":{"value":{"type":"integer","minimum":0}}})",
+      128};
+
+  std::string encode_json() const { return "{\"value\":" + std::to_string(value) + "}"; }
+};

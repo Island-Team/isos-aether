@@ -140,7 +140,7 @@
 
 ## 控制命令回执
 
-事件型机器人图发送 [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json)。0.2 版在两种载荷中均以 `event_id` 代替 `command_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。v0.1 图变体及现有调试服务继续使用下述 v0.1 回执。
+事件型机器人图发送 [`robot_command@v0.2`](../../../contract/foundation/schemas/node/robot_command.v0.2.schema.json)，并接收 [`command_receipt@v0.2`](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json)。两种图载荷均携带 `event_id`。回执保留精确的命令标识。新生成的标识采用 [Foundation 格式][doc:sdk.foundation]。归属方使用同一个值进行持久准入和去重。专用 EOS 调试响应保留 `command_id` 字段。
 
 ```json
 {
@@ -152,11 +152,11 @@
 }
 ```
 
-`command_receipt@v0.1` 是 EOS Dispatcher 的结果，由[多部件 Dispatcher 的回执输出][doc:nodes.eos.dispatcher]发送，也包含在 [EOS 调试服务响应][doc:interfaces.server.eos.eos-package-node-contributions]中。其归属方为 `eos`，使用 JSON v1（`application/json`），载荷上限为 32,768 字节。五个字段均必填，额外字段会被拒绝。
+`command_receipt@v0.2` 是 EOS Dispatcher 的结果，由[多部件 Dispatcher 的回执输出][doc:nodes.eos.dispatcher]发送。其归属方为 `eos`，使用 JSON v1（`application/json`），载荷上限为 32,768 字节。五个字段均必填，额外字段会被拒绝。
 
 | 字段 | 含义与约束 |
 | --- | --- |
-| `command_id` | 用于匹配请求与回执，长度为 1–128 个字符。 |
+| `event_id` | 用于匹配请求与回执，长度为 1–128 个字符。 |
 | `ok` | 布尔值。命令成功或指定范围的 Stop 已确认时为 true。 |
 | `outcome` | `completed` 表示命令成功，`rejected` 表示命令被拒绝，`unknown` 表示命令结果不确定，`stopped` 表示指定范围的 Stop 已确认，`stop_uncertain` 表示该 Stop 未确认。 |
 | `dispatcher` | Dispatcher 节点路径，最多 256 个字符。 |
@@ -166,7 +166,7 @@
 
 ```json
 {
-  "command_id": "arm-1",
+  "event_id": "arm-1",
   "ok": true,
   "outcome": "completed",
   "dispatcher": "eos/dispatcher/parts/control",
@@ -178,7 +178,7 @@
 
 ```json
 {
-  "command_id": "arm-2",
+  "event_id": "arm-2",
   "ok": false,
   "outcome": "rejected",
   "dispatcher": "eos/dispatcher/parts/control",
@@ -186,7 +186,7 @@
 }
 ```
 
-[规范模式](../../../contract/foundation/schemas/node/command_receipt.v0.1.schema.json)定义载荷结构。`completed` 回执表示适配器边界报告命令处理成功。实际状态或目标是否达成应通过设备观测流确认。[原生适配器的私有应答][doc:sdk.eos.native-callbacks-and-worker-interface]与[归属方 API 响应封装][doc:interfaces.server.eos]各有独立的接口。
+[规范模式](../../../contract/foundation/schemas/node/command_receipt.v0.2.schema.json)定义载荷结构。`completed` 回执表示适配器边界报告命令处理成功。实际状态或目标是否达成应通过设备观测流确认。[原生适配器的私有应答][doc:sdk.eos.native-callbacks-and-worker-interface]与[归属方 API 响应封装][doc:interfaces.server.eos]各有独立的接口。
 
 <a id="doc-types-hardware-chore"></a><a id="事务请求"></a>
 
@@ -196,7 +196,6 @@
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos]: <../server/eos_cn.md>
-[doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>

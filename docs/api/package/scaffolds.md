@@ -30,7 +30,7 @@ Use `--interface isos_node_v1` for an EOS software plugin. Use `--with-check` to
 
 ## Package source entry
 
-The [TOML v1 source entry schema](../../../contract/schemas/isos/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
+The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
 
 ```toml
 format_version = 1
@@ -109,6 +109,33 @@ sources = ["example/types.proto"]
 The builder retains the exact source bytes and writes the generated node and datatype catalogs and their index into the archive. The manager verifies their digests and checks the catalog entries against the release manifest. A TOML package can publish datatypes without a node build target. See the [release manifest][doc:sdk.package.package-release-contract].
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
+
+## Generate schemas from plain Protobuf
+
+Pass `--with-proto` to scaffold an EI worker or EOS C++ node with one plain `proto/types.proto`, one implementation, and a qualification probe. The scaffold binds the sample type at each port. Edit the payload in Protobuf and review the generated contract before building.
+
+```sh
+isos pkg new vendor/counter --with-proto
+cd counter
+```
+
+Use `--interface isos_node_v1` on the scaffold command for EOS C++.
+
+Define each graph payload as a top-level message in `proto/types.proto`. In an EI worker, pass `package_payload("counter.Reading")` from `ei.lib.node` to the port’s `setup.input` or `setup.output`. Generate reads the worker’s port declarations to select those messages. Package Build includes the verified descriptors and declares the EI package-payload capability required at runtime. For an alternate source list, use the existing `protobuf.sources` entry. The plain projection supports closed proto3 records with `int32`, `bool`, nested records, and optional fields. Ordinary fields require a JSON key, including when the value is zero or false. Use the existing annotated projection for its supported constraints and capabilities.
+
+```sh
+isos proto generate --source .
+isos proto generate --source . --write-lock
+isos proto generate --source . --check
+isos pkg build --source . --output dist
+isos pkg verify dist/release.json dist/payload.tar.gz
+```
+
+Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, public port profiles, and source and import digests. Select a new exact node ID when its public port profile changes. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. The preview’s `catalog.json` identifies the generated schemas, heads, descriptors, and available Rust, Python, and C++ bindings by exact type ID. Keep the reviewed package lock and sources in version control. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds. On a clean checkout, `--check` verifies the reviewed lock without creating a preview. When a default preview already exists or you specify `--output`, Check also compares those generated files.
+
+For a standalone export or a package without a node build target, select messages with `--export counter.Reading`. For a package without a node build target, later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
+
+**EOS C++ ports.** Include the generated header using the full Protobuf name, such as `#include <isos/payloads/counter.Reading.hpp>`, and bind `isos::payloads::p_counter::m_Reading` through the existing C++ `Input` or `Output` template. Generate builds and runs the node inventory exporter with candidate bindings and selects the types used on its ports. Build provides the reviewed headers again, so the checkout and archive only need the Protobuf source and reviewed lock. The scaffold’s CMake helper adds the staged include directory. Custom CMake targets can add `${ISOS_GENERATED_CONTRACTS_DIR}` to both the node and inventory target includes.
 
 ## Add a checker to a scaffold
 

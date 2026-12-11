@@ -7,7 +7,8 @@ import json
 import time
 
 import pytest
-from ei.node.cognition.context.robot import ContextSettings
+
+from ei.node.cognition.context.robot_event import ContextSettings
 from ei.node.cognition.model.compact import parse as parse_context
 from tests.ei.ei.test_proto_capabilities import generate, source
 from tests.ei.ei.test_robot_tasks import Chain, decision, wait_until

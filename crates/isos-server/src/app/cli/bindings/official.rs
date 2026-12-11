@@ -63,7 +63,7 @@ fn write_type(
     .with_context(|| format!("invalid compiled descriptor for {id}"))?;
   let origin = DataTypeOrigin::Canonical;
   island_node_sdk::validate_data_type_descriptor(&descriptor, origin)?;
-  let model = match Model::project(&descriptor, true) {
+  let model = match Model::project(&descriptor) {
     Ok(model) => model,
     Err(error) => {
       fs::write(package.join("descriptor.json"), text)?;
@@ -76,7 +76,7 @@ fn write_type(
     }
   };
   let mut outputs = language_outputs(&model, &descriptor, text, digest, origin)?;
-  let header = cpp::source(&model, &descriptor, text, digest, true, origin)?;
+  let header = cpp::source(&model, &descriptor, text, digest, origin)?;
   outputs.insert("bindings.hpp", header.into_bytes());
   let inventory = lock("isos.official-bindings.v1", id, digest, &outputs)?;
   outputs.insert("bindings.lock.json", inventory);

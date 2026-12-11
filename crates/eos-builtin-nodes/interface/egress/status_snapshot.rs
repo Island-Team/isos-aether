@@ -75,7 +75,7 @@ pub fn capability_availability(capabilities: &mut serde_json::Value, members: &[
 
 /// Explicitly qualified EOS-to-EI observation route; grants no actuator authority.
 pub fn routes() -> Vec<serde_json::Value> {
-  ["ei.bridge.command.robot@v0.2", "ei.cognition.context.robot@v0.2", "ei.cognition.context.robot_event@v0.2"]
+  ["ei.bridge.command.robot@v0.2", "ei.cognition.context.robot_event@v0.2"]
     .into_iter()
     .map(|target| serde_json::json!({"source_type":TYPE_ID,"output":"snapshot","target_type":target,"input":"snapshot","transport":"unix_socket","delivery_mode":"event","data_type":"robot_snapshot@v0.1","contract":{"owner":"eos","id":"robot_snapshot@v0.1","version":"0.1"}}))
     .collect()

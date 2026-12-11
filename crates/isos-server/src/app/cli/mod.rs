@@ -56,6 +56,11 @@ pub(crate) enum CommandLine {
     #[command(subcommand)]
     command: node::NodeCommand,
   },
+  /// Generate reviewed package contracts from Protobuf sources.
+  Proto {
+    #[command(subcommand)]
+    command: ProtoCommand,
+  },
   /// List or inspect compiled canonical graph payload types.
   Type {
     #[command(subcommand)]
@@ -463,6 +468,9 @@ pub(crate) enum PackageCommand {
     /// Add a configuration form and an optional one-shot checker.
     #[arg(long)]
     with_check: bool,
+    /// Add one plain Protobuf file and bind its message to the sample graph ports.
+    #[arg(long)]
+    with_proto: bool,
     #[arg(long)]
     output: Option<PathBuf>,
   },
@@ -815,6 +823,24 @@ pub(crate) fn invocation(deployment: &str, args: &[&str]) -> anyhow::Result<Stri
   words.extend(["--deployment", deployment]);
   words.extend_from_slice(args);
   Ok(shlex::try_join(words)?)
+}
+
+#[derive(Subcommand)]
+pub(crate) enum ProtoCommand {
+  /// Project explicitly selected graph messages and inspect or update the package lock.
+  Generate {
+    #[arg(long, default_value = ".")]
+    source: std::path::PathBuf,
+    #[arg(long)]
+    output: Option<std::path::PathBuf>,
+    /// A top-level Protobuf symbol, optionally followed by @v<major>.<minor>.
+    #[arg(long = "export")]
+    exports: Vec<String>,
+    #[arg(long, conflicts_with = "check")]
+    write_lock: bool,
+    #[arg(long, conflicts_with = "exports")]
+    check: bool,
+  },
 }
 
 #[derive(Subcommand)]

@@ -107,11 +107,11 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 
 显式会话 Stop 对此节点的本次 Run 单调生效，即使在空闲或首次动作前接受，也会拒绝后续所有 Start，防止 HTTP 乱序投递重新启动控制。只有新 Run 才创建新的准入栅栏。会话 Stop 取消本地推理，并在已释放命令结算后，对本次会话触及的每个 Dispatcher 调用 EOS `stop_dispatcher`。响应保留为 `physical_stop`；拒绝、失败或不确定传输保留为 `stop_error`。已停止的 Dispatcher 不能通过再次 Start 恢复，必须重新 Run。建议将关联部件放在一个 Dispatcher 中，以一次有界交换完成 Stop。缺少 Dispatcher Stop 绑定的直接库宿主可提供中立 `stop_payload` 后备命令，失败同样保留。Stop 不能撤销已经接受的动作，整个运行的 Stop 仍是最终 owner 生命周期边界。owner 交换超时最多为节点 Stop 超时的一半，且不超过两秒。
 
-## `ei.bridge.command.dispatch@v0.2`
+## `ei.bridge.command.dispatch_event@v0.2`
 
-`ei.bridge.command.dispatch_event@v0.2` 使用相同设置、输入、反馈和 Stop 行为。其 `command` 输出向 `eos.interface.ingress.command_event@v0.2` 发送带 `event_id` 的 `robot_command@v0.2`。原节点继续支持 v0.1 契约。
+`ei.bridge.command.dispatch_event@v0.2` 通过声明的端口发送命令的 `event_id`。
 
-此 SDK 命令桥的 `text`（模型答案）、`context`（已准备上下文）、`intent`（目标替换）均采用相同的 `text_message@v0.1`。`snapshot` 使用 `robot_snapshot@v0.1`，`stop` 使用 `model_control@v0.2`。节点不运行模型、不调用 EOS 私有命令接口。`command` 输出采用 `robot_command@v0.1`，通过已准入 EI→EOS Unix 通道连接 `eos.interface.ingress.command@v0.2`；本地 `feedback` 继续使用同一文本类型。
+此 SDK 命令桥的 `text`（模型答案）、`context`（已准备上下文）、`intent`（目标替换）均采用相同的 `text_message@v0.1`。`snapshot` 使用 `robot_snapshot@v0.1`，`stop` 使用 `model_control@v0.2`。节点不运行模型、不调用 EOS 私有命令接口。`command` 输出采用 `robot_command@v0.2`，通过已准入 EI→EOS Unix 通道连接 `eos.interface.ingress.command_event@v0.2`；本地 `feedback` 继续使用同一文本类型。
 
 答案必须严格为 `{request_id,snapshot_id,control_id,payload}` 或 `{request_id,snapshot_id,done:true}`。命令桥从已准入快照解析硬件及 Dispatcher 身份，检查控制 schema、前置状态、重复键、非有限 JSON 和请求重放，然后发布类型化信封。EOS 入口通过可复用 SDK Dispatcher 能力提交；最终执行准入仍归 Dispatcher。目标替换清除旧上下文；Stop 关闭准入并发布对应 Dispatcher 的 Stop，不能撤回已准入动作。
 

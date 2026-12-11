@@ -10,7 +10,7 @@ it('keeps legacy types for graph resolution but hides them from new additions', 
 
 describe('robot-bound dispatcher editing', () => {
   const contract = { owner: 'isos', id: 'joint_position_command@v0.2', version: '1.0' };
-  const partDispatcher: NodeTypeDefinition = { id: 'eos.dispatcher.parts.control@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] };
+  const partDispatcher: NodeTypeDefinition = { id: 'eos.dispatcher.parts.control_event@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] };
   const hardware: NodeTypeDefinition = { id: 'eos.hardware.mock.arm@v0.2', core: 'eos', layer: 'hardware', group: 'mock', kind: 'manipulator', lifecycle: 'adapter', capabilities: [], settings: [], inputs: [{ name: 'command', data_type: 'joint_position_command@v0.2', data_class: 'command', transport: 'in_process', delivery_mode: 'event', contract, required: true }], outputs: [] };
   const producer: NodeTypeDefinition = { id: 'eos.skill.demo.joint_position@v0.2', core: 'eos', layer: 'skill', group: 'demo', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [{ ...hardware.inputs[0], name: 'command' }] };
   const graph = (): NodeGraph => ({ version: '0.3.1', robot: { id: 'r1', name: 'R1' }, robots: { r1: { name: 'R1' }, r2: { name: 'R2' } }, eos_instances: { a: { robot_id: 'r1' }, b: { robot_id: 'r2' } }, cores: { isos: { layers: {} }, ei: { layers: {} } } });
@@ -38,10 +38,10 @@ describe('robot-bound dispatcher editing', () => {
   });
 
   it('retains static request and receipt ports and the carrier edge when editing hardware bindings', () => {
-    const request = { name: 'request', data_type: 'robot_command@v0.1', transport: 'in_process', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'robot_command@v0.1', version: '0.1' }, required: false };
-    const receipt = { name: 'receipt', data_type: 'command_receipt@v0.1', transport: 'unix_socket', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'command_receipt@v0.1', version: '0.1' }, required: false };
+    const request = { name: 'request', data_type: 'robot_command@v0.2', transport: 'in_process', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'robot_command@v0.2', version: '0.2' }, required: false };
+    const receipt = { name: 'receipt', data_type: 'command_receipt@v0.2', transport: 'unix_socket', delivery_mode: 'event' as const, contract: { owner: 'eos', id: 'command_receipt@v0.2', version: '0.2' }, required: false };
     const control = { ...partDispatcher, inputs: [request], outputs: [receipt] };
-    const ingress = { ...producer, id: 'eos.interface.ingress.command@v0.2', layer: 'interface', group: 'ingress', outputs: [{ ...request, name: 'command' }] };
+    const ingress = { ...producer, id: 'eos.interface.ingress.command_event@v0.2', layer: 'interface', group: 'ingress', outputs: [{ ...request, name: 'command' }] };
     const types = [control, ingress, hardware];
     const dispatcherPath = nodePath(control, 'control', 'a');
     const hardwarePath = nodePath(hardware, 'arm', 'a');

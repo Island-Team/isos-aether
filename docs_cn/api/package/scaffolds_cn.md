@@ -30,7 +30,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/schemas/isos/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
+[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
 
 ```toml
 format_version = 1
@@ -109,6 +109,33 @@ sources = ["example/types.proto"]
 构建器保留源码的精确字节，并将生成的节点、数据类型目录及其索引写入归档。管理器验证文件摘要，并核对目录条目与发行清单。TOML 软件包可以只发布数据类型，无需节点构建目标。参阅[发行清单][doc:sdk.package.package-release-contract]。
 
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
+
+## 从普通 Protobuf 生成模式
+
+使用 `--with-proto` 创建 EI 工作进程或 EOS C++ 节点脚手架。脚手架包含一份普通 `proto/types.proto`、一份实现和一个验收探针，并为各端口绑定示例类型。在 Protobuf 中编辑载荷，然后审阅生成的契约并构建。
+
+```sh
+isos pkg new vendor/counter --with-proto
+cd counter
+```
+
+对于 EOS C++，在脚手架命令中添加 `--interface isos_node_v1`。
+
+在 `proto/types.proto` 中用顶层消息定义面向图的载荷。在 EI 工作进程中，将 `ei.lib.node` 的 `package_payload("counter.Reading")` 传给端口的 `setup.input` 或 `setup.output`。Generate 读取端口声明来选取消息。软件包 Build 收录已验证的描述符并声明运行所需的 EI 软件包载荷能力。可使用 `protobuf.sources` 指定其他源码。普通投影支持含 `int32`、`bool`、嵌套记录及可选字段的闭合 proto3 记录。普通字段的 JSON 键必须存在，字段值可为零或假。
+
+```sh
+isos proto generate --source .
+isos proto generate --source . --write-lock
+isos proto generate --source . --check
+isos pkg build --source . --output dist
+isos pkg verify dist/release.json dist/payload.tar.gz
+```
+
+审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、公开端口配置、源码和导入摘要。公开端口配置变更时须选择新的精确节点 ID。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。预览的 `catalog.json` 指向模式、类型头、描述符，以及可生成的 Rust、Python 和 C++ 绑定。使用这些可重新生成的 SDK 文件时，只需提交软件包契约锁和源码。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。在干净的检出目录中，`--check` 校验已审阅的锁且不创建预览。若默认预览已存在，或显式指定了 `--output`，Check 还会比较这些生成文件。
+
+独立导出或没有节点构建目标的软件包使用 `--export counter.Reading` 选取消息。没有节点构建目标的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+
+**EOS C++ 端口。** 使用 Protobuf 全限定名引入生成的头文件，例如 `#include <isos/payloads/counter.Reading.hpp>`，并通过现有的 C++ `Input` 或 `Output` 模板绑定 `isos::payloads::p_counter::m_Reading`。Generate 使用候选绑定构建并运行节点清单导出器，从中选取端口使用的类型。Build 重新提供已审阅的头文件，检出目录及归档只需保留 Protobuf 源码和锁文件。脚手架的 CMake 辅助函数会添加暂存的头文件目录。自定义 CMake 目标可将 `${ISOS_GENERATED_CONTRACTS_DIR}` 加入节点和清单目标的头文件搜索路径。
 
 ## 为脚手架添加检查器
 

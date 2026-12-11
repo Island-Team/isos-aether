@@ -23,7 +23,7 @@ fn graph() -> Value {
     "interface":{"groups":{"ingress":{"nodes":{"trigger":node("trigger","eos.interface.ingress.trigger@v0.2",Some(("activation","ei/bridge/output/forwarder","activation")))}}}},
     "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","eos/interface/ingress/trigger","activation")))}}}},
     "dispatcher":{"groups":{"parts":{"nodes":{"control":{
-      "id":"control","node_type":"eos.dispatcher.parts.control@v0.2","label":"Control",
+      "id":"control","node_type":"eos.dispatcher.parts.control_event@v0.2","label":"Control",
       "settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/mock/arm","hardware_input":"command"}]},
       "inputs":{"arm":{"node":"eos/skill/demo/joint_position","output":"command"}}
     }}}}},
@@ -60,7 +60,7 @@ fn demo_status_pool_replaces_return_chain() {
 fn parts_dispatcher_derives_exact_hardware_port() {
   let mut value = graph();
   value["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"] = json!({"nodes":{
-    "control":{"id":"control","node_type":"eos.dispatcher.parts.control@v0.2",
+    "control":{"id":"control","node_type":"eos.dispatcher.parts.control_event@v0.2",
       "label":"Control","observation":null,"movement":null,
       "settings":{"parts":[{"port":"left_arm","hardware_node":"eos/hardware/mock/arm","hardware_input":"command"}]}}
   }});
@@ -131,7 +131,6 @@ fn stale_types_and_wrong_placement_are_rejected() {
     ids,
     vec![
       "eos.dataset.export.manifest@v0.2",
-      "eos.dispatcher.parts.control@v0.2",
       "eos.dispatcher.parts.control_event@v0.2",
       "eos.dispatcher.parts.part@v0.2",
       "eos.evidence.episode.recorder@v0.2",
@@ -151,7 +150,6 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.interface.egress.image_snapshot@v0.2",
       "eos.interface.egress.status_snapshot@v0.2",
       "eos.interface.ingress.camera_control@v0.2",
-      "eos.interface.ingress.command@v0.2",
       "eos.interface.ingress.command_event@v0.2",
       "eos.interface.ingress.trigger@v0.2",
       "eos.perception.physical.features@v0.2",

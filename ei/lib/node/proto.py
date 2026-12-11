@@ -322,6 +322,9 @@ def main() -> None:
   parser.add_argument("--proto-root", type=Path)
   parser.add_argument("--print-compiler-include", action="store_true")
   parser.add_argument("--staged", action="store_true")
+  parser.add_argument("--package-uuid")
+  parser.add_argument("--export", action="append", default=[])
+  parser.add_argument("--discover", action="store_true")
   parser.add_argument("--include", type=Path, action="append", default=[])
   parser.add_argument("--output", type=Path)
   parser.add_argument("--check", action="store_true")
@@ -336,15 +339,24 @@ def main() -> None:
     if args.staged and args.include:
       parser.error("--staged uses only --proto-root")
     raw = build(args.proto_root, args.sources, args.include, staged=args.staged)
+    if args.package_uuid:
+      from ei.lib.node.proto_plain import project
+
+      if not args.export and not args.discover:
+        parser.error("select at least one plain Protobuf export")
+      name, result = (
+        "plain_types.json",
+        project(
+          raw, args.sources, args.package_uuid, args.export, discover=args.discover
+        ),
+      )
+    else:
+      name, result = "data_types.json", descriptors(raw)
     outputs = {
       "contracts.pb": raw,
-      "data_types.json": (
+      name: (
         json.dumps(
-          descriptors(raw),
-          ensure_ascii=False,
-          sort_keys=True,
-          indent=2,
-          allow_nan=False,
+          result, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False
         )
         + "\n"
       ).encode(),

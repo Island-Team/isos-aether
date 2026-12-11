@@ -227,26 +227,32 @@ def main() -> None:
     "package-inspect", help="export one exact Python package worker file"
   )
   package_inspect.add_argument("path", type=Path)
+  package_inspect.add_argument("--contracts", type=Path)
   package_worker = commands.add_parser(
     "package-worker", help="serve one exact Python package worker file"
   )
   package_worker.add_argument("path", type=Path)
   package_worker.add_argument("--node", required=True)
+  package_worker.add_argument("--contracts", type=Path)
   args = parser.parse_args()
   try:
     if args.operation == "package-inspect":
       from ei.lib.node.package import package_inventory
+      from ei.lib.node.package_types import package_types
 
-      print(_json(package_inventory(args.path)).decode(), end="")
+      with package_types(args.contracts):
+        print(_json(package_inventory(args.path)).decode(), end="")
       return
     if args.operation == "package-worker":
       from ei.lib.node.package import package_node
+      from ei.lib.node.package_types import package_types
       from ei.lib.node.worker import serve
 
-      compiled = package_node(args.path)
-      if compiled.id != args.node:
-        raise ValueError("Python package worker node identity changed")
-      serve(compiled)
+      with package_types(args.contracts):
+        compiled = package_node(args.path)
+        if compiled.id != args.node:
+          raise ValueError("Python package worker node identity changed")
+        serve(compiled)
       return
 
     from ei.lib.node import module_nodes

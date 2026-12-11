@@ -1,7 +1,11 @@
 //! Author-facing type references derived from the shared node declaration.
 
+use anyhow::{Context, Result, ensure};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+use super::release::DataType;
 use std::collections::BTreeMap;
 
 pub(crate) fn ports(node: &Value) -> impl Iterator<Item = (&'static str, &Value)> {
@@ -14,6 +18,82 @@ pub(crate) fn ports(node: &Value) -> impl Iterator<Item = (&'static str, &Value)
         .flatten()
         .map(move |port| (direction, port))
     })
+}
+
+pub(crate) fn type_head(descriptor: &DataType) -> Value {
+  json!({
+    "type_id": descriptor.id,
+    "codec": descriptor.codec,
+    "media_type": descriptor.media_type,
+    "purpose": descriptor.purpose,
+    "max_payload_bytes": descriptor.max_payload_bytes,
+  })
+}
+
+fn port_profile(node: &Value) -> Value {
+  let mut profile = json!({"node_type": node["id"], "inputs": [], "outputs": []});
+  if let Some(interface) = node["implementation"]["interface"].as_str() {
+    profile["interface"] = json!(interface);
+  }
+  for (direction, port) in ports(node) {
+    let mut projected = json!({"name": port["name"], "type_id": port["data_type"]});
+    for field in [
+      "transport",
+      "delivery_mode",
+      "data_class",
+      "cardinality",
+      "required",
+      "contract",
+      "description",
+      "frequency_hz",
+      "max_rate_hz",
+    ] {
+      if let Some(value) = port.get(field).filter(|value| !value.is_null()) {
+        projected[field] = value.clone();
+      }
+    }
+    profile[direction]
+      .as_array_mut()
+      .expect("profile port array")
+      .push(projected);
+  }
+  profile
+}
+
+pub(crate) fn port_profile_digests(nodes: &[Value]) -> Result<BTreeMap<String, String>> {
+  let mut digests = BTreeMap::new();
+  for node in nodes {
+    let identity = node["id"]
+      .as_str()
+      .context("node profile requires an exact node ID")?;
+    let mut profile = port_profile(node);
+    for direction in ["inputs", "outputs"] {
+      for port in profile[direction]
+        .as_array_mut()
+        .expect("profile port array")
+      {
+        port
+          .as_object_mut()
+          .expect("profile port object")
+          .remove("description");
+      }
+    }
+    profile.sort_all_objects();
+    let sha256 = hex::encode(Sha256::digest(serde_json::to_vec(&profile)?));
+    ensure!(
+      digests.insert(identity.to_owned(), sha256).is_none(),
+      "duplicate node profile {identity}"
+    );
+  }
+  Ok(digests)
+}
+
+pub(crate) fn foundation_catalog(nodes: &[Value], types: &[DataType]) -> Value {
+  let profiles = nodes.iter().map(port_profile).collect::<Vec<_>>();
+  json!({
+    "type_heads": types.iter().map(type_head).collect::<Vec<_>>(),
+    "node_profiles": profiles,
+  })
 }
 
 #[derive(Serialize)]

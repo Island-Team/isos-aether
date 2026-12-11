@@ -160,12 +160,7 @@ pub(crate) fn handle_client(
   let accepted_at = Instant::now();
   let accept_monotonic_ms = monotonic_millis();
   stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-  let request = serde_json::from_slice::<WireRequest>(line)
-    .map_err(anyhow::Error::from)
-    .and_then(|request| {
-      request.validate()?;
-      Ok(request.command)
-    });
+  let request = WireRequest::decode(line).map(|request| request.command);
   if let Ok(request) = &request
     && (matches!(request.op(), "deployment_start" | "deployment_restart")
       || request.op() == "deployment_status")

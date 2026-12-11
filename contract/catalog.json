@@ -2,6 +2,25 @@
   "format_version": 1,
   "catalogs": [
     {
+      "id": "foundation-graph-catalog",
+      "kind": "protobuf-message",
+      "owner": "isos",
+      "consumers": [
+        "isos",
+        "ei",
+        "eos"
+      ],
+      "domains": [
+        "graph",
+        "registry"
+      ],
+      "paths": [
+        "proto/foundation/catalog/v1/*.proto"
+      ],
+      "purpose": "Define the generated type heads and public graph port profiles.",
+      "origin": "authored"
+    },
+    {
       "id": "node-interfaces",
       "kind": "graph-schema",
       "owner": "isos",
@@ -328,22 +347,6 @@
       "origin": "generated"
     },
     {
-      "id": "ei-northbound-schemas",
-      "kind": "json-schema",
-      "owner": "isos",
-      "consumers": [
-        "ei"
-      ],
-      "domains": [
-        "northbound"
-      ],
-      "paths": [
-        "schemas/northbound/*.json"
-      ],
-      "purpose": "Validate EI northbound request and response models.",
-      "origin": "checked"
-    },
-    {
       "id": "north-http-description",
       "kind": "generated-openapi",
       "owner": "isos",
@@ -498,12 +501,9 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/http-envelope.v0.1.0.json",
-        "schemas/isos/manager-request.v0.1.0.json",
-        "schemas/isos/manager-reply.v0.1.0.json",
-        "schemas/isos/setup-reply.v3.json"
+        "foundation/schemas/setup/setup-reply.v3.json"
       ],
-      "purpose": "Isos control schemas.",
+      "purpose": "Define the setup reply consumed across the three cores.",
       "origin": "authored"
     },
     {
@@ -517,7 +517,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/package-source-toml.v1.json"
+        "foundation/schemas/package/package-source-toml.v1.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
       "origin": "authored"
@@ -582,14 +582,67 @@
     }
   ],
   "retired_schema_ids": [
+    "egia.contracts.node.command_receipt.v0.1",
+    "egia.contracts.node.robot_command.v0.1",
     "egia.contracts.perception.model.chat_completion_request.v1",
     "egia.contracts.perception.model.chat_completion_response.v1",
     "egia.contracts.perception.model.pose_request.v1",
     "egia.contracts.perception.model.pose_response.v1",
     "egia.contracts.perception.model.posture_request.v1",
     "egia.contracts.perception.model.posture_response.v1",
+    "ei.contracts.northbound.chat.ChatAck.v1",
+    "ei.contracts.northbound.chat.ChatError.v1",
+    "ei.contracts.northbound.chat.ChatRequest.v1",
+    "ei.contracts.northbound.mission.MissionCancelRequest.v1",
+    "ei.contracts.northbound.mission.MissionCommandMission.v1",
+    "ei.contracts.northbound.mission.MissionCreateRequest.v1",
+    "ei.contracts.northbound.mission.MissionDocumentProjection.v1",
+    "ei.contracts.northbound.mission.MissionHistoryEntry.v1",
+    "ei.contracts.northbound.mission.MissionPriorityRequest.v1",
+    "ei.contracts.northbound.mission.MissionTableEntry.v1",
+    "ei.contracts.northbound.mission.MissionTableSnapshot.v1",
+    "ei.contracts.northbound.mission.MissionUpdateRequest.v1",
+    "ei.contracts.northbound.mission.PlanProjection.v1",
+    "ei.contracts.northbound.mission_command_ack.v1",
+    "ei.contracts.northbound.mission_command_error.v1",
+    "ei.contracts.northbound.mission_command_request.v1",
+    "ei.contracts.northbound.perceptions.PerceptionResource.v1",
+    "ei.contracts.northbound.perceptions.PerceptionsSnapshot.v1",
+    "ei.contracts.northbound.plan.ActionProjection.v1",
+    "ei.contracts.northbound.plan.DecisionGraph.v1",
+    "ei.contracts.northbound.plan.PlanStepProjection.v1",
+    "ei.contracts.northbound.plan.PlannedStepProjection.v1",
+    "ei.contracts.northbound.primitive_invoke_ack.v1",
+    "ei.contracts.northbound.primitive_invoke_error.v1",
+    "ei.contracts.northbound.primitive_invoke_request.v1",
+    "ei.contracts.northbound.primitives.NumericRange.v1",
+    "ei.contracts.northbound.primitives.PrimitiveDependency.v1",
+    "ei.contracts.northbound.primitives.PrimitiveDescriptor.v1",
+    "ei.contracts.northbound.primitives_snapshot.v1",
+    "ei.contracts.northbound.review.ReviewAck.v1",
+    "ei.contracts.northbound.review.ReviewError.v1",
+    "ei.contracts.northbound.review.ReviewRequest.v1",
+    "ei.contracts.northbound.skill_command_ack.v1",
+    "ei.contracts.northbound.skill_command_error.v1",
+    "ei.contracts.northbound.skill_command_request.v1",
+    "ei.contracts.northbound.skill_execution_snapshot.v1",
+    "ei.contracts.northbound.skill_watch_request.v1",
+    "ei.contracts.northbound.skills.SkillCancelRequest.v1",
+    "ei.contracts.northbound.skills.SkillDescriptor.v1",
+    "ei.contracts.northbound.skills.SkillGetExecutionRequest.v1",
+    "ei.contracts.northbound.skills.SkillIdentity.v1",
+    "ei.contracts.northbound.skills.SkillLookupRequest.v1",
+    "ei.contracts.northbound.skills.SkillPrimitiveReference.v1",
+    "ei.contracts.northbound.skills.SkillResource.v1",
+    "ei.contracts.northbound.skills.SkillStartRequest.v1",
+    "ei.contracts.northbound.skills_snapshot.v2",
+    "ei.contracts.northbound.status.BackendStatus.v1",
+    "ei.contracts.northbound.status.BackendStatusFrame.v1",
+    "ei.contracts.northbound.status.ServerStatus.v1",
+    "ei.contracts.northbound.status.SubsystemStatus.v1",
     "eos.contracts.perception.model.gemma_posture_request.v1",
     "eos.contracts.perception.model.gemma_posture_response.v1",
+    "https://island.team/isos/contracts/http/envelope.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.1.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.2.json",
@@ -602,6 +655,8 @@
     "https://island.team/isos/contracts/isos/packages-models.v0.1.2.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.3.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.4.json",
+    "https://island.team/isos/contracts/manager/reply.v0.1.0.json",
+    "https://island.team/isos/contracts/manager/request.v0.1.0.json",
     "https://island.team/isos/contracts/node/node-instance.schema.json",
     "https://island.team/isos/contracts/node/node-instance.v2.schema.json",
     "https://island.team/isos/contracts/node/node-type.schema.json",

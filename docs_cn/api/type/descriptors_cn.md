@@ -101,8 +101,8 @@ IsOS 维护 [`contract/`](../../../contract) 下的共享机器可读定义。EI
 | 数据类型描述符 | [`foundation/schemas/node/payloads.json`](../../../contract/foundation/schemas/node/payloads.json)及其离线模式引用定义规范图载荷。 |
 | 节点声明和原生 ABI | [`node/`](../../../contract/node)包含原生头文件。共享节点模式和一致性夹具位于 `foundation/`。 |
 | EOS 服务和载荷 | [`proto/`](../../../contract/proto)定义线协议。Build 生成 action、body 和 world 的 40 份 JSON Schema 及 `schemas/eos.manifest.json`。EOS HTTP 注解生成 `schemas/north-http.openapi.json`。 |
-| EI 北向模型 | [`schemas/northbound/`](../../../contract/schemas/northbound)包含与 EI 线模型核对的共享模式。 |
-| IsOS 客户端与归属方消息 | [`isos/client/`](../../../contract/isos/client)包含用于 UI 和软件包操作的版本化 TypeScript 契约。[`schemas/isos/`](../../../contract/schemas/isos)包含生成的 JSON 投影及控制与设置消息。 |
+| EI 操作接口模型 | [EI 模型](../../../ei/core/bridge/operator/models)定义线协议结构。所属方锁文件固定已发布的标识及摘要。EI Build 将 JSON 导出到 `data/generated/contracts/ei/northbound/`。 |
+| IsOS 客户端与归属方消息 | [`isos/client/`](../../../contract/isos/client)包含用于 UI 和软件包操作的版本化 TypeScript 契约。Build 将 JSON 投影写入忽略的生成目录。共享设置响应位于 [Foundation](../../../contract/foundation/schemas/setup/setup-reply.v3.json)。 |
 | 共享传输 | [`foundation/transport/aib1.json`](../../../contract/foundation/transport/aib1.json)、`foundation/schemas/transport/` 与共享夹具定义 [CPU bridge][doc:sdk.infra]。 |
 | 私有模型校验 | [`foundation/schemas/models/`](../../../contract/foundation/schemas/models)包含与提供方无关的请求和响应模式。私有实现记录留在所属组件。 |
 

@@ -3,11 +3,12 @@
 import time
 
 import pytest
-from ei.node.bridge.command import robot_identity
-from ei.node.bridge.command.dispatch import CommandDispatch
-from ei.node.cognition.context.robot import RobotContext
 from isos_foundation import FoundationError
 from isos_foundation.identity import parse_id, root_id
+
+from ei.node.bridge.command import robot_identity
+from ei.node.bridge.command.dispatch_event import CommandDispatch
+from ei.node.cognition.context.robot_event import RobotContext
 from tests.ei.ei.test_explicit_robot_chain import runtime
 from tests.ei.ei.test_motion_session import Plant
 from tests.ei.ei.test_robot_control import goal, snapshot
@@ -76,7 +77,7 @@ def test_pre_start_stop_preserves_actual_receipt_and_never_allocates_entropy(
       command = event["payload"]
       commands.append(command)
       latest.update(
-        command_id=command["command_id"],
+        event_id=command["event_id"],
         dispatcher=command["dispatcher"],
         ok=outcome == "stopped",
         outcome=outcome,
@@ -103,14 +104,14 @@ def test_pre_start_stop_preserves_actual_receipt_and_never_allocates_entropy(
     ):
       time.sleep(0.01)
     expected = robot_identity.stop_command_id(incoming, 0)
-    assert commands[0]["command_id"] == expected
+    assert commands[0]["event_id"] == expected
     assert context.status()["stop_status"] == (
       "stopped" if outcome == "stopped" else "uncertain"
     )
-    assert context.status()["physical_stop"][0]["command_id"] == expected
+    assert context.status()["physical_stop"][0]["event_id"] == expected
     assert context._operation_scope is None
     nodes["context"].input({"port": "stop", "payload": {"request_id": incoming}})
-    assert {command["command_id"] for command in commands} == {expected}
+    assert {command["event_id"] for command in commands} == {expected}
     with pytest.raises(ValueError, match="Stop is final"):
       nodes["context"].input({"port": "start", "payload": {"request_id": "late"}})
   finally:
@@ -129,7 +130,7 @@ def test_real_target_loop_uses_canonical_request_and_step_without_replay(monkeyp
     assert parse_id(request)["indices"] == [1, 1, 1]
     seen = set()
     for command in plant.commands:
-      command_id = command["command_id"]
+      command_id = command["event_id"]
       assert root_id(command_id) == root_id(request)
       assert parse_id(command_id)["indices"][:3] == [1, 1, 1]
       assert command_id not in seen
@@ -149,7 +150,7 @@ def test_real_target_loop_uses_canonical_request_and_step_without_replay(monkeyp
       if event["port"] == "command" and event["payload"]["op"] == "stop"
     ]
     assert len(stop_commands) == 1
-    assert stop_commands[0]["command_id"] == robot_identity.stop_command_id(request, 0)
-    assert root_id(stop_commands[0]["command_id"]) == root_id(request)
+    assert stop_commands[0]["event_id"] == robot_identity.stop_command_id(request, 0)
+    assert root_id(stop_commands[0]["event_id"]) == root_id(request)
   finally:
     plant.close()

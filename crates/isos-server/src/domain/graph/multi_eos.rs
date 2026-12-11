@@ -28,7 +28,7 @@ pub fn is_parts_dispatcher(node: &Value) -> bool {
 pub(crate) fn is_multi_parts_dispatcher(node: &Value) -> bool {
   matches!(
     node["node_type"].as_str(),
-    Some("eos.dispatcher.parts.control@v0.2" | "eos.dispatcher.parts.control_event@v0.2")
+    Some("eos.dispatcher.parts.control_event@v0.2")
   )
 }
 
@@ -230,7 +230,7 @@ pub fn migrate_030(graph: &Value) -> Result<Value, Diagnostic> {
       .unwrap()
       .remove(old_path)
       .unwrap();
-    dispatcher["node_type"] = json!("eos.dispatcher.parts.control@v0.2");
+    dispatcher["node_type"] = json!("eos.dispatcher.parts.control_event@v0.2");
     dispatcher["inputs"] = json!({"arm":old_input});
     dispatcher["settings"] =
       json!({"parts":[{"port":"arm","hardware_node":hardware_path,"hardware_input":"delta"}]});
@@ -1566,7 +1566,7 @@ mod tests {
   fn graph() -> Value {
     json!({"version":"0.3.1","robots":{"r1":{"name":"Robot 1"},"r2":{"name":"Robot 2"}},
       "eos_instances":{"left":{"robot_id":"r1"},"right":{"robot_id":"r2"}},"nodes":{
-      "eos/left/dispatcher/parts/control":{"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}},
+      "eos/left/dispatcher/parts/control":{"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}},
       "eos/left/skill/demo/joint_position":{"node_type":"eos.skill.demo.joint_position@v0.2"},
       "eos/left/hardware/mock/arm":{"node_type":"eos.hardware.mock.arm@v0.2","inputs":{"command":{"node":"eos/left/dispatcher/parts/control","output":"arm"}}},
       "eos/right/hardware/mock/arm":{"node_type":"eos.hardware.mock.arm@v0.2"}
@@ -1941,18 +1941,18 @@ mod tests {
       .remove("eos/left/skill/demo/joint_position");
     saved["nodes"][ingress] = json!({"node_type":"eos.interface.test.command@v0.2"});
     saved["nodes"][dispatcher]["inputs"] = json!({"request":{"node":ingress,"output":"command"}});
-    saved["nodes"]["ei/cognition/context/robot"] = json!({"node_type":"ei.cognition.context.robot@v0.2","inputs":{"receipt":{"node":dispatcher,"output":"receipt"}}});
-    let request = json!({"name":"request","data_type":"robot_command@v0.1","data_class":"event","transport":"in_process","delivery_mode":"event","contract":{"owner":"eos","id":"robot_command@v0.1","version":"0.1"}});
-    let receipt = json!({"name":"receipt","data_type":"command_receipt@v0.1","data_class":"event","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.1","version":"0.1"}});
+    saved["nodes"]["ei/cognition/context/robot"] = json!({"node_type":"ei.cognition.context.robot_event@v0.2","inputs":{"receipt":{"node":dispatcher,"output":"receipt"}}});
+    let request = json!({"name":"request","data_type":"robot_command@v0.2","data_class":"event","transport":"in_process","delivery_mode":"event","contract":{"owner":"eos","id":"robot_command@v0.2","version":"0.2"}});
+    let receipt = json!({"name":"receipt","data_type":"command_receipt@v0.2","data_class":"event","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.2","version":"0.2"}});
     let mut catalog = command_catalog("interface");
     let mut command = request.clone();
     command["name"] = json!("command");
     catalog["types"][1]["outputs"] = json!([command]);
     catalog["types"].as_array_mut().unwrap().extend([
-      json!({"id":"eos.dispatcher.parts.control@v0.2","inputs":[request],"outputs":[receipt.clone()]}),
-      json!({"id":"ei.cognition.context.robot@v0.2","inputs":[receipt]})
+      json!({"id":"eos.dispatcher.parts.control_event@v0.2","inputs":[request],"outputs":[receipt.clone()]}),
+      json!({"id":"ei.cognition.context.robot_event@v0.2","inputs":[receipt]})
     ]);
-    catalog["port_routes"] = json!([{"source_type":"eos.dispatcher.parts.control@v0.2","output":"receipt","target_type":"ei.cognition.context.robot@v0.2","input":"receipt","data_type":"command_receipt@v0.1","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.1","version":"0.1"}}]);
+    catalog["port_routes"] = json!([{"source_type":"eos.dispatcher.parts.control_event@v0.2","output":"receipt","target_type":"ei.cognition.context.robot_event@v0.2","input":"receipt","data_type":"command_receipt@v0.2","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.2","version":"0.2"}}]);
     let edges = admit_multi_edges(&saved, &catalog).unwrap();
     assert_eq!(edges.len(), 3);
     assert_eq!(
@@ -1965,7 +1965,7 @@ mod tests {
     );
     assert_eq!(
       selected_port(&saved, dispatcher, "request", "inputs", &catalog).unwrap()["data_type"],
-      "robot_command@v0.1"
+      "robot_command@v0.2"
     );
     let mut invalid = catalog.clone();
     invalid["types"][1]["outputs"][0]["data_type"] = json!("text_message@v0.1");
@@ -2086,7 +2086,7 @@ mod tests {
       "cross_robot_part"
     );
     let mut saved = graph();
-    saved["nodes"]["eos/left/dispatcher/parts/second"] = json!({"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}});
+    saved["nodes"]["eos/left/dispatcher/parts/second"] = json!({"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/left/hardware/mock/arm","hardware_input":"command"}]},"inputs":{"arm":{"node":"eos/left/skill/demo/joint_position","output":"command"}}});
     assert_eq!(
       to_multi_internal(&saved).unwrap_err().code,
       "duplicate_part_owner"

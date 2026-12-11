@@ -21,6 +21,7 @@ from ei.lib.node.models import (
   payload,
   shared_payload,
 )
+from ei.lib.node.package_types import package_payload
 from ei.lib.node.runtime import Node, Publisher, Reject, Retry, Runtime
 from ei.lib.node.types import Emit, NodeContext
 from ei.lib.node.types import Node as NodeLifecycle
@@ -49,6 +50,7 @@ __all__ = [
   "input_sources",
   "module_nodes",
   "node",
+  "package_payload",
   "payload",
   "shared_payload",
   "start",

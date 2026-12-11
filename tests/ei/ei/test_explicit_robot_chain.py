@@ -8,14 +8,11 @@ import threading
 import time
 from pathlib import Path
 
-import pytest
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
-from ei.node.bridge.command.dispatch import CommandDispatch
-from ei.node.bridge.command.dispatch_event import EventCommandDispatch
+from ei.node.bridge.command.dispatch_event import CommandDispatch
 from ei.node.bridge.command.robot_context import build_request
-from ei.node.cognition.context.robot import TEXT_CONTRACT, RobotContext
-from ei.node.cognition.context.robot_event import EventRobotContext
+from ei.node.cognition.context.robot_event import TEXT_CONTRACT, RobotContext
 from ei.node.cognition.model.llama import LlamaInference
 from tests.ei.ei.test_robot_control import goal, model, snapshot  # noqa: F401
 
@@ -43,9 +40,9 @@ def test_context_receipt_route_comes_from_dispatcher_admission():
     route for route in compile_node(RobotContext).routes if route["input"] == "receipt"
   ]
   assert len(routes) == 1
-  assert routes[0]["source_type"] == "eos.dispatcher.parts.control@v0.2"
+  assert routes[0]["source_type"] == "eos.dispatcher.parts.control_event@v0.2"
   assert routes[0]["output"] == "receipt"
-  assert routes[0]["data_type"] == "command_receipt@v0.1"
+  assert routes[0]["data_type"] == "command_receipt@v0.2"
   assert routes[0]["transport"] == "unix_socket"
 
 
@@ -176,14 +173,8 @@ def test_stop_retains_dispatcher_when_observations_become_unavailable():
     node.stop()
 
 
-@pytest.mark.parametrize(
-  ("bridge", "controller", "identity_field"),
-  [
-    (CommandDispatch, RobotContext, "command_id"),
-    (EventCommandDispatch, EventRobotContext, "event_id"),
-  ],
-)
-def test_visible_context_llama_bridge_loop(model, bridge, controller, identity_field):  # noqa: F811
+def test_visible_context_llama_bridge_loop(model):  # noqa: F811
+  bridge, controller, identity_field = CommandDispatch, RobotContext, "event_id"
   server, state, _entered, _release = model
   state["mode"] = "one-shot"
   commands = []
@@ -295,7 +286,7 @@ def test_context_stop_reports_only_matching_eos_receipt():
   context = node.node
   context.bind(lambda: snapshot(), lambda *_: None)
   context._read_receipt = lambda: {
-    "command_id": "stop-stop1-0",
+    "event_id": "stop-stop1-0",
     "ok": True,
     "outcome": "stopped",
     "dispatcher": "eos/dispatcher/parts/lift",
@@ -310,7 +301,7 @@ def test_context_stop_reports_only_matching_eos_receipt():
     ):
       time.sleep(0.01)
     assert context.status()["stop_status"] == "stopped"
-    assert context.status()["physical_stop"][0]["command_id"] == "stop-stop1-0"
+    assert context.status()["physical_stop"][0]["event_id"] == "stop-stop1-0"
     assert outputs[-1]["port"] == "cancel"
   finally:
     node.stop()
@@ -391,7 +382,7 @@ def test_replaced_goal_does_not_receive_inflight_action_or_counts():
       {
         "port": "receipt",
         "payload": {
-          "command_id": key,
+          "event_id": key,
           "ok": True,
           "outcome": "completed",
           "dispatcher": "eos/dispatcher/parts/lift",
@@ -480,7 +471,7 @@ def test_rejected_actual_receipt_retains_action_reason_without_completion_count(
       {
         "port": "receipt",
         "payload": {
-          "command_id": key,
+          "event_id": key,
           "ok": False,
           "outcome": "rejected",
           "dispatcher": "eos/dispatcher/parts/lift",

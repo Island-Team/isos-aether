@@ -4,11 +4,11 @@
 
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
-The event-based robot graph uses `ei.cognition.context.robot_event@v0.2` to correlate a command with its receipt. The node accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and matches successful, failed, and uncertain outcomes by `event_id`. Its other ports, settings, and Stop behavior match the original controller.
+The event-based robot graph uses `ei.cognition.context.robot_event@v0.2` to correlate a command with its receipt. The node accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and matches successful, failed, and uncertain outcomes by `event_id`.
 
 The demo's explicit System-1 context session reads the authored combined EOS snapshot and selected agent image, retains the operator goal, and publishes context for a separate llama node. It constructs no model client and submits no hardware commands. The legacy encapsulated robot node remains available for existing saved graphs.
 
-Inputs are `goal` and `feedback` (`text_message@v0.1`), `snapshot` (`robot_snapshot@v0.1`), `image` (`image_frame@v0.2`), `receipt` (`command_receipt@v0.1`), and owner-operated `start`/`stop` (`model_control@v0.2`). Outputs are `intent` and `text` (`text_message@v0.1`), `snapshot`, `image`, and `cancel` (`model_control@v0.2`). Goal, snapshot, image and receipt use admitted Unix owner interfaces; local graph publications use in-process SDK delivery. Snapshot and image publications precede text. `intent` invalidates the command bridge's previously armed context when a goal changes. Connect `cancel` to both llama cancellation and bridge Stop.
+Inputs are `goal` and `feedback` (`text_message@v0.1`), `snapshot` (`robot_snapshot@v0.1`), `image` (`image_frame@v0.2`), `receipt` (`command_receipt@v0.2`), and owner-operated `start`/`stop` (`model_control@v0.2`). Outputs are `intent` and `text` (`text_message@v0.1`), `snapshot`, `image`, and `cancel` (`model_control@v0.2`). Goal, snapshot, image and receipt use admitted Unix owner interfaces; local graph publications use in-process SDK delivery. Snapshot and image publications precede text. `intent` invalidates the command bridge's previously armed context when a goal changes. Connect `cancel` to both llama cancellation and bridge Stop.
 
 **Operation identity:** This robot context and the direct robot host reserve one [foundation identity root][doc:sdk.foundation] per node Run before admitting the first session. The node-owned namespace policy is:
 

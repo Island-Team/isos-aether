@@ -32,11 +32,11 @@ describe('current graph reader', () => {
   });
   it('round trips robot-bound 0.3.1 nodes and preserves five-part EOS references', async () => {
     const wire = { version: '0.3.1', robots: { arm_bot: { name: 'Arm bot' }, scout: { name: 'Scout' } }, eos_instances: { arm: { robot_id: 'arm_bot' }, camera: { robot_id: 'scout' } }, nodes: {
-      'eos/arm/dispatcher/parts/control': { node_type: 'eos.dispatcher.parts.control@v0.2', label: 'Dispatcher', settings: { parts: [{ port: 'arm', hardware_node: 'eos/arm/hardware/mock/arm', hardware_input: 'delta' }] } },
+      'eos/arm/dispatcher/parts/control': { node_type: 'eos.dispatcher.parts.control_event@v0.2', label: 'Dispatcher', settings: { parts: [{ port: 'arm', hardware_node: 'eos/arm/hardware/mock/arm', hardware_input: 'delta' }] } },
       'eos/arm/hardware/mock/arm': { node_type: 'eos.hardware.mock.arm@v0.2', label: 'Arm', inputs: { delta: { node: 'eos/arm/dispatcher/parts/control', output: 'arm' } } },
     } };
     const types: NodeTypeDefinition[] = [
-      { id: 'eos.dispatcher.parts.control@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] },
+      { id: 'eos.dispatcher.parts.control_event@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] },
       { id: 'eos.hardware.mock.arm@v0.2', core: 'eos', layer: 'hardware', group: 'mock', kind: 'manipulator', lifecycle: 'adapter', capabilities: [], settings: [], inputs: [], outputs: [] },
     ];
     vi.mocked(request).mockClear().mockResolvedValueOnce({ name: 'fleet', revision: 'r1', graph: wire }).mockResolvedValueOnce({ name: 'fleet', revision: 'r2', graph: wire });

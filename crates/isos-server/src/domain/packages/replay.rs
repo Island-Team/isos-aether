@@ -1633,7 +1633,7 @@ mod tests {
   #[test]
   fn command_route_requires_exact_dispatcher_part_owner() {
     let eos = json!({"cores":{"eos":{"layers":{"dispatcher":{"groups":{"parts":{"nodes":{
-      "control":{"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[
+      "control":{"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[
         {"port":"drive","hardware_node":"eos/hardware/base/main","hardware_input":"command"}]}}
     }}}}}}}});
     assert_eq!(
@@ -1653,7 +1653,7 @@ mod tests {
       ("eos/dispatcher/parts/left".into(), "command".into())
     );
     assert!(dispatcher_part(&eos, "eos/hardware/base/main", "mode").is_err());
-    eos["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"]["nodes"]["legacy"] = json!({"node_type":"eos.dispatcher.parts.control@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/base/main","hardware_input":"command"}]}});
+    eos["cores"]["eos"]["layers"]["dispatcher"]["groups"]["parts"]["nodes"]["legacy"] = json!({"node_type":"eos.dispatcher.parts.control_event@v0.2","settings":{"parts":[{"port":"arm","hardware_node":"eos/hardware/base/main","hardware_input":"command"}]}});
     assert!(dispatcher_part(&eos, "eos/hardware/base/main", "command").is_err());
   }
 

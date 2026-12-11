@@ -8,7 +8,7 @@
 
 演示图使用显式 System-1 上下文节点，读取 EOS 合并状态快照和选定的智能体相机，保留操作目标，再向独立 llama 节点发布上下文。此节点不创建推理客户端、不提交硬件命令；旧的封装式机器人节点仍可供已有图使用。
 
-输入：`goal`、`feedback`（统一的 `text_message@v0.1`），`snapshot`（`robot_snapshot@v0.1`），`image`（`image_frame@v0.2`），`receipt`（`command_receipt@v0.1`），以及 `start`、`stop`（`model_control@v0.2`）。输出：`intent`、`text`（同一 `text_message@v0.1` 文本类型），`snapshot`、`image`、`cancel`（`model_control@v0.2`）。跨所有者输入使用已准入的 Unix 接口，本地节点使用 SDK 进程内发布；先发布快照和图片，再发布文本。`intent` 在目标替换时使旧命令上下文失效。`cancel` 同时连接 llama 取消和命令桥 Stop。
+输入：`goal`、`feedback`（统一的 `text_message@v0.1`），`snapshot`（`robot_snapshot@v0.1`），`image`（`image_frame@v0.2`），`receipt`（`command_receipt@v0.2`），以及 `start`、`stop`（`model_control@v0.2`）。输出：`intent`、`text`（同一 `text_message@v0.1` 文本类型），`snapshot`、`image`、`cancel`（`model_control@v0.2`）。跨所有者输入使用已准入的 Unix 接口，本地节点使用 SDK 进程内发布；先发布快照和图片，再发布文本。`intent` 在目标替换时使旧命令上下文失效。`cancel` 同时连接 llama 取消和命令桥 Stop。
 
 **操作身份：** 此机器人上下文与直接机器人 host 在准入首个会话前，为每个节点 Run 保留一个 [foundation 身份 root][doc:sdk.foundation]。节点拥有的命名空间策略如下：
 

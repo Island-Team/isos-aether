@@ -12,6 +12,7 @@ mod rust;
 mod source_manifest;
 
 pub(crate) use dependency::add_dependency;
+pub(in crate::app) use catalog::plain::generate as generate_proto;
 
 use super::PackageCommand;
 use crate::domain::{
@@ -114,12 +115,20 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
       interface,
       sdk_source,
       with_check,
+      with_proto,
       output,
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
       let interface = interface.unwrap_or(TargetInterface::EiWorker);
-      scaffold(id, interface, sdk_source.as_deref(), *with_check, &output)?;
+      scaffold(
+        id,
+        interface,
+        sdk_source.as_deref(),
+        *with_check,
+        *with_proto,
+        &output,
+      )?;
       println!("{}", output.display());
     }
     PackageCommand::Build {
@@ -156,6 +165,7 @@ fn scaffold(
   interface: TargetInterface,
   sdk_source: Option<&Path>,
   with_check: bool,
+  with_proto: bool,
   output: &Path,
 ) -> Result<()> {
   let (namespace, name) = packages::validate_identity(id, VERSION)?;
@@ -167,14 +177,39 @@ fn scaffold(
   let uuid = lineage::new_uuid()?;
   let payload_namespace = format!("p{}", uuid.replace('-', ""));
   let group = format!("pkg-{namespace}-{name}");
+  let proto_package = with_proto.then(|| {
+    // The leading components keep package IDs valid as Protobuf identifiers.
+    format!("vendor_{namespace}.package_{name}").replace('-', "_")
+  });
+  if let Some(package) = &proto_package {
+    let proto = stage.path().join("proto");
+    fs::create_dir(&proto)?;
+    fs::write(
+      proto.join("types.proto"),
+      format!(
+        "syntax = \"proto3\";\n\npackage {package};\n\nmessage Sample {{\n  int32 value = 1;\n}}\n"
+      ),
+    )?;
+  }
   let target = match interface {
-    TargetInterface::EiWorker => python::scaffold(stage.path(), sdk_source, id, &uuid)?,
+    TargetInterface::EiWorker => python::scaffold(
+      stage.path(),
+      sdk_source,
+      id,
+      &uuid,
+      proto_package.as_deref(),
+    )?,
     TargetInterface::EosNative => {
       ensure!(
         sdk_source.is_none(),
         "the C++ scaffold includes its SDK headers"
       );
-      cpp::scaffold(stage.path(), &payload_namespace, &group)?;
+      cpp::scaffold(
+        stage.path(),
+        &payload_namespace,
+        &group,
+        proto_package.as_deref(),
+      )?;
       NodeTarget {
         interface,
         target: cpp::TARGET.into(),
@@ -211,7 +246,7 @@ fn scaffold(
   )?;
   fs::write(
     stage.path().join(".gitignore"),
-    "/target/\n/dist/\n/__pycache__/\n",
+    "/target/\n/dist/\n/build/contracts/\n/__pycache__/\n",
   )?;
   // A fresh output directory avoids replacing even an empty user directory.
   fs::create_dir(output)
@@ -283,11 +318,19 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     &spec.dependencies,
   )?;
   let targets = node_targets(&spec.nodes)?;
+  let has_contract_lock = source.join(catalog::plain::LOCK_PATH).try_exists()?;
+  ensure!(
+    spec.protobuf.is_some()
+      || has_contract_lock
+      || !source.join("proto/types.proto").try_exists()?,
+    "plain Protobuf sources require contracts.lock.json; use isos proto generate --write-lock"
+  );
   ensure!(
     !targets.is_empty()
       || spec.package_config.is_some()
       || spec.contributions.is_some()
-      || spec.protobuf.is_some(),
+      || spec.protobuf.is_some()
+      || has_contract_lock,
     "package build requires SDK nodes, linked contributions, Protobuf types, or a configuration"
   );
   let has_python = targets
@@ -299,6 +342,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     version,
     spec.compatibility,
     has_python,
+    has_python && has_contract_lock,
   )?;
 
   fs::create_dir_all(output)?;
@@ -338,13 +382,39 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     .as_ref()
     .map(|config| configuration::stage(&source, stage.path(), config, &spec.package.id))
     .transpose()?;
+  let prepared = catalog::prepare_plain(
+    &source,
+    stage.path(),
+    spec.protobuf.as_ref(),
+    &spec.package.uuid,
+  )?;
+  let cpp_headers = if targets
+    .values()
+    .any(|target| target.interface == TargetInterface::EosNative)
+  {
+    prepared
+      .as_ref()
+      .map(|contracts| {
+        let headers = stage.path().join("cpp-contracts");
+        contracts.write_cpp_payloads(&headers)?;
+        Ok::<_, anyhow::Error>(headers)
+      })
+      .transpose()?
+  } else {
+    None
+  };
   let mut inventory = PackageInventory::default();
   for (name, target) in &targets {
     let output = stage.path().join(name);
     fs::create_dir(&output)?;
     match target.interface {
       TargetInterface::EiWorker => {
-        let binary = python::export(&source, target, &output)?;
+        let binary = python::export(
+          &source,
+          target,
+          &output,
+          prepared.as_ref().map(|types| types.types_path.as_path()),
+        )?;
         let entrypoint = format!("workers/{name}.py");
         inventory.add_worker(
           target,
@@ -354,7 +424,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         archive.append_path_with_name(&binary, entrypoint)?;
       }
       TargetInterface::EosNative => {
-        let (binary, result) = cpp::build(&source, name, &output)?;
+        let (binary, result) = cpp::build(&source, name, &output, cpp_headers.as_deref())?;
         let library = format!("lib/{name}.so");
         let mut digest = Sha256::new();
         std::io::copy(&mut File::open(&binary)?, &mut digest)?;
@@ -379,6 +449,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     &source,
     stage.path(),
     spec.protobuf.as_ref(),
+    prepared,
     &mut contributions,
     &mut archive,
   )?;

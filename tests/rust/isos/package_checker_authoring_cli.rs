@@ -355,7 +355,7 @@ fn toml_source_links_configuration_datatypes_and_service_dependencies() {
   assert!(!fixture.checkout.join("build.sh").exists());
   let mut spec = fixture.read_source();
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source-toml.v1.json"
+    "../../../contract/foundation/schemas/package/package-source-toml.v1.json"
   ))
   .unwrap();
   let validator = jsonschema::validator_for(&schema).unwrap();

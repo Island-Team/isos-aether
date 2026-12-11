@@ -1,42 +1,29 @@
-/** Runtime checks consume the root-owned HTTP envelope schema directly. */
-import contract from '../../../../contract/schemas/isos/http-envelope.v0.1.0.json';
+export const HTTP_SCHEMA_VERSION = '0.1.0';
 
-interface ApiFailure { code: string; message: string; details: unknown; correlation_id: string }
-export interface Envelope<T> { schema_version: string; ok: boolean; data: T | null; error: ApiFailure | null }
-type Schema = Record<string, unknown>;
-const root: Schema = contract;
-export const HTTP_SCHEMA_VERSION = contract.properties.schema_version.const;
-const supported = new Set(['$schema', '$id', 'title', 'description', '$defs', '$ref', 'type', 'const', 'required', 'additionalProperties', 'properties', 'oneOf']);
-
-// Deliberately limited to this schema's vocabulary. Unsupported future keywords
-// fail closed, so evolving the root schema cannot silently weaken validation.
-function matches(value: unknown, schema: Schema): boolean {
-  if (Object.keys(schema).some(key => !supported.has(key))) return false;
-  if ('$ref' in schema) {
-    if (typeof schema.$ref !== 'string' || !schema.$ref.startsWith('#/')) return false;
-    let target: unknown = root;
-    for (const token of schema.$ref.slice(2).split('/')) {
-      if (!target || typeof target !== 'object') return false;
-      target = (target as Schema)[token.replace(/~1/g, '/').replace(/~0/g, '~')];
-    }
-    if (!target || typeof target !== 'object' || !matches(value, target as Schema)) return false;
-  }
-  if ('const' in schema && value !== schema.const) return false;
-  if ('type' in schema) {
-    const type = schema.type;
-    if (type === 'null' ? value !== null : type === 'object' ? value === null || typeof value !== 'object' || Array.isArray(value) : !['boolean', 'string'].includes(String(type)) || typeof value !== type) return false;
-  }
-  if (Array.isArray(schema.oneOf) && schema.oneOf.filter(branch => matches(value, branch as Schema)).length !== 1) return false;
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    const object = value as Schema;
-    if (Array.isArray(schema.required) && schema.required.some(key => typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(object, key))) return false;
-    const properties = (schema.properties || {}) as Record<string, Schema>;
-    if (schema.additionalProperties === false && Object.keys(object).some(key => !Object.prototype.hasOwnProperty.call(properties, key))) return false;
-    for (const [key, definition] of Object.entries(properties)) {
-      if (Object.prototype.hasOwnProperty.call(object, key) && !matches(object[key], definition)) return false;
-    }
-  }
-  return true;
+interface ApiFailure {
+  code: string;
+  message: string;
+  details: unknown;
+  correlation_id: string;
 }
 
-export function isEnvelope<T>(value: unknown): value is Envelope<T> { return matches(value, root); }
+export type Envelope<T> =
+  | { schema_version: typeof HTTP_SCHEMA_VERSION; ok: true; data: T | null; error: null }
+  | { schema_version: typeof HTTP_SCHEMA_VERSION; ok: false; data: null; error: ApiFailure };
+
+function hasKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && Object.keys(value).length === keys.length
+    && keys.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+export function isEnvelope<T>(value: unknown): value is Envelope<T> {
+  if (!hasKeys(value, ['schema_version', 'ok', 'data', 'error'])
+    || value.schema_version !== HTTP_SCHEMA_VERSION) return false;
+  if (value.ok === true) return value.error === null;
+  const error = value.error;
+  return value.ok === false && value.data === null
+    && hasKeys(error, ['code', 'message', 'details', 'correlation_id'])
+    && typeof error.code === 'string' && typeof error.message === 'string'
+    && typeof error.correlation_id === 'string';
+}

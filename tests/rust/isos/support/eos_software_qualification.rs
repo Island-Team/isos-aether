@@ -71,7 +71,21 @@ fn checked_cpp_node_replays_through_the_selected_eos_owner_offline() {
       .unwrap()
   };
   success(run(&["config", "init", "--template", "mock"]));
-  success(run(&["pkg", "new", PACKAGE, "--interface", "isos_node_v1"]));
+  success(run(&[
+    "pkg",
+    "new",
+    PACKAGE,
+    "--interface",
+    "isos_node_v1",
+    "--with-proto",
+  ]));
+  success(run(&[
+    "proto",
+    "generate",
+    "--source",
+    "counter",
+    "--write-lock",
+  ]));
   let checkout = root.join("counter");
   authoring_metadata::declare(&checkout, "");
   let source_commit = authoring_metadata::commit(&checkout);

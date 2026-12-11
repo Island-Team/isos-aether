@@ -74,7 +74,7 @@ fn graph() -> Value {
   let mut graph = json!({"version":"0.2.1","robot":{"id":"robot","name":"Robot"},"cores":{"eos":{"layers":{
     "interface":{"groups":{"ingress":{"nodes":{"trigger":node("trigger","eos.interface.ingress.trigger@v0.2",Some(("activation","ei/bridge/output/main","activation")))}}}},
     "skill":{"groups":{"demo":{"nodes":{"joint_position":node("joint_position","eos.skill.demo.joint_position@v0.2",Some(("activation","eos/interface/ingress/trigger","activation")))}}}},
-    "dispatcher":{"groups":{"parts":{"nodes":{"control":node("control","eos.dispatcher.parts.control@v0.2",Some(("arm","eos/skill/demo/joint_position","command")))}}}},
+    "dispatcher":{"groups":{"parts":{"nodes":{"control":node("control","eos.dispatcher.parts.control_event@v0.2",Some(("arm","eos/skill/demo/joint_position","command")))}}}},
     "hardware":{"groups":{"mock":{"nodes":{"arm":node("arm","eos.hardware.mock.arm@v0.2",Some(("command","eos/dispatcher/parts/control","arm"))),"arm_observer":node("arm_observer","eos.hardware.mock.arm_observer@v0.2",None)}},
       "status":{"nodes":{"arm":node("arm","eos.hardware.status.pool@v0.2",None)}}}}
   }}}});

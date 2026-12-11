@@ -1,9 +1,7 @@
 import { catalogTypeKey, type ConnectionPreviewResult, type DesiredRate, type DataTypeDefinition, type EosPoolDefinition, type PortDefinition, type InputBinding, type NodeGraph, type NodeInstance, type NodeSource, type NodeTypeDefinition } from '../../services/isos/node-graph';
 
-const multiDispatcherTypes = ['eos.dispatcher.parts.control@v0.2', 'eos.dispatcher.parts.control_event@v0.2'];
-
 export function isMultiDispatcher(type: string): boolean {
-  return multiDispatcherTypes.includes(type);
+  return type === 'eos.dispatcher.parts.control_event@v0.2';
 }
 
 export interface GraphNode { path: string; node: NodeInstance; definition?: NodeTypeDefinition }

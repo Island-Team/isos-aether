@@ -21,11 +21,13 @@ Each core also owns its server API. The IsOS Web client and TUI import their sha
 
 **Implemented authoring boundary.** Package Build emits a verified type usage index from graph port declarations, and the manager applies the same projection to IsOS, EI, and EOS graph catalogs. EI owner-only inputs can take Python models directly. They remain typed at runtime and stay outside the generated graph contracts. Existing shared payload schemas still use their current sources during the Protobuf migration.
 
+**Command graph cutover.** The EI dispatch and robot context nodes and the EOS ingress and multi-part Dispatcher use the published `_event@v0.2` node types. For a saved graph using a retired variant, replace its node type with the corresponding event variant and keep the node path. Custom graph nodes must bind `robot_command@v0.2` or `command_receipt@v0.2` and use `event_id`. The private EOS debug response continues to use `command_id`.
+
 ## Unified Protobuf pool
 
 The IsOS-managed Protobuf pool gives the compiler and catalog generator one filesystem root for repository and package builds. The repository and package checkouts remain the editing locations. Each build selects a read-only snapshot inside the pool that contains the repository or installed product’s canonical inputs, the package sources, and the exact verified dependency closure. IsOS resolves imports inside that snapshot and rejects missing imports, ambiguous paths, duplicate fully qualified symbols, and direct imports from undeclared dependencies. A transitive import follows the declaring provider’s locked closure.
 
-**Author inputs.** A node using registered types needs one implementation file, plus the shared build entry for an external package. A package introducing payloads can add one `proto/types.proto` for all its nodes. IsOS exports the local top-level messages used by public ports of the selected build targets. Declare a standalone export in the package entry when a message has no public port yet. Imports from the product and verified dependencies use their existing exact handles. Helpers remain in the reachable descriptor set.
+**Author inputs.** A node using registered types needs one implementation file, plus the shared build entry for an external package. A package introducing payloads can add one `proto/types.proto` for all its nodes. IsOS exports the local top-level messages used by public ports of the selected build targets. Select a standalone message with `--export` when it has no public port yet. Imports from the product and verified dependencies use their existing exact handles. Helpers remain in the reachable descriptor set.
 
 **Type heads.** IsOS generates catalog metadata for each exported type. The head records the exact type ID, codec, media type, purpose, and encoded byte ceiling. The generator derives the descriptor’s version and the JSON Schema’s `$id` from that type ID. The head and schema project to the existing seven-field registry descriptor. New package-owned type IDs use `pkg.p<uuid-without-hyphens>.<protobuf-symbol>@v<version>`, with UUID ownership verified before registration. Symbol mapping preserves case and rejects collisions. Authors can pin an explicit stable name in the package entry. Package renames keep the UUID namespace. Canonical and previously published IDs keep their recorded definitions. The archive index binds the exact source symbol and bytes, dependency provenance, generator version, and generated artifacts.
 
@@ -33,7 +35,7 @@ The IsOS-managed Protobuf pool gives the compiler and catalog generator one file
 
 **Projection.** Start with a pinned `json_v1` preset for closed records with `int32` and `bool` fields. The preset requires ordinary scalar keys and uses Protobuf `optional` to mark keys that may be absent. Preserve missing keys, zero, and false at the JSON boundary. Required keys are an IsOS projection rule. The Protobuf binary representation follows its own [field presence rules][protobuf-field-presence]. The preset supplies a generated purpose and a 4,096-byte encoded ceiling. Use explicit export settings when a contract needs units, extra constraints, exact enum strings, nullability, or a different supported codec or byte bound. Reject shapes that the selected projection cannot preserve and report the source field. Existing constraint-aware projections cover their published contracts during migration.
 
-**Versioning.** Keep the existing package source format and owner interfaces. The scaffold supplies the package release version, and the SDK supplies the initial node suffix and payload version. Subsequent builds reuse the pins from the verified contract inventory. The normalized wire definition and runtime descriptor determine whether a published type can be reused. Comments, new consumers, and implementation-only edits preserve its type ID. A change to a published field tag, schema, codec, or descriptor byte bound requires an explicit new type version once in the package entry, such as `version = "1.1"` under `[protobuf.exports."counter.Reading"]`. Apply the same rule to the node ID when its own public interface changes. Publication checks those exact IDs against the current verified registry. Cache digests identify build inputs and artifacts.
+**Versioning.** Keep the existing package source format and owner interfaces. The scaffold supplies the package release version, and the SDK supplies the initial node suffix and payload version. Subsequent builds reuse the pins from the verified contract inventory. The normalized wire definition and runtime descriptor determine whether a published type can be reused. Comments, new consumers, and implementation-only edits preserve its type ID. A change to a published field tag, schema, codec, or descriptor byte bound requires an explicit new type version once when regenerating the lock, such as `--export counter.Reading@v1.1`. Apply the same rule to the node ID when its own public interface changes. Publication checks those exact IDs against the current verified registry. Cache digests identify build inputs and artifacts.
 
 ## Shared contract folder
 
@@ -44,6 +46,8 @@ The IsOS-managed Protobuf pool gives the compiler and catalog generator one file
 [contracts]
 root = "/srv/isos/contract-pool"
 ```
+
+The target pool also retains dependency aliases and generated outputs by input digest.
 
 ```text
 <contracts.root>/
@@ -72,7 +76,7 @@ Owner SDK exporters write static node declarations inside the same root. They re
 
 ## Worked example
 
-This EI example uses a proposed generated Python module with the existing SDK declaration shape. The package selects its synchronous worker interface once. The generator reads the payloads and finds which ones to export from the node’s port declarations.
+This EI example resolves generated payloads through the existing SDK declaration shape. The package selects its synchronous worker interface once. The generator reads the payloads and finds which ones to export from the node’s port declarations.
 
 ```text
 counter/
@@ -84,7 +88,7 @@ counter/
 
 The author edits these files. The qualification probe exercises the typed input, output, and rejection during package Check. The SDK scaffold supplies a starting probe.
 
-**Package entry.** `isos-package.toml` keeps package metadata and the worker target. The proposed `protobuf.mode = "pool"` opt-in uses `proto/types.proto` by convention. Set `protobuf.sources` to use a different list relative to the Protobuf source directory. Existing explicit Protobuf entries use the shared staging path with their existing annotation-based projection during migration.
+**Package entry.** `isos-package.toml` keeps package metadata and the worker target. A reviewed `contracts.lock.json` opts into plain Protobuf generation. It uses `proto/types.proto` by convention. Set `protobuf.sources` to select a different list. Existing explicit Protobuf entries use their annotation-based projection when the checkout has no plain contract lock.
 
 ```toml
 format_version = 1
@@ -99,8 +103,6 @@ kind = "component"
 interface = "ei.owner.stage.v1"
 target = "worker"
 
-[protobuf]
-mode = "pool"
 ```
 
 **Payloads.** `proto/types.proto` defines a signed count and whether that count is positive.
@@ -118,62 +120,23 @@ message Sign {
 }
 ```
 
-**Node.** `worker.py` uses generated SDK types and declares each port beside its callback or publisher. The proposed SDK shorthand resolves the node’s exact suffix from the build’s pinned inventory and initial default.
+**Node.** The EI worker binds each port to a Protobuf message by its fully qualified name. The SDK resolves the reviewed type version and validates JSON values at the port.
 
 ```python
-from ei.lib.node import Node, Setup, node
-from generated.types import Reading, Sign
+from ei.lib.node import Node, Setup, node, package_payload
 
 
 @node("ei.cognition.pkg_vendor_counter.classify")
 class Classify(Node):
   def setup(self, setup: Setup) -> None:
-    self.sign = setup.output("sign", Sign)
-    setup.input("reading", Reading, self.on_reading)
+    self.sign = setup.output("sign", package_payload("counter.Sign"))
+    setup.input("reading", package_payload("counter.Reading"), self.on_reading)
 
-  def on_reading(self, value: Reading) -> None:
-    self.sign.publish(Sign(positive=value.value > 0))
+  def on_reading(self, value: dict[str, int]) -> None:
+    self.sign.publish({"positive": value["value"] > 0})
 ```
 
-**Inner Protobuf.** IsOS owns the illustrative `catalog.proto` once for all packages. It defines the head and the port portion of a node profile. The full node catalog also carries settings, lifecycle, and implementation metadata. Callbacks receive the typed payloads.
-
-```proto
-syntax = "proto3";
-package isos.catalog;
-
-message TypeHead {
-  string type_id = 1;
-  string codec = 2;
-  string media_type = 3;
-  string purpose = 4;
-  uint32 max_payload_bytes = 5;
-}
-
-message Port {
-  string name = 1;
-  string type_id = 2;
-  string transport = 3;
-  string delivery_mode = 4;
-  string data_class = 5;
-  string cardinality = 6;
-  bool required = 7;
-
-  message Protocol {
-    string owner = 1;
-    string id = 2;
-    string version = 3;
-  }
-
-  Protocol contract = 8;
-}
-
-message NodePortProfile {
-  string node_type = 1;
-  string interface = 2;
-  repeated Port inputs = 3;
-  repeated Port outputs = 4;
-}
-```
+**Inner Protobuf.** IsOS owns one [catalog.proto](contract/proto/foundation/catalog/v1/catalog.proto) for all packages. Package Build writes its `Catalog` message as `generated/foundation-catalog.json` in the archive. The manager verifies the type heads and ordered public port profiles against the node and datatype declarations.
 
 The generated head for `counter.Reading` is shown in Protobuf text format. Its JSON Schema uses `urn:isos:type:<type_id>` as `$id` and defines a closed object with a required `value` key in the signed 32-bit range. IsOS also generates a head and schema for `counter.Sign`.
 
@@ -235,7 +198,7 @@ isos pkg build --source . --output ./dist
 | Resolve and copy | Read the active pool configuration and package entry. Import the selected product, package, and exact dependency sources into the pool by digest. Reuse existing bytes and assemble the selected read-only snapshot. |
 | Generate types | Compile from the snapshot and generate the descriptor set, runtime schema projections, and typed SDK bindings before the SDK loads or builds the node. Pin the tool and projection inputs. Report unsupported public payloads where a port or export requests them. |
 | Generate node metadata | Export the node’s static SDK declarations into the pool. Bind port types, select local exports, and generate the type heads, node profiles, and usage index. Validate identity and owner-independent metadata. |
-| Pack and verify | Copy the Python worker and probe into the archive, include the package’s exact Protobuf sources and required generated bindings, and write the generated catalog and its digests. The archive carries the registry descriptors and node entries used by installed owners. The EI SDK loads `generated.types` from the verified package payload. The usage index can also be derived from those entries during inspection. Reference canonical and dependency inputs by exact identity. Verify the staged archive and write `dist/release.json` and `dist/payload.tar.gz`. |
+| Pack and verify | Copy the Python worker and probe into the archive, include the package’s exact Protobuf sources and required generated bindings, and write the generated catalog and its digests. The archive carries the registry descriptors and node entries used by installed owners. The EI SDK loads generated payload descriptors from the verified package archive. The usage index can also be derived from those entries during inspection. Reference canonical and dependency inputs by exact identity. Verify the staged archive and write `dist/release.json` and `dist/payload.tar.gz`. |
 
 Build updates the pool and the requested output directory. Outputs are staged and become visible only after validation. A retry can reuse completed inputs by digest. A node-only edit reruns node export and package assembly and can reuse the type artifacts. A Protobuf edit stages new bytes and invalidates the affected type artifacts. For a changed published descriptor or node interface, Build requires a new exact pin before it packages the change. The checkout remains the source of truth, with authored files edited by the author and installation or publication handled by their own commands.
 
@@ -253,13 +216,13 @@ dist/
         └── types.json
 ```
 
-The proposed `isos proto generate --source .` previews the same pipeline and reports the selected snapshot, resolved types and versions, port bindings, and source diagnostics. It stages the preview in the pool and exposes the package output described below. A later schema-first workflow could take a static port profile as the sole declaration for a node and generate typed callback bindings. A build rejects competing sources for one node’s profile.
+`isos proto generate --source .` previews the package payload projection. It stages Protobuf in the pool and exposes the package output described below. Build derives the port usage index from the SDK’s declarations after node export. A later schema-first workflow could take a static port profile as the sole declaration for a node and generate typed callback bindings. A build rejects competing sources for one node’s profile.
 
 The shared registry validates metadata for IsOS, EI, and EOS. The selected SDK or owner interface supplies supported carrier and lifecycle defaults. Authors declare unusual delivery requirements, dependencies, and settings beside the node. Check, Apply, and Run consume exact releases and verified artifacts. IsOS admits UI events against the active run and revision. EI owns callbacks and worker lifetime. EOS keeps resource and Dispatcher admission. Each owner verifies its routes and confirms Stop. See the [release contract][doc:sdk.package.package-release-contract] and [package authoring guide][doc:sdk.package.scaffolds] for the current interfaces.
 
 ## Package schema generation and lock
 
-A package has one authored payload source in the usual case, `proto/types.proto`. Keep port declarations beside the implementation. The package entry selects the Protobuf sources and can override `protobuf.output`. The proposed default is `build/contracts/`, ignored in the package checkout. IsOS generates into its shared pool first and materializes the outputs at the requested package path. The output path does not participate in type identity.
+An EI package with `package_payload` port declarations can generate its export list directly from the node. EOS C++ packages can use the same selection through generated payload headers and the node inventory exporter. Use `--export` for standalone exports or packages without a node build target. The default preview directory is `build/contracts/`. Add it to the package’s ignore file or choose an ignored path with `--output`.
 
 ```sh
 isos proto generate --source .
@@ -267,19 +230,9 @@ isos proto generate --source . --write-lock
 isos proto generate --source . --check
 ```
 
-Ordinary generation writes a candidate for inspection and reports the proposed lock changes. Use `--write-lock` after reviewing an intentional change. The generated `contracts.lock.json` is the package file to commit alongside the Protobuf and node source. It records the public type and node IDs, schema and descriptor fingerprints, exact imports and their provider identities, and the selected generation policy. Stable inputs produce the same lock on source and installed IsOS. Local paths, build timestamps, and ephemeral preview schemas stay out of the lock. A changed published definition requires a new exact identity, and publication checks that decision against the verified registry.
+Ordinary generation writes a candidate for inspection. After an intentional change, `--write-lock` records the reviewed `contracts.lock.json` beside the authoring entry. Commit this file with the Protobuf and node source. It records the package UUID, selected payload versions, normalized wire and descriptor fingerprints, source and resolved import digests, and the projection policy. Changes to the wire definition or descriptor of a retained export require a higher type version. Local paths and timestamps stay out of the lock. The lock also fingerprints each node’s exact ID and public port profile. A changed port profile requires a new exact node ID. Port descriptions can be edited independently. Verified dependency Protobuf imports remain part of the target.
 
-IsOS writes an index under the output directory so JSON consumers can find each generated artifact. The following excerpt shows the proposed path references. Each path is relative to the catalog’s directory.
-
-```json
-{
-  "type_heads": "type-heads.pb",
-  "node_profiles": "node-profiles.pb",
-  "schemas": ["schemas/counter/Reading.json", "schemas/counter/Sign.json"]
-}
-```
-
-The verified package layout carries that index and the generated schemas and bindings used by its readers. The package manifest’s generated metadata identifies the index at `generated/catalog.json`. Package Build verifies the reviewed lock before assembling the archive and binds the index and its files to the release digest. An explicit package configuration reference to a generated schema uses a catalog-relative path or an exact type ID. It is resolved against the verified package catalog. Check, Apply, and Run consume the verified artifacts.
+The generated `catalog.json` links to type heads, per-type schemas, and descriptors. The preview points to `contracts.lock.candidate.json` and indexes ignored Rust, C++, and Python SDK bindings by type ID. If an SDK binding cannot represent an exported descriptor, the index records the reason. Package Build regenerates these artifacts against the checkout’s reviewed lock and writes them to `generated/proto/` in the verified archive. The package catalog binds each file’s digest, and archive verification checks the schemas and descriptors against the release contributions.
 
 ## Pending contract and artifact layout
 
@@ -303,7 +256,7 @@ contract/
 
 This tree shows the target organization within the canonical Protobuf root. Keep existing import names available until their build and installed consumers migrate. Place shared definitions beside the core, layer, or group folders that use them. Group is the usual leaf. Declared ownership and versioned interfaces govern admission independently of this directory layout.
 
-**Foundation.** Use `contract/foundation/` for repository-wide contracts that have no single execution owner. The foundation C ABI, shared transport framing description, and transport conformance fixtures live there. The target adds the inner catalog Protobuf for type heads and port profiles, and other shared identity definitions used across the cores. Keep generated catalog records and bindings in the pool. Owner settings and protocols follow the ownership rules above. `island-foundation` implements shared runtime primitives. Placement of a contract under `foundation/` does not introduce a runtime dependency on that crate.
+**Foundation.** Use `contract/foundation/` for repository-wide contracts that have no single execution owner. The foundation C ABI, shared transport framing description, and transport conformance fixtures live there. The inner catalog Protobuf for type heads and port profiles lives at `contract/proto/foundation/catalog/v1/catalog.proto`. Additional identities shared across the cores follow the same ownership. Keep generated catalog records and bindings in the pool. Owner settings and protocols follow the ownership rules above. `island-foundation` implements shared runtime primitives. Placement of a contract under `foundation/` does not introduce a runtime dependency on that crate.
 
 **Node profiles.** Keep repository-owned static setup profiles in `contract/profiles/`. Build derives registered node port profiles and catalog entries from the owner SDK declarations. Saved deployments, instance overrides, and applied owner profiles belong in the selected data root.
 
@@ -311,17 +264,16 @@ This tree shows the target organization within the canonical Protobuf root. Keep
 
 **Schema cutover.** Use Protobuf for shared payloads, projected node contracts, and shared module profiles. Generate the JSON that existing validators and clients consume into the build output. Until a generator reproduces their active constraints and bindings, the shared validators use the current graph schemas under `foundation/schemas/graph/` and the canonical payload catalog. Retired schema definitions are removed from the active tree and their IDs are reserved against reuse. Verify historical products with their original artifacts.
 
-## Planned package scaffold
+## Package scaffold
 
-Evaluate `isos new` as a shortcut to `isos pkg new`. Each template should include a node for the selected owner and a qualification probe. A custom-payload template adds one plain Protobuf sample at the default path. A template using canonical types imports existing handles. Add commented configuration defaults and units beside each setting. Include a JSONC customization example where a non-default value helps explain the setting. The same template must build and qualify through the proposed generator in source and installed products.
+`isos pkg new --with-proto` emits a payload file, node implementation, package entry, and qualification probe for EI or EOS C++. Review the generated lock before the first package build. The scaffold’s ignore file excludes generated previews and release output. See the [package scaffolds][doc:sdk.package.scaffolds] for the commands.
 
 ## Remaining work and qualification
 
-1. **Define the pool contract and version policy.** Specify the package lock, catalog-relative schema references, and ownership for each core interface. Specify the configured root, content-addressed source copies and isolated snapshots, namespace ownership, exported symbols, exact import aliases, pinned provenance, and collision and version rules.
-2. **Implement the IsOS generator and SDK integration.** Add the CLI and connect package Build to the same implementation. Generate heads and SDK handles from plain messages, then export and validate node profiles and build the usage index. Preserve published descriptor IDs and original evidence during migration.
-3. **Verify the full package path.** Test repository and package builds with the same configured root, source-copy reuse, isolated dependency views under concurrent builds, collision rejection, version reuse and rejection, and offline authoring with the checkout hidden. Verify that a new consumer or a port rename updates usage while preserving the type head, and that a field-tag or descriptor change rejects under the old ID. Exercise fresh EI and EOS package fixtures from matching source and installed builds.
-4. **Finish the registry and layout.** Share owner-independent node metadata validation and move generated artifacts behind their producers and readers. Keep authored contract sources and required published pins available.
-5. **Complete owner qualification.** Cover EI native libraries and executable stages on supported release platforms. Verify typed Run, rejection, and confirmed Stop on each supported path.
+1. **Stage verified dependencies.** Resolve exact package identities and the authorized transitive closure before materializing import aliases. Bind the selected provider and source digests into the package lock and reject undeclared imports and collisions.
+2. **Finish the Protobuf source migration.** Bring repository generators onto the configured pool and migrate remaining shared payload and module-profile definitions while preserving their published IDs and schema fingerprints. Retire each superseded reader and source after its active callers are migrated.
+3. **Finish SDK integration.** Provide direct generated authoring handles for the remaining Rust and native execution paths. Keep private owner values in their owning language.
+4. **Qualify installed products.** Exercise concurrent isolated dependency views and offline package authoring without a checkout. Verify Run, payload rejection, and confirmed Stop for each supported owner and native execution path on the release platforms.
 
 [protobuf-field-presence]: https://protobuf.dev/programming-guides/field_presence/
 

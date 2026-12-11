@@ -492,3 +492,101 @@ fn installed_cpp_archive_enters_eos_catalog_and_processes_events() {
   }
   assert!(!socket.exists());
 }
+
+#[test]
+fn plain_protobuf_selects_native_ports_and_builds_without_checkout_bindings() {
+  let work = tempfile::tempdir().unwrap();
+  let root = work.path();
+  success(command(
+    root,
+    &[
+      "pkg",
+      "new",
+      "test/counter",
+      "--interface",
+      "isos_node_v1",
+      "--with-proto",
+    ],
+    false,
+  ));
+  let source = root.join("counter");
+  let proto = source.join("proto/types.proto");
+  let draft = fs::read_to_string(&proto).unwrap()
+    + "message Unused { bool valid = 1; }\nmessage Internal { bytes opaque = 1; }\n";
+  fs::write(&proto, draft).unwrap();
+
+  for args in [
+    &["proto", "generate", "--source", "counter", "--write-lock"][..],
+    &["proto", "generate", "--source", "counter", "--check"],
+    &["pkg", "build", "--source", "counter", "--output", "bundle"],
+    &[
+      "pkg",
+      "verify",
+      "bundle/release.json",
+      "bundle/payload.tar.gz",
+    ],
+  ] {
+    success(command(root, args, false));
+  }
+  let lock: Value =
+    serde_json::from_slice(&fs::read(source.join("contracts.lock.json")).unwrap()).unwrap();
+  assert_eq!(
+    lock["exports"]
+      .as_object()
+      .unwrap()
+      .keys()
+      .collect::<Vec<_>>(),
+    ["vendor_test.package_counter.Sample"]
+  );
+  let release: Value =
+    serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
+  let contributions = &release["node_contributions"];
+  let id = contributions["data_types"][0]["id"].as_str().unwrap();
+  assert!(id.ends_with(".vendor_test.package_counter.Sample@v1.0"));
+  assert_eq!(contributions["node_types"][0]["inputs"][0]["data_type"], id);
+  assert_eq!(
+    contributions["node_types"][0]["outputs"][0]["data_type"],
+    id
+  );
+  assert!(!source.join("generated").exists());
+
+  let identity = contributions["node_types"][0]["id"].as_str().unwrap();
+  assert_eq!(lock["node_profiles"][identity].as_str().unwrap().len(), 64);
+  let implementation = source.join("node.cpp");
+  let draft = fs::read_to_string(&implementation).unwrap();
+  let description_edit = draft.replace("Sample event to count", "An event for the counter");
+  assert_ne!(draft, description_edit);
+  fs::write(&implementation, &description_edit).unwrap();
+  success(command(
+    root,
+    &["proto", "generate", "--source", "counter", "--check"],
+    false,
+  ));
+
+  let renamed_port = description_edit.replace("count_{\"count\"", "count_{\"total\"");
+  assert_ne!(description_edit, renamed_port);
+  fs::write(&implementation, renamed_port).unwrap();
+  for (args, expected) in [
+    (
+      &["pkg", "build", "--source", "counter", "--output", "changed"][..],
+      "public node ports differ",
+    ),
+    (
+      &["proto", "generate", "--source", "counter", "--write-lock"],
+      "public port profile changed",
+    ),
+  ] {
+    let rejected = command(root, args, false);
+    assert!(!rejected.status.success());
+    assert!(
+      String::from_utf8_lossy(&rejected.stderr).contains(expected),
+      "{expected}: {}",
+      String::from_utf8_lossy(&rejected.stderr)
+    );
+    assert_eq!(
+      serde_json::from_slice::<Value>(&fs::read(source.join("contracts.lock.json")).unwrap())
+        .unwrap(),
+      lock
+    );
+  }
+}

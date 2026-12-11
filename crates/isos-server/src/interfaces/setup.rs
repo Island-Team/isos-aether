@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 static REPLY_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../../contract/schemas/isos/setup-reply.v3.json"
+    "../../../../contract/foundation/schemas/setup/setup-reply.v3.json"
   ))
   .expect("setup reply schema JSON");
   jsonschema::validator_for(&schema).expect("valid setup reply schema")

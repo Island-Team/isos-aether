@@ -5266,50 +5266,36 @@ const isos_node_api_v1 *isos_node_v1(void) {{return &api;}}
   fn sdk_command_carrier_reaches_dispatcher_only_through_graph_edge() {
     let ingress = "eos/interface/ingress/command";
     let dispatcher = "eos/dispatcher/parts/control";
-    use eos_builtin_nodes::contracts::CommandWire;
-    for (ingress_type, dispatcher_type, wire) in [
-      (
-        "eos.interface.ingress.command@v0.2",
-        "eos.dispatcher.parts.control@v0.2",
-        CommandWire::Legacy,
-      ),
-      (
-        "eos.interface.ingress.command_event@v0.2",
-        "eos.dispatcher.parts.control_event@v0.2",
-        CommandWire::Event,
-      ),
-    ] {
-      let config = json!({"run_id":"run_1","revision":"a".repeat(64),
-        "nodes":[
-          {"path":ingress,"builtin":"sdk","node":{"node_type":ingress_type,"settings":{"dispatcher":dispatcher}}},
-          {"path":dispatcher,"builtin":"sdk","node":{"node_type":dispatcher_type,"settings":{"parts":[{"port":"torso","hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}}}
-        ],
-        "edges":[{"source":ingress,"output":"command","target":dispatcher,"input":"request"}],
-        "data_types":[],
-        "output_types":[{"node":ingress,"port":"command","data_type":wire.command()},{"node":dispatcher,"port":"receipt","data_type":wire.receipt()}]
-      });
-      let request = json!({"node":ingress,"port":"command","payload":{"op":"stop",(wire.id_field()):"stop-once","dispatcher":dispatcher}});
-      let mut graph = NativeGraph::open(&config).unwrap();
-      let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
-      assert_eq!(outputs.len(), 2);
-      assert_eq!(outputs[0]["node"], ingress);
-      assert_eq!(outputs[0]["output"]["port"], "command");
-      assert_eq!(outputs[1]["node"], dispatcher);
-      assert_eq!(
-        outputs[1]["dispatcher_intent"][wire.id_field()],
-        "stop-once"
-      );
-      assert_eq!(outputs[1]["receipt_port"], "receipt");
-      assert!(outputs[0].get("dispatcher_intent").is_none());
-      assert!(graph.stop());
-      assert!(graph.input(&request, "run_1", &"a".repeat(64)).is_err());
-      let mut disconnected = config;
-      disconnected["edges"] = json!([]);
-      let mut graph = NativeGraph::open(&disconnected).unwrap();
-      let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
-      assert_eq!(outputs.len(), 1);
-      assert!(outputs[0].get("dispatcher_intent").is_none());
-      assert!(graph.stop());
-    }
+    use eos_builtin_nodes::contracts::{COMMAND_TYPE, RECEIPT_TYPE};
+    let ingress_type = "eos.interface.ingress.command_event@v0.2";
+    let dispatcher_type = "eos.dispatcher.parts.control_event@v0.2";
+    let config = json!({"run_id":"run_1","revision":"a".repeat(64),
+      "nodes":[
+        {"path":ingress,"builtin":"sdk","node":{"node_type":ingress_type,"settings":{"dispatcher":dispatcher}}},
+        {"path":dispatcher,"builtin":"sdk","node":{"node_type":dispatcher_type,"settings":{"parts":[{"port":"torso","hardware_node":"eos/hardware/torso/lift","hardware_input":"command"}]}}}
+      ],
+      "edges":[{"source":ingress,"output":"command","target":dispatcher,"input":"request"}],
+      "data_types":[],
+      "output_types":[{"node":ingress,"port":"command","data_type":COMMAND_TYPE},{"node":dispatcher,"port":"receipt","data_type":RECEIPT_TYPE}]
+    });
+    let request = json!({"node":ingress,"port":"command","payload":{"op":"stop","event_id":"stop-once","dispatcher":dispatcher}});
+    let mut graph = NativeGraph::open(&config).unwrap();
+    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
+    assert_eq!(outputs.len(), 2);
+    assert_eq!(outputs[0]["node"], ingress);
+    assert_eq!(outputs[0]["output"]["port"], "command");
+    assert_eq!(outputs[1]["node"], dispatcher);
+    assert_eq!(outputs[1]["dispatcher_intent"]["event_id"], "stop-once");
+    assert_eq!(outputs[1]["receipt_port"], "receipt");
+    assert!(outputs[0].get("dispatcher_intent").is_none());
+    assert!(graph.stop());
+    assert!(graph.input(&request, "run_1", &"a".repeat(64)).is_err());
+    let mut disconnected = config;
+    disconnected["edges"] = json!([]);
+    let mut graph = NativeGraph::open(&disconnected).unwrap();
+    let outputs = graph.input(&request, "run_1", &"a".repeat(64)).unwrap();
+    assert_eq!(outputs.len(), 1);
+    assert!(outputs[0].get("dispatcher_intent").is_none());
+    assert!(graph.stop());
   }
 }

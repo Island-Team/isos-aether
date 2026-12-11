@@ -28,13 +28,13 @@ EOS 接收[按钮激活载荷][doc:types.button-activation]，运行 ID、修订
 
 <a id="command"></a><a id="eosinterfaceingresscommandv02"></a><a id="doc-nodes-eos-interface-eosinterfaceingresscommandv02"></a>
 
-## eos.interface.ingress.command@v0.2
+## eos.interface.ingress.command_event@v0.2
 
-事件型机器人图选择 `eos.interface.ingress.command_event@v0.2`，其设置和端口名与原节点相同。两个 `command` 端口均使用 `robot_command@v0.2`；入口保留 `event_id` 并连接 `eos.dispatcher.parts.control_event@v0.2`。原节点 `eos.interface.ingress.command@v0.2` 使用下述 v0.1 载荷。
+两个 `command` 端口均使用 `robot_command@v0.2`；入口保留 `event_id` 并连接 `eos.dispatcher.parts.control_event@v0.2`。
 
-此可执行 EOS SDK 节点通过带运行围栏的 Unix 载体接收 EI 命令桥的 `command: robot_command@v0.1`，校验信封后，从进程内 `command` 输出发布相同命令。该输出连接所选 Dispatcher 的 `request` 输入。入口不调用 Dispatcher 准入，也不输出回执；Dispatcher 独立的 `receipt` 输出将实际准入结果返回 EI 上下文。
+此可执行 EOS SDK 节点通过带运行围栏的 Unix 载体接收 EI 命令桥的 `command: robot_command@v0.2`，校验信封后，从进程内 `command` 输出发布相同命令。该输出连接所选 Dispatcher 的 `request` 输入。入口不调用 Dispatcher 准入，也不输出回执；Dispatcher 独立的 `receipt` 输出将实际准入结果返回 EI 上下文。
 
-共享命令包含 `op`、`command_id` 和 owner 本地 `dispatcher` 路径。`op: command` 还指定 `node`、`port`、`part_port` 及硬件命令原始类型的 `payload`。可选 `data_type` 必须与硬件端口一致。`op: stop` 通过相同图路径请求指定 Dispatcher Stop。精确字段与边界由共享 schema 定义。
+共享命令包含 `op`、`event_id` 和 owner 本地 `dispatcher` 路径。`op: command` 还指定 `node`、`port`、`part_port` 及硬件命令原始类型的 `payload`。可选 `data_type` 必须与硬件端口一致。`op: stop` 通过相同图路径请求指定 Dispatcher Stop。精确字段与边界由共享 schema 定义。
 
 | 设置 | 默认值 | 行为 |
 | --- | --- | --- |
