@@ -1,10 +1,10 @@
-use aether_node_profile::{Lifecycle, NodeKind, NodeTypeRegistry, Profile};
+use eos_profile::{Lifecycle, NodeKind, NodeTypeRegistry, Profile};
 use serde_json::json;
 
 #[test]
 fn inference_catalog_and_factory_share_eight_types_and_strict_data_contracts() {
   let registry = NodeTypeRegistry::builtin();
-  for definition in aether_node::inference::definitions() {
+  for definition in eos_builtin_nodes::inference::definitions() {
     let registered = registry.get(definition.type_id).unwrap();
     assert_eq!(registered.layer, "inference");
     assert_eq!(registered.inputs[0].name, "request");
@@ -14,7 +14,7 @@ fn inference_catalog_and_factory_share_eight_types_and_strict_data_contracts() {
     );
     assert!(registry.validate_data_payload(&definition.request_type(),&json!({"sample":{"source_time_ns":1,"clock":"system","sequence":0,"frame_id":"sensor"},"request_id":"r","request":{"unknown":true}})).is_err());
   }
-  assert_eq!(aether_node::inference::definitions().count(), 8);
+  assert_eq!(eos_builtin_nodes::inference::definitions().count(), 8);
 }
 
 #[test]
@@ -44,7 +44,7 @@ fn graph_admits_external_typed_request_and_local_camera_frame() {
   let profile = Profile::from_json_with_registry(&value.to_string(), &registry).unwrap();
   let edges = profile.eos_edge_contract(&registry).unwrap();
   assert_eq!(edges.len(), 1);
-  assert_eq!(edges[0].class, aether_node_profile::EosEdgeClass::EosLocal);
+  assert_eq!(edges[0].class, eos_profile::EosEdgeClass::EosLocal);
 }
 
 #[test]

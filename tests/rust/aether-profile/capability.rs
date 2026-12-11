@@ -1,12 +1,13 @@
 use std::{path::PathBuf, process::Command};
-use aether_node_profile::{capability, DataTypeDescriptor, NodeType, NodeTypeRegistry, Profile};
+use eos_profile::{capability, DataTypeDescriptor, NodeType, NodeTypeRegistry, Profile};
 use serde_json::{json, Value};
 
 fn fixture() -> (NodeTypeRegistry, Value) {
-  let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+  let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
   let output = tempfile::tempdir().unwrap();
   let result = Command::new(root.join("ei/.venv/bin/python"))
     .current_dir(&root)
+    .env("PYTHONPATH", root.join("crates/island-foundation/python"))
     .args([
       "-m",
       "ei.lib.node.proto",

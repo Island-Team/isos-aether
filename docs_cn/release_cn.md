@@ -30,7 +30,7 @@ cmake -S . -B "$BUILD_DIR" -DISLAND_BUILD_TESTS=ON
 cmake --build "$BUILD_DIR"
 ctest --test-dir "$BUILD_DIR" --output-on-failure
 python3 scripts/check_doc_links.py --all
-python3 crates/isos/tools/check_isos_docs.py
+python3 crates/isos-server/tools/check_isos_docs.py
 ```
 
 源码所在文件系统空间不足时，将 `BUILD_DIR`、`TMPDIR` 和 `CARGO_TARGET_DIR` 设为合适的绝对路径。候选版本凭据还应包含各归属方测试命令及适用的硬件或模拟器回放；候选验证成功不等于已发布标签验证通过。

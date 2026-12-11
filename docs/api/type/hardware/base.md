@@ -66,7 +66,7 @@ A representative base observation and a separate command payload are:
 
 All fields are required, unknown fields reject, and numbers are finite. frame_id is nonempty and at most 128 characters; lease_ms is a positive integer.
 
-The [registry schemas](../../../../eos/core/profile/src/registry.rs) require all listed fields and reject additional fields. Numeric values must be finite.
+The [registry schemas](../../../../crates/eos-profile/src/registry.rs) require all listed fields and reject additional fields. Numeric values must be finite.
 
 ### `base_motion_command@v0.1`
 

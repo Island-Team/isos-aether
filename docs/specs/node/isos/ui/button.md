@@ -23,7 +23,7 @@ The operator can publish one activation from a button or submit a goal from a te
 | --- | --- | --- | --- | --- |
 | Output `activation` | `button_activation@v0.2` | `unix_socket` / `event` | `one`, optional | Event-driven by a click; no declared `frequency_hz` or timer. |
 
-There are no input ports or node settings; the default settings object is empty. The registered protocol is `isos/button-activation/1`, with data class `event`. The workbench lifecycle is internal (`isos.ui.node.v1`, adapter `isos-workbench`); this declaration does not imply a loaded native `.so`. [Node source](../../../../../crates/isos-node/ui/button/trigger.rs) owns the declaration. HTTP submission and result messages are in the [server contract][doc:interfaces.server.isos].
+There are no input ports or node settings; the default settings object is empty. The registered protocol is `isos/button-activation/1`, with data class `event`. The workbench lifecycle is internal (`isos.ui.node.v1`, adapter `isos-workbench`); this declaration does not imply a loaded native `.so`. [Node source](../../../../../crates/isos-builtin-nodes/ui/button/trigger.rs) owns the declaration. HTTP submission and result messages are in the [server contract][doc:interfaces.server.isos].
 
 <a id="button_activationv02-payload-schema"></a>
 

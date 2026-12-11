@@ -17,7 +17,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
-                "eos/node/pool/vision/export.rs",
+                "crates/eos-builtin-nodes/pool/vision/export.rs",
             ):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 ),
             ):
                 initial = rust_build_cache.fingerprint("dev")
-                node = root / "eos/node/pool/vision/export.rs"
+                node = root / "crates/eos-builtin-nodes/pool/vision/export.rs"
                 node.write_text("changed node\n")
                 self.assertNotEqual(initial, rust_build_cache.fingerprint("dev"))
                 node.unlink()
@@ -45,7 +45,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
-                "crates/isos/src/app/config.rs",
+                "crates/isos-server/src/app/config.rs",
             ):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -70,7 +70,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 self.assertEqual(before, rust_build_cache.fingerprint("dev"))
                 (root / "config/isos.toml").write_text("# changed settings note\n")
                 self.assertEqual(before, rust_build_cache.fingerprint("dev"))
-                (root / "crates/isos/src/app/config.rs").write_text("changed runtime defaults")
+                (root / "crates/isos-server/src/app/config.rs").write_text("changed runtime defaults")
                 self.assertNotEqual(before, rust_build_cache.fingerprint("dev"))
 
     def test_foundation_staging_does_not_invalidate_unchanged_source(self):
@@ -81,7 +81,7 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
-                "crates/isos-foundation/python/isos_foundation/clock.py",
+                "crates/island-foundation/python/isos_foundation/clock.py",
             ]
             for name in files:
                 path = root / name
@@ -102,7 +102,7 @@ class RustBuildCacheTests(unittest.TestCase):
                     "build/output",
                     "python/isos_foundation.egg-info/PKG-INFO",
                 ]:
-                    path = root / "crates/isos-foundation" / name
+                    path = root / "crates/island-foundation" / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(b"generated")
                 self.assertEqual(initial, rust_build_cache.fingerprint("dev"))

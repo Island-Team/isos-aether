@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 fn demo_projection() -> Value {
   let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-    .join("../../../tests/fixtures/graph/demo-only.nodes.json");
+    .join("../../tests/fixtures/graph/demo-only.nodes.json");
   let mut graph: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
   let eos = graph["cores"]["eos"].clone();
   graph["cores"] = json!({"eos":eos});
@@ -49,7 +49,7 @@ fn validate_cli_rejects_wrong_core_and_unreadable_sidecar() {
   let graph: Value = serde_json::from_slice(
     &fs::read(
       std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../tests/fixtures/graph/demo-only.nodes.json"),
+        .join("../../tests/fixtures/graph/demo-only.nodes.json"),
     )
     .unwrap(),
   )

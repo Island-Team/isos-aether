@@ -50,7 +50,7 @@ Observation source failures mark their data unavailable. The worker schedules a 
 
 When an admitted native v2 service-backed manipulator provides its joint observation to a status pool, the owner projects a periodic read-only Observe schedule derived from the declared hardware observation rate, capped at 1 kHz. That schedule can coexist with incoming graph edges. Explicit observations and Dispatcher command admission still use their existing paths.
 
-To verify persistence and isolation, run `cargo build -p eos-node-sdk --example single_file_native` followed by `cargo test -p aether-runtime --test sdk_node --test inference_graph`. The package test exercises developer messages and lifecycle records in the EOS JSONL file and checks that an incomplete native-worker request leaves Stop responsive. The inference test covers provider failure and later recovery.
+To verify persistence and isolation, run `cargo build -p eos-node-interface --example single_file_native` followed by `cargo test -p eos-runtime --test sdk_node --test inference_graph`. The package test exercises developer messages and lifecycle records in the EOS JSONL file and checks that an incomplete native-worker request leaves Stop responsive. The inference test covers provider failure and later recovery.
 
 <a id="rust-skill-workers"></a>
 

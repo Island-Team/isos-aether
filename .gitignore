@@ -9,8 +9,8 @@ Testing/
 compile_commands.json
 
 # Runtime logs and state
-/eos/core/runtime/data/
-/eos/core/system/data/
+/crates/eos-runtime/data/
+/crates/eos-owner/data/
 
 # Deployment-specific integrations and bindings
 /etc/eos/eos.toml
@@ -59,7 +59,7 @@ __pycache__/
 *_LOG.TXT
 
 # Component outputs and local settings (one repository-wide ignore file)
-/crates/isos/target/
+/crates/isos-server/target/
 *.swp
 /ui/node_modules/
 /ui/dist/
@@ -106,9 +106,9 @@ secrets.toml
 !/config/graph-pool/README_cn.md
 
 # Shared foundation Python/native build artifacts
-/crates/isos-foundation/build/
-/crates/isos-foundation/python/*.egg-info/
-/crates/isos-foundation/python/isos_foundation/_native/
+/crates/island-foundation/build/
+/crates/island-foundation/python/*.egg-info/
+/crates/island-foundation/python/isos_foundation/_native/
 
 # Canonical flat runtime files are tracked; private TOML overrides stay local.
 /config/*.toml

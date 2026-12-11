@@ -19,7 +19,7 @@ Use camera and model monitors to display outputs from an applied graph. The came
 | --- | --- | --- | --- | --- |
 | Input `frame` | `image_frame@v0.2` | `unix_socket` / `stream` | `one`, required | No declared official rate; follows the selected camera and authored downstream rate caps. |
 
-The brief payload is an image-frame envelope containing source identity, sample timing/sequence, dimensions, encoding and the selected frame representation; the [camera schema][doc:types.hardware.imageframev02] defines exact fields and byte constraints. There are no output ports or node settings; the default settings object is empty. Protocol `eos/camera-flow-to-isos/1` has data class `image`. An omitted input rate request adds no cap. Where present, the lower downstream `desired_rate_hz.max` limits delivery; it does not schedule capture. The [node source](../../../../../crates/isos-node/ui/monitor/camera.rs) declares the port.
+The brief payload is an image-frame envelope containing source identity, sample timing/sequence, dimensions, encoding and the selected frame representation; the [camera schema][doc:types.hardware.imageframev02] defines exact fields and byte constraints. There are no output ports or node settings; the default settings object is empty. Protocol `eos/camera-flow-to-isos/1` has data class `image`. An omitted input rate request adds no cap. Where present, the lower downstream `desired_rate_hz.max` limits delivery; it does not schedule capture. The [node source](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs) declares the port.
 
 The camera node interface owns the `image_frame@v0.2` schema and example.
 

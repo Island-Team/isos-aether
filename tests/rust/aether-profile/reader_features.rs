@@ -1,4 +1,4 @@
-use aether_node_profile::builtin_reader_node_types;
+use eos_profile::builtin_reader_node_types;
 
 #[test]
 fn built_in_reader_ids_are_current_and_sorted() {

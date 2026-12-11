@@ -23,7 +23,7 @@
 | --- | --- | --- | --- | --- |
 | 输出 `activation` | `button_activation@v0.2` | `unix_socket` / `event` | `one`，可选 | 点击驱动；未声明 `frequency_hz` 或定时器。 |
 
-没有输入端口或节点设置；默认设置对象为空。注册协议为 `isos/button-activation/1`，数据类为 `event`。工作台生命周期为内部管理（`isos.ui.node.v1`，适配器 `isos-workbench`）；此声明不意味着加载了本地 `.so`。[节点源码](../../../../../crates/isos-node/ui/button/trigger.rs)拥有声明。HTTP 提交和结果消息见[服务契约][doc:interfaces.server.isos]。
+没有输入端口或节点设置；默认设置对象为空。注册协议为 `isos/button-activation/1`，数据类为 `event`。工作台生命周期为内部管理（`isos.ui.node.v1`，适配器 `isos-workbench`）；此声明不意味着加载了本地 `.so`。[节点源码](../../../../../crates/isos-builtin-nodes/ui/button/trigger.rs)拥有声明。HTTP 提交和结果消息见[服务契约][doc:interfaces.server.isos]。
 
 <a id="button_activationv02-载荷模式"></a>
 

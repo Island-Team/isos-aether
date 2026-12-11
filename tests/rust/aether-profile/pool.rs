@@ -1,4 +1,4 @@
-use aether_node_profile::{pool, NodeTypeContribution, NodeTypeRegistry, Profile};
+use eos_profile::{pool, NodeTypeContribution, NodeTypeRegistry, Profile};
 use serde_json::{json, Value};
 
 fn fixture() -> (NodeTypeRegistry, Value) {
@@ -16,10 +16,7 @@ fn fixture() -> (NodeTypeRegistry, Value) {
   }}});
   (registry, graph)
 }
-fn parse(
-  graph: &Value,
-  registry: &NodeTypeRegistry,
-) -> Result<Profile, aether_node_profile::ProfileError> {
+fn parse(graph: &Value, registry: &NodeTypeRegistry) -> Result<Profile, eos_profile::ProfileError> {
   Profile::from_json_with_registry(&graph.to_string(), registry)
 }
 fn binding(pool: &str) -> Value {
@@ -133,7 +130,7 @@ fn apply_requires_bounded_history_and_freshness_and_rejects_cycles() {
 #[test]
 fn export_catalog_advertises_real_typed_routes_and_point_cloud_payload() {
   let registry = NodeTypeRegistry::builtin();
-  for node in aether_node::pool::node_types() {
+  for node in eos_builtin_nodes::pool::node_types() {
     let id = node["id"].as_str().unwrap();
     assert!(pool::is_export(id, &registry));
     assert!(pool::bound_resource_type(id, "data", &registry).is_some());
@@ -147,16 +144,13 @@ fn export_catalog_advertises_real_typed_routes_and_point_cloud_payload() {
   assert_eq!(joint_export.data_type.id(), "joint_state@v0.2");
   assert_eq!(
     joint_export.data_class,
-    Some(aether_node_profile::DataClass::Observation)
+    Some(eos_profile::DataClass::Observation)
   );
   assert_eq!(
     joint_export.transport,
-    Some(aether_node_profile::PortTransport::InProcess)
+    Some(eos_profile::PortTransport::InProcess)
   );
-  assert_eq!(
-    joint_export.delivery_mode,
-    aether_node_profile::DeliveryMode::Event
-  );
+  assert_eq!(joint_export.delivery_mode, eos_profile::DeliveryMode::Event);
   assert!(registry
     .catalog_port_routes()
     .iter()
@@ -201,7 +195,7 @@ fn custom_export_is_exact_schema_checked_host_contribution_without_native_code()
     .validate_data_payload("test.temperature@v0.2", &json!({"blob":"arbitrary"}))
     .is_err());
   let mut malformed = contribution;
-  malformed.node_types[0].outputs[0].data_class = Some(aether_node_profile::DataClass::Command);
+  malformed.node_types[0].outputs[0].data_class = Some(eos_profile::DataClass::Command);
   assert!(NodeTypeRegistry::builtin()
     .register_contribution(malformed)
     .is_err());
@@ -396,7 +390,7 @@ fn writer_rejects_missing_multiple_command_resource_and_cycle_sources() {
     .unwrap()
     .clone();
   producer.id = "eos.hardware.fixture.command@v0.2".into();
-  producer.outputs[0].data_class = Some(aether_node_profile::DataClass::Command);
+  producer.outputs[0].data_class = Some(eos_profile::DataClass::Command);
   registry.register(producer).unwrap();
   let mut graph = base;
   with_writer(&mut graph);
@@ -590,8 +584,8 @@ fn four_camera_graph_honors_adjustable_bounds_and_binary_export_budget() {
     .unwrap()
     .clone();
   definition.id = "eos.hardware.fixture.camera@v0.2".into();
-  definition.kind = aether_node_profile::NodeKind::Camera;
-  definition.lifecycle = aether_node_profile::Lifecycle::Adapter;
+  definition.kind = eos_profile::NodeKind::Camera;
+  definition.lifecycle = eos_profile::Lifecycle::Adapter;
   definition.capabilities.push("jpeg".into());
   registry.register(definition).unwrap();
   let bytes = 4 * 1024 * 1024u64;

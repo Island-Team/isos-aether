@@ -1,5 +1,5 @@
 //! Two instances of one authored SDK node, exported as a pinned package, through the real owner.
-//! Build the native fixture first: cargo build -p eos-node-sdk --example single_file_native
+//! Build the native fixture first: cargo build -p eos-node-interface --example single_file_native
 use std::{
   fs,
   io::{Read, Write},
@@ -9,12 +9,12 @@ use std::{
   thread,
   time::{Duration, Instant},
 };
-use isos_foundation::bridge::Channel;
+use island_foundation::bridge::Channel;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 #[allow(dead_code)]
-#[path = "../../../eos/lib/node/examples/single_file.rs"]
+#[path = "../../../crates/eos-node-interface/examples/single_file.rs"]
 mod single_file;
 
 struct Owner(std::process::Child);
@@ -59,12 +59,12 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
   let library = native_fixture();
   assert!(
     library.is_file(),
-    "build SDK fixture first: cargo build -p eos-node-sdk --example single_file_native ({})",
+    "build SDK fixture first: cargo build -p eos-node-interface --example single_file_native ({})",
     library.display()
   );
   let package = json!({"id":"example/sdk","version":"0.2.3"});
   let stage = root.join("package");
-  eos_node_sdk::export_native(
+  eos_node_interface::export_native(
     &single_file::compiled().unwrap(),
     &package,
     &library,
@@ -72,8 +72,7 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
   )
   .unwrap();
   let sidecar = stage.join("node-types.json");
-  aether_node_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar))
-    .unwrap();
+  eos_profile::NodeTypeRegistry::with_contribution_files(std::slice::from_ref(&sidecar)).unwrap();
   let sidecar_digest = format!("{:x}", Sha256::digest(fs::read(&sidecar).unwrap()));
   fs::write(
     stage.join("receipt.json"),
@@ -153,7 +152,7 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
     "revision":revision,"graph":graph,"packages":packages,"endpoints":{},"launch":{"sha256":worker_digest,"args":[],"env":{}}}),
   );
   assert_eq!(run["ok"], true, "{run}");
-  let response = isos_foundation::http::request(
+  let response = island_foundation::http::request(
     &socket,
     "GET",
     "/v1/processes",
@@ -183,11 +182,11 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
     "ready"
   );
   let bridge = socket.with_file_name("owner.sock.bridge");
-  let hello = isos_foundation::session::hello("ei", "eos", "sdk_1", &revision);
+  let hello = island_foundation::session::hello("ei", "eos", "sdk_1", &revision);
   let mut channel = Channel::connect(
     &bridge,
     &serde_json::to_vec(&hello).unwrap(),
-    isos_foundation::contract::EI_REPLY_LIMIT,
+    island_foundation::contract::EI_REPLY_LIMIT,
     Duration::from_secs(3),
   )
   .unwrap();
@@ -225,7 +224,7 @@ fn exported_sdk_package_runs_validates_inputs_and_stops_real_worker() {
   let mut stale_channel = Channel::connect(
     &bridge,
     &serde_json::to_vec(&hello).unwrap(),
-    isos_foundation::contract::EI_REPLY_LIMIT,
+    island_foundation::contract::EI_REPLY_LIMIT,
     Duration::from_secs(3),
   )
   .unwrap();

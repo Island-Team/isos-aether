@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use aether_node_profile::{
+use eos_profile::{
   isolated::{DatasetManifest, EmergencyStopService, EpisodeRecorder, IsolatedEstop, IsolatedNode},
   NodeTypeRegistry, ProfileError,
 };

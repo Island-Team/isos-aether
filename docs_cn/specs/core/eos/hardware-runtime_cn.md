@@ -50,7 +50,7 @@
 
 已准入的原生 v2 服务型机械臂向状态池提供关节观测时，所有者根据设备声明的观测频率下发周期性只读 Observe 调度，最高 1 kHz。该调度可与图输入边并存。显式观测和 Dispatcher 命令准入继续使用各自的既有路径。
 
-运行 `cargo build -p eos-node-sdk --example single_file_native`，再运行 `cargo test -p aether-runtime --test sdk_node --test inference_graph` 验证持久化与隔离。软件包测试验证 EOS JSONL 文件中的开发者消息与生命周期记录，以及原生工作进程的未完成请求不会阻塞 Stop。推理测试覆盖提供方故障与后续恢复。
+运行 `cargo build -p eos-node-interface --example single_file_native`，再运行 `cargo test -p eos-runtime --test sdk_node --test inference_graph` 验证持久化与隔离。软件包测试验证 EOS JSONL 文件中的开发者消息与生命周期记录，以及原生工作进程的未完成请求不会阻塞 Stop。推理测试覆盖提供方故障与后续恢复。
 
 <a id="rust-skill-worker"></a>
 

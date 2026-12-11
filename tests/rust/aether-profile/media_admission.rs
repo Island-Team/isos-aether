@@ -1,4 +1,4 @@
-use aether_node_profile::{NodeTypeRegistry, Profile};
+use eos_profile::{NodeTypeRegistry, Profile};
 use serde_json::{json, Value};
 
 fn fixture_with_abi(abi: &str) -> (NodeTypeRegistry, Value) {

@@ -246,11 +246,11 @@ def exercise_bindings(
         "\n".join(
             [
                 "#![allow(dead_code)]",
-                "extern crate isos_node_sdk as node_sdk;",
-                "use node_sdk::Payload as _;",
+                "extern crate isos_node_interface as island_node_sdk;",
+                "use island_node_sdk::Payload as _;",
                 *modules,
                 "fn main() {",
-                r'    println!("CATALOG\t{}", serde_json::json!(node_sdk::contracts::all_data_types()));',
+                r'    println!("CATALOG\t{}", serde_json::json!(island_node_sdk::contracts::all_data_types()));',
                 *rust_checks,
                 "}",
             ]
@@ -539,7 +539,7 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 [dependencies]
-isos-node-sdk = {{ path = {json.dumps(str(rust_sdk / "crates/isos-node-sdk"))} }}
+isos-node-interface = {{ path = {json.dumps(str(rust_sdk / "crates/isos-node-interface"))} }}
 serde = {{ version = "1", features = ["derive"] }}
 serde_json = "1"
 """
@@ -553,8 +553,8 @@ serde_json = "1"
     run("cargo-version", cargo, "--version")
     manifest = tomllib.loads((source / "Cargo.toml").read_text())
     assert (
-        Path(manifest["dependencies"]["isos-node-sdk"]["path"]).resolve()
-        == (rust_sdk / "crates/isos-node-sdk").resolve()
+        Path(manifest["dependencies"]["isos-node-interface"]["path"]).resolve()
+        == (rust_sdk / "crates/isos-node-interface").resolve()
     )
     config = tomllib.loads((source / ".cargo/config.toml").read_text())
     vendor = [

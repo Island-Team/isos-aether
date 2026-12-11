@@ -1,4 +1,4 @@
-use aether_node_profile::{NodeTypeRegistry, PortTransport};
+use eos_profile::{NodeTypeRegistry, PortTransport};
 use serde_json::json;
 
 #[test]

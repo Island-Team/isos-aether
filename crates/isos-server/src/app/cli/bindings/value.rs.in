@@ -1,0 +1,25 @@
+
+pub fn descriptor() -> island_node_sdk::Result<island_node_sdk::DataTypeDescriptor> {
+<descriptor>
+}
+
+impl Payload {
+    pub fn from_value(value: island_node_sdk::__serde_json::Value) -> island_node_sdk::Result<Self> {
+        let descriptor = descriptor()?;
+        island_node_sdk::validate_data_payload(&descriptor, &value, descriptor.max_payload_bytes)?;
+        Ok(island_node_sdk::__serde_json::from_value(value)?)
+    }
+
+    pub fn to_value(&self) -> island_node_sdk::Result<island_node_sdk::__serde_json::Value> {
+        let value = island_node_sdk::__serde_json::to_value(self)?;
+        let descriptor = descriptor()?;
+        island_node_sdk::validate_data_payload(&descriptor, &value, descriptor.max_payload_bytes)?;
+        Ok(value)
+    }
+}
+
+impl island_node_sdk::Payload for Payload {
+    fn datatype() -> island_node_sdk::Datatype {
+<datatype>
+    }
+}

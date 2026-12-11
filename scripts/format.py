@@ -38,7 +38,7 @@ def commands(scope: str, check: bool, python: str) -> list[list[str]]:
                 "tests/test_doc_links.py",
                 "scripts/update_doc_navigation.py",
                 "tests/test_format_docs.py",
-                "crates/isos/tools/check_isos_docs.py",
+                "crates/isos-server/tools/check_isos_docs.py",
             ]
         )
     if scope in {"all", "ei"}:
@@ -50,8 +50,8 @@ def commands(scope: str, check: bool, python: str) -> list[list[str]]:
                 "format",
                 *(["--check"] if check else []),
                 "ei",
-                "crates/isos-foundation/python",
-                "crates/isos-foundation/setup.py",
+                "crates/island-foundation/python",
+                "crates/island-foundation/setup.py",
             ]
         )
         result.append(

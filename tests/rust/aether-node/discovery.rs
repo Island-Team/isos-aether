@@ -1,7 +1,7 @@
 //! New layers/groups need only an authored leaf; helper modules are optional.
 use std::fs;
 #[allow(dead_code)]
-#[path = "../../../eos/node/build.rs"]
+#[path = "../../../crates/eos-builtin-nodes/build.rs"]
 mod codegen;
 
 #[test]

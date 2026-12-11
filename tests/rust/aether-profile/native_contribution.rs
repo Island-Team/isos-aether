@@ -1,4 +1,4 @@
-use aether_node_profile::{NodeTypeRegistry, NodeTypeContribution, PackageRef};
+use eos_profile::{NodeTypeRegistry, NodeTypeContribution, PackageRef};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
@@ -127,7 +127,7 @@ fn media_v3_admits_only_observation_software_image_nodes() {
   let source = registry
     .all()
     .find(|node| {
-      node.kind == aether_node_profile::NodeKind::Camera
+      node.kind == eos_profile::NodeKind::Camera
         && !node.outputs.is_empty()
         && node
           .outputs

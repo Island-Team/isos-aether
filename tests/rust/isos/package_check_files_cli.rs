@@ -93,7 +93,7 @@ fn fixture_package(root: &Path, reference: &Path) -> PathBuf {
   success(
     Command::new(std::env::var_os("CXX").unwrap_or_else(|| "c++".into()))
       .args(["-std=c++17", "-static", "-Wall", "-Wextra", "-Werror", "-I"])
-      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../eos/lib/node/include"))
+      .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/eos-node-interface/include"))
       .arg(format!(
         "-DHOST_REFERENCE={}",
         json!(reference.to_str().unwrap())

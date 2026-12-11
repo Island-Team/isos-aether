@@ -10,7 +10,7 @@ use std::{
   time::{Duration, Instant},
 };
 use serde_json::{json, Value};
-use isos_foundation::bridge::Channel;
+use island_foundation::bridge::Channel;
 use sha2::{Digest, Sha256};
 
 struct Owner(std::process::Child);
@@ -110,7 +110,7 @@ fn owner_admits_selected_inference_executes_validates_and_stops() {
   assert_eq!(run["ok"], true, "{run}");
   let mut input = json!({"schema_version":1,"core":"eos","op":"input","run_id":"inference_1","revision":revision,"source_node":"ei/interface/operator/request","source_port":"request","node":"eos/inference/audio/speech","port":"request","payload":{"sample":{"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"microphone"},"request_id":"request-1","request":{"input":{"data_b64":"AAAA"}}}});
   let bridge_path = socket.with_file_name("owner.sock.bridge");
-  let hello = isos_foundation::session::hello("ei", "eos", "inference_1", &revision);
+  let hello = island_foundation::session::hello("ei", "eos", "inference_1", &revision);
   for (field, value) in [
     ("schema_version", json!(1)),
     ("schema_version", json!(true)),
@@ -123,7 +123,7 @@ fn owner_admits_selected_inference_executes_validates_and_stops() {
     assert!(Channel::connect(
       &bridge_path,
       &serde_json::to_vec(&incompatible).unwrap(),
-      isos_foundation::contract::EI_REPLY_LIMIT,
+      island_foundation::contract::EI_REPLY_LIMIT,
       Duration::from_secs(2)
     )
     .is_err());

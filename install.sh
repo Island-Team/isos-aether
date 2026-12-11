@@ -194,7 +194,7 @@ python3.12 "$ROOT/scripts/stage_install_contracts.py" --source "$ROOT/contract" 
 SDK="$STAGE/share/isos/sdk"
 "$STAGE/libexec/isos" build-official-bindings --output "$SDK"
 mkdir -p "$SDK/include"
-cp "$ROOT/eos/lib/node/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
+cp "$ROOT/crates/eos-node-interface/include/"{isos_node_v1.hpp,isos_node_json.hpp} \
   "$ROOT/contract/node/isos_node_v1.h" "$SDK/include/"
 python3.12 "$ROOT/scripts/stage_rust_authoring_sdk.py" --source "$ROOT" --cargo "$CARGO_BIN" --output "$SDK/rust"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
@@ -232,7 +232,7 @@ if (( ${#EI_WHEELS[@]} != 1 )); then
 fi
 command -v uv >/dev/null || { echo 'uv is required to install EI dependencies' >&2; exit 127; }
 shopt -s nullglob
-FOUNDATION_WHEELS=("$ROOT/crates/isos-foundation/dist/isos_foundation-${VERSION}-py3-none-linux_"*.whl)
+FOUNDATION_WHEELS=("$ROOT/crates/island-foundation/dist/isos_foundation-${VERSION}-py3-none-linux_"*.whl)
 shopt -u nullglob
 if (( ${#FOUNDATION_WHEELS[@]} != 1 )); then
   echo "expected exactly one Linux foundation wheel for ${VERSION}; found ${#FOUNDATION_WHEELS[@]}" >&2
@@ -261,7 +261,7 @@ done
 [[ -z "${ISOS_PROFILE:-}" ]] || PROFILE_REQUEST=1
 if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
   WORKSPACE_ROOT="$(pwd -P)"
-  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos" ]]; then
+  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
     WORKSPACE_CHECKOUT=1
     export ISOS_HOME="$WORKSPACE_ROOT"
     if [[ -f "$WORKSPACE_ROOT/config/ui.toml" ]]; then

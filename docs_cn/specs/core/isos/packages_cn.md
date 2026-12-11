@@ -10,7 +10,7 @@ IsOS 软件包管理器验证目录条目、给定归档或显式注册的源码
 
 [系统架构][doc:system.overview.package-execution]说明已验证软件包如何交接给其执行归属方。管理器以同一条注册路径处理[软件包贡献][doc:sdk.package.contributions]。提供 `isos` 命令的产品构建、软件包进入存储的方式，以及运行各项贡献的归属方接口，是三个独立的选择。已安装产品默认使用随附的归属方程序和 SDK，开发产品使用已准备的源码构建产物和 SDK 路径。两种产品形式共用软件包验证器及图选择规则。
 
-**编写。** `isos-package.json` 是引导式构建器的统一源码入口。每个节点目标声明归属方接口与构建目标。目前引导式构建支持 IsOS UI 可执行文件、EI Python 阶段和 EOS v1 软件库。授权安装源码目录时，管理器若发现源码入口，就调用同一 CLI 的 `pkg build`。通过自定义 `build.sh` 入口构建的目录，也可将其他受支持的接口作为同一格式的 `release.json` 清单与归档交付。已声明的 EOS 运行时服务也可以与节点目标一同打包。格式见[源码入口与脚手架契约][doc:sdk.package.scaffolds]。
+**编写。** `isos-package.json` 是引导式构建器的统一源码入口。每个节点目标声明归属方接口与构建目标。目前引导式构建支持 EI Python 阶段和 EOS v1 软件库。授权安装源码目录时，管理器若发现源码入口，就调用同一 CLI 的 `pkg build`。通过自定义 `build.sh` 入口构建的目录，也可将其他受支持的接口作为同一格式的 `release.json` 清单与归档交付。已声明的 EOS 运行时服务也可以与节点目标一同打包。格式见[源码入口与脚手架契约][doc:sdk.package.scaffolds]。
 
 **注册。** 管理器接受签名发行版、给定的发行归档，或显式授权的源码目录构建所产出的归档。源码构建可发布到开发用 `source` 槽位，清单保留数字构建版本，回执记录源码来源。因此，图中的 `source` 选择解析为已验证的开发槽位，精确数字版本则解析为选定的具名或 UUID 槽位。`pkg list` 列出具名槽位，`pkg identity list` 列出 UUID 槽位。命令及批准步骤见[操作指南][doc:packages]。
 
@@ -42,9 +42,9 @@ flowchart TD
 
 ## 共享注册与运行时托管
 
-**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `isos-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
+**已实现。** 共享声明与数据类型位于 `contract/`。IsOS 和 EOS 通过 Rust `island-node-sdk` 复用声明、验证与本地托管机制。EI 将 Python 声明转换为共享格式，并用其 Python SDK 验证。三个核心均已使用 `island-foundation` 提供的底层原语。EI 通过随附的 Python 接口调用身份、时钟等共享操作，并通过共享传输契约与其他归属方交换数据。
 
-**计划中的注册机制。** 将不依赖归属方的目录检查集中到一套 Rust `node-sdk` 实现中，由 IsOS 和 EOS 直接调用。EI SDK 可在导出、发现和 Apply 阶段，通过轻量且版本化的 Python 绑定将序列化声明与已验证清单数据交给同一验证器。验证器返回描述符身份、冲突结果及结构化诊断。绑定置于节点 SDK 边界，并随源码构建及发行版安装匹配的 EI SDK。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
+**计划中的注册机制。** 将不依赖归属方的目录检查集中到一套 Rust `island-node-sdk` 实现中，由 IsOS 和 EOS 直接调用。EI SDK 可在导出、发现和 Apply 阶段，通过轻量且版本化的 Python 绑定将序列化声明与已验证清单数据交给同一验证器。验证器返回描述符身份、冲突结果及结构化诊断。绑定置于节点 SDK 边界，并随源码构建及发行版安装匹配的 EI SDK。仍由管理器验证发行回执和字节，由归属方决定可以准入的接口和路由。注册验证将声明作为数据读取，因此验证归档时不会执行其中的节点回调。
 
 **运行时边界。** Python 生命周期回调、队列、调度和取消保留在 EI SDK。通用原语复用现有基础库绑定，Python 类型和协议常量与 Rust 一起从同一契约生成。需要复用 Rust 行为实现时，通过原生绑定调用。IsOS 和 EOS 继续共用 Rust SDK 的托管机制，并选择各自的 ABI、工作进程或服务适配器。使用有效声明、冲突和格式错误的输入验证 Python 绑定与 Rust 直接调用的结果一致，再在源码运行和隐藏源码目录的已安装产品中验证归属方交接及 Stop。
 
@@ -71,9 +71,9 @@ flowchart TD
 
 每次运行将请求绑定到选中的归属方和运行身份。直接探测通过归属方验证类型化值与拒绝结果。EOS 路由探测在同一次运行中，将持续推进的源端保留样本与软件输出对应起来。管理器确认 Stop，并收集各路径在 Stop 后所需的证据，再接受重放结果。重放结果如何约束发布见[操作指南][doc:packages.qualification-and-publication]。
 
-**计划中的编写覆盖范围。** 扩展统一源码入口，使其能描述现有三种引导式预设之外受支持宿主的构建目标。作者可以继续使用自己的工具链，在一个入口声明版本化接口，并用同一 CLI 构建、注册和检查生成的软件包。兼容的现有软件包仍可使用自定义归档流程。
+**计划中的编写覆盖范围。** 扩展统一源码入口，使其能描述现有两种引导式预设之外受支持宿主的构建目标。作者可以继续使用自己的工具链，在一个入口声明版本化接口，并用同一 CLI 构建、注册和检查生成的软件包。兼容的现有软件包仍可使用自定义归档流程。
 
-**计划中的发行版一致性验收。** 增加按归属方接口、支持平台和产品构建划分的验收矩阵。分别用源码构建的 CLI 和对应已安装发行版，对同一份由摘要绑定的软件包和图执行安装、清单检查、图 Check、Apply、类型化 Run 探测及确认 Stop。已安装重放应隐藏产品源码目录，并仅使用发行包随附的归属方程序。记录安装回执、选定的宿主与能力、图修订以及 Run／Stop 证据。通过同一 CLI 验证能力缺失、ABI 不兼容以及服务绑定缺失时的拒绝。现有产品门禁覆盖外部 EI Python worker，现有软件包重放覆盖 IsOS UI、EI Python、EOS v1 软件及选定的 EOS 硬件服务配置。其他受支持接口，包括 EI 原生库和直接可执行阶段，需要补齐各自的受管重放用例后，才能声明完整矩阵已验收。
+**计划中的发行版一致性验收。** 增加按归属方接口、支持平台和产品构建划分的验收矩阵。分别用源码构建的 CLI 和对应已安装发行版，对同一份由摘要绑定的软件包和图执行安装、清单检查、图 Check、Apply、类型化 Run 探测及确认 Stop。已安装重放应隐藏产品源码目录，并仅使用发行包随附的归属方程序。记录安装回执、选定的宿主与能力、图修订以及 Run／Stop 证据。通过同一 CLI 验证能力缺失、ABI 不兼容以及服务绑定缺失时的拒绝。现有产品门禁覆盖外部 EI Python worker，现有软件包重放覆盖 EI Python、EOS v1 软件及选定的 EOS 硬件服务配置。其他受支持接口，包括 EI 原生库和直接可执行阶段，需要补齐各自的受管重放用例后，才能声明完整矩阵已验收。
 
 ## 更新与移除
 
@@ -81,7 +81,7 @@ flowchart TD
 
 经审查的卸载以精确存储槽位与回执摘要标识目标。执行时，管理器在移除锁保护下重新验证回执并检查引用，包括已登记 profile、已应用图和活动运行。引用检查失败时阻止移除。未应用的普通图池草稿不参与检查。
 
-实现入口见 [packages 模块](../../../../crates/isos/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
+实现入口见 [packages 模块](../../../../crates/isos-server/src/domain/packages/mod.rs)、[安装规划器](../../../../crates/isos-server/src/domain/packages/plan.rs)和[资格重放](../../../../crates/isos-server/src/domain/packages/replay.rs)。验证入口见[仓库贡献指南][doc:contributing.verify-the-changed-boundary]。
 
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>

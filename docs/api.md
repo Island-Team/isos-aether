@@ -162,7 +162,7 @@ flowchart LR
     Place["Source layout"] --> Declare["SDK declaration"] --> Discover["Discovery"] --> Verify["Verification"]
 ```
 
-**Source layout**. Put the declaration and implementation in the owning node tree, `crates/isos-node/`, `ei/node/`, or `eos/node/`. External packages use their own checkout layout and declare their packaged implementations through the verified release.
+**Source layout**. Put the declaration and implementation in the owning node tree, `crates/isos-builtin-nodes/`, `ei/node/`, or `crates/eos-builtin-nodes/`. External packages use their own checkout layout and declare their packaged implementations through the verified release.
 
 <a id="find-the-contract-you-need"></a><a id="namespaces"></a><a id="doc-sdk-node-namespaces"></a><a id="doc-sdk-node-type"></a><a id="type"></a><a id="type--registered-node-type"></a><a id="ports"></a><a id="ports--node-ports"></a><a id="doc-sdk-node-node-ports"></a><a id="selectors"></a><a id="selectors--settings-and-selectors"></a><a id="doc-sdk-node-settings-and-selectors"></a><a id="extensions"></a><a id="doc-sdk-node-versioned-node-extensions"></a><a id="authoring"></a><a id="authoring--node-declaration-rules"></a><a id="doc-sdk-node-node-declaration-rules"></a><a id="data_types"></a><a id="data_types--node-data-types"></a><a id="doc-sdk-node-node-data-types"></a><a id="doc-sdk-node-unified-datatype-registration"></a><a id="data_types--isolated-library-and-scene-descriptor-identities"></a><a id="edges"></a><a id="edges--graph-edges"></a><a id="doc-sdk-node-graph-edges"></a><a id="doc-sdk-node-publication-multiplicity"></a>
 
@@ -248,7 +248,7 @@ External types select their exact release in `package`. `resources` and `service
 }
 ```
 
-Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-node/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
+Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 

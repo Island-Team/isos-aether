@@ -8,7 +8,7 @@
 
 ## 贡献集合与实现来源
 
-发行解析器拒绝未知字段；带默认值的集合省略时为空。生成清单应查看真实的 [`Release` 与贡献结构](../../../crates/isos/src/domain/registry/release.rs)，而不是根据软件包类别猜测字段。清单结构正确仍需要选中核心支持和有效引用字节。
+发行解析器拒绝未知字段；带默认值的集合省略时为空。生成清单应查看真实的 [`Release` 与贡献结构](../../../crates/isos-server/src/domain/registry/release.rs)，而不是根据软件包类别猜测字段。清单结构正确仍需要选中核心支持和有效引用字节。
 
 | `node_contributions` 集合 | 含义与权威详情 |
 | --- | --- |
@@ -21,7 +21,7 @@
 | `runtime_services` | 选中的服务可执行文件、节点类型、本地配置和资源要求；见[服务字段][doc:sdk.package.runtime-service-fields]。 |
 | `node_sets` | 可复用节点模板和参数绑定，仅是编写材料，不替代生成图的验证。精确 `NodeSet`、`NodeParameter`、`NodeTemplate` 字段由上述源码定义。 |
 
-收据是管理器拥有的验证证据，不是另一份发布者清单。当前表示为 [`Receipt`](../../../crates/isos/src/domain/packages/mod.rs)；作者提供发行元数据与载荷，IsOS 验证后才写入收据。不可手工编辑收据来接受变化的字节。[软件包指南][doc:packages]说明安装、本地链接、源码刷新和恢复，[注册设计][doc:design.isos.pkg]说明内部暂存与原子发布。
+收据是管理器拥有的验证证据，不是另一份发布者清单。当前表示为 [`Receipt`](../../../crates/isos-server/src/domain/packages/mod.rs)；作者提供发行元数据与载荷，IsOS 验证后才写入收据。不可手工编辑收据来接受变化的字节。[软件包指南][doc:packages]说明安装、本地链接、源码刷新和恢复，[注册设计][doc:design.isos.pkg]说明内部暂存与原子发布。
 
 <a id="resources"></a><a id="resources--通用软件包资源"></a><a id="doc-sdk-package-generic-package-resources"></a>
 

@@ -12,6 +12,10 @@ See the [root README][doc:versions.current-version-identities] for current versi
 
 The build-bundled [`contract/version-support.toml`](../contract/version-support.toml) records selected identities and is checked against the build. Runtime readers and verified package requirements add exact type/capability checks. [Contributing][doc:contributing.version-and-contract-changes] owns when to change a version; [SDK][doc:sdk.compatibility] owns author requirements and migration usage; [server][doc:interfaces.servers.versions-and-compatibility] owns integration checks. Version history does not authorize a package or runtime route.
 
+## 2026-12-11
+
+Rust crates now live in `crates/` under `island-` (shared platform), `isos-` (manager), and `eos-` (hardware owner) names. Update Cargo package selectors and Rust SDK imports to the names in the [source map][doc:system.overview]. Use the executable names documented in [first use][doc:isos.first-use].
+
 ## 2026-12-10
 
 **Documentation conventions v2.0.3.** Put the overview and key takeaway directly under the title. Consolidate the API, runtime, and first-use overviews, and link to module details from the prose. See the [writing conventions][doc:conventions.documentation-structure-and-writing].

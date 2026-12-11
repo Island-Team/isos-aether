@@ -15,7 +15,7 @@ fn control_client_exchanges_one_bounded_json_request() {
     assert_eq!(&bytes[..count], b"{\"op\":\"discover\"}\n");
     stream.write_all(b"{\"ok\":true,\"nodes\":[]}\n").unwrap();
   });
-  let result = aether_system::io::control::request(&path, &json!({"op":"discover"})).unwrap();
+  let result = eos_owner::io::control::request(&path, &json!({"op":"discover"})).unwrap();
   assert_eq!(result["ok"], true);
   server.join().unwrap();
   std::fs::remove_file(path).unwrap();

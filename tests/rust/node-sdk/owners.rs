@@ -2,7 +2,7 @@ use std::{
   sync::{Arc, Mutex},
   time::Duration,
 };
-use node_sdk::*;
+use island_node_sdk::*;
 use serde_json::{json, Value};
 
 settings! { struct Config { label: String } }

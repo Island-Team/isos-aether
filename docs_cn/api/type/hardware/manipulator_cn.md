@@ -32,7 +32,7 @@
 | `joint_names` | 非空数组；唯一、非空字符串；必须按硬件声明顺序完整匹配 | — | 必需，无默认值 |
 | `position_rad` | 非空有限数值数组；长度必须与关节名一致；遵守硬件限值 | rad | 必需，无默认值 |
 
-数值为绝对目标位置，不是增量。拒绝未知字段。模拟机械臂要求其声明的六个关节，软件包适配器以自身声明为准。[注册表模式](../../../../eos/core/profile/src/registry.rs)定义结构，硬件边界检查顺序、长度、健康及限值。
+数值为绝对目标位置，不是增量。拒绝未知字段。模拟机械臂要求其声明的六个关节，软件包适配器以自身声明为准。[注册表模式](../../../../crates/eos-profile/src/registry.rs)定义结构，硬件边界检查顺序、长度、健康及限值。
 
 ```json
 {
@@ -79,7 +79,7 @@
 | `state` | `ready`、`degraded`、`stale` 或 `stopped` | — | 观测有效性。 | 必填，无默认值。 |
 | `reason_code` | 字符串或 null | — | 就绪时为 null；否则给出原因，例如 `sample_timeout`。 | 必填，包括显式 null。 |
 
-全部字段均必填，未知字段被拒绝。可执行定义见 [`builtin_data_schema`](../../../../eos/core/profile/src/registry.rs)；运行时校验还检查状态与原因的一致性。有效载荷示例如下：
+全部字段均必填，未知字段被拒绝。可执行定义见 [`builtin_data_schema`](../../../../crates/eos-profile/src/registry.rs)；运行时校验还检查状态与原因的一致性。有效载荷示例如下：
 
 ```json
 {
@@ -103,7 +103,7 @@
 
 `sample`、有序 `joint_names`、`position_rad` 和 `velocity_rad_s`；EOS 检查向量长度相同。
 
-`joint_state@v0.2` Schema 要求四个字段全部存在并拒绝未知字段。`joint_names` 是非空、名称唯一的非空字符串数组；`position_rad` 和 `velocity_rad_s` 是非空有限数值数组，单位分别为 rad 和 rad/s。三个数组长度必须相同。[共享 sample Schema][doc:types.hardware.sample] 定义源时间、时钟、序列和坐标系。参见[注册表 Schema](../../../../eos/core/profile/src/registry.rs)。
+`joint_state@v0.2` Schema 要求四个字段全部存在并拒绝未知字段。`joint_names` 是非空、名称唯一的非空字符串数组；`position_rad` 和 `velocity_rad_s` 是非空有限数值数组，单位分别为 rad 和 rad/s。三个数组长度必须相同。[共享 sample Schema][doc:types.hardware.sample] 定义源时间、时钟、序列和坐标系。参见[注册表 Schema](../../../../crates/eos-profile/src/registry.rs)。
 
 ```json
 {

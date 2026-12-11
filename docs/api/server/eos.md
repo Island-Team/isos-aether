@@ -534,7 +534,7 @@ The socket uses one bounded newline-delimited JSON request and response per conn
 | `aether-profile` | `validate --file <graph>` | Validate the graph and registered node types before admission. |
 | `aether-server` | `--socket <path> --listen <control-loopback:port> --profile <graph> --catalog-listen <catalog-loopback:port>` | Serve bounded control, health, vision, and read-only graph catalog routes from one process on two loopback listeners. |
 
-`aether-system::io::control` supplies the bounded private client used by the server. Control requests are limited to 64 KiB and responses to 16 MiB. A single two-second monotonic deadline covers connection, request transmission and the complete response; fragmented reads do not renew it. A full Unix listen backlog fails promptly. A failed exchange is not replayed. `capture` returns RGB8 as `rgb8_base64` and optional depth as `depth_u16_le_base64`; `observe` returns typed base or manipulator data. The bridge validates request size and identity before forwarding. Dispatcher remains the sole actuator admission and release path.
+`eos_owner::io::control` supplies the bounded private client used by the server. Control requests are limited to 64 KiB and responses to 16 MiB. A single two-second monotonic deadline covers connection, request transmission and the complete response; fragmented reads do not renew it. A full Unix listen backlog fails promptly. A failed exchange is not replayed. `capture` returns RGB8 as `rgb8_base64` and optional depth as `depth_u16_le_base64`; `observe` returns typed base or manipulator data. The bridge validates request size and identity before forwarding. Dispatcher remains the sole actuator admission and release path.
 
 ### Cross-owner source identity
 

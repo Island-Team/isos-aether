@@ -1,4 +1,4 @@
-#[path = "../../../crates/isos/src/domain/graph/edge_admission.rs"]
+#[path = "../../../crates/isos-server/src/domain/graph/edge_admission.rs"]
 mod edge_admission;
 
 use edge_admission::{admit, admit_partial, missing_input_warnings};

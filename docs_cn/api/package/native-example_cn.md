@@ -6,7 +6,7 @@
 
 <a id="minimal-native-release-example"></a><a id="doc-sdk-package-minimal-native-release-example"></a>
 
-最小原生贡献需要一个库、一份类型声明和发行清单。下例遵循 [`release.rs`](../../../crates/isos/src/domain/registry/release.rs) 中的 EI 原生发行验证夹具，刻意不声明端口，以展示注册和生命周期而不声称支持图数据路由。仓库的 [`demo_stage.c`](../../../ei/native/demo_stage.c) 提供可改写的最小 v1 生命周期实现。
+最小原生贡献需要一个库、一份类型声明和发行清单。下例遵循 [`release.rs`](../../../crates/isos-server/src/domain/registry/release.rs) 中的 EI 原生发行验证夹具，刻意不声明端口，以展示注册和生命周期而不声称支持图数据路由。仓库的 [`demo_stage.c`](../../../ei/native/demo_stage.c) 提供可改写的最小 v1 生命周期实现。
 
 ```text
 payload/

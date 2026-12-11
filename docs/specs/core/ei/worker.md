@@ -39,7 +39,7 @@ A Python worker uses `lifecycle_adapter: "ei-python-worker-v1"` with `interface:
 The owner boundary test builds and installs an archive with an empty executable search path, checks capability rejection, then exercises readiness, typed input rejection, a valid reply and confirmed Stop. Run it with the prepared EI environment from the repository root.
 
 ```sh
-ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos --test package_python_authoring_cli -- --ignored
+ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos-server --test package_python_authoring_cli -- --ignored
 ```
 
 The v1 native host `log` callback accepts up to 2,048 UTF-8 bytes per call. Levels 0 through 4 map to trace, debug, info, warn and error. An external worker may include `logs` in a reply as an array of up to 16 records with `level`, `event_code`, `message` and `fields`. The Python worker adapter carries `self.logger` records in this array and reserves up to 8 KiB of the reply budget for them. The EI owner assigns node and run identity and sends diagnostics to its file sink through a bounded queue. Invalid diagnostic entries or a full log queue never fail the node request. A later health probe can discover that the worker has recovered, and a fresh input can proceed. A rejected or timed-out input remains settled or uncertain according to its reply. An exited worker requires explicit run recovery. The Python adapter remains fenced and accepts a later explicit Stop when its cleanup hook fails.

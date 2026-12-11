@@ -9,108 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "aether-lib"
-version = "0.2.3"
-dependencies = [
- "isos-foundation",
- "libc",
- "serde_json",
-]
-
-[[package]]
-name = "aether-node"
-version = "0.2.3"
-dependencies = [
- "aether-lib",
- "base64 0.22.1",
- "eos-node-sdk",
- "jpeg-decoder",
- "jsonschema",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "aether-node-profile"
-version = "0.2.3"
-dependencies = [
- "aether-node",
- "base64 0.22.1",
- "jsonschema",
- "node-sdk",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "toml",
-]
-
-[[package]]
-name = "aether-runtime"
-version = "0.2.3"
-dependencies = [
- "aether-node",
- "aether-node-profile",
- "aether-system",
- "eos-node-sdk",
- "isos-foundation",
- "libc",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "aether-server"
-version = "0.2.3"
-dependencies = [
- "aether-lib",
- "aether-node-profile",
- "aether-system",
- "base64 0.22.1",
- "libc",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
-]
-
-[[package]]
-name = "aether-skill"
-version = "0.2.3"
-dependencies = [
- "libc",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "aether-system"
-version = "0.2.3"
-dependencies = [
- "aether-lib",
- "aether-node",
- "aether-node-profile",
- "base64 0.22.1",
- "chrono",
- "eos-node-sdk",
- "isos-foundation",
- "libc",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
 name = "ahash"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -516,14 +414,116 @@ dependencies = [
 ]
 
 [[package]]
-name = "eos-node-sdk"
+name = "eos-builtin-nodes"
 version = "0.2.3"
 dependencies = [
+ "base64 0.22.1",
+ "eos-lib",
+ "eos-node-interface",
+ "jpeg-decoder",
  "jsonschema",
- "node-sdk",
+ "libc",
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
+name = "eos-lib"
+version = "0.2.3"
+dependencies = [
+ "island-foundation",
+ "libc",
+ "serde_json",
+]
+
+[[package]]
+name = "eos-node-interface"
+version = "0.2.3"
+dependencies = [
+ "island-node-sdk",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "eos-owner"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "eos-builtin-nodes",
+ "eos-lib",
+ "eos-node-interface",
+ "eos-profile",
+ "island-foundation",
+ "libc",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "eos-profile"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "eos-builtin-nodes",
+ "island-node-sdk",
+ "jsonschema",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
+name = "eos-runtime"
+version = "0.2.3"
+dependencies = [
+ "eos-builtin-nodes",
+ "eos-node-interface",
+ "eos-owner",
+ "eos-profile",
+ "island-foundation",
+ "libc",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "eos-server"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "eos-lib",
+ "eos-owner",
+ "eos-profile",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+]
+
+[[package]]
+name = "eos-skill"
+version = "0.2.3"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -1025,24 +1025,70 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
-name = "isos"
+name = "island-foundation"
 version = "0.2.3"
 dependencies = [
- "aether-lib",
+ "jsonschema",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "island-infra"
+version = "0.2.3"
+
+[[package]]
+name = "island-node-sdk"
+version = "0.2.3"
+dependencies = [
+ "island-foundation",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "isos-builtin-nodes"
+version = "0.2.3"
+dependencies = [
+ "isos-node-interface",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "isos-node-interface"
+version = "0.2.3"
+dependencies = [
+ "island-node-sdk",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "isos-server"
+version = "0.2.3"
+dependencies = [
  "anyhow",
  "axum",
  "base64 0.22.1",
  "chrono",
  "clap",
  "clap_complete",
+ "eos-lib",
  "flate2",
  "futures-util",
  "hex",
- "isos-foundation",
- "isos-node",
+ "island-foundation",
+ "island-node-sdk",
+ "isos-builtin-nodes",
  "jsonschema",
  "libc",
- "node-sdk",
  "reqwest",
  "ring",
  "roxmltree",
@@ -1061,41 +1107,6 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
-]
-
-[[package]]
-name = "isos-foundation"
-version = "0.2.3"
-dependencies = [
- "jsonschema",
- "libc",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "isos-infra"
-version = "0.2.3"
-
-[[package]]
-name = "isos-node"
-version = "0.2.3"
-dependencies = [
- "isos-node-sdk",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "isos-node-sdk"
-version = "0.2.3"
-dependencies = [
- "node-sdk",
- "serde",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]
@@ -1240,17 +1251,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "node-sdk"
-version = "0.2.3"
-dependencies = [
- "isos-foundation",
- "jsonschema",
- "serde",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]

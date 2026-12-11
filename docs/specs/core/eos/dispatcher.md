@@ -66,7 +66,7 @@ A gate consumer prepares a frame without changing its visible slot. Under the sa
 
 <a id="scheduling-visionservice-integration-seam"></a><a id="visionservice-integration-seam"></a>
 
-**VisionService integration seam.** The former `VisionService` capture host has been removed. Concrete image validation belongs to `eos/node/interface/egress/camera_flow.rs`; native source callbacks and media delivery belong to the System owner. See [Vision transfer][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02] and the [pool runtime][doc:design.eos.pools] for current supported delivery and Stop boundaries. The scheduling invariants above do not qualify the removed capture host.
+**VisionService integration seam.** The former `VisionService` capture host has been removed. Concrete image validation belongs to `crates/eos-builtin-nodes/interface/egress/camera_flow.rs`; native source callbacks and media delivery belong to the System owner. See [Vision transfer][doc:nodes.eos.interface.eosinterfaceegresscameraflowv02] and the [pool runtime][doc:design.eos.pools] for current supported delivery and Stop boundaries. The scheduling invariants above do not qualify the removed capture host.
 
 <a id="scheduling-diagnostics-and-acceptance"></a><a id="diagnostics-and-acceptance"></a>
 

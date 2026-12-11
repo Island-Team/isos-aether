@@ -6,7 +6,7 @@ use std::{
   thread,
   time::Duration,
 };
-use eos_node_sdk::*;
+use eos_node_interface::*;
 use serde::{Serialize, Deserialize};
 use serde_json::{json, Value};
 const NOW: Duration = Duration::ZERO;
@@ -397,8 +397,8 @@ fn graph_stop_fences_readiness_inputs_and_pool_capabilities() {
   assert!(runtime.pool::<u64>("frames").is_err());
 }
 
-eos_node_sdk::settings! { struct GeneratedSettings { count:u32, label:String } }
-eos_node_sdk::payload! { struct GeneratedPayload("example.generated@v0.2",128) { value:f64, values:Vec<u32> } }
+eos_node_interface::settings! { struct GeneratedSettings { count:u32, label:String } }
+eos_node_interface::payload! { struct GeneratedPayload("example.generated@v0.2",128) { value:f64, values:Vec<u32> } }
 #[test]
 fn authoring_macros_derive_schema_from_the_typed_fields() {
   assert_eq!(
@@ -609,7 +609,7 @@ fn panicking_callback_fences_runtime_before_unwinding_to_owner() {
 }
 
 #[allow(dead_code)]
-#[path = "../../../eos/lib/node/examples/single_file.rs"]
+#[path = "../../../crates/eos-node-interface/examples/single_file.rs"]
 mod single_file;
 #[test]
 fn example_exports_exact_bridge_and_factory_catalog_with_pinned_library() {

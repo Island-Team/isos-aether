@@ -65,7 +65,7 @@ Use this payload to report where a device or tool is and how it is oriented. All
 | `position_m` | Location in that frame, as exactly three finite values in `[x, y, z]` order, in metres. |
 | `orientation_xyzw` | Rotation in that frame, as exactly four finite values of a unit quaternion in `[x, y, z, w]` order. |
 
-The adapter checks quaternion norm and the declared frame. See the [registry schema](../../../eos/core/profile/src/registry.rs).
+The adapter checks quaternion norm and the declared frame. See the [registry schema](../../../crates/eos-profile/src/registry.rs).
 
 ```json
 {

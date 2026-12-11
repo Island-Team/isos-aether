@@ -47,7 +47,7 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ### 输出 Schema：`physical_event@v0.2`
 
-以下字段均必填；未知字段被拒绝。[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 为准。
+以下字段均必填；未知字段被拒绝。[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 为准。
 
 | 字段 | 类型及约束 |
 | --- | --- |
@@ -84,7 +84,7 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ### 负载 Schema 与有效示例
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 ### `device_status@v0.2`
 
@@ -157,7 +157,7 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ### 负载 Schema 与有效示例
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 ### `evidence_record@v0.2`
 
@@ -231,7 +231,7 @@ EOS 目录包含六个可通过库接口直接调用的内建类型。它们列�
 
 ### 负载 Schema 与有效示例
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 ### `manifest_request@v0.2`
 

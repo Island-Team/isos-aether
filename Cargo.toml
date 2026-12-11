@@ -1,5 +1,20 @@
 [workspace]
-members = ["crates/isos-node", "crates/node-sdk", "crates/isos-node-sdk", "crates/isos-foundation", "crates/isos-infra", "eos/lib/foundation", "eos/lib/node", "eos/core/profile", "eos/node", "eos/core/system", "eos/core/server", "eos/lib/skill", "eos/core/runtime", "crates/isos"]
+members = [
+  "crates/eos-builtin-nodes",
+  "crates/eos-lib",
+  "crates/eos-node-interface",
+  "crates/eos-owner",
+  "crates/eos-profile",
+  "crates/eos-runtime",
+  "crates/eos-server",
+  "crates/eos-skill",
+  "crates/island-foundation",
+  "crates/island-infra",
+  "crates/island-node-sdk",
+  "crates/isos-builtin-nodes",
+  "crates/isos-node-interface",
+  "crates/isos-server",
+]
 resolver = "2"
 
 [workspace.package]

@@ -1,4 +1,4 @@
-use aether_node_profile::{scene_data::validate_scene_payload, NodeTypeRegistry};
+use eos_profile::{scene_data::validate_scene_payload, NodeTypeRegistry};
 use serde_json::{json, Value};
 
 const IDS: &[&str] = &[

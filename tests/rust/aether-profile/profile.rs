@@ -1,4 +1,4 @@
-use aether_node_profile::{NodeTypeContribution, NodeTypeRegistry, Profile};
+use eos_profile::{NodeTypeContribution, NodeTypeRegistry, Profile};
 use serde_json::{json, Value};
 fn node(id: &str, node_type: &str, input: Option<(&str, &str, &str)>) -> Value {
   let mut value = json!({"id":id,"node_type":node_type,"label":id,"description":"Demo node","observation":null,"movement":null});
@@ -126,7 +126,7 @@ fn stale_types_and_wrong_placement_are_rejected() {
   value["cores"]["eos"]["layers"]["hardware"]["groups"]["mock"]["nodes"]["arm"]["node_type"] =
     json!("eos.hardware.mock.health@v0.2");
   assert!(Profile::from_json(&value.to_string()).is_err());
-  let ids = aether_node_profile::builtin_reader_node_types();
+  let ids = eos_profile::builtin_reader_node_types();
   assert_eq!(
     ids,
     vec![
@@ -340,7 +340,7 @@ fn package_adapter_family_requires_its_exact_pin() {
       .unwrap()
       .inputs[0]
       .data_class,
-    Some(aether_node_profile::DataClass::Image)
+    Some(eos_profile::DataClass::Image)
   );
   assert!(registry.catalog_port_routes().iter().any(|route| {
     route["source_type"] == "eos.hardware.camera.device@v0.2"
@@ -348,7 +348,7 @@ fn package_adapter_family_requires_its_exact_pin() {
   }));
   let route = profile.eos_edge_contract(&registry).unwrap();
   assert_eq!(route.len(), 1);
-  assert_eq!(route[0].class, aether_node_profile::EosEdgeClass::EosLocal);
+  assert_eq!(route[0].class, eos_profile::EosEdgeClass::EosLocal);
   assert_eq!(route[0].frequency_hz, Some(24.0));
   valid["cores"]["eos"]["layers"]["interface"]["groups"]["egress"]["nodes"]["vision"]["inputs"]
     ["frame"]["sources"]["frequency_hz"] = json!(10.0);

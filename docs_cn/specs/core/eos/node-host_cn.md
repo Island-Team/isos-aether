@@ -4,9 +4,9 @@
 
 [English][doc:design.eos.sdk:en] | [硬件资源与命令准入][doc:design.eos] > 硬件节点发现与构造
 
-EOS 根据编写好的声明构建运行时节点，并向节点提供归属方准入的资源和生命周期。`eos/node/<layer>/<group>/<node>.rs` 中的内置文件负责声明和具体算法。层和分组的辅助文件与其同名，复杂节点的辅助文件以节点名作前缀。
+EOS 根据编写好的声明构建运行时节点，并向节点提供归属方准入的资源和生命周期。`crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` 中的内置文件负责声明和具体算法。层和分组的辅助文件与其同名，复杂节点的辅助文件以节点名作前缀。
 
-共享的 `crates/node-sdk/` 编译类型化设置和载荷、创建运行时工厂、验证值并提供显式本地路由。位于 `eos/lib/node/` 的 EOS 门面负责原生适配器。IsOS 经 `isos-node-sdk` 使用共享基础。EOS Core 负责配置准入、归属方和工作进程组合、代理资源、提供方传输、Dispatcher 和关闭。已安装的 Cargo 软件包、可执行文件及共享库名称保持兼容。
+共享的 `crates/island-node-sdk/` 编译类型化设置和载荷、创建运行时工厂、验证值并提供显式本地路由。位于 `crates/eos-node-interface/` 的 EOS 门面负责原生适配器。IsOS 经 `isos-node-interface` 使用共享基础。EOS Core 负责配置准入、归属方和工作进程组合、代理资源、提供方传输、Dispatcher 和关闭。已安装的 Cargo 软件包、可执行文件及共享库名称保持兼容。
 
 ## 发现与构造
 

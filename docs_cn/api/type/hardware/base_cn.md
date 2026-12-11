@@ -66,7 +66,7 @@
 
 所有字段必填，拒绝未知字段，数值必须有限。frame_id 非空且不超过 128 字符；lease_ms 为正整数。
 
-[注册表 Schema](../../../../eos/core/profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
+[注册表 Schema](../../../../crates/eos-profile/src/registry.rs) 要求下列字段全部存在，并拒绝未知字段；数值必须为有限值。
 
 ### `base_motion_command@v0.1`
 

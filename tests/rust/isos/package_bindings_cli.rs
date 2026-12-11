@@ -275,7 +275,7 @@ fn generated_binding_roundtrip_and_drift() {
     toml::to_string(&json!({
       "workspace":{},
       "package":{"name":"bindings-proof","version":"0.1.0","edition":"2024"},
-      "dependencies":{"node-sdk":{"path":repository.join("crates/node-sdk")}}
+      "dependencies":{"island-node-sdk":{"path":repository.join("crates/island-node-sdk")}}
     }))
     .unwrap(),
   )
@@ -294,7 +294,7 @@ mod nullable;
 mod choices;
 #[path = "../maps/bindings.rs"]
 mod maps;
-use node_sdk::{Payload, __serde_json::json};
+use island_node_sdk::{Payload, __serde_json::json};
 fn main() {
     let valid = json!({"enabled":true,"offset":1.0});
     let model = generated::Payload::from_value(valid.clone()).unwrap();
@@ -311,12 +311,12 @@ fn main() {
     ] {
         assert!(generated::Payload::from_value(invalid).is_err());
     }
-    let mut setup = node_sdk::Setup::default();
+    let mut setup = island_node_sdk::Setup::default();
     setup.input::<generated::Payload>("sample").unwrap();
     let datatype = generated::Payload::datatype();
     assert!(!datatype.canonical);
     assert_eq!(datatype.id, generated::TYPE_ID);
-    assert_eq!(datatype.descriptor(), node_sdk::__serde_json::from_str::<node_sdk::__serde_json::Value>(generated::DESCRIPTOR_JSON).unwrap());
+    assert_eq!(datatype.descriptor(), island_node_sdk::__serde_json::from_str::<island_node_sdk::__serde_json::Value>(generated::DESCRIPTOR_JSON).unwrap());
 
     let readings = json!({"samples":[{"value":1.25},{"value":0}],"settings":{"flags":[true,false],"matrix":[[7],[]]}});
     let mut model = structured::Payload::from_value(readings.clone()).unwrap();
@@ -441,7 +441,7 @@ fn main() {
         "PYTHONPATH",
         std::env::join_paths([
           generated.as_path(),
-          repository.join("crates/isos-foundation/python").as_path(),
+          repository.join("crates/island-foundation/python").as_path(),
           repository.as_path(),
         ])
         .unwrap(),
@@ -792,7 +792,7 @@ int main() {
     ),
   )
   .unwrap();
-  let sdk = repository.join("eos/lib/node/include");
+  let sdk = repository.join("crates/eos-node-interface/include");
   let abi = repository.join("contract/node");
   let cxx = std::env::var_os("CXX").unwrap_or_else(|| "c++".into());
   let compile_cpp = |args: &[&str]| {

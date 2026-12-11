@@ -67,7 +67,7 @@ For example, one depth reference and one physical detection are:
 }
 ```
 
-The [fixture test](../../../tests/rust/aether-profile/scene_data.rs) provides a valid example for each of the nine IDs and rejects missing source identity, wrong frame/calibration, stale source time, over-limit JSON size, unsafe artifact ID, and an invalid unit, shape, range or encoding for each family. Run `cargo test -p aether-node-profile --test scene_data`. These descriptors alone do not prove referenced bytes match the digest; a governed artifact reader must verify bytes and authorization before opening an artifact. Binary codecs and raw media delivery require a separate owner interface and decoder.
+The [fixture test](../../../tests/rust/aether-profile/scene_data.rs) provides a valid example for each of the nine IDs and rejects missing source identity, wrong frame/calibration, stale source time, over-limit JSON size, unsafe artifact ID, and an invalid unit, shape, range or encoding for each family. Run `cargo test -p eos-profile --test scene_data`. These descriptors alone do not prove referenced bytes match the digest; a governed artifact reader must verify bytes and authorization before opening an artifact. Binary codecs and raw media delivery require a separate owner interface and decoder.
 
 For `u16le` depth, `u8` mask and `xyz_f32_le` point cloud references, `validate_scene_payload` also requires `byte_length` to equal width × height × 2, width × height, and point count × 12 respectively. Audio byte length is bounded but is not inferred from rounded millisecond duration. The reference contract does not establish an artifact reader or a physical capture path.
 

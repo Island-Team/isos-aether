@@ -88,9 +88,9 @@ fn registry_startup_memory() {
       eprintln!("{}", json!({"mode":mode,"before":before,"after":memory()}));
     }
     "builtin" => {
-      let first = aether_node_profile::NodeTypeRegistry::builtin();
+      let first = eos_profile::NodeTypeRegistry::builtin();
       let after_first = memory();
-      let _second = aether_node_profile::NodeTypeRegistry::builtin();
+      let _second = eos_profile::NodeTypeRegistry::builtin();
       let after_second = memory();
       eprintln!(
         "{}",

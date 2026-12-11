@@ -1,0 +1,32 @@
+[package]
+name = "eos-owner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+autobins = false
+
+[dependencies]
+eos-lib = { path = "../eos-lib" }
+eos-node-interface = { path = "../eos-node-interface" }
+island-foundation = { path = "../island-foundation" }
+eos-profile = { path = "../eos-profile" }
+eos-builtin-nodes = { path = "../eos-builtin-nodes" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+sha2 = "0.10"
+libc = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[test]]
+name = "pool_smoke"
+path = "../../tests/rust/aether-system/pool_smoke.rs"
+
+[[test]]
+name = "process_socket"
+path = "../../tests/rust/aether-system/process_socket.rs"

@@ -43,10 +43,10 @@ if [[ -f "$ROOT/pyproject.toml" && -f "$ROOT/__init__.py" ]]; then
         exit 127
       fi
       "$BOOTSTRAP_PYTHON" -m venv "$VENV"
-      "$PYTHON" -m pip install --quiet -e "$ROOT/../crates/isos-foundation" -e "$ROOT"
+      "$PYTHON" -m pip install --quiet -e "$ROOT/../crates/island-foundation" -e "$ROOT"
     fi
   fi
-  export PYTHONPATH="$ROOT/../crates/isos-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH="$ROOT/../crates/island-foundation/python:$ROOT/..:$ROOT/package${PYTHONPATH:+:$PYTHONPATH}"
   export EI_ETC="${EI_ETC:-${ISLAND_ETC:-$ROOT/../config}/ei}"
 else
   PYTHON="${EI_PYTHON:-${ISLAND_PYTHON:-python3.12}}"

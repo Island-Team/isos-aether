@@ -34,7 +34,7 @@ else
 fi
 # Stage the explicitly selected native build for editable Python imports, including
 # custom CARGO_TARGET_DIR layouts. Atomic replacement preserves running mappings.
-python3 - "$TARGET_DIR/debug/libisos_foundation.so" "$ROOT/crates/isos-foundation/python/isos_foundation/_native/libisos_foundation.so" <<'PYTHON'
+python3 - "$TARGET_DIR/debug/libisland_foundation.so" "$ROOT/crates/island-foundation/python/isos_foundation/_native/libisos_foundation.so" <<'PYTHON'
 import os
 import pathlib
 import shutil

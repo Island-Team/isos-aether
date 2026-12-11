@@ -11,7 +11,7 @@ command -v protoc >/dev/null || { echo 'ei-build: system protoc is required to b
 EI_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../ei" && pwd)"
 
 # Foundation is built explicitly with the EI distribution; runtime imports never build it.
-uv build "$EI_ROOT/../crates/isos-foundation" --out-dir "$EI_ROOT/../crates/isos-foundation/dist" --wheel
+uv build "$EI_ROOT/../crates/island-foundation" --out-dir "$EI_ROOT/../crates/island-foundation/dist" --wheel
 cd "$EI_ROOT"
 if [[ -f "$EI_ROOT/../contract/node/isos_node_v1.h" ]]; then
   cmp "$EI_ROOT/native/isos_node_v1.h" "$EI_ROOT/../contract/node/isos_node_v1.h"

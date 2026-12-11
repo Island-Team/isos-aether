@@ -1,0 +1,68 @@
+[package]
+name = "eos-profile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+island-node-sdk = { path = "../island-node-sdk" }
+eos-builtin-nodes = { path = "../eos-builtin-nodes" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+toml = "0.8"
+regex = "1"
+jsonschema = { version = "0.34", default-features = false }
+sha2 = "0.10"
+base64 = "0.22"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[test]]
+name = "capability"
+path = "../../tests/rust/aether-profile/capability.rs"
+
+[[test]]
+name = "edge_contract"
+path = "../../tests/rust/aether-profile/edge_contract.rs"
+
+[[test]]
+name = "inference"
+path = "../../tests/rust/aether-profile/inference.rs"
+
+[[test]]
+name = "isolated_library"
+path = "../../tests/rust/aether-profile/isolated_library.rs"
+
+[[test]]
+name = "media_admission"
+path = "../../tests/rust/aether-profile/media_admission.rs"
+
+[[test]]
+name = "native_contribution"
+path = "../../tests/rust/aether-profile/native_contribution.rs"
+
+[[test]]
+name = "pool"
+path = "../../tests/rust/aether-profile/pool.rs"
+
+[[test]]
+name = "profile"
+path = "../../tests/rust/aether-profile/profile.rs"
+
+[[test]]
+name = "reader_features"
+path = "../../tests/rust/aether-profile/reader_features.rs"
+
+[[test]]
+name = "registry_memory"
+path = "../../tests/rust/aether-profile/registry_memory.rs"
+
+[[test]]
+name = "scene_data"
+path = "../../tests/rust/aether-profile/scene_data.rs"
+
+[[test]]
+name = "status_pool"
+path = "../../tests/rust/aether-profile/status_pool.rs"

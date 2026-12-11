@@ -39,7 +39,7 @@ Python 工作进程使用 `lifecycle_adapter: "ei-python-worker-v1"` 和 `interf
 所属方边界测试在可执行文件搜索路径为空的情况下构建并安装归档，验证缺少能力时拒绝，然后验证就绪、类型输入拒绝、有效回复和 Stop 确认。请在仓库根目录使用准备好的 EI 环境运行。
 
 ```sh
-ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos --test package_python_authoring_cli -- --ignored
+ISOS_EI_TEST_PYTHON="$PWD/ei/.venv/bin/python" cargo test -p isos-server --test package_python_authoring_cli -- --ignored
 ```
 
 v1 原生 host 的 `log` 回调每次接收不超过 2,048 字节的 UTF-8 消息，级别 0 至 4 依次对应 trace、debug、info、warn、error。外部工作进程可在回复的 `logs` 数组中加入最多 16 条记录，每条记录包含 `level`、`event_code`、`message` 和 `fields`。Python 工作进程适配器通过该数组传送 `self.logger` 记录，并为其预留最多 8 KiB 的回复预算。EI 所属服务标注节点和运行标识，通过有界队列写入诊断文件。无效诊断记录或队列已满不影响节点请求。健康探测恢复后可接收新请求，遭拒或超时的输入记录保留原结果或不确定状态。工作进程退出后仍需显式恢复运行。Python 适配器的清理回调失败时仍关闭输入准入，并接受随后显式请求的 Stop。

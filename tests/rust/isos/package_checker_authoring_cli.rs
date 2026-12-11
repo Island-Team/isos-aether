@@ -55,7 +55,7 @@ impl Fixture {
     if authoring {
       let modules = std::env::join_paths([
         &self.repository,
-        &self.repository.join("crates/isos-foundation/python"),
+        &self.repository.join("crates/island-foundation/python"),
       ])
       .unwrap();
       command
@@ -480,7 +480,7 @@ fn guided_cpp_checker_is_admitted_before_its_first_check() {
 #[ignore = "requires bubblewrap user namespaces, Cargo dependencies, and static GNU libc"]
 fn authored_rust_checker_runs_from_its_installed_archive() {
   let fixture = Fixture::new();
-  let sdk = fixture.repository.join("crates/isos-node-sdk");
+  let sdk = fixture.repository.join("crates/isos-node-interface");
   fixture.scaffold("isos_node_v1", None, true);
   let mut source = fixture.read_source();
   source.as_object_mut().unwrap().remove("nodes");
@@ -499,7 +499,7 @@ name = "fixture-checker"
 version = "0.1.0"
 edition = "2024"
 [dependencies]
-isos-node-sdk = {{ path = {sdk:?} }}
+isos-node-interface = {{ path = {sdk:?} }}
 "#
     ),
   )
@@ -507,7 +507,7 @@ isos-node-sdk = {{ path = {sdk:?} }}
   fs::create_dir_all(fixture.checkout.join("src/bin")).unwrap();
   fs::write(
     fixture.checkout.join("src/bin/isos-check.rs"),
-    include_str!("../../../crates/isos/src/app/cli/authoring/check.rs.in"),
+    include_str!("../../../crates/isos-server/src/app/cli/authoring/check.rs.in"),
   )
   .unwrap();
   fs::copy(

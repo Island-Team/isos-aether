@@ -536,7 +536,7 @@ socket 每连接处理一条有界的逐行 JSON 请求并返回一条响应。�
 | `aether-profile` | `validate --file <graph>` | 准入前验证图和已注册节点类型。 |
 | `aether-server` | `--socket <path> --listen <控制回环地址:端口> --profile <graph> --catalog-listen <目录回环地址:端口>` | 在一个进程的两个回环监听器上提供有界控制、健康、视觉和只读图目录路由。 |
 
-`aether-system::io::control` 提供服务器使用的有界私有客户端。控制请求上限为 64 KiB、响应上限为 16 MiB。连接、发送请求和接收完整响应共用一个两秒单调时钟期限，分片读取不会续期。Unix 监听队列已满时立即失败，失败的交换不会自动重放。`capture` 以 `rgb8_base64` 返回 RGB8，以可选的 `depth_u16_le_base64` 返回深度；`observe` 返回类型化底盘或机械臂数据。bridge 在转发前验证请求大小和身份。Dispatcher 始终是唯一执行器准入与释放路线。
+`eos_owner::io::control` 提供服务器使用的有界私有客户端。控制请求上限为 64 KiB、响应上限为 16 MiB。连接、发送请求和接收完整响应共用一个两秒单调时钟期限，分片读取不会续期。Unix 监听队列已满时立即失败，失败的交换不会自动重放。`capture` 以 `rgb8_base64` 返回 RGB8，以可选的 `depth_u16_le_base64` 返回深度；`observe` 返回类型化底盘或机械臂数据。bridge 在转发前验证请求大小和身份。Dispatcher 始终是唯一执行器准入与释放路线。
 
 ### 跨 owner 来源身份
 

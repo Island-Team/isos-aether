@@ -64,7 +64,7 @@ Build 生成可复用的产物与目录。Apply 发布部署选中的精确输�
 
 IsOS 根据完整的 `node_type` 和精确的 `package` 锁定解析软件包贡献的实例。已验证的发行版在 `node_contributions.node_types` 中声明该类型。每个端口选定一个精确的 `data_type`。`implementation` 选定原生库及其 ABI，或工作进程接口及其生命周期适配器。管理器依据这些标识从声明中生成目录与归属方输入。参阅[软件包贡献][doc:sdk.package.contributions]和[节点声明][doc:sdk.node.declaration]。
 
-**载荷注册。** `crates/node-sdk/` 中的 Rust SDK 与 `ei/lib/node/` 中的 Python SDK 实现同一数据类型注册契约。在设置阶段，选定目录使用由 `contract/` 随产品交付的规范描述符，以及图所选已验证软件包依赖闭包中的描述符，解析每个端口。一个 ID 对应唯一的模式、编解码方式与字节上限。软件包引用规范 ID，并在自己的命名空间内为新类型声明带版本的 ID。给已有 ID 注册不同的描述符会失败。开发者可使用已安装的规范绑定，或为受支持的软件包 JSON 结构生成 Rust、Python 和 C++ 绑定。运行时使用新选定的软件包类型时，可直接按其描述符校验数据。参阅[数据类型注册][doc:sdk.node.unified-datatype-registration]和[载荷绑定][doc:sdk.package.bindings]。
+**载荷注册。** `crates/island-node-sdk/` 中的 Rust SDK 与 `ei/lib/node/` 中的 Python SDK 实现同一数据类型注册契约。在设置阶段，选定目录使用由 `contract/` 随产品交付的规范描述符，以及图所选已验证软件包依赖闭包中的描述符，解析每个端口。一个 ID 对应唯一的模式、编解码方式与字节上限。软件包引用规范 ID，并在自己的命名空间内为新类型声明带版本的 ID。给已有 ID 注册不同的描述符会失败。开发者可使用已安装的规范绑定，或为受支持的软件包 JSON 结构生成 Rust、Python 和 C++ 绑定。运行时使用新选定的软件包类型时，可直接按其描述符校验数据。参阅[数据类型注册][doc:sdk.node.unified-datatype-registration]和[载荷绑定][doc:sdk.package.bindings]。
 
 **从 Protobuf 派生的类型。** 软件包构建时，`ei.lib.node.proto` 将编译后的描述符集合写入 `contracts.pb`，并将受支持的消息及约束投影到 `data_types.json`，供 `node_contributions.data_types` 使用。设置阶段按精确的数据类型 ID 动态查找生成的描述符。Rust 和 Python 使用 `json_v1` 编解码方式，并按该描述符的模式校验有字节上限的 JSON 载荷。此投影所用的 Protobuf 编译与消息反射在构建阶段完成。参阅[软件包 Protobuf 数据类型][doc:sdk.node.protobuf]。
 
