@@ -363,7 +363,6 @@ def test_owner_cross_core_input_checks_exact_source(
 
 
 def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
-  from ei.core.system import owner_service
   from ei.core.system.owner_service import _Handler, _OwnerServer
 
   server = _OwnerServer(str(tmp_path / "owner.sock"), _Handler)
@@ -376,12 +375,12 @@ def test_owner_cross_core_output_is_fenced(tmp_path: Path, monkeypatch) -> None:
   ]
   calls: list[dict] = []
 
-  def reply(_path: str, route: str, request: dict) -> tuple[int, dict]:
-    assert route == "/v1/input"
+  def reply(path: str, request: dict) -> tuple[int, dict]:
+    assert path == server.eos_owner_path
     calls.append(request)
     return 200, {"ok": True, "run_id": "run", "revision": "a" * 64}
 
-  monkeypatch.setattr(owner_service, "_post_owner", reply)
+  monkeypatch.setattr(server, "post_input", reply)
   try:
     server.emit_node(
       "ei/cognition/custom/source", {"port": "output", "payload": {"value": 4}}
