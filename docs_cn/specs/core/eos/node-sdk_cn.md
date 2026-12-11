@@ -90,7 +90,7 @@ Setup 校验选定提供方的身份与能力，不发送推理。Run 再次校�
 
 ## 契约源码目录
 
-`contract/proto/` 中的模式源码通过 `gateway.proto`、`skills.proto` 和 `workflow.proto` 定义 `island.eos.v1` gRPC 服务，通过 `capabilities.proto` 定义 `island.eos.v2` 面向智能体的能力及操作服务。`actions/`、`body/`、`world/`、`system/`、`robot/`、`perception/`、`workflow/` 和 `skills/` 文件夹保存领域消息；`options/` 保存共享标注，`external/` 保存 HTTP 路由标注。项目导入路径相对于 `proto/`；各软件包声明自己的线协议版本。生成的公共 JSON Schema 位于 `contract/schemas/`，HTTP OpenAPI 位于 `contract/schemas/north-http.openapi.json`。[南向硬件边界][doc:nodes.eos.hardware]由 Rust 运行时负责，没有 protobuf 或 JSON Schema 源码：EOS 先准入所选适配器，Dispatcher 随后才释放已验证的命令。
+`contract/proto/` 中的模式源码通过 `gateway.proto`、`skills.proto` 和 `workflow.proto` 定义 `island.eos.v1` gRPC 服务，通过 `capabilities.proto` 定义 `island.eos.v2` 面向智能体的能力及操作服务。`actions/`、`body/`、`world/`、`system/`、`robot/`、`perception/`、`workflow/` 和 `skills/` 文件夹保存领域消息；`options/` 保存共享标注，`external/` 保存 HTTP 路由标注。项目导入路径相对于 `proto/`；各软件包声明自己的线协议版本。Build 将公开 EOS JSON Schema 和 North HTTP OpenAPI 写入 `data/generated/contracts/installer/schemas/`。[南向硬件边界][doc:nodes.eos.hardware]由 Rust 运行时负责，没有 protobuf 或 JSON Schema 源码：EOS 先准入所选适配器，Dispatcher 随后才释放已验证的命令。
 
 <a id="contracts_cn"></a><a id="contracts_cn--eos-契约源码"></a><a id="eos-契约源码"></a>
 
@@ -100,7 +100,7 @@ Setup 校验选定提供方的身份与能力，不发送推理。Run 再次校�
 
 IsOS 在 `contract/proto/` 维护共享 EOS protobuf 与 JSON Schema 的权威源码。EOS 编译并据此校验，运行时仍负责硬件行为与 Dispatcher 准入。`gateway.proto`、`skills.proto` 与 `capabilities.proto` 定义当前 Rust 运行时使用的面向进程的服务消息。`robot/`、`perception/`、`skills/`、`actions/`、`body/` 和 `world/` 等领域目录定义载荷与校验注解。[Rust 技能可执行文件契约](#skills_rust_cn)定义独立的工作进程协议。
 
-生成器在 `contract/schemas/` 下生成 JSON Schema 与清单。40 份 action／body／world JSON 和 `eos.manifest.json` 已从 Git 移除，属于忽略的 Build 产物；开发／EI 构建为源码运行准备检出目录内的资源。源码安装器使用[契约源码表][doc:contracts]中说明的独立生成物。安装包保留相同的逻辑资源路径。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`；`--check` 拒绝缺失、变化或多余的生成文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大该契约定义的有界软件包命令支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
+开发和 EI 构建为源码运行准备 40 份 action、body 和 world JSON Schema、对应清单与 North HTTP OpenAPI。源码安装器将这些文件暂存到安装共享目录的逻辑路径 `contract/schemas/`。详见[契约源码表][doc:contracts]。`install.sh --no-build` 只校验已准备的资源，不重新生成。共享 action、body 和 world 消息通过 Proto 声明字段、repeated 值及嵌套对象，`options/schema.proto` 提供结构化约束、默认值、可空规则和条件谓词，不再维护内嵌 JSON Schema 字符串或平行的手写运行时 Schema。Build 使用安装了已审核 `protobuf` 依赖和系统 `protoc` 的环境，或准备好的 EI `grpcio-tools` 环境运行 `ei/.venv/bin/python scripts/generate_eos_contracts.py`。North HTTP OpenAPI 使用系统 `protoc`，确保描述符集与审核锁一致。两个生成器均可用 `--check` 校验已准备的文件。[Proto payload 生命周期][doc:sdk.node.protobuf]统一说明 Build、Check、Apply、Run 及每次调用的职责。既有 EOS JSON 载体保留 JSON 整数及键缺失语义，不采用标准 Protobuf JSON 映射。共享兼容投影不会扩大该契约定义的有界软件包命令支持范围。protobuf envelope 提供传输身份；选定的生成 schema 校验有界参数与结果。图节点类型 ID、进程线协议模式、源码包版本和外部软件包版本是独立身份。
 
 <a id="contracts_cn--更新契约"></a><a id="更新契约"></a>
 
@@ -109,8 +109,10 @@ IsOS 在 `contract/proto/` 维护共享 EOS protobuf 与 JSON Schema 的权威�
 共享 action、body 和 world payload 只修改所属 `.proto` 类型与结构化规则，重新生成派生产物，并同步更新所属接口页及英文镜像。按[共享契约验证][doc:contracts.unified-contract-validation]复核 Schema 身份，更新锁及编译摘要；仅在规范化 Schema 不变时保留原身份。运行：
 
 ```sh
-ei/.venv/bin/python scripts/generate_eos_contracts.py --output contract/schemas
-ei/.venv/bin/python scripts/generate_eos_contracts.py --output contract/schemas --check
+ei/.venv/bin/python scripts/generate_eos_contracts.py
+ei/.venv/bin/python scripts/generate_eos_contracts.py --check
+ei/.venv/bin/python scripts/generate_north_http_openapi.py
+ei/.venv/bin/python scripts/generate_north_http_openapi.py --check
 cargo test --workspace
 python3 scripts/check_doc_links.py --all
 ```

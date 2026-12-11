@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+
 from ei.lib.layout import Layout, Mode
 from ei.lib.product_config import ConfigError, load
 from ei.lib.resources import (
@@ -16,11 +17,15 @@ from ei.lib.resources import (
 )
 
 
-def test_source_checkout_has_one_resource_root() -> None:
+def test_source_checkout_combines_authored_resources_with_prepared_schemas() -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
   resources = repository_resources(root)
 
-  assert resources.roots == (root.parent / "contract",)
+  generated = root.parent / "data/generated/contracts/installer"
+  assert resources.roots == (root.parent / "contract", generated)
+  assert (
+    require_eos_contracts(resources)[3] == generated / "schemas/actions/ack.v1.json"
+  )
   assert (
     require_eos_contracts(resources)[0] == root.parent / "contract/proto/gateway.proto"
   )
@@ -104,7 +109,10 @@ def test_source_default_uses_canonical_resource_map(monkeypatch) -> None:
   root = Path(__file__).resolve().parents[3] / "ei"
   monkeypatch.delenv("ISLAND_CONFIG", raising=False)
   layout = Layout.resolve(mode=Mode.SOURCE, prefix=root, environ={})
-  assert configured_resources(layout).roots == (root.parent / "contract",)
+  assert configured_resources(layout).roots == (
+    root.parent / "contract",
+    root.parent / "data/generated/contracts/installer",
+  )
 
 
 def test_explicit_resource_map_remains_required_and_overrides_shared_roots(
@@ -115,8 +123,13 @@ def test_explicit_resource_map_remains_required_and_overrides_shared_roots(
   selected = tmp_path / "private.toml"
   selected.write_text("# Use canonical shared roots without changing the source map.\n")
   monkeypatch.setenv("ISLAND_CONFIG", str(selected))
-  assert configured_resources(layout).roots == (root.parent / "contract",)
-  assert configured_resources(layout, selected).roots == (root.parent / "contract",)
+  assert configured_resources(layout).roots == (
+    root.parent / "contract",
+    root.parent / "data/generated/contracts/installer",
+  )
+  assert (
+    configured_resources(layout, selected).roots == configured_resources(layout).roots
+  )
   selected.unlink()
   with pytest.raises(ConfigError, match="product config not found"):
     configured_resources(layout)

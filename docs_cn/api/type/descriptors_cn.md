@@ -138,16 +138,18 @@ cmake --build build/aether --target contract_schemas
 
 IsOS 维护 [`contract/catalog.json`](../../../contract/catalog.json)。这是共享契约资源的发现与归属目录，独立于图的 `<core>/<layer>/<group>/<node>` 类型和实例身份。每条目录记录包含稳定的 `id`、`purpose`、`origin`、`kind`、`owner`、`consumers`、`domains` 和 `paths`。`owner` 指源码维护方，`consumers` 指只读使用方；`origin` 说明文件是手写、与其他模型核对、生成或引入的依赖。这些标签不授予运行时权限，也不替代拥有方的线协议接口。
 
-每个资源恰好属于一个目录。`paths` 是相对于 `contract/` 的 glob 模式。该目录中的每个 `.proto`、`.h` 、`.json` 和 `.ts` 资源都必须分类；Markdown 指南和目录文件除外。每个模式至少匹配一个文件。支持的类别为 `graph-schema`、`native-abi`、`protobuf-service`、`protobuf-message`、`protobuf-dependency`、`json-schema`、`generated-json-schema` 和 `generated-openapi`。目录 ID 与领域标签使用小写连字符名称。维护方和使用方使用 `isos`、`ei` 或 `eos`。
+每个资源恰好属于一个目录。`paths` 是相对于契约根目录的逻辑匹配模式。在源码检出目录中，目录校验从已准备的 Build 目录读取 EOS 生成物；在安装共享目录中，从契约根目录读取。上述输入中的每个 `.proto`、`.h`、`.json` 和 `.ts` 资源均须归类。Markdown 指南及目录文件除外。每个模式至少匹配一个文件。支持的类别为 `graph-schema`、`native-abi`、`protobuf-service`、`protobuf-message`、`protobuf-dependency`、`json-schema`、`generated-json-schema` 和 `generated-openapi`。目录 ID 与领域标签使用小写连字符名称。维护方和使用方使用 `isos`、`ei` 或 `eos`。
 
 新增契约时，按用途和使用方归类，更新路径模式并运行校验器，同时更新所属接口页及受影响的生成产物。
 
 **检查目录。** 在仓库根目录运行以下命令。
 
 ```sh
-# 先构建被忽略的 EOS payload 资源，再检查目录。
+# 先准备 EOS 构建产物，再检查目录。
 ei/.venv/bin/python scripts/generate_eos_contracts.py
 ei/.venv/bin/python scripts/generate_eos_contracts.py --check
+ei/.venv/bin/python scripts/generate_north_http_openapi.py
+ei/.venv/bin/python scripts/generate_north_http_openapi.py --check
 # 检查元数据、覆盖率与重复归类，输出用途和数量摘要。
 python3 scripts/check_contract_catalog.py
 # 解释文件用途及生成它的 Protobuf 源码。
