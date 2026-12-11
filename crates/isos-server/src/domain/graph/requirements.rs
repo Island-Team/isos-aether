@@ -106,6 +106,13 @@ pub(crate) fn bind_lineage(
     .pointer("/requirements/package_lineage")
     .map(|value| serde_json::from_value::<lineage::LineageRequirements>(value.clone()))
     .transpose()?;
+  ensure!(
+    center.is_none()
+      || previous
+        .as_ref()
+        .is_none_or(lineage::LineageRequirements::uuid_store),
+    "UUID binding requires a new graph or an existing UUID-bound graph"
+  );
   let mut proposal = graph.clone();
   proposal["requirements"]
     .as_object_mut()
@@ -127,9 +134,11 @@ pub(crate) fn bind_lineage(
     None => crate::domain::packages::verify_graph_packages(paths, &internal)?,
   };
   let lineage = lineage::LineageRequirements::collect(&selected)?;
-  if center.is_some() && previous.is_some() {
-    let before = crate::domain::packages::resolve_verified_graph_packages(paths, graph)?;
-    lineage::check_store_migration(&before, &selected)?;
+  if let (Some(_), Some(previous)) = (center, previous.as_ref()) {
+    ensure!(
+      previous == &lineage,
+      "verified package lineage differs from the saved UUID binding"
+    );
   }
   graph["requirements"]["package_lineage"] = serde_json::to_value(lineage)?;
   validate(graph)

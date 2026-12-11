@@ -164,11 +164,7 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。旧工作区的 `config/` 和旧安装版的 `${XDG_CONFIG_HOME:-~/.config}/isos/` 是显式迁移命令的输入。
-
-**迁移现有默认配置。** 初始化新配置目录前，先停止部署和管理器，再在已准备的工作区运行 `./isos config migrate`，或为安装版用户目录运行 `isos config migrate`。命令将配置树复制并原子发布，保留原目录；遇到符号链接或其他非常规文件时拒绝迁移。重试时保留现有目标。显式配置文件覆盖、便携目录、命名配置档案和系统模式仍使用各自的路径。
-
-从未发布的检出迁移配置后，检查[已保存图的兼容性][doc:sdk.node.requirements]。
+**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
@@ -242,6 +238,5 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:release]: <../release_cn.md>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
 [doc:sdk.foundation]: <../api/node/foundation_cn.md>
-[doc:sdk.node.requirements]: <../api/node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->

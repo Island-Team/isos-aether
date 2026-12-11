@@ -21,7 +21,6 @@ use std::{
 
 pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigCommand) -> Result<()> {
   match cmd {
-    ConfigCommand::Migrate => unreachable!("configuration migration is handled at CLI entry"),
     ConfigCommand::Init { output, template } => {
       let default = starter::init_template(paths, name, &template)?;
       if let Some(output) = output {
@@ -1164,27 +1163,6 @@ pub(crate) fn package_command(
         let (id, version) = package_pin(&pin)?;
         let history = packages::check_history::recent(paths, deployment, id, version)?;
         println!("{}", serde_json::to_string_pretty(&history)?);
-      }
-      PackageConfigCommand::Migrate {
-        source,
-        target,
-        approve_plan,
-      } => {
-        let (id, version) = package_pin(&source)?;
-        let (uuid, target_version) = package_pin(&target)?;
-        ensure!(
-          version == target_version,
-          "package config migration requires the same exact version"
-        );
-        let plan = packages::package_config::migrate(
-          paths,
-          deployment,
-          id,
-          uuid,
-          version,
-          approve_plan.as_deref(),
-        )?;
-        println!("{}", serde_json::to_string_pretty(&plan)?);
       }
       PackageConfigCommand::Import {
         pin,

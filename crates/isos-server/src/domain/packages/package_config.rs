@@ -1,6 +1,4 @@
 //! Verified package-owned form metadata and deployment-local TOML values.
-mod migration;
-pub(crate) use migration::{CutoverConfig, cutover_config, migrate, require_matching_archives};
 
 use super::{package_check, package_path, verify};
 pub use package_check::{

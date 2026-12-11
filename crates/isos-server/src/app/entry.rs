@@ -62,13 +62,6 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     Some(CommandLine::Packages { command }) if crate::app::cli::authoring::run(command)? => {
       return Ok(());
     }
-    Some(CommandLine::Config {
-      command: crate::app::cli::ConfigCommand::Migrate,
-    }) => {
-      let path = config::migrate_default_config()?;
-      println!("configuration root: {}", path.display());
-      return Ok(());
-    }
     Some(CommandLine::Type { command }) => return command.run(),
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
     Some(CommandLine::BuildOfficialBindings { output }) => {

@@ -164,11 +164,7 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`. The previous workspace `config/` and installed `${XDG_CONFIG_HOME:-~/.config}/isos/` trees are inputs to the explicit migration command.
-
-**Move an existing default configuration.** Stop its deployment and manager before initializing the new configuration directory, then run `./isos config migrate` in a prepared workspace or `isos config migrate` for an installed user home. The command copies the configuration tree and publishes it atomically, leaving the original available. It rejects symlinks and other non-regular files and preserves an existing destination on retry. Explicit configuration file overrides, portable homes, named profiles and system mode keep their own paths.
-
-Review [saved graph compatibility][doc:sdk.node.requirements] after migrating configuration from an unreleased checkout.
+**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`.
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
@@ -242,6 +238,5 @@ Folders are created only when needed. A directory named `cache` is always rebuil
 [doc:release]: <../release.md>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk.md>
 [doc:sdk.foundation]: <../api/node/foundation.md>
-[doc:sdk.node.requirements]: <../api/node/saved-instances.md#doc-sdk-node-requirements>
 [doc:start.cli.configuration:zh]: <../../docs_cn/start/configuration_cn.md>
 <!-- doc-links:end -->

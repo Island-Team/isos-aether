@@ -1,10 +1,7 @@
 //! Immutable 0.1 graph generations selected by the exact saved-byte revision.
 mod package_selection;
 
-use crate::{
-  app::config::Paths,
-  domain::{graph::graph_contract, packages},
-};
+use crate::{app::config::Paths, domain::graph::graph_contract};
 use package_selection::{PackageConfigEntry, PackageEntry};
 pub(crate) use package_selection::{
   check_package_selection, package_inventory, package_selection_status, selected_config_source,
@@ -1082,7 +1079,6 @@ fn inventory(
   revision: &str,
   owner_files: &[(PathBuf, Vec<u8>)],
   stage: &'static str,
-  verified_packages: Option<&[packages::VerifiedPackage]>,
 ) -> Result<(Manifest, Files), Diagnostic> {
   let (mut files, roots, defaults) = effective_files(graph, owner_files)?;
   if let Some(selection) = crate::runtime::process::skill_selection::render(paths, graph, revision)
@@ -1135,12 +1131,7 @@ fn inventory(
     serde_json::from_slice(launch_bytes).map_err(|_| missing("binary"))?;
   launch_inputs.sort_by(|a, b| (&a.core, &a.binary).cmp(&(&b.core, &b.binary)));
   check_launch_inputs(paths, graph, &launch_inputs, stage)?;
-  let (packages, package_configs) = match verified_packages {
-    Some(packages) => {
-      package_selection::inventory_with_packages(paths, deployment, graph, packages)?
-    }
-    None => package_selection::inventory(paths, deployment, graph)?,
-  };
+  let (packages, package_configs) = package_selection::inventory(paths, deployment, graph)?;
   let mut manifest = Manifest {
     schema_version: 2,
     revision: revision.to_owned(),
@@ -1360,70 +1351,26 @@ pub fn publish(
   revision: &str,
   owner_files: &[(PathBuf, Vec<u8>)],
 ) -> Result<PathBuf, Diagnostic> {
-  publish_generation(paths, name, graph, revision, owner_files, None)
-}
-
-/// Publish a target admitted by the manager's cutover transaction under StoreLock.
-pub(crate) fn publish_with_verified_packages(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-  owner_files: &[(PathBuf, Vec<u8>)],
-  packages: &[packages::VerifiedPackage],
-) -> Result<PathBuf, Diagnostic> {
-  publish_generation(paths, name, graph, revision, owner_files, Some(packages))
-}
-
-fn publish_generation(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-  owner_files: &[(PathBuf, Vec<u8>)],
-  verified_packages: Option<&[packages::VerifiedPackage]>,
-) -> Result<PathBuf, Diagnostic> {
   if !valid_hash(revision) {
     return Err(mismatch());
   }
   let generated = paths.generated(name);
   private_dir(&generated)?;
   private_dir(&generated.join("v2"))?;
-  let (manifest, files) = inventory(
-    paths,
-    name,
-    graph,
-    revision,
-    owner_files,
-    "binary",
-    verified_packages,
-  )?;
+  let (manifest, files) = inventory(paths, name, graph, revision, owner_files, "binary")?;
   package_selection::require_checks(
     paths,
     name,
     graph,
     &manifest.packages,
     &manifest.package_configs,
-    verified_packages,
   )?;
-  if verified_packages.is_some()
-    || manifest
-      .package_configs
-      .iter()
-      .any(|entry| entry.has_checker())
+  if manifest
+    .package_configs
+    .iter()
+    .any(|entry| entry.has_checker())
   {
-    let (packages, package_configs) = if verified_packages.is_some() {
-      // Re-read the exact graph slots and configuration without applying the
-      // current profile's selection policy to the staged replacement.
-      let current: Vec<_> = packages::resolve_verified_graph_packages(paths, graph)
-        .map_err(|_| missing("package"))?
-        .into_iter()
-        .map(|(_, package)| package)
-        .collect();
-      package_selection::inventory_with_packages(paths, name, graph, &current)?
-    } else {
-      package_selection::inventory(paths, name, graph)?
-    };
+    let (packages, package_configs) = package_selection::inventory(paths, name, graph)?;
     if manifest.packages != packages || manifest.package_configs != package_configs {
       return Err(mismatch());
     }
@@ -1572,59 +1519,10 @@ pub fn selected(
   revision: &str,
   owner_files: Option<&[(PathBuf, Vec<u8>)]>,
 ) -> Result<Option<PathBuf>, Diagnostic> {
-  verify_selected(paths, name, graph, revision, owner_files, true, None)
-}
-
-/// Read an explicitly published generation while the caller holds the manager lock.
-pub(super) fn selected_for_cutover(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-) -> Result<Option<PathBuf>, Diagnostic> {
-  verify_selected(paths, name, graph, revision, None, false, None)
-}
-
-/// Check a prepared generation before or during journal recovery. The caller
-/// supplies the target graph and verifies the profile's exact package selection.
-pub(super) fn verify_staged_cutover(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-  generation: &str,
-) -> Result<(), Diagnostic> {
-  verify_selected(paths, name, graph, revision, None, false, Some(generation))?
-    .map(|_| ())
-    .ok_or_else(|| missing("snapshot"))
-}
-
-pub(super) fn has_applied_revision(
-  paths: &Paths,
-  name: &str,
-  revision: &str,
-) -> Result<bool, Diagnostic> {
-  Ok(
-    read_selection(&paths.generated(name))?
-      .is_some_and(|selection| selection.entries.contains_key(revision)),
-  )
-}
-
-fn verify_selected(
-  paths: &Paths,
-  name: &str,
-  graph: &Value,
-  revision: &str,
-  owner_files: Option<&[(PathBuf, Vec<u8>)]>,
-  recover_marker: bool,
-  staged_generation: Option<&str>,
-) -> Result<Option<PathBuf>, Diagnostic> {
-  if staged_generation.is_none() {
-    let saved =
-      graph_contract::read(&paths.node_graph_path(name)).map_err(|_| revision_mismatch())?;
-    if saved.revision != revision || saved.value != *graph {
-      return Err(revision_mismatch());
-    }
+  let saved =
+    graph_contract::read(&paths.node_graph_path(name)).map_err(|_| revision_mismatch())?;
+  if saved.revision != revision || saved.value != *graph {
+    return Err(revision_mismatch());
   }
   let generated = paths.generated(name);
   let marker = marker_path(&generated, revision);
@@ -1636,9 +1534,6 @@ fn verify_selected(
   let entry = selection.as_ref().and_then(|map| map.entries.get(revision));
   match entry {
     Some(Entry::V2 { generation }) => {
-      if staged_generation.is_some_and(|staged| staged != generation) {
-        return Err(revision_mismatch());
-      }
       let root = leaf(&generated, revision, generation);
       let manifest: Manifest =
         serde_json::from_slice(&inspect_regular(&root.join("manifest.json"), "snapshot")?)
@@ -1649,7 +1544,7 @@ fn verify_selected(
       // Rendering already captures these inputs. Reuse that request-local
       // inventory instead of hashing packages, defaults and the EI chain twice.
       let rendered = owner_files
-        .map(|files| inventory(paths, name, graph, revision, files, "snapshot", None))
+        .map(|files| inventory(paths, name, graph, revision, files, "snapshot"))
         .transpose()?;
       if let Some((current, _)) = &rendered {
         if manifest.default_roots != current.default_roots
@@ -1666,16 +1561,7 @@ fn verify_selected(
         if manifest.default_roots != roots.0 || manifest.defaults != roots.1 {
           return Err(mismatch());
         }
-        let (packages, package_configs) = if staged_generation.is_some() {
-          let packages: Vec<_> = packages::resolve_verified_graph_packages(paths, graph)
-            .map_err(|_| missing("package"))?
-            .into_iter()
-            .map(|(_, package)| package)
-            .collect();
-          package_selection::inventory_with_packages(paths, name, graph, &packages)?
-        } else {
-          package_selection::inventory(paths, name, graph)?
-        };
+        let (packages, package_configs) = package_selection::inventory(paths, name, graph)?;
         if manifest.packages != packages
           || manifest.package_configs != package_configs
           || manifest.secret_refs != secret_refs(graph)?
@@ -1705,9 +1591,6 @@ fn verify_selected(
         return Err(render_mismatch());
       }
       if !marked {
-        if !recover_marker {
-          return Err(missing("snapshot"));
-        }
         let _lock = crate::runtime::lock::Lock::take(paths).map_err(|_| mismatch())?;
         let saved = graph_contract::read(&paths.node_graph_path(name)).map_err(|_| mismatch())?;
         if saved.revision != revision {
@@ -1737,7 +1620,6 @@ fn verify_selected(
       }
       Ok(Some(root))
     }
-    _ if staged_generation.is_some() => Err(missing("snapshot")),
     Some(Entry::G03) if !marked => {
       package_selection::verify_legacy_selection(paths, graph).map(|()| None)
     }
@@ -1795,6 +1677,7 @@ pub fn selected_v2_root(
 
 #[cfg(test)]
 mod tests {
+  use crate::domain::packages;
   use super::*;
   use serde_json::json;
 
@@ -2225,11 +2108,6 @@ mod tests {
     let root = publish(&paths, "test", &graph, &revision, &files(b"first")).unwrap();
     let marker = marker_path(&paths.generated("test"), &revision);
     fs::remove_file(&marker).unwrap();
-    {
-      let _locked = crate::runtime::lock::Lock::take(&paths).unwrap();
-      assert!(selected_for_cutover(&paths, "test", &graph, &revision).is_err());
-      assert!(!marker.exists());
-    }
     assert_eq!(
       selected(&paths, "test", &graph, &revision, None).unwrap(),
       Some(root)

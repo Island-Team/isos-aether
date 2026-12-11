@@ -42,7 +42,6 @@ stateDiagram-v2
 | `isos web` | 打开浏览器工作台。 |
 | `isos tui` | 打开终端工作台。 |
 | `isos open` | 打开本地配置页面。 |
-| `isos config migrate` | 在管理器停止后将现有默认配置复制到数据目录。 |
 | `isos serve [--ui-live \| --no-ui]` | 前台提供 UI/API；实时 UI 与仅 API 模式互斥。 |
 | `isos run [--no-ui]` | 启动部署并保持前台连接；无界面前台启动使用 --no-ui。 |
 | `isos start` | 请求已启动的管理器启动启用节点并保持前台连接。 |
@@ -77,7 +76,6 @@ stateDiagram-v2
 | `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
 | `isos graph check <name>` | 验证已保存的图并为本部署记录其确切修订。 |
 | `isos graph apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。 |
-| `isos graph cutover <name> [--revision <sha256>] [--also <deployment=graph>]… [--approve-plan <sha256>]` | 为已停止的部署预览或启用同一发行版的 UUID 绑定。具名 profile 使用 `--also` 指定其他每个受影响的部署。 |
 | `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |
 | `isos config validate <file>` | 检查图准入条件并输出警告。 |
@@ -169,7 +167,6 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg config show <pin>` | 输出该版本当前的包 TOML。 |
 | `isos pkg config validate <pin> <file>` | 按已安装描述符检查 TOML 文件。 |
 | `isos pkg config import <pin> <file> --revision <revision>` | 仅在预期修订仍匹配时保存通过验证的 TOML。 |
-| `isos pkg config migrate <name@version> <uuid@version> [--approve-plan <sha256>]` | 预览并批准将已保存的覆盖配置复制到同一已验证发行版的 UUID 槽位。 |
 | `isos pkg link <id> <version> <path> [--manifest <file>]` | 注册本地载荷目录并记录指纹。 |
 | `isos pkg verify <manifest> <asset>` | 验证指定清单与归档是否匹配。 |
 | `isos pkg graphs <id> <version>` | 列出已安装发行版提供的完整图。 |

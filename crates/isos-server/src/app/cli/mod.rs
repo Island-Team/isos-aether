@@ -282,16 +282,6 @@ pub(crate) enum PackageConfigCommand {
     #[arg(long)]
     revision: String,
   },
-  /// Preview copying a saved named package configuration to its verified UUID slot.
-  Migrate {
-    /// Named source as namespace/name@version.
-    source: String,
-    /// UUID destination as uuid@version, using the same exact version.
-    target: String,
-    /// Approval digest from the preview of these exact inputs.
-    #[arg(long)]
-    approve_plan: Option<String>,
-  },
 }
 
 #[derive(Subcommand)]
@@ -316,8 +306,6 @@ fn demo_templates() -> clap::builder::PossibleValuesParser {
 
 #[derive(Subcommand)]
 pub(crate) enum ConfigCommand {
-  /// Copy prior user configuration into the default data-root configuration directory.
-  Migrate,
   Init {
     /// Select the software or MuJoCo demo.
     #[arg(long, value_parser = demo_templates(), default_value = "demo")]

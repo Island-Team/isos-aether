@@ -15,9 +15,6 @@ use std::{
 #[path = "support/alias_qualification.rs"]
 mod alias_qualification;
 
-#[path = "support/config_migration.rs"]
-mod config_migration;
-
 #[path = "support/origin_transfer.rs"]
 mod origin_transfer;
 
@@ -1646,7 +1643,32 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
   ]
   .concat();
   assert_success(run(&install, true));
-  let before = fs::read(&graph_path).unwrap();
+  let named_before = fs::read(&graph_path).unwrap();
+  let rejected = run(
+    &[
+      "bind-lineage",
+      "--graph",
+      graph,
+      "--uuid-store",
+      "--center",
+      "lab-a",
+    ],
+    false,
+  );
+  assert!(!rejected.status.success());
+  assert!(String::from_utf8_lossy(&rejected.stderr).contains("UUID binding requires a new graph"));
+  assert_eq!(fs::read(&graph_path).unwrap(), named_before);
+
+  let mut uuid_draft: Value = serde_json::from_slice(&named_before).unwrap();
+  uuid_draft["requirements"]
+    .as_object_mut()
+    .unwrap()
+    .remove("package_lineage");
+  let graph_path = home.join("uuid.nodes.json");
+  let before = serde_json::to_vec(&uuid_draft).unwrap();
+  fs::write(&graph_path, &before).unwrap();
+  let graph = graph_path.to_str().unwrap();
+  let args = ["sync", "--graph", graph];
   let bind = [
     "bind-lineage",
     "--graph",
@@ -1655,10 +1677,10 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
     "--center",
     "lab-a",
   ];
-  let migration = output(run(&bind, false));
+  let binding = output(run(&bind, false));
   assert_eq!(fs::read(&graph_path).unwrap(), before);
-  assert_eq!(migration["package_lineage"]["schema_version"], "0.1.2");
-  let root = &migration["package_lineage"]["packages"]["lab/root"];
+  assert_eq!(binding["package_lineage"]["schema_version"], "0.1.2");
+  let root = &binding["package_lineage"]["packages"]["lab/root"];
   assert_eq!(root["uuid"], "17ed24c7-fa43-49d5-9de4-90a74915966b");
   assert_eq!(root["asset_sha256"].as_str().unwrap().len(), 64);
   assert_eq!(root["payload_sha256"].as_str().unwrap().len(), 64);
@@ -1667,10 +1689,7 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
   assert_eq!(fs::read(&graph_path).unwrap(), before);
   let confirmed = [
     bind.as_slice(),
-    &[
-      "--revision",
-      migration["previous_revision"].as_str().unwrap(),
-    ],
+    &["--revision", binding["previous_revision"].as_str().unwrap()],
   ]
   .concat();
   output(run(&confirmed, false));

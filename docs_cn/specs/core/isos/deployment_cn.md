@@ -107,7 +107,7 @@ Run 重新检查保存图、可用归属方身份、源码安装包、生成输�
 
 **升级。** 切换到要求数据交换核对核心会话的构建之前，先 Stop 当前部署。仅支持生命周期会话的旧归属方无法确认数据隔离。仍可使用已记录的会话完成生命周期 Stop。使用配套的 IsOS、EI、EOS 和契约资源重新启动后，即可使用归属方数据路由。
 
-**预检。** Run 仅执行一次完整图准备，再校验已保存修订与渲染快照。EOS 与 EI 设置并行执行，渲染采用相同划分。图准入前按稳定所属进程顺序合并结果。已验证的 V2 生成记录已检查当前启动路径与文件摘要，因此 Run 不再通过单独的启动输入检查重复选择该生成记录；旧快照保留独立验证。所选 EOS 实例的包配置及本机外部依赖都进入 Apply 指纹；缺少依赖时 Apply 拒绝，变更后须重新 Apply。所属进程启动、持久运行回执及 Stop 顺序仍受生命周期边界的串行约束。 渲染比较在每次请求内只采集一次软件包、默认值和 EI 启动链清单并复用，同时保留已保存二进制摘要和快照文件检查。 写入启动回执前，Run 在持有软件包存储锁时重新检查所绑定的图库路径及确切的保存修订。具名 profile 切换待恢复时，在设置前和持有存储锁后均禁止 Start 和 Restart。[切换恢复][doc:packages.configure-and-compose]期间仍可使用 Stop 和状态查询。
+**预检。** Run 仅执行一次完整图准备，再校验已保存修订与渲染快照。EOS 与 EI 设置并行执行，渲染采用相同划分。图准入前按稳定所属进程顺序合并结果。已验证的 V2 生成记录已检查当前启动路径与文件摘要，因此 Run 不再通过单独的启动输入检查重复选择该生成记录；旧快照保留独立验证。所选 EOS 实例的包配置及本机外部依赖都进入 Apply 指纹；缺少依赖时 Apply 拒绝，变更后须重新 Apply。所属进程启动、持久运行回执及 Stop 顺序仍受生命周期边界的串行约束。 渲染比较在每次请求内只采集一次软件包、默认值和 EI 启动链清单并复用，同时保留已保存二进制摘要和快照文件检查。 写入启动回执前，Run 在持有软件包存储锁时重新检查所绑定的图库路径及确切的保存修订。
 
 **初始设置恢复。** 管理器串行处理所属服务启动请求，复用已就绪的服务。启动失败时，操作员可根据报错修复后重试。发生故障的服务保持停止，直到再次请求启动服务或部署。
 
@@ -198,7 +198,6 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:interfaces.server.isos.manager-ipc-v1]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-manager-ipc-v1>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:nodes.isos]: <../../../architecture_cn.md#doc-specs-nodes-isos>
-[doc:packages.configure-and-compose]: <../../../start/packages_cn.md#doc-packages-configure-and-compose>
 [doc:packages.profiles]: <../../../start/packages_cn.md#doc-packages-profiles>
 [doc:sdk.ei.worker.package-contributed-ei-nodes]: <../ei/worker_cn.md#doc-sdk-ei-worker-package-contributed-ei-nodes>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>

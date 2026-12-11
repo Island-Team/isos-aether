@@ -42,7 +42,6 @@ stateDiagram-v2
 | `isos web` | Open the browser workbench. |
 | `isos tui` | Open the terminal workbench. |
 | `isos open` | Open the local configuration page. |
-| `isos config migrate` | Copy the existing default configuration into the data directory while the manager is stopped. |
 | `isos serve [--ui-live \| --no-ui]` | Serve the UI/API in the foreground; live UI and API-only modes conflict. |
 | `isos run [--no-ui]` | Start the deployment and stay attached. Use --no-ui for a headless foreground launch. |
 | `isos start` | Ask the running manager to start enabled nodes and stay attached to the run. |
@@ -77,7 +76,6 @@ stateDiagram-v2
 | `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
 | `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
 | `isos graph apply <name>` | Apply the checked revision. Check again after editing the file. |
-| `isos graph cutover <name> [--revision <sha256>] [--also <deployment=graph>]… [--approve-plan <sha256>]` | Preview or activate same-release UUID bindings for a stopped deployment. For named profiles, include every other affected deployment with `--also`. |
 | `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
 | `isos config validate <file>` | Check graph admission and print warnings. |
@@ -169,7 +167,6 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg config show <pin>` | Print the pin’s current package TOML. |
 | `isos pkg config validate <pin> <file>` | Check a TOML file against the installed descriptor. |
 | `isos pkg config import <pin> <file> --revision <revision>` | Save validated TOML only if the expected revision still matches. |
-| `isos pkg config migrate <name@version> <uuid@version> [--approve-plan <sha256>]` | Preview and approve copying a saved override to the UUID slot of the same verified release. |
 | `isos pkg link <id> <version> <path> [--manifest <file>]` | Register a local payload directory and record its fingerprint. |
 | `isos pkg verify <manifest> <asset>` | Verify the supplied manifest and archive together. |
 | `isos pkg graphs <id> <version>` | List complete graphs from an installed release. |

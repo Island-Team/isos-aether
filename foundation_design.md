@@ -2,11 +2,11 @@
 
 [中文][doc:foundation.design:zh] | [System architecture][doc:system.overview]
 
-**Target design.** IsOS uses one package workflow, one versioned type registry, and a common node profile for three in-process paths and one out-of-process path. The repository keeps its own authored Protobuf sources and static node profiles in `contract/`. External packages carry their own Protobuf sources. Builds write generated catalogs, schemas, and bindings to `data/`. The CLI exports node declarations from SDK source and registers them through the same verified package store in source-built and installed products. The existing [registry][doc:sdk.node.registry-and-inspection] and [package source entry][doc:sdk.package.scaffolds] remain the implemented contracts during the migration.
+**Target design.** IsOS uses one package workflow, one versioned type registry, and a common node profile for three in-process paths and one out-of-process path. The repository keeps its own authored Protobuf sources and static node profiles in `contract/`. External packages carry their own Protobuf sources. Builds write generated catalogs, schemas, and bindings to `data/`. The CLI exports node declarations from SDK source and registers them through the same verified package store in source-built and installed products. The [registry][doc:sdk.node.registry-and-inspection] and [package source entry][doc:sdk.package.scaffolds] define the supported interfaces.
 
 ## Implementation status
 
-**Available today.** The three owners use a shared saved graph and exact verified package pins. IsOS and EOS use the Rust node SDK directly. EI uses its Python SDK and submits datatype declarations to the same Rust validator through a versioned binding. IsOS hosts built-in UI events, and EI↔EOS graph delivery uses the framed owner bridge. Guided builds use `isos-package.toml` version 1. They can compile package-local Protobuf and write digest-bound release catalogs. `isos config migrate` prepares an existing configuration tree for the data root. Start with the [execution guides][doc:develop.node-execution], [registry][doc:sdk.node.registry-and-inspection], and [package authoring guide][doc:sdk.package.scaffolds].
+**Available today.** The three owners use a shared saved graph and exact verified package pins. IsOS and EOS use the Rust node SDK directly. EI uses its Python SDK and submits datatype declarations to the same Rust validator through a versioned binding. IsOS hosts built-in UI events, and EI↔EOS graph delivery uses the framed owner bridge. Guided builds use `isos-package.toml` version 1. They can compile package-local Protobuf and write digest-bound release catalogs. Start with the [execution guides][doc:develop.node-execution], [registry][doc:sdk.node.registry-and-inspection], and [package authoring guide][doc:sdk.package.scaffolds].
 
 **Open.** Package Protobuf compilation accepts local files and official contract includes. Importing Protobuf from an exact verified dependency remains open. Datatype validation is shared. Extending the common validator to owner-independent node metadata and completing the static profile and generated artifact layout are still targets. The full source and installed host matrix still needs EI native library and executable stage coverage and qualification on the other release platforms.
 
@@ -74,7 +74,7 @@ Place shared definitions beside the core, layer, or group folders that use them.
 
 ## Development and release data roots
 
-Source and installed launches now resolve editable configuration under their selected data root. Source development uses `<repo>/data/isos/config/`. An installed user launch uses `$XDG_DATA_HOME/island/isos/config/`, falling back to `~/.local/share` for `XDG_DATA_HOME`. Run the explicit [configuration migration][doc:start.cli.configuration] with the manager stopped to copy a previous default root. Named profiles, portable homes and explicit paths retain their own selection rules.
+Source and installed launches now resolve editable configuration under their selected data root. Source development uses `<repo>/data/isos/config/`. An installed user launch uses `$XDG_DATA_HOME/island/isos/config/`, falling back to `~/.local/share` for `XDG_DATA_HOME`. Use [configuration initialization][doc:start.cli.configuration] to create the editable graph in the selected home. Named profiles, portable homes and explicit paths retain their own selection rules.
 
 ## External package discovery
 
@@ -91,7 +91,7 @@ The guided builder exports declarations through the selected owner SDK and write
 | `config/package.example.jsonc` | Handwritten guide for customization. Explain each important field, its default, and when to change it. |
 | `release.json`, `generated/catalog.json`, `generated/node-types.json`, `generated/types.json` | Machine-generated strict JSON in the build output and verified package. |
 
-Use TOML for editable source and deployment configuration. Carry only explicit overrides into authoring and configuration resolution. Keep defaults in the owning declarations, with the scaffold’s comments and JSONC guide showing the same values. The JSONC guide explains customization, while generated JSON reports the package and declarations to readers. Use the [authoring contract][doc:sdk.package.scaffolds] for the current source format and checkout migration.
+Use TOML for editable source and deployment configuration. Carry only explicit overrides into authoring and configuration resolution. Keep defaults in the owning declarations, with the scaffold’s comments and JSONC guide showing the same values. The JSONC guide explains customization, while generated JSON reports the package and declarations to readers. Use the [authoring contract][doc:sdk.package.scaffolds] for the source format.
 
 For a sample counter, the TOML template can document the effective default, and the JSONC guide can show the equivalent customization. These examples illustrate the planned template convention.
 
@@ -107,7 +107,7 @@ For a sample counter, the TOML template can document the effective default, and 
 }
 ```
 
-## Migration and qualification
+## Remaining work and qualification
 
 1. **Share the remaining node registration checks.** Extend shared validation from datatype declarations to owner-independent node metadata. Reuse the conformance fixtures through direct Rust and EI calls. Exercise export, discovery and Apply with both source and installed builds.
 2. **Extend Protobuf dependency imports.** Resolve imports from the package’s exact verified dependency closure. Exercise the new imports in EI and EOS builds and verify deterministic catalog export, source and archive digests, collision rejection and verification of existing releases.

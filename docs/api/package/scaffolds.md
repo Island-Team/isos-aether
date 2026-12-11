@@ -110,8 +110,6 @@ The builder retains the exact source bytes and writes the generated node and dat
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
-**Migrate a JSON checkout.** Guided Build and dependency editing read `isos-package.toml` with `format_version = 1`. For a checkout previously authored with `isos-package.json`, move its values into the equivalent TOML tables and arrays described above. Preserve the package UUID and exact dependency pins, remove the retired source file, and rebuild and Check the checkout. This changes the authoring entry. Historical release manifests, archives, and installed receipts retain their original identities.
-
 ## Add a checker to a scaffold
 
 1. Create a scaffold with `--with-check`.
@@ -208,7 +206,7 @@ To populate a UUID pin from a configured Center, run the following command in th
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in the checkout’s entry. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See package operations for index refresh and installation.
+Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in the checkout’s entry. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See package operations for index refresh and installation.
 
 An alias from signed package name history can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
 

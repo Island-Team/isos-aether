@@ -1,6 +1,3 @@
-mod migration;
-pub(crate) use migration::migrate_default_config;
-
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{
@@ -1023,7 +1020,7 @@ impl Paths {
       "unsafe deployment binding directory"
     );
     use std::os::fd::AsRawFd;
-    let lock_path = self.config.join(".graph-migration.lock");
+    let lock_path = self.config.join(".graph-binding-recovery.lock");
     let lock = fs::OpenOptions::new()
       .create(true)
       .read(true)
@@ -1034,11 +1031,11 @@ impl Paths {
       .open(&lock_path)?;
     ensure!(
       lock.metadata()?.is_file() && lock.metadata()?.nlink() == 1,
-      "unsafe graph migration lock"
+      "unsafe graph binding recovery lock"
     );
     ensure!(
       unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) } == 0,
-      "graph migration lock unavailable"
+      "graph binding recovery lock unavailable"
     );
     let pool = self.config.join("graph-pool");
     if !fs::symlink_metadata(&pool).is_ok_and(|metadata| metadata.file_type().is_dir()) {
@@ -1058,10 +1055,8 @@ impl Paths {
       }
       let binding = fs::read(self.graph_binding_path(deployment))?;
       let binding: serde_json::Value = serde_json::from_slice(&binding)?;
-      let recorded = binding["revision"].as_str().map(str::to_owned);
-      let revision = recorded.or_else(|| self.single_applied_revision(deployment));
-      if let Some(revision) = revision {
-        missing.push((deployment.to_owned(), revision));
+      if let Some(revision) = binding["revision"].as_str() {
+        missing.push((deployment.to_owned(), revision.to_owned()));
       }
     }
     if missing.is_empty() {
@@ -1091,15 +1086,6 @@ impl Paths {
       }
     }
     Ok(())
-  }
-
-  fn single_applied_revision(&self, deployment: &str) -> Option<String> {
-    let bytes = fs::read(self.generated(deployment).join("selection.json")).ok()?;
-    let selection: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    let entries = selection["entries"].as_object()?;
-    let mut revisions = entries.keys();
-    let revision = revisions.next()?;
-    revisions.next().is_none().then(|| revision.clone())
   }
 
   fn pool_revision(&self, name: &str) -> Option<String> {
@@ -1474,7 +1460,7 @@ mod tests {
   }
 
   #[test]
-  fn discovers_legacy_binding_using_single_applied_revision() {
+  fn recovery_requires_the_revision_recorded_in_the_binding() {
     let temp = tempfile::tempdir().unwrap();
     let paths = Paths {
       config: temp.path().join("config"),
@@ -1495,7 +1481,7 @@ mod tests {
     )
     .unwrap();
     paths.prepare().unwrap();
-    assert_eq!(paths.bound_graph_name("default"), "relocated");
+    assert_eq!(paths.bound_graph_name("default"), "missing");
   }
 
   #[test]

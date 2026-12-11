@@ -2,11 +2,11 @@
 
 [English][doc:foundation.design:en] | [系统架构][doc:system.overview]
 
-**目标设计。** IsOS 使用一套软件包流程、一个版本化类型注册表及适用于三条进程内路径和一条进程外路径的统一节点配置档。仓库的 `contract/` 保留本仓库拥有的手写 Protobuf 源文件和静态节点配置档。外部软件包携带自己的 Protobuf 源文件。构建将生成的目录、模式和绑定写入 `data/`。CLI 从 SDK 源码导出节点声明，源码构建和已安装产品通过同一个验证存储注册软件包。迁移期间，[节点注册表][doc:sdk.node.registry-and-inspection]与[软件包源码入口][doc:sdk.package.scaffolds]仍是已实现的契约。
+**目标设计。** IsOS 使用一套软件包流程、一个版本化类型注册表及适用于三条进程内路径和一条进程外路径的统一节点配置档。仓库的 `contract/` 保留本仓库拥有的手写 Protobuf 源文件和静态节点配置档。外部软件包携带自己的 Protobuf 源文件。构建将生成的目录、模式和绑定写入 `data/`。CLI 从 SDK 源码导出节点声明，源码构建和已安装产品通过同一个验证存储注册软件包。[节点注册表][doc:sdk.node.registry-and-inspection]与[软件包源码入口][doc:sdk.package.scaffolds]定义当前支持的接口。
 
 ## 实现状态
 
-**当前可用。** 三个归属方使用同一保存图和经过验证的精确软件包引用。IsOS 和 EOS 直接使用 Rust 节点 SDK。EI 使用 Python SDK，并通过版本化绑定将数据类型声明交给同一个 Rust 校验器。IsOS 承载内置 UI 事件，EI↔EOS 图投递使用归属方帧协议桥接。引导式构建使用版本 1 的 `isos-package.toml`，可编译软件包自有 Protobuf，并写入包含摘要的发行目录。`isos config migrate` 将已有配置目录准备到数据根目录。参阅[执行路径指南][doc:develop.node-execution]、[节点注册表][doc:sdk.node.registry-and-inspection]及[软件包编写指南][doc:sdk.package.scaffolds]。
+**当前可用。** 三个归属方使用同一保存图和经过验证的精确软件包引用。IsOS 和 EOS 直接使用 Rust 节点 SDK。EI 使用 Python SDK，并通过版本化绑定将数据类型声明交给同一个 Rust 校验器。IsOS 承载内置 UI 事件，EI↔EOS 图投递使用归属方帧协议桥接。引导式构建使用版本 1 的 `isos-package.toml`，可编译软件包自有 Protobuf，并写入包含摘要的发行目录。参阅[执行路径指南][doc:develop.node-execution]、[节点注册表][doc:sdk.node.registry-and-inspection]及[软件包编写指南][doc:sdk.package.scaffolds]。
 
 **待完成。** 软件包 Protobuf 编译支持本地文件和官方契约，尚待支持从已验证的精确依赖导入 Protobuf。数据类型校验已共享；归属方无关的节点元数据校验、静态配置档布局及生成产物布局仍待完成。完整的源码与安装宿主矩阵仍需覆盖 EI 原生库、可执行阶段和其他发行平台。
 
@@ -74,7 +74,7 @@ contract/
 
 ## 开发与发行版数据根目录
 
-源码与安装启动均在选定的数据根目录下解析可编辑配置。源码开发使用 `<repo>/data/isos/config/`。已安装的用户启动使用 `$XDG_DATA_HOME/island/isos/config/`；未设置 `XDG_DATA_HOME` 时使用 `~/.local/share`。停止管理器后，执行显式[配置迁移][doc:start.cli.configuration]以复制先前的默认配置目录。命名配置档、便携主目录和显式路径仍按各自规则选择。
+源码与安装启动均在选定的数据根目录下解析可编辑配置。源码开发使用 `<repo>/data/isos/config/`。已安装的用户启动使用 `$XDG_DATA_HOME/island/isos/config/`；未设置 `XDG_DATA_HOME` 时使用 `~/.local/share`。通过[配置初始化][doc:start.cli.configuration]在所选主目录内创建可编辑图。命名配置档、便携主目录和显式路径仍按各自规则选择。
 
 ## 外部软件包发现
 
@@ -91,7 +91,7 @@ contract/
 | `config/package.example.jsonc` | 手写的自定义指南，说明重要字段、默认值与修改时机。 |
 | `release.json`、`generated/catalog.json`、`generated/node-types.json`、`generated/types.json` | 构建输出及已验证软件包中的机器生成严格 JSON。 |
 
-源码与部署的可编辑配置使用 TOML。只有显式覆盖值进入编写及配置解析流程。默认值由所属声明维护，脚手架注释与 JSONC 指南显示同样的值。JSONC 指南说明自定义方式，生成的 JSON 向读取方报告软件包及其声明。当前源码格式和检出迁移方法见[编写契约][doc:sdk.package.scaffolds]。
+源码与部署的可编辑配置使用 TOML。只有显式覆盖值进入编写及配置解析流程。默认值由所属声明维护，脚手架注释与 JSONC 指南显示同样的值。JSONC 指南说明自定义方式，生成的 JSON 向读取方报告软件包及其声明。当前源码格式见[编写契约][doc:sdk.package.scaffolds]。
 
 以计数器为例，TOML 模板可以注明生效的默认值，JSONC 指南可以展示对应的自定义写法。下列示例说明计划中的模板约定。
 
@@ -107,7 +107,7 @@ contract/
 }
 ```
 
-## 迁移与验收
+## 后续工作与验收
 
 1. **共享剩余的节点注册校验。** 将共享校验从数据类型声明扩展到与归属方无关的节点元数据。通过 Rust 直接调用和 EI 调用复用一致性夹具，分别在源码与已安装构建中验证导出、发现和 Apply。
 2. **扩展 Protobuf 依赖导入。** 从软件包已验证的精确依赖闭包解析导入。在 EI 和 EOS 构建中验证新导入，并验证确定性目录导出、源码与归档摘要、冲突拒绝和现有发行版核验。

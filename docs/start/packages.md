@@ -156,7 +156,7 @@ isos pkg identity adopt vendor/camera 1.2.3 --center lab --approve-plan APPROVAL
 
 For an offline adoption, import the Center's signed index response and save the proof with `isos pkg index historical-proof SOURCE ID VERSION` on a connected machine with the same trusted source. On the offline machine, pass the proof as `--statement FILE` and the original archive as `--asset FILE` in both preview and approval. The index and the proof must be fresh when approving adoption. Verification of an installed receipt works offline after the proof expires.
 
-Adoption copies the verified archive into the UUID store and keeps any named installation. An existing signed named copy must match the Center and signing key. For a verified matching release, preview and approve the saved configuration copy, then bind the saved graph to the UUID slot. Use the published proof and the same exact archive to restore a removed historical slot. The [package contract][doc:sdk.package] defines the separate receipt format.
+Adoption copies the verified archive into the UUID store and keeps any named installation. An existing signed named copy must match the Center and signing key. Select the verified UUID slot when authoring a new saved graph. Use the published proof and the same exact archive to restore a removed historical slot. The [package contract][doc:sdk.package] defines the separate receipt format.
 
 ### Recover a historical release through a successor Center
 
@@ -270,7 +270,7 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 After selecting and verifying a graph’s packages, run `isos pkg bind-lineage --graph FILE` to preview its complete package lineage and the current file revision. Pass the returned revision as `--revision SHA256` to write the bindings. Inspect the preview again when deliberately replacing a bound release or refreshing a local source. The command binds verified identities without installing packages or changing the package references on nodes. If the complete closure binds one signed Center, Sync restores missing packages from that Center’s verified index using its pinned key and a source-bound approval. Restore missing packages for a mixed-source closure explicitly before Sync. See [graph requirements][doc:sdk.node.requirements].
 
-For an installed UUID closure, preview with `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` and pass `--revision SHA256` to save it. Install each exact release through the selected signed Center first. Only canonical release manifest names can appear in the saved pins. Migration from previously bound named slots requires the original verified closure and matches its existing UUIDs, digests and any pinned Center source/key.
+For an installed UUID closure, preview with `isos pkg bind-lineage --graph FILE --uuid-store --center SOURCE` and pass `--revision SHA256` to save it. Install each exact release through the selected signed Center first. Only canonical release manifest names can appear in the saved pins. Use a new graph for the initial UUID binding. An existing UUID-bound graph uses its exact saved binding for verification.
 
 To upgrade an already bound UUID graph, install the intended release and edit the package references in a separate draft. Preview with `isos pkg bind-lineage --graph FILE --from-draft DRAFT --uuid-store --center SOURCE`. Pass both returned digests as `--revision SHA256 --draft-revision SHA256` to replace the saved file. Retained names keep their UUID. Retained UUIDs keep their Center and key, including when upgrading through a reviewed rename. Sync the updated graph and apply it before Run.
 
@@ -323,22 +323,7 @@ When Check has passed for a graph selection, IsOS can reuse the result for the s
 
 If the package declares checker file inputs, enter their absolute paths in the declared fields. Check opens those local files and supplies read-only snapshots to the package checker. Editing a file in place can make **Checked** change to **Unchecked** with the same saved TOML revision. Apply verifies the new inputs before Run. See the [package configuration contract][doc:sdk.package.configuration].
 
-<details>
-<summary>Configuration migration and deployment cutover</summary>
-
-For a UUID-store release, use `<uuid>@<version>` with `pkg configure` or `pkg config`. Keep `[package].id` in the TOML equal to the original manifest ID. Configuration and approved setup outputs are scoped to the verified UUID and exact version. For an existing saved override, use `isos pkg config migrate NAME@VERSION UUID@VERSION` before binding the graph to UUID storage. Run it in the deployment's selected profile. Both slots must contain the same verified archive. The signing authority must match, or the UUID slot must contain a historical release restored through the recorded successor handoff. The operation works offline and applies to one exact pin and one deployment.
-
-Run the command to preview, then rerun it with `--approve-plan SHA256` using the returned `approval`. The preview contains deployment-scope and input digests and the destination state. Approval checks the same receipt and configuration bytes before saving a private, byte-for-byte copy of the source override. A changed source needs a fresh preview. Retrying the same approval succeeds if the destination now contains the identical override and the approved inputs still match. A different saved destination is preserved and reported as a conflict. The named override remains available. For a deliberate configuration edit, use revision-checked import.
-
-After preparing each required override, bind and Sync the graph, then Check its new selection if a checker is declared and Apply the graph. Migration copies the override only. Setup continues to use the declared host paths, and passing Check receipts stay scoped to the original selection.
-
-For an already applied deployment in the default home, save an identical graph under a new pool name and bind the copy to the UUID store. Keep its original package names and versions. Stop the deployment, then preview with `isos graph cutover NAME`. Use `--revision SHA256` if you already have the copy's exact saved revision. Review the source, target, exact receipt digests and configuration revisions. Rerun with `--approve-plan SHA256` using the returned approval.
-
-Cutover needs both verified archive closures and works offline once the target graph is bound. In one manager operation it checks the current deployment and archive identities, prepares exact copies of saved overrides, runs target admission and any required package Check, and publishes the target generation before switching the graph binding. A preparation failure leaves the existing deployment selected. After a reported uncertain switch, reread the selected result by retrying the same revision and approval. The command reports the selected revision or finishes preparing the same replacement. Start the deployment separately after cutover succeeds. For a named profile, the operation switches the profile's shared package selection and every affected deployment together. Stop all deployments in that profile. Prepare a UUID-bound copy for each currently applied graph that uses profile packages, and install matching UUID archives for all selected packages. Use `--also DEPLOYMENT=GRAPH` for each affected deployment other than the one selected by `--deployment`. The preview lists their old and new revisions. Already applied package-free graphs keep their bindings.
-
-If activation is interrupted, the profile enters recovery. It rejects Run, Restart and graph or package changes until the original operation completes. Stop and status remain available. Retry `graph cutover` for a target in the pending plan using its original `--approve-plan`. During recovery the journal supplies the full target set, so you may omit `--also`. IsOS verifies the prepared generations and checks that each activation file still matches either the original or intended bytes before finishing. If a file changed outside IsOS, restore the recorded inputs before retrying.
-
-</details>
+**UUID configuration.** For a UUID-store release, use `<uuid>@<version>` with `pkg configure` or `pkg config`. Keep `[package].id` in the TOML equal to the original manifest ID. Configuration and approved setup outputs are scoped to the verified UUID and exact version.
 
 **Composition preview.** Preview a package node set against a target graph:
 
@@ -386,7 +371,7 @@ Product updates are separate: `isos update` checks the unified product's publish
 isos pkg new vendor/camera --interface isos_node_v1
 ```
 
-The CLI creates a package directory with an `isos-package.toml` entry and starter files. The [package scaffold guide][doc:sdk.package.scaffolds] covers the source format, build targets, and migration of existing checkouts. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
+The CLI creates a package directory with an `isos-package.toml` entry and starter files. The [package scaffold guide][doc:sdk.package.scaffolds] covers the source format and build targets. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
 
 ## Failure and recovery
 
@@ -424,12 +409,12 @@ Use `isos pkg --help` for commands and `isos pkg COMMAND --help` for arguments.
 | [Install and verify](#install-link-verify) | `install`, `verify`, `link`, `add-path` | Approve a release, verify a manifest and archive, link verified files, or register a development checkout. |
 | [Manage lineage](#install-link-verify) | `identity list`, `identity verify`, `identity authority`, `identity transfer`, `identity adopt`, `identity historical-evidence`, `identity remove` | Inspect, adopt, transfer authority for, export evidence from, or remove exact UUID slots. |
 | [Select packages](#doc-packages-sync-exact-graph-pins) | `sync`, `requirements`, `bind-lineage` | Prepare exact graph pins, refresh graph requirements, or save verified lineage bindings. |
-| [Configure](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import`, `config migrate` | Edit, inspect, validate, check, import, or migrate package configuration and inspect Check history. |
+| [Configure](#doc-packages-configure-and-compose) | `configure`, `config show`, `config validate`, `config check`, `config history`, `config import` | Edit, inspect, validate, check, or import package configuration and inspect Check history. |
 | [Compose](#doc-packages-configure-and-compose) | `node-sets`, `preview-set`, `graphs`, `install-graph` | Discover reusable nodes and full graphs, preview a node set, or import a graph. |
 | [Maintain](#updates-upgrades-and-removal) | `update`, `upgrade`, `uninstall`, `remove` | Review updates, install eligible upgrades, or remove an exact named slot. `remove` is an alias. |
 | [Author](#package-authoring) | `new` | Create a package scaffold. |
 
-Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) and [graph cutover](#doc-packages-configure-and-compose) for changing a verified package binding. After package preparation, use the deployment commands to validate, Apply, start, inspect, and Stop.
+Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [profile selection](#launch-profiles) for selecting a verified package. After package preparation, use the deployment commands to validate, Apply, start, inspect, and Stop.
 
 </details>
 
