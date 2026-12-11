@@ -16,7 +16,7 @@
 
 **已验证软件包交接。** 保存的图通过精确软件包版本和稳定资源标识选择已验证的发布。IsOS 在 Apply 前以及 Run 或 Restart 前验证所选内容。v2 软件包服务由 IsOS 作为直属子进程监管；EOS 接收绑定到节点的私有服务交接，并报告其就绪和 Stop。旧进程交接中的工作进程仍由 EOS 监管。参见[服务监管][doc:design.isos.runtime]。
 
-对于旧软件包贡献拓扑，节点类型须匹配 `isos.eos_process.<name>@v0.2` 位置和精确软件包固定版本。硬件节点通过自己的设置引用选定的适配器软件包。参见 [IsOS 发布契约][doc:sdk.package.package-release-contract]与[验证契约][doc:sdk.package.verified-package-admission]。
+将声明已停用的 `isos.eos_process.<name>@v0.2` 节点的软件包重建为 EOS 运行时服务，并更新已保存的图以选择新的精确软件包版本。硬件节点通过自己的设置引用选定的适配器软件包。参见 [IsOS 发布契约][doc:sdk.package.package-release-contract]与[验证契约][doc:sdk.package.verified-package-admission]。
 
 <a id="doc-design-eos-runtime-eos-runtime-foundation"></a><a id="eos-运行时基础"></a>
 

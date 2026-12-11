@@ -475,11 +475,12 @@ pub(crate) fn ensure_single_eos_process(graph: &Value) -> Result<()> {
   let mut selected = None;
   for (path, node) in graph_nodes(graph) {
     let mut segments = path.split('/');
-    let placement = matches!(
-      (segments.next(), segments.next()),
-      (Some("eos"), Some("process")) | (Some("isos"), Some("eos_process"))
+    let placement = (segments.next(), segments.next());
+    ensure!(
+      placement != (Some("isos"), Some("eos_process")),
+      "{path}: IsOS eos_process nodes have been retired"
     );
-    if placement && node.get("package").is_some() {
+    if placement == (Some("eos"), Some("process")) && node.get("package").is_some() {
       ensure!(
         selected.is_none(),
         "one EOS package process is supported per graph"
@@ -510,7 +511,7 @@ pub fn validate_graph(paths: &Paths, graph: &Value) -> Result<()> {
     )?;
     // EI and EOS validate and supervise their own contributed processes.
     if declared_process(&verified.release, node_type).is_none() {
-      if matches!(path.split('/').nth(1), Some("process" | "eos_process")) {
+      if path.split('/').nth(1) == Some("process") {
         return Err(admission_failure(
           &package,
           "package_process_unsupported_contract",
@@ -561,6 +562,19 @@ mod tests {
       "first":process
     }}}}}}}});
     ensure_single_eos_process(&one).unwrap();
+  }
+
+  #[test]
+  fn retired_isos_eos_process_graph_fails_before_package_lookup() {
+    let graph = json!({"version":"0.2.1","robot":{},"cores":{"isos":{"layers":{"eos_process":{"groups":{"driver":{"nodes":{
+      "old":{"node_type":"isos.eos_process.driver.service@v0.2"}
+    }}}}}}}});
+    assert!(
+      crate::runtime::process::project(&graph.to_string())
+        .unwrap_err()
+        .to_string()
+        .contains("IsOS eos_process nodes have been retired")
+    );
   }
 
   #[test]

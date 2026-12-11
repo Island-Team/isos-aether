@@ -831,6 +831,11 @@ impl Release {
             "{id}: node type requires {field}"
           );
         }
+        ensure!(
+          !id.starts_with("isos.eos_process.")
+            && !(node_type["core"] == "isos" && node_type["layer"] == "eos_process"),
+          "{id}: IsOS eos_process declarations have been retired"
+        );
         super::node_schema::validate_type(node_type)?;
         if node_type["extensions"]
           .as_array()
@@ -984,13 +989,9 @@ impl Release {
           process.lifecycle_adapter != EI_PYTHON_WORKER || python_ei,
           "EI Python worker requires a matching, capability-gated owner declaration"
         );
-        let historical = self.version.starts_with("0.1.")
-          && node_type["implementation"]["kind"] == "managed_process"
-          && node_type["core"] == "isos"
-          && node_type["layer"] == "eos_process";
         ensure!(
           process_types.insert(&process.node_type)
-            && (python_ei || (current || historical) && node_type["lifecycle"] == "process"),
+            && (python_ei || current && node_type["lifecycle"] == "process"),
           "process declaration requires a unique registered process node type and owner"
         );
         ensure!(
@@ -1413,10 +1414,34 @@ mod tests {
             "args":["--socket","${socket}"],"resources":[]}]
         }
       });
-      serde_json::from_value::<Release>(value)
+      serde_json::from_value::<Release>(value.clone())
         .unwrap()
         .validate()
         .unwrap();
+      if owner == "isos" {
+        // Reject both the retired identifier and equivalent claimed placement.
+        for (node_id, layer) in [
+          ("isos.eos_process.mock.service@v0.2", "process"),
+          ("isos.process.mock.service@v0.2", "eos_process"),
+          ("isos.eos_process.mock.service@v0.2", "eos_process"),
+        ] {
+          let mut retired = value.clone();
+          retired["version"] = "0.1.2".into();
+          retired["assets"][0]["url"] =
+            "https://github.com/vendor/mock/releases/download/v0.1.2/mock.tar.gz".into();
+          retired["node_contributions"]["node_types"][0]["id"] = node_id.into();
+          retired["node_contributions"]["node_types"][0]["layer"] = layer.into();
+          retired["node_contributions"]["processes"][0]["node_type"] = node_id.into();
+          assert!(
+            serde_json::from_value::<Release>(retired)
+              .unwrap()
+              .validate()
+              .unwrap_err()
+              .to_string()
+              .contains("IsOS eos_process declarations have been retired")
+          );
+        }
+      }
     }
   }
 
