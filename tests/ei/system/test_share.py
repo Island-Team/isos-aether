@@ -33,6 +33,32 @@ def test_source_checkout_combines_authored_resources_with_prepared_schemas() -> 
   assert (root.parent / "config/eos.toml").is_file()
 
 
+def test_source_ignores_pre_cutover_generated_files(tmp_path: Path) -> None:
+  ei_root = tmp_path / "ei"
+  ei_root.mkdir()
+  for marker in (
+    ei_root / "pyproject.toml",
+    ei_root / "__init__.py",
+    tmp_path / "Cargo.toml",
+  ):
+    marker.touch()
+  relative = "schemas/actions/ack.v1.json"
+  obsolete = tmp_path / "contract" / relative
+  prepared = tmp_path / "data/generated/contracts/installer" / relative
+  for schema in (obsolete, prepared):
+    schema.parent.mkdir(parents=True)
+    schema.touch()
+
+  config_file = tmp_path / "eos.toml"
+  config_file.write_text('share = ["../contract"]\n')
+  config = load(config_file, defaults=config_file)
+  layout = Layout.resolve(mode=Mode.SOURCE, prefix=ei_root, environ={})
+  resources = SharedResources.resolve(config, layout)
+  assert resources.require(relative) == prepared
+  assert resources.directory("schemas/actions") == prepared.parent
+  assert obsolete.exists()
+
+
 def test_installed_ei_resolves_bundled_product_config_and_resources(
   tmp_path: Path,
 ) -> None:

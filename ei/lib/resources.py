@@ -22,7 +22,7 @@ class SharedResources:
     """Resolve configured roots and reject missing roots or file collisions."""
     roots = tuple((layout.prefix / entry).resolve() for entry in config.share)
     source = (layout.prefix.parent / "contract").resolve()
-    generated = source.parent / "data/generated/contracts/installer"
+    generated = layout.prefix.parent / "data/generated/contracts/installer"
     source_build = layout.is_source_ei_checkout and source in roots
     if source_build and generated.is_dir() and generated not in roots:
       roots += (generated,)
@@ -58,6 +58,15 @@ class SharedResources:
     """Return a logical directory when exactly one root contributes it."""
     key = Path(relative)
     matches = tuple(root / key for root in self.roots if (root / key).is_dir())
+    if len(matches) > 1 and _generated_eos_schema(PurePosixPath(key)):
+      indexed = self.under(PurePosixPath(key))
+      contributors = tuple(
+        path
+        for path in matches
+        if any(source.is_relative_to(path) for _, source in indexed)
+      )
+      if len(contributors) == 1:
+        return contributors[0]
     if not matches:
       raise ConfigError(f"shared resource directory not found: {key}")
     if len(matches) > 1:
