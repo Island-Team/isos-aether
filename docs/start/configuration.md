@@ -89,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL overrides this
 # ISOS_INSTALL_CONFIG selects another update/upgrade TOML file.
 ```
 
-**Choose the client.** Uncomment `[ui]` and `[connection]` settings in [ui.toml](../../config/ui.toml). Installed clients read `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
+**Choose the client.** Uncomment `[ui]` and `[connection]` settings in [ui.toml](../../config/ui.toml). Installed clients use the active configuration directory and fall back to `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
 
 ```toml
 # config/ui.toml
@@ -154,7 +154,7 @@ The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_F
 
 **Keep owner configuration separate.** EI settings live in `config/ei.toml`; editable graphs live in `config/graph-pool/` and deployment bindings live in `config/deployments/`. Graphs at the former `config/deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
-**Select local overrides.** Use absolute paths. Installed launchers otherwise use their bundled configuration. Relative TOML paths follow the shipped configuration layout; the retired `~/.config/isos/active.env` is not read.
+**Select local overrides.** Use absolute paths. IsOS reads its manager and UI files from the selected configuration root and falls back to bundled defaults when the files are missing. Relative TOML paths follow the shipped configuration layout.
 
 ```sh
 # Replace these paths before running; keep the same environment for one manager.
@@ -164,7 +164,9 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**Choose storage.** Use one home for configuration, status and diagnostics. [Data layout](#mutable-data-layout) owns cleanup and migration.
+**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`. Existing workspace `config/` and installed `${XDG_CONFIG_HOME:-~/.config}/isos/` trees stay active until migration.
+
+**Move an existing default configuration.** Stop its deployment and manager, then run `./isos config migrate` in a prepared workspace or `isos config migrate` for an installed user home. The command copies the configuration tree and publishes it atomically, leaving the original available. It rejects symlinks and other non-regular files and preserves an existing destination on retry. Explicit configuration file overrides, portable homes, named profiles and system mode keep their own paths.
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
@@ -174,7 +176,8 @@ export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home
 # EI state: data/ei/state/
 
 # Without ISOS_HOME, user mode uses:
-# ~/.config/isos; ${XDG_DATA_HOME:-~/.local/share}/island/<owner>
+# ${XDG_DATA_HOME:-~/.local/share}/island/isos/config
+# ${XDG_DATA_HOME:-~/.local/share}/island/<owner>
 # ${XDG_RUNTIME_DIR:-/run/user/<uid>}/island/isos
 # System mode: ISLAND_MODE=system selects /etc/island/isos,
 # /var/lib/island/<owner> and /run/island/<owner>.

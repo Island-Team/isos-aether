@@ -89,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL 可覆盖
 # ISOS_INSTALL_CONFIG 选择其他 update/upgrade TOML 文件。
 ```
 
-**选择客户端。** 在 [ui.toml](../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端读取 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
+**选择客户端。** 在 [ui.toml](../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端从当前配置目录读取设置，缺少文件时使用 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
 
 ```toml
 # config/ui.toml
@@ -154,7 +154,7 @@ flow_interval_ms = 1000
 
 **分开归属方配置。** EI 设置位于 `config/ei.toml`；可编辑图位于 `config/graph-pool/`，部署绑定位于 `config/deployments/`。原先位于 `config/deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
-**选择本地覆盖。** 使用绝对路径；安装版默认使用包内配置。相对 TOML 路径遵循仓库配置布局；旧 `~/.config/isos/active.env` 不再读取。
+**选择本地覆盖。** 使用绝对路径；IsOS 从选定的配置目录读取管理器和界面配置，缺少文件时使用包内默认值。TOML 中的相对路径遵循发布版配置布局。
 
 ```sh
 # 运行前替换这些路径；同一管理器全程使用相同环境。
@@ -164,7 +164,9 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**选择存储。** 配置、状态与诊断使用同一主目录。清理和迁移由[数据布局](#可变数据目录)维护。
+**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。已有工作区 `config/` 或安装版 `${XDG_CONFIG_HOME:-~/.config}/isos/` 配置在迁移前继续生效。
+
+**迁移现有默认配置。** 停止部署和管理器后，在已准备的工作区运行 `./isos config migrate`，或为安装版用户目录运行 `isos config migrate`。命令将配置树复制并原子发布，保留原目录；遇到符号链接或其他非常规文件时拒绝迁移。重试时保留现有目标。显式配置文件覆盖、便携目录、命名配置档案和系统模式仍使用各自的路径。
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
@@ -174,7 +176,8 @@ export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录
 # EI 状态：data/ei/state/
 
 # 未设置 ISOS_HOME 时，用户模式使用：
-# ~/.config/isos；${XDG_DATA_HOME:-~/.local/share}/island/<owner>
+# ${XDG_DATA_HOME:-~/.local/share}/island/isos/config
+# ${XDG_DATA_HOME:-~/.local/share}/island/<owner>
 # ${XDG_RUNTIME_DIR:-/run/user/<uid>}/island/isos
 # 系统模式：ISLAND_MODE=system 选择 /etc/island/isos、
 # /var/lib/island/<owner> 和 /run/island/<owner>。

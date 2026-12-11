@@ -47,7 +47,8 @@ def merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
 
 
 def prefix(root: Path) -> str:
-    canonical = root / "config/isos.toml"
+    prepared = root / "data/isos/config"
+    canonical = (prepared if prepared.is_dir() else root / "config") / "isos.toml"
     explicit = os.environ.get("ISOS_INSTALL_CONFIG", os.environ.get("ISOS_CONFIG"))
     local = Path(explicit) if explicit is not None else canonical
     if explicit is not None and (not local.is_absolute() or not local.is_file()):

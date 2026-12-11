@@ -42,6 +42,7 @@ stateDiagram-v2
 | `isos web` | 打开浏览器工作台。 |
 | `isos tui` | 打开终端工作台。 |
 | `isos open` | 打开本地配置页面。 |
+| `isos config migrate` | 在管理器停止后将现有默认配置复制到数据目录。 |
 | `isos serve [--ui-live \| --no-ui]` | 前台提供 UI/API；实时 UI 与仅 API 模式互斥。 |
 | `isos run [--no-ui]` | 启动部署并保持前台连接；无界面前台启动使用 --no-ui。 |
 | `isos start` | 请求已启动的管理器启动启用节点并保持前台连接。 |

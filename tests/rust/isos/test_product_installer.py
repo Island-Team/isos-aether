@@ -227,10 +227,8 @@ esac
     self.assertIn("ISOS_AETHER_BIN_DIR=", env_reply.stdout)
     self.assertIn("ISOS_MODE=product", env_reply.stdout)
     self.assertIn("ISOSUI_TUI_ENTRY=", env_reply.stdout)
-    installed_config = (self.prefix / "current").resolve() / "share/isos/config/isos.toml"
-    self.assertIn(f"ISOS_CONFIG={installed_config}", env_reply.stdout)
-    installed_ui = installed_config.with_name("ui.toml")
-    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", env_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", env_reply.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", env_reply.stdout)
     workspace_reply = subprocess.run(
       [str(self.prefix / "bin/isos"), "--dump-env"],
       cwd=self.checkout,
@@ -239,15 +237,9 @@ esac
       check=True,
       env=self.env,
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", workspace_reply.stdout)
-    self.assertIn(
-      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
-      workspace_reply.stdout,
-    )
-    self.assertIn(
-      f"ISOSUI_CONFIG={self.checkout / 'config/ui.toml'}",
-      workspace_reply.stdout,
-    )
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", workspace_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", workspace_reply.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", workspace_reply.stdout)
     self.assertNotIn("ISOS_AETHER_BIN_DIR=", workspace_reply.stdout)
     script_reply = subprocess.run(
       [str(self.checkout / "isos.sh"), "--dump-env"],
@@ -261,11 +253,8 @@ esac
         "ISOS_MODE": "product",
       },
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", script_reply.stdout)
-    self.assertIn(
-      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
-      script_reply.stdout,
-    )
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", script_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", script_reply.stdout)
     script_override = subprocess.run(
       [str(self.checkout / "isos.sh"), "--dump-env"],
       cwd=self.root,
@@ -280,12 +269,8 @@ esac
       },
     )
     self.assertIn(f"ISOS_HOME={self.root / 'custom-home'}", script_override.stdout)
-    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", script_override.stdout)
-
-    self.assertIn(
-      f"ISOS_CONFIG={(self.prefix / 'current').resolve() / 'share/isos/config/isos.toml'}",
-      script_override.stdout,
-    )
+    self.assertNotIn("ISOS_CONFIG=", script_override.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", script_override.stdout)
     override = self.root / "custom-isos.toml"
     override.write_text("# custom\n")
     configured_reply = subprocess.run(
@@ -296,7 +281,7 @@ esac
       check=True,
       env={**self.env, "ISOS_CONFIG": str(override)},
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", configured_reply.stdout)
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", configured_reply.stdout)
     self.assertIn(f"ISOS_CONFIG={override}", configured_reply.stdout)
     explicit_reply = subprocess.run(
       [str(self.prefix / "bin/isos"), "--dump-env"],
@@ -382,15 +367,14 @@ esac
           },
           check=True,
         )
-        self.assertIn(f"ISOS_HOME={self.checkout}", reply.stdout)
+        self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", reply.stdout)
         values = dict(
           line.split("=", 1)
           for line in reply.stdout.splitlines()
           if "=" in line
         )
-        shared = self.checkout / "config/isos.toml"
-        self.assertEqual(values["ISOS_CONFIG"], str(shared))
-        self.assertEqual(values["ISOSUI_CONFIG"], str(shared.with_name("ui.toml")))
+        self.assertNotIn("ISOS_CONFIG", values)
+        self.assertNotIn("ISOSUI_CONFIG", values)
 
   def test_launchers_inherit_shared_selector_unless_ui_selector_is_explicit(self) -> None:
     result = self.run_install("--no-build")
@@ -425,7 +409,7 @@ esac
             line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
           )
           self.assertEqual(values["ISOS_CONFIG"], str(shared))
-          self.assertEqual(values["ISOSUI_CONFIG"], str(ui or shared))
+          self.assertEqual(values.get("ISOSUI_CONFIG"), str(ui) if ui is not None else None)
 
   def test_source_launchers_load_checkout_dotenv_with_process_precedence(self) -> None:
     result = self.run_install("--no-build")

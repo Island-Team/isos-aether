@@ -167,3 +167,129 @@ fn valid_process_values_replace_invalid_toml_ranges() {
   assert!(String::from_utf8_lossy(&output.stderr).contains("parse"));
   fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn workspace_config_migration_preserves_old_files_and_selects_new_root() {
+  use std::os::unix::net::UnixListener;
+
+  let sandbox = tempfile::tempdir().unwrap();
+  let root = sandbox.path();
+  let legacy = root.join("config");
+  let data = root.join("data/isos");
+  let target = data.join("config");
+  fs::create_dir(&legacy).unwrap();
+  fs::write(legacy.join("isos.toml"), b"[server]\nhttp_port = 37125\n").unwrap();
+  fs::write(legacy.join("operator.note"), b"keep these exact bytes\n").unwrap();
+  let migrate = || {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(["config", "migrate"])
+      .env("ISOS_SOURCE_ROOT", root)
+      .env_remove("ISOS_HOME")
+      .env_remove("ISOS_PROFILE")
+      .env_remove("ISLAND_MODE")
+      .output()
+      .unwrap()
+  };
+  let socket = data.join("run/manager.sock");
+  fs::create_dir_all(socket.parent().unwrap()).unwrap();
+  let manager = UnixListener::bind(&socket).unwrap();
+  let busy = migrate();
+  assert!(!busy.status.success());
+  assert!(!target.exists());
+  drop(manager);
+  fs::remove_file(&socket).unwrap();
+
+  let unsafe_file = legacy.join("unsafe");
+  std::os::unix::fs::symlink(&socket, &unsafe_file).unwrap();
+  let rejected = migrate();
+  assert!(!rejected.status.success());
+  assert!(!target.exists());
+  fs::remove_file(&unsafe_file).unwrap();
+
+  let result = migrate();
+  assert!(
+    result.status.success(),
+    "{}",
+    String::from_utf8_lossy(&result.stderr)
+  );
+  for name in ["isos.toml", "operator.note"] {
+    assert_eq!(
+      fs::read(legacy.join(name)).unwrap(),
+      fs::read(target.join(name)).unwrap()
+    );
+  }
+  fs::write(target.join("operator.note"), b"new configuration\n").unwrap();
+  assert!(migrate().status.success());
+  assert_eq!(
+    fs::read(target.join("operator.note")).unwrap(),
+    b"new configuration\n"
+  );
+
+  let initialized = Command::new(env!("CARGO_BIN_EXE_isos"))
+    .args(["config", "init"])
+    .env("ISOS_SOURCE_ROOT", root)
+    .env_remove("ISOS_HOME")
+    .env_remove("ISOS_PROFILE")
+    .env_remove("ISLAND_MODE")
+    .env_remove("ISOS_CONFIG")
+    .output()
+    .unwrap();
+  assert!(
+    initialized.status.success(),
+    "{}",
+    String::from_utf8_lossy(&initialized.stderr)
+  );
+  assert!(target.join("graph-pool/demo.nodes.json").is_file());
+  assert!(!legacy.join("graph-pool").exists());
+}
+
+#[test]
+fn installed_configuration_defaults_to_data_and_preserves_an_existing_xdg_tree() {
+  let sandbox = tempfile::tempdir().unwrap();
+  let prefix = sandbox.path().join("product");
+  fs::create_dir(&prefix).unwrap();
+  let program = prefix.join("isos");
+  fs::copy(env!("CARGO_BIN_EXE_isos"), &program).unwrap();
+  let user = sandbox.path().join("user");
+  let legacy = user.join("configuration/isos");
+  let canonical = user.join("data/island/isos/config");
+  let run = |operation: &str| {
+    Command::new(&program)
+      .args(["config", operation])
+      .current_dir(&prefix)
+      .env("HOME", &user)
+      .env("XDG_CONFIG_HOME", user.join("configuration"))
+      .env("XDG_DATA_HOME", user.join("data"))
+      .env("XDG_RUNTIME_DIR", user.join("run"))
+      .env_remove("ISOS_CONFIG")
+      .env_remove("ISOS_SOURCE_ROOT")
+      .env_remove("ISOS_HOME")
+      .env_remove("ISOS_PROFILE")
+      .env_remove("ISLAND_MODE")
+      .output()
+      .unwrap()
+  };
+  fs::create_dir_all(&legacy).unwrap();
+  fs::write(legacy.join("site.note"), b"installed configuration").unwrap();
+  assert!(run("init").status.success());
+  assert!(legacy.join("graph-pool/demo.nodes.json").is_file());
+  assert!(!canonical.exists());
+
+  let migrated = run("migrate");
+  assert!(
+    migrated.status.success(),
+    "{}",
+    String::from_utf8_lossy(&migrated.stderr)
+  );
+  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
+  assert_eq!(
+    fs::read(canonical.join("site.note")).unwrap(),
+    fs::read(legacy.join("site.note")).unwrap()
+  );
+
+  fs::remove_dir_all(&legacy).unwrap();
+  fs::remove_dir_all(&canonical).unwrap();
+  assert!(run("init").status.success());
+  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
+  assert!(!legacy.exists());
+}

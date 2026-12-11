@@ -21,6 +21,7 @@ use std::{
 
 pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigCommand) -> Result<()> {
   match cmd {
+    ConfigCommand::Migrate => unreachable!("configuration migration is handled at CLI entry"),
     ConfigCommand::Init { output, template } => {
       let default = starter::init_template(paths, name, &template)?;
       if let Some(output) = output {

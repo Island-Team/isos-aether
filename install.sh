@@ -260,21 +260,11 @@ for argument in "$@"; do
 done
 [[ -z "${ISOS_PROFILE:-}" ]] || PROFILE_REQUEST=1
 if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
-  WORKSPACE_ROOT="$(pwd -P)"
+  WORKSPACE_ROOT="${ISOS_SOURCE_ROOT:-$(pwd -P)}"
   if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
     WORKSPACE_CHECKOUT=1
-    export ISOS_HOME="$WORKSPACE_ROOT"
-    if [[ -f "$WORKSPACE_ROOT/config/ui.toml" ]]; then
-      export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$WORKSPACE_ROOT/config/ui.toml}}"
-    fi
-    if [[ -f "$WORKSPACE_ROOT/config/isos.toml" ]]; then
-      export ISOS_CONFIG="${ISOS_CONFIG:-$WORKSPACE_ROOT/config/isos.toml}"
-    fi
+    export ISOS_SOURCE_ROOT="$WORKSPACE_ROOT"
   fi
-fi
-if (( ! PROFILE_REQUEST )) && [[ "$WORKSPACE_CHECKOUT" != 1 ]]; then
-  export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$RELEASE_ROOT/share/isos/config/ui.toml}}"
-  export ISOS_CONFIG="${ISOS_CONFIG:-$RELEASE_ROOT/share/isos/config/isos.toml}"
 fi
 export ISOS_MODE="${ISOS_MODE:-product}"
 if [[ "$WORKSPACE_CHECKOUT" == 1 ]]; then

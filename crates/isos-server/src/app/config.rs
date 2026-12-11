@@ -1,3 +1,6 @@
+mod migration;
+pub(crate) use migration::migrate_default_config;
+
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{
@@ -152,10 +155,7 @@ impl StopBudget {
 
 #[cfg(test)]
 pub fn stop_budget() -> Result<StopBudget> {
-  let path = runtime_config_path(
-    Path::new(env!("CARGO_MANIFEST_DIR")),
-    std::env::var_os("ISOS_CONFIG").as_deref(),
-  )?;
+  let path = runtime_config_path(std::env::var_os("ISOS_CONFIG").as_deref())?;
   let source = merged_config_source(&path, std::env::var_os("ISOS_CONFIG").is_some())?;
   let mut config: RuntimeConfig = toml::from_str(&source)?;
   apply_stop_budget_env(&mut config.deployment)?;
@@ -371,18 +371,27 @@ fn config_without_env_overrides(
     .collect()
 }
 
-fn runtime_config_path(
-  repo_root: &Path,
-  override_path: Option<&std::ffi::OsStr>,
-) -> Result<PathBuf> {
+fn runtime_config_path(override_path: Option<&std::ffi::OsStr>) -> Result<PathBuf> {
   if let Some(path) = override_path {
     let path = PathBuf::from(path);
     ensure!(path.is_absolute(), "ISOS_CONFIG must be an absolute path");
     Ok(path)
-  } else if let Some(home) = crate::domain::profiles::selected_home()? {
-    Ok(home.join("config/isos.toml"))
   } else {
-    Ok(repo_root.join("../../config/isos.toml"))
+    let path = Paths::discover()?.config.join("isos.toml");
+    match path.symlink_metadata() {
+      Ok(_) => return Ok(path),
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+      Err(error) => return Err(error).with_context(|| format!("inspect {}", path.display())),
+    }
+    let bundle = std::env::current_exe()?
+      .parent()
+      .and_then(Path::parent)
+      .map(|prefix| prefix.join("share/isos/config/isos.toml"));
+    Ok(
+      bundle
+        .filter(|candidate| candidate.is_file())
+        .unwrap_or(path),
+    )
   }
 }
 
@@ -672,7 +681,7 @@ pub fn load_runtime_config() -> Result<()> {
 fn load_runtime_config_inner() -> Result<()> {
   let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"));
   let override_path = std::env::var_os("ISOS_CONFIG");
-  let path = runtime_config_path(repo_root, override_path.as_deref())?;
+  let path = runtime_config_path(override_path.as_deref())?;
   let source = merged_config_source(&path, override_path.is_some())?;
   let mut config: RuntimeConfig =
     toml::from_str(&source).with_context(|| format!("parse {}", path.display()))?;
@@ -740,6 +749,24 @@ fn source_with_mode(source: &str, mode: &str) -> Result<String> {
   }
   result.push_str(&format!("[launch]\nmode = \"{mode}\"\n"));
   Ok(result)
+}
+
+fn select_default_config(current: &Path, legacy: &Path) -> Result<PathBuf> {
+  for candidate in [current, legacy] {
+    match fs::symlink_metadata(candidate) {
+      Ok(metadata) => {
+        ensure!(
+          metadata.is_dir(),
+          "configuration root must be a directory: {}",
+          candidate.display()
+        );
+        return Ok(candidate.to_path_buf());
+      }
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+      Err(error) => return Err(error).with_context(|| format!("inspect {}", candidate.display())),
+    }
+  }
+  Ok(current.to_path_buf())
 }
 
 impl Paths {
@@ -810,20 +837,42 @@ impl Paths {
     if std::env::var("ISLAND_MODE").as_deref() == Ok("system") {
       return Ok(Self::system());
     }
-    // A source checkout keeps runtime and test evidence under its own data/
-    // tree. Installed executables retain their XDG defaults.
-    let source_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let (mut paths, legacy) = Self::default_user()?;
+    paths.config = select_default_config(&paths.config, &legacy)?;
+    Ok(paths)
+  }
+
+  fn default_user() -> Result<(Self, PathBuf)> {
+    let workspace = std::env::var_os("ISOS_SOURCE_ROOT").map(PathBuf::from);
+    let compiled_root = Path::new(env!("CARGO_MANIFEST_DIR"))
       .parent()
       .and_then(Path::parent);
-    if let (Some(root), Ok(executable)) = (source_root, std::env::current_exe())
-      && executable.starts_with(root.join("target"))
-    {
-      return Self::from_home(root);
+    let source_root = workspace.or_else(|| {
+      compiled_root
+        .filter(|root| {
+          std::env::current_exe().is_ok_and(|path| path.starts_with(root.join("target")))
+        })
+        .map(Path::to_path_buf)
+    });
+    if let Some(root) = source_root {
+      let mut paths = Self::from_home(&root)?;
+      let legacy = std::mem::replace(&mut paths.config, paths.data.join("config"));
+      return Ok((paths, legacy));
     }
+    Self::installed_user()
+  }
+
+  pub(crate) fn installed_default() -> Result<Self> {
+    let (mut paths, legacy) = Self::installed_user()?;
+    paths.config = select_default_config(&paths.config, &legacy)?;
+    Ok(paths)
+  }
+
+  fn installed_user() -> Result<(Self, PathBuf)> {
     let home = std::env::var_os("HOME")
       .map(PathBuf::from)
       .ok_or_else(|| anyhow::anyhow!("HOME is required"))?;
-    let config = std::env::var_os("XDG_CONFIG_HOME")
+    let legacy = std::env::var_os("XDG_CONFIG_HOME")
       .map(PathBuf::from)
       .unwrap_or_else(|| home.join(".config"))
       .join("isos");
@@ -835,12 +884,15 @@ impl Paths {
       .map(PathBuf::from)
       .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })))
       .join("isos");
-    Ok(Self {
-      config,
-      data,
-      runtime,
-      qualification_projection: None,
-    })
+    Ok((
+      Self {
+        config: data.join("config"),
+        data,
+        runtime,
+        qualification_projection: None,
+      },
+      legacy,
+    ))
   }
 
   /// Shared diagnostic root; durable owner state stays under each owner.
@@ -1271,25 +1323,10 @@ mod tests {
     let diagnostic = error.downcast_ref::<StopBudgetDiagnostic>().unwrap();
     assert_eq!(diagnostic.path, "/deployment/eos_stop_grace_ms");
     assert_eq!(
-      runtime_config_path(root, None).unwrap(),
-      root.join("../../config/isos.toml")
-    );
-    let legacy = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(legacy.path().join("config")).unwrap();
-    std::fs::write(
-      legacy.path().join("config/isos.toml"),
-      "[server]\nhttp_port=16002\n",
-    )
-    .unwrap();
-    assert_eq!(
-      runtime_config_path(legacy.path(), None).unwrap(),
-      legacy.path().join("../../config/isos.toml")
-    );
-    assert_eq!(
-      runtime_config_path(root, Some(std::ffi::OsStr::new("/tmp/custom.toml"))).unwrap(),
+      runtime_config_path(Some(std::ffi::OsStr::new("/tmp/custom.toml"))).unwrap(),
       Path::new("/tmp/custom.toml")
     );
-    assert!(runtime_config_path(root, Some(std::ffi::OsStr::new("custom.toml"))).is_err());
+    assert!(runtime_config_path(Some(std::ffi::OsStr::new("custom.toml"))).is_err());
     for source in ["", "# Defaults are implemented by each owning consumer.\n"] {
       let parsed = config_values(source, root).unwrap();
       for key in ["ISOSUI_REPO_PATH", "ISOS_AETHER_BIN_DIR"] {

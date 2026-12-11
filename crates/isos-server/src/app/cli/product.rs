@@ -42,13 +42,23 @@ struct Asset {
 
 fn settings() -> Result<InstallSettings> {
   let executable = std::env::current_exe()?.canonicalize()?;
-  let selected = install_config_path(
-    std::env::var_os("ISOS_INSTALL_CONFIG")
-      .or_else(|| std::env::var_os("ISOS_CONFIG"))
-      .map(std::path::PathBuf::from),
-    &executable,
-    &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
-  )?;
+  let explicit = std::env::var_os("ISOS_INSTALL_CONFIG")
+    .or_else(|| std::env::var_os("ISOS_CONFIG"))
+    .map(std::path::PathBuf::from);
+  let selected = if explicit.is_none()
+    && let Some(path) = config::Paths::discover()
+      .ok()
+      .map(|paths| paths.config.join("isos.toml"))
+    && path.is_file()
+  {
+    Some((path, false))
+  } else {
+    install_config_path(
+      explicit,
+      &executable,
+      &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )?
+  };
   let source = match selected {
     Some((path, required)) => config::merged_owned_toml_source(&path, required, &["install"])?,
     None => String::new(),

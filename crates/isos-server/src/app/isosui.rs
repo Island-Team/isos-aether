@@ -67,7 +67,7 @@ pub fn ui_settings() -> Result<UiSettings> {
     std::env::var_os("ISOSUI_CONFIG")
       .or_else(|| std::env::var_os("ISOS_CONFIG"))
       .map(PathBuf::from),
-    std::env::var_os("ISOS_HOME").map(PathBuf::from),
+    Some(Paths::discover()?.config),
     &std::env::current_exe()?,
     &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
   )?;
@@ -82,7 +82,7 @@ pub fn ui_settings() -> Result<UiSettings> {
 
 fn ui_config_path(
   explicit: Option<PathBuf>,
-  home: Option<PathBuf>,
+  config: Option<PathBuf>,
   executable: &Path,
   source_root: &Path,
 ) -> Result<(PathBuf, bool)> {
@@ -90,8 +90,8 @@ fn ui_config_path(
     ensure!(path.is_absolute(), "ISOSUI_CONFIG must be absolute");
     return Ok((path, true));
   }
-  if let Some(home) = home {
-    let path = home.join("config/ui.toml");
+  if let Some(config) = config {
+    let path = config.join("ui.toml");
     if path.is_file() {
       return Ok((path, false));
     }
@@ -341,12 +341,12 @@ mod tests {
   fn ui_selection_preserves_explicit_home_installed_and_checkout_precedence() {
     let temporary = tempfile::tempdir().unwrap();
     let root = temporary.path();
-    let home = root.join("home");
+    let home = root.join("home/config");
     let prefix = root.join("product");
     let source = root.join("checkout");
     let executable = prefix.join("bin/isos");
     let installed = prefix.join("share/isos/config");
-    let home_file = home.join("config/ui.toml");
+    let home_file = home.join("ui.toml");
     assert_eq!(
       ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
       (source.join("config/ui.toml"), false)

@@ -26,7 +26,11 @@ def settings(
         if installer
         else env.get("ISOS_CONFIG")
     )
-    path = Path(selected) if selected is not None else root / "config/isos.toml"
+    prepared = root / "data/isos/config"
+    default = prepared if prepared.is_dir() else root / "config"
+    if home := env.get("ISOS_HOME"):
+        default = Path(home) / "config"
+    path = Path(selected) if selected is not None else default / "isos.toml"
     if selected is not None and (not path.is_absolute() or not path.is_file()):
         raise ValueError(
             "ISOS_CONFIG/ISOS_INSTALL_CONFIG must name an existing absolute file"
