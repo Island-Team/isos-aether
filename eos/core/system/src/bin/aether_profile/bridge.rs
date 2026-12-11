@@ -386,11 +386,6 @@ impl Outgoing {
       None => metadata,
     }
   }
-  pub fn available(owner: &Path) -> io::Result<bool> {
-    let mut path = owner.as_os_str().to_owned();
-    path.push(".bridge");
-    Path::new(&path).try_exists()
-  }
   pub fn close(&self) {
     if let Ok(controls) = self.controls.lock() {
       for socket in controls.values() {

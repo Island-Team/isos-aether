@@ -460,42 +460,14 @@ fn forward_ei_input(
   revision: &str,
   link: &EiLink,
   payload: &Value,
-  cpu: Option<(&super::bridge::Outgoing, &AtomicBool)>,
+  (pool, generation): (&super::bridge::Outgoing, &AtomicBool),
 ) -> Result<(), String> {
   let body = serde_json::to_vec(
     &json!({"schema_version":1,"core":"ei","op":"input","run_id":run_id,"revision":revision,
     "source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":payload}),
   )
   .map_err(|error| error.to_string())?;
-  if let Some((pool, generation)) = cpu {
-    if super::bridge::Outgoing::available(socket).map_err(|error| error.to_string())? {
-      return pool.request(socket, run_id, revision, &body, generation);
-    }
-    if pool.requires_peer() {
-      return Err("ei_session_fenced_bridge_unavailable".into());
-    }
-  }
-  if body.len() > 64 * 1024 {
-    return Err("EI input exceeds 64 KiB".into());
-  }
-  let reply = isos_foundation::http::request(
-    socket,
-    "POST",
-    "/v1/input",
-    &body,
-    64 * 1024,
-    Duration::from_secs(2),
-  )
-  .map_err(|error| error.to_string())?;
-  let value: Value = serde_json::from_slice(&reply.body).map_err(|error| error.to_string())?;
-  if reply.status != 200
-    || value["ok"] != true
-    || value["run_id"] != run_id
-    || value["revision"] != revision
-  {
-    return Err("EI rejected forwarded input".into());
-  }
-  Ok(())
+  pool.request(socket, run_id, revision, &body, generation)
 }
 
 fn route_mock_observation(state: &mut State, registry: &NodeTypeRegistry) -> Result<Value, String> {
@@ -4230,7 +4202,7 @@ fn lifecycle(
           revision,
           link,
           &emitted["output"]["payload"],
-          Some((&state.cpu_outgoing, &state.input_admission)),
+          (&state.cpu_outgoing, &state.input_admission),
         )
         .is_err()
         {
@@ -4687,16 +4659,9 @@ struct PendingForward {
   client: Option<UnixStream>,
   run_id: String,
   revision: String,
-  active: Option<ForwardIo>,
   deadline: Instant,
   cpu_outgoing: Option<Arc<super::bridge::Outgoing>>,
   cpu_reply: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
-}
-struct ForwardIo {
-  stream: UnixStream,
-  request: Vec<u8>,
-  written: usize,
-  reply: Vec<u8>,
 }
 impl PendingForward {
   #[allow(clippy::too_many_arguments)]
@@ -4739,7 +4704,6 @@ impl PendingForward {
       client,
       run_id,
       revision,
-      active: None,
       deadline: Instant::now() + Duration::from_secs(2),
       cpu_outgoing: None,
       cpu_reply: None,
@@ -4764,137 +4728,29 @@ impl PendingForward {
         Err(_) => return Err("ei_bridge_failed".into()),
       }
     }
-    if self.active.is_none() {
-      let (index, link) = &self.links[self.next];
-      if let (Some(pool), Some(socket)) = (&self.cpu_outgoing, &self.socket) {
-        if super::bridge::Outgoing::available(socket).map_err(|_| "ei_bridge_unavailable")? {
-          let bytes = serde_json::to_vec(&json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]})).map_err(|_| "ei_bridge_failed")?;
-          if bytes.len() > super::bridge::INPUT_LIMIT {
-            return Err("ei_input_quota_exceeded".into());
-          }
-          let pool = Arc::clone(pool);
-          let socket = socket.clone();
-          let run_id = self.run_id.clone();
-          let revision = self.revision.clone();
-          let generation = Arc::clone(&self.generation);
-          let slot = Arc::clone(&self.slot);
-          let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-          std::thread::Builder::new()
-            .name("eos-ei-data".into())
-            .spawn(move || {
-              let _slot = slot;
-              let result = if generation.load(Ordering::Acquire) {
-                pool.request(&socket, &run_id, &revision, &bytes, &generation)
-              } else {
-                Err("ei_bridge_stopped".into())
-              };
-              let _ = sender.send(result);
-            })
-            .map_err(|_| "ei_bridge_failed")?;
-          self.cpu_reply = Some(receiver);
-          return Ok(false);
-        }
-        if pool.requires_peer() {
-          return Err("ei_session_fenced_bridge_unavailable".into());
-        }
-      }
-      let body=serde_json::to_vec(&json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]})).map_err(|_|"ei_forward_failed")?;
-      if body.len() > 64 * 1024 {
-        return Err("ei_input_quota_exceeded".into());
-      }
-      let mut request = format!(
-        "POST /v1/input HTTP/1.1\r\nHost: owner\r\nContent-Length: {}\r\n\r\n",
-        body.len()
-      )
-      .into_bytes();
-      request.extend(body);
-      self.active = Some(ForwardIo {
-        stream: nonblocking_unix_connect(self.socket.as_deref().ok_or("ei_route_unavailable")?)
-          .map_err(|_| "ei_forward_failed")?,
-        request,
-        written: 0,
-        reply: Vec::new(),
-      });
+    let (index, link) = &self.links[self.next];
+    let socket = self.socket.clone().ok_or("ei_route_unavailable")?;
+    let pool = Arc::clone(self.cpu_outgoing.as_ref().ok_or("ei_bridge_unavailable")?);
+    let bytes = serde_json::to_vec(&json!({"schema_version":1,"core":"ei","op":"input","run_id":self.run_id,"revision":self.revision,"source_node":link.wire_source(),"source_port":link.output,"node":link.target,"port":link.input,"payload":self.response["outputs"][index]["output"]["payload"]})).map_err(|_| "ei_bridge_failed")?;
+    if bytes.len() > super::bridge::INPUT_LIMIT {
+      return Err("ei_input_quota_exceeded".into());
     }
-    let io = self.active.as_mut().expect("active forwarding");
-    if io.written < io.request.len() {
-      let end = (io.written + 65536).min(io.request.len());
-      match io.stream.write(&io.request[io.written..end]) {
-        Ok(0) => return Err("ei_forward_failed".into()),
-        Ok(count) => io.written += count,
-        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => return Ok(false),
-        Err(_) => return Err("ei_forward_failed".into()),
-      }
-      return Ok(false);
-    }
-    let mut chunk = [0; 8192];
-    match io.stream.read(&mut chunk) {
-      Ok(0) => {
-        let text = std::str::from_utf8(&io.reply).map_err(|_| "ei_forward_failed")?;
-        let (head, body) = text.split_once("\r\n\r\n").ok_or("ei_forward_failed")?;
-        let value: Value = serde_json::from_str(body).map_err(|_| "ei_forward_failed")?;
-        if !head.starts_with("HTTP/1.1 200")
-          || value["ok"] != true
-          || value["run_id"] != self.run_id
-          || value["revision"] != self.revision
-        {
-          return Err("ei_forward_failed".into());
-        }
-        self.active = None;
-        self.next += 1;
-        Ok(self.next == self.links.len())
-      }
-      Ok(count) => {
-        if io.reply.len() + count > 64 * 1024 {
-          return Err("ei_forward_failed".into());
-        }
-        io.reply.extend_from_slice(&chunk[..count]);
-        Ok(false)
-      }
-      Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => Ok(false),
-      Err(_) => Err("ei_forward_failed".into()),
-    }
+    let run_id = self.run_id.clone();
+    let revision = self.revision.clone();
+    let generation = Arc::clone(&self.generation);
+    let slot = Arc::clone(&self.slot);
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new()
+      .name("eos-ei-data".into())
+      .spawn(move || {
+        let _slot = slot;
+        let result = pool.request(&socket, &run_id, &revision, &bytes, &generation);
+        let _ = sender.send(result);
+      })
+      .map_err(|_| "ei_bridge_failed")?;
+    self.cpu_reply = Some(receiver);
+    Ok(false)
   }
-}
-fn nonblocking_unix_connect(path: &Path) -> std::io::Result<UnixStream> {
-  use std::os::{fd::FromRawFd, unix::ffi::OsStrExt};
-  let bytes = path.as_os_str().as_bytes();
-  let mut address: libc::sockaddr_un = unsafe { std::mem::zeroed() };
-  if bytes.len() >= address.sun_path.len() {
-    return Err(std::io::Error::new(
-      std::io::ErrorKind::InvalidInput,
-      "Unix path too long",
-    ));
-  }
-  address.sun_family = libc::AF_UNIX as libc::sa_family_t;
-  for (target, source) in address.sun_path.iter_mut().zip(bytes) {
-    *target = *source as libc::c_char;
-  }
-  let fd = unsafe {
-    libc::socket(
-      libc::AF_UNIX,
-      libc::SOCK_STREAM | libc::SOCK_NONBLOCK | libc::SOCK_CLOEXEC,
-      0,
-    )
-  };
-  if fd < 0 {
-    return Err(std::io::Error::last_os_error());
-  }
-  let stream = unsafe { UnixStream::from_raw_fd(fd) };
-  let result = unsafe {
-    libc::connect(
-      fd,
-      (&address as *const libc::sockaddr_un).cast(),
-      std::mem::size_of_val(&address) as libc::socklen_t,
-    )
-  };
-  if result < 0 {
-    let error = std::io::Error::last_os_error();
-    if error.raw_os_error() != Some(libc::EINPROGRESS) {
-      return Err(error);
-    }
-  }
-  Ok(stream)
 }
 fn flush_forward(state: &mut State) {
   let Some(mut delivery) = state.pending_forward.take() else {
@@ -5631,7 +5487,7 @@ mod tests {
   fn stalled_ei_forward_keeps_owner_stop_responsive() {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("ei.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
+    let listener = UnixListener::bind(directory.path().join("ei.sock.bridge")).unwrap();
     let (entered, waiting) = std::sync::mpsc::channel();
     let peer = std::thread::spawn(move || {
       let (mut stream, _) = listener.accept().unwrap();
@@ -5684,16 +5540,72 @@ mod tests {
     );
     assert!(start.elapsed() < Duration::from_millis(100));
     assert!(state.pending_forward.is_none());
-    assert!(!slot.load(Ordering::Acquire));
     peer.join().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while slot.load(Ordering::Acquire) && Instant::now() < deadline {
+      std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(!slot.load(Ordering::Acquire));
   }
+  fn accept_ei_input(listener: UnixListener, check: impl FnOnce(&Value)) {
+    use isos_foundation::bridge::{receive_frame_with_limit, send_frame, Frame, Kind, Payload};
+    let (mut stream, _) = listener.accept().unwrap();
+    stream
+      .set_read_timeout(Some(Duration::from_secs(2)))
+      .unwrap();
+    let hello = receive_frame_with_limit(&mut stream, 1024 * 1024)
+      .unwrap()
+      .unwrap();
+    let metadata: Value = serde_json::from_slice(&hello.metadata).unwrap();
+    let revision = "a".repeat(64);
+    assert_eq!(hello.kind, Kind::Hello);
+    assert_eq!(
+      metadata,
+      isos_foundation::session::hello("eos", "ei", "run_1", &revision)
+    );
+    send_frame(
+      &mut stream,
+      &Frame {
+        kind: Kind::Ack,
+        sequence: 0,
+        metadata: serde_json::to_vec(&isos_foundation::session::hello_ack(
+          "ei", "run_1", &revision,
+        ))
+        .unwrap(),
+        payload: Payload::Inline(Vec::new()),
+      },
+    )
+    .unwrap();
+    let data = receive_frame_with_limit(&mut stream, 1024 * 1024)
+      .unwrap()
+      .unwrap();
+    assert_eq!(data.kind, Kind::Data);
+    assert_eq!(data.sequence, 1);
+    let request: Value = serde_json::from_slice(data.payload.as_bytes()).unwrap();
+    assert_eq!(request["run_id"], "run_1");
+    assert_eq!(request["revision"], revision);
+    check(&request);
+    send_frame(
+      &mut stream,
+      &Frame {
+        kind: Kind::Ack,
+        sequence: 1,
+        metadata: serde_json::to_vec(&json!({"status":200})).unwrap(),
+        payload: Payload::Inline(
+          serde_json::to_vec(&json!({"ok":true,"run_id":"run_1","revision":revision})).unwrap(),
+        ),
+      },
+    )
+    .unwrap();
+  }
+
   #[test]
   fn automatic_pool_export_reaches_ei_with_run_fence_over_real_sockets() {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("native.sock");
     let native = UnixListener::bind(&socket).unwrap();
     let ei_socket = directory.path().join("ei.sock");
-    let ei = UnixListener::bind(&ei_socket).unwrap();
+    let ei = UnixListener::bind(directory.path().join("ei.sock.bridge")).unwrap();
     let revision = "a".repeat(64);
     let source = "eos/pool/custom/speech";
     let payload = json!({"sample":{"source_time_ns":1,"clock":"simulation","sequence":1,"frame_id":"microphone"},"request_id":"request-1","capability":"audio.asr","provider_id":"local","source_node":source,"run_id":"run_1","revision":revision,"result":{"text":"hello"}});
@@ -5712,42 +5624,12 @@ mod tests {
       stream.write_all(reply.to_string().as_bytes()).unwrap();
     });
     let consumer = std::thread::spawn(move || {
-      let (mut stream, _) = ei.accept().unwrap();
-      stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
-        .unwrap();
-      let mut bytes = Vec::new();
-      let mut byte = [0];
-      loop {
-        stream.read_exact(&mut byte).unwrap();
-        bytes.push(byte[0]);
-        if bytes.ends_with(b"\r\n\r\n") {
-          break;
-        }
-      }
-      let head = String::from_utf8(bytes).unwrap();
-      let length: usize = head
-        .lines()
-        .find_map(|line| line.strip_prefix("Content-Length: "))
-        .unwrap()
-        .parse()
-        .unwrap();
-      let mut body = vec![0; length];
-      stream.read_exact(&mut body).unwrap();
-      let request: Value = serde_json::from_slice(&body).unwrap();
-      assert_eq!(request["source_node"], source);
-      assert_eq!(request["source_port"], "data");
-      assert_eq!(request["payload"], expected);
-      assert_eq!(request["node"], "ei/cognition/test");
-      let body =
-        json!({"ok":true,"run_id":request["run_id"],"revision":request["revision"]}).to_string();
-      write!(
-        stream,
-        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}",
-        body.len(),
-        body
-      )
-      .unwrap();
+      accept_ei_input(ei, |request| {
+        assert_eq!(request["source_node"], source);
+        assert_eq!(request["source_port"], "data");
+        assert_eq!(request["payload"], expected);
+        assert_eq!(request["node"], "ei/cognition/test");
+      });
     });
     let mut state = State {
       run_id: "run_1".into(),
@@ -6928,37 +6810,15 @@ mod tests {
   fn forwards_native_output_to_ei_with_origin_and_run_fence() {
     let directory = tempfile::tempdir().unwrap();
     let socket = directory.path().join("ei.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
+    let listener = UnixListener::bind(directory.path().join("ei.sock.bridge")).unwrap();
     let peer = std::thread::spawn(move || {
-      let (mut stream, _) = listener.accept().unwrap();
-      let mut reader = BufReader::new(stream.try_clone().unwrap());
-      let mut length = 0;
-      loop {
-        let mut line = String::new();
-        reader.read_line(&mut line).unwrap();
-        if line == "\r\n" {
-          break;
-        }
-        if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
-          length = value.trim().parse::<usize>().unwrap();
-        }
-      }
-      let mut body = vec![0; length];
-      reader.read_exact(&mut body).unwrap();
-      let value: Value = serde_json::from_slice(&body).unwrap();
-      assert_eq!(value["source_node"], "eos/left/skill/custom/source");
-      assert_eq!(value["source_port"], "out");
-      assert_eq!(value["node"], "ei/io/input/target");
-      assert_eq!(value["port"], "in");
-      assert_eq!(value["payload"]["value"], 1);
-      let reply = json!({"schema_version":1,"core":"ei","ok":true,"run_id":"run_1","revision":"a".repeat(64),"outputs":[]}).to_string();
-      write!(
-        stream,
-        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        reply.len(),
-        reply
-      )
-      .unwrap();
+      accept_ei_input(listener, |value| {
+        assert_eq!(value["source_node"], "eos/left/skill/custom/source");
+        assert_eq!(value["source_port"], "out");
+        assert_eq!(value["node"], "ei/io/input/target");
+        assert_eq!(value["port"], "in");
+        assert_eq!(value["payload"]["value"], 1);
+      });
     });
     let link = EiLink {
       source: "eos/skill/custom/source".into(),
@@ -6973,10 +6833,33 @@ mod tests {
       &"a".repeat(64),
       &link,
       &json!({"value":1}),
-      None,
+      (
+        &super::super::bridge::Outgoing::default(),
+        &AtomicBool::new(true)
+      ),
     )
     .is_ok());
     peer.join().unwrap();
+    std::fs::remove_file(directory.path().join("ei.sock.bridge")).unwrap();
+    let control = UnixListener::bind(&socket).unwrap();
+    control.set_nonblocking(true).unwrap();
+    assert_eq!(
+      forward_ei_input(
+        &socket,
+        "run_1",
+        &"a".repeat(64),
+        &link,
+        &json!({"value":1}),
+        (
+          &super::super::bridge::Outgoing::default(),
+          &AtomicBool::new(true)
+        ),
+      ),
+      Err("ei_bridge_unavailable".into())
+    );
+    assert!(
+      matches!(control.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    );
   }
 
   #[test]
