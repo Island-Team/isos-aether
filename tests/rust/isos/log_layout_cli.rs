@@ -170,6 +170,9 @@ fn launch(home: &Path, replace: bool, number: u8) -> (Manager, PathBuf) {
     )
     .unwrap();
   }
+  let binding = home.join("config/deployments/default.graph.json");
+  fs::create_dir_all(binding.parent().unwrap()).unwrap();
+  fs::write(binding, br#"{"pool_name":"demo-mujoco"}"#).unwrap();
   let binary = Path::new(env!("CARGO_BIN_EXE_isos"));
   let mut command = Command::new(binary);
   command
