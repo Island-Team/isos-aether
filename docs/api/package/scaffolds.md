@@ -2,9 +2,9 @@
 
 [中文][doc:sdk.package.scaffolds:zh] | [API][doc:interfaces] > Package scaffolds
 
-The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.json`, starter source, and a qualification probe for the selected owner interface.
+The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.toml`, starter source, and a qualification probe for the selected owner interface.
 
-The [unified registry and authoring plan][doc:foundation.design] tracks the planned TOML entry and Protobuf-backed catalogs.
+The [unified registry and authoring plan][doc:foundation.design] tracks the remaining package work.
 
 ## Create a package
 
@@ -21,7 +21,7 @@ The default interface is `ei.owner.stage.v1`. Source and installed products use 
 
 | Path | Purpose |
 | --- | --- |
-| `isos-package.json` | The package source entry read by the SDK builder. |
+| `isos-package.toml` | The package source entry read by the SDK builder. |
 | `worker.py` | A starter worker using the EI Python SDK. |
 | `qualification/ei-worker.json` | Probe cases for the EI worker. |
 | `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
@@ -30,18 +30,20 @@ Use `--interface isos_node_v1` for an EOS software plugin. Use `--with-check` to
 
 ## Package source entry
 
-The [v3 source entry schema](../../../contract/schemas/isos/package-source.v3.json) defines current `isos-package.json` entries. This is the default payload created for `vendor/counter`. Each new scaffold gets its own UUID, so keep the value the command writes.
+The [TOML v1 source entry schema](../../../contract/schemas/isos/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
 
-```json
-{
-  "package": {
-    "id": "vendor/counter",
-    "version": "0.2.0",
-    "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
-    "kind": "component"
-  },
-  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker"}]
-}
+```toml
+format_version = 1
+
+[package]
+id = "vendor/counter"
+version = "0.2.0"
+uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15"
+kind = "component"
+
+[[nodes]]
+interface = "ei.owner.stage.v1"
+target = "worker"
 ```
 
 ### Package identity
@@ -76,20 +78,20 @@ Add the entries below when the package needs more than the default target. Keep 
 | `package_config` | Optional object for a JSON descriptor, a TOML template, and a checker. When the object is present, omitted `descriptor` and `template` use `config/descriptor.json` and `config/package.toml`. |
 | `compatibility`, `dependencies` | Optional owner and product compatibility declarations and exact verified dependency pins. |
 
-This source entry uses `node.json` for additional catalog declarations and `launch.json` for package-level runtime services. The author chooses the filenames, and both paths are relative to the checkout root. Its empty `package_config` object selects the standard descriptor and TOML template.
+This source entry uses `node.json` for additional catalog declarations and `launch.json` for package-level runtime services. The author chooses the filenames, and both paths are relative to the checkout root. Its empty `[package_config]` table selects the standard descriptor and TOML template.
 
-```json
-{
-  "package": {
-    "id": "vendor/camera-service",
-    "version": "0.2.0",
-    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
-  },
-  "contributions": "node.json",
-  "launch": "launch.json",
-  "files": ["bin/camera-service"],
-  "package_config": {}
-}
+```toml
+format_version = 1
+contributions = "node.json"
+launch = "launch.json"
+files = ["bin/camera-service"]
+
+[package]
+id = "vendor/camera-service"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+
+[package_config]
 ```
 
 A package can link an inventory and launch plan without adopting the scaffold’s source layout. Every linked file path is relative to the checkout root. The launch file uses the existing service schema, with archive-relative entrypoints and `depends_on` for providers that must be ready first. Providers must be selected from the same verified release on the same EOS instance. File order and service declaration order do not grant priority. The manager uses the admitted dependency graph and stops services in reverse startup order. Runtime configuration, selected node bindings, and owner readiness still determine whether a service starts.
@@ -98,7 +100,7 @@ The SDK builder emits node sets from contributions. Packages that need top-level
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
-**Existing checkouts.** Convert older source entries to `isos-package.json` before building or editing dependencies. Keep the package UUID when converting tables and arrays into the equivalent JSON object.
+**Existing checkouts.** The builder and dependency editor also accept a single [JSON v3 source entry](../../../contract/schemas/isos/package-source.v3.json) named `isos-package.json`. A checkout containing both source entries fails. To switch to TOML, move the same values into the equivalent TOML tables and arrays, add `format_version = 1`, and remove the previous file. Keep the package UUID.
 
 ## Add a checker to a scaffold
 
@@ -152,28 +154,25 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**Customize an existing checkout.** Add a `package_config` object in `isos-package.json` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `package_config.checker` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. A project that produces its own release manifest and archive can use the custom build workflow described in qualification.
+**Customize an existing checkout.** Add a `[package_config]` table in `isos-package.toml` with package-relative `descriptor` and `template` paths. The source descriptor uses schema `0.1.0` and describes the form. This is sufficient for configuration without a checker and can also be used in a package without node targets. To compile and package a checker, add `package_config.checker` with `language` and `target`. Use a Cargo binary target for Rust, a relative source file for C++, or a relative script for Python. Python also requires a package-relative `runtime` directory. If the checker needs compiled CPython extension modules, supply a curated runtime using the Python checker layout in the configuration contract above. Configure optional file inputs in `package_config.checker.inputs` with the same `id`, `section`, and `field` records as the checker contract. The builder stages these assets, verifies the configuration, and fills in their digests and the appropriate release descriptor version. A project that produces its own release manifest and archive can use the custom build workflow described in qualification.
 
 ## Add public metadata to a scaffold
 
-For a Rust, Python or C++ package intended for the Package Center, set `package.source_url` to the HTTPS GitHub repository and provide a description and license. A public source build reads its commit from the Git checkout root. This excerpt adds the metadata to the existing `package` object and sets the optional product range.
+For a Rust, Python or C++ package intended for the Package Center, set `package.source_url` to the HTTPS GitHub repository and provide a description and license. A public source build reads its commit from the Git checkout root. This excerpt adds the metadata to the existing `[package]` table and sets the optional product range.
 
-```json
-{
-  "package": {
-    "id": "vendor/camera",
-    "version": "0.2.0",
-    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970",
-    "kind": "component",
-    "description": "Camera sample processing",
-    "license": "Apache-2.0",
-    "source_url": "https://github.com/vendor/camera"
-  },
-  "compatibility": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.3.0"
-  }
-}
+```toml
+[package]
+id = "vendor/camera"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+kind = "component"
+description = "Camera sample processing"
+license = "Apache-2.0"
+source_url = "https://github.com/vendor/camera"
+
+[compatibility]
+isos_min_inclusive = "0.2.3"
+isos_max_exclusive = "0.3.0"
 ```
 
 Keep the UUID and node targets from your own scaffold. `kind` defaults to `component`. The Package Center accepts a nonblank description up to 1,000 UTF-8 bytes and a nonblank license up to 128 bytes. IsOS derives the release URL and `payload.tar.gz` download URL from the repository and the exact `v<version>` tag. A build with `--version` uses the selected version for both URLs. The default public compatibility range starts at the builder's current IsOS version and ends before the next minor. Python packages include the required EI worker capability alongside any declared capabilities.
@@ -182,12 +181,13 @@ Omit `source_url` for a local-only scaffold build. Its placeholder download URL 
 
 ## Pin a dependency in a scaffold
 
-In `isos-package.json`, add an exact dependency to the Rust, Python or C++ package. For a UUID-bearing pin, use the UUID from the dependency’s verified installed release or a trusted [Package Center][doc:packages] attestation.
+In `isos-package.toml`, add an exact dependency to the Rust, Python or C++ package. For a UUID-bearing pin, use the UUID from the dependency’s verified installed release or a trusted [Package Center][doc:packages] attestation.
 
-```json
-{
-  "dependencies": [{"id": "vendor/imaging", "version": "1.1.0", "uuid": "18c78aec-ab04-4f05-a6b7-b5f193613f1a"}]
-}
+```toml
+[[dependencies]]
+id = "vendor/imaging"
+version = "1.1.0"
+uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
 ```
 
 `pkg build` emits the current manifest format. Each declared dependency contains its verified `uuid`.
@@ -198,7 +198,7 @@ To populate a UUID pin from a configured Center, run the following command in th
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in `isos-package.json`. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See package operations for index refresh and installation.
+Use `--source` to edit a different checkout. The command looks up the exact release in the selected Center’s fresh verified index and records its name, version and UUID in the checkout’s entry. You can also supply the full UUID as the selector. An identical declaration needs no edit. To change a conflicting pin or migrate an older dependency list, edit the existing declarations and verify their UUIDs against the same Center. This command edits the manifest only. See package operations for index refresh and installation.
 
 An alias from signed package name history can locate an attested exact release during authoring. The command records the release’s original ID. To normalize an existing alias for the same UUID and version, run the command again with either the alias or the original ID. The selected signed index must prove the alias, and only the existing dependency’s ID string is edited.
 

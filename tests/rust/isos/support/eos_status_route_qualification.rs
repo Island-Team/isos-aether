@@ -30,7 +30,7 @@ fn author(root: &Path, run: impl Fn(&[&str]) -> Output) -> PathBuf {
   let checkout = root.join("counter");
   authoring_metadata::declare(&checkout, "");
   let manifest: serde_json::Value =
-    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
   let uuid = manifest["package"]["uuid"].as_str().unwrap();
   let mut observation: Value = serde_json::from_str(include_str!(
     "../../../../contract/schemas/node/arm_monitor_state.v0.2.schema.json"

@@ -56,28 +56,19 @@ flowchart LR
 
 <a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a><a id="构建一个软件包"></a><a id="验证运行与演进"></a><a id="编写外部软件包"></a><a id="软件包源码与发行清单结构"></a>
 
-**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.json`。此 SDK 源码入口记录软件包身份并选择构建输入。下列 JSON 节选使用 `"..."` 标记省略的字段或值。完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
+**脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.toml`。此 SDK 源码入口记录软件包身份并选择构建输入。完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
 
-```json
-{
-  "package": {
-    "id": "vendor/example",
-    "version": "0.2.0",
-    "uuid": "...",
-    "...": "..."
-  },
-  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker", "...": "..."}],
-  "contributions": "node.json",
-  "launch": "launch.json",
-  "files": ["bin/service", "..."],
-  "package_config": {
-    "...": "..."
-  },
-  "compatibility": {
-    "...": "..."
-  },
-  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}]
-}
+```toml
+format_version = 1
+
+[package]
+id = "vendor/example"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+
+[[nodes]]
+interface = "ei.owner.stage.v1"
+target = "worker"
 ```
 
 `package` 标识正在构建的发行版。`nodes` 为每个 SDK 构建目标选择 `interface`，`target` 指定需要构建或打包的入口。包只负责把算法接到图和归属方生命周期上。算法代码自行管理内部状态和执行。

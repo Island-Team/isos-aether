@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/package/source-toml.v1.json",
+  "title": "IsOS TOML package authoring entry",
+  "description": "Schema for the values parsed from isos-package.toml.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "package": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/package"
+    },
+    "nodes": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/nodes"
+    },
+    "package_config": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/package_config"
+    },
+    "compatibility": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/compatibility"
+    },
+    "dependencies": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/dependencies"
+    },
+    "contributions": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/contributions"
+    },
+    "launch": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/launch"
+    },
+    "files": {
+      "$ref": "https://island.team/isos/contracts/package/source.v3.json#/properties/files"
+    }
+  },
+  "required": [
+    "format_version",
+    "package"
+  ]
+}

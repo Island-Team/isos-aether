@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "160bba7627cf0a3d46a9572b30cb92b5ab4f0ea332c2cbb638064a5fa758d101",
+  "catalog_sha256": "771aa14ca24364904bb785ad5b0994d26f2feccad6765eae43a81f9b1cda0740",
   "artifacts": [
     {
       "path": "client/isos.v0.1.0.ts",
@@ -816,6 +816,11 @@
       "path": "schemas/isos/monitor-models.v0.2.0.json",
       "catalog": "isos-client-schema",
       "sha256": "f94617be7e815bef987dca57346189b1a9423ecbbd04988cdc70f3cd3f0d982b"
+    },
+    {
+      "path": "schemas/isos/package-source-toml.v1.json",
+      "catalog": "isos-package-source-schema",
+      "sha256": "2ef6e70b9e1dce0dea9b99da8c06c81813e143948fe400d143783e46272176f7"
     },
     {
       "path": "schemas/isos/package-source.v3.json",
@@ -3623,6 +3628,13 @@
       "sha256": "8353d69dc07d8bee1de89c4147d3de13226933e9610507b4d34557a88012eba1",
       "locations": [
         "node/saved-node-instance.v3.schema.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/package/source-toml.v1.json",
+      "sha256": "2ef6e70b9e1dce0dea9b99da8c06c81813e143948fe400d143783e46272176f7",
+      "locations": [
+        "schemas/isos/package-source-toml.v1.json#"
       ]
     },
     {

@@ -549,9 +549,10 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/package-source.v3.json"
+        "schemas/isos/package-source.v3.json",
+        "schemas/isos/package-source-toml.v1.json"
       ],
-      "purpose": "IsOS package authoring entry schema.",
+      "purpose": "IsOS package authoring entry schemas.",
       "origin": "authored"
     },
     {

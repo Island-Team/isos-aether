@@ -1552,18 +1552,31 @@ fn install_registered_source(
   )
 }
 
-pub(crate) const SOURCE_ENTRY: &str = "isos-package.json";
+pub(crate) const TOML_SOURCE_ENTRY: &str = "isos-package.toml";
+pub(crate) const JSON_SOURCE_ENTRY: &str = "isos-package.json";
+
+pub(crate) fn source_entry(source: &Path) -> Result<Option<(&'static str, PathBuf)>> {
+  let present = |name| match fs::symlink_metadata(source.join(name)) {
+    Ok(_) => Ok(true),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+    Err(error) => Err(error),
+  };
+  let name = match (present(TOML_SOURCE_ENTRY)?, present(JSON_SOURCE_ENTRY)?) {
+    (true, true) => anyhow::bail!(
+      "ambiguous package source: both {TOML_SOURCE_ENTRY} and {JSON_SOURCE_ENTRY} exist"
+    ),
+    (true, false) => TOML_SOURCE_ENTRY,
+    (false, true) => JSON_SOURCE_ENTRY,
+    (false, false) => return Ok(None),
+  };
+  Ok(Some((name, checked_file(source, name, false)?)))
+}
 
 fn source_build_command(source: &Path) -> Result<Command> {
-  match fs::symlink_metadata(source.join(SOURCE_ENTRY)) {
-    Ok(_) => {
-      checked_file(source, SOURCE_ENTRY, false)?;
-      let mut command = Command::new(std::env::current_exe()?);
-      command.args(["pkg", "build"]);
-      return Ok(command);
-    }
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-    Err(error) => return Err(error.into()),
+  if source_entry(source)?.is_some() {
+    let mut command = Command::new(std::env::current_exe()?);
+    command.args(["pkg", "build"]);
+    return Ok(command);
   }
 
   let script = checked_file(source, "build.sh", true)?;

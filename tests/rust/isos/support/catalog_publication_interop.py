@@ -65,14 +65,14 @@ def prepare(arguments):
     package(
         arguments, "new", PACKAGE, "--interface", "isos_node_v1", "--output", source, author=True
     )
-    authored = source / "isos-package.json"
-    spec = read(authored)
-    spec["package"].update(
-        description="Offline catalog publication test camera",
-        license="Apache-2.0",
-        source_url=REPOSITORY,
+    authored = source / "isos-package.toml"
+    metadata = (
+        'description = "Offline catalog publication test camera"\n'
+        'license = "Apache-2.0"\n'
+        f"source_url = {json.dumps(REPOSITORY)}\n"
     )
-    authored.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+    text = authored.read_text(encoding="utf-8")
+    authored.write_text(text.replace("[package]\n", "[package]\n" + metadata, 1), encoding="utf-8")
     command(("git", "init", "--quiet"), home=home, cwd=source)
     command(("git", "add", "."), home=home, cwd=source)
     command(

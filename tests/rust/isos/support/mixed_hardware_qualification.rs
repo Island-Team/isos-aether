@@ -57,9 +57,9 @@ fn candidate_fixture(
     "--output",
     addon.to_str().unwrap(),
   ]));
-  let addon_config = addon.join("isos-package.json");
+  let addon_config = addon.join("isos-package.toml");
   let config = fs::read_to_string(&addon_config).unwrap();
-  let settings: serde_json::Value = serde_json::from_str(&config).unwrap();
+  let settings: serde_json::Value = toml::from_str(&config).unwrap();
   let previous = settings["package"]["uuid"].as_str().unwrap();
   fs::write(&addon_config, config.replace(previous, uuid)).unwrap();
   let addon_worker = addon.join("worker.py");

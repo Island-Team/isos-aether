@@ -77,7 +77,7 @@ fn scaffold_build_verify_and_install_source() {
     "eos.software.pkg-test-filter.count@v0.2"
   );
   let source: serde_json::Value =
-    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
   assert_eq!(source["nodes"][0]["interface"], "isos_node_v1");
   assert!(source["nodes"][0].get("language").is_none());
   assert_eq!(
@@ -123,8 +123,52 @@ fn scaffold_build_verify_and_install_source() {
     bindings["sources"]["test/filter"],
     checkout.to_str().unwrap()
   );
-  let source_path = checkout.join("isos-package.json");
+  let source_path = checkout.join("isos-package.toml");
   let source_text = fs::read_to_string(&source_path).unwrap();
+  let json_entry = checkout.join("isos-package.json");
+  let mut json_source: Value = toml::from_str(&source_text).unwrap();
+  assert_eq!(
+    json_source
+      .as_object_mut()
+      .unwrap()
+      .remove("format_version"),
+    Some(serde_json::json!(1))
+  );
+  fs::write(
+    &json_entry,
+    serde_json::to_vec_pretty(&json_source).unwrap(),
+  )
+  .unwrap();
+  for args in [
+    &[
+      "pkg",
+      "build",
+      "--source",
+      "./filter",
+      "--output",
+      "ambiguous-output",
+    ][..],
+    &["pkg", "add-path", "./filter", "--allow-source-build"][..],
+  ] {
+    let ambiguous = invoke(args);
+    assert!(!ambiguous.status.success());
+    let stderr = String::from_utf8_lossy(&ambiguous.stderr);
+    assert!(stderr.contains("ambiguous package source"), "{stderr}");
+    assert!(stderr.contains("isos-package.toml") && stderr.contains("isos-package.json"));
+  }
+  fs::remove_file(&source_path).unwrap();
+  isos(&[
+    "pkg",
+    "build",
+    "--source",
+    "./filter",
+    "--output",
+    "json-bundle",
+    "--version",
+    "0.2.1",
+  ]);
+  assert!(temp.path().join("json-bundle/release.json").is_file());
+  fs::remove_file(json_entry).unwrap();
   let different_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   fs::write(&source_path, source_text.replace(uuid, different_uuid)).unwrap();
   let refresh = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
@@ -196,12 +240,12 @@ fn scaffold_build_verify_and_install_source() {
   assert_eq!(damaged[0]["status"], "unavailable");
   assert!(damaged[0].get("package_uuid").is_none());
   let aggregate = temp.path().join("multiple-targets");
-  let mut source: Value = serde_json::from_str(&source_text).unwrap();
+  let mut source: Value = toml::from_str(&source_text).unwrap();
   source["nodes"]
     .as_array_mut()
     .unwrap()
     .push(serde_json::json!({"interface":"isos_node_v1","target":"alpha"}));
-  fs::write(&source_path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
+  fs::write(&source_path, toml::to_string_pretty(&source).unwrap()).unwrap();
   let counter = fs::read_to_string(checkout.join("node.cpp")).unwrap();
   fs::write(
     checkout.join("alpha.cpp"),

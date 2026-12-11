@@ -4,7 +4,7 @@
 
 IsOS uses `release.json` to select an archive for the host, verify package files, and check declared requirements before owner admission. The manifest binds its archives and runtime contributions to one exact package release.
 
-For SDK package authoring, edit `isos-package.json` at the root of the package checkout. `isos pkg new` creates it. `isos pkg build` reads that source entry and writes `release.json` alongside the archive, recording the archive's size and SHA-256 after it is built. See the [package source entry][doc:sdk.package.scaffolds] for the editable fields.
+For SDK package authoring, edit `isos-package.toml` at the root of the package checkout. `isos pkg new` creates it. `isos pkg build` reads that source entry and writes `release.json` alongside the archive, recording the archive's size and SHA-256 after it is built. See the [package source entry][doc:sdk.package.scaffolds] for the editable fields.
 
 <a id="release"></a><a id="release--package-release-contract"></a><a id="doc-sdk-package-package-release-contract"></a>
 

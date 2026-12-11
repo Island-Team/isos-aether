@@ -202,8 +202,8 @@ fn scaffold(
     files: Vec::new(),
   };
   fs::write(
-    stage.path().join(packages::SOURCE_ENTRY),
-    source_manifest::encode_json(&source)?,
+    stage.path().join(packages::TOML_SOURCE_ENTRY),
+    source_manifest::encode_toml(&source)?,
   )?;
   fs::write(
     stage.path().join(".gitignore"),

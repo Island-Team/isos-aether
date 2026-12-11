@@ -1089,7 +1089,7 @@ fn signed_name_history_installs_the_original_exact_package_offline() {
     expected
   );
   let written: Value =
-    serde_json::from_slice(&fs::read(consumer.join("isos-package.json")).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(consumer.join("isos-package.toml")).unwrap()).unwrap();
   assert_eq!(
     serde_json::to_value(&written["dependencies"][0]).unwrap(),
     expected
@@ -1875,8 +1875,14 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
       + &seed(root, "legacy", now + 1800, json!([legacy])),
   )
   .unwrap();
-  let manifest = project.join("isos-package.json");
-  let source: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+  let manifest = project.join("isos-package.toml");
+  let original = fs::read_to_string(&manifest).unwrap().replace(
+    "format_version = 1",
+    "# Keep dependency guidance.\ndependencies = [] # Retain this comment.\nformat_version = 1",
+  );
+  fs::write(&manifest, &original).unwrap();
+  let mut source: Value = toml::from_str(&fs::read_to_string(&manifest).unwrap()).unwrap();
+  source.as_object_mut().unwrap().remove("dependencies");
   fs::set_permissions(&project, fs::Permissions::from_mode(0o750)).unwrap();
   fs::set_permissions(&manifest, fs::Permissions::from_mode(0o640)).unwrap();
   let before = fs::read(&manifest).unwrap();
@@ -1910,7 +1916,9 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
     json!({"id":"lab/dep", "version":"1.0.0", "uuid":"16ecf74b-ff53-4eb3-a849-1f49b2ead970"})
   );
   let updated = fs::read_to_string(&manifest).unwrap();
-  let mut updated_spec: Value = serde_json::from_str(&updated).unwrap();
+  assert!(updated.contains("# Keep dependency guidance."));
+  assert!(updated.contains("# Retain this comment."));
+  let mut updated_spec: Value = toml::from_str(&updated).unwrap();
   assert_eq!(
     updated_spec.as_object_mut().unwrap().remove("dependencies"),
     Some(json!([pin]))
@@ -1939,8 +1947,8 @@ fn dependency_authoring_records_the_signed_exact_pin_without_installing() {
     empty.to_str().unwrap(),
   ];
   assert_eq!(output(run(root, &from_uuid)), pin);
-  let other = fs::read_to_string(empty.join("isos-package.json")).unwrap();
-  let manifest: Value = serde_json::from_str(&other).unwrap();
+  let other = fs::read_to_string(empty.join("isos-package.toml")).unwrap();
+  let manifest: Value = toml::from_str(&other).unwrap();
   assert_eq!(
     serde_json::to_value(&manifest["dependencies"][0]).unwrap(),
     pin
@@ -2002,7 +2010,10 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   .unwrap();
 
   let manifest = project.join("isos-package.json");
-  let mut spec: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+  let authored = project.join("isos-package.toml");
+  let text = fs::read_to_string(&authored).unwrap();
+  let mut spec: Value = toml::from_str(&text).unwrap();
+  spec.as_object_mut().unwrap().remove("format_version");
   let add = |selector, center| {
     run(
       &project,
@@ -2018,15 +2029,21 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
     )
   };
   let pin = json!({"id":"lab/new-name","version":"2.0.0","uuid":UUID});
-  let obsolete = project.join("isos-package.toml");
-  let legacy_bytes = toml::to_string(&spec).unwrap();
-  fs::rename(&manifest, project.join("saved-package.json")).unwrap();
-  fs::write(&obsolete, &legacy_bytes).unwrap();
+  let unversioned = toml::to_string(&spec).unwrap();
+  fs::write(&authored, &unversioned).unwrap();
   let denied = add("lab/new-name", "lab");
   assert!(!denied.status.success());
-  assert!(String::from_utf8_lossy(&denied.stderr).contains("isos-package.json"));
-  assert_eq!(fs::read_to_string(obsolete).unwrap(), legacy_bytes);
-  assert!(!manifest.exists());
+  assert!(String::from_utf8_lossy(&denied.stderr).contains("format_version = 1"));
+  assert_eq!(fs::read_to_string(&authored).unwrap(), unversioned);
+
+  let alias = format!(
+    "{text}\n[[dependencies]]\n# Keep this dependency pinned.\nid = \"lab/old-name\" # signed alias\nversion = \"2.0.0\"\nuuid = \"{UUID}\"\n"
+  );
+  fs::write(&authored, &alias).unwrap();
+  assert_eq!(output(add("lab/new-name", "lab")), pin);
+  let normalized = fs::read_to_string(&authored).unwrap();
+  assert_eq!(normalized, alias.replace("lab/old-name", "lab/new-name"));
+  fs::remove_file(&authored).unwrap();
 
   spec["dependencies"] = json!([{"id":"lab/old-name","version":"2.0.0","uuid":UUID}]);
   let document = serde_json::to_string_pretty(&spec).unwrap();

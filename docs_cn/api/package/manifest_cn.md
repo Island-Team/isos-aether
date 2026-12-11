@@ -4,7 +4,7 @@
 
 IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并在归属方准入前检查声明的要求。发行清单将归档和运行时贡献绑定到一个精确的软件包发行版。
 
-使用 SDK 编写软件包时，编辑软件包检出目录根部的 `isos-package.json`。该文件由 `isos pkg new` 创建。`isos pkg build` 读取此源码入口，构建归档后记录其大小和 SHA-256，并将 `release.json` 写到归档所在目录。可编辑字段见[软件包源码入口][doc:sdk.package.scaffolds]。
+使用 SDK 编写软件包时，编辑软件包检出目录根部的 `isos-package.toml`。该文件由 `isos pkg new` 创建。`isos pkg build` 读取此源码入口，构建归档后记录其大小和 SHA-256，并将 `release.json` 写到归档所在目录。可编辑字段见[软件包源码入口][doc:sdk.package.scaffolds]。
 
 <a id="release"></a><a id="release--软件包发行契约"></a><a id="doc-sdk-package-package-release-contract"></a>
 

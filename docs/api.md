@@ -56,28 +56,19 @@ flowchart LR
 
 <a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
 
-**Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.json`. This SDK source entry identifies the package and selects its build inputs. In these JSON excerpts, `"..."` marks omitted values or fields. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
+**Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.toml`. This SDK source entry identifies the package and selects its build inputs. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
 
-```json
-{
-  "package": {
-    "id": "vendor/example",
-    "version": "0.2.0",
-    "uuid": "...",
-    "...": "..."
-  },
-  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker", "...": "..."}],
-  "contributions": "node.json",
-  "launch": "launch.json",
-  "files": ["bin/service", "..."],
-  "package_config": {
-    "...": "..."
-  },
-  "compatibility": {
-    "...": "..."
-  },
-  "dependencies": [{"id": "vendor/shared", "version": "1.0.0", "uuid": "..."}]
-}
+```toml
+format_version = 1
+
+[package]
+id = "vendor/example"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+
+[[nodes]]
+interface = "ei.owner.stage.v1"
+target = "worker"
 ```
 
 `package` identifies the release being built. Each item in `nodes` selects a supported SDK `interface`, and `target` names the entrypoint to build or package. The package connects the algorithm to the graph and the owner lifecycle. The algorithm code retains its internal state and execution.
