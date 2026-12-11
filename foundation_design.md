@@ -10,6 +10,8 @@
 
 **Open.** Package Protobuf compilation accepts local files and official contract includes. Importing Protobuf from an exact verified dependency remains open. Datatype validation is shared. Extending the common validator to owner-independent node metadata and completing the static profile and generated artifact layout are still targets. The full source and installed host matrix still needs EI native library and executable stage coverage and qualification on the other release platforms.
 
+**Linux x86_64 qualification.** The same TOML and Protobuf fixture produced identical catalog references and contributions in source and installed builds, and both archives passed `pkg verify`. The Mock UI graph reached confirmed Stop in both builds. The installed bundle also passed the external EI Python package lifecycle with the checkout hidden and loopback as the only network interface. The installed Rust SDK passed offline authoring with an initially empty Cargo home.
+
 ## Execution methods
 
 The execution path describes one call boundary. A node can use multiple paths on its way to a device or service.
