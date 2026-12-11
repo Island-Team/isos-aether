@@ -253,7 +253,7 @@ fn generated_binding_roundtrip_and_drift() {
   let lock: Value =
     serde_json::from_slice(&fs::read(generated.join("bindings.lock.json")).unwrap()).unwrap();
   assert_eq!(lock["type_id"], descriptor["id"]);
-  assert_eq!(lock["format"], "isos.package-bindings.v3");
+  assert_eq!(lock["format"], "isos.package-bindings.v4");
   assert_eq!(lock["descriptor_sha256"], expected_digest);
   for name in [
     "descriptor.json",
@@ -854,19 +854,15 @@ int main() {
   assert!(!stale.status.success());
   assert!(String::from_utf8_lossy(&stale.stderr).contains("generated binding drift"));
 
-  // An unmodified v1 output stays checkable without regeneration or the C++ SDK.
-  let mut v1 = lock;
-  v1["format"] = json!("isos.package-bindings.v1");
-  v1["files"].as_object_mut().unwrap().remove("bindings.hpp");
-  fs::remove_file(generated.join("bindings.hpp")).unwrap();
+  fs::copy(root.join("copy.hpp"), generated.join("bindings.hpp")).unwrap();
+  success(run_isos(root, &check));
+  let mut superseded = lock;
+  superseded["format"] = json!("isos.package-bindings.v3");
   fs::write(
     generated.join("bindings.lock.json"),
-    serde_json::to_vec_pretty(&v1).unwrap(),
+    serde_json::to_vec_pretty(&superseded).unwrap(),
   )
   .unwrap();
-  success(run_isos(root, &check));
-
-  fs::write(generated.join("bindings.py"), "# locally edited\n").unwrap();
   let stale = run_isos(root, &check);
   assert!(!stale.status.success());
   assert!(String::from_utf8_lossy(&stale.stderr).contains("generated binding drift"));
@@ -919,6 +915,6 @@ fn generation_rejects_unsupported_shapes_without_publishing_output() {
   success(run_isos(root, &command));
   let lock: Value =
     serde_json::from_slice(&fs::read(root.join("generated/bindings.lock.json")).unwrap()).unwrap();
-  assert_eq!(lock["format"], "isos.package-bindings.v3");
+  assert_eq!(lock["format"], "isos.package-bindings.v4");
   success(run_isos(root, &[command.as_slice(), &["--check"]].concat()));
 }

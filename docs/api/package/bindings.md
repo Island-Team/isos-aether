@@ -28,7 +28,7 @@ isos pkg bindings types/calibration.json --output generated-calibration
 isos pkg bindings types/calibration.json --output generated-calibration --check
 ```
 
-Generate each datatype into a fresh directory. `descriptor.json` is the normalized exact descriptor to include in `node_contributions.data_types`. Version 3 of `bindings.lock.json` records the exact type ID and SHA-256 for the descriptor and all three binding files. CI can use `--check` to verify these artifacts, including unchanged version 1 and 2 outputs. To upgrade that output, generate into a fresh directory and update the consuming build to use it.
+Generate each datatype into a fresh directory. `descriptor.json` is the normalized exact descriptor to include in `node_contributions.data_types`. The `isos.package-bindings.v4` lock records the exact type ID and SHA-256 for the descriptor and all three binding files. CI can use `--check` to verify these artifacts. Regenerate older bindings into a fresh directory and update the consuming build to use it.
 
 **Supported shape.** The generator accepts a package-namespaced `json_v1` object descriptor without schema references. A closed record declares fixed properties and sets `additionalProperties: false`. A map declares dynamic keys and has no fixed properties, pattern properties, or composed object shape. Field names start with an ASCII letter and use only ASCII letters, digits or underscores. Rust's `self`, `Self`, `super` and `crate` names are reserved. Fields may be required or optional. A field can be a string, boolean, integer, number, closed record, object map or homogeneous array with one explicit `items` schema. Nested records and maps follow the same shape rules. The binding projection allows up to 16 levels below the root record. It rejects tuple arrays and shapes outside the supported types and finite string choices. SDK validation applies the exact descriptor, including constraints such as `minimum` and `maxItems` and the encoded byte bound. Use the owning SDK's explicit descriptor facilities for other shapes.
 
@@ -64,7 +64,7 @@ This schema fragment requires a nullable `label`, permits an optional nullable `
 | Python | `T \| None`, with `None` for explicit null | `NotRequired[T \| None]`. Test key membership to distinguish omission from `None`. |
 | C++ | `isos::eos::JsonNullable<T>`, whose `std::optional<T> value` is empty for explicit null | `std::optional<isos::eos::JsonNullable<T>>`, with an empty outer optional for omission |
 
-The three bindings share the exact nullable descriptor. Bindings without typed string choices continue to use the version 3 lock format.
+The three bindings share the exact nullable descriptor.
 
 **Finite string choices.** A string field or array item with `enum` containing one to 128 unique strings generates a `Choice1`, `Choice2`, and so on in descriptor field order. For a nullable string declaration, `null` is admitted only when it is listed in the enum. The enclosing record still determines key presence. For example, `{"type":"string","enum":["ready","needs-review"]}` gives Rust `Choice1::ValueReady` and C++ `Choice1{Choice1::Value::ValueReady}`. Python uses `Literal["ready", "needs-review"]`. The encoded values are the original JSON strings. Rust and C++ use readable `Value` names for lowercase tokens. Other spellings or naming collisions use one-based ordinals such as `Value3`. Generation preserves the exact descriptor, and SDK validation still applies its other constraints. A field with an omitted JSON Schema `type` can also use a string `const` or a finite `enum` containing only strings and an optional null. The generator derives the value type from those explicit choices.
 
@@ -72,7 +72,7 @@ The three bindings share the exact nullable descriptor. Bindings without typed s
 
 An implicit boolean `const` uses the ordinary boolean type. The descriptor validator still enforces the required value.
 
-Typed choices use lock format `isos.package-bindings.v4`. `--check` still verifies existing lock formats byte for byte, including older plain string bindings for enum descriptors. Other enum constraints on explicit supported types continue to use the original field type and exact descriptor validation.
+Other enum constraints on explicit supported types continue to use the original field type and exact descriptor validation.
 
 In Rust, include `bindings.rs` as a module with `island-node-sdk` in the consuming crate's dependencies. Declare `setup.input::<calibration::Payload>("sample")` on an input. Use `Payload::from_value` or `to_value` to validate values at a direct JSON boundary. In Python, load `bindings.py` as a module, declare `setup.input("sample", calibration.CODEC, self.accept)`, and use its `Payload` type in handler annotations. Use `calibration.validate(value)` for a typed direct call. Nested records use binding-local names `Record1`, `Record2` and so on. Arrays use Rust `Vec`, Python `list` and C++ `std::vector`. All three bindings expose the same `TYPE_ID` and `DESCRIPTOR_SHA256`. The normal package build exports the descriptor referenced by the authored node.
 

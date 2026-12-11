@@ -17,9 +17,7 @@ use std::{
 
 pub(crate) const INDEX_PATH: &str = "generated/catalog.json";
 pub(crate) const CONTRACT: &str = "isos.package-catalog@v3";
-const USAGE_CONTRACT: &str = "isos.package-catalog@v2";
 pub(crate) const FOUNDATION_PATH: &str = "generated/foundation-catalog.json";
-const LEGACY_CONTRACT: &str = "isos.package-catalog@v1";
 const CATALOG_BYTES: u64 = 4 * 1024 * 1024;
 const PROTO_BYTES: u64 = 1024 * 1024;
 const MAX_PROTO_SOURCES: usize = 128;
@@ -30,18 +28,8 @@ pub struct GeneratedCatalog {
   pub contract: String,
   pub node_types: CatalogFile,
   pub types: CatalogFile,
-  #[serde(
-    default,
-    skip_serializing_if = "Option::is_none",
-    deserialize_with = "present_catalog_file"
-  )]
-  pub type_usage: Option<CatalogFile>,
-  #[serde(
-    default,
-    skip_serializing_if = "Option::is_none",
-    deserialize_with = "present_catalog_file"
-  )]
-  pub foundation_catalog: Option<CatalogFile>,
+  pub type_usage: CatalogFile,
+  pub foundation_catalog: CatalogFile,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub proto_sources: Vec<CatalogFile>,
   #[serde(
@@ -57,12 +45,6 @@ pub struct GeneratedCatalog {
 pub struct CatalogFile {
   pub path: String,
   pub sha256: String,
-}
-
-fn present_catalog_file<'de, D: serde::Deserializer<'de>>(
-  deserializer: D,
-) -> Result<Option<CatalogFile>, D::Error> {
-  CatalogFile::deserialize(deserializer).map(Some)
 }
 
 fn present_plain_catalog<'de, D: serde::Deserializer<'de>>(
@@ -189,15 +171,7 @@ pub(crate) fn verify_payload(root: &Path, release: &Release) -> Result<()> {
 impl GeneratedCatalog {
   pub(super) fn validate(&self) -> Result<()> {
     ensure!(
-      match self.contract.as_str() {
-        CONTRACT => self.type_usage.is_some() && self.foundation_catalog.is_some(),
-        USAGE_CONTRACT => self.type_usage.is_some() && self.foundation_catalog.is_none(),
-        LEGACY_CONTRACT =>
-          self.type_usage.is_none()
-            && self.foundation_catalog.is_none()
-            && self.plain_catalog.is_none(),
-        _ => false,
-      },
+      self.contract == CONTRACT,
       "unsupported generated package catalog contract"
     );
     ensure!(
@@ -226,12 +200,15 @@ impl GeneratedCatalog {
       );
     }
     let mut paths = BTreeSet::new();
-    for reference in [&self.node_types, &self.types]
-      .into_iter()
-      .chain(self.type_usage.iter())
-      .chain(self.foundation_catalog.iter())
-      .chain(&self.proto_sources)
-      .chain(self.plain_catalog.iter().flatten())
+    for reference in [
+      &self.node_types,
+      &self.types,
+      &self.type_usage,
+      &self.foundation_catalog,
+    ]
+    .into_iter()
+    .chain(&self.proto_sources)
+    .chain(self.plain_catalog.iter().flatten())
     {
       ensure!(
         reference.path.len() <= 240
@@ -275,29 +252,25 @@ impl GeneratedCatalog {
       types == contributions.data_types,
       "generated type catalog differs from release contributions"
     );
-    if let Some(reference) = &self.type_usage {
-      ensure!(
-        reference.path == "generated/type-usage.json",
-        "invalid generated type usage file name"
-      );
-      let actual: Value = reference.read_json(root)?;
-      let expected = serde_json::to_value(super::graph_contracts::type_usage(&nodes))?;
-      ensure!(
-        actual == expected,
-        "generated type usage differs from node catalog"
-      );
-    }
-    if let Some(reference) = &self.foundation_catalog {
-      ensure!(
-        reference.path == FOUNDATION_PATH,
-        "invalid foundation catalog file name"
-      );
-      let actual: Value = reference.read_json(root)?;
-      ensure!(
-        actual == super::graph_contracts::foundation_catalog(&nodes, &types),
-        "foundation catalog differs from declared ports and datatypes"
-      );
-    }
+    ensure!(
+      self.type_usage.path == "generated/type-usage.json",
+      "invalid generated type usage file name"
+    );
+    let actual: Value = self.type_usage.read_json(root)?;
+    let expected = serde_json::to_value(super::graph_contracts::type_usage(&nodes))?;
+    ensure!(
+      actual == expected,
+      "generated type usage differs from node catalog"
+    );
+    ensure!(
+      self.foundation_catalog.path == FOUNDATION_PATH,
+      "invalid foundation catalog file name"
+    );
+    let actual: Value = self.foundation_catalog.read_json(root)?;
+    ensure!(
+      actual == super::graph_contracts::foundation_catalog(&nodes, &types),
+      "foundation catalog differs from declared ports and datatypes"
+    );
     if let Some(files) = &self.plain_catalog {
       verify_plain_catalog(files, root, &types)?;
     }
@@ -336,7 +309,6 @@ mod tests {
   #[test]
   fn verifies_type_usage_against_declared_ports() {
     let (root, mut index, mut contributions) = fixture();
-    index.contract = USAGE_CONTRACT.into();
     contributions.node_types[0]["inputs"] = json!([{"name":"input","data_type":"sample@v1.0"}]);
     let nodes = serde_json::to_vec(&contributions.node_types).unwrap();
     fs::write(root.path().join(&index.node_types.path), &nodes).unwrap();
@@ -344,14 +316,21 @@ mod tests {
     let path = "generated/type-usage.json";
     let usage = br#"{"sample@v1.0":[{"node_type":"ei.bridge.input.sample@v0.2","direction":"inputs","port":"input"}]}"#;
     fs::write(root.path().join(path), usage).unwrap();
-    index.type_usage = Some(CatalogFile {
+    index.type_usage = CatalogFile {
       path: path.into(),
       sha256: hex::encode(Sha256::digest(usage)),
-    });
+    };
+    let foundation = serde_json::to_vec(&super::super::graph_contracts::foundation_catalog(
+      &contributions.node_types,
+      &[],
+    ))
+    .unwrap();
+    fs::write(root.path().join(FOUNDATION_PATH), &foundation).unwrap();
+    index.foundation_catalog.sha256 = hex::encode(Sha256::digest(&foundation));
     index.verify(root.path(), &contributions).unwrap();
 
     fs::write(root.path().join(path), "{}").unwrap();
-    index.type_usage.as_mut().unwrap().sha256 = hex::encode(Sha256::digest(b"{}"));
+    index.type_usage.sha256 = hex::encode(Sha256::digest(b"{}"));
     let failure = index.verify(root.path(), &contributions).unwrap_err();
     assert!(failure.to_string().contains("differs from node catalog"));
   }
@@ -359,25 +338,24 @@ mod tests {
   #[test]
   fn rejects_foundation_profile_changes_even_with_a_matching_digest() {
     let (root, mut index, contributions) = fixture();
-    index.contract = CONTRACT.into();
-    let write = |path: &str, bytes: &[u8]| {
-      fs::write(root.path().join(path), bytes).unwrap();
-      CatalogFile {
-        path: path.into(),
-        sha256: hex::encode(Sha256::digest(bytes)),
-      }
-    };
-    index.type_usage = Some(write("generated/type-usage.json", b"{}"));
-    index.foundation_catalog = Some(write(FOUNDATION_PATH,
-      br#"{"type_heads":[],"node_profiles":[{"node_type":"ei.bridge.input.sample@v0.2","inputs":[],"outputs":[]}]}"#));
-    index.verify(root.path(), &contributions).unwrap();
-
-    index.foundation_catalog = Some(write(
-      FOUNDATION_PATH,
-      br#"{"type_heads":[],"node_profiles":[]}"#,
-    ));
+    let bytes = br#"{"type_heads":[],"node_profiles":[]}"#;
+    fs::write(root.path().join(FOUNDATION_PATH), bytes).unwrap();
+    index.foundation_catalog.sha256 = hex::encode(Sha256::digest(bytes));
     let error = index.verify(root.path(), &contributions).unwrap_err();
     assert!(error.to_string().contains("foundation catalog differs"));
+  }
+
+  #[test]
+  fn superseded_catalog_layouts_require_a_rebuild() {
+    let (_root, catalog, _) = fixture();
+    for version in ["v1", "v2"] {
+      let mut index = serde_json::to_value(&catalog).unwrap();
+      index["contract"] = json!(format!("isos.package-catalog@{version}"));
+      let converted: GeneratedCatalog = serde_json::from_value(index.clone()).unwrap();
+      assert!(converted.validate().is_err());
+      index.as_object_mut().unwrap().remove("foundation_catalog");
+      assert!(serde_json::from_value::<GeneratedCatalog>(index).is_err());
+    }
   }
 
   fn fixture() -> (tempfile::TempDir, GeneratedCatalog, NodeContributions) {
@@ -392,14 +370,15 @@ mod tests {
       }
     };
     let catalog = GeneratedCatalog {
-      contract: LEGACY_CONTRACT.into(),
+      contract: CONTRACT.into(),
       node_types: file(
         "generated/node-types.json",
         br#"[{"id":"ei.bridge.input.sample@v0.2"}]"#,
       ),
       types: file("generated/types.json", b"[]"),
-      type_usage: None,
-      foundation_catalog: None,
+      type_usage: file("generated/type-usage.json", b"{}"),
+      foundation_catalog: file(FOUNDATION_PATH,
+        br#"{"type_heads":[],"node_profiles":[{"node_type":"ei.bridge.input.sample@v0.2","inputs":[],"outputs":[]}]}"#),
       plain_catalog: None,
       proto_sources: vec![file("sample.proto", b"syntax = \"proto3\";")],
     };
@@ -434,13 +413,16 @@ mod tests {
   }
 
   #[test]
-  fn archive_receipt_binds_generated_proto_and_legacy_manifests_keep_field_absent() {
+  fn archive_receipt_binds_generated_proto_and_catalog() {
     use crate::app::config::Paths;
     use crate::domain::{packages, registry::release::Release};
 
     let (root, mut catalog, _) = fixture();
     fs::write(root.path().join(&catalog.node_types.path), b"[]").unwrap();
     catalog.node_types.sha256 = hex::encode(Sha256::digest(b"[]"));
+    let foundation = br#"{"type_heads":[],"node_profiles":[]}"#;
+    fs::write(root.path().join(FOUNDATION_PATH), foundation).unwrap();
+    catalog.foundation_catalog.sha256 = hex::encode(Sha256::digest(foundation));
     let uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970";
     let lineage_file = root.path().join("package-lineage.json");
     fs::write(
@@ -464,6 +446,8 @@ mod tests {
     for reference in [
       &catalog.node_types,
       &catalog.types,
+      &catalog.type_usage,
+      &catalog.foundation_catalog,
       &catalog.proto_sources[0],
     ] {
       builder

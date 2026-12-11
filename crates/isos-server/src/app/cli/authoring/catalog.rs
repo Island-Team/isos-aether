@@ -284,8 +284,8 @@ pub(super) fn build(
     contract: CONTRACT.into(),
     node_types,
     types,
-    type_usage: Some(append(archive, "generated/type-usage.json".into(), &usage)?),
-    foundation_catalog: Some(append(archive, FOUNDATION_PATH.into(), &foundation)?),
+    type_usage: append(archive, "generated/type-usage.json".into(), &usage)?,
+    foundation_catalog: append(archive, FOUNDATION_PATH.into(), &foundation)?,
     proto_sources,
     plain_catalog,
   };

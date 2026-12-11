@@ -28,7 +28,7 @@ isos pkg bindings types/calibration.json --output generated-calibration
 isos pkg bindings types/calibration.json --output generated-calibration --check
 ```
 
-每个数据类型生成到独立的全新目录。`descriptor.json` 是规范化的精确描述符，可放入 `node_contributions.data_types`。`bindings.lock.json` 第 3 版记录精确类型 ID，以及描述符与三个绑定文件的 SHA-256。CI 可用 `--check` 核对产物，也支持检查未修改的第 1、2 版产物。升级时生成到全新目录，并将使用方的构建指向该目录。
+每个数据类型生成到独立的全新目录。`descriptor.json` 是规范化的精确描述符，可放入 `node_contributions.data_types`。`isos.package-bindings.v4` 锁记录精确类型 ID，以及描述符与三个绑定文件的 SHA-256。CI 可用 `--check` 核对产物。将旧版绑定重新生成到全新目录，并将使用方的构建指向该目录。
 
 **受支持的结构。** 生成器接受软件包命名空间内不含 schema 引用的 `json_v1` 对象描述符。封闭记录声明固定属性并设置 `additionalProperties: false`。映射使用动态键，且没有固定属性、模式属性或组合对象结构。字段名以 ASCII 字母开头，仅包含 ASCII 字母、数字或下划线。Rust 的 `self`、`Self`、`super` 和 `crate` 为保留名称。字段可以是必填或可选的字符串、布尔值、整数、数值、封闭记录或对象映射，也可以是通过一个显式 `items` 模式声明的同类型数组。嵌套记录和映射遵循相同的结构规则。生成器最多支持根记录下 16 层结构，拒绝元组数组，以及不属于受支持类型和有限字符串选项的结构。SDK 按精确描述符校验，包括 `minimum`、`maxItems` 等约束和编码字节上限。其他结构使用归属方 SDK 的显式描述符接口。
 
@@ -64,7 +64,7 @@ isos pkg bindings types/calibration.json --output generated-calibration --check
 | Python | `T \| None`，`None` 表示显式 null | `NotRequired[T \| None]`。通过检查键是否存在来区分省略键与 `None`。 |
 | C++ | `isos::eos::JsonNullable<T>`，其中 `std::optional<T> value` 为空时表示显式 null | `std::optional<isos::eos::JsonNullable<T>>`，外层 optional 为空时表示省略键 |
 
-三种绑定共用精确的可空描述符。未使用类型化字符串选项的绑定沿用第 3 版锁文件格式。
+三种绑定共用精确的可空描述符。
 
 **有限字符串选项。** 字符串字段或数组项的 `enum` 包含 1 至 128 个互不重复的字符串时，生成器按描述符字段顺序生成 `Choice1`、`Choice2` 等类型。可空字符串声明只有在枚举列出 `null` 时才接受该值。外层记录仍决定是否要求键存在。例如，`{"type":"string","enum":["ready","needs-review"]}` 对应 Rust 的 `Choice1::ValueReady` 和 C++ 的 `Choice1{Choice1::Value::ValueReady}`。Python 使用 `Literal["ready", "needs-review"]`。编码值保留原始 JSON 字符串。Rust 和 C++ 为小写标记生成以 `Value` 开头的可读名称，其他拼写或名称冲突使用 `Value3` 等从 1 开始的序号。生成器保留精确描述符，SDK 仍校验其中的其他约束。省略 JSON Schema `type` 的字段也可使用字符串 `const`，或只含字符串和可选 null 的有限 `enum`。生成器从这些明确选项推导值的类型。
 
@@ -72,7 +72,7 @@ isos pkg bindings types/calibration.json --output generated-calibration --check
 
 隐式布尔 `const` 使用普通布尔类型，描述符校验器仍要求匹配指定的值。
 
-类型化选项使用 `isos.package-bindings.v4` 锁文件格式。`--check` 仍可逐字节验证旧版锁文件，包括枚举描述符此前生成的普通字符串绑定。其他显式受支持类型上的枚举约束继续使用原有字段类型，并按精确描述符校验。
+其他显式受支持类型上的枚举约束继续使用原有字段类型，并按精确描述符校验。
 
 在 Rust 中，将 `bindings.rs` 作为模块引入，并在消费端 crate 中依赖 `island-node-sdk`。输入可用 `setup.input::<calibration::Payload>("sample")` 声明。在直接 JSON 边界使用 `Payload::from_value` 或 `to_value` 校验值。在 Python 中，把 `bindings.py` 作为模块加载，通过 `setup.input("sample", calibration.CODEC, self.accept)` 声明输入，并在处理器注解中使用 `Payload` 类型。需要直接调用时使用 `calibration.validate(value)` 获得带类型的值。嵌套记录在绑定内依次命名为 `Record1`、`Record2` 等。数组使用 Rust 的 `Vec`、Python 的 `list` 与 C++ 的 `std::vector`。三种绑定公开相同的 `TYPE_ID` 和 `DESCRIPTOR_SHA256`。正常的软件包构建会导出节点引用的描述符。
 
