@@ -4093,7 +4093,7 @@ int retained_emit(void) {{
     let source = directory.path().join("node.c");
     let library = directory.path().join("node.so");
     fs::write(&source, r#"
-#include "isos_builtin_nodes.h"
+#include "isos_node.h"
 #include <stdio.h>
 #include <stdlib.h>
 struct isos_node_v2_handle { const isos_node_host_v2 *host; unsigned sequence; };
@@ -4190,7 +4190,7 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     let source = directory.path().join("node.c");
     let library = directory.path().join("node.so");
     fs::write(&source, r#"
-#include "isos_builtin_nodes.h"
+#include "isos_node.h"
 #include <stdlib.h>
 #include <string.h>
 struct isos_node_v2_handle { const isos_node_host_v2 *host; };
