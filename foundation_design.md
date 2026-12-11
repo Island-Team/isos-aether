@@ -4,6 +4,12 @@
 
 **Target design.** IsOS uses one package workflow, one versioned type registry, and a common node profile for three in-process paths and one out-of-process path. The repository keeps its own authored Protobuf sources and static node profiles in `contract/`. External packages carry their own Protobuf sources. Builds write generated catalogs, schemas, and bindings to `data/`. The CLI exports node declarations from SDK source and registers them through the same verified package store in source-built and installed products. The existing [registry][doc:sdk.node.registry-and-inspection] and [package source entry][doc:sdk.package.scaffolds] remain the implemented contracts during the migration.
 
+## Implementation status
+
+**Available today.** The three owners use a shared saved graph and exact verified package pins. IsOS and EOS share the Rust node SDK, and EI uses its Python SDK against the shared declaration and datatype contracts. IsOS hosts built-in UI events, and EI↔EOS graph delivery uses the framed owner bridge. The current package source entry is `isos-package.json`. Guided scaffolds cover EI Python stages and EOS v1 software. The release manifest carries `node_contributions`. Start with the [execution guides][doc:develop.node-execution], [registry][doc:sdk.node.registry-and-inspection], and [package authoring guide][doc:sdk.package.scaffolds] for current behavior.
+
+**Open.** The shared Rust registration binding for EI, integrated package-owned Protobuf and generated release catalogs, TOML authoring, and the contract and configuration layout are migration targets. Existing x86_64 qualification covers the same Mock UI graph in source and installed builds, an installed external EI Python package, and the installed offline Rust SDK. The full host and platform matrix remains open.
+
 ## Execution methods
 
 The execution path describes one call boundary. A node can use multiple paths on its way to a device or service.
@@ -27,7 +33,7 @@ Build the same registry and components for source and installed releases. The in
 
 ## Shared foundation and unified type registry
 
-**Shared mechanisms.** Keep one `island-foundation` for generic clocks, identities, diagnostics, bounded I/O, framing, and memory. Share declaration compilation and registry validation in the Rust `island-node-sdk`. IsOS and EOS call the SDK directly. EI uses a thin Python binding for owner-independent registry checks during export, discovery, and Apply. EI keeps Python callbacks, queues, and cancellation in its existing SDK and reuses the foundation binding for shared runtime primitives.
+**Shared mechanisms.** Keep one `island-foundation` for generic clocks, identities, diagnostics, bounded I/O, framing, and memory. Share declaration compilation and registry validation in the Rust `island-node-sdk`. IsOS and EOS call the SDK directly. The planned Python binding will let EI call the same owner-independent registry validator during export, discovery, and Apply. EI keeps Python callbacks, queues, and cancellation in its existing SDK and reuses the foundation binding for shared runtime primitives.
 
 **Authored type.** A type declaration identifies a Protobuf message by its import-root-relative file path and fully qualified symbol. It also supplies its stable registry ID and version, codec, byte bound, and validation constraints. Author portable constraints in Protobuf options when the projection can preserve their meaning, including required presence, explicit null, finite choices, and collection bounds. Fields the projection cannot preserve must be resolved before migrating that type. Folder placement helps authors find a definition. The declared ID and schema determine its meaning.
 
@@ -76,6 +82,8 @@ Place shared definitions beside the core, layer, or group folders that use them.
 **Contract cleanup.** Retain repository-owned static profiles and Protobuf used by supported native nodes, setup readers, or active wire interfaces, including their recursive imports. Move package-owned schemas to their packages and generated catalogs to `data/`. Remove unused static definitions after checking those consumers and preserving any required published identities in verified compatibility artifacts. [Current contract source map][doc:contracts]
 
 ## Development and release data roots
+
+**Current defaults.** A source launch uses the checkout’s `config/` and `data/isos/`. An installed launch uses `$XDG_CONFIG_HOME/isos` for editable configuration and `$XDG_DATA_HOME/island/isos` for data. The table describes the target layout.
 
 Choose the default data root from the product mode. Resolve the repository root from the development launcher or the selected checkout, so starting from another directory uses the same configuration.
 
@@ -133,10 +141,10 @@ For a sample counter, the TOML template can document the effective default, and 
 
 ## Migration and qualification
 
-1. Inventory native nodes, setup profiles, active wire contracts, dependencies, and historical pins. Identify the repository-owned static sources, package-owned declarations, and compatible replacements for tracked schemas.
-2. Stage the retained static Protobuf and node profiles in `contract/`. Build the catalogs and other derived artifacts under `data/`, and verify deterministic generation and historical identity checks.
-3. Move development configuration to the repository data root and release configuration to its local user data root. Preserve explicit overrides. Exercise the shared CLI export, TOML scaffold, default paths, collisions, and exact package lookup from both product modes.
-4. Remove tracked schemas and unused Protobuf files after the affected readers migrate. Qualify exact packages in a source checkout and an installed bundle with the checkout hidden. Check typed input and output, failure and Stop, and measure the full execution path where throughput matters.
+1. **Share registration first.** Expose the owner-independent Rust validator to EI through a versioned SDK binding. Run the same descriptor, identity, collision and malformed-input fixtures through direct Rust and Python calls. Exercise export, discovery and Apply with both source and installed builds.
+2. **Add the package build and release contracts.** Define the versioned TOML authoring entry and generated catalog references in the release manifest. Build EI and EOS packages with local Protobuf and an exact dependency import. Check deterministic export, source and archive digests, collision rejection, and verification against existing exact releases. Qualify the replacement workflow before retiring the current guided reader.
+3. **Migrate layout after establishing producers and readers.** Inventory authored schemas, generated projections, active Protobuf imports and historical pins. Move artifacts only after their producers and consumers switch. Preserve published identities and keep authored input until a replacement reproduces its semantics. Migrate default config roots separately while exercising explicit overrides.
+4. **Qualify the supported interface matrix.** Replay the same verified package and graph across source builds and matching installed bundles with the checkout hidden. Record product, archive, graph and Run identities, typed output, rejections and confirmed Stop. Add coverage for EI native libraries and direct executable stages and run the matrix on the supported release platforms. Measure end-to-end cost where throughput matters.
 
 <!-- doc-links:start -->
 [doc:contracts]: <docs/api/type/descriptors.md#doc-contract-sources>

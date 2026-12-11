@@ -4,6 +4,8 @@
 
 The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.json`, starter source, and a qualification probe for the selected owner interface.
 
+The [unified registry and authoring plan][doc:foundation.design] tracks the planned TOML entry and Protobuf-backed catalogs.
+
 ## Create a package
 
 Run `isos pkg new` from the directory where you want the package folder. By default, the last part of the package ID names a new folder inside the terminal's current directory. For example, `vendor/counter` creates `./counter/`. Use `--output PATH` to select another fresh directory. Relative paths resolve from the terminal's current directory. The parent must exist.
@@ -218,6 +220,7 @@ isos pkg add-path ./counter --allow-source-build
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design.md>
 [doc:interfaces]: <../../api.md>
 [doc:packages]: <../../start/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>

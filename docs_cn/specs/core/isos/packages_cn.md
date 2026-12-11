@@ -48,6 +48,8 @@ flowchart TD
 
 **运行时边界。** Python 生命周期回调、队列、调度和取消保留在 EI SDK。通用原语复用现有基础库绑定，Python 类型和协议常量与 Rust 一起从同一契约生成。需要复用 Rust 行为实现时，通过原生绑定调用。IsOS 和 EOS 继续共用 Rust SDK 的托管机制，并选择各自的 ABI、工作进程或服务适配器。使用有效声明、冲突和格式错误的输入验证 Python 绑定与 Rust 直接调用的结果一致，再在源码运行和隐藏源码目录的已安装产品中验证归属方交接及 Stop。
 
+[统一注册及编写计划][doc:foundation.design]记录迁移顺序和验收条件。
+
 ## 图准入与 Check
 
 准入流程收集选中图的精确引用，验证存储中的回执和载荷，然后解析类型放置、资源 ID 与实现绑定。启动前，管理器依据所需版本与能力检查选中的设置读取器、读取图的运行时和传输子进程。诊断按图指针排序，读取器错误还按可执行文件角色和能力 ID 排序。管理器在绑定运行的交接中传递精确验证的输入。EI 和 EOS 仍验证各自的贡献并报告就绪。EOS Dispatcher 负责命令准入。参见[读取器身份与诊断契约][doc:sdk.package.verification]和[进程交接][doc:interfaces.server.isos.bound-package-process-handoff]。
@@ -87,6 +89,7 @@ flowchart TD
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing_cn.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos_cn.md>
 [doc:design.isos.pkg:en]: <../../../../docs/specs/core/isos/packages.md>
+[doc:foundation.design]: <../../../../foundation_design_cn.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos_cn.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/packages_cn.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification_cn.md#doc-packages-qualification-and-publication>

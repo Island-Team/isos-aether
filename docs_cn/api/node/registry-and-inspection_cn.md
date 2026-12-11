@@ -2,7 +2,7 @@
 
 [English][doc:sdk.node.registry-and-inspection:en] | [API][doc:interfaces] > 节点注册表与检查
 
-IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。
+IsOS 将内置声明和已验证的软件包贡献解析为图选定的目录。该目录也用于检查节点类型，以及调试实例时适用的归属方边界。 [统一注册及编写计划][doc:foundation.design]跟踪共享 Rust 验证器及基于 Protobuf 的软件包目录。
 
 <a id="registry"></a><a id="registry--自定义节点注册表v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -77,6 +77,7 @@ isos node info ei/bridge/input/trigger --json
 ```
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos_cn.md#doc-interfaces-servers-owner-node-debugging>
 [doc:sdk.native]: <native_cn.md>

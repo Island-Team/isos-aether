@@ -4,6 +4,8 @@
 
 SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.json`、起始源码，以及面向所选归属方接口的资格检查用例。
 
+[统一注册及编写计划][doc:foundation.design]跟踪计划中的 TOML 入口及基于 Protobuf 的目录。
+
 ## 创建软件包
 
 在希望放置软件包目录的位置运行 `isos pkg new`。默认使用软件包 ID 的最后一段，在终端当前目录下新建子目录。例如，`vendor/counter` 创建 `./counter/`。使用 `--output PATH` 可指定其他新目录。相对路径以终端当前目录为基准，目标的父目录须已存在。
@@ -218,6 +220,7 @@ isos pkg add-path ./counter --allow-source-build
 指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>

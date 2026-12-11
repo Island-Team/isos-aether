@@ -48,6 +48,8 @@ Named slots use the original manifest ID and version. UUID slots use UUID and ve
 
 **Runtime boundary.** Keep Python lifecycle hooks, queues, scheduling and cancellation in the EI SDK. Reuse the existing foundation bindings for common primitives and generate Python types and protocol constants from the same contracts as Rust. Use a native binding when sharing a Rust implementation of behavior. IsOS and EOS continue to share Rust SDK hosting mechanisms and choose their own ABI, worker or service adapters. Verify that the Python binding and direct Rust callers produce the same results for valid declarations, collisions and malformed inputs. Then verify the owner handoff and Stop in a source run and in the installed product with its checkout hidden.
 
+The [unified registry and authoring plan][doc:foundation.design] records the migration order and qualification gates.
+
 ## Graph admission and Check
 
 Admission collects pins from the selected graph, verifies their stored receipts and payloads, then resolves type placement, resource IDs, and implementation bindings. It checks the selected setup reader, graph-reading runtime, and transport children against the required versions and capabilities before spawn. The manager sorts diagnostics by graph pointer and, for reader failures, by binary role and feature ID. It passes the exact verified inputs in the run-bound handoff. EI and EOS still validate their contributions and report readiness. EOS Dispatcher controls command admission. See the [reader identity and diagnostic contract][doc:sdk.package.verification] and [process handoff][doc:interfaces.server.isos.bound-package-process-handoff].
@@ -87,6 +89,7 @@ Start with the [packages module](../../../../crates/isos-server/src/domain/packa
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos.md>
 [doc:design.isos.pkg:zh]: <../../../../docs_cn/specs/core/isos/packages_cn.md>
+[doc:foundation.design]: <../../../../foundation_design.md>
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../../../api/server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../../start/packages.md>
 [doc:packages.qualification-and-publication]: <../../../api/package/qualification.md#doc-packages-qualification-and-publication>

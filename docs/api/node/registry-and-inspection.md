@@ -2,7 +2,7 @@
 
 [中文][doc:sdk.node.registry-and-inspection:zh] | [API][doc:interfaces] > Node registry and inspection
 
-IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging.
+IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging. The [unified registry and authoring plan][doc:foundation.design] tracks the shared Rust validator and Protobuf-backed package catalogs.
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
@@ -77,6 +77,7 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 ```
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:sdk.native]: <native.md>
