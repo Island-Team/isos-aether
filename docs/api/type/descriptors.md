@@ -122,7 +122,7 @@ cmake --build build/aether --target contract_schemas
 
 <a id="doc-contract-node-source"></a><a id="isos-node-contract-source"></a>
 
-**Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in graph format `0.2.1` and the earlier development formats `0.3.0` and `0.3.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
+**Node schema versions.** `saved-node-instance.schema.json` covers the flat node value in saved graph format `0.2.1`. The map key supplies the saved instance ID. `node-instance.schema.json` covers the normalized `0.2.1` owner projection with an explicit `id`. `node-instance.v2.schema.json` and `saved-node-instance.v2.schema.json` add optional [debug input admission][doc:sdk.node.debug-input-admission]. `node-type.v2.schema.json` declares endpoints. `node-instance.v3.schema.json` and `saved-node-instance.v3.schema.json` add endpoint admission. Schema versions evolve independently of the saved graph format. The [native ABI reference][doc:sdk.native] links to the owning headers.
 
 <a id="doc-contract-proto-source"></a><a id="protobuf-contract-source"></a>
 

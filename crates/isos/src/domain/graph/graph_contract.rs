@@ -8,7 +8,6 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 pub const MAX_GRAPH_BYTES: usize = 1024 * 1024;
 pub const SUPPORTED_VERSIONS: [&str; 2] = ["0.2.1", "0.3.1"];
-pub const LEGACY_SAVED_VERSION: &str = "0.3.0";
 pub const SAVED_VERSION: &str = "0.2.1";
 
 /// Saved documents use flat nodes; owner-local 0.2.1 projections retain cores.
@@ -150,100 +149,15 @@ pub fn to_internal(graph: &Value) -> Result<Value, Diagnostic> {
     }
     return super::multi_eos::to_multi_internal(graph);
   }
-  if graph["version"] != LEGACY_SAVED_VERSION {
-    return Err(diagnostic(
-      "/version".into(),
-      "unsupported_graph_version",
-      format!("saved graph must use {SAVED_VERSION} or {LEGACY_SAVED_VERSION}"),
-    ));
-  }
-  if graph.get("cores").is_some() {
-    return Err(diagnostic(
-      "/cores".into(),
-      "invalid_graph",
-      "flat graph must not contain cores".into(),
-    ));
-  }
-  if let Some(other) = graph.as_object().and_then(|root| {
-    root
-      .keys()
-      .find(|key| !matches!(key.as_str(), "version" | "robot" | "nodes"))
-  }) {
-    return Err(diagnostic(
-      format!("/{}", pointer_segment(other)),
-      "invalid_graph",
-      "unknown graph field".into(),
-    ));
-  }
-  if !graph["robot"].is_object() {
-    return Err(diagnostic(
-      "/robot".into(),
-      "invalid_graph",
-      "robot must be an object".into(),
-    ));
-  }
-  let nodes = graph
-    .get("nodes")
-    .and_then(Value::as_object)
-    .ok_or_else(|| {
-      diagnostic(
-        "/nodes".into(),
-        "invalid_graph",
-        "nodes must be an object".into(),
-      )
-    })?;
-  let mut internal = json!({"version":"0.2.1","robot":graph["robot"],"cores":{
-    "isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}
-  }});
-  for (path, node) in nodes {
-    let pointer = format!("/nodes/{}", pointer_segment(path));
-    let parts: Vec<_> = path.split('/').collect();
-    if parts.len() != 4
-      || parts.iter().any(|part| {
-        part.is_empty()
-          || !part
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-      })
-    {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node_path",
-        "node key must be a canonical four-part path".into(),
-      ));
-    }
-    let [core, layer, group, id] = [parts[0], parts[1], parts[2], parts[3]];
-    if !matches!(core, "isos" | "ei" | "eos") {
-      return Err(diagnostic(
-        pointer,
-        "unsupported_core",
-        "node owner must be isos, ei, or eos".into(),
-      ));
-    }
-    let Some(object) = node.as_object() else {
-      return Err(diagnostic(
-        pointer,
-        "invalid_node",
-        "node must be an object".into(),
-      ));
-    };
-    if object.contains_key("id") {
-      return Err(diagnostic(
-        format!("{pointer}/id"),
-        "duplicate_node_identity",
-        "instance id comes from the node key".into(),
-      ));
-    }
-    let mut instance = object.clone();
-    instance.insert("id".into(), Value::String(id.into()));
-    internal["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] =
-      Value::Object(instance);
-  }
-  Ok(internal)
+  Err(diagnostic(
+    "/version".into(),
+    "unsupported_graph_version",
+    format!("saved graph must use {SAVED_VERSION}"),
+  ))
 }
 
 pub fn internal_if_flat(graph: Value) -> Result<Value, Diagnostic> {
-  if is_saved(&graph) || matches!(graph["version"].as_str(), Some("0.3.0" | "0.3.1")) {
+  if is_saved(&graph) || graph["version"] == super::multi_eos::MULTI_VERSION {
     to_internal(&graph)
   } else {
     Ok(graph)
@@ -330,8 +244,8 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
     node.remove("id");
     nodes.insert(instance.path, Value::Object(node));
   }
-  let flat = json!({"version":LEGACY_SAVED_VERSION,"robot":graph["robot"],"nodes":nodes});
-  if to_internal(&flat)? != *graph {
+  let flat = json!({"version":"0.3.0","robot":graph["robot"],"nodes":nodes});
+  if round_trip_nested_graph(&flat)? != *graph {
     return Err(diagnostic(
       "/cores".into(),
       "conversion_would_lose_data",
@@ -340,6 +254,74 @@ pub fn to_flat(graph: &Value) -> Result<Value, Diagnostic> {
   }
   let migrated = super::multi_eos::migrate_030(&flat)?;
   to_flat(&migrated)
+}
+
+fn round_trip_nested_graph(graph: &Value) -> Result<Value, Diagnostic> {
+  if !graph["robot"].is_object() {
+    return Err(diagnostic(
+      "/robot".into(),
+      "invalid_graph",
+      "robot must be an object".into(),
+    ));
+  }
+  let nodes = graph
+    .get("nodes")
+    .and_then(Value::as_object)
+    .ok_or_else(|| {
+      diagnostic(
+        "/nodes".into(),
+        "invalid_graph",
+        "nodes must be an object".into(),
+      )
+    })?;
+  let mut internal = json!({"version":"0.2.1","robot":graph["robot"],"cores":{
+    "isos":{"layers":{}},"ei":{"layers":{}},"eos":{"layers":{}}
+  }});
+  for (path, node) in nodes {
+    let pointer = format!("/nodes/{}", pointer_segment(path));
+    let parts: Vec<_> = path.split('/').collect();
+    if parts.len() != 4
+      || parts.iter().any(|part| {
+        part.is_empty()
+          || !part
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+      })
+    {
+      return Err(diagnostic(
+        pointer,
+        "invalid_node_path",
+        "node key must be a canonical four-part path".into(),
+      ));
+    }
+    let [core, layer, group, id] = [parts[0], parts[1], parts[2], parts[3]];
+    if !matches!(core, "isos" | "ei" | "eos") {
+      return Err(diagnostic(
+        pointer,
+        "unsupported_core",
+        "node owner must be isos, ei, or eos".into(),
+      ));
+    }
+    let Some(object) = node.as_object() else {
+      return Err(diagnostic(
+        pointer,
+        "invalid_node",
+        "node must be an object".into(),
+      ));
+    };
+    if object.contains_key("id") {
+      return Err(diagnostic(
+        format!("{pointer}/id"),
+        "duplicate_node_identity",
+        "instance id comes from the node key".into(),
+      ));
+    }
+    let mut instance = object.clone();
+    instance.insert("id".into(), Value::String(id.into()));
+    internal["cores"][core]["layers"][layer]["groups"][group]["nodes"][id] =
+      Value::Object(instance);
+  }
+  Ok(internal)
 }
 
 pub fn read(path: &Path) -> Result<SavedGraph> {
@@ -351,7 +333,7 @@ pub fn parse(bytes: &[u8]) -> Result<SavedGraph> {
   ensure!(bytes.len() <= MAX_GRAPH_BYTES, "node graph exceeds 1 MiB");
   let mut value: Value = serde_json::from_slice(bytes)?;
   ensure!(value.is_object(), "node graph must be a JSON object");
-  if is_saved(&value) || matches!(value["version"].as_str(), Some("0.3.0" | "0.3.1")) {
+  if is_saved(&value) || value["version"] == super::multi_eos::MULTI_VERSION {
     value = to_internal(&value)?;
   }
   Ok(SavedGraph {
@@ -686,7 +668,7 @@ mod tests {
   #[test]
   fn accepts_only_graph_format_021() {
     assert!(version_diagnostic(&graph()).is_none());
-    for version in ["0.1.0", "0.2.0", "1.0.0", "2.0.0"] {
+    for version in ["0.1.0", "0.2.0", "0.3.0", "1.0.0", "2.0.0"] {
       let diagnostic = version_diagnostic(&json!({"version":version})).unwrap();
       assert_eq!(diagnostic.path, "/version");
       assert_eq!(diagnostic.code, "unsupported_graph_version");

@@ -122,7 +122,7 @@ cmake --build build/aether --target contract_schemas
 
 <a id="doc-contract-node-source"></a><a id="isos-节点契约源码"></a>
 
-**节点模式版本。** `saved-node-instance.schema.json` 描述图格式 `0.2.1` 以及早期开发格式 `0.3.0`、`0.3.1` 的扁平节点值，由映射键提供保存实例 ID。`node-instance.schema.json` 描述包含显式 `id` 的规范化 `0.2.1` 归属方投影。`node-instance.v2.schema.json` 和 `saved-node-instance.v2.schema.json` 增加可选的[调试输入准入][doc:sdk.node.debug-input-admission]。`node-type.v2.schema.json` 声明端点。`node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json` 增加端点准入。模式版本与保存图格式独立演进。[原生 ABI 参考][doc:sdk.native]链接至定义布局的头文件。
+**节点模式版本。** `saved-node-instance.schema.json` 描述保存图格式 `0.2.1` 的扁平节点值，由映射键提供保存实例 ID。`node-instance.schema.json` 描述包含显式 `id` 的规范化 `0.2.1` 归属方投影。`node-instance.v2.schema.json` 和 `saved-node-instance.v2.schema.json` 增加可选的[调试输入准入][doc:sdk.node.debug-input-admission]。`node-type.v2.schema.json` 声明端点。`node-instance.v3.schema.json` 和 `saved-node-instance.v3.schema.json` 增加端点准入。模式版本与保存图格式独立演进。[原生 ABI 参考][doc:sdk.native]链接至定义布局的头文件。
 
 <a id="doc-contract-proto-source"></a><a id="protobuf-契约源码"></a>
 
