@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
@@ -123,6 +124,16 @@ class Codec:
 
   def encode(self, value: Any) -> dict[str, Any]:
     return json.loads(json_bytes(self.validate(value)))
+
+
+@dataclass(frozen=True)
+class LocalInput:
+  """A typed owner-only argument whose model stays inside the EI process."""
+
+  model: type[BaseModel]
+
+  def validate(self, value: Any) -> BaseModel:
+    return self.model.model_validate(value, strict=True)
 
 
 @cache

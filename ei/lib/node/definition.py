@@ -12,14 +12,20 @@ from typing import Any, get_args, get_origin
 from pydantic import BaseModel, Field, create_model
 
 from ei.lib.node.datatype import DataTypeRegistry, canonical_descriptors
-from ei.lib.node.models import Codec, ExecutionSettings, Settings, model_codec
+from ei.lib.node.models import (
+  Codec,
+  ExecutionSettings,
+  LocalInput,
+  Settings,
+  model_codec,
+)
 from ei.lib.node.types import NodeDefinition
 
 
 @dataclass(frozen=True)
 class Port:
   name: str
-  codec: Codec
+  codec: Codec | LocalInput
   handler: str | None = None
   delivery: str = "direct"
   capacity: int = 1
@@ -34,11 +40,18 @@ class Port:
   feedback: bool = False
   owner_delivery: bool = False
 
+  @property
+  def shared_codec(self) -> Codec:
+    if not isinstance(self.codec, Codec):
+      raise TypeError("owner-local input has no graph datatype")
+    return self.codec
+
   def catalog(self) -> dict[str, Any]:
+    descriptor = self.shared_codec.descriptor
     return {
       "name": self.name,
-      "description": self.description or self.codec.descriptor["purpose"],
-      "data_type": self.codec.descriptor["id"],
+      "description": self.description or descriptor["purpose"],
+      "data_type": descriptor["id"],
       "transport": self.transport,
       "delivery_mode": "event",
       "data_class": self.data_class,
@@ -69,21 +82,25 @@ class Setup:
   def _port(self, name: str, model: Any, **options: Any) -> Port:
     if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
       raise ValueError("invalid SDK port name")
-    codec = model if isinstance(model, Codec) else model_codec(model)
+    codec = model if isinstance(model, (Codec, LocalInput)) else model_codec(model)
     contract = options.pop("contract", None)
-    if contract is None:
-      descriptor = codec.descriptor
-      contract = {
-        "owner": "ei",
-        "id": descriptor["id"].rsplit("@v", 1)[0],
-        "version": descriptor["version"],
-      }
-    if (
-      not isinstance(contract, dict)
-      or set(contract) != {"owner", "id", "version"}
-      or not all(isinstance(v, str) and v for v in contract.values())
-    ):
-      raise ValueError("invalid SDK port contract")
+    if isinstance(codec, LocalInput):
+      if not options.get("hidden") or contract is not None:
+        raise ValueError("owner-local input cannot declare a graph contract")
+    else:
+      if contract is None:
+        descriptor = codec.descriptor
+        contract = {
+          "owner": "ei",
+          "id": descriptor["id"].rsplit("@v", 1)[0],
+          "version": descriptor["version"],
+        }
+      if (
+        not isinstance(contract, dict)
+        or set(contract) != {"owner", "id", "version"}
+        or not all(isinstance(v, str) and v for v in contract.values())
+      ):
+        raise ValueError("SDK port contract requires nonblank owner, id and version")
     port = Port(name, codec, contract=copy.deepcopy(contract), **options)
     if any(
       type(value) is not bool for value in (port.required, port.owner_only, port.hidden)
@@ -145,6 +162,8 @@ class Setup:
 
   def owner_input(self, name: str, model: Any, handler: Any) -> None:
     """Declare an owner-injected input absent from the authored graph catalog."""
+    if isinstance(model, type) and issubclass(model, BaseModel):
+      model = LocalInput(model)
     self.input(name, model, handler, owner_only=True, hidden=True)
 
   def output(self, name: str, model: Any, **options: Any) -> Any:
@@ -264,7 +283,11 @@ class Setup:
     return {
       "inputs": {
         k: {
-          **p.catalog(),
+          **(
+            {"local_model": f"{p.codec.model.__module__}.{p.codec.model.__qualname__}"}
+            if isinstance(p.codec, LocalInput)
+            else p.catalog()
+          ),
           "handler": p.handler,
           "delivery": p.delivery,
           "capacity": p.capacity,
@@ -363,11 +386,18 @@ class CompiledNode:
   def catalog(self) -> dict[str, Any]:
     return self.definition().catalog()
 
+  def graph_codecs(self) -> tuple[Codec, ...]:
+    return tuple(
+      port.shared_codec
+      for port in (*self.inputs.values(), *self.outputs.values())
+      if not port.hidden
+    )
+
   def definition(self) -> NodeDefinition:
-    ports = (*self.inputs.values(), *self.outputs.values())
+    codecs = self.graph_codecs()
     registry = DataTypeRegistry(
-      (port.codec.descriptor for port in ports if not port.codec.canonical),
-      canonical=(port.codec.descriptor for port in ports if port.codec.canonical),
+      (codec.descriptor for codec in codecs if not codec.canonical),
+      canonical=(codec.descriptor for codec in codecs if codec.canonical),
     )
     return NodeDefinition(
       self.id,
@@ -387,7 +417,6 @@ class CompiledNode:
     )
 
   def export(self) -> dict[str, Any]:
-    ports = (*self.inputs.values(), *self.outputs.values())
     values = self.definition().data_types
     return {
       "schema_version": 1,
@@ -395,7 +424,7 @@ class CompiledNode:
       "settings_schema": self.settings_model.model_json_schema(),
       "data_types": list(values),
       "canonical_contracts": sorted(
-        {p.codec.descriptor["id"] for p in ports if p.codec.canonical}
+        {codec.descriptor["id"] for codec in self.graph_codecs() if codec.canonical}
       ),
       "runtime": {
         "inputs": copy.deepcopy(self.signature["inputs"]),
@@ -508,15 +537,13 @@ def node(
     compiled.definition().catalog()  # Validate representable settings during setup.
     if identifier in REGISTRY and REGISTRY[identifier].cls is not cls:
       raise ValueError(f"duplicate SDK node identity: {identifier}")
-    ports = [
-      port
-      for item in (*REGISTRY.values(), compiled)
-      for port in (*item.inputs.values(), *item.outputs.values())
+    codecs = [
+      codec for item in (*REGISTRY.values(), compiled) for codec in item.graph_codecs()
     ]
     DataTypeRegistry(
-      (port.codec.descriptor for port in ports if not port.codec.canonical),
+      (codec.descriptor for codec in codecs if not codec.canonical),
       canonical=canonical_descriptors(),
-      references=(port.codec.descriptor for port in ports if port.codec.canonical),
+      references=(codec.descriptor for codec in codecs if codec.canonical),
     )
     REGISTRY[identifier] = compiled
     setattr(cls, "__ei_node__", compiled)  # noqa: B010 -- metadata added to an author class

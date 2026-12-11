@@ -125,7 +125,7 @@ class Endpoints:
             port = descriptor.get("feedback")
             if not port or cancel.is_set() or time.monotonic() >= deadline:
               raise ValueError("feedback unavailable")
-            encoded = runtime.compiled.outputs[port].codec.encode(sample)
+            encoded = runtime.compiled.outputs[port].shared_codec.encode(sample)
             with self._lock:
               if current.done.is_set():
                 raise ValueError("goal has finished")
@@ -139,7 +139,9 @@ class Endpoints:
               raise TimeoutError("endpoint expired")
             callback = getattr(runtime.node, descriptor["handler"])
             raw = callback(payload, EndpointContext(cancel, deadline, feedback))
-            result = runtime.compiled.outputs[descriptor["output"]].codec.encode(raw)
+            result = runtime.compiled.outputs[descriptor["output"]].shared_codec.encode(
+              raw
+            )
             status = "succeeded"
           except Cancelled:
             status = "cancelled" if cancel.is_set() else "failed"
