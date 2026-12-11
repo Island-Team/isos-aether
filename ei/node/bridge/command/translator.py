@@ -4,8 +4,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ei.lib.node import Node, Reject, Setup, node, shared_payload
-from ei.lib.node import NodeContext
+from ei.lib.node import Node, NodeContext, Reject, Setup, node, shared_payload
 from ei.node.bridge.command.translator_runtime import ActionAdmissionError, ActionNode
 from ei.node.bridge.command.translator_types import NODE_TYPE, ActionSettings
 from ei.node.cognition.model.model import InferenceRequest, InferenceResult

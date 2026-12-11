@@ -6,7 +6,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
 from ei.lib.layout import Layout, Mode
 from ei.lib.product_config import ConfigError, load
 from ei.lib.resources import (
