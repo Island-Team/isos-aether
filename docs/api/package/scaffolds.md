@@ -98,7 +98,7 @@ A package can link an inventory and launch plan without adopting the scaffold’
 
 The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the custom build workflow.
 
-**Package-owned Protobuf.** Add `[protobuf]` to the TOML entry and list each package-owned input in `sources`. Paths are relative to `root`, which defaults to `proto`. The builder uses the prepared EI launcher and a local Protobuf compiler. It uses the official contract includes and the listed source files.
+**Package-owned Protobuf.** Add `[protobuf]` to the TOML entry and list each package-owned input in `sources`. Paths are relative to `root`, which defaults to `proto`. The builder uses the prepared EI launcher and a local Protobuf compiler. IsOS stages the listed sources, the product contract sources, and the compiler’s standard imports in a single read-only Protobuf snapshot. Package Build reuses exact source bytes and snapshots by digest. Set `[contracts].root` in the active manager `isos.toml` to choose an absolute pool path. The default is `<data-root>/cache/contracts/`. The source tree remains the editing location, and verified archives carry the package’s exact Protobuf bytes.
 
 ```toml
 [protobuf]

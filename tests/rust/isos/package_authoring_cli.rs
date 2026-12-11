@@ -92,6 +92,26 @@ fn scaffold_build_verify_and_install_source() {
     release["node_contributions"]["data_types"][0]["id"],
     format!("p{}.pkg-test-filter.sample@v0.1", uuid.replace('-', ""))
   );
+  let archive = fs::File::open(archive_dir.join("payload.tar.gz")).unwrap();
+  let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+  let usage = archive
+    .entries()
+    .unwrap()
+    .map(Result::unwrap)
+    .find(|entry| entry.path().unwrap() == Path::new("generated/type-usage.json"))
+    .unwrap();
+  let usage: Value = serde_json::from_reader(usage).unwrap();
+  let node = &release["node_contributions"]["node_types"][0];
+  for direction in ["inputs", "outputs"] {
+    for port in node[direction].as_array().unwrap() {
+      let datatype = port["data_type"].as_str().unwrap();
+      assert!(usage[datatype].as_array().unwrap().iter().any(|entry| {
+        entry["node_type"] == node["id"]
+          && entry["port"] == port["name"]
+          && entry["direction"] == direction
+      }));
+    }
+  }
   isos(&[
     "pkg",
     "verify",
@@ -347,9 +367,17 @@ message Sample {
 "#,
   )
   .unwrap();
+  let pool = root.path().join("contract-pool");
+  let config = root.path().join("isos.toml");
+  fs::write(
+    &config,
+    format!("[contracts]\nroot = {:?}\n", pool.to_str().unwrap()),
+  )
+  .unwrap();
   let invoke = |arguments: &[&str]| {
     Command::new(env!("CARGO_BIN_EXE_isos"))
       .args(arguments)
+      .env("ISOS_CONFIG", &config)
       .current_dir(root.path())
       .output()
       .unwrap()
@@ -399,6 +427,47 @@ message Sample {
     String::from_utf8_lossy(&rebuilt.stderr)
   );
   assert_eq!(read_catalog("rebuild"), catalog);
+  let snapshots = fs::read_dir(pool.join("snapshots"))
+    .unwrap()
+    .collect::<Vec<_>>();
+  assert_eq!(
+    snapshots.len(),
+    1,
+    "unchanged inputs must reuse the snapshot"
+  );
+  let snapshot = snapshots
+    .into_iter()
+    .next()
+    .unwrap()
+    .unwrap()
+    .path()
+    .join("proto");
+  assert!(snapshot.join("options/capability.proto").is_file());
+  assert!(snapshot.join("google/protobuf/descriptor.proto").is_file());
+  let staged = snapshot.join("sample.proto");
+  assert!(fs::metadata(&staged).unwrap().permissions().readonly());
+  assert_eq!(
+    fs::read(&staged).unwrap(),
+    fs::read(source.join("proto/sample.proto")).unwrap()
+  );
+  assert!(fs::read_dir(pool.join("sources/sha256")).unwrap().count() > 1);
+
+  let unexpected = snapshot.join("unlisted.proto");
+  fs::write(&unexpected, "syntax = \"proto3\";").unwrap();
+  let corrupted = invoke(&[
+    "pkg",
+    "build",
+    "--source",
+    "source",
+    "--output",
+    "corrupted",
+  ]);
+  assert!(!corrupted.status.success());
+  assert!(
+    String::from_utf8_lossy(&corrupted.stderr).contains("unexpected file in Protobuf snapshot")
+  );
+  assert!(!root.path().join("corrupted/release.json").exists());
+  fs::remove_file(unexpected).unwrap();
 
   let sample = source.join("proto/sample.proto");
   let original = fs::read_to_string(&sample).unwrap();

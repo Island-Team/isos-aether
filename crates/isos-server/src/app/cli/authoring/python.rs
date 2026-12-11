@@ -75,9 +75,9 @@ fn sdk_command(operation: &str) -> Result<Command> {
   Ok(exporter)
 }
 
-pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
+pub(super) fn canonical_proto_root() -> Result<PathBuf> {
   let executable = env::current_exe()?.canonicalize()?;
-  let include = if executable.ends_with("libexec/isos") {
+  Ok(if executable.ends_with("libexec/isos") {
     executable
       .parent()
       .and_then(Path::parent)
@@ -85,15 +85,29 @@ pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
       .join("share/isos/contract/proto")
   } else {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/proto")
-  };
+  })
+}
+
+pub(super) fn compiler_proto_root() -> Result<PathBuf> {
+  let output = sdk_command("package-proto")?
+    .arg("--print-compiler-include")
+    .output()?;
+  ensure!(
+    output.status.success(),
+    "locate compiler Protobuf inputs: {}",
+    String::from_utf8_lossy(&output.stderr).trim()
+  );
+  Ok(PathBuf::from(std::str::from_utf8(&output.stdout)?.trim()))
+}
+
+pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
   let mut command = sdk_command("package-proto")?;
+  command.arg("--staged");
   command
     .arg("--proto-root")
     .arg(input)
     .arg("--output")
-    .arg(output)
-    .arg("--include")
-    .arg(include);
+    .arg(output);
   Ok(command)
 }
 

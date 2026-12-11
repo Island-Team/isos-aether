@@ -30,6 +30,8 @@ fn public_catalog(mut catalog: Value, graph_version: &str) -> Value {
       });
     }
   }
+  let nodes = catalog["types"].as_array().map_or(&[][..], Vec::as_slice);
+  catalog["type_usage"] = json!(crate::domain::registry::graph_contracts::type_usage(nodes));
   catalog
 }
 

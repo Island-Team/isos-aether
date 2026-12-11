@@ -1,13 +1,18 @@
 //! Build archive-owned catalog files and project explicitly selected Protobuf inputs.
-use super::{File, Path, Sha256, fs, packages};
-use crate::domain::registry::generated_catalog::{CONTRACT, CatalogFile, GeneratedCatalog, INDEX_PATH};
+use super::{File, Path, Sha256, packages};
+use crate::domain::registry::{
+  generated_catalog::{CONTRACT, CatalogFile, GeneratedCatalog, INDEX_PATH},
+  graph_contracts, proto_pool,
+};
 use anyhow::{Context, Result, ensure};
 use flate2::write::GzEncoder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::Digest;
-use std::collections::BTreeSet;
-use std::io::Cursor;
+use std::{
+  collections::{BTreeMap, BTreeSet},
+  io::Cursor,
+};
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -44,9 +49,21 @@ fn staged_protos(
   let root = spec.root.as_deref().unwrap_or("proto");
   ensure!(!root.is_empty(), "protobuf.root cannot be empty");
   let private = tempfile::tempdir_in(staging)?;
-  let compiler_input = private.path().join("proto");
   let compiler_output = private.path().join("generated");
-  fs::create_dir(&compiler_input)?;
+  let mut inputs = BTreeMap::new();
+  proto_pool::collect_canonical(&super::python::canonical_proto_root()?, &mut inputs)?;
+  let mut compiler_inputs = BTreeMap::new();
+  let compiler_root = super::python::compiler_proto_root()?;
+  proto_pool::collect_canonical(&compiler_root.join("google/protobuf"), &mut compiler_inputs)?;
+  for (name, bytes) in compiler_inputs {
+    let path = Path::new("google/protobuf").join(name);
+    ensure!(
+      !inputs.contains_key(&path),
+      "duplicated compiler Protobuf input: {}",
+      path.display()
+    );
+    inputs.insert(path, bytes);
+  }
   let mut seen = BTreeSet::new();
   let mut refs = Vec::new();
   for name in &spec.sources {
@@ -69,11 +86,14 @@ fn staged_protos(
       .with_context(|| format!("resolve Protobuf source {name}"))?;
     let bytes = packages::read_bounded(&original, 1024 * 1024)?;
     std::str::from_utf8(&bytes).context("Protobuf source must be UTF-8")?;
-    let staged = compiler_input.join(name);
-    fs::create_dir_all(staged.parent().context("Protobuf staging directory")?)?;
-    fs::write(staged, &bytes)?;
+    ensure!(
+      !inputs.contains_key(Path::new(name)),
+      "package Protobuf import path overlaps a canonical input: {name}"
+    );
     refs.push(append(archive, format!("proto/{name}"), &bytes)?);
+    inputs.insert(name.into(), bytes);
   }
+  let compiler_input = proto_pool::snapshot(&crate::app::config::contract_pool_root()?, &inputs)?;
   let mut command = super::python::proto_compiler(&compiler_input, &compiler_output)?;
   command.arg("--").args(refs.iter().map(|file| {
     file
@@ -140,10 +160,21 @@ pub(super) fn build(
     );
     append(archive, path.into(), &json)
   };
+  let node_types = copied("node_types", "generated/node-types.json")?;
+  let types = copied("data_types", "generated/types.json")?;
+  let nodes = contributions["node_types"]
+    .as_array()
+    .map_or(&[][..], Vec::as_slice);
+  let usage = super::source_manifest::encode_json(&graph_contracts::type_usage(nodes))?;
+  ensure!(
+    usage.len() <= 4 * 1024 * 1024,
+    "generated type usage is too large"
+  );
   let index = GeneratedCatalog {
     contract: CONTRACT.into(),
-    node_types: copied("node_types", "generated/node-types.json")?,
-    types: copied("data_types", "generated/types.json")?,
+    node_types,
+    types,
+    type_usage: Some(append(archive, "generated/type-usage.json".into(), &usage)?),
     proto_sources,
   };
   append(archive, INDEX_PATH.into(), &serde_json::to_vec(&index)?)?;

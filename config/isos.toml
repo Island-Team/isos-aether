@@ -68,3 +68,8 @@
 # before preparation. Set mode here or use ISOS_MODE to override it.
 # [launch]
 # mode = "product" # dev or product
+
+# Shared cache for package Build Protobuf sources and import snapshots.
+# The default is cache/contracts under the active IsOS data root.
+# [contracts]
+# root = "/absolute/path/to/contract-pool"

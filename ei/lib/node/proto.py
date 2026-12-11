@@ -279,33 +279,38 @@ def descriptors(raw: bytes) -> list[dict[str, Any]]:
   return result
 
 
-def build(proto_root: Path, sources: list[str], includes: list[Path]) -> bytes:
-  """Compile sources at Build time; package output needs no protoc at Run."""
-  protoc = None
+def compiler() -> tuple[str | None, Path]:
   try:
     grpc_tools = importlib.import_module("grpc_tools")
   except ModuleNotFoundError as error:
     if error.name != "grpc_tools":
       raise
-    compiler = shutil.which("protoc")
-    if compiler is None:
-      raise ContractError("Protobuf authoring requires protoc or the prepared grpcio-tools SDK") from None
-    executable = Path(compiler).resolve()
-    bundled = str(executable.parent.parent / "include")
-    command = str(executable)
-  else:
-    bundled = str(Path(grpc_tools.__path__[0]).resolve() / "_proto")
-    protoc = importlib.import_module("grpc_tools.protoc")
-    command = None
+    executable = shutil.which("protoc")
+    if executable is None:
+      raise ContractError(
+        "Protobuf authoring requires protoc or the prepared grpcio-tools SDK"
+      ) from None
+    executable = Path(executable).resolve()
+    return str(executable), executable.parent.parent / "include"
+  return None, Path(grpc_tools.__path__[0]).resolve() / "_proto"
+
+
+def build(
+  proto_root: Path, sources: list[str], includes: list[Path], *, staged: bool = False
+) -> bytes:
+  """Compile sources at Build time; package output needs no protoc at Run."""
+  command, bundled = compiler()
   with tempfile.TemporaryDirectory(prefix="isos-proto-") as temporary:
     output = Path(temporary) / "contracts.pb"
-    arguments = [f"-I{proto_root.resolve()}", f"-I{bundled}"]
+    arguments = [f"-I{proto_root.resolve()}"]
+    if not staged:
+      arguments.append(f"-I{bundled}")
     arguments.extend(f"-I{path.resolve()}" for path in includes)
     arguments.extend([f"--descriptor_set_out={output}", "--include_imports", *sources])
     if command is not None:
       result = subprocess.run([command, *arguments], check=False).returncode
     else:
-      assert protoc is not None
+      protoc = importlib.import_module("grpc_tools.protoc")
       result = protoc.main(["protoc", *arguments])
     if result:
       raise ContractError("protoc failed")
@@ -314,14 +319,23 @@ def build(proto_root: Path, sources: list[str], includes: list[Path]) -> bytes:
 
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--proto-root", type=Path, required=True)
+  parser.add_argument("--proto-root", type=Path)
+  parser.add_argument("--print-compiler-include", action="store_true")
+  parser.add_argument("--staged", action="store_true")
   parser.add_argument("--include", type=Path, action="append", default=[])
-  parser.add_argument("--output", type=Path, required=True)
+  parser.add_argument("--output", type=Path)
   parser.add_argument("--check", action="store_true")
-  parser.add_argument("sources", nargs="+")
+  parser.add_argument("sources", nargs="*")
   args = parser.parse_args()
   try:
-    raw = build(args.proto_root, args.sources, args.include)
+    if args.print_compiler_include:
+      print(compiler()[1])
+      return
+    if args.proto_root is None or args.output is None or not args.sources:
+      parser.error("--proto-root, --output and source files are required")
+    if args.staged and args.include:
+      parser.error("--staged uses only --proto-root")
+    raw = build(args.proto_root, args.sources, args.include, staged=args.staged)
     outputs = {
       "contracts.pb": raw,
       "data_types.json": (
