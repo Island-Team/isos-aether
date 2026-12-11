@@ -633,6 +633,16 @@ message PrivateHelper {
   fs::remove_dir_all(source.join("build/contracts")).unwrap();
   pass(&["proto", "generate", "--check"]);
   assert!(!source.join("build/contracts").exists());
+  pass(&[
+    "proto",
+    "generate",
+    "--output",
+    "separate-preview",
+    "--write-lock",
+  ]);
+  pass(&["proto", "generate", "--check"]);
+  assert!(source.join("separate-preview/catalog.json").is_file());
+  assert!(!source.join("build/contracts/catalog.json").exists());
   let accepted = fs::read(&lock).unwrap();
   fs::write(&proto, original.replace("value = 1", "value = 3")).unwrap();
   fail(

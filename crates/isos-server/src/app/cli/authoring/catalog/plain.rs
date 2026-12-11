@@ -515,7 +515,7 @@ pub(in crate::app) fn generate(
       .as_ref()
       .context("package contract lock is missing")?
       .verify(&result.lock)?;
-    if output.is_none() && !default_output.try_exists()? {
+    if output.is_none() && !default_output.join("catalog.json").try_exists()? {
       println!("{}", source.join(LOCK_PATH).display());
       return Ok(());
     }
