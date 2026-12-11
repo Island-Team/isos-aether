@@ -486,21 +486,27 @@ fn numeric_version(s: &str) -> Option<Vec<u32>> {
   values.filter(|v| !v.is_empty())
 }
 
+/// Admit supported manifest identities before interpreting their fields.
+pub(crate) fn manifest_support(
+  contract: Option<&str>,
+  schema: Option<&str>,
+) -> Result<crate::domain::version::VersionSupport> {
+  let support = crate::domain::version::bundled()?;
+  ensure!(
+    contract == Some(support.package_contract.as_str())
+      && (schema == Some(support.package_schema.as_str())
+        || matches!(schema, Some("0.2.0" | "0.2.1" | "0.2.2" | "0.2.3"))),
+    "unsupported_package_contract: use a package release manifest schema from 0.2.0 through {}",
+    support.package_schema
+  );
+  Ok(support)
+}
+
 impl Release {
   pub fn validate(&self) -> Result<()> {
+    let support = manifest_support(Some(&self.contract), Some(&self.schema_version))?;
     let uuid = crate::domain::packages::lineage::declared_uuid(self)?;
     crate::domain::packages::graphs::validate_registry(&self.graphs)?;
-    let support = crate::domain::version::bundled()?;
-    ensure!(
-      self.contract == support.package_contract
-        && (self.schema_version == support.package_schema
-          || self.schema_version == "0.2.3"
-          || self.schema_version == "0.2.2"
-          || self.schema_version == "0.2.1"
-          || self.schema_version == "0.2.0"
-          || self.schema_version == "0.1.0"),
-      "unsupported package contract"
-    );
     ensure!(
       self.node_contributions.is_some(),
       "unsupported_package_contract: node_contributions required"
@@ -535,14 +541,6 @@ impl Release {
     );
     validate_dependencies(&self.id, uuid, &self.schema_version, &self.dependencies)?;
     if let Some(compatibility) = &self.compatibility {
-      ensure!(
-        self.schema_version == support.package_schema
-          || matches!(
-            self.schema_version.as_str(),
-            "0.2.3" | "0.2.2" | "0.2.1" | "0.2.0"
-          ),
-        "compatibility requires current package schema"
-      );
       let minimum = semver::Version::parse(&compatibility.isos_min_inclusive)?;
       let maximum = semver::Version::parse(&compatibility.isos_max_exclusive)?;
       let current = semver::Version::parse(&support.product_version)?;
@@ -872,7 +870,6 @@ impl Release {
             "{id}: native library is not declared in node_contributions.libraries"
           ),
           Some("external") | Some("managed_process") => (),
-          _ if self.schema_version == "0.1.0" => (),
           _ => anyhow::bail!(
             "{id}: contributed node requires native_plugin or external implementation"
           ),
@@ -987,13 +984,10 @@ impl Release {
           process.lifecycle_adapter != EI_PYTHON_WORKER || python_ei,
           "EI Python worker requires a matching, capability-gated owner declaration"
         );
-        let historical = (self.schema_version == "0.1.0"
-          && (node_type["implementation"].is_null()
-            || node_type["implementation"]["kind"] == "external"))
-          || (self.version.starts_with("0.1.")
-            && node_type["implementation"]["kind"] == "managed_process"
-            && node_type["core"] == "isos"
-            && node_type["layer"] == "eos_process");
+        let historical = self.version.starts_with("0.1.")
+          && node_type["implementation"]["kind"] == "managed_process"
+          && node_type["core"] == "isos"
+          && node_type["layer"] == "eos_process";
         ensure!(
           process_types.insert(&process.node_type)
             && (python_ei || (current || historical) && node_type["lifecycle"] == "process"),
@@ -1585,7 +1579,7 @@ mod tests {
       ("studio/synth-bank", "isos.process.render@v0.2", "preset"),
     ] {
       let release = serde_json::json!({
-        "contract":"isos.package@v1", "schema_version":"0.1.0",
+        "contract":"isos.package@v1", "schema_version":"0.2.0",
         "id":id, "kind":"component", "version":"1.2.3",
         "source_commit":"a".repeat(40),
         "assets":[{"os":"linux","arch":"x86_64",
@@ -1595,6 +1589,7 @@ mod tests {
           "node_types":[{"id":type_id,"core":"isos","layer":"process","group":"component",
             "kind":"software","description":"Verified package process",
             "lifecycle":"process","capabilities":[],
+            "implementation":{"kind":"managed_process","interface":"process-v1","version":"1","lifecycle_adapter":"process-v1"},
             "settings":[{"name":"selection","data_type":"string","required":true,
               "description":"Verified resource ID","selector":{"provider":"package",
                 "resource":"selection","package_from":"node.package"}}],
@@ -1637,7 +1632,7 @@ mod tests {
   #[test]
   fn adapter_metadata_is_independent_of_package_kind_and_rejects_unsafe_libraries() {
     let mut release: Release = serde_json::from_value(serde_json::json!({
-            "contract":"isos.package@v1","schema_version":"0.1.0", "id": "vendor/devices", "kind": "backend", "version": "2.0.0",
+            "contract":"isos.package@v1","schema_version":"0.2.0", "id": "vendor/devices", "kind": "backend", "version": "2.0.0",
             "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "node_contributions":{}, "adapters": [{"family": "vendor-base", "library": "lib/base.so", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],
             "assets": [{"os": "linux", "arch": "x86_64", "url": "https://github.com/vendor/devices/releases/download/v2.0.0/devices.tar.gz", "size_bytes": 1, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}]
@@ -1660,7 +1655,7 @@ mod tests {
   #[test]
   fn adapter_family_requires_device_class_and_transport() {
     let mut release: Release = serde_json::from_value(serde_json::json!({
-            "contract":"isos.package@v1","schema_version":"0.1.0","id":"island/test","kind":"backend","version":"2.0.0",
+            "contract":"isos.package@v1","schema_version":"0.2.0","id":"island/test","kind":"backend","version":"2.0.0",
             "source_commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/Island-Team/test/releases/download/v2.0.0/test.tar.gz","size_bytes":1,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],
             "node_contributions":{"adapter_families":[{"id":"test-v2","device_kinds":["base"],"transport":"unix_socket","description":"Test base adapter"}]}
@@ -1693,7 +1688,7 @@ mod tests {
   #[test]
   fn json_data_type_requires_matching_media_type() {
     let mut release: Release = serde_json::from_value(serde_json::json!({
-      "contract":"isos.package@v1","schema_version":"0.1.0","id":"island/test",
+      "contract":"isos.package@v1","schema_version":"0.2.0","id":"island/test",
       "kind":"backend","version":"2.0.0","source_commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/Island-Team/test/releases/download/v2.0.0/test.tar.gz","size_bytes":1,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],
       "node_contributions":{"data_types":[{"id":"vendor.scene.record@v1.0","version":"1.0",
@@ -1714,7 +1709,7 @@ mod tests {
   #[test]
   fn current_activation_uses_only_declared_files() {
     let release: Release = serde_json::from_str(&format!(
-            r#"{{"contract":"isos.package@v1","schema_version":"0.1.0","id":"vendor/sample","kind":"backend","version":"1.0.1","source_commit":"{}","config_inputs":[],"node_contributions":{{}},"activation":{{"files":[{{"source":"config/module.toml","destination":"module.toml"}}]}},"assets":[{{"os":"linux","arch":"x86_64","libc":"glibc>=2.35","url":"https://github.com/vendor/sample/releases/download/v1.0.1/sim.tar.gz","size_bytes":10,"sha256":"{}"}}]}}"#,
+            r#"{{"contract":"isos.package@v1","schema_version":"0.2.0","id":"vendor/sample","kind":"backend","version":"1.0.1","source_commit":"{}","config_inputs":[],"node_contributions":{{}},"activation":{{"files":[{{"source":"config/module.toml","destination":"module.toml"}}]}},"assets":[{{"os":"linux","arch":"x86_64","libc":"glibc>=2.35","url":"https://github.com/vendor/sample/releases/download/v1.0.1/sim.tar.gz","size_bytes":10,"sha256":"{}"}}]}}"#,
             "a".repeat(40),
             "b".repeat(64)
         ))
@@ -1753,7 +1748,7 @@ mod tests {
   #[test]
   fn legacy_catalog_fields_do_not_enter_current_release() {
     let mut release = serde_json::json!({
-      "contract":"isos.package@v1", "schema_version":"0.1.0", "id":"vendor/sample",
+      "contract":"isos.package@v1", "schema_version":"0.2.0", "id":"vendor/sample",
       "kind":"component", "version":"1.0.0", "source_commit":"a".repeat(40),
       "node_contributions":{}, "assets":[{"os":"linux","arch":"x86_64",
         "url":"https://github.com/vendor/sample/releases/download/v1.0.0/bundle.tar.gz",
@@ -1772,7 +1767,7 @@ mod tests {
 
   #[test]
   fn selects_matching_asset() {
-    let release: Release = serde_json::from_str(&format!(r#"{{"contract":"isos.package@v1","schema_version":"0.1.0","id":"island/eos","kind":"component","version":"2.0.0","source_commit":"{}","node_contributions":{{}},"assets":[{{"os":"linux","arch":"x86_64","libc":"glibc>=2.35","url":"https://github.com/Island-Team/Aether-EOS-R/releases/download/v2.0.0/eos.tar.gz","size_bytes":10,"sha256":"{}"}}]}}"#, "a".repeat(40), "b".repeat(64))).unwrap();
+    let release: Release = serde_json::from_str(&format!(r#"{{"contract":"isos.package@v1","schema_version":"0.2.0","id":"island/eos","kind":"component","version":"2.0.0","source_commit":"{}","node_contributions":{{}},"assets":[{{"os":"linux","arch":"x86_64","libc":"glibc>=2.35","url":"https://github.com/Island-Team/Aether-EOS-R/releases/download/v2.0.0/eos.tar.gz","size_bytes":10,"sha256":"{}"}}]}}"#, "a".repeat(40), "b".repeat(64))).unwrap();
     let host = Platform {
       os: "linux".into(),
       arch: "x86_64".into(),

@@ -139,7 +139,7 @@ def prepare_graph(
     store / "release.json",
     {
       "contract": "isos.package@v1",
-      "schema_version": "0.1.0",
+      "schema_version": "0.2.0",
       **EXPORT_PACKAGE,
       "kind": "backend",
       "source_commit": "a" * 40,

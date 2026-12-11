@@ -51,7 +51,7 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 **发行身份**
 
 - `contract` 为必填字符串，固定为 `isos.package@v1`。
-- `schema_version` 为必填字符串，选择清单字段规则。当前读取范围见[版本兼容性][doc:versions.current-version-identities]。
+- `schema_version` 为必填字符串，选择清单字段规则。当前读取范围见[版本兼容性][doc:versions.current-version-identities]。读取器接受发行模式 `0.2.0` 至 `0.2.4`。要替换模式为 `0.1.0` 的发行版，请用当前模式构建新归档和清单，再在图中选择新的精确发行版。
 - `id` 为必填的稳定 `namespace/name` 软件包 ID。
 - `version` 为必填的精确发行版本字符串。IsOS 通过 `{id,version}` 解析发行版。
 - `kind` 为必填的有界目录分类字符串，仅供发现使用。

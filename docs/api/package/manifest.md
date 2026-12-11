@@ -51,7 +51,7 @@ The MuJoCo checkout used here builds through its own `build.sh`, which calls `to
 **Release identity**
 
 - `contract` is the required string `isos.package@v1`.
-- `schema_version` is the required string selecting the manifest rules. See [version compatibility][doc:versions.current-version-identities] for current reader support.
+- `schema_version` is the required string selecting the manifest rules. The reader accepts release schemas `0.2.0` through `0.2.4`. To replace a schema `0.1.0` release, build a new archive and manifest under the current schema, then select the new exact release in the graph. See [version compatibility][doc:versions.current-version-identities] for current reader support.
 - `id` is the required stable `namespace/name` package ID.
 - `version` is the required exact release version string. IsOS resolves releases by `{id,version}`.
 - `kind` is a required bounded catalog class string used for discovery.

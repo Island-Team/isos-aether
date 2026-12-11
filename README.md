@@ -128,7 +128,7 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 | Payload and service protocol | Their exact registered ID/version | Schema/semantic and wire compatibility are owned independently. |
 | Graph revision / source commit | SHA-256 saved-byte digest / Git commit | Concurrency and run fence / source provenance; neither is a semantic version. |
 
-**Package compatibility.** The current manifest is `isos.package@v1` schema `0.2.4`. The official Package Center’s live catalog, signed index and checked publication require that schema. Use any rejection returned by the server to diagnose an exact release. Local verification and independent sources can still use exact pins with schemas `0.2.3`, `0.2.2`, `0.2.1`, `0.2.0`, and `0.1.0` where the selected owner and contributions are supported. These older schemas do not qualify a release for the official Center.
+**Package compatibility.** The current manifest is `isos.package@v1` schema `0.2.4`. The official Package Center’s live catalog, signed index and checked publication require that schema. Use any rejection returned by the server to diagnose an exact release. Local verification and independent sources can still use exact pins with schemas `0.2.0` through `0.2.3` where the selected owner and contributions are supported. These older schemas do not qualify a release for the official Center.
 
 **Signed index compatibility.** The official Center uses index v2 and has retired its v1 routes. Independent sources can use v1 or v2. Mirrors, signed name history and release attestations require v2. The first official v2 snapshot must advance beyond any retained verified v1 revision.
 

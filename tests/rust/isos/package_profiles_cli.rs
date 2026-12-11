@@ -45,7 +45,7 @@ fn linked_package(root: &Path, profile: &str, version: &str) {
   let source = root.join(format!("source-{version}"));
   fs::create_dir_all(&source).unwrap();
   fs::write(source.join("payload"), b"fixture").unwrap();
-  let release = json!({"contract":"isos.package@v1","schema_version":"0.1.0","id":"test/node","kind":"skill","version":version,"source_commit":"a".repeat(40),"node_contributions":{},"assets":[{"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"url":format!("https://github.com/test/node/releases/download/v{version}/asset.tgz"),"size_bytes":1,"sha256":"b".repeat(64)}]});
+  let release = json!({"contract":"isos.package@v1","schema_version":"0.2.0","id":"test/node","kind":"skill","version":version,"source_commit":"a".repeat(40),"node_contributions":{},"assets":[{"os":std::env::consts::OS,"arch":std::env::consts::ARCH,"url":format!("https://github.com/test/node/releases/download/v{version}/asset.tgz"),"size_bytes":1,"sha256":"b".repeat(64)}]});
   fs::write(
     source.join("release.json"),
     serde_json::to_vec(&release).unwrap(),
@@ -252,11 +252,7 @@ fn cached_historical_generation_does_not_prevent_uninstall() {
   let home = Path::new(profile["home"].as_str().unwrap());
   let graph_file = graph(root, None);
   fs::create_dir_all(home.join("config/graph-pool")).unwrap();
-  fs::copy(
-    graph_file,
-    home.join("config/graph-pool/demo-mujoco.nodes.json"),
-  )
-  .unwrap();
+  fs::copy(graph_file, home.join("config/graph-pool/demo.nodes.json")).unwrap();
   let generated = home.join("data/isos/state/generated/default");
   fs::create_dir_all(&generated).unwrap();
   let mut entries = serde_json::Map::new();

@@ -953,17 +953,7 @@ pub fn catalog_release(id: &str, version: &str) -> Result<Release> {
 pub fn read_manifest(path: &Path) -> Result<Release> {
   let bytes = read_bounded(path, 4_194_304)?;
   let value: serde_json::Value = serde_json::from_slice(&bytes)?;
-  let support = crate::domain::version::bundled()?;
-  ensure!(
-    value["contract"] == support.package_contract
-      && (value["schema_version"] == support.package_schema
-        || value["schema_version"] == "0.2.3"
-        || value["schema_version"] == "0.2.2"
-        || value["schema_version"] == "0.2.1"
-        || value["schema_version"] == "0.2.0"
-        || value["schema_version"] == "0.1.0"),
-    "unsupported_package_contract"
-  );
+  release::manifest_support(value["contract"].as_str(), value["schema_version"].as_str())?;
   let release: Release = serde_json::from_value(value)?;
   release.validate()?;
   Ok(release)
@@ -3538,7 +3528,7 @@ mod adapter_library_tests {
 
   fn release(hash: &str) -> Release {
     serde_json::from_value(serde_json::json!({
-            "contract":"isos.package@v1","schema_version":"0.1.0", "id": "vendor/devices", "kind": "backend", "version": "2.0.0",
+            "contract":"isos.package@v1","schema_version":"0.2.0", "id": "vendor/devices", "kind": "backend", "version": "2.0.0",
             "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "node_contributions":{}, "adapters": [{"family": "vendor-base", "library": "lib/base.so", "sha256": hash}],
             "assets": [{"os": "linux", "arch": "x86_64", "url": "https://github.com/vendor/devices/releases/download/v2.0.0/devices.tar.gz", "size_bytes": 1, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]
@@ -3630,7 +3620,7 @@ mod verification_tests {
     fs::create_dir(&source).unwrap();
     fs::write(source.join("payload.bin"), b"original").unwrap();
     let platform = release::Platform::current();
-    let release = serde_json::json!({"contract":"isos.package@v1","schema_version":"0.1.0","id":"test/verified","kind":"skill","version":"0.1.1",
+    let release = serde_json::json!({"contract":"isos.package@v1","schema_version":"0.2.0","id":"test/verified","kind":"skill","version":"0.1.1",
             "source_commit":"a".repeat(40),"node_contributions":{"node_types":[],"safety_adapters":[],"adapter_families":[],"data_types":[],"node_sets":[]},
             "assets":[{"os":platform.os,"arch":platform.arch,"url":"https://github.com/test/verified/releases/download/v0.1.1/bundle.tar.gz","size_bytes":1,"sha256":"b".repeat(64)}]});
     fs::write(
@@ -4070,8 +4060,52 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
   }
 
   #[test]
+  fn retired_release_schema_rejects_local_install_and_existing_store_verification() {
+    let (_temp, paths, source) = fixture();
+    let manifest = source.join("release.json");
+    let supported_manifest = fs::read(&manifest).unwrap();
+    let mut value: serde_json::Value = serde_json::from_slice(&supported_manifest).unwrap();
+    value["schema_version"] = serde_json::json!("0.1.0");
+    fs::write(&manifest, serde_json::to_vec(&value).unwrap()).unwrap();
+    let release: Release = serde_json::from_value(value).unwrap();
+
+    let error = read_manifest(&manifest).unwrap_err();
+    assert!(error.to_string().contains("unsupported_package_contract"));
+    let error =
+      link_with_manifest(&paths, &release.id, &release.version, &source, None).unwrap_err();
+    assert_eq!(
+      error.downcast_ref::<PackageFailure>().unwrap().code,
+      "unsupported_package_contract"
+    );
+    let error = install_local(&paths, &release, &source.join("absent.tar.gz")).unwrap_err();
+    assert_eq!(
+      error.downcast_ref::<PackageFailure>().unwrap().code,
+      "unsupported_package_contract"
+    );
+    assert!(
+      !package_path(&paths, &release.id, &release.version)
+        .unwrap()
+        .exists()
+    );
+
+    fs::write(&manifest, supported_manifest).unwrap();
+    let slot = link_with_manifest(&paths, &release.id, &release.version, &source, None).unwrap();
+    let release_bytes = canonical_json(&release).unwrap();
+    fs::write(slot.join("release.json"), &release_bytes).unwrap();
+    let receipt_path = slot.join("receipt.json");
+    let mut receipt: Receipt = serde_json::from_slice(&fs::read(&receipt_path).unwrap()).unwrap();
+    receipt.release_sha256 = Some(digest(&release_bytes));
+    fs::write(receipt_path, canonical_json(&receipt).unwrap()).unwrap();
+    let error = verify(&paths, &release.id, &release.version).unwrap_err();
+    assert_eq!(
+      error.downcast_ref::<PackageFailure>().unwrap().code,
+      "unsupported_package_contract"
+    );
+  }
+
+  #[test]
   fn legacy_schema_pins_and_extension_schema_remain_linkable() {
-    for schema in ["0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3"] {
+    for schema in ["0.2.0", "0.2.1", "0.2.2", "0.2.3"] {
       let (_temp, paths, source) = fixture();
       let manifest = source.join("release.json");
       let mut release: serde_json::Value =
