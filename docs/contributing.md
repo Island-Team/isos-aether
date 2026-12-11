@@ -266,12 +266,12 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
+**Flat configuration Apply acceptance.** After building the current owners and preparing EI, run `ei/.venv/bin/python tests/rust/isos/flat_config_preflight_cli.py`. The isolated Mock graph check uses real owner adapters. It confirms the exact-revision Apply only captures EI-owned defaults and keeps the same generation after an unrelated UI configuration edit. For failure and recovery cases, run `cargo test --locked -p isos --bin isos domain::graph::generated::tests`.
+
 ## Verification fixtures
 
 - [R03 IsOS control-grant handoff cases][doc:crates.isos.tests.fixtures.control-grants]
 - [R06 IsOS dependent stop cases][doc:crates.isos.tests.fixtures.dependent-stop]
-- [EI stage graph fixture][doc:crates.isos.tests.fixtures.ei-stage-reader]
-- [P04 generated configuration fixtures][doc:crates.isos.tests.fixtures.generated-config-preflight]
 - [R04 selected EOS skill events — design fixtures][doc:crates.isos.tests.fixtures.r04-skill-events]
 - [IsOS skill selection cases][doc:crates.isos.tests.fixtures.skill-selection]
 - [EI node benchmarks][doc:ei.tests.benchmarks]
@@ -288,8 +288,6 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3.md#doc-conventions-change-and-release-workflow>
 [doc:crates.isos.tests.fixtures.control-grants]: <../tests/rust/isos/fixtures/control_grants/README.md>
 [doc:crates.isos.tests.fixtures.dependent-stop]: <../tests/rust/isos/fixtures/dependent_stop/README.md>
-[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../tests/rust/isos/fixtures/ei_stage_reader/README.md>
-[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../tests/rust/isos/fixtures/generated_config_preflight/README.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events]: <../tests/rust/isos/fixtures/r04_skill_events/README.md>
 [doc:crates.isos.tests.fixtures.skill-selection]: <../tests/rust/isos/fixtures/skill_selection/README.md>
 [doc:develop.node-execution]: <develop/node-execution.md>

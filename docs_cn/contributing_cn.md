@@ -268,12 +268,12 @@ cargo test -p aether-runtime --test proto_capability
 cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 ```
 
+**扁平图配置 Apply 验收。** 构建当前归属方并准备好 EI 后，运行 `ei/.venv/bin/python tests/rust/isos/flat_config_preflight_cli.py`。此隔离的 Mock 图检查调用真实归属方适配器，验证准确修订的 Apply 仅采集 EI 所属的默认配置，且修改无关的 UI 配置后保持同一生成版本。失败和恢复用例通过 `cargo test --locked -p isos --bin isos domain::graph::generated::tests` 验证。
+
 ## 验证夹具
 
 - [R03 IsOS 控制授权交接用例][doc:crates.isos.tests.fixtures.control-grants]
 - [R06 IsOS 依赖停止用例][doc:crates.isos.tests.fixtures.dependent-stop]
-- [EI 阶段图夹具][doc:crates.isos.tests.fixtures.ei-stage-reader]
-- [P04 生成配置夹具][doc:crates.isos.tests.fixtures.generated-config-preflight]
 - [R04 所选 EOS 技能事件——设计夹具][doc:crates.isos.tests.fixtures.r04-skill-events]
 - [IsOS 技能选择用例][doc:crates.isos.tests.fixtures.skill-selection]
 - [EI 节点基准][doc:ei.tests.benchmarks]
@@ -290,8 +290,6 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:conventions.change-and-release-workflow]: <conventions.v2.0.3_cn.md#doc-conventions-change-and-release-workflow>
 [doc:crates.isos.tests.fixtures.control-grants]: <../tests/rust/isos/fixtures/control_grants/README_cn.md>
 [doc:crates.isos.tests.fixtures.dependent-stop]: <../tests/rust/isos/fixtures/dependent_stop/README_cn.md>
-[doc:crates.isos.tests.fixtures.ei-stage-reader]: <../tests/rust/isos/fixtures/ei_stage_reader/README_cn.md>
-[doc:crates.isos.tests.fixtures.generated-config-preflight]: <../tests/rust/isos/fixtures/generated_config_preflight/README_cn.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events]: <../tests/rust/isos/fixtures/r04_skill_events/README_cn.md>
 [doc:crates.isos.tests.fixtures.skill-selection]: <../tests/rust/isos/fixtures/skill_selection/README_cn.md>
 [doc:develop.node-execution]: <develop/node-execution_cn.md>

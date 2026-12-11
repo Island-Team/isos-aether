@@ -26,16 +26,6 @@ en = "tests/rust/isos/fixtures/dependent_stop/README.md"
 zh = "tests/rust/isos/fixtures/dependent_stop/README_cn.md"
 parent = "contributing"
 
-[pages."crates.isos.tests.fixtures.ei-stage-reader"]
-en = "tests/rust/isos/fixtures/ei_stage_reader/README.md"
-zh = "tests/rust/isos/fixtures/ei_stage_reader/README_cn.md"
-parent = "contributing"
-
-[pages."crates.isos.tests.fixtures.generated-config-preflight"]
-en = "tests/rust/isos/fixtures/generated_config_preflight/README.md"
-zh = "tests/rust/isos/fixtures/generated_config_preflight/README_cn.md"
-parent = "contributing"
-
 [pages."crates.isos.tests.fixtures.jsonl-events"]
 en = "tests/rust/isos/fixtures/jsonl_events/README.md"
 zh = "tests/rust/isos/fixtures/jsonl_events/README_cn.md"
