@@ -227,19 +227,6 @@ pub fn check_isos(graph: &Value, version: &str) -> Result<()> {
   Ok(())
 }
 
-/// Convert a saved graph under the exact-byte optimistic revision fence.
-pub fn migrate(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  ensure!(
-    super::graph_contract::revision(bytes) == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  let raw: Value = serde_json::from_slice(bytes)?;
-  let internal = super::graph_contract::internal_if_flat(raw)?;
-  let mut saved = super::graph_contract::to_flat(&internal)?;
-  refresh(&mut saved)?;
-  Ok(saved)
-}
-
 pub(crate) struct UuidStoreBinding {
   pub version: String,
   pub uuid: String,
@@ -376,25 +363,6 @@ mod tests {
         .contains("conflicting versions")
     );
   }
-  #[test]
-  fn migration_is_revision_fenced_and_preserves_graph_data() {
-    let mut legacy = graph();
-    legacy["version"] = json!("0.3.1");
-    let bytes = serde_json::to_vec(&legacy).unwrap();
-    assert!(migrate(&bytes, "stale").is_err());
-    let converted = migrate(&bytes, &super::super::graph_contract::revision(&bytes)).unwrap();
-    assert_eq!(converted["version"], "0.2.1");
-    assert_eq!(converted["nodes"], legacy["nodes"]);
-    assert_eq!(converted["eos_instances"], legacy["eos_instances"]);
-    validate(&converted).unwrap();
-    let internal = super::super::graph_contract::to_internal(&converted).unwrap();
-    assert_eq!(internal["version"], "0.3.1");
-    assert_eq!(
-      super::super::graph_contract::to_flat(&internal).unwrap(),
-      converted
-    );
-  }
-
   #[test]
   fn pins_in_adapters_executables_and_settings_are_required() {
     let mut graph = graph();

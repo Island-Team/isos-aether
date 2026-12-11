@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import ReactFlow, { Background, Handle, MiniMap, Position, ReactFlowProvider, SelectionMode, useUpdateNodeInternals, type Connection, type Edge, type Node, type NodeChange, type NodeProps, type ReactFlowInstance } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { assertLegacyConversionSafe, catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getCoreSetupIdentity, type CoreSetupIdentity, getNodeOptions, graphCatalogReadOnlyReason, graphPackageSlots, installedPackageKey, installedPackageLabel, installedPackageMatches, isUuidInstalledPackage, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
+import { catalogTypeKey, combineNodeTypeCatalogs, type NodeOptions, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNodeTypes, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, getGraphLayout, putGraphLayout, getNodeGraph, getInstalledPackages, getProcessStatus, getSystemHealth, getCoreReadiness, getCoreSetupIdentity, type CoreSetupIdentity, getNodeOptions, graphCatalogReadOnlyReason, graphPackageSlots, installedPackageKey, installedPackageLabel, installedPackageMatches, isUuidInstalledPackage, nodeGraphHasEditableShape, nodeGraphReadOnlyReason, validateConnection, validateNodeGraph, type EosPoolDefinition, type CoreReadiness, type CoreReadinessEntry, type DataTypeDefinition, type GraphPoolEntry, type InstalledPackage, type NodeGraph, type NodeGraphDiagnostic, type NodeInstance, type NodeTypeCatalog, type NodeTypeDefinition, type ProcessStatus, type SystemHealth, type ValidatedEdge } from '@/services/isos/node-graph';
 import { subscribeRuntimeStatus } from '@/services/isos/runtime-status-stream';
 import type { Language } from '@/types';
 import { hasActiveDeployment } from './deployment-phase';
@@ -787,7 +787,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
       if (!nodeGraphHasEditableShape(entry.graph) || !['0.2.0', '0.2.1', '0.3.0', '0.3.1'].includes(entry.graph.version)) throw new Error('Selected pool graph cannot be opened.');
       const catalog = combineNodeTypeCatalogs(snapshot.selected, snapshot.global);
       const sameAsSaved = JSON.stringify(entry.graph) === JSON.stringify(snapshot.graph.graph);
-      const poolReadOnlyReason = !(entry.graph.version === '0.2.1' && entry.graph.robots) ? (lang === 'cn' ? `旧版 ${entry.graph.version} 图；可预览转换草稿。` : `Legacy ${entry.graph.version} graph; preview a conversion draft.`) : sameAsSaved
+      const poolReadOnlyReason = !(entry.graph.version === '0.2.1' && entry.graph.robots) ? (lang === 'cn' ? `旧版 ${entry.graph.version} 图，仅供查看。` : `Legacy ${entry.graph.version} graph is read-only.`) : sameAsSaved
         ? graphCatalogReadOnlyReason(snapshot)
         : snapshot.reason || nodeGraphReadOnlyReason({ ...snapshot.graph, graph: entry.graph, read_only: false, diagnostics: [] }, catalog.types);
       editGeneration.current += 1;
@@ -809,24 +809,6 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
       setFallbackNotice('');
       localStorage.setItem('isosui-graph-pool-last-name', entry.name);
       setMessage(lang === 'cn' ? `已打开图库文件“${entry.name}”。` : `Opened graph file “${entry.name}”.`);
-    } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); }
-    finally { setBusy(false); }
-  };
-  const previewGraphConversion = async (): Promise<void> => {
-    if (!graph || !['0.2.0', '0.2.1'].includes(graph.version) || !poolName || busy) return;
-    setBusy(true);
-    try {
-      const entry = await getGraphPoolEntry(poolName);
-      if (entry.revision !== poolRevision || JSON.stringify(entry.graph) !== JSON.stringify(graph)) throw new Error(copy.stale);
-      assertLegacyConversionSafe(entry.graph);
-      const converted = { ...entry.graph, version: '0.3.0' };
-      const catalog = await getNodeTypes();
-      const reason = nodeGraphReadOnlyReason({ revision: entry.revision, graph: converted }, catalog.types);
-      if (reason) throw new Error(reason);
-      setGraph(converted); setTypes(catalog.types); setDataTypes(catalog.data_types || []); setAdapterCatalog(catalog);
-      setReadOnlyReason(null); setSaved(JSON.stringify(entry.graph));
-      setDiagnostics([]); setWarnings([]); setValidatedEdges([]); setValidationStamp(null);
-      setMessage(lang === 'cn' ? '已预览 0.3.0 转换草稿。请保存文件，再明确应用。' : 'Conversion draft is ready. Save the file, then explicitly Apply it.');
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); }
     finally { setBusy(false); }
   };
@@ -1301,7 +1283,6 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onNotice
         <small>{poolName ? (lang === 'cn' ? `当前编辑：${poolName}${poolFileExists ? '。保存将替换同名文件。' : '。原文件不存在；保存时需要新文件名。'}` : `Editing: ${poolName}${poolFileExists ? '. Save will replace the file with the same name.' : '. The file is missing; Save will ask for a new name.'}`) : (lang === 'cn' ? '尚未绑定图库文件；保存时需要文件名。' : 'No graph file is bound; Save will ask for a name.')}</small>
         <button type="button" onClick={() => void refreshPool()} disabled={busy}>{lang === 'cn' ? '刷新图库' : 'Refresh pool'}</button>
         <button type="button" onClick={() => void loadPoolGraph()} disabled={busy || !poolSelected}>{lang === 'cn' ? '打开文件' : 'Open file'}</button>
-        {graph && ['0.2.0', '0.2.1'].includes(graph.version) && <button type="button" onClick={() => void previewGraphConversion()} disabled={busy || !poolName}>{lang === 'cn' ? '预览转换为 0.3.0' : 'Preview conversion to 0.3.0'}</button>}
         <button type="button" onClick={() => void savePoolGraph()} disabled={busy || !graph}>{lang === 'cn' ? '保存文件' : 'Save file'}</button><small>{lang === 'cn' ? '保存文件后，应用时才更新部署配置' : 'Save the file, then Apply to update deployment configuration'}</small>
       </div></details>
       <span role="status">{dirty || layoutDirty ? copy.dirty : copy.clean} · {copy.savedRevision}: {revision.slice(0, 8) || '—'} · {copy.activeRevision}: {processStatus?.active_revision?.slice(0, 8) || '—'}</span>

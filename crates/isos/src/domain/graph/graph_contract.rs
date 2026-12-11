@@ -360,50 +360,6 @@ pub fn parse(bytes: &[u8]) -> Result<SavedGraph> {
   })
 }
 
-pub fn convert_021(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  let raw: Value = serde_json::from_slice(bytes)?;
-  ensure!(raw["version"] == "0.2.1", "conversion requires graph 0.2.1");
-  let saved = parse(bytes)?;
-  ensure!(
-    saved.revision == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  ensure!(
-    saved.value["version"] == "0.2.1",
-    "conversion requires graph 0.2.1"
-  );
-  to_flat(&saved.value).map_err(Into::into)
-}
-
-/// Convert exact saved 0.3.0 bytes into a 0.3.1 draft under the same
-/// optimistic revision fence used by earlier graph conversions.
-pub fn convert_030(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  ensure!(
-    revision(bytes) == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  let raw: Value = serde_json::from_slice(bytes)?;
-  let migrated = super::multi_eos::migrate_030(&raw)?;
-  to_flat(&migrated).map_err(Into::into)
-}
-
-/// Convert exact saved 0.2.0 bytes into a 0.2.1 draft. The caller must
-/// compare the same revision again when saving the returned graph.
-pub fn convert_020(bytes: &[u8], expected_revision: &str) -> Result<Value> {
-  let saved = parse(bytes)?;
-  ensure!(
-    saved.revision == expected_revision,
-    "graph revision changed; reload before conversion"
-  );
-  ensure!(
-    saved.value["version"] == "0.2.0",
-    "conversion requires graph 0.2.0"
-  );
-  let mut graph = saved.value;
-  graph["version"] = Value::String("0.2.1".into());
-  Ok(graph)
-}
-
 pub fn version_diagnostic(graph: &Value) -> Option<Diagnostic> {
   let version = graph.get("version").and_then(Value::as_str);
   if version.is_some_and(|version| SUPPORTED_VERSIONS.contains(&version)) {
@@ -720,16 +676,6 @@ mod tests {
   }
 
   #[test]
-  fn conversion_requires_exact_old_revision() {
-    let bytes = serde_json::to_vec(&graph()).unwrap();
-    assert!(convert_021(&bytes, &"0".repeat(64)).is_err());
-    let converted = convert_021(&bytes, &revision(&bytes)).unwrap();
-    assert_eq!(converted["version"], SAVED_VERSION);
-    let new_bytes = serde_json::to_vec(&converted).unwrap();
-    assert!(convert_021(&new_bytes, &revision(&new_bytes)).is_err());
-  }
-
-  #[test]
   fn saved_pointer_escapes_canonical_node_key() {
     assert_eq!(
       saved_pointer("/cores/ei/layers/bridge/groups/input/nodes/trigger/node_type"),
@@ -843,17 +789,6 @@ mod tests {
     let mut populated = graph();
     populated["cores"]["ei"]["layers"]["bridge"] = json!({"groups":{}});
     assert!(has_unified_ei_layers(&populated));
-  }
-
-  #[test]
-  fn conversion_preserves_instances_edges_settings_and_pins() {
-    let source = json!({"version":"0.2.0","robot":{"id":"r","name":"R"},"cores":{"isos":{"layers":{"ui":{"groups":{"x":{"nodes":{"a":{"id":"a","node_type":"isos.ui.x.a@v0.2","settings":{"n":7},"package":{"id":"x/y","version":"1"},"inputs":{"in":{"node":"ei/bridge/x/b","output":"out"}}}}}}}}},"ei":{"layers":{}},"eos":{"layers":{}}}});
-    let bytes = serde_json::to_vec(&source).unwrap();
-    assert!(convert_020(&bytes, &"0".repeat(64)).is_err());
-    let converted = convert_020(&bytes, &revision(&bytes)).unwrap();
-    let mut expected = source;
-    expected["version"] = json!("0.2.1");
-    assert_eq!(converted, expected);
   }
 
   #[test]

@@ -391,7 +391,7 @@ it('opens a named pool file and saves back to that file', async () => {
   await act(async () => root.unmount());
 });
 
-it('requires explicit conversion for a nested legacy graph with the same 0.2.1 version', async () => {
+it('opens nested legacy graphs read-only without offering conversion', async () => {
   const legacy = { version: '0.2.1', robot: { id: 'old', name: 'Old' }, cores: { isos: { layers: {} }, ei: { layers: {} }, eos: { layers: {} } } };
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
   mocks.pool.mockResolvedValue({ graphs: [{ name: 'legacy', revision: 'b'.repeat(64), version: '0.2.1' }] });
@@ -401,7 +401,8 @@ it('requires explicit conversion for a nested legacy graph with the same 0.2.1 v
   const select = [...container.querySelectorAll('select')].find((item) => item.parentElement?.textContent?.includes('Graph file'))!;
   await act(async () => { select.value = 'legacy'; select.dispatchEvent(new Event('change', { bubbles: true })); });
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Open file')!.click());
-  expect(container.textContent).toContain('Legacy 0.2.1 graph; preview a conversion draft.');
+  expect(container.textContent).toContain('Legacy 0.2.1 graph is read-only.');
+  expect(container.textContent).not.toContain('Preview conversion');
   expect(mocks.putPool).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });

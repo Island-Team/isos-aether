@@ -195,26 +195,6 @@ function toWireGraph(graph: NodeGraph): NodeGraph | FlatNodeGraph {
   }
   return result;
 }
-/** Refuse a pool conversion if flattening would silently discard legacy data. */
-export function assertLegacyConversionSafe(graph: NodeGraph): void {
-  const onlyKeys = (value: object, allowed: string[]) => Object.keys(value).every((key) => allowed.includes(key));
-  if (!['0.2.0', '0.2.1'].includes(graph.version) || !onlyKeys(graph, ['version', 'robot', 'cores']) ||
-      Object.keys(graph.cores).length !== 3 || !['isos', 'ei', 'eos'].every((core) => core in graph.cores)) {
-    throw new Error('Legacy graph cannot be converted without losing data.');
-  }
-  for (const core of Object.values(graph.cores)) {
-    if (!onlyKeys(core, ['layers'])) throw new Error('Legacy graph contains unsupported core fields.');
-    for (const layer of Object.values(core.layers)) {
-      if (!onlyKeys(layer, ['groups'])) throw new Error('Legacy graph contains unsupported layer fields.');
-      for (const group of Object.values(layer.groups)) {
-        if (!onlyKeys(group, ['nodes'])) throw new Error('Legacy graph contains unsupported group fields.');
-        for (const [id, node] of Object.entries(group.nodes)) {
-          if (node.id !== id) throw new Error('Legacy node ID differs from its map key.');
-        }
-      }
-    }
-  }
-}
 function fromWireDocument(document: NodeGraphDocument): NodeGraphDocument { return document?.graph ? { ...document, graph: fromWireGraph(document.graph) } : document; }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -367,8 +347,6 @@ export function installedPackageLabel(entry: InstalledPackage): string {
 export async function getNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph')); }
 /** A fresh draft fenced by the current saved revision, including an obsolete graph. */
 export async function getNewNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph/new')); }
-/** Convert a bound legacy graph into an unsaved current draft under its byte revision. */
-export async function convertNodeGraph(revision: string): Promise<NodeGraphDocument> { return fromWireDocument(await request(`/graph/convert?revision=${encodeURIComponent(revision)}`)); }
 export function getGraphPool(): Promise<{ graphs: GraphPoolEntry[] }> { return request('/graph-pool'); }
 export async function getGraphPoolEntry(name: string): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>('/graph-pool/' + encodeURIComponent(name)); return { ...entry, graph: fromWireGraph(entry.graph) }; }
 export async function putGraphPoolEntry(name: string, revision: string, graph: NodeGraph): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>(`/graph-pool/${encodeURIComponent(name)}`, 'PUT', { schema_version: '0.1.0', revision, graph: toWireGraph(graph) }); return { ...entry, graph: fromWireGraph(entry.graph) }; }

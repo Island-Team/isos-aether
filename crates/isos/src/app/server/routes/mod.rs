@@ -220,10 +220,6 @@ pub(super) fn router(app: Arc<App>) -> Router {
       get(new_node_graph).options(preflight),
     )
     .route(
-      "/api/isos/v1/graph/convert",
-      get(graph::convert_node_graph).options(preflight),
-    )
-    .route(
       "/api/isos/v1/graph-pool",
       get(graph_pool::list).options(preflight),
     )

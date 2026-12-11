@@ -87,7 +87,7 @@ pub(crate) async fn node_graph(State(app): State<Arc<App>>, headers: HeaderMap) 
   let public_graph: Value = serde_json::from_slice(&bytes)
     .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
   if !graph_contract::is_saved(&public_graph) {
-    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"Convert this graph to 0.2.1 before editing or Apply"}));
+    diagnostics.push(json!({"path":"/version","code":"legacy_graph_version","message":"This graph is read-only. Create a current 0.2.1 profile to edit or Apply"}));
   }
   ok(
     json!({"revision":saved.revision,"graph":public_graph,"pool_name":pool_name,"missing_file":false,
@@ -112,44 +112,6 @@ pub(crate) async fn new_node_graph(State(app): State<Arc<App>>, headers: HeaderM
     "diagnostics":[],
     "warnings":[]
   }))
-}
-
-/// Return a conversion draft fenced by the exact saved bytes. Saving it uses
-/// the normal graph-pool PUT revision fence, so concurrent edits cannot vanish.
-pub(crate) async fn convert_node_graph(
-  State(app): State<Arc<App>>,
-  headers: HeaderMap,
-  axum::extract::Query(query): axum::extract::Query<std::collections::BTreeMap<String, String>>,
-) -> ApiResult {
-  authorized(&app, &headers)?;
-  let expected = query
-    .get("revision")
-    .ok_or_else(|| err(StatusCode::BAD_REQUEST, "conversion requires revision"))?;
-  let bytes = fs::read(app.paths.node_graph_path(&app.deployment))
-    .map_err(|error| internal_err(StatusCode::NOT_FOUND, &error))?;
-  let saved_format: Value = serde_json::from_slice(&bytes)
-    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
-  let graph = (if saved_format["version"] == "0.2.0" {
-    graph_contract::convert_020(&bytes, expected)
-      .and_then(|legacy| graph_contract::to_flat(&legacy).map_err(Into::into))
-  } else if saved_format["version"] == "0.3.1" {
-    crate::domain::graph::requirements::migrate(&bytes, expected)
-  } else if saved_format["version"] == "0.3.0" {
-    graph_contract::convert_030(&bytes, expected)
-  } else {
-    graph_contract::convert_021(&bytes, expected)
-  })
-  .map_err(|error| {
-    let status = if error.to_string().contains("revision changed") {
-      StatusCode::CONFLICT
-    } else {
-      StatusCode::UNPROCESSABLE_ENTITY
-    };
-    internal_err(status, &error)
-  })?;
-  ok(
-    json!({"revision":expected,"graph":graph,"pool_name":app.paths.bound_graph_name(&app.deployment)}),
-  )
 }
 
 #[cfg(test)]
