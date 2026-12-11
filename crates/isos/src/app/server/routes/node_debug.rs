@@ -150,7 +150,6 @@ pub(crate) async fn handle(
       &paths,
       &deployment,
       request,
-      false,
       crate::runtime::manager::manager_status_for_http,
     )
   })
@@ -166,29 +165,6 @@ fn debug_request(body: &[u8]) -> Checked<Request> {
     ));
   }
   serde_json::from_slice(body).map_err(|_| err(StatusCode::BAD_REQUEST, "invalid debug request"))
-}
-
-pub(crate) fn replay_debug_endpoint(paths: &Paths, deployment: &str, body: &[u8]) -> (u16, Value) {
-  replay_reply(debug_request(body).and_then(|request| {
-    if endpoint_role(&request.op).is_none()
-      || !request
-        .node
-        .as_deref()
-        .is_some_and(|path| path.starts_with("isos/ui/"))
-    {
-      return Err(err(
-        StatusCode::BAD_REQUEST,
-        "invalid IsOS endpoint operation",
-      ));
-    }
-    dispatch(
-      paths,
-      deployment,
-      request,
-      false,
-      crate::runtime::manager::owner_deployment::status,
-    )
-  }))
 }
 
 fn owner(path: &str) -> Option<(String, String)> {
@@ -223,10 +199,6 @@ fn debug_allowed(instance: &Value, definition: &Value, port: &str) -> bool {
 
 type ApiError = (StatusCode, Json<Value>);
 type Checked<T> = std::result::Result<T, ApiError>;
-
-fn external(definition: &Value) -> bool {
-  definition["implementation"]["interface"] == "isos.ui.external.v1"
-}
 
 fn button_output(definition: &Value, port: &str) -> bool {
   port == "activation"
@@ -276,11 +248,6 @@ fn endpoint_allowed(instance: &Value, name: &str) -> bool {
 }
 fn endpoint_runtime(definition: &Value, role: &str) -> bool {
   match definition["core"].as_str() {
-    Some("isos") => {
-      external(definition)
-        && definition["kind"] == "software"
-        && definition["safety_adapter_type"].is_null()
-    }
     Some("ei") => {
       definition["kind"] == "software"
         && definition["implementation"]["interface"] == "ei.owner.stage.v1"
@@ -355,10 +322,7 @@ fn capabilities(
         }
       } else if op == "pub" && !debug_allowed(instance, definition, name) {
         Some("debug_input_not_admitted")
-      } else if definition["core"] == "isos"
-        && !external(definition)
-        && !(op == "echo" && button_output(definition, name))
-      {
+      } else if definition["core"] == "isos" && !(op == "echo" && button_output(definition, name)) {
         Some("runtime_unsupported")
       } else {
         None
@@ -407,7 +371,6 @@ fn dispatch(
   paths: &Paths,
   deployment: &str,
   request: Request,
-  workbench: bool,
   manager_status: fn(&Paths, &str) -> Result<Value>,
 ) -> ApiResult {
   let ep_role = endpoint_role(&request.op);
@@ -534,40 +497,6 @@ fn dispatch(
         .filter(|reply| reply["ok"] == true && reply["run_id"] == status["run_id"] && reply["revision"] == saved.revision);
       apply_owner_grants(&mut ops, grants.as_ref());
     }
-    if active
-      && key == "isos"
-      && external(definition)
-      && ops.iter().any(|op| op["available"] == true)
-    {
-      let probe = |op| {
-        crate::runtime::manager::isos_external::request(
-          paths,
-          deployment,
-          status["run_id"].as_str().unwrap_or_default(),
-          &saved.revision,
-          path,
-          op,
-          Value::Null,
-        )
-      };
-      let response = probe("capabilities").ok();
-      if let Some(grants) = response
-        .as_ref()
-        .map(|v| &v["payload"])
-        .filter(|v| v["operations"].is_array())
-      {
-        apply_owner_grants(&mut ops, Some(grants));
-      } else {
-        // Original v1 workers implement health/read/input. A successful health
-        // check qualifies this compatibility surface only.
-        let healthy = probe("health").is_ok();
-        let legacy = healthy.then(|| {
-          json!({"operations":ops.iter().filter(|op| matches!(op["op"].as_str(),Some("pub"|"echo")))
-          .map(|op|json!({"op":op["op"],"port":op["name"]})).collect::<Vec<_>>() })
-        });
-        apply_owner_grants(&mut ops, legacy.as_ref());
-      }
-    }
     let hardware_binding = crate::domain::graph::hardware_bindings::inventory(&flat)
       .map_err(|error| err(StatusCode::UNPROCESSABLE_ENTITY, &error.message))?
       .values()
@@ -604,16 +533,9 @@ fn dispatch(
     .port
     .as_deref()
     .ok_or_else(|| err(StatusCode::BAD_REQUEST, "port is required"))?;
-  if workbench && !(key == "isos" && external(definition)) {
-    return Err(err(
-      StatusCode::UNPROCESSABLE_ENTITY,
-      "external node interface is unsupported",
-    ));
-  }
-  if !workbench
-    && !node_sdk::declared_operations(definition)
-      .iter()
-      .any(|op| op["op"] == request.op && op["name"] == port)
+  if !node_sdk::declared_operations(definition)
+    .iter()
+    .any(|op| op["op"] == request.op && op["name"] == port)
   {
     return Err(err(
       StatusCode::UNPROCESSABLE_ENTITY,
@@ -653,7 +575,7 @@ fn dispatch(
   let data_type = datatype(&catalog, descriptor)?;
   if submission {
     if status["state"] != "running"
-      || (request.op == "pub" && !workbench && !debug_allowed(instance, definition, port))
+      || (request.op == "pub" && !debug_allowed(instance, definition, port))
     {
       return Err(err(
         StatusCode::UNPROCESSABLE_ENTITY,
@@ -662,7 +584,7 @@ fn dispatch(
     }
     check_value(data_type, &request.payload, false)?;
   }
-  let mut reply = if key == "isos" && !external(definition) {
+  let mut reply = if key == "isos" {
     if request.op != "echo" || !button_output(definition, port) {
       return Err(err(
         StatusCode::UNPROCESSABLE_ENTITY,
@@ -679,53 +601,6 @@ fn dispatch(
       path.into(),
     ));
     json!({"ok":true,"run_id":run,"revision":revision,"sample":value.map(|value| json!({"sequence":null,"output":{"port":port,"payload":value}}))})
-  } else if key == "isos" {
-    let op = match request.op.as_str() {
-      "pub" => "input",
-      "echo" => "read",
-      op => op,
-    };
-    let mut payload = json!({"port":port,"value":request.payload});
-    if let Some(id) = &request.id {
-      payload["id"] = json!(id);
-    }
-    if let Some(ms) = request.deadline_ms {
-      payload["deadline_ms"] = json!(ms);
-    }
-    let reply = crate::runtime::manager::isos_external::request(
-      paths, deployment, run, revision, path, op, payload,
-    )
-    .map_err(|error| {
-      if error.is::<crate::runtime::manager::isos_external::WorkerRejected>() {
-        err(
-          StatusCode::UNPROCESSABLE_ENTITY,
-          "external worker rejected operation",
-        )
-      } else {
-        internal_err(StatusCode::SERVICE_UNAVAILABLE, &error)
-      }
-    })?;
-    if op == "read" {
-      check_value(data_type, &reply["payload"], true)?;
-    }
-    if workbench {
-      // Compatibility clients receive the worker's original typed exchange.
-      json!({"ok":true,"run_id":run,"revision":revision,"payload":reply["payload"]})
-    } else if endpoint.is_some() {
-      let mut outcome = reply["payload"].clone();
-      if !outcome.is_object() {
-        return Err(err(
-          StatusCode::SERVICE_UNAVAILABLE,
-          "invalid endpoint response",
-        ));
-      }
-      outcome["ok"] = json!(true);
-      outcome["run_id"] = json!(run);
-      outcome["revision"] = json!(revision);
-      outcome
-    } else {
-      json!({"ok":true,"run_id":run,"revision":revision,"sample":if op == "read" {json!({"sequence":null,"output":{"port":port,"payload":reply["payload"]}})} else {Value::Null}})
-    }
   } else if endpoint.is_some() {
     owner_services::setup_active(paths, deployment, &key,&json!({"core":if key == "ei" {"ei"} else {"eos"},"op":"debug-endpoint","operation":request.op,
       "run_id":run,"revision":revision,"node":local,"port":port,"id":request.id,"payload":request.payload,"deadline_ms":request.deadline_ms,"deadline_monotonic_ns":deadline}))
@@ -763,11 +638,6 @@ fn dispatch(
       StatusCode::CONFLICT,
       "debug run changed during request",
     ));
-  }
-  if workbench {
-    return ok(
-      json!({"node_path":path,"port":port,"payload":reply["payload"],"run_id":run,"active_revision":revision}),
-    );
   }
   if let Some(endpoint) = endpoint {
     let status = reply["status"].as_str();
@@ -862,117 +732,6 @@ fn dispatch(
   ok(reply)
 }
 
-const MAX_EXTERNAL_BYTES: usize = 65536;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ExternalRequest {
-  schema_version: u32,
-  node_path: String,
-  run_id: String,
-  active_revision: String,
-  op: String,
-  port: String,
-  payload: Value,
-}
-
-pub(crate) async fn external_node(
-  State(app): State<Arc<App>>,
-  headers: HeaderMap,
-  body: Bytes,
-) -> ApiResult {
-  authorized(&app, &headers)?;
-  let request = external_request(&body)?;
-  let paths = app.paths.clone();
-  let deployment = app.deployment.clone();
-  tokio::task::spawn_blocking(move || {
-    external_node_sync(
-      &paths,
-      &deployment,
-      request,
-      crate::runtime::manager::manager_status_for_http,
-    )
-  })
-  .await
-  .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?
-}
-
-pub(crate) fn replay_external_node(paths: &Paths, deployment: &str, body: &[u8]) -> (u16, Value) {
-  let result = external_request(body).and_then(|request| {
-    external_node_sync(
-      paths,
-      deployment,
-      request,
-      crate::runtime::manager::owner_deployment::status,
-    )
-  });
-  replay_reply(result)
-}
-
-fn replay_reply(result: ApiResult) -> (u16, Value) {
-  match result {
-    Ok(Json(reply)) => (StatusCode::OK.as_u16(), reply),
-    Err((status, Json(reply))) => (status.as_u16(), reply),
-  }
-}
-
-fn external_request(body: &[u8]) -> Checked<ExternalRequest> {
-  if body.len() > MAX_EXTERNAL_BYTES {
-    return Err(err(
-      StatusCode::PAYLOAD_TOO_LARGE,
-      "external node request exceeds 64 KiB",
-    ));
-  }
-  serde_json::from_slice(body)
-    .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid external node request"))
-}
-
-fn external_node_sync(
-  paths: &Paths,
-  deployment: &str,
-  request: ExternalRequest,
-  manager_status: fn(&Paths, &str) -> Result<Value>,
-) -> ApiResult {
-  if request.schema_version != 1
-    || !request.node_path.starts_with("isos/")
-    || request.port.is_empty()
-    || request.port.len() > 48
-    || !request
-      .port
-      .bytes()
-      .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-  {
-    return Err(err(
-      StatusCode::BAD_REQUEST,
-      "invalid external node operation",
-    ));
-  }
-  let operation = match request.op.as_str() {
-    "input" => "pub",
-    "read" => "echo",
-    _ => return Err(err(StatusCode::BAD_REQUEST, "invalid external operation")),
-  };
-  dispatch(
-    paths,
-    deployment,
-    Request {
-      schema_version: 1,
-      op: operation.into(),
-      node: Some(request.node_path),
-      port: Some(request.port),
-      owner: None,
-      run_id: Some(request.run_id),
-      active_revision: Some(request.active_revision),
-      after_sequence: 0,
-      payload: request.payload,
-      id: None,
-      deadline_ms: None,
-    },
-    true,
-    manager_status,
-  )
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -1007,7 +766,7 @@ mod tests {
   }
   #[test]
   fn endpoint_operations_require_their_own_admission_and_supported_owner() {
-    let definition = json!({"core":"isos","kind":"software","implementation":{"interface":"isos.ui.external.v1"},
+    let definition = json!({"core":"ei","kind":"software","implementation":{"interface":"ei.owner.stage.v1"},
       "endpoints":[{"name":"compute","role":"action","input":"args","output":"result"}]});
     let instance = json!({"debug_inputs":["args"]});
     let entries = capabilities(&instance, &definition, true, true, true);

@@ -205,7 +205,7 @@ Like the [EI SDK][doc:sdk.ei.authoring.ei-and-eos-authoring-shape], ordinary EOS
 
 The common declaration shape does not imply identical scheduling. EI supports graph FIFO admission, timers and cooperative tasks. EOS owner SDK callbacks currently use synchronous native delivery; its explicit local FIFO router is a separate composing-host API. Ports must still use a supported carrier and admitted route, and actuator commands retain Dispatcher admission.
 
-The [IsOS SDK][doc:sdk.isos] uses the same shared Rust infrastructure from `crates/node-sdk/` behind its owner facade. Its package host implements independent external-worker input/read; it does not inherit EOS native graph routes.
+The [IsOS SDK][doc:sdk.isos] uses the same shared Rust infrastructure from `crates/node-sdk/` behind its owner facade. The IsOS server invokes its own compiled UI nodes through admitted events.
 
 `Runtime::instance()` returns the owner-assigned instance identity; nodes use it to validate their own configured bindings without accepting a caller-supplied identity.
 

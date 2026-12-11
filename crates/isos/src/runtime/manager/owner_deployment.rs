@@ -130,6 +130,19 @@ fn state_path(paths: &config::Paths, name: &str) -> std::path::PathBuf {
   paths.runtime.join(format!("{name}.owner-run.json"))
 }
 
+fn ensure_retired_ui_stopped(paths: &config::Paths, name: &str) -> Result<()> {
+  // A receipt means the prior manager may still own a child. Never treat
+  // this evidence as an empty owner set or attempt the retired protocol.
+  let path = paths.runtime.join(format!("{name}.isos-external.json"));
+  match fs::symlink_metadata(path) {
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+    Err(error) => Err(error.into()),
+    Ok(_) => anyhow::bail!(
+      "retired IsOS UI worker receipt remains; stop this deployment using the previous IsOS version"
+    ),
+  }
+}
+
 fn last_stop_path(paths: &config::Paths, name: &str) -> std::path::PathBuf {
   paths.runtime.join(format!("{name}.last-owner-stop.json"))
 }
@@ -740,6 +753,7 @@ fn completed_owner_stop(paths: &config::Paths, name: &str) -> Result<Value> {
 /// An active receipt without a Stop request returns Some(null); legacy recovery
 /// applies only when neither an active nor completed owner receipt exists.
 pub(crate) fn offline_owner_stop(paths: &config::Paths, name: &str) -> Result<Option<Value>> {
+  ensure_retired_ui_stopped(paths, name)?;
   if let Some(bytes) = interrupted_receipt(paths, name)? {
     return Ok(Some(owner_stop_terminal(
       &serde_json::from_slice(&bytes)?,
@@ -751,6 +765,7 @@ pub(crate) fn offline_owner_stop(paths: &config::Paths, name: &str) -> Result<Op
 }
 
 pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
+  ensure_retired_ui_stopped(paths, name)?;
   let saved_revision = starter::revision(&paths.node_graph_path(name)).ok();
   if let Some(control) = startup_control(name) {
     let phase = control
@@ -787,7 +802,7 @@ pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
     .filter_map(Value::as_str)
     .map(str::to_owned)
     .collect::<Vec<_>>();
-  let (owner_results, external_result, services_result) = std::thread::scope(|scope| {
+  let (owner_results, services_result) = std::thread::scope(|scope| {
     let owners = attempted
       .iter()
       .map(|core| {
@@ -795,7 +810,6 @@ pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
         scope.spawn(move || call(paths, core, request))
       })
       .collect::<Vec<_>>();
-    let external = scope.spawn(|| super::isos_external::status(paths, name, run_id, revision));
     let services = scope.spawn(|| super::package_services::status(paths, name, run_id, revision));
     (
       owners
@@ -806,9 +820,6 @@ pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
             .unwrap_or_else(|_| Err(anyhow::anyhow!("owner status probe panicked")))
         })
         .collect::<Vec<_>>(),
-      external
-        .join()
-        .unwrap_or_else(|_| Err(anyhow::anyhow!("external status probe panicked"))),
       services
         .join()
         .unwrap_or_else(|_| Err(anyhow::anyhow!("package service status probe panicked"))),
@@ -835,29 +846,6 @@ pub(crate) fn status(paths: &config::Paths, name: &str) -> Result<Value> {
         processes
           .push(json!({"id":core,"core":core,"state":"unavailable","error":error.to_string()}));
       }
-    }
-  }
-  match external_result {
-    Ok(external) => {
-      healthy &= external["ready"] == true;
-      if let Some(children) = external["children"].as_array() {
-        failures.extend(children.iter().filter_map(|child| {
-          if child["ready"] == true {
-            return None;
-          }
-          child["node_path"]
-            .as_str()
-            .map(|path| format!("{path}: node unavailable"))
-        }));
-        processes.extend(children.iter().cloned());
-      }
-    }
-    Err(error) => {
-      healthy = false;
-      failures.push(format!("isos external: {error}"));
-      processes.push(
-        json!({"id":"isos-external","core":"isos","state":"unavailable","error":error.to_string()}),
-      );
     }
   }
   match services_result {
@@ -965,6 +953,7 @@ pub(crate) fn stop_dispatcher(
 
 fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
   let Some(mut state) = selected(paths, name)? else {
+    ensure_retired_ui_stopped(paths, name)?;
     return Ok(json!({"stopped":[],"terminal":null}));
   };
   // Persist the admission fence before contacting any owner; failed Stop stays closed.
@@ -979,15 +968,8 @@ fn stop_unlocked(paths: &config::Paths, name: &str) -> Result<Value> {
     .map(str::to_owned)
     .collect();
   let mut failures = Vec::new();
-  if let Err(error) = super::isos_external::stop(
-    paths,
-    name,
-    state["run_id"].as_str().context("run ID is missing")?,
-    state["revision"]
-      .as_str()
-      .context("run revision is missing")?,
-  ) {
-    failures.push(format!("isos external: {error}"));
+  if let Err(error) = ensure_retired_ui_stopped(paths, name) {
+    failures.push(error.to_string());
   }
   let attempted = state["attempted"]
     .as_array()
@@ -1075,6 +1057,7 @@ pub(crate) fn run(
   owners: &SharedOwners,
 ) -> Result<Value> {
   let _lock = ReceiptLock::take(paths, name)?;
+  ensure_retired_ui_stopped(paths, name)?;
   crate::domain::profiles::ensure_no_cutover(paths)?;
   let control = startup_control(name);
   ensure!(
@@ -1148,7 +1131,6 @@ pub(crate) fn run(
   }
   let verified = crate::domain::packages::verify_graph_packages(paths, &graph)?;
   let package_inventory = crate::domain::graph::generated::package_inventory(&verified)?;
-  super::isos_external::supports(&graph, &verified)?;
   // A surviving owner may still fence an older run after IsOS lost its receipt.
   // Catch that conflict before writing a new receipt or starting sidecars.
   ensure_selected_owners_idle(paths, &graph)?;
@@ -1348,22 +1330,6 @@ pub(crate) fn run(
       }
     }
   }
-  startup_phase(name, "starting_isos_workers");
-  let progress = crate::runtime::logs::progress::Progress::start(
-    paths,
-    name,
-    "isos_workers",
-    "Starting IsOS workers",
-    Some(&run_id),
-  );
-  if let Err(error) =
-    super::isos_external::start(paths, name, &graph, &run_id, &revision, &verified)
-  {
-    startup_phase(name, "rolling_back_startup");
-    let _ = stop_unlocked(paths, name);
-    return Err(error);
-  }
-  progress.finish(true);
   startup_phase(name, "confirming_run");
   state["pending"] = json!(false);
   config::atomic_write(&state_path(paths, name), &serde_json::to_vec(&state)?)?;
@@ -1491,6 +1457,36 @@ mod tests {
   }
 
   #[test]
+  fn retired_ui_receipt_does_not_allow_stop_confirmation() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = config::Paths {
+      config: dir.path().join("config"),
+      data: dir.path().join("data"),
+      runtime: dir.path().join("run"),
+      qualification_projection: None,
+    };
+    let name = "retired-worker";
+    fs::create_dir_all(&paths.runtime).unwrap();
+    config::atomic_write(
+      &state_path(&paths, name),
+      &serde_json::to_vec(&json!({
+        "run_id":"r-old","revision":"a".repeat(64),"pending":false,"attempted":[],"stopped":[]
+      }))
+      .unwrap(),
+    )
+    .unwrap();
+    let receipt = paths.runtime.join(format!("{name}.isos-external.json"));
+    fs::write(&receipt, "former owner receipt").unwrap();
+    let error = stop(&paths, name).unwrap_err();
+    assert!(error.to_string().contains("previous IsOS version"));
+    assert!(receipt.is_file());
+    assert!(!last_stop_path(&paths, name).exists());
+    let run = selected(&paths, name).unwrap().unwrap();
+    assert_eq!(run["stop_requested"], true);
+    assert_eq!(run["pending"], true);
+  }
+
+  #[test]
   fn startup_status_hides_prior_run_and_shows_cancellation() {
     let dir = tempfile::tempdir().unwrap();
     let paths = config::Paths {
@@ -1519,7 +1515,7 @@ mod tests {
       "starting_package_services",
       "starting_owner:eos-primary",
       "starting_owner:ei",
-      "starting_isos_workers",
+      "confirming_run",
     ] {
       startup_phase(name, phase);
       let pending = status(&paths, name).unwrap();

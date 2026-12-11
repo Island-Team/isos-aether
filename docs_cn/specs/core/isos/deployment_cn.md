@@ -72,7 +72,6 @@ IsOS 根据完整的 `node_type` 和精确的 `package` 锁定解析软件包贡
 
 | 执行归属方 | 软件包节点托管 |
 | --- | --- |
-| IsOS | 启动 `isos.ui.external.v1` 工作进程，通过私有 Unix 套接字转发已准入的工作台请求。工作进程可在自己的进程内调用 C 库。IsOS 托管工作进程协议。 |
 | EI | 通过 Python `ctypes` 加载 Linux 上的 `isos_node_v1` 插件，或启动受监督的 `ei.owner.stage.v1` 工作进程，通过其私有 Unix 套接字通信。 |
 | EOS | 软件节点使用 `isos_node_v1`，服务绑定的硬件适配器使用 `isos_node_v2`，由资源池提供数据的媒体节点使用 `isos_node_v3`。执行器命令经 Dispatcher 准入后才到达适配器。 |
 

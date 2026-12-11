@@ -12,7 +12,7 @@ Two shared interfaces support the three execution owners. These five parts descr
 
 **Foundation.** The [shared foundation][doc:sdk.foundation] supplies clocks, identities, diagnostics, and native bindings in Rust and Python. A [bounded CPU bridge][doc:sdk.infra] supports transport. `isos-infra` is reserved for ML infrastructure.
 
-**IsOS.** The [IsOS SDK][doc:sdk.isos] authors and hosts external UI workers through Rust `isos-node-sdk`.
+**IsOS.** Use the [IsOS SDK][doc:sdk.isos] to author built-in Rust UI nodes invoked by the IsOS server.
 
 **EI.** The [EI SDK][doc:sdk.ei.authoring] authors Python nodes through `ei.lib.node`, with Cognition and Mission libraries and worker hosting.
 
@@ -28,7 +28,7 @@ Choose the behavior your node supplies. Start with the corresponding example or 
 
 | What you are building | Start here |
 | --- | --- |
-| A workbench input or readout | [Run a single-file Rust worker][doc:sdk.isos.run-the-single-file-example]. The IsOS external UI host accepts explicit input and read calls. Generic graph edges to contributed UI nodes remain unavailable. |
+| A Workbench input or readout | [Run a single-file Rust node][doc:sdk.isos.run-the-single-file-example]. The server dispatches registered UI events. |
 | A Python node for cognition or task processing | [Declare, inspect and run an EI node locally][doc:sdk.ei.authoring]. For deployment, select a supported [native or external worker host][doc:sdk.ei.worker]. The synchronous external protocol has no background publication. |
 | A software processing node or skill for EOS | [Run a single-file Rust node][doc:sdk.eos.start-with-one-file]. Read the execution interfaces for hosting limits and the [pool dependency contract][doc:sdk.eos.pools] for admitted resource access. |
 | A hardware adapter | [Declare a hardware adapter contribution][doc:sdk.eos.hardware]. The package service implements the device, EOS owns its lifecycle, and Dispatcher admits each actuator command. |

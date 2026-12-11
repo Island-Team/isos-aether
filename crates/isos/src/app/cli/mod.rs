@@ -464,7 +464,7 @@ pub(crate) enum PackageCommand {
   /// Scaffold a node SDK package in a fresh directory.
   New {
     id: String,
-    /// Select the SDK interface. Defaults to isos.ui.external.v1.
+    /// Select the SDK interface. Defaults to ei.owner.stage.v1.
     #[arg(long)]
     interface: Option<authoring::TargetInterface>,
     #[arg(long)]

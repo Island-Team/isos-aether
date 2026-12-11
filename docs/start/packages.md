@@ -9,7 +9,7 @@ The IsOS package manager prepares the exact releases a graph can use. Find a pac
 
 ## How the parts fit together
 
-Authors use the **SDK** to declare package contributions such as nodes, datatypes, services, adapters, node sets, and complete graphs. A release manifest describes those contributions and binds the archive. GitHub hosts release assets. The **Package Center** approves releases, serves the live catalog, and publishes a signed index. The **IsOS manager** verifies releases, installs them in a local store, and records receipts. A saved graph selects installed contributions. At Check, Apply, and Run, the manager and the selected owners admit the graph and its routes. The IsOS owner handles UI workers, EI handles cognition and execution workflows, and EOS handles devices and command admission.
+Authors use the **SDK** to declare package contributions such as nodes, datatypes, services, adapters, node sets, and complete graphs. A release manifest describes those contributions and binds the archive. GitHub hosts release assets. The **Package Center** approves releases, serves the live catalog, and publishes a signed index. The **IsOS manager** verifies releases, installs them in a local store, and records receipts. A saved graph selects installed contributions. At Check, Apply, and Run, the manager and the selected owners admit the graph and its routes. The IsOS server handles built-in UI events, EI handles cognition and execution workflows, and EOS handles devices and command admission.
 
 | Identifier | What it selects |
 | --- | --- |

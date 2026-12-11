@@ -69,22 +69,6 @@ pub fn read_line(
   Ok(None)
 }
 
-/// Connect, write, and read one line with a single monotonic deadline.
-#[cfg(target_os = "linux")]
-pub fn exchange_line(
-  path: &Path,
-  request: &[u8],
-  reply_limit: usize,
-  timeout: Duration,
-) -> io::Result<Option<Vec<u8>>> {
-  let deadline = Instant::now()
-    .checked_add(timeout)
-    .ok_or(io::ErrorKind::InvalidInput)?;
-  let mut stream = crate::bridge::connect_bounded(path, remaining(deadline)?)?;
-  write_until(&mut stream, request, deadline)?;
-  read_line(&mut stream, reply_limit, deadline)
-}
-
 /// Send a request, close the write half, and read one bounded reply through peer EOF.
 /// Connect, writes, and reads share one monotonic deadline. A failed exchange sends no retry.
 #[cfg(target_os = "linux")]

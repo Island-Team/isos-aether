@@ -2,19 +2,28 @@
 
 [English][doc:foundation.design:en] | [系统架构][doc:system.overview]
 
-**目标设计。** IsOS 使用一套软件包流程、一个版本化类型注册表和三种执行方式。仓库的 `contract/` 保留本仓库拥有的手写 Protobuf 源文件和静态节点配置档。外部软件包携带自己的 Protobuf 源文件。构建将生成的目录、模式和绑定写入 `data/`。CLI 从 SDK 源码导出节点声明，源码构建和已安装产品通过同一个验证存储注册软件包。迁移期间，[节点注册表][doc:sdk.node.registry-and-inspection]与[软件包源码入口][doc:sdk.package.scaffolds]仍是已实现的契约。
+**目标设计。** IsOS 使用一套软件包流程、一个版本化类型注册表及适用于三条进程内路径和一条进程外路径的统一节点配置档。仓库的 `contract/` 保留本仓库拥有的手写 Protobuf 源文件和静态节点配置档。外部软件包携带自己的 Protobuf 源文件。构建将生成的目录、模式和绑定写入 `data/`。CLI 从 SDK 源码导出节点声明，源码构建和已安装产品通过同一个验证存储注册软件包。迁移期间，[节点注册表][doc:sdk.node.registry-and-inspection]与[软件包源码入口][doc:sdk.package.scaffolds]仍是已实现的契约。
 
 ## 执行方式
 
-三种方式描述每次调用经过的边界。一个节点通向设备或服务的调用链可以组合多种方式。
+执行路径描述一次调用的边界。节点到设备或服务的调用链可以组合多条路径。
 
-| 方式 | 调用边界 | 生命周期 |
+| 路径 | 调用边界 | 可用性及生命周期 |
 | --- | --- | --- |
-| 进程内直接调用 SDK | 宿主使用本语言调用类型化方法。IsOS 和 EOS 使用 Rust SDK，EI 的 Python 回调、调度、队列和取消由 Python SDK 处理。 | 归属方构造实例并负责回调生命周期和 Stop。 |
-| 进程内 C ABI 插件 | 宿主加载已验证的库并调用其版本化 C 函数表。C 是受支持的插件 ABI。Rust 和 C++ 可导出该表，EI 可通过 Python 绑定调用其支持的函数表。 | 归属方验证 ABI，并管理不透明句柄、借用缓冲区及 Stop。库以宿主进程的内存权限运行。 |
-| 进程外客户端与服务 | 客户端通过已声明的协议调用独立进程，例如 Unix 套接字上的帧消息、HTTP 或 gRPC。 | 受管 worker 由其直属归属方监督。独立部署的服务有自己的生命周期，客户端负责连接期限和取消。 |
+| Rust SDK 直接调用 | IsOS 或 EOS 调用编入所属方的类型化节点。生成的原生注册表将声明解析为构造函数。 | 源码与安装版均提供内置节点。所属方创建节点、调用回调并确认 Stop。 |
+| Python SDK 直接调用 | EI 通过 EI SDK 在所属方进程内调用类型化 Python 回调。 | 两种产品模式均提供内置节点。EI 管理队列、回调生命周期、取消与 Stop。 |
+| 进程内 C ABI 插件 | 支持该接口的所属方加载精确验证的库，调用带版本的 C 函数表。Rust 与 C++ 均可导出该表。 | 所属方公布 ABI 支持时准入已验证外部软件包。所属方校验 ABI，管理不透明句柄、缓冲区生命周期及 Stop。 |
+| 进程外客户端与服务 | 客户端通过已准入的 IPC 或网络协议调用独立进程。 | 所属方监督直属工作进程。独立部署的服务自行管理生命周期，客户端管理截止时间与取消。 |
 
-EOS 可以通过 C ABI 调用硬件适配器，再由适配器经 IPC 调用独立设备服务。两次调用中的 Dispatcher 准入及设备 Stop 证明仍归 EOS。条件允许时使用较粗粒度的 C ABI 调用。高频媒体应验证有界二进制缓冲区或池资源交接，并将复制、序列化及调度计入总成本。[原生 ABI][doc:sdk.native]
+原生注册表由构建生成，用于发现 SDK 声明。它不新增模块加载能力或执行路径。仓库贡献者可添加直接调用的内置节点并构建产品。预构建产品通过所属方公布的外部接口接纳节点。IsOS 和 EOS 直接使用 Rust `isos-foundation` 库提供的通用工作进程原语。EOS 原生硬件适配器调用服务时，Dispatcher 准入和设备 Stop 证明仍由 EOS 负责。[开发指南][doc:develop.node-execution]
+
+## 共享配置档与 IsOS UI 事件
+
+一个保存图配置档通过活动注册表选择每个节点的精确类型 ID、启用状态、设置、端口及连接。注册声明拥有实现引用及类型化接口。展示元数据让客户端选择受支持的渲染组件。各所属方投影保留相同节点身份及生效设置。各实现负责在自身边界校验模式及准入。
+
+IsOS Rust 服务器拥有 UI 节点实例。浏览器使用受支持的组件渲染界面，向选定节点提交类型化事件。按钮点击或输入块提交形成发往服务器的请求。服务器在调用节点前校验节点身份、运行与修订、事件可用性及载荷类型。输出须通过 IsOS 既有的路由及投递检查。渲染元数据不授予浏览器路由、执行器或软件包加载权限。本次切换停用 IsOS 外部 UI 工作进程接口。
+
+源码版和安装版构建同一注册表与界面组件。安装包携带源码构建所准备的已审阅生成清单。两种模式的 Check、Apply 与 Run 解析相同配置档并校验相同接口。验收使用源码不可见时的已安装产物。运行时依赖检出目录的路径仅作为开发流程，或从产品接口中省略。
 
 ## 共享基础库与统一类型注册表
 
@@ -33,7 +42,7 @@ EOS 可以通过 C ABI 调用硬件适配器，再由适配器经 IPC 调用独�
 }
 ```
 
-**范围与准入。** 管理器将规范清单和精确选择的软件包合成为只读目录。各归属方在目录中解析其支持的实现、端口和路由。类型一致提供载荷兼容性，归属方准入决定投递、资源使用、实例化及执行器权限。Rust 和 EI 绑定应复用同一组描述符与冲突夹具，并验证仍受支持的旧版读取器。[数据类型契约][doc:sdk.node.unified-datatype-registration]
+**范围与准入。** 管理器将规范清单和精确选择的软件包合成为只读目录。各归属方在目录中解析其支持的实现、端口和路由。类型一致提供载荷兼容性，归属方准入决定投递、资源使用、实例化及执行器权限。Rust 和 EI 绑定应复用同一组描述符与冲突夹具。[数据类型契约][doc:sdk.node.unified-datatype-registration]
 
 ## 静态契约与生成目录
 
@@ -97,7 +106,7 @@ contract/
 
 ## 软件包脚手架与可编辑配置
 
-**计划中的 CLI。** `isos new` 可作为现有 `isos pkg new` 流程的简短入口。为所选接口创建完整的默认模板，其中包括包身份、源码目标、Protobuf 示例类型、SDK 节点、可编辑配置以及验收探针。默认仍使用 IsOS UI worker。EI 阶段及 EOS 软件模板采用相同布局，并选用所属归属方的构建输入。新模板使用随附默认值即可通过常规 CLI 构建和注册。
+**计划中的 CLI。** `isos new` 可作为现有 `isos pkg new` 流程的简短入口。为所选接口创建完整的默认模板，其中包括包身份、源码目标、Protobuf 示例类型、SDK 节点、可编辑配置以及验收探针。EI 阶段及 EOS 软件模板采用相同布局，并选用所属归属方的构建输入。新模板使用随附默认值即可通过常规 CLI 构建和注册。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -106,7 +115,7 @@ contract/
 | `config/package.example.jsonc` | 手写的自定义指南，说明重要字段、默认值与修改时机。 |
 | `release.json`、`node-types.json`、`types.json` | 构建输出及已验证软件包中的机器生成严格 JSON。 |
 
-源码与部署的可编辑配置使用 TOML。只有显式覆盖值进入编写及配置解析流程。默认值由所属声明维护，脚手架注释与 JSONC 指南显示同样的值。JSONC 指南说明自定义方式，生成的 JSON 向读取方报告软件包及其声明。默认 TOML 源码格式作为版本化变更引入，现有 JSON 及旧版 TOML 源码入口仍按已有规则读取。
+源码与部署的可编辑配置使用 TOML。只有显式覆盖值进入编写及配置解析流程。默认值由所属声明维护，脚手架注释与 JSONC 指南显示同样的值。JSONC 指南说明自定义方式，生成的 JSON 向读取方报告软件包及其声明。默认 TOML 源码格式作为版本化变更引入。当前入口与替代入口各有编写契约，替代入口通过验收后移除已停用读取器。
 
 以计数器为例，TOML 模板可以注明生效的默认值，JSONC 指南可以展示对应的自定义写法。下列示例说明计划中的模板约定。
 
@@ -131,8 +140,8 @@ contract/
 
 <!-- doc-links:start -->
 [doc:contracts]: <docs_cn/api/type/descriptors_cn.md#doc-contract-sources>
+[doc:develop.node-execution]: <docs_cn/develop/node-execution_cn.md>
 [doc:foundation.design:en]: <foundation_design.md>
-[doc:sdk.native]: <docs_cn/api/node/native_cn.md>
 [doc:sdk.node.registry-and-inspection]: <docs_cn/api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.unified-datatype-registration]: <docs_cn/api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.package.scaffolds]: <docs_cn/api/package/scaffolds_cn.md>

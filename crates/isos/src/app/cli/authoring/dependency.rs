@@ -5,7 +5,6 @@ use super::{
 use crate::domain::packages::catalog_index::InstallIndex;
 use anyhow::{Context, Result, ensure};
 use std::{fs::File, io::Write, path::Path};
-use toml_edit::{ArrayOfTables, DocumentMut, ImDocument, InlineTable, Item, Table, Value};
 
 pub(crate) fn add_dependency(
   source: &Path,
@@ -24,7 +23,6 @@ pub(crate) fn add_dependency(
     metadata,
     text,
     mut spec,
-    json,
   } = source_manifest::load(&source)?;
   let manifest = path.file_name().unwrap_or_default().to_string_lossy();
   super::packages::validate_identity(&spec.package.id, &spec.package.version)?;
@@ -78,17 +76,9 @@ pub(crate) fn add_dependency(
   if existing.is_some() && !normalize {
     return Ok(());
   }
-  let bytes = if json {
-    let mut document: serde_json::Value = serde_json::from_str(&text)?;
-    document["dependencies"] = serde_json::to_value(&spec.dependencies)?;
-    source_manifest::encode_json(&document)?
-  } else {
-    match existing {
-      Some(position) => normalize_id(text, position, &dependency.id)?,
-      None => append_dependency(&text, dependency, uuid)?,
-    }
-    .into_bytes()
-  };
+  let mut document: serde_json::Value = serde_json::from_str(&text)?;
+  document["dependencies"] = serde_json::to_value(&spec.dependencies)?;
+  let bytes = source_manifest::encode_json(&document)?;
   ensure!(
     bytes.len() <= source_manifest::MAX_BYTES,
     "package source manifest exceeds 1 MiB"
@@ -100,62 +90,4 @@ pub(crate) fn add_dependency(
   staged.persist(&path)?;
   directory.sync_all()?;
   Ok(())
-}
-
-fn normalize_id(mut text: String, position: usize, id: &str) -> Result<String> {
-  let document = ImDocument::parse(text.as_str())?;
-  let span = document
-    .get("dependencies")
-    .and_then(|entries| entries.get(position))
-    .and_then(|entry| entry.get("id"))
-    .and_then(Item::span)
-    .context("dependency ID has no editable TOML value")?;
-  let token = &text[span.clone()];
-  // Edit only the string body so the original delimiters and surrounding
-  // text survive even when the document uses inline or multiline tables.
-  let delimiter = ["'''", "\"\"\"", "'", "\""]
-    .into_iter()
-    .find(|delimiter| token.starts_with(delimiter))
-    .context("dependency ID is not a TOML string")?;
-  let body = &token[delimiter.len()..token.len() - delimiter.len()];
-  let newline = if delimiter.len() == 3 && body.starts_with("\r\n") {
-    2
-  } else {
-    usize::from(delimiter.len() == 3 && body.starts_with('\n'))
-  };
-  text.replace_range(
-    span.start + delimiter.len() + newline..span.end - delimiter.len(),
-    id,
-  );
-  Ok(text)
-}
-
-fn append_dependency(text: &str, dependency: &PackageDependency, uuid: &str) -> Result<String> {
-  let mut document: DocumentMut = text.parse()?;
-  let fields = [
-    ("id", dependency.id.as_str()),
-    ("version", dependency.version.as_str()),
-    ("uuid", uuid),
-  ];
-  match document
-    .entry("dependencies")
-    .or_insert(Item::ArrayOfTables(ArrayOfTables::new()))
-  {
-    Item::ArrayOfTables(entries) => {
-      let mut table = Table::new();
-      for (key, value) in fields {
-        table[key] = toml_edit::value(value);
-      }
-      entries.push(table);
-    }
-    Item::Value(Value::Array(entries)) => {
-      let mut table = InlineTable::new();
-      for (key, value) in fields {
-        table.insert(key, value.into());
-      }
-      entries.push(table);
-    }
-    _ => anyhow::bail!("dependencies must be a TOML array"),
-  }
-  Ok(document.to_string())
 }

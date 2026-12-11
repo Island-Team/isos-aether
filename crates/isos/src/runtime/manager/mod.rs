@@ -306,7 +306,6 @@ mod identity_tests {
 
 mod operations;
 pub(crate) mod owner_deployment;
-pub(crate) mod isos_external;
 pub(crate) mod package_services;
 #[cfg(test)]
 mod package_service_config_tests;

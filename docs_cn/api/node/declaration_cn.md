@@ -183,7 +183,6 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 
 | 核心 | 支持的贡献实现 | 当前图限制 |
 | --- | --- | --- |
-| IsOS | `isos.ui.external.v1`、版本 `1`、`unix-socket-v1` 直属子进程；[请求/应答契约][doc:nodes.isos] | 声明的 UI 端口支持独立输入和读取；连接此节点的图边会被拒绝。 |
 | EI | Linux `isos_node_v1` `.so` 或 `ei.owner.stage.v1` 外部工作进程；[EI 节点契约][doc:sdk.ei.worker.ei-activation-nodes] | 执行器交付仍须经过 EI 运行／路径检查与 EOS 准入。 |
 | EOS | Linux 软件节点使用 `isos_node_v1`，服务绑定适配器使用 `isos_node_v2`，以数据池为媒介的媒体节点使用 `isos_node_v3`。[原生 ABI][doc:sdk.native]和 [EOS 贡献契约][doc:interfaces.server.eos.eos-package-node-contributions]定义各执行路径。 | v2 服务绑定执行器需要声明的 Dispatcher 路由，v2 没有类型化软件输入回调。v3 媒体路径没有执行器权限。 |
 
@@ -199,7 +198,6 @@ Rust 节点可以保留注入的 `Runtime`，并调用 `runtime.log(NodeLogLevel
 [doc:isos.first-deployment]: <../../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../../start_cn.md>
 [doc:nodes.eos.dispatcher.dispatcherparts-group]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher-dispatcherparts-group>
-[doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:sdk.ei.worker.ei-activation-nodes]: <../../specs/core/ei/worker_cn.md#doc-sdk-ei-worker-ei-activation-nodes>
 [doc:sdk.native]: <native_cn.md>
 [doc:sdk.node.custom-node-registry-v023]: <registry-and-inspection_cn.md#doc-sdk-node-custom-node-registry-v023>

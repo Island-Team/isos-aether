@@ -45,6 +45,62 @@ fn activation_builder_uses_the_canonical_payload() {
 }
 
 #[test]
+fn workbench_callbacks_emit_canonical_outputs_from_native_declarations() -> Result<()> {
+  let definitions = declarations()?;
+  let button = definitions
+    .iter()
+    .find(|entry| entry["id"] == "isos.ui.button.trigger@v0.2")
+    .unwrap();
+  let text = definitions
+    .iter()
+    .find(|entry| entry["id"] == "isos.ui.text.input@v0.2")
+    .unwrap();
+  for (profile, host, component, event) in [
+    (button, Host::Button, "button", "activate"),
+    (text, Host::Text, "text_input", "submit"),
+  ] {
+    assert_eq!(profile["implementation"]["kind"], "built_in");
+    assert_eq!(
+      profile["extensions"][0]["config"],
+      json!({"component":component,"event":event})
+    );
+    let mut instance = json!({"node_type":profile["id"]});
+    assert_eq!(isos_node::workbench_host(&instance), Some(host));
+    instance["package"] = json!({"id":"vendor/untrusted","version":"1.0.0"});
+    assert!(isos_node::workbench_host(&instance).is_none());
+  }
+  let button_instance = json!({"node_type":button["id"]});
+  let click = json!({"event_id":"click-1","kind":"activate"});
+  assert_eq!(
+    isos_node::dispatch_ui_event(&button_instance, "activate", click.clone())?,
+    click
+  );
+  assert!(isos_node::dispatch_ui_event(&button_instance, "submit", click.clone()).is_err());
+  let wrong_settings = json!({"node_type":button["id"],"settings":{"undeclared":true}});
+  assert!(isos_node::dispatch_ui_event(&wrong_settings, "activate", click).is_err());
+  assert!(isos_node::dispatch_ui_event(
+    &button_instance,
+    "activate",
+    json!({"event_id":"click-1","kind":"command"})
+  )
+  .is_err());
+  let text_instance = json!({"node_type":text["id"]});
+  let submit = |value: &str| {
+    isos_node::dispatch_ui_event(
+      &text_instance,
+      "submit",
+      json!({
+        "text":value,"message_id":"message-1","source_id":"isos/ui/text/goal","source_time":"2026-12-11T00:00:00Z","sequence":0
+      }),
+    )
+  };
+  assert_eq!(submit("test goal")?["text"], "test goal");
+  assert!(submit("  ").is_err());
+  assert!(submit(&"🦾".repeat(16384)).is_err());
+  Ok(())
+}
+
+#[test]
 fn route_claim_requires_exact_compiled_port_and_protocol() -> Result<()> {
   let mut route = json!({"source_type":"isos.ui.button.trigger@v0.2","output":"activation",
     "target_type":"ei.bridge.input.trigger@v0.2","input":"activation",

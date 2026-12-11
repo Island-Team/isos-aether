@@ -399,7 +399,6 @@ pub(in crate::domain::packages) fn plan(
         entry.owners.push(match role {
           software::OwnerLane::Ei => "ei",
           software::OwnerLane::EosSoftware => "eos-software",
-          software::OwnerLane::IsosUi => "isos-ui",
         });
       }
     }

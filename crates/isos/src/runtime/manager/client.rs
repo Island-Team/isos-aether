@@ -1,4 +1,5 @@
 use super::*;
+use isos_foundation::unix_stream::{read_line, write_until};
 use std::{
   collections::HashMap,
   path::PathBuf,
@@ -93,32 +94,9 @@ pub(crate) fn manager_status_for_http(paths: &config::Paths, name: &str) -> Resu
     )?;
   let mut request_bytes = serde_json::to_vec(&request)?;
   request_bytes.push(b'\n');
-  let remaining = deadline.saturating_duration_since(Instant::now());
-  ensure!(!remaining.is_zero(), "manager status deadline expired");
-  stream.set_write_timeout(Some(remaining))?;
-  stream.write_all(&request_bytes)?;
-  ensure!(
-    Instant::now() <= deadline,
-    "manager status deadline expired"
-  );
-  let mut line = Vec::new();
-  loop {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    ensure!(!remaining.is_zero(), "manager status deadline expired");
-    stream.set_read_timeout(Some(remaining))?;
-    let mut chunk = [0u8; 4096];
-    let count = stream.read(&mut chunk)?;
-    ensure!(count > 0, "manager status response ended early");
-    line.extend_from_slice(&chunk[..count]);
-    ensure!(
-      line.len() <= 1024 * 1024,
-      "manager status response is too large"
-    );
-    if let Some(end) = line.iter().position(|byte| *byte == b'\n') {
-      line.truncate(end);
-      break;
-    }
-  }
+  write_until(&mut stream, &request_bytes, deadline)?;
+  let line = read_line(&mut stream, 1024 * 1024, deadline)?
+    .context("manager status response ended early or exceeds 1 MiB")?;
   ensure!(
     Instant::now() <= deadline,
     "manager status deadline expired"
@@ -323,21 +301,10 @@ pub(crate) fn manager_request(paths: &config::Paths, request: WireCommand) -> Re
       started_at.elapsed().as_millis() as u64,
     );
   }
-  let mut line = Vec::new();
-  loop {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    ensure!(!remaining.is_zero(), "manager response deadline expired");
-    stream.set_read_timeout(Some(remaining))?;
-    let mut chunk = [0; 8192];
-    let count = stream.read(&mut chunk)?;
-    ensure!(count > 0, "manager response ended early");
-    let end = chunk[..count].iter().position(|byte| *byte == b'\n');
-    line.extend_from_slice(&chunk[..end.unwrap_or(count)]);
-    ensure!(line.len() <= 1_048_576, "manager response exceeds 1 MB");
-    if end.is_some() {
-      break;
-    }
-  }
+  // Manager command replies retain the historical 1 MiB JSON body bound;
+  // the Foundation frame limit also counts the newline.
+  let line = read_line(&mut stream, 1024 * 1024 + 1, deadline)?
+    .context("manager response ended early or exceeds 1 MiB")?;
   if timed {
     emit_phase_timing(
       op,

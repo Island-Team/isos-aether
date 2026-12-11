@@ -2,10 +2,6 @@
 
 #[path = "support/authoring_metadata.rs"]
 mod authoring_metadata;
-#[path = "support/isos_endpoint_qualification.rs"]
-mod isos_endpoint_qualification;
-#[path = "support/isos_worker_qualification.rs"]
-mod isos_worker_qualification;
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
@@ -14,7 +10,6 @@ fn scaffold_build_verify_and_install_source() {
   let temp = tempfile::tempdir().unwrap();
   let checkout = temp.path().join("filter");
   let archive_dir = temp.path().join("bundle");
-  let sdk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../isos-node-sdk");
   let binary = env!("CARGO_BIN_EXE_isos");
   let invoke = |args: &[&str]| {
     Command::new(binary)
@@ -44,17 +39,22 @@ fn scaffold_build_verify_and_install_source() {
     "pkg",
     "new",
     "test/filter",
-    "--sdk-source",
-    sdk.to_str().unwrap(),
+    "--interface",
+    "isos_node_v1",
     "--output",
     checkout.to_str().unwrap(),
   ]);
   assert!(!temp.path().join("home").exists());
-  fs::copy(
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock"),
-    checkout.join("Cargo.lock"),
-  )
-  .unwrap();
+  let removed = invoke(&[
+    "pkg",
+    "new",
+    "test/obsolete",
+    "--interface",
+    "isos.ui.external.v1",
+  ]);
+  assert!(!removed.status.success());
+  assert!(!temp.path().join("obsolete").exists());
+
   isos(&[
     "pkg",
     "build",
@@ -74,15 +74,15 @@ fn scaffold_build_verify_and_install_source() {
   assert_eq!(release["contracts"][0], "isos.package-lineage.v1");
   assert_eq!(
     release["node_contributions"]["node_types"][0]["id"],
-    "isos.ui.pkg-test-filter.scale@v0.2"
+    "eos.software.pkg-test-filter.count@v0.2"
   );
   let source: serde_json::Value =
     serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
-  assert_eq!(source["nodes"][0]["interface"], "isos.ui.external.v1");
+  assert_eq!(source["nodes"][0]["interface"], "isos_node_v1");
   assert!(source["nodes"][0].get("language").is_none());
   assert_eq!(
-    release["node_contributions"]["processes"][0]["lifecycle_adapter"],
-    "unix-socket-v1"
+    release["node_contributions"]["libraries"][0]["path"],
+    "lib/eos-node.so"
   );
   let uuid = source["package"]["uuid"].as_str().unwrap();
   assert_eq!(release["contracts"][1], format!("isos.package-uuid.{uuid}"));
@@ -200,16 +200,17 @@ fn scaffold_build_verify_and_install_source() {
   source["nodes"]
     .as_array_mut()
     .unwrap()
-    .push(serde_json::json!({"interface":"isos.ui.external.v1","target":"alpha"}));
+    .push(serde_json::json!({"interface":"isos_node_v1","target":"alpha"}));
   fs::write(&source_path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
-  let cargo_dir = checkout.join("src/bin");
-  fs::create_dir(&cargo_dir).unwrap();
-  let worker = fs::read_to_string(checkout.join("src/main.rs")).unwrap();
+  let counter = fs::read_to_string(checkout.join("node.cpp")).unwrap();
   fs::write(
-    cargo_dir.join("alpha.rs"),
-    worker.replace(".scale@v0.2", ".alpha@v0.2"),
+    checkout.join("alpha.cpp"),
+    counter.replace("\"count\",", "\"alpha\","),
   )
   .unwrap();
+  let cmake = checkout.join("CMakeLists.txt");
+  let cmake_source = fs::read_to_string(&cmake).unwrap();
+  fs::write(cmake, cmake_source + "isos_add_eos_node(alpha alpha.cpp)\n").unwrap();
   authoring_metadata::declare(&checkout, "");
   let source_commit = authoring_metadata::commit(&checkout);
   isos(&[
@@ -237,14 +238,11 @@ fn scaffold_build_verify_and_install_source() {
   assert_eq!(contributions["node_types"].as_array().unwrap().len(), 2);
   assert_eq!(
     contributions["node_types"][0]["id"],
-    "isos.ui.pkg-test-filter.alpha@v0.2"
+    "eos.software.pkg-test-filter.alpha@v0.2"
   );
   assert_eq!(contributions["data_types"].as_array().unwrap().len(), 1);
-  assert_eq!(contributions["processes"][0]["entrypoint"], "bin/alpha");
-  assert_eq!(
-    contributions["processes"][1]["entrypoint"],
-    "bin/isos-worker"
-  );
+  assert_eq!(contributions["libraries"][0]["path"], "lib/alpha.so");
+  assert_eq!(contributions["libraries"][1]["path"], "lib/eos-node.so");
   let checked = temp.path().join("candidate");
   let unqualified = invoke(&[
     "pkg",
@@ -274,6 +272,6 @@ fn scaffold_build_verify_and_install_source() {
     .unwrap()
     .map(|entry| entry.unwrap().path().unwrap().into_owned())
     .collect();
-  assert!(paths.contains(&Path::new("bin/alpha").to_path_buf()));
-  assert!(paths.contains(&Path::new("bin/isos-worker").to_path_buf()));
+  assert!(paths.contains(&Path::new("lib/alpha.so").to_path_buf()));
+  assert!(paths.contains(&Path::new("lib/eos-node.so").to_path_buf()));
 }

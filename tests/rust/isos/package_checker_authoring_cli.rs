@@ -355,22 +355,19 @@ fn json_source_links_configuration_datatypes_and_service_dependencies() {
   assert!(!fixture.checkout.join("isos-package.toml").exists());
   assert!(!fixture.checkout.join("build.sh").exists());
   let mut spec = fixture.read_source();
-  let legacy_schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source.v1.json"
-  ))
-  .unwrap();
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source.v2.json"
+    "../../../contract/schemas/isos/package-source.v3.json"
   ))
   .unwrap();
   assert!(jsonschema::is_valid(&schema, &spec));
-  assert!(!jsonschema::is_valid(&legacy_schema, &spec));
   let mut legacy = spec.clone();
   let target = legacy["nodes"][0].as_object_mut().unwrap();
   target.remove("interface");
   target.insert("language".into(), json!("cpp"));
-  assert!(jsonschema::is_valid(&legacy_schema, &legacy));
-  assert!(jsonschema::is_valid(&schema, &legacy));
+  assert!(!jsonschema::is_valid(&schema, &legacy));
+  let mut retired = spec.clone();
+  retired["nodes"][0]["interface"] = json!("isos.ui.external.v1");
+  assert!(!jsonschema::is_valid(&schema, &retired));
 
   spec.as_object_mut().unwrap().remove("nodes");
   spec["package_config"] = json!({});
@@ -481,10 +478,38 @@ fn guided_cpp_checker_is_admitted_before_its_first_check() {
 
 #[test]
 #[ignore = "requires bubblewrap user namespaces, Cargo dependencies, and static GNU libc"]
-fn guided_rust_checker_runs_from_its_installed_archive() {
+fn authored_rust_checker_runs_from_its_installed_archive() {
   let fixture = Fixture::new();
   let sdk = fixture.repository.join("crates/isos-node-sdk");
-  fixture.scaffold("isos.ui.external.v1", Some(sdk.as_os_str()), true);
+  fixture.scaffold("isos_node_v1", None, true);
+  let mut source = fixture.read_source();
+  source.as_object_mut().unwrap().remove("nodes");
+  source["package_config"]["checker"] = json!({"language":"rust","target":"isos-check"});
+  fs::write(
+    fixture.checkout.join("isos-package.json"),
+    serde_json::to_vec_pretty(&source).unwrap(),
+  )
+  .unwrap();
+  fs::write(
+    fixture.checkout.join("Cargo.toml"),
+    format!(
+      r#"[workspace]
+[package]
+name = "fixture-checker"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+isos-node-sdk = {{ path = {sdk:?} }}
+"#
+    ),
+  )
+  .unwrap();
+  fs::create_dir_all(fixture.checkout.join("src/bin")).unwrap();
+  fs::write(
+    fixture.checkout.join("src/bin/isos-check.rs"),
+    include_str!("../../../crates/isos/src/app/cli/authoring/check.rs.in"),
+  )
+  .unwrap();
   fs::copy(
     fixture.repository.join("Cargo.lock"),
     fixture.checkout.join("Cargo.lock"),

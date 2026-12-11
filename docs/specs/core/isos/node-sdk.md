@@ -1,140 +1,59 @@
-# IsOS node SDK and external workers
+# IsOS server-owned UI node SDK
 
-[中文][doc:sdk.isos:zh] | [Graph deployment and process supervision][doc:design.isos] > IsOS node SDK and external workers
+[中文][doc:sdk.isos:zh] | [Graph deployment and process supervision][doc:design.isos] > IsOS server-owned UI node SDK
 
-Use the Rust `isos-node-sdk` crate to declare a node’s typed settings, payloads, ports, and behavior in a leaf source file. The compiled declaration supplies both the catalog entry and the runtime factory. The SDK shares owner-neutral infrastructure with `eos-node-sdk` through `crates/node-sdk/` and provides IsOS metadata and an external-worker adapter. The manager owns graph admission, package verification, and supervision.
+Use the Rust `isos-node-sdk` crate to declare typed settings, payloads, ports, and behavior. The compiled declaration supplies the catalog entry and the runtime factory. The IsOS server owns the active node instance and invokes it after validating the caller, active profile, run and revision.
 
 <a id="choose-the-host"></a>
 
 ## Choose the host
 
-An ordinary independent IsOS contribution runs as a direct-child external UI worker using `isos.ui.external.v1`. Its registered inputs are called explicitly and its outputs are read explicitly through the existing server interface. Generic graph edges to contributed UI nodes remain rejected. Use an existing built-in route only when both endpoint owners advertise that exact route. SDK output publication does not add a transport or actuator authority.
+Repository UI nodes live in `crates/isos-node/<layer>/<group>/<node>.rs`. Source and installed builds run the compiled declaration through the same IsOS server. Use the [execution guides][doc:develop.node-execution] for other owners and verified external package interfaces.
 
-Repository built-ins live in `crates/isos-node/<layer>/<group>/<node>.rs`. They retain their node-owned workbench bindings: Button submits activation through EI and EOS; Vision presents admitted images. A new presentation renderer can require a UI component as well as the node leaf. Reusing a supported primitive avoids adding a separate editor implementation.
+The IsOS UI node profile selects a registered type and settings through the standard saved graph. An IsOS UI event node has `implementation.kind: "built_in"`, `interface: "isos.ui.node.v1"`, and `version: "1"`. Its presentation extension has ID `isos.ui.component`, version `1`, kind `presentation`, and a `config` with a supported component and event. This metadata selects an installed Workbench component. Server admission determines whether the event can reach the node.
+
+| Component | Event | Owning server path |
+| --- | --- | --- |
+| `button` | `activate` | [Button activation][doc:interfaces.server.isos.node-events] |
+| `text_input` | `submit` | [Input submission][doc:interfaces.server.isos.robot-input] |
+
+The browser renders the component and submits a typed request. The Rust node constructs the publication using the admitted event. For cross-owner delivery, IsOS uses the exact applied route and the receiving owner's admission. The browser cannot supply a custom route or grant.
 
 <a id="run-the-single-file-example"></a><a id="doc-sdk-isos-run-the-single-file-example"></a>
 
 ## Run the single-file example
 
-The complete [single-file example](../../../../crates/isos-node-sdk/examples/isos_single_file.rs) declares a scale setting and numeric sample, handles input `sample` and publishes `scaled`. Run from the repository root:
+The [single-file example](../../../../crates/isos-node-sdk/examples/isos_single_file.rs) declares a scale setting and handles typed input `sample` to publish `scaled`. Run from the repository root.
 
 ```sh
 cargo run -p isos-node-sdk --example isos_single_file -- local
 cargo run -p isos-node-sdk --example isos_single_file -- inspect
-mkdir -p data/test/isos-sdk-example
 cargo run -p isos-node-sdk --example isos_single_file -- export data/test/isos-sdk-example/inventory
-examples/isos-sdk/build.sh data/test/isos-sdk-example/package
-isos pkg link example/isos-sdk 0.2.3 "$PWD/data/test/isos-sdk-example/package/payload" --manifest "$PWD/data/test/isos-sdk-example/package/release.json"
-isos config validate tests/fixtures/graph/isos-sdk.nodes.json
 ```
 
-Local execution prints a scaled value (`3 × 2 = 6`). Inspection compiles metadata without opening a worker socket. Export writes review inventory into a fresh directory. The teaching build helper stages an executable, archive and local-link manifest with computed host metadata and digest. Its `github.com/example/isos-sdk` asset URL is a placeholder; supply real release provenance and asset hosting before qualification/publication. This helper is not the root package source-build protocol.
-
-The [SDK graph fixture](../../../../tests/fixtures/graph/isos-sdk.nodes.json) runs the `isos.ui.example.scale@v0.2` worker from `example/isos-sdk@0.2.3` with `scale:2`. After revision-checked Apply and Run, call independent input `sample` with `{ "value": 3 }`, then read `scaled` to receive `{ "value": 6 }`. Before a successful publication, the port has no available value. Use the [external-node HTTP interface][doc:interfaces.server.isos] for the active run, revision, and port names.
-
-The owner launches the staged executable with no arguments; it calls `Worker::new(&definition, WorkerConfig::from_env()?)?.serve()`. Explicit `worker` mode does the same. The manager supplies the socket, node path, run/revision fences and effective startup settings through the existing worker environment. No manual socket configuration is needed for an admitted package node.
+Local execution prints the scaled value. Inspection and export exercise the declaration without instantiating a deployed graph node. Export writes deterministic inventory to the selected output directory.
 
 <a id="declare-one-node"></a>
 
 ## Declare one node
 
-Keep settings, payload models, static ports and behavior together in the node leaf. `settings!` and `payload!` generate strict Serde models and closed JSON-object schemas. `Node::metadata()` supplies the versioned type identity and owner placement; `Node::declare(&mut Setup)` adds ports without acquiring resources. `isos_node_sdk::compile::<N>()` compiles declarations and the factory together. Add private helpers beside the node when necessary rather than splitting one declaration across central tables.
+Keep settings, payload models, ports and callbacks in the node leaf. `settings!` and `payload!` generate strict Serde models and closed object schemas. `Node::metadata()` supplies the versioned identity and placement. `Node::declare(&mut Setup)` declares ports without acquiring resources. `isos_node_sdk::compile::<N>()` compiles the declaration and the factory together.
 
-Settings validation and payload validation precede application callbacks. A payload has an exact versioned identity and encoded byte limit; `Setup::input::<P>` and `output::<P>` derive typed ports. Use explicit port options when preserving an existing carrier or protocol. Public reusable payloads follow root `contract/` governance. A local datatype cannot replace a canonical definition, and a new matching schema cannot create a route.
+Declare a versioned datatype and encoded byte limit for each port. `Setup::input::<P>` and `output::<P>` bind typed ports. Use the existing carrier and protocol settings for an admitted route.
 
-`Node::create` receives admitted settings and a `Runtime`; `start` opens resources, `input` handles an admitted value, and `stop` releases resources. Keep declarations and inspection free of device, network and model I/O. Lifecycle callbacks are synchronous and must cooperate with shutdown. Runtime failures and unsuccessful cleanup must remain visible to the composing host.
+`Node::create` receives admitted settings and a `Runtime`. The owner invokes `start`, admits events or inputs, and calls `stop` to release resources. Keep inspection free of device, network and model I/O. Surface callback failures and unconfirmed cleanup to the runtime.
 
 <a id="add-a-repository-built-in"></a>
 
 ## Add a repository built-in
 
-Place a node leaf beneath `crates/isos-node/` using its declared layer/group/type name. Build-time deterministic discovery generates module wiring and the registry collection. Helpers use `<node>_<module>.rs`, `<group>/<group>.rs` or `<layer>/<layer>.rs`. If a handwritten layer root `<layer>/<layer>.rs` is present, it includes `include!(concat!(env!("OUT_DIR"), "/<layer>_modules.rs"));`; a handwritten group root similarly includes `/<layer>_<group>_modules.rs`. Without those roots, generated module roots provide the wiring. Generated outputs are not edited by hand. A new ordinary node needs no parallel catalog tuple or central constructor match.
-
-A declaration does not itself supply owner admission. Keep graph/package validation, run fencing, HTTP/WebSocket transport and direct-child supervision under `crates/isos/`. A new specialized host or renderer must implement and qualify its boundary before a graph can use it. Existing Button and Vision identities and their saved graph instances remain compatible.
+Place the node leaf beneath `crates/isos-node/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Helpers use `<node>_<module>.rs`, `<group>/<group>.rs`, or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
 
 <a id="verify-and-deliver"></a>
 
 ## Verify and deliver
 
-Verify typed success, malformed settings, unknown ports, malformed and oversized values, stale run/revision/path fences, callback failure and Stop at the intended host boundary. Compare built-in catalog identity, ports and exact route claims when moving a declaration. Validate the real repository demo against the compiled inventory; preserving only JSON shape is insufficient.
-
-Inspection and export do not install a package or create a graph instance. Follow the [package contract][doc:sdk.package] for verified release provenance and host assets, then link/install, select an exact pin, validate, Apply, Run, inspect and Stop. The [worker protocol](#choose-the-host) owns the wire exchange; the server interface owns independent input/read admission. See [contributing][doc:contributing.verify-the-changed-boundary] for checks and local evidence.
-
-A contributed node declares `implementation:{"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"}` and an entrypoint in its exact verified package. IsOS starts it as a direct child with `ISOS_NODE_SOCKET`, `ISOS_NODE_PATH`, `ISOS_RUN_ID`, and `ISOS_GRAPH_REVISION`. The child binds a private Unix socket. Each connection carries one newline-terminated JSON request and reply. The 64 KiB limit on each frame includes its newline. [IsOS foundation][doc:sdk.foundation] provides bounded framing. The manager uses one deadline for connect, write and read. Health gets 500 ms, ordinary exchanges get two seconds, and service waits add the requested execution deadline up to 60 seconds. The worker SDK sets separate two-second budgets for request assembly and reply writes. The [manager implementation](../../../../crates/isos/src/runtime/manager/isos_external.rs) defines the executable exchange.
-
-For verified types declaring settings, nonempty instance settings or a nonempty node extension list, IsOS additionally sets `ISOS_NODE_SETTINGS`: a compact UTF-8 JSON object of effective startup settings, combining declared defaults with instance overrides, bounded to 65,536 bytes. Instance settings and extension constraints are validated before any child receipt is created, and this environment value is fixed for the run. Workers read their configuration from this variable; it is separate from live input payloads. Types without any of these configuration inputs receive no variable, and an inherited parent value is removed. The request/reply protocol remains version 1.
-
-<a id="worker-request-and-reply-schema"></a>
-
-### Worker request and reply schema
-
-| Request field | JSON type / unit | Purpose and validation | Absence/default |
-| --- | --- | --- | --- |
-| `schema_version` | integer / — | Literal `1` for this worker protocol. | Required; no default. |
-| `op` | string / — | One of `health`, `capabilities`, `input`, `read`, `stop`, `call`, `action_send`, `action_status`, `action_cancel`. | Required; no default. |
-| `run_id` | string / — | Exact active run fence supplied by IsOS. | Required; no default. |
-| `revision` | string / — | Exact 64-character lowercase hex applied graph revision. | Required; no default. |
-| `node_path` | string / graph path | Exact selected IsOS node path, four ASCII path segments. | Required; no default. |
-| `payload` | JSON value / — | `null` for `health` and `stop`; `{ "port": "<registered input>", "value": <typed value> }` for `input`; `{ "port": "<registered output>", "value": null }` for `read`. | Required, including explicit `null`. |
-
-The optional fenced `capabilities` operation accepts a null payload and returns `operations` as a list of supported `{op,port}` pairs.
-
-For endpoint operations the payload carries the endpoint name `port`, a correlation `id` (1–128 ASCII letters, digits or `._-`) and a typed `value`. Status and cancel carry a null value. Submissions accept `deadline_ms` from 1 to 60000. The reply payload carries `id`, `status`, `result` and optional declared feedback. The SDK retains up to 1024 IDs per run and admits up to 16 active tasks. At capacity it rejects new work. Stop signals cancellation and waits for task termination.
-
-| Reply field | JSON type / unit | Purpose and validation | Absence/default |
-| --- | --- | --- | --- |
-| `schema_version` | integer / — | Echoes literal `1`. | Required. |
-| `ok` | boolean / — | `true` accepts the operation; `false` rejects it. | Required. |
-| `run_id`, `revision`, `node_path` | strings / — | Echo the exact request fences and node path; a mismatch rejects the reply. | Required. |
-| `payload` | JSON value / — | For `read`, the selected registered output value. For `health` and `stop`, no typed value is required. | Required for a typed `read` result; otherwise node-defined. |
-
-The worker must use the selected port's registered data type. IsOS validates an `input` value before sending it and a `read` value before returning it. A worker reply is accepted only when `schema_version`, all three fences, and `ok:true` match. A missing, oversized, incomplete, rejected, or stale reply fails the call; it never becomes a typed output. The HTTP external-node route and its [handler](../../../../crates/isos/src/app/server/routes/nodes.rs) perform the separate caller-side checks and return a `503 owner_unavailable` envelope when the worker exchange fails. Input requires a running deployment; read also permits degraded state. Stop completes only after a fenced reply and child exit. Graph edges to contributed external UI nodes require a registered typed delivery bridge.
-
-The Rust worker SDK writes diagnostics to stderr as single lines beginning with `ISOS_NODE_LOG ` followed by a JSON object with `level`, `event`, `message`, and `port` (a string or null). This channel is independent of the worker socket. The manager adds worker identity from the launch it supervises.
-
-For a registered `count` output, a valid worker read request and success reply are:
-
-```json
-{
-  "schema_version": 1,
-  "op": "read",
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": {
-    "port": "count",
-    "value": null
-  }
-}
-```
-
-```json
-{
-  "schema_version": 1,
-  "ok": true,
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": {
-    "count": 1
-  }
-}
-```
-
-A worker rejection uses `ok:false`. The host rejects this reply and returns an owner-unavailable error to the HTTP caller; the worker's payload does not become graph data.
-
-```json
-{
-  "schema_version": 1,
-  "ok": false,
-  "run_id": "run-1",
-  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "node_path": "isos/ui/community/panel",
-  "payload": null
-}
-```
-
-The exact `count` value above is illustrative: a package must register its own output schema, and IsOS checks the value against that selected schema. The [package process contract][doc:sdk.package.generic-process-contribution] defines entrypoint and resource declarations.
+Apply the same saved profile in a source build and the installed product. From Workbench, exercise the registered event, invalid data, stale run and revision, callback failure, and Stop. Verify that the publication matches the declared output and uses the admitted route. Verify Stop at any receiving owner. See [contributing][doc:contributing.verify-the-changed-boundary] for local evidence.
 
 <a id="presentation"></a><a id="presentation--presentation-descriptor-boundary"></a><a id="presentation-descriptor-boundary"></a><a id="doc-sdk-isos-presentation-descriptor-boundary"></a>
 
@@ -181,11 +100,10 @@ The current IsOS route checks input and run/revision fences, then returns 503 be
 <!-- doc-links:start -->
 [doc:contributing.verify-the-changed-boundary]: <../../../contributing.md#doc-contributing-verify-the-changed-boundary>
 [doc:design.isos]: <../isos.md>
-[doc:interfaces.server.isos]: <../../../api/server/isos.md>
+[doc:develop.node-execution]: <../../../develop/node-execution.md>
+[doc:interfaces.server.isos.node-events]: <../../../api/server/isos.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:sdk.foundation]: <../../../api/node/foundation.md>
+[doc:interfaces.server.isos.robot-input]: <../../../api/server/isos.md#doc-interfaces-server-isos-robot-input>
 [doc:sdk.isos:zh]: <../../../../docs_cn/specs/core/isos/node-sdk_cn.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors.md#doc-sdk-node-node-data-types>
-[doc:sdk.package]: <../../../api.md#doc-api-packages>
-[doc:sdk.package.generic-process-contribution]: <../../../api/package/contributions.md#doc-sdk-package-generic-process-contribution>
 <!-- doc-links:end -->

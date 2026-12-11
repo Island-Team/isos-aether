@@ -6,6 +6,8 @@
 
 A change starts with the interface or workflow that owns the behavior. This guide shows how to find its implementation, keep both documentation languages aligned, and verify the affected boundary before review.
 
+See [node execution development guides][doc:develop.node-execution] to select a supported SDK and verify source and installed behavior.
+
 ## Change workflow
 
 Find the interface in the documentation map and read its implementation in Core before changing behavior. Prepare the component environment through its first-use guide. Create a focused `fix/`, `test/`, `docs/`, or `refactor/` branch from the confirmed target. Preserve unrelated work and use separate worktrees for parallel slices.
@@ -194,8 +196,6 @@ For EI worker publication, qualify a clean scaffold in a loopback-only namespace
 
 For EOS software publication, use the Mock graph and the native package’s admitted software debug input. Verify that the EOS owner emits the expected typed result, rejects invalid and stale input, and confirms Stop. Compare checked release replay against the exact archived probe and sealed owner evidence.
 
-For Rust IsOS UI publication, run `cargo test --locked -p isos --test package_authoring_cli -- --ignored isos_worker_qualification` in a loopback-only namespace with prepared EI and Mock EOS owners and cached Rust build dependencies. Verify exact Workbench input and read, rejection, confirmed Stop and process cleanup. Use the local preflight stub to recheck the attestation.
-
 For IsOS endpoint publication, run `cargo test --locked -p isos --test package_authoring_cli -- --ignored isos_endpoint_qualification` with the same isolated owner and toolchain setup. Verify typed service result, successful action, confirmed cancellation, stale request rejection and confirmed Stop. Check that uncovered or unadmitted endpoints block qualification and that altered endpoint attestation blocks release before local preflight.
 
 For mixed software publication, run `cargo test --locked -p isos --test package_mixed_qualification_cli -- --ignored --nocapture` in a loopback-only namespace with the matching EI and EOS owners, the EI Python interpreter and a C++17 toolchain. Use a cached Rust toolchain for the three-owner fixture. Exercise shared and separate graphs and verify that every declared owner’s evidence is required. Use the local release stub to verify the recheck.
@@ -240,7 +240,7 @@ The package profile CLI suite exercises a copied UUID under the original and a d
 
 **Demo disk-loading acceptance:** Run `cargo test --locked -p isos domain::graph::starter::tests`, `cargo test --locked -p isos app::server::routes::graph_pool::tests`, and `cd ui && npm test -- ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`. These unit and mocked-client checks passed for disk graph/settings and position/mirror reloads, exact-revision saves to `demo`, stale-write rejection, missing files and Git conflict markers without replacing the source files. They do not start hardware. Retain full logs under ignored `data/test/<run-id>/`.
 
-**Node-debug acceptance:** Build the current owner executables with `cargo build --locked -p isos-foundation -p isos -p aether-runtime`, then run `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`. The test also builds and links the SDK example package to exercise all four roles, duplicate requests, conflicting IDs and action cancellation. This isolated real-server/mock-runtime check verifies EI typed publication and passive echo, EOS observation echo, invalid payload/port/allowlist rejection, stale run and saved revision rejection, Ctrl-C detachment and Stop. The owner unit suites additionally cover EOS normal worker delivery, worker failure and overwritten EI samples. Run `cargo test --locked -p aether-system --lib` and `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`. These checks passed for this delivery; they qualify this mock/runtime boundary, not hardware or a published package. Set `ISOS_DEBUG_EVIDENCE` to an ignored absolute directory to retain the integration home and logs.
+**Node-debug acceptance:** Build the current owner executables with `cargo build --locked -p isos-foundation -p isos -p aether-runtime`, then run `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`. This isolated real-server/mock-runtime check verifies EI typed publication and passive echo, EOS observation echo, invalid payload/port/allowlist rejection, stale run and saved revision rejection, Ctrl-C detachment and Stop. The owner unit suites additionally cover EOS normal worker delivery, worker failure and overwritten EI samples. Run `cargo test --locked -p aether-system --lib` and `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`. These checks passed for this delivery; they qualify this mock/runtime boundary, not hardware or a published package. Set `ISOS_DEBUG_EVIDENCE` to an ignored absolute directory to retain the integration home and logs.
 
 **Server connection acceptance:** The same real-server smoke also exercises wrapped graph inputs through button → EI → EOS mock arm, terminal results, duplicate-event deduplication, manager restart with retained owner identity, and status/Stop while incomplete clients occupy each control socket. Run `cargo test --locked -p isos-foundation`, `cargo test --locked -p aether-system --lib`, and `cargo test --locked -p aether-server` for framing, bounded backlogs, slow peers, complete-request queues and shutdown regressions. After building current owner binaries, run `ISOS_AETHER_PROFILE_BIN="$PWD/target/debug/aether-profile" ei/.venv/bin/python -m pytest -q tests/ei/ei/test_cpu_bridge_owner.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_owner_service.py tests/ei/ei/test_eos_link.py`. The explicit binary selection makes a missing real-owner executable fail rather than skip. These checks cover inline/shared-memory exchange, concurrent channel reuse, rejection without replay, Stop cancellation and reopening discovery; they do not qualify physical hardware latency. Keep complete logs in `data/test/<run-id>/`.
 
@@ -292,6 +292,7 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:crates.isos.tests.fixtures.generated-config-preflight]: <../tests/rust/isos/fixtures/generated_config_preflight/README.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events]: <../tests/rust/isos/fixtures/r04_skill_events/README.md>
 [doc:crates.isos.tests.fixtures.skill-selection]: <../tests/rust/isos/fixtures/skill_selection/README.md>
+[doc:develop.node-execution]: <develop/node-execution.md>
 [doc:ei.first-use]: <start/ei.md>
 [doc:ei.tests.benchmarks]: <../tests/ei/benchmarks/README.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README.md>

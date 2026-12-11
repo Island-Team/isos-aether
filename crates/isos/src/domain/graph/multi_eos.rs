@@ -1138,6 +1138,13 @@ pub fn admit_multi_edges(graph: &Value, catalog: &Value) -> Result<Vec<Edge>, Di
   let nodes = saved["nodes"].as_object().expect("validated nodes");
   let mut result = Vec::new();
   for (path, node) in nodes {
+    if path.starts_with("isos/ui/") && !node["package"].is_null() {
+      return Err(problem(
+        format!("/nodes/{}/node_type", pointer_segment(path)),
+        "owner_reader_unavailable",
+        "IsOS UI nodes must select a server built-in without a package pin",
+      ));
+    }
     if definition(node, catalog)
       .is_some_and(|entry| entry["implementation"]["abi"] == "isos_node_v3")
       && (node["inputs"]

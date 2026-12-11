@@ -7,10 +7,9 @@
   "kind": "software",
   "lifecycle": "internal",
   "implementation": {
-    "kind": "external",
+    "kind": "built_in",
     "interface": "isos.ui.node.v1",
-    "version": "1",
-    "lifecycle_adapter": "isos-workbench"
+    "version": "1"
   },
   "capabilities": [
     "bridge"

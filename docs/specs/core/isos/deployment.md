@@ -72,7 +72,6 @@ IsOS resolves a contributed instance by its full `node_type` and exact `package`
 
 | Execution owner | Package node hosting |
 | --- | --- |
-| IsOS | Starts an `isos.ui.external.v1` worker and exchanges admitted Workbench requests over a private Unix socket. A worker can call a C library inside its own process. IsOS hosts the worker protocol. |
 | EI | Loads Linux `isos_node_v1` plugins through Python `ctypes`, or starts a supervised `ei.owner.stage.v1` worker on its private Unix socket. |
 | EOS | Loads `isos_node_v1` for software, `isos_node_v2` for service-bound hardware adapters, or `isos_node_v3` for pool-backed media. Dispatcher admits actuator commands before they reach the adapter. |
 

@@ -1,7 +1,6 @@
 //! Versioned release metadata; downloading is deliberately separate from validation.
 
 pub const EI_PYTHON_WORKER: &str = "ei-python-worker-v1";
-pub(crate) const ISOS_UI_WORKER: &str = "unix-socket-v1";
 pub(crate) const UUID_DEPENDENCY_SCHEMA: &str = "0.2.4";
 
 use anyhow::{Context, Result, ensure};
@@ -10,13 +9,6 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs::File, io::Read, path::Path};
-
-pub(crate) fn is_isos_ui_worker(implementation: &Value) -> bool {
-  *implementation
-    == serde_json::json!({
-      "kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":ISOS_UI_WORKER
-    })
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -821,6 +813,10 @@ impl Release {
             && type_ids.insert(id),
           "invalid or duplicate contributed node type {id}"
         );
+        ensure!(
+          !(node_type["core"] == "isos" && node_type["layer"] == "ui"),
+          "{id}: IsOS UI node types are server built-ins and cannot be contributed by a package"
+        );
         for field in [
           "core",
           "layer",
@@ -968,16 +964,6 @@ impl Release {
           && process.node_type.starts_with(&format!("{owner}.process."))
           && process.node_type.ends_with("@v0.2")
           && node_type["implementation"]["kind"] == "managed_process";
-        let external_ui = node_type["core"] == "isos"
-          && node_type["layer"] == "ui"
-          && process.node_type.starts_with("isos.ui.")
-          && process.node_type.ends_with("@v0.2")
-          && node_type["lifecycle"] == "internal"
-          && is_isos_ui_worker(&node_type["implementation"])
-          && process.lifecycle_adapter == ISOS_UI_WORKER
-          && process.args.is_empty()
-          && process.resources.is_empty()
-          && process.host_inputs.is_empty();
         let python_ei = process.lifecycle_adapter == EI_PYTHON_WORKER
           && node_type["core"] == "ei"
           && node_type["lifecycle"] == "internal"
@@ -1010,9 +996,7 @@ impl Release {
             && node_type["layer"] == "eos_process");
         ensure!(
           process_types.insert(&process.node_type)
-            && (external_ui
-              || python_ei
-              || (current || historical) && node_type["lifecycle"] == "process"),
+            && (python_ei || (current || historical) && node_type["lifecycle"] == "process"),
           "process declaration requires a unique registered process node type and owner"
         );
         ensure!(
@@ -1564,7 +1548,7 @@ mod tests {
   }
 
   #[test]
-  fn external_ui_process_requires_exact_supported_adapter() {
+  fn package_ui_archives_are_rejected_at_release_validation() {
     let mut definition = isos_node::ui::button::trigger::compiled()
       .unwrap()
       .metadata()
@@ -1573,57 +1557,19 @@ mod tests {
     let release = serde_json::json!({"contract":"isos.package@v1","schema_version":"0.2.2","id":"vendor/ui","kind":"component","version":"1.2.3","source_commit":"a".repeat(40),
       "assets":[{"os":"linux","arch":"x86_64","url":"https://github.com/example/ui/releases/download/v1.2.3/ui.tar.gz","size_bytes":1,"sha256":"b".repeat(64)}],
       "node_contributions":{"node_types":[definition],"processes":[{"node_type":"isos.ui.button.trigger@v0.2","entrypoint":"bin/node","lifecycle_adapter":"unix-socket-v1","resources":[]}]}});
-    serde_json::from_value::<Release>(release.clone())
-      .unwrap()
-      .validate()
-      .unwrap();
-    for (pointer, value) in [
-      (
-        "/node_contributions/node_types/0/implementation/interface",
-        serde_json::json!("isos.ui.external.v2"),
-      ),
-      (
-        "/node_contributions/node_types/0/lifecycle",
-        serde_json::json!("process"),
-      ),
-      (
-        "/node_contributions/processes/0/lifecycle_adapter",
-        serde_json::json!("unknown"),
-      ),
-      (
-        "/node_contributions/processes/0/entrypoint",
-        serde_json::json!("../outside"),
-      ),
-    ] {
-      let mut invalid = release.clone();
-      *invalid.pointer_mut(pointer).unwrap() = value;
+
+    let mut spoofed = release.clone();
+    spoofed["node_contributions"]["node_types"][0]["implementation"] =
+      serde_json::json!({"kind":"built_in","interface":"isos.ui.node.v1","version":"1"});
+    for manifest in [release, spoofed] {
+      let error = serde_json::from_value::<Release>(manifest)
+        .unwrap()
+        .validate()
+        .unwrap_err();
       assert!(
-        serde_json::from_value::<Release>(invalid)
-          .unwrap()
-          .validate()
-          .is_err(),
-        "{pointer}"
-      );
-    }
-    for (key, value) in [
-      ("args", serde_json::json!(["ignored"])),
-      (
-        "host_inputs",
-        serde_json::json!([{"name":"FILES","kind":"directory","required":true}]),
-      ),
-      (
-        "resources",
-        serde_json::json!([{"setting":"files","kind":"files","descriptor":"files.json"}]),
-      ),
-    ] {
-      let mut invalid = release.clone();
-      invalid["node_contributions"]["processes"][0][key] = value;
-      assert!(
-        serde_json::from_value::<Release>(invalid)
-          .unwrap()
-          .validate()
-          .is_err(),
-        "{key}"
+        error
+          .to_string()
+          .contains("cannot be contributed by a package")
       );
     }
   }

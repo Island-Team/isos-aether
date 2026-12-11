@@ -1979,11 +1979,8 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   )
   .unwrap();
 
-  let source = project.join("isos-package.json");
-  let spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
-  let scaffold = toml::to_string(&spec).unwrap();
-  fs::remove_file(source).unwrap();
-  let manifest = project.join("isos-package.toml");
+  let manifest = project.join("isos-package.json");
+  let mut spec: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
   let add = |selector, center| {
     run(
       &project,
@@ -1999,43 +1996,46 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
     )
   };
   let pin = json!({"id":"lab/new-name","version":"2.0.0","uuid":UUID});
-  let table = format!(
-    "{scaffold}\n[[dependencies]] # old name for the same release\nversion = \"2.0.0\"\nid  =  'lab/old-name' # preserve this spelling convention\nuuid = \"{UUID}\"\n"
-  );
-  let inline = format!(
-    "dependencies = [{{ id = \"lab/old-name\", version = '2.0.0', uuid = \"{UUID}\" }}] # keep this comment\n{scaffold}"
-  );
-  let multiline = table.replace("'lab/old-name'", "'''\nlab/old-name'''");
-  for (text, selector) in [
-    (&table, "lab/new-name"),
-    (&inline, UUID),
-    (&multiline, "lab/old-name"),
-  ] {
-    fs::write(&manifest, text).unwrap();
+  let obsolete = project.join("isos-package.toml");
+  let legacy_bytes = toml::to_string(&spec).unwrap();
+  fs::rename(&manifest, project.join("saved-package.json")).unwrap();
+  fs::write(&obsolete, &legacy_bytes).unwrap();
+  let denied = add("lab/new-name", "lab");
+  assert!(!denied.status.success());
+  assert!(String::from_utf8_lossy(&denied.stderr).contains("isos-package.json"));
+  assert_eq!(fs::read_to_string(obsolete).unwrap(), legacy_bytes);
+  assert!(!manifest.exists());
+
+  spec["dependencies"] = json!([{"id":"lab/old-name","version":"2.0.0","uuid":UUID}]);
+  let document = serde_json::to_string_pretty(&spec).unwrap();
+  for selector in ["lab/new-name", UUID, "lab/old-name"] {
+    fs::write(&manifest, &document).unwrap();
     assert_eq!(output(add(selector, "lab")), pin);
-    let edited = text.replace("lab/old-name", "lab/new-name");
-    assert_eq!(fs::read_to_string(&manifest).unwrap(), edited);
+    let edited = fs::read_to_string(&manifest).unwrap();
+    let updated: Value = serde_json::from_str(&edited).unwrap();
+    assert_eq!(updated["dependencies"], json!([pin]));
+    assert_eq!(updated["package"], spec["package"]);
     assert_eq!(output(add(selector, "lab")), pin);
     assert_eq!(fs::read_to_string(&manifest).unwrap(), edited);
   }
 
   for (text, center, reason) in [
     (
-      table.replace("lab/old-name", "lab/unreviewed"),
+      document.replace("lab/old-name", "lab/unreviewed"),
       "lab",
       "not a signed alias",
     ),
     (
-      table.replace("2.0.0", "1.0.0"),
+      document.replace("2.0.0", "1.0.0"),
       "lab",
       "already has a different pin",
     ),
     (
-      table.replace(UUID, OTHER_UUID),
+      document.replace(UUID, OTHER_UUID),
       "lab",
       "already has a different pin",
     ),
-    (table.clone(), "collision", "not a signed alias"),
+    (document.clone(), "collision", "not a signed alias"),
   ] {
     fs::write(&manifest, &text).unwrap();
     let rejected = add("lab/new-name", center);

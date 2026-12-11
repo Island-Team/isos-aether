@@ -38,7 +38,7 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 
 **目录故障检查。** `cargo test -p isos --bin isos node_options` 通过 15 项前提条件与锁定选择测试；`cargo test -p isos --bin isos manager_log` 通过嵌套错误与脱敏回归；`cargo test -p isos-foundation --lib` 通过 61 项共享原语测试。管理器单元测试通过 550 项，另有三项显式依赖环境的跳过项。此次修复的命令与输出保留在被忽略的 `data/test/demo-runtime-repair/`。
 
-**节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs`、`cargo test -p isos --bin isos runtime::manager::isos_external` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
+**节点诊断检查。** 运行 `cargo test -p isos --bin isos runtime::logs` 和 `cargo test -p isos --test log_layout_cli -- --test-threads=1`。检查通过，覆盖两种文件格式的节点归属、无效记录隔离、所属服务自动启动、日志轮换，以及其他工作进程故障和恢复期间正常外部工作进程的持续交付。结果保留在被忽略的 `data/test/node-logging/`。
 
 ## 日志验证夹具
 

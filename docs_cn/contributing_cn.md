@@ -6,6 +6,8 @@
 
 先从定义行为的接口或流程着手。本指南说明如何查找其实现、保持两种语言的文档一致，并在评审前验证受影响的边界。
 
+参阅[节点执行开发指南][doc:develop.node-execution]，选择受支持的 SDK 并验证源码与安装版行为。
+
 ## 变更流程
 
 修改行为前，从文档地图找到接口，并阅读对应的 Core 实现。按组件的首次使用指南准备环境。从已确认的目标创建专用的 `fix/`、`test/`、`docs/` 或 `refactor/` 分支，保留无关工作，并为并行任务使用独立工作树。
@@ -196,8 +198,6 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 验证 EOS 软件发布时，使用 Mock 图及原生软件包已准入的软件调试输入。确认 EOS 归属方产生预期类型结果，拒绝无效与过期输入，并确认 Stop。以归档的精确探测文件和封存的归属方证据核对检查发布重放。
 
-验证 Rust IsOS UI 发布时，在仅有环回接口的命名空间中运行 `cargo test --locked -p isos --test package_authoring_cli -- --ignored isos_worker_qualification`，并准备匹配的 EI 与 Mock EOS 归属方以及已缓存的 Rust 构建依赖。验证精确的工作台输入与读取、拒绝行为、确认 Stop 和进程清理。使用本地预检替身重新验证资格凭据。
-
 验证 IsOS 端点发布时，使用相同的隔离归属方与工具链配置运行 `cargo test --locked -p isos --test package_authoring_cli -- --ignored isos_endpoint_qualification`。验证类型化服务结果、动作成功、确认取消、拒绝过期请求及确认 Stop。检查覆盖不足或未准入的端点会使资格检查失败，并验证修改端点凭据会在本地预检前阻止发布。
 
 验证混合软件发布时，在仅有环回接口的命名空间中运行 `cargo test --locked -p isos --test package_mixed_qualification_cli -- --ignored --nocapture`，并准备匹配的 EI 与 EOS 归属方、EI Python 解释器和 C++17 工具链。三个归属方的夹具还需要已缓存的 Rust 构建依赖。分别验证共享图与独立图，确认每个已声明归属方的证据均为必需，并使用本地发布替身验证重新检查。
@@ -242,7 +242,7 @@ bash tests/rust/isos/support/with_checked_release_catalog.sh \
 
 **演示磁盘加载验收：** 运行 `cargo test --locked -p isos domain::graph::starter::tests`、`cargo test --locked -p isos app::server::routes::graph_pool::tests` 及 `cd ui && npm test -- ../tests/ui/components/isos/NodeGraphManager.selected-catalog.test.tsx`。这些单元和客户端模拟检查已通过，覆盖磁盘图及设置、坐标与镜像重载，按准确修订保存至 `demo`，以及过期写入、文件缺失、Git 冲突标记的拒绝，且不会替换源文件。检查不启动硬件。完整日志保存在忽略的 `data/test/<run-id>/` 下。
 
-**节点调试验收：** 使用 `cargo build --locked -p isos-foundation -p isos -p aether-runtime` 构建当前归属方可执行文件，再运行 `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`。该测试还会构建并链接 SDK 示例包，检查四种角色、请求去重、冲突拒绝和动作取消。此隔离的真实服务器/mock 运行时检查验证 EI 类型化发布与被动 echo、EOS 观测 echo、无效载荷/端口/允许列表拒绝、过期 run 和保存版本拒绝、Ctrl-C 分离及 Stop。归属方单元套件还覆盖 EOS 正常 worker 投递、worker 失败和被覆盖的 EI 样本。运行 `cargo test --locked -p aether-system --lib` 及 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`。本次交付的这些检查已通过，仅证明该 mock/运行时边界，不证明硬件或已发布软件包。将 ISOS_DEBUG_EVIDENCE 设置为被忽略的绝对目录，可保留集成环境及日志。
+**节点调试验收：** 使用 `cargo build --locked -p isos-foundation -p isos -p aether-runtime` 构建当前归属方可执行文件，再运行 `ei/.venv/bin/python tests/rust/isos/node_debug_cli.py`。此隔离的真实服务器/mock 运行时检查验证 EI 类型化发布与被动 echo、EOS 观测 echo、无效载荷/端口/允许列表拒绝、过期 run 和保存版本拒绝、Ctrl-C 分离及 Stop。归属方单元套件还覆盖 EOS 正常 worker 投递、worker 失败和被覆盖的 EI 样本。运行 `cargo test --locked -p aether-system --lib` 及 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_node_debug.py`。本次交付的这些检查已通过，仅证明该 mock/运行时边界，不证明硬件或已发布软件包。将 ISOS_DEBUG_EVIDENCE 设置为被忽略的绝对目录，可保留集成环境及日志。
 
 **服务器连接验收：** 同一真实服务器冒烟检查还覆盖包装图输入经过按钮 → EI → EOS mock 机械臂的完整链路、终态结果、重复事件去重、保留归属方身份的 manager 重启，以及每个控制 socket 存在未完成请求时的状态读取和 Stop。运行 `cargo test --locked -p isos-foundation`、`cargo test --locked -p aether-system --lib` 和 `cargo test --locked -p aether-server`，验证帧解析、有界连接积压、慢速对端、完整请求队列及关闭回归。构建当前归属方程序后，运行 `ISOS_AETHER_PROFILE_BIN="$PWD/target/debug/aether-profile" ei/.venv/bin/python -m pytest -q tests/ei/ei/test_cpu_bridge_owner.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_owner_service.py tests/ei/ei/test_eos_link.py`。显式指定程序使缺少真实归属方可执行文件时失败而非跳过。这些检查覆盖内联/共享内存交换、并发通道复用、不重放的拒绝、Stop 取消及重新打开发现；不证明物理硬件延迟。完整日志保留在 `data/test/<run-id>/`。
 
@@ -294,6 +294,7 @@ cargo test -p isos protobuf_capabilities_require_the_selected_owner_feature
 [doc:crates.isos.tests.fixtures.generated-config-preflight]: <../tests/rust/isos/fixtures/generated_config_preflight/README_cn.md>
 [doc:crates.isos.tests.fixtures.r04-skill-events]: <../tests/rust/isos/fixtures/r04_skill_events/README_cn.md>
 [doc:crates.isos.tests.fixtures.skill-selection]: <../tests/rust/isos/fixtures/skill_selection/README_cn.md>
+[doc:develop.node-execution]: <develop/node-execution_cn.md>
 [doc:ei.first-use]: <start/ei_cn.md>
 [doc:ei.tests.benchmarks]: <../tests/ei/benchmarks/README_cn.md>
 [doc:examples.eos-capability]: <../examples/eos-capability/README_cn.md>

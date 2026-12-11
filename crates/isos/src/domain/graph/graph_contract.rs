@@ -521,6 +521,13 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
             && layer_id == "process"
             && group_id == "component"
             && node_type == "isos.process.component@v0.2";
+          if core_id == "isos" && layer_id == "ui" && !node["package"].is_null() {
+            return Some(diagnostic(
+              format!("{path}/node_type"),
+              "owner_reader_unavailable",
+              "IsOS UI nodes must select a server built-in without a package pin".into(),
+            ));
+          }
           let definition = catalog.and_then(|catalog| type_for_node(catalog, node));
           let registered = builtin_process
             || (node_type.starts_with(&prefix)
@@ -572,8 +579,6 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
                 definition["implementation"]["kind"].as_str(),
                 Some("external" | "native_plugin")
               )
-              && definition["implementation"]
-                != serde_json::json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"})
             {
               return Some(diagnostic(
                 format!("{path}/node_type"),
@@ -590,42 +595,6 @@ pub fn admission_diagnostic(graph: &Value, catalog: Option<&Value>) -> Option<Di
                 "invalid_node_settings",
                 error.to_string(),
               ));
-            }
-          }
-          if let Some(inputs) = node["inputs"].as_object() {
-            let external_isos = |value: &Value| {
-              value.pointer("/package/id").is_some()
-                && value["node_type"]
-                  .as_str()
-                  .is_some_and(|id| id.starts_with("isos."))
-                && catalog
-                  .and_then(|catalog| type_for_node(catalog, value))
-                  .is_some_and(|definition| {
-                    definition["implementation"]["interface"] == "isos.ui.external.v1"
-                  })
-            };
-            if external_isos(node) && !inputs.is_empty() {
-              return Some(diagnostic(format!("{path}/inputs"), "edge_route_unavailable", "IsOS external UI inputs are delivered through the run-fenced UI interface, not graph edges".into()));
-            }
-            for (input, binding) in inputs {
-              let Some(source) = binding["node"].as_str() else {
-                continue;
-              };
-              let segments: Vec<_> = source.split('/').collect();
-              if segments.len() != 4 || segments[0] != "isos" {
-                continue;
-              }
-              let pointer = format!(
-                "/cores/{}/layers/{}/groups/{}/nodes/{}",
-                segments[0], segments[1], segments[2], segments[3]
-              );
-              if graph.pointer(&pointer).is_some_and(&external_isos) {
-                return Some(diagnostic(
-                  format!("{path}/inputs/{}", pointer_segment(input)),
-                  "edge_route_unavailable",
-                  "IsOS external UI outputs have no owner-supported graph route".into(),
-                ));
-              }
             }
           }
           if layer_id == "process"
@@ -899,18 +868,29 @@ mod tests {
     assert_eq!(problem.code, "owner_reader_unavailable");
     assert!(problem.path.ends_with("/node_type"));
     catalog["types"][0]["implementation"] = json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"});
-    assert!(admission_diagnostic(&graph, Some(&catalog)).is_none());
+    assert_eq!(
+      admission_diagnostic(&graph, Some(&catalog)).unwrap().code,
+      "owner_reader_unavailable"
+    );
   }
 
   #[test]
   fn same_type_id_from_two_packages_resolves_only_by_exact_pin() {
     let mut graph = graph();
-    let node_path = "/cores/isos/layers/ui/groups/workbench/nodes/panel";
+    const NODE_TYPE: &str = "ei.cognition.workbench.panel@v0.2";
+    let panel =
+      graph["cores"]["isos"]["layers"]["ui"]["groups"]["workbench"]["nodes"]["panel"].take();
+    graph["cores"]["isos"]["layers"] = json!({});
+    graph["cores"]["ei"]["layers"]["cognition"]["groups"]["workbench"]["nodes"]["panel"] = panel;
+    let node_path = "/cores/ei/layers/cognition/groups/workbench/nodes/panel";
+    graph.pointer_mut(node_path).unwrap()["node_type"] = json!(NODE_TYPE);
     let mut catalog = catalog();
     let mut first = catalog["types"][0].clone();
+    first["id"] = json!(NODE_TYPE);
+    first["core"] = json!("ei");
+    first["layer"] = json!("cognition");
     first["package"] = json!({"id":"vendor/one","version":"1.0.0"});
     first["settings"] = json!([{"name":"one","data_type":"string","required":true}]);
-    first["implementation"] = json!({"kind":"external","interface":"isos.ui.external.v1","version":"1","lifecycle_adapter":"unix-socket-v1"});
     let mut second = first.clone();
     second["package"] = json!({"id":"vendor/two","version":"2.0.0"});
     second["settings"][0]["name"] = json!("two");

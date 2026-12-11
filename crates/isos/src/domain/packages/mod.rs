@@ -49,8 +49,6 @@ pub(crate) const MAX_DEPENDENCY_CLOSURE: usize = 256;
 pub(crate) const EI_WORKER_PROBE_PATH: &str = "qualification/ei-worker.json";
 pub(crate) const EOS_SOFTWARE_PROBE_PATH: &str = "qualification/eos-software.json";
 pub(crate) const EOS_POOL_ROUTE_PROBE_PATH: &str = "qualification/eos-pool-route.json";
-pub(crate) const ISOS_UI_PROBE_PATH: &str = "qualification/isos-ui.json";
-pub(crate) const ISOS_UI_ENDPOINTS_PROBE_PATH: &str = "qualification/isos-ui-endpoints.json";
 pub(crate) const SOFTWARE_PROBE_MAX_BYTES: u64 = 65_536;
 pub const CATALOG: &str = "https://www.os-island.com";
 
@@ -2219,7 +2217,6 @@ pub fn check_source(
     [
       ("ei_replay", None),
       ("eos_software_replay", None),
-      ("isos_ui_replay", None),
       ("composition_replay", None),
     ]
   } else {
@@ -2441,7 +2438,7 @@ fn qualification_replay_evidence(
   release: &Release,
   graphs: &[PathBuf],
   composition: Option<&replay::composition::Plan>,
-) -> Result<[(&'static str, Option<serde_json::Value>); 4]> {
+) -> Result<[(&'static str, Option<serde_json::Value>); 3]> {
   let software_graphs;
   let software = if let Some(plan) = composition {
     software_graphs = graphs
@@ -2461,10 +2458,6 @@ fn qualification_replay_evidence(
       replay::eos_software_evidence(paths, release, software)?,
     ),
     (
-      "isos_ui_replay",
-      replay::isos_ui_evidence(paths, release, software)?,
-    ),
-    (
       "composition_replay",
       composition.map(replay::composition::Plan::evidence),
     ),
@@ -2479,10 +2472,9 @@ fn verify_qualification_replay_evidence(
   attestation: &serde_json::Value,
 ) -> Result<()> {
   let evidence = qualification_replay_evidence(paths, release, graphs, composition)?;
-  for ((key, expected), profile) in
-    evidence
-      .into_iter()
-      .zip(["EI", "EOS software", "IsOS UI", "composition"])
+  for ((key, expected), profile) in evidence
+    .into_iter()
+    .zip(["EI", "EOS software", "composition"])
   {
     ensure!(
       attestation.get(key) == expected.as_ref(),

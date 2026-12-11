@@ -64,8 +64,6 @@ The process paths in this section are owner-local; saved `0.2.1` EOS instances u
 
 Managed process contributions use `implementation.kind: "managed_process"`, `lifecycle: "process"`, and the declared owner core and `process` layer. Historical `0.1.x` external process records remain readable under their original names but are not executable through this contract.
 
-The supported IsOS external UI exception also declares its executable through `processes[]`. Its registered type has `core:"isos"`, `layer:"ui"`, `lifecycle:"internal"`, and the exact implementation `{ "kind":"external", "interface":"isos.ui.external.v1", "version":"1", "lifecycle_adapter":"unix-socket-v1" }`. Its instance uses `isos/ui/<group>/<instance>`. The process entry must select `lifecycle_adapter:"unix-socket-v1"`; `args`, `resources` and `host_inputs` must be empty because this host does not implement those bindings. The manager supplies the private socket, run/path/revision fences and effective settings through the [external UI worker contract][doc:sdk.isos]. This exception does not enable other external lifecycle families, cross-owner placements or graph delivery.
-
 The current EOS owner accepts one package process per graph. A second pinned EOS process rejects before selecting a backend for launch or Stop. Historical cross-owner graph placements remain readable as records but are rejected at execution admission.
 
 The legacy owner launch plan can contain an IsOS owner-process entry; package authors do not create manager-owned launch entries to select a service. IsOS selects owner programs from its admitted configuration. A package lifecycle family must be supported by the selected EOS catalog, through compiled code or a verified adapter library; a family with neither capability is rejected. Node-keyed `runtime_services` selection is a separate service-handoff path.
@@ -110,7 +108,6 @@ A `runtime_services[].requirements[]` entry has `{path,kind}`. `kind` is `file` 
 [doc:interfaces.server.isos.bound-package-process-handoff]: <../server/isos.md#doc-interfaces-server-isos-bound-package-process-handoff>
 [doc:packages]: <../../start/packages.md>
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk.md>
-[doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.graph-edges]: <../node/data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>

@@ -583,7 +583,6 @@ pub fn serve_ui(directory: PathBuf, logs: LogStore) -> Result<()> {
   })
 }
 mod routes;
-pub(crate) use routes::{replay_debug_endpoint, replay_external_node};
 use routes::router;
 
 #[cfg(test)]

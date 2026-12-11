@@ -18,7 +18,6 @@ import { requestRunStop } from './run-stop-fence';
 import { deploymentStopEpoch, runDeployment, stopDeploymentConverged } from './deployment-control';
 import { browserLog } from '@/services/isos/browser-logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
-import { callExternalNode } from '@/services/isos/external-node';
 import { newEventId } from '@/services/isos/event-identity';
 import { getButtonActivationResult, sendButtonActivation, type ButtonActivationResult } from '@/services/isos/node-events';
 import { IsosApiError } from '@/services/isos/api-client';
@@ -30,7 +29,7 @@ import { PackageConfigPanel } from './PackageConfigPanel';
 import { ArmMonitorView, useArmMonitor, type ArmMonitorReading } from './ArmMonitor';
 import { DEFAULT_MONITOR_REFRESH_HZ } from '@/services/isos/arm-monitor';
 import { catalogErrorIsStable, catalogReloadGraph, catalogReloadIsCurrent, catalogSelectionBlocks, displayNodeOptions, draftAdapterOptions, optionResponseIsCurrent, type OptionSnapshot } from './catalog-options';
-import { nodeExtensionError, nodeExtensionSupport, stringConstraintError, type StringPresentation, type StringConstraints } from './node-extensions';
+import { nodeExtensionError, nodeExtensionSupport, stringConstraintError, workbenchComponent, type StringPresentation, type StringConstraints } from './node-extensions';
 import { PoolWriterEditor } from './PoolWriterEditor';
 import { NodeLimitsInspector } from './NodeLimitsInspector';
 import { pickCardFields } from './card-settings';
@@ -211,9 +210,6 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   const [eventResult, setEventResult] = useState<ButtonActivationResult | null>(null);
   const [eventError, setEventError] = useState('');
   const [eventUncertain, setEventUncertain] = useState(false);
-  const [externalPayload, setExternalPayload] = useState('{}');
-  const [externalReply, setExternalReply] = useState('');
-  const [externalPending, setExternalPending] = useState(false);
   const [submittedFence, setSubmittedFence] = useState<string | null>(null);
   const eventPollAbort = useRef<AbortController | null>(null);
   const [location, setLocation] = useState({ left: 8, top: 8 });
@@ -233,28 +229,15 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
   useEffect(() => () => eventPollAbort.current?.abort(), []);
   useEffect(() => { if (!open) return; const clamp = (): void => setLocation((value) => clampInfoCard(value.left, value.top, 340, 340, window.innerWidth, window.innerHeight)); window.addEventListener('resize', clamp); return () => window.removeEventListener('resize', clamp); }, [open]);
   const labels = data.lang === 'cn' ? { info: '节点信息', type: '类型描述', instance: '实例描述', input: '输入', output: '输出', missing: '目录无描述', close: '关闭' } : { info: 'Node information', type: 'Type description', instance: 'Instance description', input: 'Inputs', output: 'Outputs', missing: 'No catalog description', close: 'Close' };
-  const buttonNode = entry.node.node_type === 'isos.ui.button.trigger@v0.2';
-  const textNode = entry.node.node_type === 'isos.ui.text.input@v0.2';
+  const component = entry.node.package ? undefined : workbenchComponent(entry.definition);
+  const buttonNode = component === 'button';
+  const textNode = component === 'text_input';
   const robotTarget = robotSessionTarget(data.entries || [], entry.path);
-  const externalUiNode = entry.definition?.implementation?.interface === 'isos.ui.external.v1'
-    && entry.definition.implementation.version === '1'
-    && entry.definition.implementation.lifecycle_adapter === 'unix-socket-v1';
   const interactionRoles = nodeInteractionRoles(entry.definition);
   const roleOrder = ['publisher', 'subscriber', 'service', 'action'] as const;
   const roleLabels = data.lang === 'cn'
     ? { publisher: '发布', subscriber: '订阅', service: '服务', action: '动作' }
     : { publisher: 'Publisher', subscriber: 'Subscriber', service: 'Service', action: 'Action' };
-  const callExternal = async (op: 'input' | 'read', port: string): Promise<void> => {
-    if (!data.currentRun || !data.runId || !data.activeRevision || externalPending) return;
-    const fence = `${data.runId}:${data.activeRevision}`;
-    setExternalPending(true); setExternalReply('');
-    try {
-      const payload: unknown = op === 'read' ? null : JSON.parse(externalPayload);
-      const reply = await callExternalNode({ schema_version: 1, node_path: entry.path, run_id: data.runId, active_revision: data.activeRevision, op, port, payload });
-      setExternalReply(currentFenceRef.current === fence ? JSON.stringify(reply.payload, null, 2) : (data.lang === 'cn' ? '运行已改变；旧结果已丢弃。' : 'Run changed; prior result discarded.'));
-    } catch (error) { setExternalReply(error instanceof Error ? error.message : String(error)); }
-    finally { setExternalPending(false); }
-  };
   const activate = async (): Promise<void> => {
     if (!buttonNode || !data.currentRun || !data.runId || !data.activeRevision || pendingEvent) return;
     let eventId: string;
@@ -339,15 +322,10 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
     {textNode && <RobotCommand lang={data.lang} source={entry.path} target={robotTarget} current={!!data.currentRun} runId={data.runId} revision={data.activeRevision} />}
     {entry.node.node_type === poolWriterType && data.onPool && <PoolWriterEditor entry={entry} pools={data.pools || {}} lang={data.lang} disabled={data.readOnly} budget={data.poolBudget} recommendedBytes={data.dataTypes.find((type) => type.id === entry.definition?.outputs[0]?.data_type)?.max_payload_bytes} onChange={data.onPool} />}
     {entry.node.node_type === partNodeType && data.onPart && <PartBindingEditor entry={entry} entries={data.entries || []} lang={data.lang} disabled={data.readOnly} onChange={data.onPart} onLayout={() => updateNodeInternals(id)} />}
-    {buttonNode && <div className="node-graph-card__actions nodrag nowheel"><small className="node-graph-card__command-route">{data.lang === 'cn' ? 'UI → EI · 激活事件' : 'UI → EI · activation event'}</small><button type="button" disabled={!data.currentRun || !!pendingEvent} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); void activate(); }}>{pendingEvent ? (data.lang === 'cn' ? '发送中…' : 'Sending…') : (data.lang === 'cn' ? '触发' : 'Activate')}</button></div>}
+    {buttonNode && <div className="node-graph-card__actions nodrag nowheel"><small className="node-graph-card__command-route">{data.lang === 'cn' ? 'IsOS → EI · 激活事件' : 'IsOS → EI · activation event'}</small><button type="button" disabled={!data.currentRun || !!pendingEvent} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); void activate(); }}>{pendingEvent ? (data.lang === 'cn' ? '发送中…' : 'Sending…') : (data.lang === 'cn' ? '触发' : 'Activate')}</button></div>}
     {(/^(?:eos\.dispatcher|isos\.eos_dispatcher)\.primitive_/.test(entry.node.node_type)) && <div className="node-graph-card__command-route node-graph-card__command-route--eos">{data.lang === 'cn' ? 'UI → EOS · Dispatcher 控制端点' : 'UI → EOS · Dispatcher control endpoint'}</div>}
     {buttonNode && (eventResult || eventError) && <small className="node-graph-card__result" role={eventError || eventUncertain || submittedFence !== currentFence ? 'alert' : 'status'}>{lastEventId && <code>{lastEventId}</code>} · {submittedFence !== currentFence ? (data.lang === 'cn' ? '旧运行的结果；当前状态已改变' : 'Prior run result; current state changed') : eventError ? `${eventUncertain ? (data.lang === 'cn' ? '结果不确定；请勿自动重试' : 'Outcome uncertain; do not retry automatically') : ''} · ${eventError}` : eventResult ? `${eventResult.status}${eventResult.joint_positions_rad ? ` · ${eventResult.joint_positions_rad.join(', ')} rad` : ''}${eventUncertain ? (data.lang === 'cn' ? ' · 结果不确定；请勿自动重试' : ' · Outcome uncertain; do not retry automatically') : ''}` : ''}</small>}
     {entry.node.node_type === 'eos.hardware.status.pool@v0.2' && <ArmMonitorView lang={data.lang} reading={data.monitorReading || { snapshot: null, receivedAt: null, error: '' }} expectedRunId={data.runId} expectedRevision={data.activeRevision} compact />}
-    {externalUiNode && <div className="node-graph-card__external nodrag nowheel">
-      {entry.definition?.inputs.filter((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration').map((port) => <div key={`input:${port.name}`}><label>{port.name} · {port.data_type}<textarea aria-label={`${port.name} JSON`} value={externalPayload} onChange={(event) => setExternalPayload(event.target.value)} rows={3} /></label><button type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('input', port.name)}>{data.lang === 'cn' ? '发送' : 'Send'}</button></div>)}
-      {entry.definition?.outputs.filter((port) => port.transport !== 'none' && port.delivery_mode !== 'declaration').map((port) => <button key={`read:${port.name}`} type="button" disabled={!data.currentRun || externalPending} onClick={() => void callExternal('read', port.name)}>{data.lang === 'cn' ? `读取 ${port.name}` : `Read ${port.name}`}</button>)}
-      {externalReply && <pre role="status">{externalReply}</pre>}
-    </div>}
     <div className="node-graph-card__badges"><span>{entry.definition?.core || 'unknown'}</span><span>{entry.definition?.kind || 'unknown'}</span>{entry.node.package && <span>{entry.node.package.id}@{entry.node.package.version}</span>}</div>
     <div className="node-graph-card__ports">{!entry.definition && <span className="node-graph-card__no-ports" role="alert">{data.lang === 'cn' ? '目录类型不可用；无法显示端口' : 'Catalog type unavailable; ports cannot be shown'}</span>}{entry.definition && !entry.definition.inputs.length && !entry.definition.outputs.length && <span className="node-graph-card__no-ports">{entry.node.node_type.endsWith('.health@v0.2') ? (data.lang === 'cn' ? '无图端口 · 归属方健康' : 'No graph ports · owner health') : (data.lang === 'cn' ? '无图端口' : 'No graph ports')}</span>}<div>{entry.definition?.inputs.map((port) => <div className={`node-graph-card__port ${portVisual(port).className}`} style={portVisual(port).style as React.CSSProperties} key={port.name}><Handle type="target" position={data.mirrored ? Position.Right : Position.Left} id={`in:${port.name}`} title={`${port.name}: ${port.data_type} · ${port.transport || 'in_process'} · ${port.delivery_mode || 'snapshot'}`} /><span>{port.name}{port.required ? ' *' : ''}</span><small>{port.data_type}</small></div>)}</div><div>{entry.definition?.outputs.map((port) => <div className={`node-graph-card__port node-graph-card__port--output ${portVisual(port).className}`} style={portVisual(port).style as React.CSSProperties} key={port.name}><span>{port.name}</span><small>{port.data_type}</small><Handle type="source" position={data.mirrored ? Position.Left : Position.Right} id={`out:${port.name}`} title={`${port.name}: ${port.data_type} · ${port.transport || 'in_process'} · ${port.delivery_mode || 'snapshot'}`} /></div>)}</div></div>
     {open && createPortal(<aside ref={cardRef} className="node-graph-info-card nodrag nowheel" role="note" aria-label={`${labels.info}: ${entry.node.label || entry.node.id}`} style={location} onMouseEnter={(event) => { event.stopPropagation(); if (hideTimer.current !== null) window.clearTimeout(hideTimer.current); }} onMouseLeave={(event) => { event.stopPropagation(); hideSoon(); }} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') { setOpen(false); event.stopPropagation(); } }}><button type="button" onClick={() => setOpen(false)} aria-label={labels.close}>×</button><h3>{entry.node.label || entry.node.id}</h3><code>{entry.node.node_type}</code><p><strong>{labels.type}:</strong> {entry.definition?.description || labels.missing}</p><p><strong>{labels.instance}:</strong> {entry.node.description || '—'}</p><NodeEndpointDetails entry={entry} lang={data.lang} />{([['input', entry.definition?.inputs], ['output', entry.definition?.outputs]] as const).map(([direction, ports]) => <section key={direction}><h4>{labels[direction]}</h4><ul>{ports?.map((port) => { const payload = data.dataTypes.find((item) => item.id === port.data_type); const schema = payload?.schema; const units = [...new Set(Object.values(schema?.properties || {}).map((field) => field['x-unit']).filter(Boolean))]; return <li key={port.name}><code>{port.name}</code> · {port.data_type}{units.length ? ` · ${units.join(', ')}` : ''}{port.description ? ` · ${port.description}` : ''}{port.transport ? ` · ${port.transport}` : ''}{port.delivery_mode ? ` · ${port.delivery_mode}` : ''}{port.contract ? ` · ${port.contract.owner}/${port.contract.id}@${port.contract.version}` : ' · static declaration'}{payload ? ` · ${payload.codec} · ${payload.media_type} · ${payload.max_payload_bytes} bytes · fields: ${Object.keys(schema?.properties || {}).join(', ') || '—'}` : ''}</li>; })}</ul></section>)}</aside>, document.body)}

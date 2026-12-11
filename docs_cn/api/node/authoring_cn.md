@@ -12,7 +12,7 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 **共享基础。** [共享基础库][doc:sdk.foundation]为 Rust 和 Python 提供时钟、身份、诊断及原生绑定。[有界 CPU 桥接][doc:sdk.infra]支持传输。`isos-infra` 为 ML 基础设施预留。
 
-**IsOS。** [IsOS SDK][doc:sdk.isos]通过 Rust `isos-node-sdk` 编写和托管外部 UI 工作进程。
+**IsOS。** [IsOS SDK][doc:sdk.isos]通过 Rust `isos-node-sdk` 编写由服务器调用的内置 UI 节点。
 
 **EI。** [EI SDK][doc:sdk.ei.authoring]通过 `ei.lib.node` 编写 Python 节点，并提供 Cognition、Mission 库及工作进程托管。
 
@@ -28,9 +28,9 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 
 | 要实现的功能 | 从这里开始 |
 | --- | --- |
-| 工作台输入或数据显示 | [运行单文件 Rust worker][doc:sdk.isos.run-the-single-file-example]。IsOS 外部 UI 宿主接收显式输入与读取调用；扩展 UI 节点尚不支持通用图边。 |
+| 工作台输入或读出 | [运行单文件 Rust 节点][doc:sdk.isos.run-the-single-file-example]。已注册 UI 事件由服务器分派。 |
 | 用于认知或任务处理的 Python 节点 | [在本地声明、检查并运行 EI 节点][doc:sdk.ei.authoring]。部署时选择受支持的[原生或外部 worker 宿主][doc:sdk.ei.worker]。同步外部协议不支持后台发布。 |
-| EOS 软件处理节点或技能 | [运行单文件 Rust 节点][doc:sdk.eos.start-with-one-file]。托管限制见执行接口，访问已准入资源所需的声明见[池依赖契约][doc:sdk.eos.pools]。 |
+| 工作台输入或读出 | [运行单文件 Rust 节点][doc:sdk.isos.run-the-single-file-example]。已注册 UI 事件由服务器分派。 |
 | 硬件适配器 | [声明硬件适配器扩展][doc:sdk.eos.hardware]。包服务实现设备接口，EOS 管理生命周期，Dispatcher 准入每条执行器命令。 |
 | 直接库调用 | 根据所需能力使用 [Cognition 与 Mission 库接口][doc:sdk.ei.library]或 [EOS 软件库接口][doc:sdk.eos.library]。 |
 
@@ -50,8 +50,6 @@ IsOS 软件包通过执行归属方的 SDK 提供版本化声明与实现。作�
 [doc:sdk.eos]: <../../specs/core/eos/node-sdk_cn.md>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.library]: <../../specs/core/eos/library_cn.md>
-[doc:sdk.eos.pools]: <../../specs/core/eos/pool-sdk_cn.md>
-[doc:sdk.eos.start-with-one-file]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-start-with-one-file>
 [doc:sdk.foundation]: <foundation_cn.md>
 [doc:sdk.infra]: <infra_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>

@@ -4,12 +4,9 @@ pub(super) mod composition;
 mod ei_worker;
 mod eos_pool_route;
 mod eos_software;
-mod isos_endpoints;
-mod isos_ui;
 mod software;
 pub(super) use ei_worker::ei_evidence;
 pub(super) use eos_software::eos_software_evidence;
-pub(super) use isos_ui::isos_ui_evidence;
 
 use super::{Release, digest, verify, verified_adapter_library};
 use crate::{
@@ -546,7 +543,6 @@ impl ReplayKind {
       Self::Hardware { .. } => "eos-hardware",
       Self::Software(software::OwnerLane::Ei) => "ei-worker",
       Self::Software(software::OwnerLane::EosSoftware) => "eos-software",
-      Self::Software(software::OwnerLane::IsosUi) => "isos-ui",
     }
   }
 
@@ -560,7 +556,6 @@ impl ReplayKind {
       Self::Hardware { composed } => exercise_hardware(run, root, *composed, shared),
       Self::Software(software::OwnerLane::Ei) => ei_worker::exercise(run, root),
       Self::Software(software::OwnerLane::EosSoftware) => eos_software::exercise(run, root),
-      Self::Software(software::OwnerLane::IsosUi) => isos_ui::exercise(run, root),
     }
   }
 }
@@ -685,10 +680,6 @@ pub(super) fn managed_replay(
     }
     return Ok(());
   }
-  ensure!(
-    !software::declares_isos_ui(release),
-    "unsupported qualification: IsOS UI replay requires a supported software contribution set and owner-admitted UI declarations"
-  );
   if super::uses_managed_qualification(release) {
     ensure!(
       release

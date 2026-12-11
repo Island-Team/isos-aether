@@ -6,6 +6,12 @@ use serde_json::{Value, json};
 pub const HOST: crate::Host = crate::Host::Text;
 pub const TYPE: &str = "isos.ui.text.input@v0.2";
 pub const TEXT_TYPE: &str = "text_message@v0.1";
+pub(crate) const UI_EVENT: crate::UiEvent = crate::UiEvent {
+  component: "text_input",
+  name: "submit",
+  output: "text",
+  invoke: |_, payload| Ok(serde_json::to_value(Input::submit(serde_json::from_value(payload)?)?)?),
+};
 isos_node_sdk::settings! { pub struct Config {} }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -32,13 +38,22 @@ pub fn validate_text(text: &str) -> Result<()> {
 }
 
 pub struct Input;
+impl Input {
+  /// Handle one browser submission after IsOS allocates its source attribution.
+  fn submit(payload: TextMessage) -> Result<TextMessage> {
+    validate_text(&payload.text)?;
+    Ok(payload)
+  }
+
+}
 impl Node for Input {
   type Settings = Config;
   fn metadata() -> Value {
     json!({"id":TYPE,"description":"Publish attributed operator text to robot context",
       "core":"isos","layer":"ui","group":"text","kind":"software","lifecycle":"internal",
-      "implementation":{"kind":"external","interface":"isos.ui.node.v1","version":"1","lifecycle_adapter":"isos-workbench"},
-      "capabilities":["bridge"],"interaction_roles":["publisher"]})
+      "implementation":crate::workbench_implementation(),
+      "capabilities":["bridge"],"interaction_roles":["publisher"],
+      "extensions":[UI_EVENT.presentation()]})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
     setup.output_with::<TextMessage>("text", PortOptions {

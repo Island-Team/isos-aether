@@ -146,11 +146,7 @@ fn chain_is_declared(graph: &Value, source: &str) -> bool {
     return primary_demo_projection(graph)
       .is_some_and(|projection| chain_is_declared(&projection, source));
   }
-  if node(graph, source).is_none_or(|entry| {
-    !isos_node::hosts()
-      .iter()
-      .any(|(id, host)| entry["node_type"] == *id && *host == isos_node::Host::Button)
-  }) {
+  if node(graph, source).and_then(isos_node::workbench_host) != Some(isos_node::Host::Button) {
     return false;
   }
   let chain = &CHAIN;
@@ -379,7 +375,8 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
   if event.schema_version != "0.2.0"
     || event.output != "activation"
     || event.data_type != ACTIVATION_TYPE
-    || event.payload.validate().is_err()
+    || event.payload.kind != "activate"
+    || !valid_id(&event.payload.event_id, 64)
     || !valid_id(&event.run_id, 128)
     || event.active_revision.len() != 64
     || !event
@@ -451,15 +448,20 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
       Value::Null,
     ));
   }
+  let instance = node(&graph, &event.source_node).ok_or_else(|| {
+    err(
+      StatusCode::UNPROCESSABLE_ENTITY,
+      "button source is not declared",
+    )
+  })?;
+  let payload = isos_node::dispatch_ui_event(instance, "activate", json!(event.payload))
+    .map_err(|error| internal_err(StatusCode::UNPROCESSABLE_ENTITY, &error))?;
+  let payload: Activation = serde_json::from_value(payload)
+    .map_err(|error| internal_err(StatusCode::SERVICE_UNAVAILABLE, &error))?;
   let node_log = NodeLog::open(&paths, &deployment, &event.run_id, &event.source_node);
   let record = |level, code, message| {
     if let Some(log) = &node_log {
-      log.record(
-        level,
-        code,
-        message,
-        json!({"event_id":event.payload.event_id}),
-      );
+      log.record(level, code, message, json!({"event_id":payload.event_id}));
     }
   };
   let reply = owner_services::setup_active(
@@ -469,7 +471,7 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     &json!({
       "core":"ei", "op":"activate", "run_id":event.run_id,
       "revision":event.active_revision, "source_node":event.source_node,
-      "event_id":event.payload.event_id, "kind":"activate"
+      "event_id":payload.event_id, "kind":payload.kind
     }),
   )
   .map_err(|_| {
@@ -501,7 +503,7 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
   if reply["ok"] != true
     || reply["run_id"] != event.run_id
     || reply["revision"] != event.active_revision
-    || reply["event_id"] != event.payload.event_id
+    || reply["event_id"] != payload.event_id
     || !matches!(
       reply["status"].as_str(),
       Some("accepted" | "running" | "succeeded")
@@ -531,7 +533,7 @@ fn dispatch(paths: Paths, deployment: String, event: EventRequest) -> ApiResult 
     &event.run_id,
     &event.active_revision,
     &event.source_node,
-    json!(event.payload),
+    json!(payload),
   );
   ok(reply)
 }

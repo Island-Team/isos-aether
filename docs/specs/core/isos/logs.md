@@ -38,7 +38,7 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 
 **Catalog failure checks.** `cargo test -p isos --bin isos node_options` passes 15 prerequisite and pin-selection tests; `cargo test -p isos --bin isos manager_log` passes the nested-error/redaction regression; `cargo test -p isos-foundation --lib` passes 61 shared primitive tests. The manager unit suite passes 550 tests with three explicit environment-dependent skips. Commands and output for this repair are retained in ignored `data/test/demo-runtime-repair/`.
 
-**Node diagnostics checks.** Run `cargo test -p isos --bin isos runtime::logs`, `cargo test -p isos --bin isos runtime::manager::isos_external`, and `cargo test -p isos --test log_layout_cli -- --test-threads=1`. These passed for node attribution in both file formats, invalid-record isolation, owner auto-launch, log rotation, and continued delivery to a healthy external worker during peer failure and recovery. Evidence is retained in ignored `data/test/node-logging/`.
+**Node diagnostics checks.** Run `cargo test -p isos --bin isos runtime::logs`, and `cargo test -p isos --test log_layout_cli -- --test-threads=1`. These passed for node attribution in both file formats, invalid-record isolation, owner auto-launch, log rotation, and continued delivery to a healthy external worker during peer failure and recovery. Evidence is retained in ignored `data/test/node-logging/`.
 
 ## Log verification fixtures
 

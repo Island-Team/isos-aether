@@ -14,14 +14,7 @@ fn default_python_scaffold_needs_no_home_or_sdk_path() {
   let home = fixture.path().join("home");
   let checkout = fixture.path().join("echo");
   let result = Command::new(env!("CARGO_BIN_EXE_isos"))
-    .args([
-      "pkg",
-      "new",
-      "test/echo",
-      "--interface",
-      "ei.owner.stage.v1",
-      "--output",
-    ])
+    .args(["pkg", "new", "test/echo", "--output"])
     .arg(&checkout)
     .current_dir(fixture.path())
     .env_clear()

@@ -81,21 +81,8 @@ class NodeDebugCli(unittest.TestCase):
 
             command("config", "init", "--template", "mock")
             command("init", "--mode", "dev")
-            package = home / "sdk-package"
-            subprocess.run([ROOT / "examples/isos-sdk/build.sh", package], cwd=ROOT, check=True)
-            command("pkg", "link", "example/isos-sdk", "0.2.3", package / "payload",
-                    "--manifest", package / "release.json")
             graph_path = home / "config/graph-pool/demo.nodes.json"
             graph = json.loads(graph_path.read_text())
-            sdk_path = "isos/ui/example/scale"
-            sdk_graph = json.loads((ROOT / "tests/fixtures/graph/isos-sdk.nodes.json").read_text())
-            graph["nodes"][sdk_path] = sdk_graph["nodes"][sdk_path]
-            workbench_path = "isos/ui/example/workbench"
-            graph["nodes"][workbench_path] = {
-                key: value for key, value in graph["nodes"][sdk_path].items()
-                if key not in {"debug_inputs", "debug_endpoints"}
-            }
-            graph["requirements"]["packages"].update(sdk_graph["requirements"]["packages"])
             # Exercise the admitted rate-bearing binding form through all three owners.
             for path in ("ei/bridge/output/forwarder", "eos/primary/interface/ingress/trigger"):
                 binding = graph["nodes"][path]["inputs"]["activation"]
@@ -140,49 +127,16 @@ class NodeDebugCli(unittest.TestCase):
                 sample = json.loads(command("echo", "ei/bridge/input/debug", "activation", "--once", "--timeout", "5").stdout)
                 self.assertEqual(sample["sample"]["output"]["payload"]["event_id"], "debug-1")
                 self.assertEqual(sample["data_type"], "button_activation@v0.2")
-                # Workbench controls keep the original typed input/read response and
-                # cannot use the debug CLI to inject into a non-admitted input.
-                worker = {"schema_version": 1, "node_path": workbench_path,
-                          "run_id": info["run_id"], "active_revision": revision}
-                expected = {k: v for k, v in worker.items() if k != "schema_version"}
-                for op, port_name, payload, reply_payload in [
-                    ("input", "sample", {"value": 5}, None),
-                    ("read", "scaled", None, {"value": 10}),
-                ]:
-                    code, reply = api("nodes/external", {**worker, "op": op,
-                                      "port": port_name, "payload": payload})
-                    self.assertEqual(code, 200, reply)
-                    self.assertEqual(reply["data"], {**expected, "port": port_name,
-                                                     "payload": reply_payload})
-                command("node", "pub", workbench_path, "sample", "--file", "-",
-                        input='{"value":9}', success=False)
-                command("node", "call", workbench_path, "scale", "--id", "disabled",
-                        "--file", "-", input='{"value":9}', success=False)
-                self.assertEqual(api("nodes/external", {**worker, "op": "call", "port": "scale",
-                                                        "payload": {"value": 9}})[0], 400)
-                command("node", "pub", sdk_path, "sample", "--file", "-", input='{"value":3}')
-                scaled = json.loads(command("node", "echo", sdk_path, "scaled", "--once").stdout)
-                self.assertEqual(scaled["sample"]["output"]["payload"], {"value": 6})
-                call = ("node", "call", sdk_path, "scale", "--id", "svc-1", "--file", "-")
-                for _ in range(2):
-                    reply = json.loads(command(*call, input='{"value":7}').stdout)
-                    self.assertEqual((reply["status"], reply["result"]), ("succeeded", {"value": 14}))
-                command(*call, input='{"value":8}', success=False)
-                goal = (sdk_path, "scale_later", "--id", "goal-1")
-                command("node", "action", "send", *goal, "--file", "-", input='{"value":4}')
-                command("node", "action", "cancel", *goal, "--run-id", info["run_id"],
-                        "--revision", revision)
-                until = time.monotonic() + 5
-                while True:
-                    result = json.loads(command("node", "action", "status", *goal).stdout)
-                    if result["status"] == "cancelled":
-                        break
-                    self.assertIn(result["status"], ("running", "cancel_requested"))
-                    self.assertLess(time.monotonic(), until)
-                    time.sleep(0.05)
-                command("node", "action", "cancel", *goal, "--run-id", "stale",
-                        "--revision", revision, success=False)
                 status = json.loads(command("status", "--json").stdout)
+                text_event = {
+                    "schema_version": 2, "run_id": status["run_id"], "active_revision": revision,
+                    "node": "isos/ui/text/goal", "op": "goal",
+                    "event_id": "id1_0123456789abcdef0123456789abcdef", "text": "fixture goal",
+                }
+                old_text = {key: value for key, value in text_event.items() if key != "event_id"}
+                old_text.update(schema_version=1, request_id="old-ui")
+                self.assertEqual(api("nodes/robot", old_text)[0], 400)
+                self.assertEqual(api("nodes/robot", dict(text_event, run_id="stale"))[0], 409)
                 probe_input = '{"event_id":"probe-1","kind":"activate"}'
                 service = json.loads(command("node","call",probe,"reply","--id","ei-call","--file","-",
                                              input=probe_input).stdout)
@@ -285,6 +239,10 @@ class NodeDebugCli(unittest.TestCase):
                         sock.close()
                 command("echo", "ei/bridge/input/debug", "activation", "--once", success=False)
                 command("pub", "ei/bridge/input/debug", "activation", "--file", "-", input='{"event_id":"after-stop","kind":"activate"}', success=False)
+                code, rejected = api("nodes/events", event)
+                self.assertEqual(code, 409, rejected)
+                self.assertEqual(rejected["error"]["code"], "run_fence_stale")
+                self.assertEqual(api("nodes/robot", text_event)[0], 409)
             finally:
                 if echo is not None and echo.poll() is None:
                     echo.kill()

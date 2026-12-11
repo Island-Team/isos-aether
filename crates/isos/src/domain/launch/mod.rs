@@ -5,7 +5,7 @@ pub(crate) mod services;
 use crate::{
   app::config::Paths,
   domain::packages,
-  domain::registry::release::{EI_PYTHON_WORKER, ProcessDeclaration, Release, is_isos_ui_worker},
+  domain::registry::release::{EI_PYTHON_WORKER, ProcessDeclaration, Release},
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -171,10 +171,6 @@ fn declared_process<'a>(
     .node_types
     .iter()
     .find(|node| node["id"] == node_type)?;
-  // The IsOS UI owner provisions these direct children from the verified graph.
-  if is_isos_ui_worker(&registered["implementation"]) {
-    return None;
-  }
   let process = contributions.processes.iter().find(|process| {
     process.node_type == node_type && process.lifecycle_adapter != EI_PYTHON_WORKER
   })?;

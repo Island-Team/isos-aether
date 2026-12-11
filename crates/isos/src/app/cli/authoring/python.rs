@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::domain::{packages::EI_WORKER_PROBE_PATH, registry::release::valid_python_module};
-use std::env;
+use std::{env, process::Command};
 
 pub(super) fn scaffold(
   stage: &Path,

@@ -1,9 +1,7 @@
-//! IsOS node authoring and synchronous external-worker adapter.
-//! The owner retains package verification, run identity, routing and supervision.
+//! IsOS SDK for server-owned Rust nodes.
+//! The owner retains package verification, run identity, routing and lifecycle.
 extern crate self as isos_node_sdk;
 pub use node_sdk::*;
-mod worker;
-pub use worker::{Worker, WorkerConfig};
 use std::path::Path;
 
 pub fn compile<N: Node>() -> Result<CompiledNode> {

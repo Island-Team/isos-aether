@@ -1,6 +1,6 @@
 {
   "format_version": 1,
-  "catalog_sha256": "1f662ab2c583872c3040e0b45dba1034ce14a64416f7f186eb433dc8e9f047e0",
+  "catalog_sha256": "160bba7627cf0a3d46a9572b30cb92b5ab4f0ea332c2cbb638064a5fa758d101",
   "artifacts": [
     {
       "path": "client/isos.v0.1.0.ts",
@@ -693,6 +693,16 @@
       "sha256": "18a7ec5786a50d7b45389b91df4652f528c63b7cc8ad01ce56b3475a19c20bc7"
     },
     {
+      "path": "schemas/compat/isos/package-source.v1.json",
+      "catalog": "isos-package-source-compatibility",
+      "sha256": "e16e2bb4c1deee9a46fda35887cf90f89754dec6f41e595a792cf5411c21472c"
+    },
+    {
+      "path": "schemas/compat/isos/package-source.v2.json",
+      "catalog": "isos-package-source-compatibility",
+      "sha256": "bf0bbe4234325cc006009a357d134c19dfe46fa6f7e66d710217190811f2d031"
+    },
+    {
       "path": "schemas/compat/models/chat_completion_request.v1.json",
       "catalog": "model-schema-compatibility",
       "sha256": "badba927985b45b58ea5813e68acca79aef49512c2eecae6c36b80095d81b571"
@@ -808,14 +818,9 @@
       "sha256": "f94617be7e815bef987dca57346189b1a9423ecbbd04988cdc70f3cd3f0d982b"
     },
     {
-      "path": "schemas/isos/package-source.v1.json",
+      "path": "schemas/isos/package-source.v3.json",
       "catalog": "isos-package-source-schema",
-      "sha256": "e16e2bb4c1deee9a46fda35887cf90f89754dec6f41e595a792cf5411c21472c"
-    },
-    {
-      "path": "schemas/isos/package-source.v2.json",
-      "catalog": "isos-package-source-schema",
-      "sha256": "bf0bbe4234325cc006009a357d134c19dfe46fa6f7e66d710217190811f2d031"
+      "sha256": "0ca81c5dc38d8d825406358e4c94027615e8624600366d1e51a94e55ab294f97"
     },
     {
       "path": "schemas/isos/packages-models.v0.1.0.json",
@@ -3624,14 +3629,21 @@
       "id": "https://island.team/isos/contracts/package/source.v1.json",
       "sha256": "e16e2bb4c1deee9a46fda35887cf90f89754dec6f41e595a792cf5411c21472c",
       "locations": [
-        "schemas/isos/package-source.v1.json#"
+        "schemas/compat/isos/package-source.v1.json#"
       ]
     },
     {
       "id": "https://island.team/isos/contracts/package/source.v2.json",
       "sha256": "bf0bbe4234325cc006009a357d134c19dfe46fa6f7e66d710217190811f2d031",
       "locations": [
-        "schemas/isos/package-source.v2.json#"
+        "schemas/compat/isos/package-source.v2.json#"
+      ]
+    },
+    {
+      "id": "https://island.team/isos/contracts/package/source.v3.json",
+      "sha256": "0ca81c5dc38d8d825406358e4c94027615e8624600366d1e51a94e55ab294f97",
+      "locations": [
+        "schemas/isos/package-source.v3.json#"
       ]
     },
     {
