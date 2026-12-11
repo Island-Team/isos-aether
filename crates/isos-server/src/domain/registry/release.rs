@@ -1475,7 +1475,7 @@ mod tests {
         .to_string()
         .contains("node-extensions-v1")
     );
-    value["compatibility"] = serde_json::json!({"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.3.0",
+    value["compatibility"] = serde_json::json!({"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.3.0",
       "required_owner_capabilities":[{"owner":"eos","capability":"node-extensions-v1"}]});
     assert!(validate(&value).is_err());
     value["compatibility"]["required_owner_capabilities"][0]["owner"] = serde_json::json!("ei");

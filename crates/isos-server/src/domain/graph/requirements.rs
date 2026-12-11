@@ -325,7 +325,7 @@ mod tests {
   fn refresh_is_deterministic_and_preserves_authored_range() {
     let mut graph = graph();
     refresh(&mut graph).unwrap();
-    assert_eq!(graph["requirements"]["isos_min_inclusive"], "0.2.3");
+    assert_eq!(graph["requirements"]["isos_min_inclusive"], "0.2.2");
     let first = graph.clone();
     refresh(&mut graph).unwrap();
     assert_eq!(first, graph);

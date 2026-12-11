@@ -1642,7 +1642,7 @@ mod tests {
       validate_identity("eos", &identity)
         .unwrap_err()
         .to_string()
-        .contains("expected 0.2.3")
+        .contains("expected 0.2.2")
     );
     identity["product_version"] = json!("0.2.1");
     assert!(validate_identity("ei", &identity).is_err());
