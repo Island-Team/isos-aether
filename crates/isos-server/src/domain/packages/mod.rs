@@ -608,6 +608,9 @@ fn validate_payload(root: &Path, release: &Release) -> Result<Option<String>> {
   package_config::validate_package_files(root, release)?;
   graphs::validate_payload(root, release)?;
   if let Some(contributions) = &release.node_contributions {
+    if let Some(catalog) = &release.generated_catalog {
+      catalog.verify(root, contributions)?;
+    }
     for service in &contributions.runtime_services {
       crate::domain::launch::validate_service_payload(root, release, service)?;
     }

@@ -37,6 +37,12 @@ pub struct Release {
   pub activation: Option<Activation>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub node_contributions: Option<NodeContributions>,
+  #[serde(
+    default,
+    deserialize_with = "super::generated_catalog::deserialize_present",
+    skip_serializing_if = "Option::is_none"
+  )]
+  pub generated_catalog: Option<super::generated_catalog::GeneratedCatalog>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub package_config: Option<PackageConfigFiles>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -640,6 +646,13 @@ impl Release {
           "duplicate activation destination"
         );
       }
+    }
+    if let Some(catalog) = &self.generated_catalog {
+      ensure!(
+        self.schema_version == UUID_DEPENDENCY_SCHEMA,
+        "generated package catalog requires current release schema"
+      );
+      catalog.validate()?;
     }
     if let Some(contributions) = &self.node_contributions {
       let mut service_ids = std::collections::BTreeSet::new();

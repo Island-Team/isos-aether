@@ -103,6 +103,10 @@ IsOS 使用 `release.json` 为主机选择归档、验证软件包文件，并�
 
 **完整图。** 模式 `0.2.3` 与 `0.2.4` 支持可选的 `graphs` 数组，缺省为空。`graphs[]` 最多 64 项，包含唯一且符合部署名规则的 `id`、`description`（最多 1024 个 UTF-8 字节）、包内相对 `path` 和 64 位十六进制 `sha256`。路径必须指向包内普通文件，不含符号链接、空分量、`.` 或 `..`。导入验证摘要、受支持图格式和软件包引用，图最大 1 MiB。完整图作为草稿贡献，与复用节点集分开；导入保留原字节，不覆盖现有池名称，也不授予 Apply/Run 权限。
 
+**生成的软件包目录。** 模式 `0.2.4` 支持可选的 `generated_catalog`，其中包含 `contract: "isos.package-catalog@v1"`、`node_types`、`types` 以及可选的 `proto_sources` 数组。每个文件引用包含包内相对路径 `path` 和小写 SHA-256 摘要 `sha256`。节点引用指向子目录中的 `node-types.json`，归档根目录的同名文件由管理器维护。类型引用指向 `types.json`。两个文件均为最大 4 MiB 的 JSON 数组。IsOS 校验其精确字节，并核对条目及顺序分别与 `node_contributions.node_types` 和 `node_contributions.data_types` 一致。
+
+目录可保留最多 128 个被引用的 UTF-8 `.proto` 文件，每个最大 1 MiB。引用路径不得重复，长度最多 240 字节，仅可使用 ASCII 字母、数字、点、下划线、连字符和路径分隔符。路径必须解析到载荷内的普通文件，拒绝符号链接、空分量、`.` 和 `..`。安装时通过摘要校验保留的源码字节，并在回执中记录选定归档及载荷摘要。节点和数据类型声明仍需经过现有的归属方准入校验。
+
 **可选谱系声明。** 发行版可以在 `contracts` 中声明 `isos.package-lineage.v1`，并在每个资产的根目录包含 `package-lineage.json`。该 JSON 对象仅包含 `contract`（同一身份）、`id`、精确版本字符串 `version`（两者与发行版匹配）及 `uuid`（跨发行版保留的小写规范 UUIDv4）。清单通过所选归档的 SHA-256 绑定该文件。本地链接则由验证回执中的载荷指纹绑定。IsOS 验证文件并在已安装清单中提供 `package_uuid`。刷新已记录 UUID 的源码槽位时要求该 UUID 一致。保存图仍使用精确的 `{id,version}` 锁定。模式 `0.2.4` 还会校验各依赖的 UUID。发布者授权与目录信任独立于此声明。没有声明的现有发行版保留原有行为，旧版读取器仍可使用相同的发行清单信封。
 
 新生成的模板还会在 `contracts` 中声明 `isos.package-uuid.<uuid>`。IsOS 将其与绑定摘要的谱系文件比对。支持登记的 Package Center 可在发布前将声明的 UUID 与发布者绑定比对。只声明原有谱系令牌的已安装归档仍可读取。验证发行闭包的绑定见[图谱系绑定][doc:sdk.node.requirements]。
