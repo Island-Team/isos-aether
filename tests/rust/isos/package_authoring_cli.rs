@@ -392,4 +392,35 @@ message Sample {
     "{}",
     String::from_utf8_lossy(&verified.stderr)
   );
+  let rebuilt = invoke(&["pkg", "build", "--source", "source", "--output", "rebuild"]);
+  assert!(
+    rebuilt.status.success(),
+    "{}",
+    String::from_utf8_lossy(&rebuilt.stderr)
+  );
+  let second: Value =
+    serde_json::from_slice(&fs::read(root.path().join("rebuild/release.json")).unwrap()).unwrap();
+  assert_eq!(second["generated_catalog"], release["generated_catalog"]);
+
+  let sample = source.join("proto/sample.proto");
+  let original = fs::read_to_string(&sample).unwrap();
+  fs::write(
+    &sample,
+    original.replace(
+      "package qualification;",
+      "package qualification;\nimport \"unlisted.proto\";",
+    ),
+  )
+  .unwrap();
+  fs::write(
+    source.join("proto/unlisted.proto"),
+    "syntax = \"proto3\";\nmessage Unlisted {}\n",
+  )
+  .unwrap();
+  let rejected = invoke(&["pkg", "build", "--source", "source", "--output", "rejected"]);
+  assert!(!rejected.status.success());
+  let error = String::from_utf8_lossy(&rejected.stderr);
+  assert!(error.contains("unlisted.proto"), "{error}");
+  assert!(!root.path().join("rejected/payload.tar.gz").exists());
+  assert!(!root.path().join("rejected/release.json").exists());
 }
