@@ -160,6 +160,12 @@ pub(super) struct Prepared {
   pub(super) types_path: std::path::PathBuf,
 }
 
+impl Prepared {
+  pub(super) fn write_cpp_payloads(&self, output: &Path) -> Result<()> {
+    self.reviewed.write_cpp_payloads(output)
+  }
+}
+
 pub(super) fn prepare_plain(
   source: &Path,
   staging: &Path,

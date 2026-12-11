@@ -368,6 +368,50 @@ fn outputs(
   Ok(outputs)
 }
 
+pub(crate) fn write_cpp_payload(
+  output: &Path,
+  symbol: &str,
+  descriptor: &DataTypeDescriptor,
+) -> Result<()> {
+  let parts = symbol.split('.').collect::<Vec<_>>();
+  ensure!(
+    parts.iter().all(|part| !part.is_empty()
+      && part
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')),
+    "invalid Protobuf symbol for C++ binding: {symbol}"
+  );
+  let (message, package) = parts.split_last().context("empty Protobuf symbol")?;
+  let model = Model::project(descriptor, true)?;
+  let origin = DataTypeOrigin::Contributed;
+  island_node_sdk::validate_data_type_descriptor(descriptor, origin)?;
+  let text = descriptor_text(descriptor)?;
+  let source = cpp::source(
+    &model,
+    descriptor,
+    &text,
+    &sha256(text.as_bytes()),
+    true,
+    origin,
+  )?;
+  let output = output.join("isos/payloads").join(format!("{symbol}.hpp"));
+  fs::create_dir_all(output.parent().context("missing C++ payload directory")?)?;
+  let namespace = package
+    .iter()
+    .map(|part| format!("::p_{part}"))
+    .collect::<String>();
+  let binding = cpp::namespace(&descriptor.id);
+  let mut file = OpenOptions::new()
+    .write(true)
+    .create_new(true)
+    .open(output)?;
+  writeln!(
+    file,
+    "#pragma once\n{source}\nnamespace isos::payloads{namespace} {{ using m_{message} = ::isos::bindings::{binding}::Payload; }}"
+  )?;
+  Ok(())
+}
+
 pub(crate) fn generate(input: &Path, output: &Path, check: bool) -> Result<()> {
   let file = File::open(input).with_context(|| format!("open descriptor {}", input.display()))?;
   let mut bytes = Vec::new();

@@ -53,7 +53,12 @@ pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> 
   Ok(())
 }
 
-pub(super) fn build(source: &Path, target: &str, output: &Path) -> Result<(PathBuf, Value)> {
+pub(super) fn build(
+  source: &Path,
+  target: &str,
+  output: &Path,
+  contracts: Option<&Path>,
+) -> Result<(PathBuf, Value)> {
   let build = output.join("cmake");
   let mut configure = Command::new("cmake");
   configure
@@ -62,6 +67,11 @@ pub(super) fn build(source: &Path, target: &str, output: &Path) -> Result<(PathB
     .arg("-B")
     .arg(&build)
     .arg("-DCMAKE_BUILD_TYPE=Release");
+  if let Some(contracts) = contracts {
+    let mut setting = std::ffi::OsString::from("-DISOS_GENERATED_CONTRACTS_DIR:PATH=");
+    setting.push(contracts);
+    configure.arg(setting);
+  }
   require_success(&mut configure, "configure C++ package")?;
   let exporter = format!("{target}_inventory");
   let mut compile = Command::new("cmake");

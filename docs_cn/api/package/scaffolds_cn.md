@@ -124,7 +124,9 @@ isos pkg verify dist/release.json dist/payload.tar.gz
 
 审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、源码和导入摘要。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。可通过生成的 `catalog.json` 解析路径，需要时将描述符交给 `isos pkg bindings`。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。
 
-独立导出或没有 EI 工作进程的软件包使用 `--export counter.Reading` 选取消息。没有 EI 工作进程的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+独立导出或没有节点构建目标的软件包使用 `--export counter.Reading` 选取消息。没有节点构建目标的软件包在后续省略 `--export` 时会复用锁中的选择。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+
+**EOS C++ 端口。** 使用 Protobuf 全限定名引入生成的头文件，例如 `#include <isos/payloads/counter.Reading.hpp>`，并通过现有的 C++ `Input` 或 `Output` 模板绑定 `isos::payloads::p_counter::m_Reading`。Generate 使用候选绑定构建并运行节点清单导出器，从中选取端口使用的类型。Build 重新提供已审阅的头文件，检出目录及归档只需保留 Protobuf 源码和锁文件。脚手架的 CMake 辅助函数会添加暂存的头文件目录。自定义 CMake 目标可将 `${ISOS_GENERATED_CONTRACTS_DIR}` 加入节点和清单目标的头文件搜索路径。
 
 ## 为脚手架添加检查器
 

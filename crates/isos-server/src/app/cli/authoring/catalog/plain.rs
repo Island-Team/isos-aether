@@ -1,7 +1,10 @@
 //! Review and materialize package-owned schemas from the plain Protobuf projection.
 
 use super::{Archive, CatalogFile, ProtoInputs, append, packages, stage_protos};
-use crate::app::cli::authoring::source_manifest;
+use crate::app::cli::{
+  authoring::{TargetInterface, source_manifest},
+  bindings,
+};
 use crate::domain::registry::release::DataType;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -224,16 +227,27 @@ fn discover(
   let mut projection = read_projection(work)?;
   let candidates = work.join("plain_types.json");
   let mut nodes = Vec::new();
-  for target in spec
+  let headers = work.join("cpp-payloads");
+  if spec
     .nodes
     .iter()
-    .filter(|item| item.interface == super::super::TargetInterface::EiWorker)
+    .any(|target| target.interface == TargetInterface::EosNative)
   {
+    projection.write_cpp_payloads(&headers)?;
+  }
+  for (name, target) in super::super::node_targets(&spec.nodes)? {
     let stage = tempfile::tempdir_in(work)?;
-    super::super::python::export(source, target, stage.path(), Some(&candidates))?;
-    let inventory: Value = serde_json::from_reader(fs::File::open(
-      stage.path().join("inventory/inventory.json"),
-    )?)?;
+    let inventory: Value = match target.interface {
+      TargetInterface::EiWorker => {
+        super::super::python::export(source, target, stage.path(), Some(&candidates))?;
+        serde_json::from_reader(fs::File::open(
+          stage.path().join("inventory/inventory.json"),
+        )?)?
+      }
+      TargetInterface::EosNative => {
+        super::super::cpp::build(source, name, stage.path(), Some(&headers))?.1
+      }
+    };
     nodes.extend(
       inventory["nodes"]
         .as_array()
@@ -260,7 +274,21 @@ fn discover(
   review(inputs, uuid, projection, Some(standalone))
 }
 
+impl Projection {
+  fn write_cpp_payloads(&self, output: &Path) -> Result<()> {
+    for (symbol, export) in &self.exports {
+      bindings::write_cpp_payload(output, symbol, &export.descriptor)
+        .with_context(|| format!("generate C++ payload for {symbol}"))?;
+    }
+    Ok(())
+  }
+}
+
 impl Reviewed {
+  pub(super) fn write_cpp_payloads(&self, output: &Path) -> Result<()> {
+    self.projection.write_cpp_payloads(output)
+  }
+
   pub(super) fn check_graph_exports(&self, contributions: &Value) -> Result<()> {
     if let Some(standalone) = &self.lock.standalone {
       let nodes = contributions["node_types"]
@@ -390,11 +418,7 @@ pub(in crate::app) fn generate(
   let defaults = super::ProtoSources::default();
   let inputs = stage_protos(&source, spec.protobuf.as_ref().unwrap_or(&defaults))?;
   let work = tempfile::tempdir()?;
-  let result = if spec
-    .nodes
-    .iter()
-    .any(|target| target.interface == super::super::TargetInterface::EiWorker)
-  {
+  let result = if !spec.nodes.is_empty() {
     let mut versions = BTreeMap::new();
     if let Some(lock) = &previous {
       for selection in lock.selections() {

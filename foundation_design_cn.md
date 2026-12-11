@@ -218,7 +218,7 @@ dist/
 
 ## 软件包模式生成与锁定
 
-通过 `package_payload` 声明端口的 EI 软件包可直接从节点生成导出列表。独立导出或没有 EI 工作进程的软件包使用 `--export`。默认预览目录是 `build/contracts/`，请将其加入软件包的忽略文件，或用 `--output` 选择其他忽略目录。
+通过 `package_payload` 声明端口的 EI 软件包可直接从节点生成导出列表。EOS C++ 节点也可通过生成的载荷头文件声明端口，并由清单导出器选取类型。独立导出或没有节点构建目标的软件包使用 `--export`。默认预览目录是 `build/contracts/`，请将其加入软件包的忽略文件，或用 `--output` 选择其他忽略目录。
 
 ```sh
 isos proto generate --source .

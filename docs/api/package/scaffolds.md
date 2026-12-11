@@ -124,7 +124,9 @@ isos pkg verify dist/release.json dist/payload.tar.gz
 
 Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, and source and import digests. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. Use the generated `catalog.json` to resolve paths and use a generated descriptor with `isos pkg bindings` when needed. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds.
 
-For a standalone export or a package without an EI worker, select messages with `--export counter.Reading`. For a package without an EI worker, later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
+For a standalone export or a package without a node build target, select messages with `--export counter.Reading`. For a package without a node build target, later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
+
+**EOS C++ ports.** Include the generated header using the full Protobuf name, such as `#include <isos/payloads/counter.Reading.hpp>`, and bind `isos::payloads::p_counter::m_Reading` through the existing C++ `Input` or `Output` template. Generate builds and runs the node inventory exporter with candidate bindings and selects the types used on its ports. Build provides the reviewed headers again, so the checkout and archive only need the Protobuf source and reviewed lock. The scaffold’s CMake helper adds the staged include directory. Custom CMake targets can add `${ISOS_GENERATED_CONTRACTS_DIR}` to both the node and inventory target includes.
 
 ## Add a checker to a scaffold
 

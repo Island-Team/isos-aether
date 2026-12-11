@@ -218,7 +218,7 @@ The shared registry validates metadata for IsOS, EI, and EOS. The selected SDK o
 
 ## Package schema generation and lock
 
-An EI package with `package_payload` port declarations can generate its export list directly from the node. Use `--export` for standalone exports or packages without an EI worker. The default preview directory is `build/contracts/`. Add it to the package’s ignore file or choose an ignored path with `--output`.
+An EI package with `package_payload` port declarations can generate its export list directly from the node. EOS C++ packages can use the same selection through generated payload headers and the node inventory exporter. Use `--export` for standalone exports or packages without a node build target. The default preview directory is `build/contracts/`. Add it to the package’s ignore file or choose an ignored path with `--output`.
 
 ```sh
 isos proto generate --source .

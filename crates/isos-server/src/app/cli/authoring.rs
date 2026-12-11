@@ -354,6 +354,21 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     spec.protobuf.as_ref(),
     &spec.package.uuid,
   )?;
+  let cpp_headers = if targets
+    .values()
+    .any(|target| target.interface == TargetInterface::EosNative)
+  {
+    prepared
+      .as_ref()
+      .map(|contracts| {
+        let headers = stage.path().join("cpp-contracts");
+        contracts.write_cpp_payloads(&headers)?;
+        Ok::<_, anyhow::Error>(headers)
+      })
+      .transpose()?
+  } else {
+    None
+  };
   let mut inventory = PackageInventory::default();
   for (name, target) in &targets {
     let output = stage.path().join(name);
@@ -375,7 +390,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         archive.append_path_with_name(&binary, entrypoint)?;
       }
       TargetInterface::EosNative => {
-        let (binary, result) = cpp::build(&source, name, &output)?;
+        let (binary, result) = cpp::build(&source, name, &output, cpp_headers.as_deref())?;
         let library = format!("lib/{name}.so");
         let mut digest = Sha256::new();
         std::io::copy(&mut File::open(&binary)?, &mut digest)?;
