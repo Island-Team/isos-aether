@@ -385,7 +385,7 @@ fn canonical_json<T: Serialize>(value: &T) -> Result<Vec<u8>> {
   Ok(serde_json::to_vec(value)?)
 }
 
-fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>> {
+pub(crate) fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>> {
   let file = fs::File::open(path)?;
   ensure!(
     file.metadata()?.len() <= max,

@@ -1,3 +1,4 @@
+mod catalog;
 mod checker;
 mod configuration;
 mod cpp;
@@ -102,6 +103,8 @@ struct Source {
   launch: Option<String>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   files: Vec<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  protobuf: Option<catalog::ProtoSources>,
 }
 
 pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
@@ -200,6 +203,7 @@ fn scaffold(
     contributions: None,
     launch: None,
     files: Vec::new(),
+    protobuf: None,
   };
   fs::write(
     stage.path().join(packages::TOML_SOURCE_ENTRY),
@@ -265,7 +269,10 @@ fn scaffold_configuration(
 
 fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   let source = source.canonicalize().context("locate package source")?;
-  let spec = source_manifest::load(&source)?.spec;
+  let source_manifest::Manifest { path, spec, .. } = source_manifest::load(&source)?;
+  let generated = path
+    .file_name()
+    .is_some_and(|name| name == packages::TOML_SOURCE_ENTRY);
   let linked = source_manifest::contributions(&source, &spec)?;
   let version = version.unwrap_or(&spec.package.version);
   semver::Version::parse(version).context("package build requires a numeric release version")?;
@@ -280,8 +287,11 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   )?;
   let targets = node_targets(&spec.nodes)?;
   ensure!(
-    !targets.is_empty() || spec.package_config.is_some() || spec.contributions.is_some(),
-    "package build requires an SDK node target, linked contributions, or a configuration"
+    !targets.is_empty()
+      || spec.package_config.is_some()
+      || spec.contributions.is_some()
+      || spec.protobuf.is_some(),
+    "package build requires SDK nodes, linked contributions, Protobuf types, or a configuration"
   );
   let has_python = targets
     .values()
@@ -367,8 +377,19 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       .with_context(|| format!("resolve package payload file {relative}"))?;
     archive.append_path_with_name(path, relative)?;
   }
+  let mut contributions = source_manifest::merge(inventory.contributions(), linked)?;
+  let catalog = generated
+    .then(|| {
+      catalog::build(
+        &source,
+        stage.path(),
+        spec.protobuf.as_ref(),
+        &mut contributions,
+        &mut archive,
+      )
+    })
+    .transpose()?;
   archive.into_inner()?.finish()?;
-  let contributions = source_manifest::merge(inventory.contributions(), linked)?;
   // Hash the archive without retaining its bytes in memory.
   let mut hash = Sha256::new();
   let size_bytes = std::io::copy(&mut File::open(&archive_path)?, &mut hash)?;
@@ -384,6 +405,9 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         "size_bytes":size_bytes,"sha256":hex::encode(hash.finalize())}],
       "node_contributions":contributions
   });
+  if let Some(catalog) = catalog {
+    release["generated_catalog"] = serde_json::to_value(catalog)?;
+  }
   if let Some(config) = configuration {
     release["package_config"] = serde_json::to_value(config.manifest)?;
   }
@@ -397,7 +421,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       "release asset does not match the package archive"
     );
   }
-  if spec.contributions.is_some() || spec.launch.is_some() || !spec.files.is_empty() {
+  if generated || spec.contributions.is_some() || spec.launch.is_some() || !spec.files.is_empty() {
     packages::validate_authored_archive(&checked, &archive_path)?;
   }
   let destination_archive = output.join(ARCHIVE);

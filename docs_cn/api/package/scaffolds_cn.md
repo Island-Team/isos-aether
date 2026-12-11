@@ -98,6 +98,16 @@ uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
 
 SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用自定义构建流程。
 
+**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器，使用官方契约和所列源码。
+
+```toml
+[protobuf]
+root = "proto"
+sources = ["example/types.proto"]
+```
+
+构建器保留源码的精确字节，并将生成的节点和数据类型目录写入归档。管理器验证文件摘要，并核对目录条目与发行清单。TOML 软件包可以只发布数据类型，无需节点构建目标。参阅[发行清单][doc:sdk.package.package-release-contract]。
+
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
 **现有检出。** 构建器和依赖编辑器也接受名为 `isos-package.json` 的 [JSON v3 源码入口](../../../contract/schemas/isos/package-source.v3.json)。若检出目录同时存在两种入口，操作失败。要切换到 TOML，请将同一组值写入等价的 TOML 表与数组，添加 `format_version = 1`，并移除旧入口。请保留软件包 UUID。
@@ -226,6 +236,7 @@ isos pkg add-path ./counter --allow-source-build
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package.contributions]: <contributions_cn.md>
+[doc:sdk.package.package-release-contract]: <manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>
 <!-- doc-links:end -->

@@ -319,3 +319,77 @@ fn scaffold_build_verify_and_install_source() {
   assert!(paths.contains(&Path::new("lib/alpha.so").to_path_buf()));
   assert!(paths.contains(&Path::new("lib/eos-node.so").to_path_buf()));
 }
+
+#[test]
+fn toml_protobuf_only_package_builds_verified_catalogs() {
+  let root = tempfile::tempdir().unwrap();
+  let source = root.path().join("source");
+  fs::create_dir_all(source.join("proto")).unwrap();
+  fs::write(
+    source.join("isos-package.toml"),
+    r#"format_version = 1
+[package]
+id = "test/proto-only"
+version = "0.2.0"
+uuid = "f36fd32f-936b-4417-8ba9-9d57807a25ac"
+
+[protobuf]
+sources = ["sample.proto"]
+"#,
+  )
+  .unwrap();
+  fs::write(
+    source.join("proto/sample.proto"),
+    r#"syntax = "proto3";
+package qualification;
+import "options/capability.proto";
+message Sample {
+  option (island.node.v1.payload) = {
+    id: "qualification.sample@v0.1" version: "0.1" description: "Sample"
+    max_payload_bytes: 1024 capability: "qualification.sample"
+    stop_semantics: "Run-bound Stop" completion_semantics: "Separate evidence"
+  };
+  bool ready = 1;
+}
+"#,
+  )
+  .unwrap();
+  let invoke = |arguments: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(arguments)
+      .current_dir(root.path())
+      .output()
+      .unwrap()
+  };
+  let built = invoke(&["pkg", "build", "--source", "source", "--output", "output"]);
+  assert!(
+    built.status.success(),
+    "{}",
+    String::from_utf8_lossy(&built.stderr)
+  );
+  let release: Value =
+    serde_json::from_slice(&fs::read(root.path().join("output/release.json")).unwrap()).unwrap();
+  assert_eq!(
+    release["node_contributions"]["data_types"][0]["id"],
+    "qualification.sample@v0.1"
+  );
+  assert_eq!(
+    release["generated_catalog"]["proto_sources"][0]["path"],
+    "proto/sample.proto"
+  );
+  assert_eq!(
+    release["generated_catalog"]["node_types"]["path"],
+    "generated/node-types.json"
+  );
+  let verified = invoke(&[
+    "pkg",
+    "verify",
+    "output/release.json",
+    "output/payload.tar.gz",
+  ]);
+  assert!(
+    verified.status.success(),
+    "{}",
+    String::from_utf8_lossy(&verified.stderr)
+  );
+}

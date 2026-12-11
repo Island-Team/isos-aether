@@ -7,9 +7,12 @@ at runtime and no capability discovery, authorization or device I/O occurs here.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import math
 import re
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -278,16 +281,33 @@ def descriptors(raw: bytes) -> list[dict[str, Any]]:
 
 def build(proto_root: Path, sources: list[str], includes: list[Path]) -> bytes:
   """Compile sources at Build time; package output needs no protoc at Run."""
-  import grpc_tools
-  from grpc_tools import protoc
-
-  bundled = Path(grpc_tools.__file__).resolve().parent / "_proto"
+  protoc = None
+  try:
+    grpc_tools = importlib.import_module("grpc_tools")
+  except ModuleNotFoundError as error:
+    if error.name != "grpc_tools":
+      raise
+    compiler = shutil.which("protoc")
+    if compiler is None:
+      raise ContractError("Protobuf authoring requires protoc or the prepared grpcio-tools SDK") from None
+    executable = Path(compiler).resolve()
+    bundled = str(executable.parent.parent / "include")
+    command = str(executable)
+  else:
+    bundled = str(Path(grpc_tools.__path__[0]).resolve() / "_proto")
+    protoc = importlib.import_module("grpc_tools.protoc")
+    command = None
   with tempfile.TemporaryDirectory(prefix="isos-proto-") as temporary:
     output = Path(temporary) / "contracts.pb"
-    arguments = ["protoc", f"-I{proto_root.resolve()}", f"-I{bundled}"]
+    arguments = [f"-I{proto_root.resolve()}", f"-I{bundled}"]
     arguments.extend(f"-I{path.resolve()}" for path in includes)
     arguments.extend([f"--descriptor_set_out={output}", "--include_imports", *sources])
-    if protoc.main(arguments):
+    if command is not None:
+      result = subprocess.run([command, *arguments], check=False).returncode
+    else:
+      assert protoc is not None
+      result = protoc.main(["protoc", *arguments])
+    if result:
       raise ContractError("protoc failed")
     return output.read_bytes()
 

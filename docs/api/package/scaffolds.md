@@ -98,6 +98,16 @@ A package can link an inventory and launch plan without adopting the scaffold’
 
 The SDK builder emits node sets from contributions. Packages that need top-level adapter declarations or complete graph contributions use the custom build workflow.
 
+**Package-owned Protobuf.** Add `[protobuf]` to the TOML entry and list each package-owned input in `sources`. Paths are relative to `root`, which defaults to `proto`. The builder uses the prepared EI launcher and a local Protobuf compiler. It uses the official contract includes and the listed source files.
+
+```toml
+[protobuf]
+root = "proto"
+sources = ["example/types.proto"]
+```
+
+The builder retains the exact source bytes and writes the generated node and datatype catalogs into the archive. The manager verifies their digests and checks the catalog entries against the release manifest. A TOML package can publish datatypes without a node build target. See the [release manifest][doc:sdk.package.package-release-contract].
+
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
 **Existing checkouts.** The builder and dependency editor also accept a single [JSON v3 source entry](../../../contract/schemas/isos/package-source.v3.json) named `isos-package.json`. A checkout containing both source entries fails. To switch to TOML, move the same values into the equivalent TOML tables and arrays, add `format_version = 1`, and remove the previous file. Keep the package UUID.
@@ -226,6 +236,7 @@ The named CMake SDK target compiles the declaration into an inventory executable
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.package.contributions]: <contributions.md>
+[doc:sdk.package.package-release-contract]: <manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>
 <!-- doc-links:end -->

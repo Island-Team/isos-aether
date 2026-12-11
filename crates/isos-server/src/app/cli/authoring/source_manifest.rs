@@ -33,7 +33,12 @@ pub(super) fn load(root: &Path) -> Result<Manifest> {
   let spec = if name == TOML_SOURCE_ENTRY {
     decode_toml(&text)
   } else {
-    serde_json::from_str(&text).map_err(Into::into)
+    let spec: Source = serde_json::from_str(&text)?;
+    ensure!(
+      spec.protobuf.is_none(),
+      "Protobuf sources require the TOML package source"
+    );
+    Ok(spec)
   }
   .with_context(|| format!("decode {name}"))?;
   Ok(Manifest {

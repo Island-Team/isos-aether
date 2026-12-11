@@ -820,7 +820,7 @@
     {
       "path": "schemas/isos/package-source-toml.v1.json",
       "catalog": "isos-package-source-schema",
-      "sha256": "2ef6e70b9e1dce0dea9b99da8c06c81813e143948fe400d143783e46272176f7"
+      "sha256": "6741eb2695172ed3b4c26917a1e37e6f12464597cc1f2fe41da7ffebc8aca44b"
     },
     {
       "path": "schemas/isos/package-source.v3.json",
@@ -3632,7 +3632,7 @@
     },
     {
       "id": "https://island.team/isos/contracts/package/source-toml.v1.json",
-      "sha256": "2ef6e70b9e1dce0dea9b99da8c06c81813e143948fe400d143783e46272176f7",
+      "sha256": "6741eb2695172ed3b4c26917a1e37e6f12464597cc1f2fe41da7ffebc8aca44b",
       "locations": [
         "schemas/isos/package-source-toml.v1.json#"
       ]
