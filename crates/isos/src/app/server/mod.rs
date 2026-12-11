@@ -1011,17 +1011,20 @@ mod tests {
     let status = response.status();
     let body = to_bytes(response.into_body(), 1_000_000).await.unwrap();
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
-    let published = fs::read(app.paths.graph_pool_path("demo")).unwrap();
-    let revision = graph_contract::revision(&published);
-    assert!(
-      crate::domain::graph::generated::selected_root(
-        &app.paths,
-        "default",
-        &serde_json::from_slice(&published).unwrap(),
-        &revision
-      )
-      .is_ok()
-    );
+    assert!(app.paths.graph_binding_path("default").is_file());
+    let published = fs::read(app.paths.node_graph_path("default")).unwrap();
+    assert_eq!(published, candidate);
+    let saved = graph_contract::parse(&published).unwrap();
+    let generation = crate::domain::graph::generated::selected(
+      &app.paths,
+      "default",
+      &saved.value,
+      &saved.revision,
+      None,
+    )
+    .unwrap()
+    .unwrap();
+    assert!(generation.join("eos-primary/graph.json").is_file());
     let request = Request::builder()
       .method(Method::PUT)
       .uri("/api/isos/v1/graph")
