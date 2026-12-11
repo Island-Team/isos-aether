@@ -549,7 +549,6 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/package-source.v3.json",
         "schemas/isos/package-source-toml.v1.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
@@ -567,7 +566,8 @@
       ],
       "paths": [
         "schemas/compat/isos/package-source.v1.json",
-        "schemas/compat/isos/package-source.v2.json"
+        "schemas/compat/isos/package-source.v2.json",
+        "schemas/isos/package-source.v3.json"
       ],
       "purpose": "Preserve retired package source schema identities for historical evidence.",
       "origin": "authored"

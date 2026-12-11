@@ -76,7 +76,7 @@ pub(crate) fn add_dependency(
   if existing.is_some() && !normalize {
     return Ok(());
   }
-  let bytes = source_manifest::edit_dependencies(&path, &text, &spec.dependencies, existing)?;
+  let bytes = source_manifest::edit_dependencies(&text, &spec.dependencies, existing)?;
   ensure!(
     bytes.len() <= source_manifest::MAX_BYTES,
     "package source manifest exceeds 1 MiB"

@@ -2,7 +2,7 @@
 
 use super::{PackageDependency, Source};
 use crate::domain::{
-  packages::{self, JSON_SOURCE_ENTRY, TOML_SOURCE_ENTRY},
+  packages::{self, TOML_SOURCE_ENTRY},
   registry::release::{NodeContributions, RuntimeService},
 };
 use anyhow::{Context, Result, ensure};
@@ -26,21 +26,10 @@ pub(super) struct Manifest {
 }
 
 pub(super) fn load(root: &Path) -> Result<Manifest> {
-  let (name, path) = packages::source_entry(root)?.with_context(|| {
-    format!("locate package source manifest {TOML_SOURCE_ENTRY} or {JSON_SOURCE_ENTRY}")
-  })?;
+  let path = packages::source_entry(root)?
+    .with_context(|| format!("locate package source manifest {TOML_SOURCE_ENTRY}"))?;
   let (text, metadata) = read(&path)?;
-  let spec = if name == TOML_SOURCE_ENTRY {
-    decode_toml(&text)
-  } else {
-    let spec: Source = serde_json::from_str(&text)?;
-    ensure!(
-      spec.protobuf.is_none(),
-      "Protobuf sources require the TOML package source"
-    );
-    Ok(spec)
-  }
-  .with_context(|| format!("decode {name}"))?;
+  let spec = decode_toml(&text).with_context(|| format!("decode {TOML_SOURCE_ENTRY}"))?;
   Ok(Manifest {
     path,
     metadata,
@@ -74,20 +63,10 @@ pub(super) fn encode_json(value: &impl Serialize) -> Result<Vec<u8>> {
 }
 
 pub(super) fn edit_dependencies(
-  path: &Path,
   text: &str,
   dependencies: &[PackageDependency],
   normalized: Option<usize>,
 ) -> Result<Vec<u8>> {
-  if path
-    .file_name()
-    .is_some_and(|name| name == JSON_SOURCE_ENTRY)
-  {
-    let mut document: Value = serde_json::from_str(text)?;
-    document["dependencies"] = serde_json::to_value(dependencies)?;
-    return encode_json(&document);
-  }
-
   let mut document: DocumentMut = text.parse()?;
   if let Some(index) = normalized {
     let entry = document

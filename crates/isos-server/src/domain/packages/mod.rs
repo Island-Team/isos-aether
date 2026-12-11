@@ -1556,23 +1556,13 @@ fn install_registered_source(
 }
 
 pub(crate) const TOML_SOURCE_ENTRY: &str = "isos-package.toml";
-pub(crate) const JSON_SOURCE_ENTRY: &str = "isos-package.json";
 
-pub(crate) fn source_entry(source: &Path) -> Result<Option<(&'static str, PathBuf)>> {
-  let present = |name| match fs::symlink_metadata(source.join(name)) {
-    Ok(_) => Ok(true),
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-    Err(error) => Err(error),
-  };
-  let name = match (present(TOML_SOURCE_ENTRY)?, present(JSON_SOURCE_ENTRY)?) {
-    (true, true) => anyhow::bail!(
-      "ambiguous package source: both {TOML_SOURCE_ENTRY} and {JSON_SOURCE_ENTRY} exist"
-    ),
-    (true, false) => TOML_SOURCE_ENTRY,
-    (false, true) => JSON_SOURCE_ENTRY,
-    (false, false) => return Ok(None),
-  };
-  Ok(Some((name, checked_file(source, name, false)?)))
+pub(crate) fn source_entry(source: &Path) -> Result<Option<PathBuf>> {
+  match fs::symlink_metadata(source.join(TOML_SOURCE_ENTRY)) {
+    Ok(_) => Ok(Some(checked_file(source, TOML_SOURCE_ENTRY, false)?)),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    Err(error) => Err(error.into()),
+  }
 }
 
 fn source_build_command(source: &Path) -> Result<Command> {
@@ -1582,7 +1572,9 @@ fn source_build_command(source: &Path) -> Result<Command> {
     return Ok(command);
   }
 
-  let script = checked_file(source, "build.sh", true)?;
+  let script = checked_file(source, "build.sh", true).with_context(|| {
+    format!("locate package source entry {TOML_SOURCE_ENTRY} or executable custom build.sh")
+  })?;
   let mut command = Command::new(script);
   if std::env::var_os("ISOS_CLI").is_none_or(|value| value.is_empty()) {
     command.env("ISOS_CLI", std::env::current_exe()?);

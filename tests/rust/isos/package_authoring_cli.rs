@@ -126,48 +126,41 @@ fn scaffold_build_verify_and_install_source() {
   let source_path = checkout.join("isos-package.toml");
   let source_text = fs::read_to_string(&source_path).unwrap();
   let json_entry = checkout.join("isos-package.json");
-  let mut json_source: Value = toml::from_str(&source_text).unwrap();
-  assert_eq!(
-    json_source
-      .as_object_mut()
-      .unwrap()
-      .remove("format_version"),
-    Some(serde_json::json!(1))
-  );
-  fs::write(
-    &json_entry,
-    serde_json::to_vec_pretty(&json_source).unwrap(),
-  )
-  .unwrap();
-  for args in [
-    &[
-      "pkg",
-      "build",
-      "--source",
-      "./filter",
-      "--output",
-      "ambiguous-output",
-    ][..],
-    &["pkg", "add-path", "./filter", "--allow-source-build"][..],
-  ] {
-    let ambiguous = invoke(args);
-    assert!(!ambiguous.status.success());
-    let stderr = String::from_utf8_lossy(&ambiguous.stderr);
-    assert!(stderr.contains("ambiguous package source"), "{stderr}");
-    assert!(stderr.contains("isos-package.toml") && stderr.contains("isos-package.json"));
-  }
-  fs::remove_file(&source_path).unwrap();
+  fs::write(&json_entry, r#"{"package":{"id":"ignored/old-source"}}"#).unwrap();
   isos(&[
     "pkg",
     "build",
     "--source",
     "./filter",
     "--output",
-    "json-bundle",
+    "toml-bundle",
     "--version",
     "0.2.1",
   ]);
-  assert!(temp.path().join("json-bundle/release.json").is_file());
+  assert!(temp.path().join("toml-bundle/release.json").is_file());
+  fs::remove_file(&source_path).unwrap();
+  let retired = invoke(&[
+    "pkg",
+    "build",
+    "--source",
+    "./filter",
+    "--output",
+    "retired-source",
+  ]);
+  assert!(!retired.status.success());
+  let stderr = String::from_utf8_lossy(&retired.stderr);
+  assert!(
+    stderr.contains("locate package source manifest isos-package.toml"),
+    "{stderr}"
+  );
+  assert!(!temp.path().join("retired-source/release.json").exists());
+  let retired = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
+  assert!(!retired.status.success());
+  let stderr = String::from_utf8_lossy(&retired.stderr);
+  assert!(
+    stderr.contains("locate package source entry isos-package.toml"),
+    "{stderr}"
+  );
   fs::remove_file(json_entry).unwrap();
   let different_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   fs::write(&source_path, source_text.replace(uuid, different_uuid)).unwrap();

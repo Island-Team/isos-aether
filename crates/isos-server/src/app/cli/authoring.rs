@@ -269,10 +269,7 @@ fn scaffold_configuration(
 
 fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   let source = source.canonicalize().context("locate package source")?;
-  let source_manifest::Manifest { path, spec, .. } = source_manifest::load(&source)?;
-  let generated = path
-    .file_name()
-    .is_some_and(|name| name == packages::TOML_SOURCE_ENTRY);
+  let spec = source_manifest::load(&source)?.spec;
   let linked = source_manifest::contributions(&source, &spec)?;
   let version = version.unwrap_or(&spec.package.version);
   semver::Version::parse(version).context("package build requires a numeric release version")?;
@@ -378,17 +375,13 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     archive.append_path_with_name(path, relative)?;
   }
   let mut contributions = source_manifest::merge(inventory.contributions(), linked)?;
-  let catalog = generated
-    .then(|| {
-      catalog::build(
-        &source,
-        stage.path(),
-        spec.protobuf.as_ref(),
-        &mut contributions,
-        &mut archive,
-      )
-    })
-    .transpose()?;
+  let catalog = catalog::build(
+    &source,
+    stage.path(),
+    spec.protobuf.as_ref(),
+    &mut contributions,
+    &mut archive,
+  )?;
   archive.into_inner()?.finish()?;
   // Hash the archive without retaining its bytes in memory.
   let mut hash = Sha256::new();
@@ -405,9 +398,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
         "size_bytes":size_bytes,"sha256":hex::encode(hash.finalize())}],
       "node_contributions":contributions
   });
-  if let Some(catalog) = catalog {
-    release["generated_catalog"] = serde_json::to_value(catalog)?;
-  }
+  release["generated_catalog"] = serde_json::to_value(catalog)?;
   if let Some(config) = configuration {
     release["package_config"] = serde_json::to_value(config.manifest)?;
   }
@@ -421,9 +412,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       "release asset does not match the package archive"
     );
   }
-  if generated || spec.contributions.is_some() || spec.launch.is_some() || !spec.files.is_empty() {
-    packages::validate_authored_archive(&checked, &archive_path)?;
-  }
+  packages::validate_authored_archive(&checked, &archive_path)?;
   let destination_archive = output.join(ARCHIVE);
   fs::hard_link(&archive_path, &destination_archive).context("publish package archive")?;
   if let Err(error) = fs::hard_link(&release_path, output.join("release.json")) {

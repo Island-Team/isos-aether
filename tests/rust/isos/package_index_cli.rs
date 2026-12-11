@@ -394,7 +394,7 @@ fn signed_uuid_slots_isolate_same_named_releases_and_pin_center_authority() {
       "version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},
       "nodes":{"isos/process/service/camera":{"node_type":"isos.process.service.camera@v0.1",
         "package":{"id":"lab/camera","version":"1.0.0"}}},
-      "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{"lab/camera":"1.0.0"}}
+      "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/camera":"1.0.0"}}
     }).to_string()).unwrap();
     let args = [
       "bind-lineage",
@@ -790,7 +790,7 @@ fn uuid_removal_protects_exact_dependencies_profiles_and_active_runs() {
     "nodes":{"isos/process/service/camera":{
       "node_type":"isos.process.service.camera@v0.1","package":{"id":"lab/camera","version":"1.0.0"}
     }},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{"lab/camera":"1.0.0"}}
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/camera":"1.0.0"}}
   });
   fs::write(&graph_path, graph.to_string()).unwrap();
   let bind = [
@@ -1246,7 +1246,7 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
     "version":"0.2.1","robots":{"r":{"name":"Robot"}},
     "eos_instances":{"primary":{"robot_id":"r"}},
     "nodes":{"isos/process/service/root":{"node_type":"isos.process.service.root@v0.1","package":{"id":"lab/root","version":"1.0.0"}}},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{"lab/root":"1.0.0"}}
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/root":"1.0.0"}}
   }).to_string()).unwrap();
   let graph = graph_path.to_str().unwrap();
   let bind = [
@@ -1556,7 +1556,7 @@ printf '%s\n' "$file" >> "$PACKAGE_FIXTURE_FETCHED"
     "version":"0.2.1", "robots":{"r":{"name":"Robot"}},
     "eos_instances":{"primary":{"robot_id":"r"}},
     "nodes":{"isos/process/service/root":{"node_type":"isos.process.service.root@v0.1","package":{"id":"lab/root","version":"1.0.0"}}},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{"lab/root":"1.0.0"}}
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{"lab/root":"1.0.0"}}
   }).to_string()).unwrap();
   let graph = graph_path.to_str().unwrap();
   let binding = output(run(&["bind-lineage", "--graph", graph], false));
@@ -2009,7 +2009,6 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   )
   .unwrap();
 
-  let manifest = project.join("isos-package.json");
   let authored = project.join("isos-package.toml");
   let text = fs::read_to_string(&authored).unwrap();
   let mut spec: Value = toml::from_str(&text).unwrap();
@@ -2043,40 +2042,38 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
   assert_eq!(output(add("lab/new-name", "lab")), pin);
   let normalized = fs::read_to_string(&authored).unwrap();
   assert_eq!(normalized, alias.replace("lab/old-name", "lab/new-name"));
-  fs::remove_file(&authored).unwrap();
 
-  spec["dependencies"] = json!([{"id":"lab/old-name","version":"2.0.0","uuid":UUID}]);
-  let document = serde_json::to_string_pretty(&spec).unwrap();
   for selector in ["lab/new-name", UUID, "lab/old-name"] {
-    fs::write(&manifest, &document).unwrap();
+    fs::write(&authored, &alias).unwrap();
     assert_eq!(output(add(selector, "lab")), pin);
-    let edited = fs::read_to_string(&manifest).unwrap();
-    let updated: Value = serde_json::from_str(&edited).unwrap();
+    let edited = fs::read_to_string(&authored).unwrap();
+    assert_eq!(edited, normalized);
+    let updated: Value = toml::from_str(&edited).unwrap();
     assert_eq!(updated["dependencies"], json!([pin]));
     assert_eq!(updated["package"], spec["package"]);
     assert_eq!(output(add(selector, "lab")), pin);
-    assert_eq!(fs::read_to_string(&manifest).unwrap(), edited);
+    assert_eq!(fs::read_to_string(&authored).unwrap(), edited);
   }
 
   for (text, center, reason) in [
     (
-      document.replace("lab/old-name", "lab/unreviewed"),
+      alias.replace("lab/old-name", "lab/unreviewed"),
       "lab",
       "not a signed alias",
     ),
     (
-      document.replace("2.0.0", "1.0.0"),
+      alias.replace("2.0.0", "1.0.0"),
       "lab",
       "already has a different pin",
     ),
     (
-      document.replace(UUID, OTHER_UUID),
+      alias.replace(UUID, OTHER_UUID),
       "lab",
       "already has a different pin",
     ),
-    (document.clone(), "collision", "not a signed alias"),
+    (alias.clone(), "collision", "not a signed alias"),
   ] {
-    fs::write(&manifest, &text).unwrap();
+    fs::write(&authored, &text).unwrap();
     let rejected = add("lab/new-name", center);
     assert!(!rejected.status.success());
     assert!(
@@ -2084,7 +2081,7 @@ fn dependency_authoring_normalizes_signed_alias_without_changing_the_pin() {
       "{:?}",
       rejected
     );
-    assert_eq!(fs::read_to_string(&manifest).unwrap(), text);
+    assert_eq!(fs::read_to_string(&authored).unwrap(), text);
   }
   assert!(!home.join("data/isos/state/packages/lab").exists());
 }

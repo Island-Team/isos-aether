@@ -358,17 +358,7 @@ fn toml_source_links_configuration_datatypes_and_service_dependencies() {
     "../../../contract/schemas/isos/package-source-toml.v1.json"
   ))
   .unwrap();
-  let json_schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source.v3.json"
-  ))
-  .unwrap();
-  let validator = jsonschema::options()
-    .with_resource(
-      json_schema["$id"].as_str().unwrap(),
-      jsonschema::Resource::from_contents(json_schema.clone()).unwrap(),
-    )
-    .build(&schema)
-    .unwrap();
+  let validator = jsonschema::validator_for(&schema).unwrap();
   assert!(validator.is_valid(&spec));
   let mut legacy = spec.clone();
   let target = legacy["nodes"][0].as_object_mut().unwrap();
