@@ -16,7 +16,7 @@
 
 已安装的 `ei.node` 模块是受信任的内置发现来源。发现过程导入带装饰器的类，但不启动资源，也不扫描任意工作目录。导入 Python 会执行模块代码，因此模块可信及 setup 无副作用仍是作者责任。部署继续由包验证和 Apply 控制。
 
-**计划中的注册绑定。** 在导出、发现和 Apply 阶段，从 Python SDK 调用[共享 Rust 注册验证器][doc:design.isos.pkg.shared-registration]。现有 Python 运行时继续负责回调、调度和取消，可使用生成的 Python 类型，并通过随附的基础库接口调用共享操作。
+**数据类型注册绑定。** 导出、发现和 Apply 阶段通过[共享 Rust 注册验证器][doc:design.isos.pkg.shared-registration]组合数据类型描述符。现有 Python 运行时继续负责回调、调度和取消，可使用生成的 Python 类型，并通过随附的基础库接口调用共享操作。
 
 ## 图发布路由
 

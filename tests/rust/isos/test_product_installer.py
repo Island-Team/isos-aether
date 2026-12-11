@@ -187,6 +187,7 @@ esac
     foundation = self.checkout / "target/debug/libisland_foundation.so"
     foundation.parent.mkdir(parents=True, exist_ok=True)
     foundation.write_bytes(b"native-foundation")
+    foundation.with_name("libisland_node_sdk.so").write_bytes(b"native-registry")
 
   def run_install(self, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -650,6 +651,7 @@ esac
     custom = self.checkout / "custom-target/debug/isos"
     custom.parent.mkdir(parents=True)
     (custom.parent / "libisland_foundation.so").write_bytes(b"native-foundation")
+    (custom.parent / "libisland_node_sdk.so").write_bytes(b"native-registry")
     called = self.root / "refresh-called"
     custom.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" > '{called}'\n")
     custom.chmod(0o755)

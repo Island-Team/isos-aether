@@ -30,7 +30,7 @@ def fingerprint() -> str:
   digest.update(python_request.encode())
   digest.update(subprocess.check_output(["uv", "--version"]))
   digest.update(subprocess.check_output(["uv", "python", "find", python_request], stderr=subprocess.STDOUT))
-  paths = [path for directory in (EI, FOUNDATION, ROOT / "scripts/ei", ROOT / "contract/node", ROOT / "contract/proto") for path in directory.rglob("*")
+  paths = [path for directory in (EI, FOUNDATION, ROOT / "crates/island-node-sdk", ROOT / "scripts/ei", ROOT / "contract/node", ROOT / "contract/proto") for path in directory.rglob("*")
            if path.is_file() and not generated_foundation_artifact(path) and not any(part in {".venv", "dist", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".import_linter_cache", "ei.egg-info", "build"} for part in path.parts)
            and path.suffix not in {".pyc", ".so"}]
   for path in sorted(paths):
@@ -48,7 +48,7 @@ def main() -> int:
   stamp = EI / "dist/.isos-ei-inputs.sha256"
   if ei_wheel is None or foundation_wheel is None:
     return 1
-  products = output_fingerprint([ei_wheel, foundation_wheel, target_dir() / "release/libisland_foundation.so"])
+  products = output_fingerprint([ei_wheel, foundation_wheel, target_dir() / "release/libisland_foundation.so", target_dir() / "release/libisland_node_sdk.so"])
   if not products:
     return 1
   value = fingerprint() + "\n" + products

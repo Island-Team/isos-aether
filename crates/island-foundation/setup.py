@@ -29,30 +29,36 @@ class BuildNative(build_py):
         "--release",
         "-p",
         "island-foundation",
+        "-p",
+        "island-node-sdk",
         "--manifest-path",
         str(repository / "Cargo.toml"),
       ],
       check=True,
       cwd=repository,
     )
-    native = target / "release/libisland_foundation.so"
-    if not native.is_file():
-      raise RuntimeError(f"foundation build did not produce {native}")
-    destination = Path(self.build_lib) / "isos_foundation/_native/libisos_foundation.so"
-    destinations = [destination]
-    if getattr(self, "editable_mode", False):
-      destinations.append(
-        crate / "python/isos_foundation/_native/libisos_foundation.so"
-      )
-    for destination in destinations:
-      destination.parent.mkdir(parents=True, exist_ok=True)
-      with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as staged:
-        temporary = Path(staged.name)
-      try:
-        shutil.copy2(native, temporary)
-        os.replace(temporary, destination)
-      finally:
-        temporary.unlink(missing_ok=True)
+    for artifact, installed_name in (
+      ("libisland_foundation.so", "libisos_foundation.so"),
+      ("libisland_node_sdk.so", "libisland_node_sdk.so"),
+    ):
+      native = target / "release" / artifact
+      if not native.is_file():
+        raise RuntimeError(f"native build did not produce {native}")
+      roots = [Path(self.build_lib)]
+      if getattr(self, "editable_mode", False):
+        roots.append(crate / "python")
+      for root in roots:
+        destination = root / "isos_foundation/_native" / installed_name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+          dir=destination.parent, delete=False
+        ) as staged:
+          temporary = Path(staged.name)
+        try:
+          shutil.copy2(native, temporary)
+          os.replace(temporary, destination)
+        finally:
+          temporary.unlink(missing_ok=True)
 
 
 class BinaryWheel(bdist_wheel):

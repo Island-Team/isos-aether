@@ -16,7 +16,7 @@ Graph declarations, settings, direct-call adapters, and node-specific inference 
 
 Installed modules under `ei.node` are trusted built-in discovery inputs. Discovery imports their decorated classes without opening runtime resources. It does not scan arbitrary working directories. Importing Python executes its module code, so setup purity and module trust remain author responsibilities. Package verification and Apply continue to control deployment.
 
-**Planned registration binding.** Use the [shared Rust registration validator][doc:design.isos.pkg.shared-registration] from the Python SDK at export, discovery and Apply. The existing Python runtime continues to own callbacks, scheduling and cancellation. It can consume generated Python types and use the shipped foundation facade for shared operations.
+**Datatype registration binding.** Export, discovery and Apply compose datatype descriptors through the [shared Rust registration validator][doc:design.isos.pkg.shared-registration]. The existing Python runtime continues to own callbacks, scheduling and cancellation. It can consume generated Python types and use the shipped foundation facade for shared operations.
 
 ## Graph publication routing
 
