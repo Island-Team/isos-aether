@@ -229,7 +229,11 @@ isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/relea
 isos pkg add-path ./package-checkout --allow-source-build
 ```
 
-A link records accepted metadata and a payload fingerprint; changing linked bytes requires explicit relink. Source installation uses the current checkout on disk, including uncommitted edits and directories without Git. Commit identity does not gate development builds. Only explicit source installation builds current disk content and verifies the resulting payload; a failed build preserves the earlier candidate and rejects the operation. Catalog packages never silently switch to a source checkout.
+A link records accepted metadata and a payload fingerprint; changing linked bytes requires explicit relink.
+
+Linking requires a verified manifest. If you omit `--manifest`, the payload directory must contain `release.json`. IsOS writes a schema 2 receipt with the manifest and payload digests. Old path-only receipts appear as unavailable. To replace one, release any graph references, remove that exact slot with `pkg uninstall`, and link the verified bundle. This leaves the linked payload directory intact.
+
+Source installation uses the current checkout on disk, including uncommitted edits and directories without Git. Commit identity does not gate development builds. Only explicit source installation builds current disk content and verifies the resulting payload; a failed build preserves the earlier candidate and rejects the operation. Catalog packages never silently switch to a source checkout.
 
 `pkg add-path` resolves the checkout path, runs the explicitly approved source build, and registers the verified package in its development `source` slot. Supply `--id namespace/name` to reject mismatched build output. Repeat the command to prepare changed source. For an exact numeric slot use `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`.
 

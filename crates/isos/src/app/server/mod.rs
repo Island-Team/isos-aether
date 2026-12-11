@@ -396,10 +396,8 @@ fn record_package(
       code,
       if level == "error" {
         "Package verification or installation failed"
-      } else if code == "package_verified" {
-        "Verified package release recorded"
       } else {
-        "Local package link recorded without a release manifest"
+        "Verified package release recorded"
       },
       crate::runtime::logs::LogContext {
         run_id: Some(&manager_scope),

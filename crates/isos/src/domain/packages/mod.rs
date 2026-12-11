@@ -3103,51 +3103,37 @@ pub fn link_with_manifest(
     )
   })?;
   let discovered = source.join("release.json");
-  let manifest = manifest.or_else(|| {
-    fs::symlink_metadata(&discovered)
-      .is_ok()
-      .then_some(discovered.as_path())
-  });
-  if manifest.is_none() {
-    return Err(failure(
-      id,
-      version,
-      "unsupported_package_contract",
-      "manifest",
-    ));
-  }
-  let release = manifest
-    .map(|path| {
-      checked_manifest_path(path)
-        .and_then(|path| read_manifest(&path))
-        .map_err(|error| {
-          failure(
-            id,
-            version,
-            if error.to_string().contains("unsupported_package_contract")
-              || error.to_string().contains("unsupported package contract")
-            {
-              "unsupported_package_contract"
-            } else if error.to_string().contains("symlink") {
-              "package_unsafe_path"
-            } else {
-              "package_invalid_manifest"
-            },
-            "manifest",
-          )
-        })
+  let manifest = manifest
+    .or_else(|| {
+      fs::symlink_metadata(&discovered)
+        .is_ok()
+        .then_some(discovered.as_path())
     })
-    .transpose()?;
-  if let Some(release) = &release
-    && (release.id != id || release.version != version)
-  {
+    .ok_or_else(|| failure(id, version, "unsupported_package_contract", "manifest"))?;
+  let release = checked_manifest_path(manifest)
+    .and_then(|path| read_manifest(&path))
+    .map_err(|error| {
+      failure(
+        id,
+        version,
+        if error.to_string().contains("unsupported_package_contract")
+          || error.to_string().contains("unsupported package contract")
+        {
+          "unsupported_package_contract"
+        } else if error.to_string().contains("symlink") {
+          "package_unsafe_path"
+        } else {
+          "package_invalid_manifest"
+        },
+        "manifest",
+      )
+    })?;
+  if release.id != id || release.version != version {
     return Err(failure(id, version, "package_invalid_manifest", "manifest"));
   }
-  if let Some(release) = &release {
-    release
-      .select_asset(&release::Platform::current())
-      .map_err(|_| failure(id, version, "package_platform_mismatch", "asset"))?;
-  }
+  release
+    .select_asset(&release::Platform::current())
+    .map_err(|_| failure(id, version, "package_platform_mismatch", "asset"))?;
   let target = package_path(paths, id, version)?;
   if target.exists() {
     return Err(failure(id, version, "package_version_exists", "admission"));
@@ -3158,44 +3144,31 @@ pub fn link_with_manifest(
     .tempdir_in(target.parent().unwrap())?;
   let staging = staging_guard.path();
   let result = (|| -> Result<()> {
-    let (tree, release_bytes, sidecar, package_uuid) = if let Some(release) = &release {
-      let package_uuid = validate_payload(&source, release)
-        .map_err(|error| descriptor_failure(id, version, &error))?;
-      (
-        Some(
-          payload_digest(&source, false)
-            .map_err(|_| failure(id, version, "package_unsafe_path", "payload"))?,
-        ),
-        Some(canonical_json(release)?),
-        sidecar_bytes(release)?,
-        package_uuid,
-      )
-    } else {
-      (None, None, None, None)
-    };
+    let package_uuid = validate_payload(&source, &release)
+      .map_err(|error| descriptor_failure(id, version, &error))?;
+    let tree = payload_digest(&source, false)
+      .map_err(|_| failure(id, version, "package_unsafe_path", "payload"))?;
+    let release_bytes = canonical_json(&release)?;
+    let sidecar = sidecar_bytes(&release)?;
     let receipt = Receipt {
       center: None,
-      schema_version: if release.is_some() { 2 } else { 1 },
+      schema_version: 2,
       id: id.into(),
       version: version.into(),
-      source_commit: release
-        .as_ref()
-        .map(|release| release.source_commit.clone()),
+      source_commit: Some(release.source_commit),
       asset_sha256: None,
       local_link: Some(source),
       source_checkout: None,
-      source_kind: release.as_ref().map(|_| "local_link".into()),
-      release_sha256: release_bytes.as_ref().map(|bytes| digest(bytes)),
-      payload_sha256: tree,
+      source_kind: Some("local_link".into()),
+      release_sha256: Some(digest(&release_bytes)),
+      payload_sha256: Some(tree),
       sidecar_sha256: sidecar.as_ref().map(|bytes| digest(bytes)),
       historical_attestation_sha256: None,
       package_uuid,
       dependency_aliases: BTreeMap::new(),
     };
     config::atomic_write(&staging.join("receipt.json"), &canonical_json(&receipt)?)?;
-    if let Some(bytes) = release_bytes {
-      config::atomic_write(&staging.join("release.json"), &bytes)?;
-    }
+    config::atomic_write(&staging.join("release.json"), &release_bytes)?;
     if let Some(bytes) = sidecar {
       config::atomic_write(&staging.join("node-types.json"), &bytes)?;
     }
@@ -3540,11 +3513,6 @@ pub fn listing(paths: &Paths) -> Result<Vec<serde_json::Value>> {
         );
         row["status"] = serde_json::json!(if checked.is_ok() {
           "verified"
-        } else if receipt
-          .as_ref()
-          .is_some_and(|receipt| { receipt.schema_version == 1 && receipt.local_link.is_some() })
-        {
-          "unverified_legacy_link"
         } else {
           "unavailable"
         });
@@ -4068,6 +4036,40 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
   }
 
   #[test]
+  fn path_only_receipts_are_unavailable_and_never_written_by_link() {
+    let (_temp, paths, source) = fixture();
+    let id = "test/verified";
+    let version = "0.1.1";
+    let slot = package_path(&paths, id, version).unwrap();
+    fs::remove_file(source.join("release.json")).unwrap();
+
+    let error = link_with_manifest(&paths, id, version, &source, None).unwrap_err();
+    assert_eq!(
+      error.downcast_ref::<PackageFailure>().unwrap().code,
+      "unsupported_package_contract"
+    );
+    assert!(!slot.exists());
+
+    fs::create_dir_all(&slot).unwrap();
+    let historic = serde_json::json!({
+      "schema_version": 1, "id": id, "version": version, "local_link": source
+    });
+    fs::write(
+      slot.join("receipt.json"),
+      serde_json::to_vec(&historic).unwrap(),
+    )
+    .unwrap();
+    let rows = listing(&paths).unwrap();
+    assert_eq!(rows[0]["status"], "unavailable");
+    assert_eq!(rows[0]["available"], false);
+    assert!(verify(&paths, id, version).is_err());
+
+    removal::remove(&paths, id, version).unwrap();
+    assert!(!slot.exists());
+    assert_eq!(fs::read(source.join("payload.bin")).unwrap(), b"original");
+  }
+
+  #[test]
   fn legacy_schema_pins_and_extension_schema_remain_linkable() {
     for schema in ["0.1.0", "0.2.0", "0.2.1", "0.2.2", "0.2.3"] {
       let (_temp, paths, source) = fixture();
@@ -4080,6 +4082,7 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
       link_with_manifest(&paths, "test/verified", "0.1.1", &source, None).unwrap();
       let verified = verify(&paths, "test/verified", "0.1.1").unwrap();
       assert_eq!(verified.release.schema_version, schema);
+      assert_eq!(verified.receipt.schema_version, 2);
       assert_eq!(verified.release.version, "0.1.1");
     }
   }

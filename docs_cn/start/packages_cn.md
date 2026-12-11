@@ -229,7 +229,11 @@ isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/relea
 isos pkg add-path ./package-checkout --allow-source-build
 ```
 
-链接记录接受的元数据与载荷指纹；修改链接字节后需要显式重新链接。源码安装使用磁盘上的当前目录，包括未提交修改及没有 Git 的目录；提交身份不限制开发构建。Apply 和 Run 复用已准备且验证的字节。只有显式源码安装才构建当前磁盘内容并验证产物；构建失败保留旧候选并拒绝操作。目录包不会静默切换到源码检出。
+链接记录接受的元数据与载荷指纹；修改链接字节后需要显式重新链接。
+
+链接必须提供经验证的清单。省略 `--manifest` 时，载荷目录必须包含 `release.json`。IsOS 写入包含清单和载荷摘要的版本 2 回执。只有路径的旧回执显示为不可用。要替换该回执，先解除图引用，再通过 `pkg uninstall` 移除对应槽位，然后链接经验证的载荷。此操作保留已链接的载荷目录。
+
+源码安装使用磁盘上的当前目录，包括未提交修改及没有 Git 的目录；提交身份不限制开发构建。Apply 和 Run 复用已准备且验证的字节。只有显式源码安装才构建当前磁盘内容并验证产物；构建失败保留旧候选并拒绝操作。目录包不会静默切换到源码检出。
 
 `pkg add-path` 解析检出路径，执行显式批准的源码构建，并将通过验证的软件包登记到开发用 `source` 槽位。可传入 `--id namespace/name` 拒绝身份不匹配的构建产物。源码变更后重复执行该命令。需要精确数字槽位时，使用 `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`。
 
