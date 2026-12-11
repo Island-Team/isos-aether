@@ -66,12 +66,6 @@ if TYPE_CHECKING:
 BRIDGE_SHM_THRESHOLD = SHM_THRESHOLD
 
 
-class _BridgeOpening:
-  def __init__(self) -> None:
-    self.ready = threading.Event()
-    self.legacy = False
-
-
 def _signal_group(pid: int, signum: int) -> None:
   try:
     os.killpg(pid, signum)
@@ -116,7 +110,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     self.data_closed_run: tuple[str, str] | None = None
     self.bridge_channels_lock = threading.Lock()
     self.bridge_channels: dict[tuple[str, str, str], Channel] = {}
-    self.bridge_opening: dict[tuple[str, str, str], _BridgeOpening] = {}
+    self.bridge_opening: dict[tuple[str, str, str], threading.Event] = {}
     self.bridge: _BridgeListener | None = None
 
   def start_bridge(self) -> _BridgeListener:
@@ -224,7 +218,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     for channel in channels:
       self._close_bridge_channel(channel)
     for pending in opening:
-      pending.ready.set()
+      pending.set()
 
   @staticmethod
   def _close_bridge_channel(channel: Channel) -> None:
@@ -245,7 +239,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         pending = self.bridge_opening.pop(key, None)
     self._close_bridge_channel(channel)
     if pending is not None:
-      pending.ready.set()
+      pending.set()
 
   def _bridge_run_open(self, run_id: str, revision: str) -> bool:
     return (
@@ -305,7 +299,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           max_payload=MAX_REPLY_BYTES,
           frame_timeout=FRAME_TIMEOUT_SECONDS,
         )
-        opening = _BridgeOpening()
+        opening = threading.Event()
         self.bridge_channels[key] = channel
         self.bridge_opening[key] = opening
     if creator:
@@ -313,14 +307,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         try:
           channel.socket.connect(owner_path + ".bridge")
         except FileNotFoundError:
-          if pair is not None:
-            raise ProtocolError("session-fenced EOS bridge unavailable") from None
-          assert opening is not None
-          opening.legacy = True
-          self._discard_bridge_channel(key, channel)
-          if not self._bridge_run_open(run_id, revision):
-            raise ProtocolError("bridge run admission closed")
-          return _post_owner(owner_path, "/v1/input", request)
+          raise ProtocolError("EOS bridge unavailable") from None
         with channel.handshake(
           bridge_session.with_peer_pair(
             bridge_session.hello("ei", "eos", run_id, revision), pair
@@ -345,17 +332,12 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
             raise ProtocolError("bridge run admission closed")
           self.bridge_opening.pop(key, None)
         assert opening is not None
-        opening.ready.set()
+        opening.set()
       except BaseException:
         self._discard_bridge_channel(key, channel)
         raise
-    elif opening is not None:
-      if not opening.ready.wait(FRAME_TIMEOUT_SECONDS):
-        raise TimeoutError("bridge handshake deadline exceeded")
-      if opening.legacy:
-        if not self._bridge_run_open(run_id, revision):
-          raise ProtocolError("bridge run admission closed")
-        return _post_owner(owner_path, "/v1/input", request)
+    elif opening is not None and not opening.wait(FRAME_TIMEOUT_SECONDS):
+      raise TimeoutError("bridge handshake deadline exceeded")
     with self.bridge_channels_lock:
       if self.bridge_channels.get(key) is not channel or not self._bridge_run_open(
         run_id, revision

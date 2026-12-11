@@ -597,31 +597,32 @@ def test_failed_old_channel_cannot_evict_replacement(owner, monkeypatch) -> None
     new_peer.close()
 
 
-def test_concurrent_unsent_requests_keep_legacy_fallback(owner, monkeypatch) -> None:
+def test_concurrent_unsent_requests_fail_when_eos_bridge_is_missing(
+  owner, monkeypatch
+) -> None:
   from ei.core.system import owner_service
 
   server, _, _ = owner
   entered, release = threading.Event(), threading.Event()
-  results, failures, fallback = [], [], []
+  failures = []
   connect = socket.socket.connect
 
   def absent_bridge(client, path):
-    if path == "legacy.sock.bridge":
+    if path == "missing.sock.bridge":
       entered.set()
       assert release.wait(1)
       raise FileNotFoundError(path)
     return connect(client, path)
 
   def http(path, route, request):
-    fallback.append((path, route, request))
-    return 200, {"ok": True}
+    pytest.fail("missing bridge must never submit HTTP input")
 
   monkeypatch.setattr(socket.socket, "connect", absent_bridge)
   monkeypatch.setattr(owner_service, "_post_owner", http)
 
   def publish():
     try:
-      results.append(server.post_input("legacy.sock", json.loads(_request())))
+      server.post_input("missing.sock", json.loads(_request()))
     except Exception as exc:  # noqa: BLE001 -- surface test thread failures
       failures.append(exc)
 
@@ -636,9 +637,9 @@ def test_concurrent_unsent_requests_keep_legacy_fallback(owner, monkeypatch) -> 
     release.set()
     for worker in workers:
       worker.join(2)
-  assert not failures
-  assert results == [(200, {"ok": True})] * 3
-  assert len(fallback) == 3
+  assert all(not worker.is_alive() for worker in workers)
+  assert len(failures) == 3
+  assert all(isinstance(error, ProtocolError) for error in failures)
   assert not server.bridge_channels and not server.bridge_opening
 
 
