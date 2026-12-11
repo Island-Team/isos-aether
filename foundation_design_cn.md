@@ -6,9 +6,9 @@
 
 ## 实现状态
 
-**当前可用。** 三个归属方使用同一保存图与经过验证的精确软件包引用。IsOS 和 EOS 共用 Rust 节点 SDK，EI 通过 Python SDK 使用共享声明及数据类型契约。IsOS 承载内置 UI 事件，EI↔EOS 图投递使用归属方帧协议桥接。当前软件包源码入口为 `isos-package.json`，引导式脚手架覆盖 EI Python 阶段和 EOS v1 软件，发行清单使用 `node_contributions`。当前行为见[执行路径指南][doc:develop.node-execution]、[节点注册表][doc:sdk.node.registry-and-inspection]及[软件包编写指南][doc:sdk.package.scaffolds]。
+**当前可用。** 三个归属方使用同一保存图和经过验证的精确软件包引用。IsOS 和 EOS 直接使用 Rust 节点 SDK。EI 使用 Python SDK，并通过版本化绑定将数据类型声明交给同一个 Rust 校验器。IsOS 承载内置 UI 事件，EI↔EOS 图投递使用归属方帧协议桥接。引导式构建默认使用版本 1 的 `isos-package.toml`，可编译软件包自有 Protobuf，并写入包含摘要的发行目录。既有检出仍可使用 JSON v3 读取器。`isos config migrate` 复制旧配置目录后，将配置选择切换到数据根目录。参阅[执行路径指南][doc:develop.node-execution]、[节点注册表][doc:sdk.node.registry-and-inspection]及[软件包编写指南][doc:sdk.package.scaffolds]。
 
-**待完成。** EI 的 Rust 共享注册绑定、包自有 Protobuf 与发行目录生成的集成、TOML 编写入口、契约及配置目录布局均为迁移目标。现有 x86_64 验收覆盖源码及已安装构建的同一 Mock UI 图、已安装的外部 EI Python 软件包，以及已安装的离线 Rust SDK。完整宿主与平台矩阵仍待验收。
+**待完成。** 软件包 Protobuf 编译支持本地文件和官方契约，尚待支持从已验证的精确依赖导入 Protobuf。数据类型校验已共享；归属方无关的节点元数据校验、静态配置档布局及生成产物布局仍待完成。完整的源码与安装宿主矩阵仍需覆盖 EI 原生库、可执行阶段和其他发行平台。
 
 ## 执行方式
 
