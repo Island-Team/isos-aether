@@ -313,7 +313,7 @@ IsOS owns the saved graph and its exact-byte SHA-256 revision. All `/api/isos/v1
 
 Workbench can open legacy pool files for inspection. Editing and Apply require a current flat saved graph. To replace a legacy graph, start from the current draft and save it under a new pool name.
 
-`POST /api/isos/v1/graph/validate` accepts `{schema_version, graph}` and returns `{valid, diagnostics}`. `PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision}` and returns the applied `{revision, graph, pool_name, warnings}`. The revision must equal the named pool file's exact-byte digest. IsOS verifies the node paths, registered owner types, static links, package pins, and owner projections, publishes a generation, and binds the deployment to that pool file. A missing file returns 404; a stale revision returns 409. Legacy callers may still provide `{schema_version, revision, graph}`; this updates the currently bound pool file and should not be used by the editor.
+`POST /api/isos/v1/graph/validate` accepts `{schema_version, graph}` and returns `{valid, diagnostics}`. `PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision}` and returns the applied `{revision, graph, pool_name, warnings}`. The revision must equal the named pool file's exact-byte digest. IsOS verifies the node paths, registered owner types, static links, package pins, and owner projections, publishes a generation, and binds the deployment to that pool file. A missing file returns 404; a stale revision returns 409.
 
 After saving `demo` in the graph pool, Apply uses its returned revision. The digest below is illustrative; the caller copies the actual value from the pool GET response.
 
