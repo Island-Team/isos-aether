@@ -16,6 +16,8 @@
 
 下一产品候选版为 `0.2.2`，比已发布的源码 Beta 版 `v0.2.1` 高一个补丁版本。已保存图格式为 `0.2.1`，比已发布图格式 `0.2.0` 高一个补丁版本。软件包和线协议契约各有独立版本历史。引导式软件包编写改用 TOML v1，可编辑配置使用所选数据根目录。参阅[软件包编写][doc:sdk.package.scaffolds]和[配置][doc:start.cli.configuration]。
 
+**统一注册表验收。** Linux x86_64 源码构建与已安装的 `0.2.2` 候选版使用同一 TOML 和 Protobuf 夹具生成了相同的目录引用及贡献，两份归档均通过 `pkg verify`。源码及安装版的 Mock UI 运行和安装版的外部 EI Python 运行均确认 Stop。安装验收隐藏源码检出且只启用回环网络。已安装的 Rust SDK 在初始 Cargo 主目录为空的环境中通过了离线编写验证。
+
 Rust crate 统一放在 `crates/` 下，分别以 `island-`（共享平台）、`isos-`（管理器）和 `eos-`（硬件归属方）命名。Cargo 包选择和 Rust SDK 导入使用[源码地图][doc:system.overview]中的名称。启动命令使用[首次使用][doc:isos.first-use]列出的可执行文件名。
 
 ## 2026-12-10

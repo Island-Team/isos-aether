@@ -2,52 +2,251 @@
 
 [English][doc:foundation.design:en] | [系统架构][doc:system.overview]
 
-**目标设计。** IsOS 使用一套软件包流程、一个版本化类型注册表及适用于三条进程内路径和一条进程外路径的统一节点配置档。仓库的 `contract/` 保留本仓库拥有的手写 Protobuf 源文件和静态节点配置档。外部软件包携带自己的 Protobuf 源文件。构建将生成的目录、模式和绑定写入 `data/`。CLI 从 SDK 源码导出节点声明，源码构建和已安装产品通过同一个验证存储注册软件包。[节点注册表][doc:sdk.node.registry-and-inspection]与[软件包源码入口][doc:sdk.package.scaffolds]定义当前支持的接口。
+**目标设计。** 作者在所属 SDK 中声明一次端口，仅在引入共享载荷时编写普通 Protobuf。IsOS 将仓库和软件包源码暂存到同一个可配置的契约根目录，再生成类型头、节点端口配置档、模式和使用索引。当前可用接口见 [API][doc:interfaces] 与[执行路径指南][doc:develop.node-execution]。
 
-## 实现状态
+## 统一 Protobuf 池
 
-**当前可用。** 三个归属方使用同一保存图和经过验证的精确软件包引用。IsOS 和 EOS 直接使用 Rust 节点 SDK。EI 使用 Python SDK，并通过版本化绑定将数据类型声明交给同一个 Rust 校验器。IsOS 承载内置 UI 事件，EI↔EOS 图投递使用归属方帧协议桥接。引导式构建使用版本 1 的 `isos-package.toml`，可编译软件包自有 Protobuf，并写入包含摘要的发行目录。参阅[执行路径指南][doc:develop.node-execution]、[节点注册表][doc:sdk.node.registry-and-inspection]及[软件包编写指南][doc:sdk.package.scaffolds]。
+IsOS 管理的 Protobuf 池为仓库构建和软件包构建提供一个共用的文件系统根目录，供编译器和目录生成器读取。仓库和软件包检出目录仍是源码编辑位置。每次构建从池中选用一份只读快照，包含仓库或已安装产品的规范输入、软件包源码和已验证的精确依赖闭包。IsOS 在快照中解析导入，拒绝缺失导入、含糊路径、重复的完整符号名，以及直接导入未声明的依赖。传递导入使用声明方锁定的依赖闭包。
 
-**待完成。** 软件包 Protobuf 编译支持本地文件和官方契约，尚待支持从已验证的精确依赖导入 Protobuf。数据类型校验已共享；归属方无关的节点元数据校验、静态配置档布局及生成产物布局仍待完成。完整的源码与安装宿主矩阵仍需覆盖 EI 原生库、可执行阶段和其他发行平台。
+**编写输入。** 使用已注册类型的节点只需一个实现文件，外部软件包还需一份包内共用的构建入口。引入载荷的软件包可用一个 `proto/types.proto` 服务包内所有节点。IsOS 导出选定构建目标的公开端口所使用的本地顶层消息。尚无公开端口使用的消息可在包入口声明为独立导出项。来自产品或已验证依赖的导入复用已有的精确类型句柄。辅助消息保留在可达的描述符集合中。
 
-**Linux x86_64 验收。** 源码与安装构建使用同一 TOML 和 Protobuf 夹具生成相同的目录引用与贡献，两份归档均通过 `pkg verify`。Mock UI 图在两个构建中都确认 Stop。隐藏检出目录且只启用回环网络后，安装包也通过了外部 EI Python 软件包生命周期验证。已安装的 Rust SDK 在初始 Cargo 主目录为空的情况下通过了离线编写验证。
+**类型头。** IsOS 为每个导出类型生成目录元数据，记录精确类型 ID、编解码器、媒体类型、用途和编码字节上限。生成器根据类型 ID 派生描述符版本和 JSON Schema 的 `$id`。类型头和生成的模式共同投影为现有的七字段注册描述符。软件包新增类型 ID 使用 `pkg.p<不含连字符的 UUID>.<Protobuf 完整符号>@v<版本>`，注册前验证 UUID 的归属。符号映射保留大小写并拒绝冲突。作者可在包入口显式锁定稳定名称。软件包改名时保留 UUID 命名空间，规范及已发布 ID 保留原定义。归档索引绑定精确源码符号和字节、依赖来源、生成器版本与生成产物。
 
-## 执行方式
+**端口配置档与使用索引。** 生成的配置档记录每个输入或输出的精确类型及端口投递契约。构建按精确类型 ID 对配置档建立反向索引，每条记录包含声明端口的发行版、节点类型、端口名与方向。依赖类型句柄保留所选提供方的精确身份。检查时在所选目录或图中关联类型头与使用记录。新增消费端、重命名端口或收紧获准的端口字节上限会更新相关配置档或使用记录，类型头逐字节保持一致。Run、修订和数据源元数据保留在所属方的投递上下文或现有传输信封中。
 
-执行路径描述一次调用的边界。节点到设备或服务的调用链可以组合多条路径。
+**投影。** 第一阶段锁定 `json_v1` 预设，支持由 `int32` 和 `bool` 字段组成的封闭记录。普通标量键必须出现，以 Protobuf `optional` 表示键可以省略。在 JSON 边界保留键缺失、零与 false 的区别。必填键是 IsOS 的投影规则，Protobuf 二进制表示遵循自身的[字段存在性规则][protobuf-field-presence]。预设生成用途说明，并给出 4,096 字节的编码上限。契约需要单位、额外约束、精确枚举字符串、可空性、其他受支持的编解码器或不同字节上限时，可显式配置导出项。投影无法保留语义时拒绝并定位源码字段。迁移期间，已有的约束投影继续服务其已发布契约。
 
-| 路径 | 调用边界 | 可用性及生命周期 |
-| --- | --- | --- |
-| Rust SDK 直接调用 | IsOS 或 EOS 调用编入所属方的类型化节点。生成的原生注册表将声明解析为构造函数。 | 源码与安装版均提供内置节点。所属方创建节点、调用回调并确认 Stop。 |
-| Python SDK 直接调用 | EI 通过 EI SDK 在所属方进程内调用类型化 Python 回调。 | 两种产品模式均提供内置节点。EI 管理队列、回调生命周期、取消与 Stop。 |
-| 进程内 C ABI 插件 | 支持该接口的所属方加载精确验证的库，调用带版本的 C 函数表。Rust 与 C++ 均可导出该表。 | 所属方公布 ABI 支持时准入已验证外部软件包。所属方校验 ABI，管理不透明句柄、缓冲区生命周期及 Stop。 |
-| 进程外客户端与服务 | 客户端通过已准入的 IPC 或网络协议调用独立进程。 | 所属方监督直属工作进程。独立部署的服务自行管理生命周期，客户端管理截止时间与取消。 |
+**版本。** 延用现有软件包源码格式及所属方接口。脚手架提供软件包发行版本，SDK 提供初始节点后缀和载荷版本。后续构建复用已验证契约清单的锁定项。规范化的线协议定义和运行时描述符决定能否复用已发布的类型。注释、新增消费端和仅修改实现的变更保留类型 ID。已发布字段编号、模式、编解码器或描述符字节上限变化时，须在包入口为受影响类型指定一次新版本，例如在 `[protobuf.exports."counter.Reading"]` 下设置 `version = "1.1"`。节点公开接口发生变化时，其 ID 遵循相同规则。发布时对照当前已验证注册表检查这些精确 ID。缓存摘要用于识别构建输入与产物。
 
-原生注册表由构建生成，用于发现 SDK 声明。它不新增模块加载能力或执行路径。仓库贡献者可添加直接调用的内置节点并构建产品。预构建产品通过所属方公布的外部接口接纳节点。IsOS 和 EOS 直接使用 Rust `island-foundation` 库提供的通用工作进程原语。EOS 原生硬件适配器调用服务时，Dispatcher 准入和设备 Stop 证明仍由 EOS 负责。[开发指南][doc:develop.node-execution]
+## 共用契约目录
 
-## 共享配置档与 IsOS UI 事件
+在活动的 IsOS 管理器配置中设置 `contracts.root`。此拟新增的设置指定由 IsOS 管理的绝对路径，源码版和安装版默认使用 `<data-root>/cache/contracts/`。仓库构建、`isos pkg build` 和生成器使用同一个 IsOS 配置加载器解析该设置。软件包清单声明各自的输入，并使用已选定的 IsOS 根目录。
 
-一个保存图配置档通过活动注册表选择每个节点的精确类型 ID、启用状态、设置、端口及连接。注册声明拥有实现引用及类型化接口。展示元数据让客户端选择受支持的渲染组件。各所属方投影保留相同节点身份及生效设置。各实现负责在自身边界校验模式及准入。
+```toml
+# isos.toml
+[contracts]
+root = "/srv/isos/contract-pool"
+```
 
-IsOS Rust 服务器拥有 UI 节点实例。浏览器使用受支持的组件渲染界面，向选定节点提交类型化事件。按钮点击或输入块提交形成发往服务器的请求。服务器在调用节点前校验节点身份、运行与修订、事件可用性及载荷类型。输出须通过 IsOS 既有的路由及投递检查。渲染元数据不授予浏览器路由、执行器或软件包加载权限。本次切换停用 IsOS 外部 UI 工作进程接口。
+```text
+<contracts.root>/
+├── sources/sha256/<file-digest>
+├── snapshots/<snapshot-digest>/
+│   ├── inputs.json
+│   └── proto/
+│       ├── options/
+│       ├── isos/
+│       └── packages/p<package-uuid>/types.proto
+└── generated/
+    ├── types/<type-input-digest>/
+    │   ├── contracts.pb
+    │   ├── schemas/
+    │   └── bindings/
+    └── builds/<build-digest>/
+        ├── sdk/node-declarations.json
+        ├── node-profiles.pb
+        ├── type-heads.pb
+        └── type-usage.json
+```
 
-源码版和安装版构建同一注册表与界面组件。安装包携带源码构建所准备的已审阅生成清单。两种模式的 Check、Apply 与 Run 解析相同配置档并校验相同接口。验收使用源码不可见时的已安装产物。运行时依赖检出目录的路径仅作为开发流程，或从产品接口中省略。
+IsOS 按内容摘要将每份不同的 Protobuf 文件复制到池中一次，复用时核验字节。写入先在私有位置暂存，再原子发布不可变条目，确保并发构建只看到完整输入。IsOS 在 `snapshots/<snapshot-digest>/proto/` 下建立所选导入路径，优先使用指向池中源文件的只读链接，必要时使用已核验的副本。输入索引记录检出目录 `contract/proto/` 或安装产品已验证源码清单提供的规范输入，也记录软件包锁定项、导入路径和文件摘要。不同构建可通过不同快照选用同一软件包的不同发行版。编译器只从所选快照的 `proto/` 目录解析导入，该目录也包含锁定的编译器导入项。源码版与安装版使用相同的相对导入路径和精确依赖身份。
 
-## 共享基础库与统一类型注册表
+所属方 SDK 导出器通过正常工具链读取节点实现，将静态节点声明写到同一根目录下。生成器读取已封存的 Protobuf 快照和暂存的 SDK 声明，生成合成目录。可移植产物省略检出目录和池的绝对路径。验证、Check、Apply 和 Run 直接读取产品或已验证软件包中的产物。契约池可根据这些输入重建，安装仍使用已验证的软件包存储。
 
-**共享机制。** `island-foundation` 提供通用运行时原语。IsOS 和 EOS 直接调用 `island-node-sdk`。EI 通过版本化 Python 绑定调用其数据类型校验器，并负责 Python 回调、队列及取消。其余与归属方无关的节点元数据校验仍是独立的迁移条件。
+## 完整示例
 
-**类型源码。** 注册标识由描述符的精确 ID、版本、编解码器、模式及字节上限确定。软件包可在 Build 时将自有 Protobuf 注解投影为数据类型描述符。为每个投影类型记录精确 Protobuf 消息及源码摘要仍是设计目标。当前目录在软件包范围索引保留的精确源码文件。
+此 EI 示例沿用现有 SDK 声明形式，并使用拟新增的 Python 生成模块。软件包统一选择同步工作进程接口。生成器读取载荷定义，再根据节点端口声明确定要导出的类型。
 
-**范围与准入。** 管理器将规范清单和精确选择的软件包合成为只读目录。各归属方在目录中解析其支持的实现、端口和路由。类型一致提供载荷兼容性，归属方准入决定投递、资源使用、实例化及执行器权限。Rust 和 EI 绑定应复用同一组描述符与冲突夹具。[数据类型契约][doc:sdk.node.unified-datatype-registration]
+```text
+counter/
+├── isos-package.toml
+├── worker.py
+├── proto/types.proto
+└── qualification/ei-worker.json
+```
 
-## 静态契约与生成目录
+作者编辑这些文件。验收探针在软件包 Check 时验证类型化输入、输出和拒绝结果。SDK 脚手架提供起始探针。
+
+**软件包入口。** `isos-package.toml` 保存软件包元数据和工作进程目标。拟新增的 `protobuf.mode = "pool"` 启用该流程，默认读取 `proto/types.proto`。需要选择其他文件时，可在 `protobuf.sources` 中列出相对于 Protobuf 源码目录的路径。迁移期间，已有的显式 Protobuf 声明使用共用暂存路径，并继续采用现有的注解投影。
+
+```toml
+format_version = 1
+
+[package]
+id = "vendor/counter"
+version = "0.2.0"
+uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15"
+kind = "component"
+
+[[nodes]]
+interface = "ei.owner.stage.v1"
+target = "worker"
+
+[protobuf]
+mode = "pool"
+```
+
+**载荷。** `proto/types.proto` 定义一个有符号计数及该计数是否为正。
+
+```proto
+syntax = "proto3";
+package counter;
+
+message Reading {
+  int32 value = 1;
+}
+
+message Sign {
+  bool positive = 1;
+}
+```
+
+**节点。** `worker.py` 使用生成的 SDK 类型，将每个端口的声明放在其回调或发布句柄旁。拟新增的 SDK 简写根据构建锁定的清单及初始默认值解析节点的精确后缀。
+
+```python
+from ei.lib.node import Node, Setup, node
+from generated.types import Reading, Sign
+
+
+@node("ei.cognition.pkg_vendor_counter.classify")
+class Classify(Node):
+  def setup(self, setup: Setup) -> None:
+    self.sign = setup.output("sign", Sign)
+    setup.input("reading", Reading, self.on_reading)
+
+  def on_reading(self, value: Reading) -> None:
+    self.sign.publish(Sign(positive=value.value > 0))
+```
+
+**内部 Protobuf。** IsOS 为所有软件包统一维护示例中的 `catalog.proto`。它定义类型头和节点配置档的端口部分。完整节点目录还包含设置、生命周期及实现元数据。回调接收类型化载荷。
+
+```proto
+syntax = "proto3";
+package isos.catalog;
+
+message TypeHead {
+  string type_id = 1;
+  string codec = 2;
+  string media_type = 3;
+  string purpose = 4;
+  uint32 max_payload_bytes = 5;
+}
+
+message Port {
+  string name = 1;
+  string type_id = 2;
+  string transport = 3;
+  string delivery_mode = 4;
+  string data_class = 5;
+  string cardinality = 6;
+  bool required = 7;
+
+  message Protocol {
+    string owner = 1;
+    string id = 2;
+    string version = 3;
+  }
+
+  Protocol contract = 8;
+}
+
+message NodePortProfile {
+  string node_type = 1;
+  string interface = 2;
+  repeated Port inputs = 3;
+  repeated Port outputs = 4;
+}
+```
+
+以下是 `counter.Reading` 类型头的 Protobuf 文本表示。其 JSON Schema 以 `urn:isos:type:<type_id>` 作为 `$id`，定义带必填 `value` 键的封闭对象，值域为有符号 32 位整数。IsOS 同时生成 `counter.Sign` 的类型头与模式。
+
+```textproto
+type_id: "pkg.pa5e5e8dfcad6486aacfa7dbf48105c15.counter.Reading@v1.0"
+codec: "json_v1"
+media_type: "application/json"
+purpose: "Payload for counter.Reading"
+max_payload_bytes: 4096
+```
+
+生成的配置档引用这些精确类型，并采用 EI 的本地事件端口默认值。工作进程通过私有请求响应套接字与所属方交互。图连接仍须满足 EI 为所选接口规定的路由证明。
+
+```textproto
+node_type: "ei.cognition.pkg_vendor_counter.classify@v0.2"
+interface: "ei.owner.stage.v1"
+inputs {
+  name: "reading"
+  type_id: "pkg.pa5e5e8dfcad6486aacfa7dbf48105c15.counter.Reading@v1.0"
+  transport: "in_process"
+  delivery_mode: "event"
+  data_class: "event"
+  cardinality: "many"
+  required: true
+  contract {
+    owner: "ei"
+    id: "pkg.pa5e5e8dfcad6486aacfa7dbf48105c15.counter.Reading"
+    version: "1.0"
+  }
+}
+outputs {
+  name: "sign"
+  type_id: "pkg.pa5e5e8dfcad6486aacfa7dbf48105c15.counter.Sign@v1.0"
+  transport: "in_process"
+  delivery_mode: "event"
+  data_class: "event"
+  cardinality: "many"
+  required: false
+  contract {
+    owner: "ei"
+    id: "pkg.pa5e5e8dfcad6486aacfa7dbf48105c15.counter.Sign"
+    version: "1.0"
+  }
+}
+```
+
+索引记录 `classify.reading` 消费 `Reading@v1.0`，以及 `classify.sign` 生产 `Sign@v1.0`。索引以完整类型身份为键，并记录声明端口的精确发行版。另一个软件包消费 `Sign@v1.0` 时，其配置档会在合成目录中增加一条使用记录，并通过自身的已验证依赖锁定项解析提供方类型。
+
+## 构建、检查与所属方准入
+
+从软件包目录执行构建，选择尚无发行产物的输出目录。
+
+```sh
+isos pkg build --source . --output ./dist
+```
+
+| 步骤 | IsOS 自动执行的操作 |
+| --- | --- |
+| 解析与复制 | 读取活动的池配置和包入口。按摘要将所选产品、软件包及精确依赖的源码导入池中。复用已有字节并组装所选的只读快照。 |
+| 生成类型 | 从快照编译描述符集，在 SDK 加载或构建节点前生成运行时模式投影和类型化绑定。锁定工具和投影输入。端口或导出项引用不受支持的公开载荷时报告问题。 |
+| 生成节点元数据 | 将节点的静态 SDK 声明导出到池中。绑定端口类型，选择本地导出项，生成类型头、节点配置档和使用索引，并验证身份及与所属方无关的元数据。 |
+| 打包与验证 | 将 Python 工作进程和探针复制到归档，包含软件包的精确 Protobuf 源码和所需生成绑定，写入生成目录及其摘要。归档携带已安装所属方使用的注册描述符和节点条目，检查时也可从这些条目派生使用索引。EI SDK 从已验证的软件包载荷加载 `generated.types`。通过精确身份引用产品规范输入和依赖。验证暂存归档并写出 `dist/release.json` 和 `dist/payload.tar.gz`。 |
+
+Build 更新池及所选输出目录。输出先暂存，验证成功后才可见。重试可按摘要复用已完成的输入。仅修改节点时重新导出节点并打包，可复用类型产物。修改 Protobuf 时暂存新字节并重新生成受影响的类型产物。已发布描述符或节点接口发生变化时，构建会要求新的精确锁定项，然后才打包变更。检出目录仍是源码权威，作者负责修改手写文件，安装和发布各由自己的命令处理。
+
+```text
+dist/
+├── release.json
+└── payload.tar.gz
+    ├── worker.py
+    ├── proto/types.proto
+    ├── qualification/ei-worker.json
+    └── generated/
+        ├── types.py
+        ├── catalog.json
+        ├── node-types.json
+        └── types.json
+```
+
+拟新增的 `isos proto generate --source .` 预览同一流程，报告所选快照、解析后的类型及版本、端口绑定和源码诊断。预览产物保留在池中。将来若采用以模式为先的流程，可以静态端口配置档作为节点的唯一声明来源，并据此生成类型化回调绑定。构建拒绝同一节点配置档存在多个声明来源。
+
+共享注册表验证 IsOS、EI 和 EOS 的元数据。所选 SDK 或所属方接口提供受支持的载体及生命周期默认值。作者在节点旁声明特殊投递要求、依赖和设置。Check、Apply 和 Run 使用精确发行版与已验证产物。IsOS 根据活动 Run 和修订准入界面事件。EI 管理回调与工作进程生命周期。EOS 保留资源与 Dispatcher 准入。各所属方验证其路由并确认 Stop。当前接口见[发行契约][doc:sdk.package.package-release-contract]和[软件包编写指南][doc:sdk.package.scaffolds]。
+
+## 待完成的契约与产物布局
 
 **目标布局。** 仓库的 `contract/` 存放构建和初始化阶段共用的输入。保留本仓库拥有的 Protobuf 声明和手写节点配置档。声明可按核心、层和组组织，方便查找。
 
 ```text
 contract/
-├── profiles/                # 手写静态节点配置档
+├── profiles/                # 静态初始化配置档
 ├── shared/                  # 跨核心共享 Protobuf
 ├── isos/
 ├── ei/
@@ -62,66 +261,34 @@ contract/
 
 共享定义放在使用它的核心、层或组目录的同一级。组通常是叶子。准入依据已声明的归属与版本化接口，独立于目录结构。
 
-**节点配置档。** 将本仓库拥有的手写节点配置档定义存放在 `contract/profiles/`，用于初始化与验证。Build 根据静态输入和归属方 SDK 声明生成配置档模式及目录条目。保存的部署、实例覆盖值和 Apply 生成的归属方配置档存放在所选数据根目录。
+**节点配置档。** 将本仓库拥有的静态初始化配置档存放在 `contract/profiles/`。Build 根据所属 SDK 的声明生成注册节点的端口配置档和目录条目。保存的部署、实例覆盖值和 Apply 生成的归属方配置档存放在所选数据根目录。
 
-**软件包自有 Protobuf。** 外部软件包将手写 Protobuf 放在源码入口声明的根目录下。当前从官方包含文件及列出的本地文件中解析导入，尚待扩展为从已验证的精确软件包依赖中解析。从仓库契约树移出外部 Protobuf，第三方导入由归属构建流程提供固定版本。
-
-**生成产物。** Build 将节点和类型目录、描述符集、JSON Schema、生成代码及指纹写到忽略的 `data/generated/contracts/<input-digest>/`。软件包构建将生成的节点、类型目录及归档写到 `data/generated/packages/` 或明确选择的输出目录。源码运行器读取预备好的产物。发行组装将已验证产物及来源与摘要放在稳定的安装路径。Check、Apply 和 Run 直接读取这些产物。CI 从全新检出重新生成，并比较契约身份和输出摘要。手写 ABI 头文件放在所属 SDK，测试夹具放在 `tests/`，所需的源码清单与兼容性锁由所属构建或发布流程在 `contract/` 之外维护。
+**生成产物。** 源码构建与软件包构建共用已配置的契约池，软件包构建将所需产物复制到选定的包输出位置。产品组装将已验证的规范产物放在稳定的安装路径，并保留来源和摘要。CI 从全新检出重新生成并比较身份和输出摘要。手写 ABI 头文件放在所属 SDK，夹具放在 `tests/`，源码清单及兼容性锁由所属构建或发布流程维护。
 
 **模式迁移。** 生成方和使用方切换到生成产物或已验证兼容性产物后，移除全部已跟踪 JSON Schema 文件。删除手写模式前，需要有可重现其公开语义的替代来源。现有发行版或回执仍依赖的已发布模式或描述符，其固定身份和原始表示须继续可用。通过原始的已验证产物核验旧版。定义变更时使用新身份。
 
-**契约清理。** 保留本仓库拥有、仍被受支持的原生节点、初始化读取器或活跃线接口使用的静态配置档与 Protobuf，并保留其递归导入。软件包自有模式移到相应软件包，生成目录移到 `data/`。核查使用方并在已验证兼容性产物中保留所需的已发布身份后，移除未使用的静态定义。[当前契约源码地图][doc:contracts]
+**契约清理。** 保留本仓库拥有、仍被受支持的原生节点、初始化读取器或活跃线接口使用的静态配置档与 Protobuf，并保留其递归导入。软件包自有模式移到相应软件包，生成目录移到已配置的池。核查使用方并在已验证兼容性产物中保留所需的已发布身份后，移除未使用的静态定义。[当前契约源码地图][doc:contracts]
 
-## 开发与发行版数据根目录
+## 计划中的软件包脚手架
 
-源码与安装启动均在选定的数据根目录下解析可编辑配置。源码开发使用 `<repo>/data/isos/config/`。已安装的用户启动使用 `$XDG_DATA_HOME/island/isos/config/`；未设置 `XDG_DATA_HOME` 时使用 `~/.local/share`。通过[配置初始化][doc:start.cli.configuration]在所选主目录内创建可编辑图。命名配置档、便携主目录和显式路径仍按各自规则选择。
-
-## 外部软件包发现
-
-引导式构建器通过选定归属方的 SDK 导出声明，并将生成的节点和数据类型目录写入归档。授权构建 Python 软件包时，准备好的 EI 启动器可导入选中的作者模块。归档验证检查目录数据及文件摘要，无需执行这些声明。[发行契约][doc:sdk.package.package-release-contract]定义归档索引，[编写契约][doc:sdk.package.scaffolds]定义 Protobuf 输入。图准入后，选定归属方启动已验证的实现。
-
-## 软件包脚手架与可编辑配置
-
-**计划中的 CLI。** `isos new` 可作为现有 `isos pkg new` 流程的简短入口。为所选接口创建完整的默认模板，其中包括包身份、源码目标、Protobuf 示例类型、SDK 节点、可编辑配置以及验收探针。EI 阶段及 EOS 软件模板采用相同布局，并选用所属归属方的构建输入。新模板使用随附默认值即可通过常规 CLI 构建和注册。
-
-| 文件 | 用途 |
-| --- | --- |
-| `isos-package.toml` | 软件包元数据、源码根及 SDK 目标的可编辑编写入口。 |
-| `config/package.toml` | 软件包及部署设置的默认可编辑入口，带默认值及单位注释。 |
-| `config/package.example.jsonc` | 手写的自定义指南，说明重要字段、默认值与修改时机。 |
-| `release.json`、`generated/catalog.json`、`generated/node-types.json`、`generated/types.json` | 构建输出及已验证软件包中的机器生成严格 JSON。 |
-
-源码与部署的可编辑配置使用 TOML。只有显式覆盖值进入编写及配置解析流程。默认值由所属声明维护，脚手架注释与 JSONC 指南显示同样的值。JSONC 指南说明自定义方式，生成的 JSON 向读取方报告软件包及其声明。当前源码格式见[编写契约][doc:sdk.package.scaffolds]。
-
-以计数器为例，TOML 模板可以注明生效的默认值，JSONC 指南可以展示对应的自定义写法。下列示例说明计划中的模板约定。
-
-```toml
-# 每次准入输入增加的值。默认值：1。
-# step = 1
-```
-
-```jsonc
-{
-  // 默认值：1。按两个一组计数时使用 2。
-  "step": 2
-}
-```
+评估将 `isos new` 用作 `isos pkg new` 的快捷入口。每个模板应包括所选归属方的节点和验收探针。自定义载荷模板在默认路径添加一个普通 Protobuf 示例。使用规范类型的模板导入现有句柄。配置项旁标注默认值及单位；需要解释非默认值时附上 JSONC 自定义示例。同一模板应能通过计划中的生成器，在源码和安装产品中完成构建与验收。
 
 ## 后续工作与验收
 
-1. **共享剩余的节点注册校验。** 将共享校验从数据类型声明扩展到与归属方无关的节点元数据。通过 Rust 直接调用和 EI 调用复用一致性夹具，分别在源码与已安装构建中验证导出、发现和 Apply。
-2. **扩展 Protobuf 依赖导入。** 从软件包已验证的精确依赖闭包解析导入。在 EI 和 EOS 构建中验证新导入，并验证确定性目录导出、源码与归档摘要、冲突拒绝和现有发行版核验。
-3. **生成方和读取方就绪后迁移布局。** 盘点手写模式、生成投影、活跃 Protobuf 导入及历史锁定项。生成方与使用方都切换后再迁移产物。保留已发布身份，并在替代来源可重现其语义前保留手写输入。
-4. **验收受支持的接口矩阵。** 在源码构建和隐藏源码目录的对应安装包中重放同一已验证软件包及图。记录产品、归档、图及 Run 身份、类型化输出、拒绝结果和已确认的 Stop。补齐 EI 原生库与直接可执行阶段的覆盖，并在支持的发行平台运行矩阵。在吞吐量敏感路径上测量端到端成本。
+1. **定义池契约和版本策略。** 定义可配置根目录、按内容寻址的源码副本与隔离快照、命名空间归属、导出符号、精确导入别名、锁定的来源证据、冲突及版本规则。
+2. **实现 IsOS 生成器及 SDK 集成。** 增加 CLI 并让软件包 Build 使用同一实现，从普通消息生成类型头与 SDK 句柄，然后导出和校验节点配置档并建立使用索引。迁移期间保留已发布的描述符 ID 和原始证据。
+3. **验证完整的软件包流程。** 在仓库和软件包构建中验证共用配置根目录、源码副本复用、并发构建的精确依赖视图隔离、冲突拒绝、版本复用与拒绝，以及隐藏源码检出后的离线编写。验证新增消费端或重命名端口只更新使用记录而保留类型头，修改字段编号或描述符后继续使用原 ID 会遭到拒绝。在匹配的源码及安装构建中验证全新的 EI 和 EOS 软件包夹具。
+4. **完成注册表及目录布局。** 共享与归属方无关的节点元数据验证，将生成产物切换到新的生成及读取路径。保留手写契约源码和所需的已发布锁定项。
+5. **完成归属方验收。** 在支持的发行平台覆盖 EI 原生库和可执行阶段，为每条受支持路径验证类型化 Run、拒绝及确认 Stop。
+
+[protobuf-field-presence]: https://protobuf.dev/programming-guides/field_presence/
 
 <!-- doc-links:start -->
 [doc:contracts]: <docs_cn/api/type/descriptors_cn.md#doc-contract-sources>
 [doc:develop.node-execution]: <docs_cn/develop/node-execution_cn.md>
 [doc:foundation.design:en]: <foundation_design.md>
-[doc:sdk.node.registry-and-inspection]: <docs_cn/api/node/registry-and-inspection_cn.md>
-[doc:sdk.node.unified-datatype-registration]: <docs_cn/api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
+[doc:interfaces]: <docs_cn/api_cn.md>
 [doc:sdk.package.package-release-contract]: <docs_cn/api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <docs_cn/api/package/scaffolds_cn.md>
-[doc:start.cli.configuration]: <docs_cn/start/configuration_cn.md>
 [doc:system.overview]: <docs_cn/architecture_cn.md>
 <!-- doc-links:end -->

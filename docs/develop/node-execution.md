@@ -11,6 +11,8 @@ Start with one [node declaration][doc:sdk.node] and exercise it through the same
 | An external native library | [Native plugin C ABI][doc:sdk.native] | A verified package and a release that advertises the exact owner ABI |
 | A supervised external worker or a device service | [EI worker SDK][doc:sdk.ei.worker], [Package contributions][doc:sdk.package] | A verified package and a release that supports the declared protocol |
 
+Built-in discovery generates the registry from SDK declarations at build time. Each factory is compiled into the owner that executes it. External packages select one of the published owner interfaces in the table.
+
 For a server-owned UI node, add the Rust declaration and use a supported Workbench component to submit its typed input event. Exercise a button press or submitted input, invalid data, stale run and revision, and Stop through the real server. Include the same profile and component code in the product build.
 
 For a package, use the [scaffold source contract][doc:sdk.package.scaffolds] and [qualify the exact archive][doc:sdk.package.qualification] through its owning runtime. Run the installed product with the source checkout hidden. Record the product version, package digest, graph revision, typed result, and Stop outcome.
