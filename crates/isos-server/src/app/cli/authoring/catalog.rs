@@ -53,8 +53,12 @@ fn staged_protos(
   let mut inputs = BTreeMap::new();
   proto_pool::collect_canonical(&super::python::canonical_proto_root()?, &mut inputs)?;
   let mut compiler_inputs = BTreeMap::new();
-  let compiler_root = super::python::compiler_proto_root()?;
-  proto_pool::collect_canonical(&compiler_root.join("google/protobuf"), &mut compiler_inputs)?;
+  let compiler_root = super::python::compiler_proto_root()?.join("google/protobuf");
+  match compiler_root.try_exists() {
+    Ok(true) => proto_pool::collect_canonical(&compiler_root, &mut compiler_inputs)?,
+    Ok(false) => (),
+    Err(error) => return Err(error).context("inspect compiler Protobuf includes"),
+  }
   for (name, bytes) in compiler_inputs {
     let path = Path::new("google/protobuf").join(name);
     ensure!(
