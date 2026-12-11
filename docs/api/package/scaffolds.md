@@ -110,6 +110,22 @@ The builder retains the exact source bytes and writes the generated node and dat
 
 **Registration.** `pkg add-path` explicitly authorizes a checkout build. The manager verifies the archive and records the development source binding and verified package receipt. The installed package API can then list that receipt. A saved graph selects the exact package, node and type declarations, and services. Check and Apply validate the selected declarations, and Run starts the admitted services. A checkout entry alone never registers a node or launches a service.
 
+## Generate schemas from plain Protobuf
+
+Publish a graph payload by defining it in `proto/types.proto` and selecting its top-level message when creating the package lock. For an alternate source list, use the existing `protobuf.sources` entry. The plain projection supports closed proto3 records with `int32`, `bool`, nested records, and optional fields. Ordinary fields require a JSON key, including when the value is zero or false. Use the existing annotated projection for its supported constraints and capabilities.
+
+```sh
+isos proto generate --source . --export counter.Reading
+isos proto generate --source . --export counter.Reading --write-lock
+isos proto generate --source . --check
+isos pkg build --source . --output dist
+isos pkg verify dist/release.json dist/payload.tar.gz
+```
+
+Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, and source and import digests. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. Use the generated `catalog.json` to resolve paths and use a generated descriptor with `isos pkg bindings` when needed. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds.
+
+After the first review, omitting `--export` reuses the lock’s complete selection. Pass the complete export list to change it. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
+
 ## Add a checker to a scaffold
 
 1. Create a scaffold with `--with-check`.

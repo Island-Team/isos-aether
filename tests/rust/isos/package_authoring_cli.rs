@@ -491,3 +491,154 @@ message Sample {
   assert!(!root.path().join("rejected/payload.tar.gz").exists());
   assert!(!root.path().join("rejected/release.json").exists());
 }
+
+#[test]
+fn plain_protobuf_generation_reviews_locks_and_builds_exact_payloads() {
+  let root = tempfile::tempdir().unwrap();
+  let source = root.path().join("source");
+  fs::create_dir_all(source.join("proto")).unwrap();
+  fs::write(
+    source.join("isos-package.toml"),
+    r#"format_version = 1
+[package]
+id = "test/plain-proto"
+version = "0.2.0"
+uuid = "f36fd32f-936b-4417-8ba9-9d57807a25ac"
+"#,
+  )
+  .unwrap();
+  let proto = source.join("proto/types.proto");
+  let original = r#"syntax = "proto3";
+package counter;
+message Reading {
+  int32 value = 1;
+  optional bool ready = 2;
+}
+message PrivateHelper {
+  string internal = 1;
+}
+"#;
+  fs::write(&proto, original).unwrap();
+  let run = |args: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(args)
+      .current_dir(&source)
+      .env("ISOS_HOME", root.path().join("home"))
+      .env_remove("ISOS_CONFIG")
+      .env_remove("ISOS_MODE")
+      .output()
+      .unwrap()
+  };
+  let pass = |args: &[&str]| {
+    let output = run(args);
+    assert!(
+      output.status.success(),
+      "{args:?}: {}",
+      String::from_utf8_lossy(&output.stderr)
+    );
+  };
+  let fail = |args: &[&str], message: &str| {
+    let output = run(args);
+    assert!(!output.status.success(), "{args:?}");
+    assert!(
+      String::from_utf8_lossy(&output.stderr).contains(message),
+      "{}",
+      String::from_utf8_lossy(&output.stderr)
+    );
+  };
+  let lock = source.join("contracts.lock.json");
+  pass(&["proto", "generate", "--export", "counter.Reading"]);
+  assert!(!lock.exists());
+  assert!(
+    source
+      .join("build/contracts/contracts.lock.candidate.json")
+      .is_file()
+  );
+  fail(
+    &[
+      "proto",
+      "generate",
+      "--export",
+      "counter.Reading",
+      "--output",
+      ".",
+    ],
+    "separate output directory",
+  );
+  assert!(!lock.exists());
+  fail(
+    &["pkg", "build", "--source", ".", "--output", "unreviewed"],
+    "require contracts.lock.json",
+  );
+  pass(&[
+    "proto",
+    "generate",
+    "--export",
+    "counter.Reading",
+    "--write-lock",
+  ]);
+  pass(&["proto", "generate", "--check"]);
+  let descriptor: Value = serde_json::from_slice(
+    &fs::read(source.join("build/contracts/descriptors/counter.Reading.json")).unwrap(),
+  )
+  .unwrap();
+  assert_eq!(
+    descriptor["id"],
+    "pkg.pf36fd32f936b44178ba99d57807a25ac.counter.Reading@v1.0"
+  );
+  assert_eq!(
+    descriptor["schema"]["required"],
+    serde_json::json!(["value"])
+  );
+  assert_eq!(
+    descriptor["schema"]["properties"]["ready"]["type"],
+    "boolean"
+  );
+  assert!(
+    !source
+      .join("build/contracts/schemas/counter.PrivateHelper.json")
+      .exists()
+  );
+  pass(&["pkg", "build", "--source", ".", "--output", "release"]);
+  pass(&[
+    "pkg",
+    "verify",
+    "release/release.json",
+    "release/payload.tar.gz",
+  ]);
+  let archive = fs::File::open(source.join("release/payload.tar.gz")).unwrap();
+  let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+  let entry = archive
+    .entries()
+    .unwrap()
+    .map(Result::unwrap)
+    .find(|entry| {
+      entry.path().unwrap() == Path::new("generated/proto/descriptors/counter.Reading.json")
+    })
+    .unwrap();
+  assert_eq!(
+    serde_json::from_reader::<_, Value>(entry).unwrap(),
+    descriptor
+  );
+
+  let accepted = fs::read(&lock).unwrap();
+  fs::write(&proto, original.replace("value = 1", "value = 3")).unwrap();
+  fail(
+    &["pkg", "build", "--source", ".", "--output", "changed"],
+    "differs from the generated contract",
+  );
+  assert!(!source.join("changed/payload.tar.gz").exists());
+  fail(
+    &["proto", "generate", "--write-lock"],
+    "requires an explicit new export version",
+  );
+  assert_eq!(fs::read(&lock).unwrap(), accepted);
+  pass(&[
+    "proto",
+    "generate",
+    "--export",
+    "counter.Reading@v1.1",
+    "--write-lock",
+  ]);
+  pass(&["proto", "generate", "--check"]);
+}

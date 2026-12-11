@@ -84,7 +84,7 @@ counter/
 
 The author edits these files. The qualification probe exercises the typed input, output, and rejection during package Check. The SDK scaffold supplies a starting probe.
 
-**Package entry.** `isos-package.toml` keeps package metadata and the worker target. The proposed `protobuf.mode = "pool"` opt-in uses `proto/types.proto` by convention. Set `protobuf.sources` to use a different list relative to the Protobuf source directory. Existing explicit Protobuf entries use the shared staging path with their existing annotation-based projection during migration.
+**Package entry.** `isos-package.toml` keeps package metadata and the worker target. A reviewed `contracts.lock.json` opts into plain Protobuf generation. It uses `proto/types.proto` by convention. Set `protobuf.sources` to select a different list. Existing explicit Protobuf entries use their annotation-based projection when the checkout has no plain contract lock.
 
 ```toml
 format_version = 1
@@ -99,8 +99,6 @@ kind = "component"
 interface = "ei.owner.stage.v1"
 target = "worker"
 
-[protobuf]
-mode = "pool"
 ```
 
 **Payloads.** `proto/types.proto` defines a signed count and whether that count is positive.
@@ -253,33 +251,23 @@ dist/
         └── types.json
 ```
 
-The proposed `isos proto generate --source .` previews the same pipeline and reports the selected snapshot, resolved types and versions, port bindings, and source diagnostics. It stages the preview in the pool and exposes the package output described below. A later schema-first workflow could take a static port profile as the sole declaration for a node and generate typed callback bindings. A build rejects competing sources for one node’s profile.
+`isos proto generate --source .` previews the package payload projection. It stages Protobuf in the pool and exposes the package output described below. Build derives the port usage index from the SDK’s declarations after node export. A later schema-first workflow could take a static port profile as the sole declaration for a node and generate typed callback bindings. A build rejects competing sources for one node’s profile.
 
 The shared registry validates metadata for IsOS, EI, and EOS. The selected SDK or owner interface supplies supported carrier and lifecycle defaults. Authors declare unusual delivery requirements, dependencies, and settings beside the node. Check, Apply, and Run consume exact releases and verified artifacts. IsOS admits UI events against the active run and revision. EI owns callbacks and worker lifetime. EOS keeps resource and Dispatcher admission. Each owner verifies its routes and confirms Stop. See the [release contract][doc:sdk.package.package-release-contract] and [package authoring guide][doc:sdk.package.scaffolds] for the current interfaces.
 
 ## Package schema generation and lock
 
-A package has one authored payload source in the usual case, `proto/types.proto`. Keep port declarations beside the implementation. The package entry selects the Protobuf sources and can override `protobuf.output`. The proposed default is `build/contracts/`, ignored in the package checkout. IsOS generates into its shared pool first and materializes the outputs at the requested package path. The output path does not participate in type identity.
+**Implemented for explicitly selected payloads.** A package can keep its payload definitions in `proto/types.proto` and set `protobuf.sources` for a different source list. Select graph-facing messages with `--export` on first generation. The default preview path is `build/contracts/`. Configure the package to ignore it or use `--output` to select another ignored directory. Automatic selection from node ports and generated SDK handles remain target integrations.
 
 ```sh
-isos proto generate --source .
-isos proto generate --source . --write-lock
+isos proto generate --source . --export counter.Reading --export counter.Sign
+isos proto generate --source . --export counter.Reading --export counter.Sign --write-lock
 isos proto generate --source . --check
 ```
 
-Ordinary generation writes a candidate for inspection and reports the proposed lock changes. Use `--write-lock` after reviewing an intentional change. The generated `contracts.lock.json` is the package file to commit alongside the Protobuf and node source. It records the public type and node IDs, schema and descriptor fingerprints, exact imports and their provider identities, and the selected generation policy. Stable inputs produce the same lock on source and installed IsOS. Local paths, build timestamps, and ephemeral preview schemas stay out of the lock. A changed published definition requires a new exact identity, and publication checks that decision against the verified registry.
+Ordinary generation writes a candidate for inspection. After an intentional change, `--write-lock` records the reviewed `contracts.lock.json` beside the authoring entry. Commit this file with the Protobuf and node source. It records the package UUID, selected payload versions, normalized wire and descriptor fingerprints, source and resolved import digests, and the projection policy. Changes to the wire definition or descriptor of a retained export require a higher type version. Local paths and timestamps stay out of the lock. Node-profile locking and verified dependency Protobuf imports remain part of the target.
 
-IsOS writes an index under the output directory so JSON consumers can find each generated artifact. The following excerpt shows the proposed path references. Each path is relative to the catalog’s directory.
-
-```json
-{
-  "type_heads": "type-heads.pb",
-  "node_profiles": "node-profiles.pb",
-  "schemas": ["schemas/counter/Reading.json", "schemas/counter/Sign.json"]
-}
-```
-
-The verified package layout carries that index and the generated schemas and bindings used by its readers. The package manifest’s generated metadata identifies the index at `generated/catalog.json`. Package Build verifies the reviewed lock before assembling the archive and binds the index and its files to the release digest. An explicit package configuration reference to a generated schema uses a catalog-relative path or an exact type ID. It is resolved against the verified package catalog. Check, Apply, and Run consume the verified artifacts.
+The generated `catalog.json` links to type heads, per-type schemas, and descriptors. The preview points to `contracts.lock.candidate.json` in its own directory. Package Build regenerates these artifacts against the checkout’s reviewed lock and writes them to `generated/proto/` in the verified archive. The package catalog binds each file’s digest, and archive verification checks the schemas and descriptors against the release contributions.
 
 ## Pending contract and artifact layout
 

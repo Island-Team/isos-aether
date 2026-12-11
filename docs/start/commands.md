@@ -152,6 +152,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg config history <pin>` | Print recent explicit Check outcomes as JSON for the exact named or UUID slot in this deployment. |
 | `isos pkg new <id> --interface <interface>` | Scaffold a package with an owner-specific SDK target. |
 | `isos pkg build --source <dir> --output <dir>` | Build targets and export a verified release layout. |
+| `isos proto generate --source <dir> [--export <symbol>] [--write-lock\|--check]` | Generate package schemas or review the Protobuf lock. |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | Prepare a package checker runtime from trusted local CPython 3.12 on glibc Linux. |
 | `isos pkg prepare-checker-runtime --kit <archive> --sha256 <digest> [--output <dir>]` | Import a checksum-pinned checker runtime kit offline on Linux x86_64 or aarch64. |
 | `isos pkg dep add <id-or-uuid> --version <version> --center <source>` | Record an exact signed dependency in the source manifest. |

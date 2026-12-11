@@ -22,6 +22,17 @@ pub(super) struct ProtoSources {
   sources: Vec<String>,
 }
 
+pub(super) mod plain;
+
+impl Default for ProtoSources {
+  fn default() -> Self {
+    Self {
+      root: None,
+      sources: vec!["types.proto".into()],
+    }
+  }
+}
+
 type Archive = tar::Builder<GzEncoder<File>>;
 
 fn append(archive: &mut Archive, path: String, bytes: &[u8]) -> Result<CatalogFile> {
@@ -36,20 +47,19 @@ fn append(archive: &mut Archive, path: String, bytes: &[u8]) -> Result<CatalogFi
   })
 }
 
-fn staged_protos(
-  source: &Path,
-  staging: &Path,
-  spec: &ProtoSources,
-  archive: &mut Archive,
-) -> Result<(Vec<Value>, Vec<CatalogFile>)> {
+struct ProtoInputs {
+  root: std::path::PathBuf,
+  files: BTreeMap<std::path::PathBuf, Vec<u8>>,
+  sources: Vec<String>,
+}
+
+fn stage_protos(source: &Path, spec: &ProtoSources) -> Result<ProtoInputs> {
   ensure!(
     (1..=128).contains(&spec.sources.len()),
     "protobuf.sources must contain one to 128 files"
   );
   let root = spec.root.as_deref().unwrap_or("proto");
   ensure!(!root.is_empty(), "protobuf.root cannot be empty");
-  let private = tempfile::tempdir_in(staging)?;
-  let compiler_output = private.path().join("generated");
   let mut inputs = BTreeMap::new();
   proto_pool::collect_canonical(&super::python::canonical_proto_root()?, &mut inputs)?;
   let mut compiler_inputs = BTreeMap::new();
@@ -69,7 +79,6 @@ fn staged_protos(
     inputs.insert(path, bytes);
   }
   let mut seen = BTreeSet::new();
-  let mut refs = Vec::new();
   for name in &spec.sources {
     ensure!(
       name.len() <= 234
@@ -85,7 +94,7 @@ fn staged_protos(
       "invalid or duplicate package Protobuf source"
     );
   }
-  for name in seen {
+  for &name in &seen {
     let original = packages::checked_file(source, &format!("{root}/{name}"), false)
       .with_context(|| format!("resolve Protobuf source {name}"))?;
     let bytes = packages::read_bounded(&original, 1024 * 1024)?;
@@ -94,41 +103,82 @@ fn staged_protos(
       !inputs.contains_key(Path::new(name)),
       "package Protobuf import path overlaps a canonical input: {name}"
     );
-    refs.push(append(archive, format!("proto/{name}"), &bytes)?);
     inputs.insert(name.into(), bytes);
   }
-  let compiler_input = proto_pool::snapshot(&crate::app::config::contract_pool_root()?, &inputs)?;
-  let mut command = super::python::proto_compiler(&compiler_input, &compiler_output)?;
-  command.arg("--").args(refs.iter().map(|file| {
-    file
-      .path
-      .strip_prefix("proto/")
-      .expect("staged Protobuf path")
-  }));
-  let output = command
-    .current_dir(&compiler_input)
-    .output()
-    .context("run the prepared EI Protobuf compiler")?;
-  ensure!(
-    output.status.success(),
-    "package Protobuf compilation failed: {}",
-    String::from_utf8_lossy(&output.stderr).trim()
-  );
-  let descriptor_file = compiler_output.join("data_types.json");
-  let compiled =
-    serde_json::from_slice(&packages::read_bounded(&descriptor_file, 4 * 1024 * 1024)?)?;
-  Ok((compiled, refs))
+  let root = proto_pool::snapshot(&crate::app::config::contract_pool_root()?, &inputs)?;
+  Ok(ProtoInputs {
+    root,
+    files: inputs,
+    sources: seen.into_iter().cloned().collect(),
+  })
+}
+
+impl ProtoInputs {
+  fn compile(&self, output: &Path, plain: Option<(&str, &[String])>) -> Result<()> {
+    let mut command = super::python::proto_compiler(&self.root, output)?;
+    if let Some((uuid, exports)) = plain {
+      command.args(["--package-uuid", uuid]);
+      for export in exports {
+        command.args(["--export", export]);
+      }
+    }
+    let result = command
+      .arg("--")
+      .args(&self.sources)
+      .current_dir(&self.root)
+      .output()
+      .context("run the prepared EI Protobuf compiler")?;
+    ensure!(
+      result.status.success(),
+      "package Protobuf compilation failed: {}",
+      String::from_utf8_lossy(&result.stderr).trim()
+    );
+    Ok(())
+  }
+
+  fn append_sources(&self, archive: &mut Archive) -> Result<Vec<CatalogFile>> {
+    self
+      .sources
+      .iter()
+      .map(|name| {
+        append(
+          archive,
+          format!("proto/{name}"),
+          &self.files[Path::new(name)],
+        )
+      })
+      .collect()
+  }
 }
 
 pub(super) fn build(
   source: &Path,
   staging: &Path,
   spec: Option<&ProtoSources>,
+  package_uuid: &str,
   contributions: &mut Value,
   archive: &mut Archive,
 ) -> Result<()> {
+  let lock = plain::read_lock(source)?;
+  let defaults = ProtoSources::default();
+  let spec = spec.or_else(|| lock.as_ref().map(|_| &defaults));
+  let mut plain_catalog = None;
   let proto_sources = if let Some(proto) = spec {
-    let (compiled, references) = staged_protos(source, staging, proto, archive)?;
+    let inputs = stage_protos(source, proto)?;
+    let work = tempfile::tempdir_in(staging)?;
+    let compiled: Vec<Value> = if let Some(lock) = lock {
+      let reviewed = plain::compile(&inputs, work.path(), package_uuid, &lock.selections())?;
+      lock.verify(&reviewed.lock)?;
+      plain_catalog = Some(reviewed.append(archive)?);
+      reviewed.types()
+    } else {
+      inputs.compile(work.path(), None)?;
+      serde_json::from_slice(&packages::read_bounded(
+        &work.path().join("data_types.json"),
+        4 * 1024 * 1024,
+      )?)?
+    };
+    let references = inputs.append_sources(archive)?;
     let object = contributions
       .as_object_mut()
       .context("SDK contributions must be an object")?;
@@ -180,6 +230,7 @@ pub(super) fn build(
     types,
     type_usage: Some(append(archive, "generated/type-usage.json".into(), &usage)?),
     proto_sources,
+    plain_catalog,
   };
   append(archive, INDEX_PATH.into(), &serde_json::to_vec(&index)?)?;
   Ok(())

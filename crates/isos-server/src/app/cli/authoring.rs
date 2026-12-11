@@ -12,6 +12,7 @@ mod rust;
 mod source_manifest;
 
 pub(crate) use dependency::add_dependency;
+pub(in crate::app) use catalog::plain::generate as generate_proto;
 
 use super::PackageCommand;
 use crate::domain::{
@@ -211,7 +212,7 @@ fn scaffold(
   )?;
   fs::write(
     stage.path().join(".gitignore"),
-    "/target/\n/dist/\n/__pycache__/\n",
+    "/target/\n/dist/\n/build/contracts/\n/__pycache__/\n",
   )?;
   // A fresh output directory avoids replacing even an empty user directory.
   fs::create_dir(output)
@@ -283,11 +284,19 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     &spec.dependencies,
   )?;
   let targets = node_targets(&spec.nodes)?;
+  let has_contract_lock = source.join(catalog::plain::LOCK_PATH).try_exists()?;
+  ensure!(
+    spec.protobuf.is_some()
+      || has_contract_lock
+      || !source.join("proto/types.proto").try_exists()?,
+    "plain Protobuf sources require contracts.lock.json; use isos proto generate --write-lock"
+  );
   ensure!(
     !targets.is_empty()
       || spec.package_config.is_some()
       || spec.contributions.is_some()
-      || spec.protobuf.is_some(),
+      || spec.protobuf.is_some()
+      || has_contract_lock,
     "package build requires SDK nodes, linked contributions, Protobuf types, or a configuration"
   );
   let has_python = targets
@@ -379,6 +388,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
     &source,
     stage.path(),
     spec.protobuf.as_ref(),
+    &spec.package.uuid,
     &mut contributions,
     &mut archive,
   )?;

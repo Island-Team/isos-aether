@@ -84,7 +84,7 @@ counter/
 
 作者编辑这些文件。验收探针在软件包 Check 时验证类型化输入、输出和拒绝结果。SDK 脚手架提供起始探针。
 
-**软件包入口。** `isos-package.toml` 保存软件包元数据和工作进程目标。拟新增的 `protobuf.mode = "pool"` 启用该流程，默认读取 `proto/types.proto`。需要选择其他文件时，可在 `protobuf.sources` 中列出相对于 Protobuf 源码目录的路径。迁移期间，已有的显式 Protobuf 声明使用共用暂存路径，并继续采用现有的注解投影。
+**软件包入口。** `isos-package.toml` 保存软件包元数据和工作进程目标。经审阅的 `contracts.lock.json` 启用普通 Protobuf 生成，默认读取 `proto/types.proto`。用 `protobuf.sources` 选择其他源码文件。没有普通契约锁时，已有的显式 Protobuf 声明继续使用注解投影。
 
 ```toml
 format_version = 1
@@ -99,8 +99,6 @@ kind = "component"
 interface = "ei.owner.stage.v1"
 target = "worker"
 
-[protobuf]
-mode = "pool"
 ```
 
 **载荷。** `proto/types.proto` 定义一个有符号计数及该计数是否为正。
@@ -253,33 +251,23 @@ dist/
         └── types.json
 ```
 
-拟新增的 `isos proto generate --source .` 预览同一流程，报告所选快照、解析后的类型及版本、端口绑定和源码诊断。预览产物先暂存到池中，再通过下文的软件包输出路径提供。将来若采用以模式为先的流程，可以静态端口配置档作为节点的唯一声明来源，并据此生成类型化回调绑定。构建拒绝同一节点配置档存在多个声明来源。
+`isos proto generate --source .` 用于预览软件包载荷投影。该命令将 Protobuf 暂存到池中，并按下文的软件包输出路径提供产物。Build 在 SDK 导出节点后，从声明派生端口使用索引。将来若采用以模式为先的流程，可以静态端口配置档作为节点的唯一声明来源，并据此生成类型化回调绑定。构建拒绝同一节点配置档存在多个声明来源。
 
 共享注册表验证 IsOS、EI 和 EOS 的元数据。所选 SDK 或所属方接口提供受支持的载体及生命周期默认值。作者在节点旁声明特殊投递要求、依赖和设置。Check、Apply 和 Run 使用精确发行版与已验证产物。IsOS 根据活动 Run 和修订准入界面事件。EI 管理回调与工作进程生命周期。EOS 保留资源与 Dispatcher 准入。各所属方验证其路由并确认 Stop。当前接口见[发行契约][doc:sdk.package.package-release-contract]和[软件包编写指南][doc:sdk.package.scaffolds]。
 
 ## 软件包模式生成与锁定
 
-普通软件包仅需一份手写载荷源码 `proto/types.proto`，端口声明仍在实现旁。包入口选择 Protobuf 源码，也可用 `protobuf.output` 覆盖输出位置。拟定的默认路径是软件包检出目录中被 Git 忽略的 `build/contracts/`。IsOS 先在共用池中生成，再将生成产物展开到所选包输出路径。输出路径不参与类型身份。
+**已支持显式选择的载荷。** 软件包可在 `proto/types.proto` 定义载荷，用 `protobuf.sources` 选择其他源码文件。首次生成时用 `--export` 选择面向图的消息。默认预览路径是 `build/contracts/`，应将它加入软件包的忽略文件，也可用 `--output` 选择其他忽略目录。从节点端口自动选取类型及生成 SDK 句柄仍是目标。
 
 ```sh
-isos proto generate --source .
-isos proto generate --source . --write-lock
+isos proto generate --source . --export counter.Reading --export counter.Sign
+isos proto generate --source . --export counter.Reading --export counter.Sign --write-lock
 isos proto generate --source . --check
 ```
 
-普通生成写出可供检查的候选产物并报告拟变更的锁定项。审阅预期变更后，显式使用 `--write-lock`。生成的 `contracts.lock.json` 与 Protobuf 及节点源码一同提交，记录公开类型和节点 ID、模式及描述符指纹、精确导入与提供方身份，以及所选生成策略。输入相同时，源码版和安装版 IsOS 产生相同的锁。本地路径、构建时间及临时预览模式省略。修改已发布定义需要新精确身份，发布时对照已验证注册表检查。
+普通生成写出供检查的候选产物。审阅预期变更后，使用 `--write-lock` 在编写入口旁写入 `contracts.lock.json`，并将该文件与 Protobuf 及节点源码一同提交。锁记录软件包 UUID、导出载荷版本、规范化线协议及描述符指纹、源码及已解析导入的摘要和投影策略。保留导出项的线协议或描述符变更时，必须选择更高类型版本。锁省略本地路径和时间戳。节点配置档锁定及已验证依赖的 Protobuf 导入仍是目标。
 
-IsOS 在输出目录写出索引，供 JSON 读取器定位生成产物。以下节选展示拟新增的路径引用，每个路径相对于目录索引所在位置。
-
-```json
-{
-  "type_heads": "type-heads.pb",
-  "node_profiles": "node-profiles.pb",
-  "schemas": ["schemas/counter/Reading.json", "schemas/counter/Sign.json"]
-}
-```
-
-已验证的软件包携带索引及其读取器需要的生成模式和绑定。软件包清单的生成元数据将索引标识为 `generated/catalog.json`。软件包 Build 在组装归档前核验已审阅的锁，并将索引和文件绑定到发行摘要。软件包配置显式引用生成模式时，使用相对于目录索引的路径或精确类型 ID，并从已验证的软件包目录解析。Check、Apply 和 Run 读取已验证产物。
+生成的 `catalog.json` 链接到类型头、逐类型模式和描述符。预览引用同目录的 `contracts.lock.candidate.json`。软件包 Build 对照检出目录中已审阅的锁重新生成产物，并写入已验证归档的 `generated/proto/`。软件包目录绑定各文件摘要，归档验证对照发行贡献检查模式和描述符。
 
 ## 待完成的契约与产物布局
 

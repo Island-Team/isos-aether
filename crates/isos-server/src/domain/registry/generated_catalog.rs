@@ -6,7 +6,12 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, fs, io::ErrorKind, path::Path};
+use std::{
+  collections::{BTreeMap, BTreeSet},
+  fs,
+  io::ErrorKind,
+  path::Path,
+};
 
 pub(crate) const INDEX_PATH: &str = "generated/catalog.json";
 pub(crate) const CONTRACT: &str = "isos.package-catalog@v2";
@@ -29,6 +34,12 @@ pub struct GeneratedCatalog {
   pub type_usage: Option<CatalogFile>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   pub proto_sources: Vec<CatalogFile>,
+  #[serde(
+    default,
+    skip_serializing_if = "Option::is_none",
+    deserialize_with = "present_plain_catalog"
+  )]
+  pub plain_catalog: Option<Vec<CatalogFile>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,6 +53,88 @@ fn present_catalog_file<'de, D: serde::Deserializer<'de>>(
   deserializer: D,
 ) -> Result<Option<CatalogFile>, D::Error> {
   CatalogFile::deserialize(deserializer).map(Some)
+}
+
+fn present_plain_catalog<'de, D: serde::Deserializer<'de>>(
+  deserializer: D,
+) -> Result<Option<Vec<CatalogFile>>, D::Error> {
+  Vec::deserialize(deserializer).map(Some)
+}
+
+pub(crate) fn type_head(descriptor: &DataType) -> Value {
+  serde_json::json!({
+    "type_id": descriptor.id,
+    "codec": descriptor.codec,
+    "media_type": descriptor.media_type,
+    "purpose": descriptor.purpose,
+    "max_payload_bytes": descriptor.max_payload_bytes,
+  })
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlainCatalog {
+  type_heads: String,
+  types: String,
+  lock: String,
+  schemas: BTreeMap<String, String>,
+  descriptors: BTreeMap<String, String>,
+}
+
+fn verify_plain_catalog(files: &[CatalogFile], root: &Path, types: &[DataType]) -> Result<()> {
+  let locate = |relative: &str| {
+    let archive_path = format!("generated/proto/{relative}");
+    files
+      .iter()
+      .find(|file| file.path == archive_path)
+      .with_context(|| format!("missing Protobuf catalog artifact {relative}"))
+  };
+  let catalog: PlainCatalog = locate("catalog.json")?.read_json(root)?;
+  ensure!(
+    catalog.type_heads == "type-heads.json"
+      && catalog.types == "types.json"
+      && catalog.lock == "contracts.lock.json",
+    "invalid Protobuf catalog artifact paths"
+  );
+  let exported: Vec<DataType> = locate(&catalog.types)?.read_json(root)?;
+  let heads: Vec<Value> = locate(&catalog.type_heads)?.read_json(root)?;
+  ensure!(
+    heads == exported.iter().map(type_head).collect::<Vec<_>>(),
+    "Protobuf type heads differ from exported descriptors"
+  );
+  locate(&catalog.lock)?.read_checked(root, CATALOG_BYTES)?;
+  ensure!(
+    catalog.schemas.len() == exported.len()
+      && catalog.descriptors.len() == exported.len()
+      && files.len() == exported.len() * 2 + 4,
+    "inconsistent Protobuf catalog coverage"
+  );
+  let mut seen = BTreeSet::new();
+  for descriptor in &exported {
+    ensure!(
+      seen.insert(descriptor.id.as_str()) && types.contains(descriptor),
+      "Protobuf descriptor differs from release contributions"
+    );
+    let schema = catalog
+      .schemas
+      .get(&descriptor.id)
+      .context("missing exported schema")?;
+    let binding = catalog
+      .descriptors
+      .get(&descriptor.id)
+      .context("missing exported descriptor")?;
+    ensure!(
+      schema.starts_with("schemas/") && binding.starts_with("descriptors/"),
+      "invalid Protobuf descriptor or schema path"
+    );
+    let actual: Value = locate(schema)?.read_json(root)?;
+    let actual_binding: DataType = locate(binding)?.read_json(root)?;
+    ensure!(
+      actual == descriptor.schema && &actual_binding == descriptor,
+      "Protobuf schema files differ from exported descriptor"
+    );
+  }
+  Ok(())
 }
 
 pub(crate) fn verify_payload(root: &Path, contributions: Option<&NodeContributions>) -> Result<()> {
@@ -63,7 +156,9 @@ impl GeneratedCatalog {
   pub(super) fn validate(&self) -> Result<()> {
     ensure!(
       (self.contract == CONTRACT && self.type_usage.is_some())
-        || (self.contract == LEGACY_CONTRACT && self.type_usage.is_none()),
+        || (self.contract == LEGACY_CONTRACT
+          && self.type_usage.is_none()
+          && self.plain_catalog.is_none()),
       "unsupported generated package catalog contract"
     );
     ensure!(
@@ -78,11 +173,25 @@ impl GeneratedCatalog {
       self.types.path.ends_with("/types.json") || self.types.path == "types.json",
       "invalid generated type catalog file name"
     );
+    if let Some(files) = &self.plain_catalog {
+      ensure!(
+        !self.proto_sources.is_empty()
+          && (6..=260).contains(&files.len())
+          && files
+            .iter()
+            .any(|file| file.path == "generated/proto/catalog.json")
+          && files
+            .iter()
+            .all(|file| file.path.starts_with("generated/proto/") && file.path.ends_with(".json")),
+        "invalid generated plain Protobuf catalog"
+      );
+    }
     let mut paths = BTreeSet::new();
     for reference in [&self.node_types, &self.types]
       .into_iter()
       .chain(self.type_usage.iter())
       .chain(&self.proto_sources)
+      .chain(self.plain_catalog.iter().flatten())
     {
       ensure!(
         reference.path.len() <= 240
@@ -137,6 +246,9 @@ impl GeneratedCatalog {
         actual == expected,
         "generated type usage differs from node catalog"
       );
+    }
+    if let Some(files) = &self.plain_catalog {
+      verify_plain_catalog(files, root, &types)?;
     }
     for reference in &self.proto_sources {
       let bytes = reference.read_checked(root, PROTO_BYTES)?;
@@ -212,6 +324,7 @@ mod tests {
       ),
       types: file("generated/types.json", b"[]"),
       type_usage: None,
+      plain_catalog: None,
       proto_sources: vec![file("sample.proto", b"syntax = \"proto3\";")],
     };
     let contributions = serde_json::from_value(json!({

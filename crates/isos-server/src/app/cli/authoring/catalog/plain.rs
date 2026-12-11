@@ -1,0 +1,343 @@
+//! Review and materialize package-owned schemas from the plain Protobuf projection.
+
+use super::{Archive, CatalogFile, ProtoInputs, append, packages, stage_protos};
+use crate::app::cli::authoring::source_manifest;
+use crate::domain::registry::release::DataType;
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+  collections::BTreeMap,
+  fs,
+  io::{ErrorKind, Write},
+  path::{Path, PathBuf},
+};
+
+pub(crate) const LOCK_PATH: &str = "contracts.lock.json";
+const CANDIDATE_LOCK: &str = "contracts.lock.candidate.json";
+const POLICY: &str = "isos.proto.closed-json@v1";
+const MAX_BYTES: u64 = 4 * 1024 * 1024;
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Lock {
+  policy: String,
+  package_uuid: String,
+  inputs: BTreeMap<String, String>,
+  exports: BTreeMap<String, LockedExport>,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct LockedExport {
+  version: String,
+  wire_sha256: String,
+  descriptor_sha256: String,
+}
+
+#[derive(Deserialize)]
+struct Projection {
+  policy: String,
+  files: Vec<String>,
+  exports: BTreeMap<String, Export>,
+}
+
+#[derive(Deserialize)]
+struct Export {
+  descriptor: DataType,
+  wire_sha256: String,
+}
+
+pub(super) struct Reviewed {
+  pub(super) lock: Lock,
+  projection: Projection,
+}
+
+fn digest(bytes: &[u8]) -> String {
+  hex::encode(Sha256::digest(bytes))
+}
+
+fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
+  let parent = path
+    .parent()
+    .context("generated output needs a parent directory")?;
+  fs::create_dir_all(parent)?;
+  let mut stage = tempfile::NamedTempFile::new_in(parent)?;
+  stage.write_all(bytes)?;
+  stage.as_file().sync_all()?;
+  stage.persist(path)?;
+  Ok(())
+}
+
+fn version(value: &str) -> Result<(u64, u64)> {
+  let (major, minor) = value
+    .split_once('.')
+    .context("expected a major.minor type version")?;
+  Ok((major.parse()?, minor.parse()?))
+}
+
+pub(super) fn read_lock(source: &Path) -> Result<Option<Lock>> {
+  match fs::symlink_metadata(source.join(LOCK_PATH)) {
+    Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+    result => {
+      result?;
+      let path = packages::checked_file(source, LOCK_PATH, false)?;
+      let lock: Lock = serde_json::from_slice(&packages::read_bounded(&path, MAX_BYTES)?)
+        .context("invalid package contract lock")?;
+      ensure!(
+        lock.policy == POLICY && !lock.exports.is_empty(),
+        "unknown or empty package contract lock"
+      );
+      Ok(Some(lock))
+    }
+  }
+}
+
+impl Lock {
+  pub(super) fn selections(&self) -> Vec<String> {
+    self
+      .exports
+      .iter()
+      .map(|(symbol, entry)| format!("{symbol}@v{}", entry.version))
+      .collect()
+  }
+
+  pub(super) fn verify(&self, generated: &Self) -> Result<()> {
+    ensure!(
+      self == generated,
+      "{LOCK_PATH} differs from the generated contract; review with isos proto generate"
+    );
+    Ok(())
+  }
+
+  fn allows_update(&self, generated: &Self) -> Result<()> {
+    ensure!(
+      self.package_uuid == generated.package_uuid,
+      "package UUID differs from the reviewed contract lock"
+    );
+    for (symbol, next) in &generated.exports {
+      if let Some(previous) = self.exports.get(symbol) {
+        ensure!(
+          previous == next || version(&next.version)? > version(&previous.version)?,
+          "published-shape change for {symbol}@v{} requires an explicit new export version",
+          next.version
+        );
+      }
+    }
+    Ok(())
+  }
+}
+
+pub(super) fn compile(
+  inputs: &ProtoInputs,
+  work: &Path,
+  uuid: &str,
+  exports: &[String],
+) -> Result<Reviewed> {
+  ensure!(
+    (1..=128).contains(&exports.len()),
+    "select 1 to 128 graph payloads with --export"
+  );
+  inputs.compile(work, Some((uuid, exports)))?;
+  let projection: Projection = serde_json::from_slice(&packages::read_bounded(
+    &work.join("plain_types.json"),
+    MAX_BYTES,
+  )?)?;
+  ensure!(
+    projection.policy == POLICY,
+    "unsupported package projection policy"
+  );
+  let mut locked = BTreeMap::new();
+  for (symbol, export) in &projection.exports {
+    locked.insert(
+      symbol.clone(),
+      LockedExport {
+        version: export.descriptor.version.clone(),
+        wire_sha256: export.wire_sha256.clone(),
+        descriptor_sha256: digest(&serde_json::to_vec(&export.descriptor)?),
+      },
+    );
+  }
+  let files = projection
+    .files
+    .iter()
+    .map(|path| {
+      let bytes = inputs
+        .files
+        .get(Path::new(path))
+        .context("Protobuf import escaped the verified snapshot")?;
+      Ok((path.clone(), digest(bytes)))
+    })
+    .collect::<Result<_>>()?;
+  Ok(Reviewed {
+    lock: Lock {
+      policy: POLICY.into(),
+      package_uuid: uuid.into(),
+      inputs: files,
+      exports: locked,
+    },
+    projection,
+  })
+}
+
+impl Reviewed {
+  pub(super) fn types(&self) -> Vec<Value> {
+    self
+      .projection
+      .exports
+      .values()
+      .map(|item| json!(item.descriptor))
+      .collect()
+  }
+
+  fn artifacts(&self, lock_name: &str) -> Result<BTreeMap<PathBuf, Vec<u8>>> {
+    let mut artifacts = BTreeMap::new();
+    let mut schemas = BTreeMap::new();
+    let mut heads = Vec::new();
+    let mut descriptors = BTreeMap::new();
+    for (symbol, export) in &self.projection.exports {
+      let descriptor = &export.descriptor;
+      let path = format!("schemas/{symbol}.json");
+      schemas.insert(&descriptor.id, path.clone());
+      artifacts.insert(
+        path.into(),
+        source_manifest::encode_json(&descriptor.schema)?,
+      );
+      let descriptor_path = format!("descriptors/{symbol}.json");
+      descriptors.insert(&descriptor.id, descriptor_path.clone());
+      artifacts.insert(
+        descriptor_path.into(),
+        source_manifest::encode_json(descriptor)?,
+      );
+      heads.push(crate::domain::registry::generated_catalog::type_head(
+        descriptor,
+      ));
+    }
+    artifacts.insert(
+      "type-heads.json".into(),
+      source_manifest::encode_json(&heads)?,
+    );
+    artifacts.insert(
+      "types.json".into(),
+      source_manifest::encode_json(&self.types())?,
+    );
+    artifacts.insert(lock_name.into(), source_manifest::encode_json(&self.lock)?);
+    artifacts.insert(
+      "catalog.json".into(),
+      source_manifest::encode_json(&json!({
+        "type_heads": "type-heads.json",
+        "types": "types.json",
+        "lock": lock_name,
+        "schemas": schemas,
+        "descriptors": descriptors,
+      }))?,
+    );
+    Ok(artifacts)
+  }
+
+  pub(super) fn append(&self, archive: &mut Archive) -> Result<Vec<CatalogFile>> {
+    self
+      .artifacts(LOCK_PATH)?
+      .into_iter()
+      .map(|(path, bytes)| {
+        append(
+          archive,
+          format!("generated/proto/{}", path.display()),
+          &bytes,
+        )
+      })
+      .collect()
+  }
+}
+
+pub(in crate::app) fn generate(
+  source: &Path,
+  output: Option<&Path>,
+  exports: &[String],
+  write_lock: bool,
+  check: bool,
+) -> Result<()> {
+  let source = source.canonicalize().context("locate package checkout")?;
+  let spec = source_manifest::load(&source)?.spec;
+  let uuid = &spec.package.uuid;
+  crate::domain::packages::lineage::Lineage::new(&spec.package.id, &spec.package.version, uuid)?;
+  let _review_lock = if write_lock {
+    let directory = source.join("build/contracts");
+    fs::create_dir_all(&directory)?;
+    let file = fs::OpenOptions::new()
+      .create(true)
+      .truncate(false)
+      .write(true)
+      .open(directory.join(".review.lock"))?;
+    file.lock().context("lock package contract review")?;
+    Some(file)
+  } else {
+    None
+  };
+  let previous = read_lock(&source)?;
+  let selected = if exports.is_empty() {
+    previous.as_ref().map_or_else(Vec::new, Lock::selections)
+  } else {
+    exports
+      .iter()
+      .map(|selection| {
+        if !selection.contains('@')
+          && let Some(entry) = previous
+            .as_ref()
+            .and_then(|lock| lock.exports.get(selection))
+        {
+          return format!("{selection}@v{}", entry.version);
+        }
+        selection.clone()
+      })
+      .collect()
+  };
+  ensure!(
+    !selected.is_empty(),
+    "select local messages with --export when creating the package lock"
+  );
+  let inputs = stage_protos(&source, &spec.protobuf.unwrap_or_default())?;
+  let work = tempfile::tempdir()?;
+  let result = compile(&inputs, work.path(), uuid, &selected)?;
+  if write_lock && let Some(previous) = &previous {
+    previous.allows_update(&result.lock)?;
+  }
+  let default_output = source.join("build/contracts");
+  let output = output.unwrap_or(&default_output);
+  if !check {
+    fs::create_dir_all(output)?;
+  }
+  ensure!(
+    output.canonicalize()? != source,
+    "generated contracts require a separate output directory"
+  );
+  if check {
+    previous
+      .as_ref()
+      .context("package contract lock is missing")?
+      .verify(&result.lock)?;
+  }
+  for (relative, bytes) in result.artifacts(CANDIDATE_LOCK)? {
+    let path = output.join(relative);
+    if check {
+      ensure!(
+        fs::read(&path).ok().as_deref() == Some(&bytes),
+        "stale generated file: {}",
+        path.display()
+      );
+    } else {
+      atomic_write(&path, &bytes)?;
+    }
+  }
+  if write_lock {
+    atomic_write(
+      &source.join(LOCK_PATH),
+      &source_manifest::encode_json(&result.lock)?,
+    )?;
+  } else if !check && previous.as_ref() != Some(&result.lock) {
+    eprintln!("generated a candidate lock; review it before using --write-lock");
+  }
+  println!("{}", output.join("catalog.json").display());
+  Ok(())
+}

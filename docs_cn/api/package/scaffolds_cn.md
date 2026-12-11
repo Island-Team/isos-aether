@@ -110,6 +110,22 @@ sources = ["example/types.proto"]
 
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
+## 从普通 Protobuf 生成模式
+
+在 `proto/types.proto` 中定义图载荷，并在创建软件包锁时选择其顶层消息。若需指定其他源码文件，使用现有的 `protobuf.sources`。普通投影支持封闭的 proto3 记录，其中可包含 `int32`、`bool`、嵌套记录和可选字段。普通字段的 JSON 键必须出现，即使值为零或 false。其他已支持的约束及能力使用现有注解投影。
+
+```sh
+isos proto generate --source . --export counter.Reading
+isos proto generate --source . --export counter.Reading --write-lock
+isos proto generate --source . --check
+isos pkg build --source . --output dist
+isos pkg verify dist/release.json dist/payload.tar.gz
+```
+
+审阅后提交检出目录中的 `contracts.lock.json`。该锁记录软件包 UUID、选定导出项、规范化线协议定义、描述符、源码和导入摘要。预览将模式、类型头及描述符写入 `build/contracts/`。将此路径加入软件包的忽略文件。可通过生成的 `catalog.json` 解析路径，需要时将描述符交给 `isos pkg bindings`。使用 `--output` 选用其他预览目录。软件包 Build 重新编译已审阅输入，并将锁和生成产物固定在归档内。预览目录可在两次构建之间清理。
+
+首次审阅后，省略 `--export` 会复用锁中的完整选择。要更改导出项，请传入完整列表。保留类型的模式或线协议定义改变时，显式选择较高版本，例如 `--export counter.Reading@v1.1`，然后审阅新锁。
+
 ## 为脚手架添加检查器
 
 1. 使用 `--with-check` 创建脚手架。

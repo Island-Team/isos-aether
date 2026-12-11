@@ -62,6 +62,24 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     Some(CommandLine::Packages { command }) if crate::app::cli::authoring::run(command)? => {
       return Ok(());
     }
+    Some(CommandLine::Proto {
+      command:
+        crate::app::cli::ProtoCommand::Generate {
+          source,
+          output,
+          exports,
+          write_lock,
+          check,
+        },
+    }) => {
+      return crate::app::cli::authoring::generate_proto(
+        source,
+        output.as_deref(),
+        exports,
+        *write_lock,
+        *check,
+      );
+    }
     Some(CommandLine::Type { command }) => return command.run(),
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
     Some(CommandLine::BuildOfficialBindings { output }) => {
@@ -107,6 +125,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     | CommandLine::Install { .. }
     | CommandLine::BuildOfficialBindings { .. }
     | CommandLine::Type { .. }
+    | CommandLine::Proto { .. }
     | CommandLine::Update
     | CommandLine::Upgrade { .. } => {
       unreachable!()
