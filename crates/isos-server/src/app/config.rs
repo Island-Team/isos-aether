@@ -377,22 +377,26 @@ fn runtime_config_path(override_path: Option<&std::ffi::OsStr>) -> Result<PathBu
     ensure!(path.is_absolute(), "ISOS_CONFIG must be an absolute path");
     Ok(path)
   } else {
-    let path = Paths::discover()?.config.join("isos.toml");
-    match path.symlink_metadata() {
-      Ok(_) => return Ok(path),
-      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-      Err(error) => return Err(error).with_context(|| format!("inspect {}", path.display())),
-    }
-    let bundle = std::env::current_exe()?
-      .parent()
-      .and_then(Path::parent)
-      .map(|prefix| prefix.join("share/isos/config/isos.toml"));
-    Ok(
-      bundle
-        .filter(|candidate| candidate.is_file())
-        .unwrap_or(path),
+    config_file(
+      &Paths::discover()?.config,
+      &std::env::current_exe()?,
+      "isos.toml",
     )
   }
+}
+
+pub(crate) fn config_file(config_root: &Path, executable: &Path, name: &str) -> Result<PathBuf> {
+  let active = config_root.join(name);
+  match active.symlink_metadata() {
+    Ok(_) => return Ok(active),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error).with_context(|| format!("inspect {}", active.display())),
+  }
+  let bundled = executable
+    .parent()
+    .and_then(Path::parent)
+    .map(|prefix| prefix.join("share/isos/config").join(name));
+  Ok(bundled.filter(|file| file.is_file()).unwrap_or(active))
 }
 
 fn fill_missing_toml(selected: &mut toml::Value, defaults: toml::Value) {
@@ -751,22 +755,19 @@ fn source_with_mode(source: &str, mode: &str) -> Result<String> {
   Ok(result)
 }
 
-fn select_default_config(current: &Path, legacy: &Path) -> Result<PathBuf> {
-  for candidate in [current, legacy] {
-    match fs::symlink_metadata(candidate) {
-      Ok(metadata) => {
-        ensure!(
-          metadata.is_dir(),
-          "configuration root must be a directory: {}",
-          candidate.display()
-        );
-        return Ok(candidate.to_path_buf());
-      }
-      Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-      Err(error) => return Err(error).with_context(|| format!("inspect {}", candidate.display())),
+fn config_directory_exists(path: &Path) -> Result<bool> {
+  match fs::symlink_metadata(path) {
+    Ok(metadata) => {
+      ensure!(
+        metadata.is_dir(),
+        "configuration root must be a directory: {}",
+        path.display()
+      );
+      Ok(true)
     }
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+    Err(error) => Err(error).with_context(|| format!("inspect {}", path.display())),
   }
-  Ok(current.to_path_buf())
 }
 
 impl Paths {
@@ -837,45 +838,41 @@ impl Paths {
     if std::env::var("ISLAND_MODE").as_deref() == Ok("system") {
       return Ok(Self::system());
     }
-    let (mut paths, legacy) = Self::default_user()?;
-    paths.config = select_default_config(&paths.config, &legacy)?;
+    let paths = if let Some(root) = Self::workspace_root() {
+      let mut paths = Self::from_home(&root)?;
+      paths.config = paths.data.join("config");
+      paths
+    } else {
+      Self::installed_user()?
+    };
+    config_directory_exists(&paths.config)?;
     Ok(paths)
   }
 
-  fn default_user() -> Result<(Self, PathBuf)> {
+  fn workspace_root() -> Option<PathBuf> {
     let workspace = std::env::var_os("ISOS_SOURCE_ROOT").map(PathBuf::from);
     let compiled_root = Path::new(env!("CARGO_MANIFEST_DIR"))
       .parent()
       .and_then(Path::parent);
-    let source_root = workspace.or_else(|| {
+    workspace.or_else(|| {
       compiled_root
         .filter(|root| {
           std::env::current_exe().is_ok_and(|path| path.starts_with(root.join("target")))
         })
         .map(Path::to_path_buf)
-    });
-    if let Some(root) = source_root {
-      let mut paths = Self::from_home(&root)?;
-      let legacy = std::mem::replace(&mut paths.config, paths.data.join("config"));
-      return Ok((paths, legacy));
-    }
-    Self::installed_user()
+    })
   }
 
   pub(crate) fn installed_default() -> Result<Self> {
-    let (mut paths, legacy) = Self::installed_user()?;
-    paths.config = select_default_config(&paths.config, &legacy)?;
+    let paths = Self::installed_user()?;
+    config_directory_exists(&paths.config)?;
     Ok(paths)
   }
 
-  fn installed_user() -> Result<(Self, PathBuf)> {
+  fn installed_user() -> Result<Self> {
     let home = std::env::var_os("HOME")
       .map(PathBuf::from)
       .ok_or_else(|| anyhow::anyhow!("HOME is required"))?;
-    let legacy = std::env::var_os("XDG_CONFIG_HOME")
-      .map(PathBuf::from)
-      .unwrap_or_else(|| home.join(".config"))
-      .join("isos");
     let data = std::env::var_os("XDG_DATA_HOME")
       .map(PathBuf::from)
       .unwrap_or_else(|| home.join(".local/share"))
@@ -884,15 +881,12 @@ impl Paths {
       .map(PathBuf::from)
       .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })))
       .join("isos");
-    Ok((
-      Self {
-        config: data.join("config"),
-        data,
-        runtime,
-        qualification_projection: None,
-      },
-      legacy,
-    ))
+    Ok(Self {
+      config: data.join("config"),
+      data,
+      runtime,
+      qualification_projection: None,
+    })
   }
 
   /// Shared diagnostic root; durable owner state stays under each owner.

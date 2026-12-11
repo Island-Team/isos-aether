@@ -78,10 +78,10 @@ ISOS_MODE=product ./isos web
 
 Installed launchers inherit the process environment and do not discover a working-directory `.env`. An explicit `ISOS_MODE` takes precedence over `[launch] mode` in the selected IsOS TOML. In a source checkout, `ISOS_CONFIG` can select that file. `isos init --mode` updates that field while preserving other settings and comments. No separate launch file is used.
 
-**Choose an installation.** Edit `[install]` directly in the [usable IsOS configuration](../../config/isos.toml). All default entries are commented reference notes. Leave them commented to use built-in defaults; uncomment only an intentional override. No example-file copy is needed. The installer stages a product without changing the checkout's launch mode.
+**Choose an installation.** Use the [IsOS settings reference](../../config/isos.toml) to write any `[install]` overrides in your workspace's `data/isos/config/isos.toml`. Add only the values you intend to override. The installer stages a product without changing the checkout's launch mode.
 
 ```toml
-# config/isos.toml
+# data/isos/config/isos.toml
 [install]
 prefix = "~/.local/isos" # --prefix overrides ISOS_INSTALL_ROOT, then this value
 release_repository = "Island-Team/isos-aether" # ISOS_RELEASE_REPOSITORY overrides this
@@ -89,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL overrides this
 # ISOS_INSTALL_CONFIG selects another update/upgrade TOML file.
 ```
 
-**Choose the client.** Uncomment `[ui]` and `[connection]` settings in [ui.toml](../../config/ui.toml). Installed clients use the active configuration directory and fall back to `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
+**Choose the client.** Use the [UI settings reference](../../config/ui.toml) to write `[ui]` and `[connection]` overrides in the configuration root. Installed clients use the active configuration directory and fall back to `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
 
 ```toml
 # config/ui.toml
@@ -152,7 +152,7 @@ The reference owns the full setting list, units, bounds and examples. Restore a 
 
 The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_FLOW_INTERVAL_MS`, `ISOS_LOG_REPLACE`, `ISOS_LOG_MAX_BYTES`, `ISOS_LOG_BACKUPS`, `ISOS_LOG_KEEP_LAUNCHES`, `ISOS_LOG_MAX_TOTAL_BYTES` and `ISOS_LOG_DEFAULT_SOURCE`. IsOS passes concrete `ISOS_LOG_DIR` and producer stems to children. An explicitly injected absolute `ISOS_LOG_DIR` selects an existing caller-managed session and does not initiate replacement or another archive. Stored text has no color codes; `isos logs` colors severity on terminals, respecting `NO_COLOR`.
 
-**Keep owner configuration separate.** EI settings live in `config/ei.toml`; editable graphs live in `config/graph-pool/` and deployment bindings live in `config/deployments/`. Graphs at the former `config/deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
+**Keep owner configuration separate.** Within the active configuration root, EI settings live in `ei.toml`, editable graphs live in `graph-pool/` and deployment bindings live in `deployments/`. Graphs at the former `deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
 **Select local overrides.** Use absolute paths. IsOS reads its manager and UI files from the selected configuration root and falls back to bundled defaults when the files are missing. Relative TOML paths follow the shipped configuration layout.
 
@@ -164,9 +164,9 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`. Existing workspace `config/` and installed `${XDG_CONFIG_HOME:-~/.config}/isos/` trees stay active until migration.
+**Choose storage.** Use one home for configuration, status and diagnostics. The workspace configuration root is `data/isos/config/`. An installed user home defaults to `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`. The previous workspace `config/` and installed `${XDG_CONFIG_HOME:-~/.config}/isos/` trees are inputs to the explicit migration command.
 
-**Move an existing default configuration.** Stop its deployment and manager, then run `./isos config migrate` in a prepared workspace or `isos config migrate` for an installed user home. The command copies the configuration tree and publishes it atomically, leaving the original available. It rejects symlinks and other non-regular files and preserves an existing destination on retry. Explicit configuration file overrides, portable homes, named profiles and system mode keep their own paths.
+**Move an existing default configuration.** Stop its deployment and manager before initializing the new configuration directory, then run `./isos config migrate` in a prepared workspace or `isos config migrate` for an installed user home. The command copies the configuration tree and publishes it atomically, leaving the original available. It rejects symlinks and other non-regular files and preserves an existing destination on retry. Explicit configuration file overrides, portable homes, named profiles and system mode keep their own paths.
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # Portable home

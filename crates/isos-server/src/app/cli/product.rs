@@ -45,46 +45,26 @@ fn settings() -> Result<InstallSettings> {
   let explicit = std::env::var_os("ISOS_INSTALL_CONFIG")
     .or_else(|| std::env::var_os("ISOS_CONFIG"))
     .map(std::path::PathBuf::from);
-  let selected = if explicit.is_none()
-    && let Some(path) = config::Paths::discover()
-      .ok()
-      .map(|paths| paths.config.join("isos.toml"))
-    && path.is_file()
-  {
-    Some((path, false))
-  } else {
-    install_config_path(
-      explicit,
-      &executable,
-      &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
-    )?
-  };
-  let source = match selected {
-    Some((path, required)) => config::merged_owned_toml_source(&path, required, &["install"])?,
-    None => String::new(),
-  };
+  let (path, required) = install_config_path(explicit, &executable, || {
+    Ok(config::Paths::discover()?.config)
+  })?;
+  let source = config::merged_owned_toml_source(&path, required, &["install"])?;
   settings_from_source(&source, |name| std::env::var(name).ok())
 }
 
 fn install_config_path(
   explicit: Option<std::path::PathBuf>,
   executable: &Path,
-  source_root: &Path,
-) -> Result<Option<(std::path::PathBuf, bool)>> {
+  config: impl FnOnce() -> Result<std::path::PathBuf>,
+) -> Result<(std::path::PathBuf, bool)> {
   if let Some(path) = explicit {
     ensure!(path.is_absolute(), "ISOS_INSTALL_CONFIG must be absolute");
-    return Ok(Some((path, true)));
+    return Ok((path, true));
   }
-  if let Some(prefix) = executable.parent().and_then(Path::parent) {
-    let directory = prefix.join("share/isos/config");
-    if directory.is_dir() {
-      return Ok(Some((directory.join("isos.toml"), false)));
-    }
-  }
-  if source_root.join("Cargo.toml").is_file() && source_root.join("install.sh").is_file() {
-    return Ok(Some((source_root.join("config/isos.toml"), false)));
-  }
-  Ok(None)
+  Ok((
+    config::config_file(&config()?, executable, "isos.toml")?,
+    false,
+  ))
 }
 
 fn settings_from_source(
@@ -353,42 +333,28 @@ mod tests {
   }
 
   #[test]
-  fn install_selection_is_explicit_then_installed_then_anchored_checkout() {
+  fn install_selection_uses_explicit_file_active_root_and_bundle() {
     let temporary = tempfile::tempdir().unwrap();
     let root = temporary.path();
-    let source = root.join("checkout");
+    let config = root.join("data/isos/config");
     let prefix = root.join("product");
-    let executable = prefix.join("bin/isos");
-    fs::create_dir_all(source.join("config/isos")).unwrap();
-    fs::write(
-      source.join("config/isos.toml"),
-      "[install]\nchannel='prerelease'\n",
-    )
-    .unwrap();
-    // A similarly named file alone does not make an unrelated tree a checkout.
-    assert!(
-      install_config_path(None, &executable, &source)
-        .unwrap()
-        .is_none()
-    );
-    fs::write(source.join("Cargo.toml"), "").unwrap();
-    fs::write(source.join("install.sh"), "").unwrap();
-    assert_eq!(
-      install_config_path(None, &executable, &source).unwrap(),
-      Some((source.join("config/isos.toml"), false))
-    );
+    let executable = prefix.join("libexec/isos");
+    let select = |explicit| install_config_path(explicit, &executable, || Ok(config.clone()));
+    let local = config.join("isos.toml");
+    assert_eq!(select(None).unwrap(), (local.clone(), false));
+
     let installed = prefix.join("share/isos/config");
     fs::create_dir_all(&installed).unwrap();
-    assert_eq!(
-      install_config_path(None, &executable, &source).unwrap(),
-      Some((installed.join("isos.toml"), false))
-    );
+    let shipped = installed.join("isos.toml");
+    fs::write(&shipped, "").unwrap();
+    assert_eq!(select(None).unwrap(), (shipped, false));
+
+    fs::create_dir_all(&config).unwrap();
+    fs::write(&local, "[install]\nchannel='prerelease'\n").unwrap();
+    assert_eq!(select(None).unwrap(), (local, false));
     let explicit = root.join("explicit.toml");
-    assert_eq!(
-      install_config_path(Some(explicit.clone()), &executable, &source).unwrap(),
-      Some((explicit, true))
-    );
-    assert!(install_config_path(Some("relative.toml".into()), &executable, &source).is_err());
+    assert_eq!(select(Some(explicit.clone())).unwrap(), (explicit, true));
+    assert!(select(Some("relative.toml".into())).is_err());
   }
 
   #[test]

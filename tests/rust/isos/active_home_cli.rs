@@ -272,8 +272,10 @@ fn installed_configuration_defaults_to_data_and_preserves_an_existing_xdg_tree()
   fs::create_dir_all(&legacy).unwrap();
   fs::write(legacy.join("site.note"), b"installed configuration").unwrap();
   assert!(run("init").status.success());
-  assert!(legacy.join("graph-pool/demo.nodes.json").is_file());
-  assert!(!canonical.exists());
+  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
+  assert!(!legacy.join("graph-pool").exists());
+  assert!(!canonical.join("site.note").exists());
+  fs::remove_dir_all(&canonical).unwrap();
 
   let migrated = run("migrate");
   assert!(
@@ -281,7 +283,6 @@ fn installed_configuration_defaults_to_data_and_preserves_an_existing_xdg_tree()
     "{}",
     String::from_utf8_lossy(&migrated.stderr)
   );
-  assert!(canonical.join("graph-pool/demo.nodes.json").is_file());
   assert_eq!(
     fs::read(canonical.join("site.note")).unwrap(),
     fs::read(legacy.join("site.note")).unwrap()

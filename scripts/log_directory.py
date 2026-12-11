@@ -26,8 +26,7 @@ def settings(
         if installer
         else env.get("ISOS_CONFIG")
     )
-    prepared = root / "data/isos/config"
-    default = prepared if prepared.is_dir() else root / "config"
+    default = root / "data/isos/config"
     if home := env.get("ISOS_HOME"):
         default = Path(home) / "config"
     path = Path(selected) if selected is not None else default / "isos.toml"

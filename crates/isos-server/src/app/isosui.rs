@@ -67,9 +67,8 @@ pub fn ui_settings() -> Result<UiSettings> {
     std::env::var_os("ISOSUI_CONFIG")
       .or_else(|| std::env::var_os("ISOS_CONFIG"))
       .map(PathBuf::from),
-    Some(Paths::discover()?.config),
+    &Paths::discover()?.config,
     &std::env::current_exe()?,
-    &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
   )?;
   let source =
     crate::app::config::merged_owned_toml_source(&selected, required, &["ui", "connection"])?;
@@ -82,27 +81,17 @@ pub fn ui_settings() -> Result<UiSettings> {
 
 fn ui_config_path(
   explicit: Option<PathBuf>,
-  config: Option<PathBuf>,
+  config: &Path,
   executable: &Path,
-  source_root: &Path,
 ) -> Result<(PathBuf, bool)> {
   if let Some(path) = explicit {
     ensure!(path.is_absolute(), "ISOSUI_CONFIG must be absolute");
     return Ok((path, true));
   }
-  if let Some(config) = config {
-    let path = config.join("ui.toml");
-    if path.is_file() {
-      return Ok((path, false));
-    }
-  }
-  if let Some(prefix) = executable.parent().and_then(Path::parent) {
-    let directory = prefix.join("share/isos/config");
-    if directory.is_dir() {
-      return Ok((directory.join("ui.toml"), false));
-    }
-  }
-  Ok((source_root.join("config/ui.toml"), false))
+  Ok((
+    crate::app::config::config_file(config, executable, "ui.toml")?,
+    false,
+  ))
 }
 
 fn apply_environment(
@@ -338,36 +327,26 @@ mod tests {
   }
 
   #[test]
-  fn ui_selection_preserves_explicit_home_installed_and_checkout_precedence() {
+  fn ui_selection_uses_explicit_file_active_root_and_bundle() {
     let temporary = tempfile::tempdir().unwrap();
     let root = temporary.path();
     let home = root.join("home/config");
     let prefix = root.join("product");
-    let source = root.join("checkout");
-    let executable = prefix.join("bin/isos");
+    let executable = prefix.join("libexec/isos");
     let installed = prefix.join("share/isos/config");
     let home_file = home.join("ui.toml");
-    assert_eq!(
-      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
-      (source.join("config/ui.toml"), false)
-    );
+    let select = |explicit| ui_config_path(explicit, &home, &executable);
+    assert_eq!(select(None).unwrap(), (home_file.clone(), false));
     fs::create_dir_all(&installed).unwrap();
-    assert_eq!(
-      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
-      (installed.join("ui.toml"), false)
-    );
-    fs::create_dir_all(home_file.parent().unwrap()).unwrap();
+    let shipped = installed.join("ui.toml");
+    fs::write(&shipped, "").unwrap();
+    assert_eq!(select(None).unwrap(), (shipped, false));
+    fs::create_dir_all(&home).unwrap();
     fs::write(&home_file, "[ui]\nlocale='cn'\n").unwrap();
-    assert_eq!(
-      ui_config_path(None, Some(home.clone()), &executable, &source).unwrap(),
-      (home_file, false)
-    );
+    assert_eq!(select(None).unwrap(), (home_file, false));
     let explicit = root.join("explicit.toml");
-    assert_eq!(
-      ui_config_path(Some(explicit.clone()), Some(home), &executable, &source).unwrap(),
-      (explicit, true)
-    );
-    assert!(ui_config_path(Some("relative.toml".into()), None, &executable, &source).is_err());
+    assert_eq!(select(Some(explicit.clone())).unwrap(), (explicit, true));
+    assert!(select(Some("relative.toml".into())).is_err());
   }
 
   #[test]

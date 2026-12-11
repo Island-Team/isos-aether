@@ -78,10 +78,10 @@ ISOS_MODE=product ./isos web
 
 安装启动器继承进程环境，不发现工作目录中的 `.env`。显式 `ISOS_MODE` 优先于所选 IsOS TOML 中的 `[launch] mode`。从源码运行时，可用 `ISOS_CONFIG` 选择此文件。`isos init --mode` 仅更新该字段，保留其他设置与注释，不使用独立启动文件。
 
-**选择安装位置。** 直接编辑[可用 IsOS 配置](../../config/isos.toml)中的 `[install]`。所有默认条目均为注释参考。保留注释即使用内置默认值，仅取消有意覆盖项的注释，无需复制示例。安装脚本暂存产品，不改变源码工作区的启动模式。
+**选择安装位置。** 参照 [IsOS 配置参考](../../config/isos.toml)，在工作区的 `data/isos/config/isos.toml` 中写入所需的 `[install]` 覆盖值。仅添加要覆盖的值。安装脚本暂存产品，不改变源码工作区的启动模式。
 
 ```toml
-# config/isos.toml
+# data/isos/config/isos.toml
 [install]
 prefix = "~/.local/isos" # --prefix 优先于 ISOS_INSTALL_ROOT，再读取此值
 release_repository = "Island-Team/isos-aether" # ISOS_RELEASE_REPOSITORY 可覆盖
@@ -89,7 +89,7 @@ channel = "stable" # ISOS_RELEASE_CHANNEL 可覆盖
 # ISOS_INSTALL_CONFIG 选择其他 update/upgrade TOML 文件。
 ```
 
-**选择客户端。** 在 [ui.toml](../../config/ui.toml) 中取消所需 `[ui]` 与 `[connection]` 设置的注释。安装客户端从当前配置目录读取设置，缺少文件时使用 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
+**选择客户端。** 参照 [UI 配置参考](../../config/ui.toml)，在当前配置目录中写入所需的 `[ui]` 与 `[connection]` 覆盖值。安装客户端从当前配置目录读取设置，缺少文件时使用 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
 
 ```toml
 # config/ui.toml
@@ -152,7 +152,7 @@ flow_interval_ms = 1000
 
 对应环境覆盖为 `ISOS_LOG_LEVEL`、`ISOS_LOG_DETAIL`、`ISOS_LOG_FLOW_INTERVAL_MS`、`ISOS_LOG_REPLACE`、`ISOS_LOG_MAX_BYTES`、`ISOS_LOG_BACKUPS`、`ISOS_LOG_KEEP_LAUNCHES`、`ISOS_LOG_MAX_TOTAL_BYTES` 和 `ISOS_LOG_DEFAULT_SOURCE`。IsOS 向子进程传递具体 `ISOS_LOG_DIR` 和生产者文件名。显式注入的绝对 `ISOS_LOG_DIR` 选择调用者管理的现有会话，不触发替换或另建归档。存储文本不含颜色控制码；`isos logs` 在终端为严重性着色并遵循 `NO_COLOR`。
 
-**分开归属方配置。** EI 设置位于 `config/ei.toml`；可编辑图位于 `config/graph-pool/`，部署绑定位于 `config/deployments/`。原先位于 `config/deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
+**分开归属方配置。** 在当前配置目录内，EI 设置位于 `ei.toml`，可编辑图位于 `graph-pool/`，部署绑定位于 `deployments/`。原先位于 `deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
 **选择本地覆盖。** 使用绝对路径；IsOS 从选定的配置目录读取管理器和界面配置，缺少文件时使用包内默认值。TOML 中的相对路径遵循发布版配置布局。
 
@@ -164,9 +164,9 @@ export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
 # export EI_PYTHON=/absolute/path/to/python
 ```
 
-**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。已有工作区 `config/` 或安装版 `${XDG_CONFIG_HOME:-~/.config}/isos/` 配置在迁移前继续生效。
+**选择存储。** 使用同一个主目录存放配置、状态和诊断数据。工作区配置目录为 `data/isos/config/`。安装版用户配置目录默认为 `${XDG_DATA_HOME:-~/.local/share}/island/isos/config/`。旧工作区的 `config/` 和旧安装版的 `${XDG_CONFIG_HOME:-~/.config}/isos/` 是显式迁移命令的输入。
 
-**迁移现有默认配置。** 停止部署和管理器后，在已准备的工作区运行 `./isos config migrate`，或为安装版用户目录运行 `isos config migrate`。命令将配置树复制并原子发布，保留原目录；遇到符号链接或其他非常规文件时拒绝迁移。重试时保留现有目标。显式配置文件覆盖、便携目录、命名配置档案和系统模式仍使用各自的路径。
+**迁移现有默认配置。** 初始化新配置目录前，先停止部署和管理器，再在已准备的工作区运行 `./isos config migrate`，或为安装版用户目录运行 `isos config migrate`。命令将配置树复制并原子发布，保留原目录；遇到符号链接或其他非常规文件时拒绝迁移。重试时保留现有目标。显式配置文件覆盖、便携目录、命名配置档案和系统模式仍使用各自的路径。
 
 ```sh
 export ISOS_HOME=/absolute/path/to/isolated-isos-home # 便携式主目录

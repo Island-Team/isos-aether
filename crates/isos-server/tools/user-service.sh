@@ -29,9 +29,6 @@ fi
 mode_file="${ISOS_HOME:-}/config/isos.toml"
 if [[ -z "${ISOS_HOME:-}" ]]; then
   config_root="${XDG_DATA_HOME:-$HOME/.local/share}/island/isos/config"
-  if [[ ! -d "$config_root" ]]; then
-    config_root="${XDG_CONFIG_HOME:-$HOME/.config}/isos"
-  fi
   mode_file="$config_root/isos.toml"
 fi
 selected_mode="${ISOS_MODE:-$(python3 - "$mode_file" <<'PY'

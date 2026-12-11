@@ -261,7 +261,7 @@ done
 [[ -z "${ISOS_PROFILE:-}" ]] || PROFILE_REQUEST=1
 if (( ! PROFILE_REQUEST )) && [[ -z "${ISOS_HOME:-}" && "${ISLAND_MODE:-}" != system ]]; then
   WORKSPACE_ROOT="${ISOS_SOURCE_ROOT:-$(pwd -P)}"
-  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -f "$WORKSPACE_ROOT/config/isos.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
+  if [[ -f "$WORKSPACE_ROOT/Cargo.toml" && -d "$WORKSPACE_ROOT/crates/isos-server" ]]; then
     WORKSPACE_CHECKOUT=1
     export ISOS_SOURCE_ROOT="$WORKSPACE_ROOT"
   fi

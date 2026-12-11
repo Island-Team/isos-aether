@@ -1,5 +1,5 @@
 //! Explicit, offline migration of the default configuration tree.
-use super::{Paths, select_default_config};
+use super::{Paths, config_directory_exists};
 use anyhow::{Context, Result, ensure};
 use std::{
   ffi::CString,
@@ -17,16 +17,19 @@ use std::{
 };
 
 pub(crate) fn migrate_default_config() -> Result<PathBuf> {
-  let (target, legacy) = Paths::default_user()?;
   ensure!(
     std::env::var_os("ISOS_HOME").is_none()
       && std::env::var("ISLAND_MODE").as_deref() != Ok("system")
       && crate::domain::profiles::selected_home()?.is_none(),
     "configuration migration applies only to the default user or workspace home"
   );
-  let current = select_default_config(&target.config, &legacy)?;
-  if current == target.config {
-    return Ok(current);
+  let target = Paths::discover()?;
+  if config_directory_exists(&target.config)? {
+    return Ok(target.config);
+  }
+  let source = previous_default_root()?;
+  if !config_directory_exists(&source)? {
+    return Ok(target.config);
   }
   fs::create_dir_all(&target.runtime)?;
   let lock = fs::OpenOptions::new()
@@ -54,12 +57,23 @@ pub(crate) fn migrate_default_config() -> Result<PathBuf> {
     _ => anyhow::bail!("Stop the IsOS deployment and manager before migrating configuration"),
   }
   let legacy_paths = Paths {
-    config: legacy.clone(),
+    config: source.clone(),
     ..target.clone()
   };
   crate::domain::profiles::ensure_no_cutover(&legacy_paths)?;
-  migrate_tree(&legacy, &target.config)?;
+  migrate_tree(&source, &target.config)?;
   Ok(target.config)
+}
+
+fn previous_default_root() -> Result<PathBuf> {
+  if let Some(root) = Paths::workspace_root() {
+    return Ok(root.join("config"));
+  }
+  let root = std::env::var_os("XDG_CONFIG_HOME")
+    .map(PathBuf::from)
+    .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+    .context("HOME is required")?;
+  Ok(root.join("isos"))
 }
 
 fn migrate_tree(source: &Path, target: &Path) -> Result<()> {

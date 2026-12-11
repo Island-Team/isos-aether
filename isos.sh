@@ -27,10 +27,7 @@ import tomllib
 root = pathlib.Path(sys.argv[1])
 explicit = os.environ.get("ISOS_CONFIG")
 home = os.environ.get("ISOS_HOME")
-workspace_config = root / "data/isos/config"
-config_root = pathlib.Path(home) / "config" if home else (
-    workspace_config if workspace_config.is_dir() else root / "config"
-)
+config_root = pathlib.Path(home) / "config" if home else root / "data/isos/config"
 path = config_root / "isos.toml" if explicit is None else pathlib.Path(explicit)
 if explicit is not None and (not path.is_absolute() or not path.is_file()):
     raise SystemExit("ISOS_CONFIG must name an existing absolute file")

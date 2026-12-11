@@ -582,18 +582,29 @@ esac
     self.assertFalse((release / "share/isos/ei/etc/ei/custom").exists())
     self.assertFalse((release / "share/isos/config/launch.toml").exists())
 
-  def test_checkout_launcher_uses_flat_toml_launch_mode(self) -> None:
-    settings = self.checkout / "config/isos.toml"
-    settings.write_text(settings.read_text() + '\n[launch]\nmode = "dev"\n')
+  def test_checkout_launcher_reads_launch_mode_from_data_root(self) -> None:
+    previous = self.checkout / "config/isos.toml"
+    previous.write_text(previous.read_text() + '\n[launch]\nmode = "product"\n')
+    marker = self.checkout / "data/isos/dev-build-ready"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
     binary = self.checkout / "target/debug/isos"
     binary.parent.mkdir(parents=True, exist_ok=True)
     binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
     binary.chmod(0o755)
-    reply = subprocess.run(
-      [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-      text=True, capture_output=True, check=True, env=self.env,
-    )
-    self.assertIn("ISOS_MODE=dev", reply.stdout)
+
+    def launch() -> str:
+      return subprocess.run(
+        [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
+        text=True, capture_output=True, check=True, env=self.env,
+      ).stdout
+
+    self.assertIn("ISOS_MODE=dev", launch())
+    marker.unlink()
+    settings = self.checkout / "data/isos/config/isos.toml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text('[launch]\nmode = "dev"\n')
+    self.assertIn("ISOS_MODE=dev", launch())
 
   def test_checkout_mode_precedence_with_optional_dotenv(self) -> None:
     result = self.run_install("--no-build")

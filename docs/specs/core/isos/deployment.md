@@ -27,12 +27,12 @@ The three cores share the node profile schema. A profile describes one saved nod
 | Shared node schemas and canonical datatype definitions | `contract/node/` and `contract/schemas/node/` at the repository root | `<release>/share/isos/contract/` with the same relative paths |
 | Shipped service settings and starter graphs | `config/*.toml` and checked-in starters in `config/graph-pool/` | `<release>/share/isos/config/` for shipped settings, starter graphs embedded in the manager |
 | Build outputs | Owner binaries and compiled Rust registries in `target/` by default, EI and UI outputs in their respective build trees | `<release>/libexec/` and owner resources under `<release>/share/isos/` |
-| Saved graphs and deployment bindings | `config/graph-pool/` and `config/deployments/` | `<config-root>/graph-pool/` and `<config-root>/deployments/` |
+| Saved graphs and deployment bindings | `<config-root>/graph-pool/` and `<config-root>/deployments/` | `<config-root>/graph-pool/` and `<config-root>/deployments/` |
 | Verified external packages | `<data-root>/state/packages/` | `<data-root>/state/packages/` |
 | Saved package configuration | `<data-root>/state/package-config/<deployment>/` | `<data-root>/state/package-config/<deployment>/` |
 | Generated owner configuration | `<data-root>/state/generated/<deployment>/` | `<data-root>/state/generated/<deployment>/` |
 
-The default installed `<release>` is the release selected by `~/.local/isos/current`. `<config-root>` defaults to `${XDG_CONFIG_HOME:-~/.config}/isos`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
+The default installed `<release>` is the release selected by `~/.local/isos/current`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Both use `<data-root>/config/` by default. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
 
 **Apply output.** IsOS publishes the files for the new generation, then records the generation selected for that graph revision in `selection.json`. The manager owns these private files. A deployment with EI and a named EOS instance uses the following paths.
 
