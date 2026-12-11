@@ -232,7 +232,7 @@ isos proto generate --source . --check
 
 普通生成写出供检查的候选产物。审阅预期变更后，使用 `--write-lock` 在编写入口旁写入 `contracts.lock.json`，并将该文件与 Protobuf 及节点源码一同提交。锁记录软件包 UUID、导出载荷版本、规范化线协议及描述符指纹、源码及已解析导入的摘要和投影策略。保留导出项的线协议或描述符变更时，必须选择更高类型版本。锁省略本地路径和时间戳。节点配置档锁定及已验证依赖的 Protobuf 导入仍是目标。
 
-生成的 `catalog.json` 链接到类型头、逐类型模式和描述符。预览引用同目录的 `contracts.lock.candidate.json`。软件包 Build 对照检出目录中已审阅的锁重新生成产物，并写入已验证归档的 `generated/proto/`。软件包目录绑定各文件摘要，归档验证对照发行贡献检查模式和描述符。
+生成的 `catalog.json` 链接到类型头、逐类型模式和描述符。预览引用同目录的 `contracts.lock.candidate.json`，并按精确类型 ID 索引生成的 Rust、C++ 和 Python SDK 绑定。无法生成绑定时，索引会记录原因。软件包 Build 对照检出目录中已审阅的锁重新生成产物，并写入已验证归档的 `generated/proto/`。软件包目录绑定各文件摘要，归档验证对照发行贡献检查模式和描述符。
 
 ## 待完成的契约与产物布局
 

@@ -586,6 +586,15 @@ message PrivateHelper {
     descriptor["id"],
     "pkg.pf36fd32f936b44178ba99d57807a25ac.counter.Reading@v1.0"
   );
+  let preview: Value =
+    serde_json::from_slice(&fs::read(source.join("build/contracts/catalog.json")).unwrap())
+      .unwrap();
+  let id = descriptor["id"].as_str().unwrap();
+  let bindings = preview["bindings"][id]["directory"].as_str().unwrap();
+  let bindings = source.join("build/contracts").join(bindings);
+  for artifact in ["bindings.rs", "bindings.hpp", "bindings.py"] {
+    assert!(bindings.join(artifact).is_file());
+  }
   assert_eq!(
     descriptor["schema"]["required"],
     serde_json::json!(["value"])

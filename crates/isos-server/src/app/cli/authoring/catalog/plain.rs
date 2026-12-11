@@ -376,6 +376,32 @@ impl Reviewed {
     Ok(artifacts)
   }
 
+  fn preview(&self) -> Result<BTreeMap<PathBuf, Vec<u8>>> {
+    let mut artifacts = self.artifacts(CANDIDATE_LOCK)?;
+    let mut index = BTreeMap::new();
+    for (symbol, export) in &self.projection.exports {
+      let directory = format!("bindings/{symbol}");
+      let binding = match bindings::outputs(&export.descriptor) {
+        Ok(files) => {
+          for (name, contents) in files {
+            artifacts.insert(Path::new(&directory).join(name), contents);
+          }
+          json!({"directory": directory})
+        }
+        Err(error) => json!({"reason": format!("{error:#}")}),
+      };
+      index.insert(&export.descriptor.id, binding);
+    }
+    let path = PathBuf::from("catalog.json");
+    let contents = artifacts
+      .get_mut(&path)
+      .context("missing Protobuf preview catalog")?;
+    let mut catalog: Value = serde_json::from_slice(contents)?;
+    catalog["bindings"] = serde_json::to_value(index)?;
+    *contents = source_manifest::encode_json(&catalog)?;
+    Ok(artifacts)
+  }
+
   pub(super) fn append(&self, archive: &mut Archive) -> Result<Vec<CatalogFile>> {
     self
       .artifacts(LOCK_PATH)?
@@ -502,7 +528,7 @@ pub(in crate::app) fn generate(
     output.canonicalize()? != source,
     "generated contracts require a separate output directory"
   );
-  for (relative, bytes) in result.artifacts(CANDIDATE_LOCK)? {
+  for (relative, bytes) in result.preview()? {
     let path = output.join(relative);
     if check {
       ensure!(

@@ -279,7 +279,7 @@ fn descriptor_text(descriptor: &DataTypeDescriptor) -> Result<String> {
   Ok(serde_json::to_string(&portable)?)
 }
 
-fn outputs(descriptor: &DataTypeDescriptor) -> Result<BTreeMap<&'static str, Vec<u8>>> {
+pub(super) fn outputs(descriptor: &DataTypeDescriptor) -> Result<BTreeMap<&'static str, Vec<u8>>> {
   ensure!(
     island_node_sdk::contracts::data_type(&descriptor.id).is_none(),
     "canonical datatype requires the existing SDK contract"
