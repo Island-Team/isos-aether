@@ -287,53 +287,6 @@ fn fixed(data_type: &str, data_class: Option<&str>, output: &str, input: &str) -
     })
 }
 
-fn routed_ei_evidence(
-  catalog: &Value,
-  source: &Node<'_>,
-  output: &str,
-  target: &Node<'_>,
-  input: &str,
-  output_port: &Value,
-  input_port: &Value,
-) -> bool {
-  let source_type = source.value["node_type"].as_str();
-  let target_type = target.value["node_type"].as_str();
-  let pair = match (source_type, output, target_type, input) {
-    (
-      Some("isos.ei_bridge.gateway@v0.2"),
-      "resource",
-      Some("isos.ei_bridge.admission@v0.2"),
-      "resource",
-    ) => Some("ei.stage.resource@v0.1"),
-    (
-      Some("isos.ei_bridge.admission@v0.2"),
-      "observations",
-      Some("isos.ei_cognition.builder@v0.2"),
-      "observations",
-    ) => Some("ei.stage.observations@v0.1"),
-    _ => None,
-  };
-  pair.is_some_and(|data_type| {
-    matches!(source.owner.as_str(), "ei")
-      && source.owner == target.owner
-      && output_port["data_type"] == data_type
-      && input_port["data_type"] == data_type
-      && output_port["transport"] == "in_process"
-      && input_port["transport"] == "in_process"
-      && output_port["data_class"] == "evidence"
-      && input_port["data_class"] == "evidence"
-      && catalog["ei_routed_edges"].as_array().is_some_and(|routes| {
-        routes.iter().any(|route| {
-          route["source_type"] == source_type.unwrap()
-            && route["output"] == output
-            && route["target_type"] == target_type.unwrap()
-            && route["input"] == input
-            && route["controls"] == serde_json::json!(["priority", "frequency_hz"])
-        })
-      })
-  })
-}
-
 fn visit(
   path: &str,
   successors: &BTreeMap<String, Vec<(String, String)>>,
@@ -1097,16 +1050,7 @@ fn admit_with_mode(
               && (target.value["node_type"] == "eos.interface.egress.camera_flow@v0.2"
                 && output_name == "frame"
                 && input_name == "frame"
-                && output_type == "image_frame@v0.2")
-            || routed_ei_evidence(
-              catalog,
-              source,
-              output_name,
-              target,
-              input_name,
-              output,
-              input,
-            ));
+                && output_type == "image_frame@v0.2"));
         let route_class = if declaration {
           "declaration"
         } else if cross_core && bridged {
@@ -1262,71 +1206,4 @@ fn admit_with_mode(
   }
   edges.sort_by(|left, right| left.path.cmp(&right.path));
   Ok(edges)
-}
-
-#[cfg(test)]
-mod ei_evidence_tests {
-  use super::*;
-  use serde_json::json;
-
-  #[test]
-  fn evidence_routes_use_bridge_admission_and_reject_retired_cognition_identity() {
-    for (source_type, output, target_type, input, data_type) in [
-      (
-        "isos.ei_bridge.gateway@v0.2",
-        "resource",
-        "isos.ei_bridge.admission@v0.2",
-        "resource",
-        "ei.stage.resource@v0.1",
-      ),
-      (
-        "isos.ei_bridge.admission@v0.2",
-        "observations",
-        "isos.ei_cognition.builder@v0.2",
-        "observations",
-        "ei.stage.observations@v0.1",
-      ),
-    ] {
-      for retired in [false, true] {
-        let source_type = if retired && output == "observations" {
-          "isos.ei_cognition.admission@v0.2"
-        } else {
-          source_type
-        };
-        let target_type = if retired && output == "resource" {
-          "isos.ei_cognition.admission@v0.2"
-        } else {
-          target_type
-        };
-        let source_value = json!({"node_type":source_type});
-        let target_value = json!({"node_type":target_type});
-        let definition = json!({});
-        let source = Node {
-          path: "source".into(),
-          pointer: "/source".into(),
-          core: "isos".into(),
-          owner: "ei".into(),
-          value: &source_value,
-          definition: &definition,
-        };
-        let target = Node {
-          path: "target".into(),
-          pointer: "/target".into(),
-          core: "isos".into(),
-          owner: "ei".into(),
-          value: &target_value,
-          definition: &definition,
-        };
-        let port = json!({"data_type":data_type,"transport":"in_process","data_class":"evidence"});
-        let catalog = json!({"ei_routed_edges":[{
-          "source_type":source_type,"output":output,"target_type":target_type,"input":input,
-          "controls":["priority","frequency_hz"]
-        }]});
-        assert_eq!(
-          routed_ei_evidence(&catalog, &source, output, &target, input, &port, &port),
-          !retired
-        );
-      }
-    }
-  }
 }

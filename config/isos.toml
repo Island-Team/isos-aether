@@ -12,7 +12,7 @@
 # ISOS_INSTALL_CONFIG can select a different install/update file. ISOSUI_CONFIG
 # can select a different UI file. Both selectors take absolute paths.
 #
-# Source paths in [paths] are relative to crates/isos unless absolute. Installed
+# Source paths in [paths] are relative to crates/isos-server unless absolute. Installed
 # launchers supply the paths to their bundled owners and clients.
 
 # The manager API and bundled workbench share 127.0.0.1:17000 by default.
@@ -69,7 +69,7 @@
 # [launch]
 # mode = "product" # dev or product
 
-# Shared cache for package Build Protobuf sources and import snapshots.
+# Shared cache for proto generate and package Build import snapshots.
 # The default is cache/contracts under the active IsOS data root.
 # [contracts]
 # root = "/absolute/path/to/contract-pool"
