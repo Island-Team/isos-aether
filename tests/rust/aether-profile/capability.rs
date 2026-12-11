@@ -7,6 +7,7 @@ fn fixture() -> (NodeTypeRegistry, Value) {
   let output = tempfile::tempdir().unwrap();
   let result = Command::new(root.join("ei/.venv/bin/python"))
     .current_dir(&root)
+    .env("PYTHONPATH", root.join("crates/island-foundation/python"))
     .args([
       "-m",
       "ei.lib.node.proto",

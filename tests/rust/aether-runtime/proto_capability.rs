@@ -71,6 +71,7 @@ fn generated_package_runs_deduplicates_rejects_and_confirms_stop() {
   let generated = root.join("generated");
   let build = Command::new(repo.join("ei/.venv/bin/python"))
     .current_dir(&repo)
+    .env("PYTHONPATH", repo.join("crates/island-foundation/python"))
     .args([
       "-m",
       "ei.lib.node.proto",

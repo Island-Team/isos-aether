@@ -177,7 +177,7 @@ append_event(
 
 Python `append_event(directory, stem, event, *, max_bytes=8388608, backups=5, policy)` 在写入前规范化；`append_record` 签名相同，校验后精确保留 owner 已准入的记录。两者均提供显式原生写入配置及必需已解析策略。`EventStream(directory, stem, *, max_bytes=8388608, backups=5, policy)` 将 owner 已准入 JSONL 文本写入适配到同一原生写入器，不引入另一事件权威。原生操作拒绝时抛出 `isos_foundation.FoundationError`；超过 65536 字节的 ABI 请求在原生调用前拒绝。Python 将非 JSON／循环输入转换为有界元数据后交给通用清理器；这是输入适配，不是另一份脱敏策略。
 
-启动消费者前先构建工作区原生组件；日志或时钟调用不会触发运行时构建。`./install_dev.sh` 将已构建库放入 Python 包，即使构建使用配置的自定义 Cargo 目标目录；打包时同样放入。EI 环境声明本地 foundation 包依赖。运行时先选择包内 `_native/libisos_foundation.so`，源码工作区随后可选择其标准 `target/debug` 或 `target/release` 构建；不搜索任意工作目录，也不在导入时构建。Wheel 包含对应平台原生库。原生库缺失或不兼容时抛出带安装提示的 `FoundationError`，不会静默改用 Python 时钟／日志。源码与打包消费者使用同一 ABI。EI 时钟／观测门面保留应用注入及 EI 策略，委托共用机制；EOS 保留 owner 门面及事件策略。IsOS 管理器的收集、运行范围和 Stop 证据与生产原语分开。
+启动消费者前先构建工作区原生组件；日志或时钟调用不会触发运行时构建。`./install_dev.sh` 将已构建库放入 Python 包，即使构建使用配置的自定义 Cargo 目标目录；打包时同样放入。EI 环境声明本地 foundation 包依赖。`isos_foundation` 加载器优先选择包内的 `_native/libisos_foundation.so`。在源码工作区，它也可从 `target/debug` 或 `target/release` 加载 Cargo 构建的 `libisland_foundation.so`。加载器不搜索任意工作目录，也不在导入时构建。Wheel 包含对应平台原生库。原生库缺失或不兼容时抛出带安装提示的 `FoundationError`，不会静默改用 Python 时钟／日志。源码与打包消费者使用同一 ABI。EI 时钟／观测门面保留应用注入及 EI 策略，委托共用机制；EOS 保留 owner 门面及事件策略。IsOS 管理器的收集、运行范围和 Stop 证据与生产原语分开。
 
 ```sh
 cargo build --locked -p island-foundation
