@@ -499,28 +499,21 @@ fn plain_protobuf_selects_native_ports_and_builds_without_checkout_bindings() {
   let root = work.path();
   success(command(
     root,
-    &["pkg", "new", "test/counter", "--interface", "isos_node_v1"],
+    &[
+      "pkg",
+      "new",
+      "test/counter",
+      "--interface",
+      "isos_node_v1",
+      "--with-proto",
+    ],
     false,
   ));
   let source = root.join("counter");
-  fs::create_dir(source.join("proto")).unwrap();
-  fs::write(
-    source.join("proto/types.proto"),
-    r#"syntax = "proto3";
-package example;
-message Sample { int32 value = 1; }
-message Unused { bool valid = 1; }
-message Internal { bytes opaque = 1; }
-"#,
-  )
-  .unwrap();
-  let path = source.join("node.cpp");
-  let scaffold = fs::read_to_string(&path).unwrap();
-  let (_, implementation) = scaffold.split_once("\nclass Counter").unwrap();
-  fs::write(&path, format!(
-    "#include <isos/payloads/example.Sample.hpp>\nusing Sample = isos::payloads::p_example::m_Sample;\nclass Counter{implementation}"
-  ).replace("Sample{++count}", "Sample{std::int64_t{++count}}")
-   .replace("std::uint64_t count", "std::int64_t count")).unwrap();
+  let proto = source.join("proto/types.proto");
+  let draft = fs::read_to_string(&proto).unwrap()
+    + "message Unused { bool valid = 1; }\nmessage Internal { bytes opaque = 1; }\n";
+  fs::write(&proto, draft).unwrap();
 
   for args in [
     &["proto", "generate", "--source", "counter", "--write-lock"][..],
@@ -543,13 +536,13 @@ message Internal { bytes opaque = 1; }
       .unwrap()
       .keys()
       .collect::<Vec<_>>(),
-    ["example.Sample"]
+    ["vendor_test.package_counter.Sample"]
   );
   let release: Value =
     serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
   let contributions = &release["node_contributions"];
   let id = contributions["data_types"][0]["id"].as_str().unwrap();
-  assert!(id.ends_with(".example.Sample@v1.0"));
+  assert!(id.ends_with(".vendor_test.package_counter.Sample@v1.0"));
   assert_eq!(contributions["node_types"][0]["inputs"][0]["data_type"], id);
   assert_eq!(
     contributions["node_types"][0]["outputs"][0]["data_type"],

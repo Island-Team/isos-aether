@@ -115,12 +115,20 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
       interface,
       sdk_source,
       with_check,
+      with_proto,
       output,
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
       let interface = interface.unwrap_or(TargetInterface::EiWorker);
-      scaffold(id, interface, sdk_source.as_deref(), *with_check, &output)?;
+      scaffold(
+        id,
+        interface,
+        sdk_source.as_deref(),
+        *with_check,
+        *with_proto,
+        &output,
+      )?;
       println!("{}", output.display());
     }
     PackageCommand::Build {
@@ -157,6 +165,7 @@ fn scaffold(
   interface: TargetInterface,
   sdk_source: Option<&Path>,
   with_check: bool,
+  with_proto: bool,
   output: &Path,
 ) -> Result<()> {
   let (namespace, name) = packages::validate_identity(id, VERSION)?;
@@ -168,14 +177,39 @@ fn scaffold(
   let uuid = lineage::new_uuid()?;
   let payload_namespace = format!("p{}", uuid.replace('-', ""));
   let group = format!("pkg-{namespace}-{name}");
+  let proto_package = with_proto.then(|| {
+    // The leading components keep package IDs valid as Protobuf identifiers.
+    format!("vendor_{namespace}.package_{name}").replace('-', "_")
+  });
+  if let Some(package) = &proto_package {
+    let proto = stage.path().join("proto");
+    fs::create_dir(&proto)?;
+    fs::write(
+      proto.join("types.proto"),
+      format!(
+        "syntax = \"proto3\";\n\npackage {package};\n\nmessage Sample {{\n  int32 value = 1;\n}}\n"
+      ),
+    )?;
+  }
   let target = match interface {
-    TargetInterface::EiWorker => python::scaffold(stage.path(), sdk_source, id, &uuid)?,
+    TargetInterface::EiWorker => python::scaffold(
+      stage.path(),
+      sdk_source,
+      id,
+      &uuid,
+      proto_package.as_deref(),
+    )?,
     TargetInterface::EosNative => {
       ensure!(
         sdk_source.is_none(),
         "the C++ scaffold includes its SDK headers"
       );
-      cpp::scaffold(stage.path(), &payload_namespace, &group)?;
+      cpp::scaffold(
+        stage.path(),
+        &payload_namespace,
+        &group,
+        proto_package.as_deref(),
+      )?;
       NodeTarget {
         interface,
         target: cpp::TARGET.into(),

@@ -621,6 +621,9 @@ message PrivateHelper {
     descriptor
   );
 
+  fs::remove_dir_all(source.join("build/contracts")).unwrap();
+  pass(&["proto", "generate", "--check"]);
+  assert!(!source.join("build/contracts").exists());
   let accepted = fs::read(&lock).unwrap();
   fs::write(&proto, original.replace("value = 1", "value = 3")).unwrap();
   fail(

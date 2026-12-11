@@ -262,9 +262,9 @@ This tree shows the target organization within the canonical Protobuf root. Keep
 
 **Schema cutover.** Use Protobuf for shared payloads, projected node contracts, and shared module profiles. Generate the JSON that existing validators and clients consume into the build output. Until a generator reproduces their active constraints and bindings, the shared validators use the current graph schemas under `foundation/schemas/graph/` and the canonical payload catalog. Retired schema definitions are removed from the active tree and their IDs are reserved against reuse. Verify historical products with their original artifacts.
 
-## Planned package scaffold
+## Package scaffold
 
-Evaluate `isos new` as a shortcut to `isos pkg new`. Each template should include a node for the selected owner and a qualification probe. A custom-payload template adds one plain Protobuf sample at the default path. A template using canonical types imports existing handles. Add commented configuration defaults and units beside each setting. Include a JSONC customization example where a non-default value helps explain the setting. The same template must build and qualify through the proposed generator in source and installed products.
+`isos pkg new --with-proto` emits a payload file, node implementation, package entry, and qualification probe for EI or EOS C++. Review the generated lock before the first package build. The scaffold’s ignore file excludes generated previews and release output. See the [package scaffolds][doc:sdk.package.scaffolds] for the commands.
 
 ## Remaining work and qualification
 

@@ -16,7 +16,12 @@ const C_ABI: &[u8] = include_bytes!("../../../../../../contract/node/isos_node_v
 const CMAKE: &[u8] = include_bytes!("../../../../../eos-node-interface/cmake/IsosNode.cmake");
 pub(super) const TARGET: &str = "eos-node";
 
-pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> {
+pub(super) fn scaffold(
+  path: &Path,
+  namespace: &str,
+  group: &str,
+  proto_package: Option<&str>,
+) -> Result<()> {
   let sdk = path.join("sdk");
   fs::create_dir(&sdk)?;
   for (file, bytes) in [
@@ -32,11 +37,37 @@ pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> 
     path.join("CMakeLists.txt"),
     "cmake_minimum_required(VERSION 3.18)\nproject(isos_cpp_node LANGUAGES CXX)\ninclude(sdk/IsosNode.cmake)\nisos_add_eos_node(eos-node node.cpp)\n",
   )?;
+  let (declaration, count_type, count_expression, invalid) = match proto_package {
+    Some(package) => {
+      let namespace = package
+        .split('.')
+        .map(|part| format!("::p_{part}"))
+        .collect::<String>();
+      (
+        format!(
+          "#include <isos/payloads/{package}.Sample.hpp>\n\nusing Sample = isos::payloads{namespace}::m_Sample;"
+        ),
+        "std::int64_t",
+        "std::int64_t{++count}",
+        json!({"value":"invalid"}),
+      )
+    }
+    None => (
+      include_str!("sample_payload.hpp.in")
+        .replace("__NAMESPACE__", namespace)
+        .replace("__GROUP__", group),
+      "std::uint64_t",
+      "++count",
+      json!({"value":-1}),
+    ),
+  };
   fs::write(
     path.join("node.cpp"),
     include_str!("node.cpp.in")
-      .replace("__NAMESPACE__", namespace)
-      .replace("__GROUP__", group),
+      .replace("__PAYLOAD_DECLARATION__", declaration.trim_end())
+      .replace("__GROUP__", group)
+      .replace("__COUNT_TYPE__", count_type)
+      .replace("__COUNT_EXPRESSION__", count_expression),
   )?;
   super::qualification::write_scaffold_probe(
     path,
@@ -47,7 +78,7 @@ pub(super) fn scaffold(path: &Path, namespace: &str, group: &str) -> Result<()> 
       "input": {"value": 0},
       "output_port": "count",
       "expected_output": {"value": 1},
-      "invalid_input": {"value": -1},
+      "invalid_input": invalid,
     }),
   )?;
   Ok(())

@@ -275,13 +275,28 @@ fn plain_package_ports_select_payloads_and_run_from_the_verified_archive() {
     "pkg",
     "new",
     "test/proto-worker",
+    "--with-proto",
     "--sdk-source",
     &python,
     "--output",
     "worker",
   ]);
   let source = root.join("worker");
-  fs::create_dir(source.join("proto")).unwrap();
+  let worker = fs::read_to_string(source.join("worker.py")).unwrap();
+  assert!(worker.contains("package_payload(\"vendor_test.package_proto_worker.Sample\")"));
+  assert!(source.join("proto/types.proto").is_file());
+  pass(&["proto", "generate", "--source", "worker", "--write-lock"]);
+  let lock = source.join("contracts.lock.json");
+  let initial: Value = serde_json::from_slice(&fs::read(&lock).unwrap()).unwrap();
+  assert!(initial["exports"]["vendor_test.package_proto_worker.Sample"].is_object());
+  pass(&[
+    "pkg",
+    "build",
+    "--source",
+    "worker",
+    "--output",
+    "scaffold-bundle",
+  ]);
   fs::write(
     source.join("proto/types.proto"),
     r#"syntax = "proto3";

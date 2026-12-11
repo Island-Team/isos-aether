@@ -112,6 +112,15 @@ The builder retains the exact source bytes and writes the generated node and dat
 
 ## Generate schemas from plain Protobuf
 
+Pass `--with-proto` to scaffold an EI worker or EOS C++ node with one plain `proto/types.proto`, one implementation, and a qualification probe. The scaffold binds the sample type at each port. Edit the payload in Protobuf and review the generated contract before building.
+
+```sh
+isos pkg new vendor/counter --with-proto
+cd counter
+```
+
+Use `--interface isos_node_v1` on the scaffold command for EOS C++.
+
 Define each graph payload as a top-level message in `proto/types.proto`. In an EI worker, pass `package_payload("counter.Reading")` from `ei.lib.node` to the port’s `setup.input` or `setup.output`. Generate reads the worker’s port declarations to select those messages. Package Build includes the verified descriptors and declares the EI package-payload capability required at runtime. For an alternate source list, use the existing `protobuf.sources` entry. The plain projection supports closed proto3 records with `int32`, `bool`, nested records, and optional fields. Ordinary fields require a JSON key, including when the value is zero or false. Use the existing annotated projection for its supported constraints and capabilities.
 
 ```sh
@@ -122,7 +131,7 @@ isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
 ```
 
-Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, and source and import digests. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. Use the generated `catalog.json` to resolve paths and use a generated descriptor with `isos pkg bindings` when needed. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds.
+Commit the checkout’s `contracts.lock.json` after review. It pins the package UUID, selected exports, normalized wire definitions, descriptors, and source and import digests. The preview writes schema, type head, and descriptor files under `build/contracts/`. Add this path to the package’s ignore file. Use the generated `catalog.json` to resolve paths and use a generated descriptor with `isos pkg bindings` when needed. Pass `--output` to select another preview directory. Package Build recompiles the reviewed inputs and seals the lock and generated artifacts in the archive. The preview directory can be cleared between builds. On a clean checkout, `--check` verifies the reviewed lock without creating a preview. When a default preview already exists or you specify `--output`, Check also compares those generated files.
 
 For a standalone export or a package without a node build target, select messages with `--export counter.Reading`. For a package without a node build target, later runs without `--export` reuse the lock’s selection. If a retained type’s schema or wire definition changes, select a higher version explicitly, such as `--export counter.Reading@v1.1`, and review the new lock.
 

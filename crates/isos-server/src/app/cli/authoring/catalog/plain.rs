@@ -463,6 +463,16 @@ pub(in crate::app) fn generate(
     previous.allows_update(&result.lock)?;
   }
   let default_output = source.join("build/contracts");
+  if check {
+    previous
+      .as_ref()
+      .context("package contract lock is missing")?
+      .verify(&result.lock)?;
+    if output.is_none() && !default_output.try_exists()? {
+      println!("{}", source.join(LOCK_PATH).display());
+      return Ok(());
+    }
+  }
   let output = output.unwrap_or(&default_output);
   if !check {
     fs::create_dir_all(output)?;
@@ -471,12 +481,6 @@ pub(in crate::app) fn generate(
     output.canonicalize()? != source,
     "generated contracts require a separate output directory"
   );
-  if check {
-    previous
-      .as_ref()
-      .context("package contract lock is missing")?
-      .verify(&result.lock)?;
-  }
   for (relative, bytes) in result.artifacts(CANDIDATE_LOCK)? {
     let path = output.join(relative);
     if check {

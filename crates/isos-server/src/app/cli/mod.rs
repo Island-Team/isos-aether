@@ -468,6 +468,9 @@ pub(crate) enum PackageCommand {
     /// Add a configuration form and an optional one-shot checker.
     #[arg(long)]
     with_check: bool,
+    /// Add one plain Protobuf file and bind its message to the sample graph ports.
+    #[arg(long)]
+    with_proto: bool,
     #[arg(long)]
     output: Option<PathBuf>,
   },
