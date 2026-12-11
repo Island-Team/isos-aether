@@ -46,7 +46,7 @@ vi.mock('@/components/isos/PackageConfigPanel', () => ({
   },
 }));
 
-const graph = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Test' }, cores: { isos: { layers: {} }, ei: { layers: {} }, 'eos/primary': { layers: {} } } };
+const graph = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Test' }, cores: { isos: { layers: {} }, ei: { layers: {} }, 'eos/primary': { layers: {} } } };
 const snapshot = (revision: string): GraphCatalogSnapshot => ({ graph: { revision, graph }, selected: { types: [] }, global: { types: [] }, reason: null });
 const status: ProcessStatus = { schema_version: '1.0.0', state: 'running', run_id: 'run-a', run_id_state: 'known', saved_revision: 'a'.repeat(64), active_revision: 'a'.repeat(64), processes: [] };
 
@@ -372,7 +372,7 @@ it('reports a missing disk demo without substituting a bundled draft', async () 
 it('opens a named pool file and saves back to that file', async () => {
   const currentRevision = 'a'.repeat(64);
   const poolRevision = 'b'.repeat(64);
-  const poolGraph = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Pool robot' }, cores: { isos: { layers: {} } } };
+  const poolGraph = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Pool robot' }, cores: { isos: { layers: {} } } };
   mocks.snapshot.mockResolvedValue(snapshot(currentRevision));
   mocks.newGraph.mockResolvedValue({ revision: currentRevision, graph });
   mocks.pool.mockResolvedValue({ graphs: [{ name: 'sample', revision: poolRevision, version: '0.3.0' }] });
@@ -555,7 +555,7 @@ it('keeps a different pool draft read-only when an owner type is absent from the
 it('keeps the editor open when a selected owner type omits empty catalog arrays', async () => {
   const sparseType = { id: 'isos.ei_cognition.builder@v0.2', core: 'isos', layer: 'ei_cognition', group: 'context', kind: 'software', lifecycle: 'internal' };
   const nodePath = 'isos/ei_cognition/context/builder';
-  const graphWithNode = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Test' }, cores: { isos: { layers: { ei_cognition: { groups: { context: { nodes: { builder: { id: 'builder', node_type: sparseType.id, label: 'Builder', description: '' } } } } } } } } };
+  const graphWithNode = { version: '0.2.1', requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} }, robots: { test: { name: 'Test' } }, eos_instances: { primary: { robot_id: 'test' } }, robot: { id: 'test', name: 'Test' }, cores: { isos: { layers: { ei_cognition: { groups: { context: { nodes: { builder: { id: 'builder', node_type: sparseType.id, label: 'Builder', description: '' } } } } } } } } };
   mocks.snapshot.mockResolvedValue({ graph: { revision: 'a'.repeat(64), graph: graphWithNode }, selected: { types: [sparseType] }, global: { types: [] }, reason: null });
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount();

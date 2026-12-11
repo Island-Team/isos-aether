@@ -40,9 +40,9 @@ def ei_fixture(home):
     # isolated source root for each owner process, including subordinate workers.
     shutil.copytree(ROOT / "crates/island-foundation/python",
                     source / "crates/island-foundation/python", ignore=shutil.ignore_patterns("__pycache__"))
-    native = source / "target/debug/libisland_foundation.so"
-    native.parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / "target/debug/libisland_foundation.so", native)
+    (source / "target/debug").mkdir(parents=True)
+    for name in ("libisland_foundation.so", "libisland_node_sdk.so"):
+        shutil.copyfile(ROOT / "target/debug" / name, source / "target/debug" / name)
     shutil.copyfile(ROOT / "crates/island-foundation/pyproject.toml", source / "crates/island-foundation/pyproject.toml")
     bindir = ei / "bin"
     for command in ("ei", "ei-config"):

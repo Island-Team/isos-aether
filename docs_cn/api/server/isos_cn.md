@@ -103,8 +103,8 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
   "graph": {
     "version": "0.2.1",
     "requirements": {
-      "isos_min_inclusive": "0.2.3",
-      "isos_max_exclusive": "0.2.4",
+      "isos_min_inclusive": "0.2.2",
+      "isos_max_exclusive": "0.2.3",
       "packages": {}
     },
     "robots": {
@@ -602,7 +602,7 @@ IsOS 在启动子进程前发布新运行范围。`/run_id` 上的 HTTP 500 `log
 
 通过部署日志写入器将 UI 诊断尽力持久化到所选根数据目录。请求为 `{schema_version:"0.1.0",entries:[{timestamp,level,event_code,message}]}`。每批 1–16 条、最多 32 KiB；时间戳为以 `Z` 结尾的 RFC3339 UTC，消息为不含控制字符的 1–2048 UTF-8 字节，事件码为 1–64 个小写字母、数字或下划线，级别使用统一五级。未知字段或无效批次返回 400，正文过大返回 413，进程内总计每秒 64 条上限返回 429。使用统一 Host/Origin 检查；成功返回 `data.accepted`，存储失败返回 500。
 
-IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务端范围；浏览器不能指定 owner 或运行权限。客户端时间保存在 `fields.client_timestamp`。持久化前应用所配置的严重性下限。符合条件的运行状态记录进入可读 `isos.log`，JSONL 细节遵循共享策略。合法且被接受的批次可能包含被策略过滤的记录。UI 日志不能证明就绪或 Stop。浏览器每秒批量发送，保留有界本地缓冲；失败批次丢弃，不重放且不递归产生日志。
+IsOS 填入来源 `isos.ui.browser@aether-v0.2.2`、接收时间及当前服务端范围；浏览器不能指定 owner 或运行权限。客户端时间保存在 `fields.client_timestamp`。持久化前应用所配置的严重性下限。符合条件的运行状态记录进入可读 `isos.log`，JSONL 细节遵循共享策略。合法且被接受的批次可能包含被策略过滤的记录。UI 日志不能证明就绪或 Stop。浏览器每秒批量发送，保留有界本地缓冲；失败批次丢弃，不重放且不递归产生日志。
 
 ### GET /api/isos/v1/runtime/logs/ws
 
@@ -645,7 +645,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.3`、接收时间及当前服务�
 
 ### GET /api/isos/v1/system/version
 
-返回独立的 API schema、IsOS 包版本及内置的本地版本支持映射。响应示例：`{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.3","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.3","target_graph_format":"0.2.1","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.3"}},"error":null}`。版本映射由 `contract/version-support.toml` 编入程序，不访问 GitHub。软件包清单和精确发行元数据由 IsOS 软件包管理器提供，不来自此构建映射。客户端拒绝不支持的 `api_schema_version`；产品版本不能替代通信契约兼容检查。Host/Origin 被拒绝时返回安全的结构化 403 错误。
+返回独立的 API schema、IsOS 包版本及内置的本地版本支持映射。响应示例：`{"schema_version":"0.1.0","ok":true,"data":{"api_schema_version":"0.1.0","isos_version":"0.2.2","version_support":{"schema":"isos.version-support@v2","product_version":"0.2.2","target_graph_format":"0.2.1","isos_http_schema":"0.1.0","package_contract":"isos.package@v1","package_schema":"0.2.4"}},"error":null}`。版本映射由 `contract/version-support.toml` 编入程序，不访问 GitHub。软件包清单和精确发行元数据由 IsOS 软件包管理器提供，不来自此构建映射。客户端拒绝不支持的 `api_schema_version`；产品版本不能替代通信契约兼容检查。Host/Origin 被拒绝时返回安全的结构化 403 错误。
 
 | 字段 | 类型／单位 | 用途与验证 | 缺省／默认 |
 | --- | --- | --- | --- |
@@ -848,13 +848,13 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 
 ## 本地核心日志契约
 
-每个核心写入私有运行 `.log` 及同名 UTF-8 JSONL 诊断文件。可读日志保留进程里程碑、状态变化、警告和错误；显式调试级别也启用调试状态。标记的数据及流细节按共享策略仅写 JSONL。文本格式为 `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message`，嵌入控制字符会转义；JSON 规范来源身份仍用 `@aether-v0.2.3`。终端和 Web 视图共用头部，默认 INFO，仅为严重性着色：错误红色、警告黄色、信息绿色、调试蓝色。文件保持纯文本。EOS/EI 经私有 `GET /v1/logs` 提供运行状态记录，IsOS 验证并保留有界分核心池供 API 和工作台读取。日志不能证明健康或执行器状态，部署状态及 owner 回复仍为权威。
+每个核心写入私有运行 `.log` 及同名 UTF-8 JSONL 诊断文件。可读日志保留进程里程碑、状态变化、警告和错误；显式调试级别也启用调试状态。标记的数据及流细节按共享策略仅写 JSONL。文本格式为 `<module>@IsOS-aether-v0.2.2[LEVEL][UTC timestamp]: message`，嵌入控制字符会转义；JSON 规范来源身份仍用 `@aether-v0.2.2`。终端和 Web 视图共用头部，默认 INFO，仅为严重性着色：错误红色、警告黄色、信息绿色、调试蓝色。文件保持纯文本。EOS/EI 经私有 `GET /v1/logs` 提供运行状态记录，IsOS 验证并保留有界分核心池供 API 和工作台读取。日志不能证明健康或执行器状态，部署状态及 owner 回复仍为权威。
 
 | 字段 | 类型 | 规则 |
 | --- | --- | --- |
 | `timestamp` | RFC3339 UTC 字符串 | 必填；生产者时间，以 `Z` 结尾。 |
 | `level` | 字符串 | 必填：`trace`、`debug`、`info`、`warn` 或 `error`。 |
-| `source` | 字符串 | 必填逻辑身份：图节点采用 `<core>.<layer>.<group>.<node>@aether-v0.2.3`；系统组件采用带核心前缀的名称，如 `isos.runtime.manager.diagnostic@aether-v0.2.3`。 |
+| `source` | 字符串 | 必填逻辑身份：图节点采用 `<core>.<layer>.<group>.<node>@aether-v0.2.2`；系统组件采用带核心前缀的名称，如 `isos.runtime.manager.diagnostic@aether-v0.2.2`。 |
 | `message` | 字符串 | 必填的有界诊断文本；不得包含秘密或原始硬件载荷。 |
 | `event_code` | 字符串 | 必填的稳定机器代码；缺失或无效代码被拒绝，并报告收集缺口。 |
 | `run_id`、`correlation_id` | 字符串 | 可选操作身份，可用于关联状态及 HTTP 错误。 |
@@ -867,7 +867,7 @@ Socket 检查同 UID 对端身份。一个请求是一行有大小限制和截�
 {
   "timestamp": "2026-11-09T09:24:22.340Z",
   "level": "info",
-  "source": "eos.hardware.mock.adapter@aether-v0.2.3",
+  "source": "eos.hardware.mock.adapter@aether-v0.2.2",
   "message": "Mock hardware is ready",
   "event_code": "mock_hardware_ready",
   "run_id": "r-example"
@@ -929,7 +929,7 @@ IsOS owner HTTP 调用使用[有界基础设施交换][doc:sdk.infra]：设置/�
   "identity": {
     "core": "eos",
     "setup_schema_version": 3,
-    "product_version": "0.2.3",
+    "product_version": "0.2.2",
     "graph_version": "0.2.1",
     "node_type_version": "0.2"
   }

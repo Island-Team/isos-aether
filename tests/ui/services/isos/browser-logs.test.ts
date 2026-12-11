@@ -11,7 +11,7 @@ describe('browser log stream', () => {
     let updates = 0;
     const unsubscribe = subscribeBrowserLogs(() => { updates += 1; });
     browserLog('warn', 'Graph nodes outside canvas');
-    expect(getBrowserLogs()[getBrowserLogs().length - 1]).toMatchObject({ source: 'isos.ui.browser@aether-v0.2.3', event_code: 'ui_message', level: 'warn', message: 'Graph nodes outside canvas' });
+    expect(getBrowserLogs()[getBrowserLogs().length - 1]).toMatchObject({ source: 'isos.ui.browser@aether-v0.2.2', event_code: 'ui_message', level: 'warn', message: 'Graph nodes outside canvas' });
     expect(updates).toBe(1);
     unsubscribe();
     browserLog('info', 'Graph shown');

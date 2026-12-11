@@ -52,6 +52,6 @@ describe('IsOS log panel', () => {
 });
 
 it('colors only the level label in compact browser log rows', () => {
-  const html = renderToStaticMarkup(React.createElement(ReadableLog, { line: { timestamp: 'time', source: 'isos.graph@aether-v0.2.3', level: 'error', message: 'Graph failed' } }));
-  expect(html).toContain('isos.graph@IsOS-aether-v0.2.3<span class="node-graph-log-level node-graph-log-level--red">[ERROR]</span>[time]: Graph failed');
+  const html = renderToStaticMarkup(React.createElement(ReadableLog, { line: { timestamp: 'time', source: 'isos.graph@aether-v0.2.2', level: 'error', message: 'Graph failed' } }));
+  expect(html).toContain('isos.graph@IsOS-aether-v0.2.2<span class="node-graph-log-level node-graph-log-level--red">[ERROR]</span>[time]: Graph failed');
 });

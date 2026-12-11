@@ -93,9 +93,9 @@ fn create_fixture(
     "--output",
     addon.to_str().unwrap(),
   ]));
-  let addon_manifest = addon.join("isos-package.json");
+  let addon_manifest = addon.join("isos-package.toml");
   let settings = fs::read_to_string(&addon_manifest).unwrap();
-  let authored: serde_json::Value = serde_json::from_str(&settings).unwrap();
+  let authored: serde_json::Value = toml::from_str(&settings).unwrap();
   let original_uuid = authored["package"]["uuid"].as_str().unwrap();
   fs::write(&addon_manifest, settings.replace(original_uuid, uuid)).unwrap();
   let (source, data_class) = match route {

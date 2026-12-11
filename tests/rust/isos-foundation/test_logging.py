@@ -26,7 +26,7 @@ class LoggingPolicyTests(unittest.TestCase):
     return {
       "timestamp": "2026-11-29T00:00:00.000Z",
       "level": level,
-      "source": "ei.runtime@aether-v0.2.3",
+      "source": "ei.runtime@aether-v0.2.2",
       "event_code": "stream_state",
       "message": "Stream ready",
       "fields": {"log_kind": kind, "sequence": 42},
@@ -37,7 +37,7 @@ class LoggingPolicyTests(unittest.TestCase):
     append_record(self.directory, "ei", event, policy={})
     self.assertEqual(
       render_record(event),
-      "ei.runtime@IsOS-aether-v0.2.3[INFO][2026-11-29T00:00:00.000Z]: Stream ready\n",
+      "ei.runtime@IsOS-aether-v0.2.2[INFO][2026-11-29T00:00:00.000Z]: Stream ready\n",
     )
     self.assertEqual((self.directory / "ei.log").read_text(), render_record(event))
     self.assertEqual(json.loads((self.directory / "ei.jsonl").read_text()), event)

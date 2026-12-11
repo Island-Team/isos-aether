@@ -34,24 +34,29 @@ else
 fi
 # Stage the explicitly selected native build for editable Python imports, including
 # custom CARGO_TARGET_DIR layouts. Atomic replacement preserves running mappings.
-python3 - "$TARGET_DIR/debug/libisland_foundation.so" "$ROOT/crates/island-foundation/python/isos_foundation/_native/libisos_foundation.so" <<'PYTHON'
+python3 - "$TARGET_DIR/debug" "$ROOT/crates/island-foundation/python/isos_foundation/_native" <<'PYTHON'
 import os
 import pathlib
 import shutil
 import sys
 import tempfile
 
-source, destination = map(pathlib.Path, sys.argv[1:])
-if not source.is_file():
-  raise SystemExit("native IsOS foundation is missing from the selected build")
-destination.parent.mkdir(parents=True, exist_ok=True)
-with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as staged:
-  temporary = pathlib.Path(staged.name)
-try:
-  shutil.copy2(source, temporary)
-  os.replace(temporary, destination)
-finally:
-  temporary.unlink(missing_ok=True)
+target, packaged = map(pathlib.Path, sys.argv[1:])
+packaged.mkdir(parents=True, exist_ok=True)
+for artifact, installed_name in (
+    ("libisland_foundation.so", "libisos_foundation.so"),
+    ("libisland_node_sdk.so", "libisland_node_sdk.so"),
+):
+    source = target / artifact
+    if not source.is_file():
+        raise SystemExit(f"native library is missing from the selected build: {source.name}")
+    with tempfile.NamedTemporaryFile(dir=packaged, delete=False) as staged:
+        temporary = pathlib.Path(staged.name)
+    try:
+        shutil.copy2(source, temporary)
+        os.replace(temporary, packaged / installed_name)
+    finally:
+        temporary.unlink(missing_ok=True)
 PYTHON
 ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras --no-install-project )
 "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"

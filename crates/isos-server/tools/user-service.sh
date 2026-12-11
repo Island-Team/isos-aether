@@ -28,7 +28,8 @@ if [[ "$isos_executable" == *' '* ]]; then
 fi
 mode_file="${ISOS_HOME:-}/config/isos.toml"
 if [[ -z "${ISOS_HOME:-}" ]]; then
-  mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/isos/isos.toml"
+  config_root="${XDG_DATA_HOME:-$HOME/.local/share}/island/isos/config"
+  mode_file="$config_root/isos.toml"
 fi
 selected_mode="${ISOS_MODE:-$(python3 - "$mode_file" <<'PY'
 from pathlib import Path

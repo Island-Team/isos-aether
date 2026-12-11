@@ -22,7 +22,7 @@ export function sameEosInstance(left: string, right: string): boolean {
 /** Start a package draft without inheriting the built-in demo's execution chain. */
 export function packageGraphDraft(starter: NodeGraph = {
   version: '0.2.1',
-  requirements: { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', packages: {} },
+  requirements: { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', packages: {} },
   robot: { id: 'default', name: 'Robot' },
   robots: { default: { name: 'Robot' } },
   eos_instances: { primary: { robot_id: 'default' } },

@@ -1,3 +1,4 @@
+mod catalog;
 mod checker;
 mod configuration;
 mod cpp;
@@ -102,6 +103,8 @@ struct Source {
   launch: Option<String>,
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
   files: Vec<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  protobuf: Option<catalog::ProtoSources>,
 }
 
 pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
@@ -200,10 +203,11 @@ fn scaffold(
     contributions: None,
     launch: None,
     files: Vec::new(),
+    protobuf: None,
   };
   fs::write(
-    stage.path().join(packages::SOURCE_ENTRY),
-    source_manifest::encode_json(&source)?,
+    stage.path().join(packages::TOML_SOURCE_ENTRY),
+    source_manifest::encode_toml(&source)?,
   )?;
   fs::write(
     stage.path().join(".gitignore"),
@@ -280,8 +284,11 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
   )?;
   let targets = node_targets(&spec.nodes)?;
   ensure!(
-    !targets.is_empty() || spec.package_config.is_some() || spec.contributions.is_some(),
-    "package build requires an SDK node target, linked contributions, or a configuration"
+    !targets.is_empty()
+      || spec.package_config.is_some()
+      || spec.contributions.is_some()
+      || spec.protobuf.is_some(),
+    "package build requires SDK nodes, linked contributions, Protobuf types, or a configuration"
   );
   let has_python = targets
     .values()
@@ -367,8 +374,15 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       .with_context(|| format!("resolve package payload file {relative}"))?;
     archive.append_path_with_name(path, relative)?;
   }
+  let mut contributions = source_manifest::merge(inventory.contributions(), linked)?;
+  catalog::build(
+    &source,
+    stage.path(),
+    spec.protobuf.as_ref(),
+    &mut contributions,
+    &mut archive,
+  )?;
   archive.into_inner()?.finish()?;
-  let contributions = source_manifest::merge(inventory.contributions(), linked)?;
   // Hash the archive without retaining its bytes in memory.
   let mut hash = Sha256::new();
   let size_bytes = std::io::copy(&mut File::open(&archive_path)?, &mut hash)?;
@@ -397,9 +411,7 @@ fn build(source: &Path, output: &Path, version: Option<&str>) -> Result<()> {
       "release asset does not match the package archive"
     );
   }
-  if spec.contributions.is_some() || spec.launch.is_some() || !spec.files.is_empty() {
-    packages::validate_authored_archive(&checked, &archive_path)?;
-  }
+  packages::validate_authored_archive(&checked, &archive_path)?;
   let destination_archive = output.join(ARCHIVE);
   fs::hard_link(&archive_path, &destination_archive).context("publish package archive")?;
   if let Err(error) = fs::hard_link(&release_path, output.join("release.json")) {

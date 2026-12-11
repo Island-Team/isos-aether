@@ -76,9 +76,7 @@ pub(crate) fn add_dependency(
   if existing.is_some() && !normalize {
     return Ok(());
   }
-  let mut document: serde_json::Value = serde_json::from_str(&text)?;
-  document["dependencies"] = serde_json::to_value(&spec.dependencies)?;
-  let bytes = source_manifest::encode_json(&document)?;
+  let bytes = source_manifest::edit_dependencies(&text, &spec.dependencies, existing)?;
   ensure!(
     bytes.len() <= source_manifest::MAX_BYTES,
     "package source manifest exceeds 1 MiB"

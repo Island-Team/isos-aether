@@ -14,6 +14,8 @@
 
 ## 2026-12-11
 
+下一产品候选版为 `0.2.2`，比已发布的源码 Beta 版 `v0.2.1` 高一个补丁版本。已保存图格式为 `0.2.1`，比已发布图格式 `0.2.0` 高一个补丁版本。软件包和线协议契约各有独立版本历史。引导式软件包编写改用 TOML v1，已有部署通过显式迁移切换到数据根目录。参阅[软件包编写][doc:sdk.package.scaffolds]和[配置][doc:start.cli.configuration]。
+
 Rust crate 统一放在 `crates/` 下，分别以 `island-`（共享平台）、`isos-`（管理器）和 `eos-`（硬件归属方）命名。Cargo 包选择和 Rust SDK 导入使用[源码地图][doc:system.overview]中的名称。启动命令使用[首次使用][doc:isos.first-use]列出的可执行文件名。
 
 ## 2026-12-10
@@ -268,6 +270,8 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors_cn.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration_cn.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
+[doc:start.cli.configuration]: <start/configuration_cn.md>
 [doc:system.overview]: <architecture_cn.md>
 [doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 [doc:versions:en]: <../docs/changelog.md>

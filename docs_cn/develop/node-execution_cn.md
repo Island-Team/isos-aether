@@ -13,7 +13,7 @@
 
 开发服务器拥有的 UI 节点时，添加 Rust 声明并通过受支持的工作台组件提交类型化输入事件。通过实际服务器验证按钮点击或输入提交、无效数据、过期运行及修订与 Stop。产品构建包含相同配置档及组件代码。
 
-开发软件包时，通过所属运行时[验收精确归档][doc:sdk.package.qualification]。隐藏源码检出后运行已安装产品，并记录产品版本、软件包摘要、图修订、类型化结果及 Stop 结果。
+开发软件包时，先按[脚手架源码契约][doc:sdk.package.scaffolds]准备源码，再通过所属运行时[验收精确归档][doc:sdk.package.qualification]。隐藏源码检出后运行已安装产品，并记录产品版本、软件包摘要、图修订、类型化结果及 Stop 结果。
 
 <!-- doc-links:start -->
 [doc:contributing]: <../contributing_cn.md>
@@ -26,4 +26,5 @@
 [doc:sdk.node]: <../api_cn.md#doc-api-nodes>
 [doc:sdk.package]: <../api_cn.md#doc-api-packages>
 [doc:sdk.package.qualification]: <../api/package/qualification_cn.md>
+[doc:sdk.package.scaffolds]: <../api/package/scaffolds_cn.md>
 <!-- doc-links:end -->

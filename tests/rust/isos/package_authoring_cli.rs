@@ -77,7 +77,7 @@ fn scaffold_build_verify_and_install_source() {
     "eos.software.pkg-test-filter.count@v0.2"
   );
   let source: serde_json::Value =
-    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
   assert_eq!(source["nodes"][0]["interface"], "isos_node_v1");
   assert!(source["nodes"][0].get("language").is_none());
   assert_eq!(
@@ -123,8 +123,45 @@ fn scaffold_build_verify_and_install_source() {
     bindings["sources"]["test/filter"],
     checkout.to_str().unwrap()
   );
-  let source_path = checkout.join("isos-package.json");
+  let source_path = checkout.join("isos-package.toml");
   let source_text = fs::read_to_string(&source_path).unwrap();
+  let json_entry = checkout.join("isos-package.json");
+  fs::write(&json_entry, r#"{"package":{"id":"ignored/old-source"}}"#).unwrap();
+  isos(&[
+    "pkg",
+    "build",
+    "--source",
+    "./filter",
+    "--output",
+    "toml-bundle",
+    "--version",
+    "0.2.1",
+  ]);
+  assert!(temp.path().join("toml-bundle/release.json").is_file());
+  fs::remove_file(&source_path).unwrap();
+  let retired = invoke(&[
+    "pkg",
+    "build",
+    "--source",
+    "./filter",
+    "--output",
+    "retired-source",
+  ]);
+  assert!(!retired.status.success());
+  let stderr = String::from_utf8_lossy(&retired.stderr);
+  assert!(
+    stderr.contains("locate package source manifest isos-package.toml"),
+    "{stderr}"
+  );
+  assert!(!temp.path().join("retired-source/release.json").exists());
+  let retired = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
+  assert!(!retired.status.success());
+  let stderr = String::from_utf8_lossy(&retired.stderr);
+  assert!(
+    stderr.contains("locate package source entry isos-package.toml"),
+    "{stderr}"
+  );
+  fs::remove_file(json_entry).unwrap();
   let different_uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   fs::write(&source_path, source_text.replace(uuid, different_uuid)).unwrap();
   let refresh = invoke(&["pkg", "add-path", "./filter", "--allow-source-build"]);
@@ -196,12 +233,12 @@ fn scaffold_build_verify_and_install_source() {
   assert_eq!(damaged[0]["status"], "unavailable");
   assert!(damaged[0].get("package_uuid").is_none());
   let aggregate = temp.path().join("multiple-targets");
-  let mut source: Value = serde_json::from_str(&source_text).unwrap();
+  let mut source: Value = toml::from_str(&source_text).unwrap();
   source["nodes"]
     .as_array_mut()
     .unwrap()
     .push(serde_json::json!({"interface":"isos_node_v1","target":"alpha"}));
-  fs::write(&source_path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
+  fs::write(&source_path, toml::to_string_pretty(&source).unwrap()).unwrap();
   let counter = fs::read_to_string(checkout.join("node.cpp")).unwrap();
   fs::write(
     checkout.join("alpha.cpp"),
@@ -274,4 +311,114 @@ fn scaffold_build_verify_and_install_source() {
     .collect();
   assert!(paths.contains(&Path::new("lib/alpha.so").to_path_buf()));
   assert!(paths.contains(&Path::new("lib/eos-node.so").to_path_buf()));
+}
+
+#[test]
+fn toml_protobuf_only_package_builds_verified_catalogs() {
+  let root = tempfile::tempdir().unwrap();
+  let source = root.path().join("source");
+  fs::create_dir_all(source.join("proto")).unwrap();
+  fs::write(
+    source.join("isos-package.toml"),
+    r#"format_version = 1
+[package]
+id = "test/proto-only"
+version = "0.2.0"
+uuid = "f36fd32f-936b-4417-8ba9-9d57807a25ac"
+
+[protobuf]
+sources = ["sample.proto"]
+"#,
+  )
+  .unwrap();
+  fs::write(
+    source.join("proto/sample.proto"),
+    r#"syntax = "proto3";
+package qualification;
+import "options/capability.proto";
+message Sample {
+  option (island.node.v1.payload) = {
+    id: "qualification.sample@v0.1" version: "0.1" description: "Sample"
+    max_payload_bytes: 1024 capability: "qualification.sample"
+    stop_semantics: "Run-bound Stop" completion_semantics: "Separate evidence"
+  };
+  bool ready = 1;
+}
+"#,
+  )
+  .unwrap();
+  let invoke = |arguments: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .args(arguments)
+      .current_dir(root.path())
+      .output()
+      .unwrap()
+  };
+  let built = invoke(&["pkg", "build", "--source", "source", "--output", "output"]);
+  assert!(
+    built.status.success(),
+    "{}",
+    String::from_utf8_lossy(&built.stderr)
+  );
+  let read_catalog = |path: &str| -> Value {
+    let archive = fs::File::open(root.path().join(path).join("payload.tar.gz")).unwrap();
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(archive));
+    let entry = archive
+      .entries()
+      .unwrap()
+      .map(Result::unwrap)
+      .find(|entry| entry.path().unwrap() == Path::new("generated/catalog.json"))
+      .unwrap();
+    serde_json::from_reader(entry).unwrap()
+  };
+  let catalog = read_catalog("output");
+  let release: Value =
+    serde_json::from_slice(&fs::read(root.path().join("output/release.json")).unwrap()).unwrap();
+  assert_eq!(
+    release["node_contributions"]["data_types"][0]["id"],
+    "qualification.sample@v0.1"
+  );
+  assert!(release.get("generated_catalog").is_none());
+  assert_eq!(catalog["proto_sources"][0]["path"], "proto/sample.proto");
+  assert_eq!(catalog["node_types"]["path"], "generated/node-types.json");
+  let verified = invoke(&[
+    "pkg",
+    "verify",
+    "output/release.json",
+    "output/payload.tar.gz",
+  ]);
+  assert!(
+    verified.status.success(),
+    "{}",
+    String::from_utf8_lossy(&verified.stderr)
+  );
+  let rebuilt = invoke(&["pkg", "build", "--source", "source", "--output", "rebuild"]);
+  assert!(
+    rebuilt.status.success(),
+    "{}",
+    String::from_utf8_lossy(&rebuilt.stderr)
+  );
+  assert_eq!(read_catalog("rebuild"), catalog);
+
+  let sample = source.join("proto/sample.proto");
+  let original = fs::read_to_string(&sample).unwrap();
+  fs::write(
+    &sample,
+    original.replace(
+      "package qualification;",
+      "package qualification;\nimport \"unlisted.proto\";",
+    ),
+  )
+  .unwrap();
+  fs::write(
+    source.join("proto/unlisted.proto"),
+    "syntax = \"proto3\";\nmessage Unlisted {}\n",
+  )
+  .unwrap();
+  let rejected = invoke(&["pkg", "build", "--source", "source", "--output", "rejected"]);
+  assert!(!rejected.status.success());
+  let error = String::from_utf8_lossy(&rejected.stderr);
+  assert!(error.contains("unlisted.proto"), "{error}");
+  assert!(!root.path().join("rejected/payload.tar.gz").exists());
+  assert!(!root.path().join("rejected/release.json").exists());
 }

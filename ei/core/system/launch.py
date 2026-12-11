@@ -170,7 +170,7 @@ def _write_bootstrap_error(path: Path) -> None:
       .isoformat(timespec="milliseconds")
       .replace("+00:00", "Z"),
       "level": "error",
-      "source": "ei.main.py@aether-v0.2.3",
+      "source": "ei.main.py@aether-v0.2.2",
       "message": "EI startup failed",
       "event_code": "ei_start_failed",
       "fields": {"cause": cause},
@@ -178,7 +178,7 @@ def _write_bootstrap_error(path: Path) -> None:
     stream.write(json.dumps(record, ensure_ascii=False) + "\n")
   with path.with_suffix(".log").open("a", encoding="utf-8") as stream:
     stream.write(
-      f"ei.main.py@IsOS-aether-v0.2.3[ERROR][{record['timestamp']}]: "
+      f"ei.main.py@IsOS-aether-v0.2.2[ERROR][{record['timestamp']}]: "
       f"EI startup failed: {cause.replace(chr(13), ' ').replace(chr(10), ' ')}\n"
     )
 

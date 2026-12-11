@@ -14,6 +14,8 @@ The build-bundled [`contract/version-support.toml`](../contract/version-support.
 
 ## 2026-12-11
 
+The next product candidate is `0.2.2`, one patch after the published `v0.2.1` source beta. The saved graph format is `0.2.1`, one patch after the released graph format `0.2.0`. Package and wire contracts have independent version histories. Guided package authoring moves to TOML v1, and existing deployments use the explicit configuration migration before switching to the data root. See [package authoring][doc:sdk.package.scaffolds] and [configuration][doc:start.cli.configuration].
+
 Rust crates now live in `crates/` under `island-` (shared platform), `isos-` (manager), and `eos-` (hardware owner) names. Update Cargo package selectors and Rust SDK imports to the names in the [source map][doc:system.overview]. Use the executable names documented in [first use][doc:isos.first-use].
 
 ## 2026-12-10
@@ -268,6 +270,8 @@ The former `ei.cognition.missions.queue@v0.2`, `ei.cognition.decision.planner@v0
 [doc:sdk.node.unified-datatype-registration]: <api/type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 [doc:sdk.node.versioned-node-extensions]: <api/node/declaration.md#doc-sdk-node-versioned-node-extensions>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
+[doc:start.cli.configuration]: <start/configuration.md>
 [doc:system.overview]: <architecture.md>
 [doc:versions.current-version-identities]: <../README.md#doc-versions-current-version-identities>
 [doc:versions:zh]: <../docs_cn/changelog_cn.md>

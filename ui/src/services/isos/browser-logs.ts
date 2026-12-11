@@ -35,7 +35,7 @@ export function browserLog(level: LogLine['level'], message: string, eventCode =
   const sanitized = message.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/((?:password|token|secret|api_key|authorization)["']?)(\s*[:=]\s*)[\s\S]*/gi, '$1$2[REDACTED]');
   const safeMessage = Array.from(sanitized).slice(0, 500).map((char) => char.length === 1 && /[\ud800-\udfff]/.test(char) ? '\ufffd' : char).join('');
   if (!safeMessage) return;
-  const entry: LogLine = { timestamp: new Date().toISOString(), level: safeLevel, source: 'isos.ui.browser@aether-v0.2.3', event_code: /^[a-z0-9_]{1,64}$/.test(eventCode) ? eventCode : 'ui_message', message: safeMessage };
+  const entry: LogLine = { timestamp: new Date().toISOString(), level: safeLevel, source: 'isos.ui.browser@aether-v0.2.2', event_code: /^[a-z0-9_]{1,64}$/.test(eventCode) ? eventCode : 'ui_message', message: safeMessage };
   lines.push(entry);
   pending.push(entry);
   if (pending.length > 200) pending.splice(0, pending.length - 200);

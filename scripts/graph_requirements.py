@@ -24,6 +24,6 @@ def refresh_requirements(graph: dict[str, Any]) -> None:
             packages[package_id] = version
     requirements = graph.setdefault(
         "requirements",
-        {"isos_min_inclusive": "0.2.3", "isos_max_exclusive": "0.2.4"},
+        {"isos_min_inclusive": "0.2.2", "isos_max_exclusive": "0.2.3"},
     )
     requirements["packages"] = dict(sorted(packages.items()))

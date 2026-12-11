@@ -64,7 +64,7 @@ Rust 软件节点见[单文件节点编写][doc:sdk.eos]。C++ 软件节点使�
 isos status --json
 ```
 
-所选图包含 EOS 实例时，IsOS 启动该实例的持久化 `aether-profile` 所有者进程。所有者按该实例的图启动所需工作进程。受管 EOS 在 IsOS 启动策略选择的具体目录写入 `eos-<instance>.log` 及其 JSONL 配套文件。独立 EOS 安全追加到 `data/log/eos.log` 和 `eos.jsonl`。路径解析到所选根数据目录，从组件目录启动不会创建嵌套数据树；绝对路径 `ISOS_LOG_DIR` 可选择其他目录，已解析的 `EOS_LOG_STEM` 区分 owner 实例。IsOS 通过私有所有者日志接口获取有界记录，并保存到持久 EOS 日志池供日志面板读取。所有者回复传递 Run、Status、激活和 Stop 结果。每条 JSONL 记录包含 UTC `timestamp`、小写 `level`、`source`、`event_code` 和 `message`；来源包括 `eos.aether_profile.owner@aether-v0.2.3`、`eos.aether_runtime.worker@aether-v0.2.3` 及 `eos.hardware.mock.arm@aether-v0.2.3`。应比较同一次运行的状态与日志；单条日志不能证明就绪。
+所选图包含 EOS 实例时，IsOS 启动该实例的持久化 `aether-profile` 所有者进程。所有者按该实例的图启动所需工作进程。受管 EOS 在 IsOS 启动策略选择的具体目录写入 `eos-<instance>.log` 及其 JSONL 配套文件。独立 EOS 安全追加到 `data/log/eos.log` 和 `eos.jsonl`。路径解析到所选根数据目录，从组件目录启动不会创建嵌套数据树；绝对路径 `ISOS_LOG_DIR` 可选择其他目录，已解析的 `EOS_LOG_STEM` 区分 owner 实例。IsOS 通过私有所有者日志接口获取有界记录，并保存到持久 EOS 日志池供日志面板读取。所有者回复传递 Run、Status、激活和 Stop 结果。每条 JSONL 记录包含 UTC `timestamp`、小写 `level`、`source`、`event_code` 和 `message`；来源包括 `eos.aether_profile.owner@aether-v0.2.2`、`eos.aether_runtime.worker@aether-v0.2.2` 及 `eos.hardware.mock.arm@aether-v0.2.2`。应比较同一次运行的状态与日志；单条日志不能证明就绪。
 
 > **提示：** **Activate** 失败时，先比较事件 ID、运行修订与所有者状态。过时身份在移动前被拒绝。
 

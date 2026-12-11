@@ -60,8 +60,8 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
     false,
   ));
   assert!(root.join("dependent/sdk/isos_package_check.hpp").is_file());
-  let source = root.join("dependent/isos-package.json");
-  let mut spec: Value = serde_json::from_slice(&fs::read(&source).unwrap()).unwrap();
+  let source = root.join("dependent/isos-package.toml");
+  let mut spec: Value = toml::from_str(&fs::read_to_string(&source).unwrap()).unwrap();
   assert_eq!(spec["nodes"][0]["interface"], "isos_node_v1");
   assert!(spec["nodes"][0].get("language").is_none());
   success(command(
@@ -83,7 +83,7 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
   let uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a";
   let dependency = json!({"id":"test/library","version":"1.2.3","uuid":uuid});
   spec["dependencies"] = json!([dependency, {"id":"test/older","version":"1.2.3"}]);
-  fs::write(&source, serde_json::to_vec(&spec).unwrap()).unwrap();
+  fs::write(&source, toml::to_string_pretty(&spec).unwrap()).unwrap();
   let build = [
     "pkg",
     "build",
@@ -98,7 +98,7 @@ fn build_uses_current_schema_and_requires_bound_dependency_edges() {
   assert!(!root.join("bundle").exists());
 
   spec["dependencies"] = json!([dependency]);
-  fs::write(&source, serde_json::to_vec(&spec).unwrap()).unwrap();
+  fs::write(&source, toml::to_string_pretty(&spec).unwrap()).unwrap();
   success(command(root, &build, false));
   let release: Value =
     serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
@@ -225,7 +225,7 @@ fn archive(root: &Path, generated_payload: bool) -> Package {
     Some(bytes)
   };
   let source: Value =
-    serde_json::from_str(&fs::read_to_string(checkout.join("isos-package.json")).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(checkout.join("isos-package.toml")).unwrap()).unwrap();
   let uuid = source["package"]["uuid"].as_str().unwrap();
   let dtype = format!("p{}.pkg-test-counter.sample@v0.1", uuid.replace('-', ""));
   let generated = generated_payload.then(|| use_generated_payload(root, &checkout, &dtype));

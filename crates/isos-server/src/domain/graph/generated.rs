@@ -720,30 +720,35 @@ fn source_foundation_entries(prefix: &Path) -> Result<Vec<EiCodeEntry>, Diagnost
   }
   let mut entries = code_entries(&package, false)?;
   // Match the Python source loader's exact precedence; never scan PATH or cwd.
-  let candidates = [
-    package.join("_native/libisos_foundation.so"),
-    repository.join("target/debug/libisland_foundation.so"),
-    repository.join("target/release/libisland_foundation.so"),
-  ];
-  let library = candidates
-    .into_iter()
-    .find(|path| path.is_file())
-    .ok_or_else(|| missing("binary"))?;
-  if !library.starts_with(&package) {
-    let bytes = inspect_regular(&library, "binary")?;
-    entries.push(EiCodeEntry {
-      root: library
-        .parent()
-        .ok_or_else(|| missing("binary"))?
-        .to_string_lossy()
-        .into_owned(),
-      path: library
-        .file_name()
-        .ok_or_else(|| missing("binary"))?
-        .to_string_lossy()
-        .into_owned(),
-      sha256: digest(&bytes),
-    });
+  for (packaged, artifact) in [
+    ("libisos_foundation.so", "libisland_foundation.so"),
+    ("libisland_node_sdk.so", "libisland_node_sdk.so"),
+  ] {
+    let candidates = [
+      package.join("_native").join(packaged),
+      repository.join("target/debug").join(artifact),
+      repository.join("target/release").join(artifact),
+    ];
+    let library = candidates
+      .into_iter()
+      .find(|path| path.is_file())
+      .ok_or_else(|| missing("binary"))?;
+    if !library.starts_with(&package) {
+      let bytes = inspect_regular(&library, "binary")?;
+      entries.push(EiCodeEntry {
+        root: library
+          .parent()
+          .ok_or_else(|| missing("binary"))?
+          .to_string_lossy()
+          .into_owned(),
+        path: library
+          .file_name()
+          .and_then(|name| name.to_str())
+          .ok_or_else(|| missing("binary"))?
+          .to_owned(),
+        sha256: digest(&bytes),
+      });
+    }
   }
   Ok(entries)
 }
@@ -2481,6 +2486,8 @@ mod tests {
     let native = temp.path().join("target/debug/libisland_foundation.so");
     fs::create_dir_all(native.parent().unwrap()).unwrap();
     fs::write(&native, "native-a").unwrap();
+    let registry = native.with_file_name("libisland_node_sdk.so");
+    fs::write(&registry, "registry-a").unwrap();
     let first = source_ei_code_entries(&prefix).unwrap();
     fs::write(package.join("__init__.py"), "changed").unwrap();
     let second = source_ei_code_entries(&prefix).unwrap();
@@ -2488,6 +2495,8 @@ mod tests {
     fs::write(&native, "native-b").unwrap();
     let third = source_ei_code_entries(&prefix).unwrap();
     assert_ne!(second, third);
+    fs::write(&registry, "registry-b").unwrap();
+    assert_ne!(third, source_ei_code_entries(&prefix).unwrap());
     // Once staged, the package-owned library wins over checkout candidates.
     fs::create_dir_all(package.join("_native")).unwrap();
     fs::write(package.join("_native/libisos_foundation.so"), "staged").unwrap();

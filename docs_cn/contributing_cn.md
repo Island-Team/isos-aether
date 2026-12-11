@@ -180,7 +180,7 @@ Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前�
 
 **证据保留。** 调查和评审期间，将完整验证输出保存到被忽略的 `data/test/<run-id>/`。退役原始结果前，在所属指南中记录源码标识、可复现命令、工作负载、结果与限制。保留未解决故障或当前评审所需的证据。清理可删除过时运行记录及可重建缓存。保留已保存的图、私有配置、软件包状态、归属方记忆、主动备份和运行中的归属方正在使用的文件。
 
-**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos-server app::config::tests`、`cargo test -p isos-server app::isosui::tests` 和 `cargo test -p isos-server app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、旧本地覆盖保留优先级，以及带标记的私有文件不会进入软件包。
+**配置验收：** 运行 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_standard_config.py tests/ei/ei/test_backends_config.py tests/test_product_release.py tests/rust/isos/test_product_installer.py tests/test_rust_build_cache.py tests/test_public_snapshot_policy.py`，再运行 `cargo test -p isos-server app::config::tests`、`cargo test -p isos-server app::isosui::tests` 和 `cargo test -p isos-server app::cli::product::tests`。验证合并默认值保持有效值、部分覆盖继承默认值、畸形来源被拒绝、显式覆盖保留优先级、旧默认目录仅由显式迁移命令读取，以及带标记的私有文件不会进入软件包。
 
 **数据类型注册验收：** 运行 `cargo test --locked -p island-node-sdk -p eos-node-interface -p eos-profile -p isos-builtin-nodes -p eos-builtin-nodes`、`cargo test --locked -p isos-server --test edge_admission` 和 `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_datatype_registry.py tests/ei/ei/test_sdk_definition.py tests/ei/ei/test_sdk_export.py tests/ei/ei/test_node_registry.py tests/ei/ei/test_node_payload_contracts.py`。两个 SDK 使用同一一致性夹具；测试覆盖标准身份兼容性、贡献冲突、描述符完整性、载荷拒绝和归属语义。下述节点调试验收还在真实服务边界检查选定数据类型描述符及来源。日志保存在忽略的 `data/test/<run-id>/` 下。
 

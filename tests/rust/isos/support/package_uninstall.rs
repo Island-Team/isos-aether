@@ -130,7 +130,7 @@ fn reviewed_uninstall_rechecks_profile_references_and_exact_receipt() {
     "nodes":{"isos/process/service/camera":{
       "node_type":"isos.process.service.camera@v0.1","package":{"id":ID,"version":VERSION}
     }},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4","packages":{ID:VERSION}}
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3","packages":{ID:VERSION}}
   });
   fs::write(&graph_path, graph.to_string()).unwrap();
   let graph_path = graph_path.to_str().unwrap();

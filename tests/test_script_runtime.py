@@ -48,7 +48,7 @@ class ScriptRuntimeTest(unittest.TestCase):
                         str(root / "scripts/jsonl_log.py"),
                         str(output),
                         "info",
-                        "isos.install@aether-v0.2.3",
+                        "isos.install@aether-v0.2.2",
                         "--stdin",
                     ],
                     input="first\n\nsecond\n",

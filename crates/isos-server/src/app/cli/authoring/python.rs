@@ -53,7 +53,7 @@ fn default_launcher(executable: &Path) -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ei/bin/ei")
 }
 
-fn automatic_exporter() -> Result<Command> {
+fn sdk_command(operation: &str) -> Result<Command> {
   let executable = env::current_exe()?.canonicalize()?;
   let launcher = default_launcher(&executable);
   ensure!(
@@ -65,7 +65,7 @@ fn automatic_exporter() -> Result<Command> {
   let path = env::join_paths(env::split_paths(&search).filter(|directory| directory.is_absolute()))
     .context("resolve the EI launcher tool path")?;
   let mut exporter = Command::new(launcher);
-  exporter.arg("package-inspect").env("PATH", path);
+  exporter.arg(operation).env("PATH", path);
   for (name, _) in env::vars_os() {
     let key = name.as_encoded_bytes();
     if key.starts_with(b"ISLAND_") || key.starts_with(b"EI_") || key.starts_with(b"PYTHON") {
@@ -73,6 +73,28 @@ fn automatic_exporter() -> Result<Command> {
     }
   }
   Ok(exporter)
+}
+
+pub(super) fn proto_compiler(input: &Path, output: &Path) -> Result<Command> {
+  let executable = env::current_exe()?.canonicalize()?;
+  let include = if executable.ends_with("libexec/isos") {
+    executable
+      .parent()
+      .and_then(Path::parent)
+      .context("locate installed SDK root")?
+      .join("share/isos/contract/proto")
+  } else {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contract/proto")
+  };
+  let mut command = sdk_command("package-proto")?;
+  command
+    .arg("--proto-root")
+    .arg(input)
+    .arg("--output")
+    .arg(output)
+    .arg("--include")
+    .arg(include);
+  Ok(command)
 }
 
 pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Result<PathBuf> {
@@ -89,7 +111,7 @@ pub(super) fn export(source: &Path, target: &NodeTarget, output: &Path) -> Resul
     exporter.args(["-P", "-s", "-B", "-m", "ei.lib.node", "package-inspect"]);
     exporter
   } else {
-    automatic_exporter()?
+    sdk_command("package-inspect")?
   };
   let filename = format!("{}.py", target.target);
   let module = output.join(&filename);

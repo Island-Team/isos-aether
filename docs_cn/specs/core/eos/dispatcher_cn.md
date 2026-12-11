@@ -46,7 +46,7 @@ Linux 上，每个分发子进程通过 `/proc/self/exe` 执行当前 EOS owner 
 
 EOS owner 与机械臂工作进程追加到[共享启动日志布局][doc:design.isos.logger]选择的实例诊断文件。IsOS 读取运行状态日志页更新面板。所有者 API 返回生命周期和激活结果；日志记录留在本地。
 
-每条记录包含 UTC RFC 3339 时间戳、小写级别、来源及消息。属于一次运行的记录还包含运行 ID。模拟机械臂来源是 `eos.hardware.mock.arm@aether-v0.2.3`；工作进程系统事件使用 `eos.aether_runtime.worker@aether-v0.2.3`。所有者观察到工作进程丢失时只记录一次，并记录失败的 Run 或 Stop 结果。命令的终态由激活回复证明，不能只依赖日志。
+每条记录包含 UTC RFC 3339 时间戳、小写级别、来源及消息。属于一次运行的记录还包含运行 ID。模拟机械臂来源是 `eos.hardware.mock.arm@aether-v0.2.2`；工作进程系统事件使用 `eos.aether_runtime.worker@aether-v0.2.2`。所有者观察到工作进程丢失时只记录一次，并记录失败的 Run 或 Stop 结果。命令的终态由激活回复证明，不能只依赖日志。
 
 ## 路线调度
 

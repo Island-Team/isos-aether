@@ -1,13 +1,14 @@
 //! Read the package authoring entry and resolve linked release declarations.
 
-use super::Source;
+use super::{PackageDependency, Source};
 use crate::domain::{
-  packages::{self, SOURCE_ENTRY},
+  packages::{self, TOML_SOURCE_ENTRY},
   registry::release::{NodeContributions, RuntimeService},
 };
 use anyhow::{Context, Result, ensure};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
+use toml_edit::{ArrayOfTables, DocumentMut, Item};
 use std::{
   fs::{File, Metadata},
   io::Read,
@@ -15,6 +16,7 @@ use std::{
 };
 
 pub(super) const MAX_BYTES: usize = 1_048_576;
+const TOML_FORMAT_VERSION: i64 = 1;
 
 pub(super) struct Manifest {
   pub path: PathBuf,
@@ -24,10 +26,10 @@ pub(super) struct Manifest {
 }
 
 pub(super) fn load(root: &Path) -> Result<Manifest> {
-  let path = packages::checked_file(root, SOURCE_ENTRY, false)
-    .with_context(|| format!("locate package source manifest {SOURCE_ENTRY}"))?;
+  let path = packages::source_entry(root)?
+    .with_context(|| format!("locate package source manifest {TOML_SOURCE_ENTRY}"))?;
   let (text, metadata) = read(&path)?;
-  let spec = serde_json::from_str(&text).with_context(|| format!("decode {SOURCE_ENTRY}"))?;
+  let spec = decode_toml(&text).with_context(|| format!("decode {TOML_SOURCE_ENTRY}"))?;
   Ok(Manifest {
     path,
     metadata,
@@ -36,10 +38,71 @@ pub(super) fn load(root: &Path) -> Result<Manifest> {
   })
 }
 
+fn decode_toml(text: &str) -> Result<Source> {
+  let mut document: toml::Table = toml::from_str(text)?;
+  let version = document
+    .remove("format_version")
+    .and_then(|value| value.as_integer());
+  ensure!(
+    version == Some(TOML_FORMAT_VERSION),
+    "package source requires format_version = {TOML_FORMAT_VERSION}"
+  );
+  Ok(toml::Value::Table(document).try_into()?)
+}
+
+pub(super) fn encode_toml(spec: &Source) -> Result<String> {
+  let mut table = toml_edit::ser::to_document(spec)?.into_table();
+  table.insert("format_version", toml_edit::value(TOML_FORMAT_VERSION));
+  Ok(DocumentMut::from(table).to_string())
+}
+
 pub(super) fn encode_json(value: &impl Serialize) -> Result<Vec<u8>> {
   let mut body = serde_json::to_vec_pretty(value)?;
   body.push(b'\n');
   Ok(body)
+}
+
+pub(super) fn edit_dependencies(
+  text: &str,
+  dependencies: &[PackageDependency],
+  normalized: Option<usize>,
+) -> Result<Vec<u8>> {
+  let mut document: DocumentMut = text.parse()?;
+  if let Some(index) = normalized {
+    let entry = document
+      .get_mut("dependencies")
+      .context("missing TOML dependencies")?;
+    let id = match entry {
+      Item::ArrayOfTables(tables) => tables
+        .get_mut(index)
+        .and_then(|table| table.get_mut("id").and_then(Item::as_value_mut)),
+      Item::Value(value) => value
+        .as_array_mut()
+        .and_then(|array| array.get_mut(index))
+        .and_then(toml_edit::Value::as_inline_table_mut)
+        .and_then(|table| table.get_mut("id")),
+      _ => None,
+    }
+    .context("invalid TOML dependency entry")?;
+    let mut replacement = toml_edit::Value::from(dependencies[index].id.as_str());
+    replacement.decor_mut().clone_from(id.decor());
+    *id = replacement;
+  } else {
+    let dependency = dependencies.last().context("missing new dependency")?;
+    let table = toml_edit::ser::to_document(dependency)?.into_table();
+    let item = document
+      .entry("dependencies")
+      .or_insert(Item::ArrayOfTables(ArrayOfTables::new()));
+    if let Some(tables) = item.as_array_of_tables_mut() {
+      tables.push(table);
+    } else {
+      item
+        .as_array_mut()
+        .context("invalid TOML dependency array")?
+        .push(table.into_inline_table());
+    }
+  }
+  Ok(document.to_string().into_bytes())
 }
 
 fn read(path: &Path) -> Result<(String, Metadata)> {

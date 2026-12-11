@@ -54,7 +54,7 @@ def test_real_selected_launcher_and_setup_identity_agree(tmp_path: Path) -> None
   setup_reply = json.loads(setup.stdout)
   identity = setup_reply["identity"]
   assert identity["core"] == "ei"
-  assert identity["product_version"] == "0.2.3"
+  assert identity["product_version"] == "0.2.2"
   assert identity["graph_version"] == "0.2.1"
   assert identity["node_type_version"] == "0.2"
   assert identity["supported_graph_versions"] == ["0.2.1"]

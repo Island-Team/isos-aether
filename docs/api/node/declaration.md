@@ -141,7 +141,7 @@ The following contribution fragment configures an existing `instruction` string 
 {
   "schema_version": "0.2.2",
   "compatibility": {
-    "isos_min_inclusive": "0.2.3",
+    "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.3.0",
     "required_owner_capabilities": [{"owner": "ei", "capability": "node-extensions-v1"}]
   },

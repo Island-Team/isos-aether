@@ -18,6 +18,8 @@ if [[ "${1:-}" == "package-inspect" ]]; then
     exit 2
   fi
   EI_COMMAND_MODE=package-inspect
+elif [[ "${1:-}" == "package-proto" ]]; then
+  EI_COMMAND_MODE=package-proto
 else
   for arg in "$@"; do
     if [[ "$arg" == "--capabilities" ]]; then
@@ -74,6 +76,10 @@ case "$EI_COMMAND_MODE" in
     ;;
   package-inspect)
     exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node" package-inspect "$2"
+    ;;
+  package-proto)
+    shift
+    exec "$PYTHON" -P -s -B -m "$MODULE_ROOT.lib.node.proto" "$@"
     ;;
   run)
     exec "$PYTHON" -m "$MODULE_ROOT.main" "$@"

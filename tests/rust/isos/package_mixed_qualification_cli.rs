@@ -38,11 +38,11 @@ fn outcome(output: Output, expected_success: bool) -> String {
 }
 
 fn merge_scaffold(checkout: &Path, addition: &Path, implementation: &str, files: &[&str]) {
-  let manifest = "isos-package.json";
+  let manifest = "isos-package.toml";
   let mut source: serde_json::Value =
-    serde_json::from_str(&fs::read_to_string(checkout.join(manifest)).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(checkout.join(manifest)).unwrap()).unwrap();
   let extra: serde_json::Value =
-    serde_json::from_str(&fs::read_to_string(addition.join(manifest)).unwrap()).unwrap();
+    toml::from_str(&fs::read_to_string(addition.join(manifest)).unwrap()).unwrap();
   let namespace = |spec: &serde_json::Value| {
     format!(
       "p{}",
@@ -63,7 +63,7 @@ fn merge_scaffold(checkout: &Path, addition: &Path, implementation: &str, files:
     .extend(extra["nodes"].as_array().unwrap().iter().cloned());
   fs::write(
     checkout.join(manifest),
-    serde_json::to_string_pretty(&source).unwrap(),
+    toml::to_string_pretty(&source).unwrap(),
   )
   .unwrap();
   for path in files {

@@ -6,8 +6,8 @@ const REPOSITORY: &str = "https://github.com/fixture/package-authoring";
 const DESCRIPTION: &str = "Verified package authoring fixture";
 
 pub fn declare(checkout: &Path, compatibility: &str) {
-  let path = checkout.join("isos-package.json");
-  let mut source: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+  let path = checkout.join("isos-package.toml");
+  let mut source: Value = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
   let package = source["package"].as_object_mut().unwrap();
   for (field, value) in [
     ("kind", "example".to_owned()),
@@ -21,7 +21,7 @@ pub fn declare(checkout: &Path, compatibility: &str) {
   for (key, value) in extra {
     source[key] = serde_json::to_value(value).unwrap();
   }
-  fs::write(path, serde_json::to_vec_pretty(&source).unwrap()).unwrap();
+  fs::write(path, toml::to_string_pretty(&source).unwrap()).unwrap();
 }
 
 pub fn commit(checkout: &Path) -> String {

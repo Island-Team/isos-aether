@@ -141,7 +141,7 @@ IsosUI 根据声明渲染提供者选项。图、软件包和归属方选项只�
 {
   "schema_version": "0.2.2",
   "compatibility": {
-    "isos_min_inclusive": "0.2.3",
+    "isos_min_inclusive": "0.2.2",
     "isos_max_exclusive": "0.3.0",
     "required_owner_capabilities": [{"owner": "ei", "capability": "node-extensions-v1"}]
   },

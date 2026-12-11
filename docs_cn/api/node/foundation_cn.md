@@ -111,7 +111,7 @@ Rust `logging::normalize_event(&Value)` 返回规范记录或有界校验错误�
 
 **细节策略：** `LogPolicy { level, detail, flow_interval_ms }` 默认值为 `info`、`standard` 和 1000 ms。严重性可选 trace/debug/info/warn/error；细节可选 minimal/standard/verbose；间隔为 100–60000 ms。`append_record` 要求显式传入已解析策略，不读取配置。Minimal 保留状态，standard 还采样显式标为 `fields.log_kind:"flow"` 的记录并省略 `detail`，verbose 保留逐事件细节。满足严重性下限的 WARN/ERROR 不受细节或采样影响，仍写入 JSONL。显式 flow/detail 记录从不进入可读文件，owner 单独发出运行故障状态。未标记记录视为状态。可选 `fields.stream_id` 是非空、无控制字符且不超过 256 UTF-8 字节的字符串，与来源、事件码、节点和运行一起区分采样窗口。采样输出在发生抑制时包含 `fields.flow_suppressed`；高基数溢出使用有界汇总窗口并标记 `fields.flow_overflow:true`，其计数不能归于单一流。每进程状态最多保留 256 个流键及 64 个写入目标身份。`RecordFilter` 支持注入经过时长用于确定性测试。采样不能证明交付成功或执行器结果。
 
-可读格式为 `<module>@IsOS-aether-v0.2.3[LEVEL][UTC timestamp]: message`，不展开元数据，也不增加事件码方括号；结构化字段留在 JSONL。JSON 规范来源身份保留 `@aether-v0.2.3`。`color_readable` 仅为严重性标记着色：错误红色、警告黄色、信息绿色、调试蓝色；调用者只在终端启用。文件写入器从不输出 ANSI 颜色。
+可读格式为 `<module>@IsOS-aether-v0.2.2[LEVEL][UTC timestamp]: message`，不展开元数据，也不增加事件码方括号；结构化字段留在 JSONL。JSON 规范来源身份保留 `@aether-v0.2.2`。`color_readable` 仅为严重性标记着色：错误红色、警告黄色、信息绿色、调试蓝色；调用者只在终端启用。文件写入器从不输出 ANSI 颜色。
 
 ## 原生 ABI
 

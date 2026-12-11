@@ -111,7 +111,7 @@ fn signed_updates_agree_between_cli_and_http_without_changing_the_selected_pin()
     "version":"0.2.1","robots":{"r":{"name":"Robot"}},"eos_instances":{"primary":{"robot_id":"r"}},
     "nodes":{"isos/process/service/camera":{"node_type":"isos.process.service.camera@v0.1",
       "package":{"id":"lab/camera","version":"1.0.0"}}},
-    "requirements":{"isos_min_inclusive":"0.2.3","isos_max_exclusive":"0.2.4",
+    "requirements":{"isos_min_inclusive":"0.2.2","isos_max_exclusive":"0.2.3",
       "packages":{"lab/camera":"1.0.0"}}
   }).to_string()).unwrap();
   let bind = [

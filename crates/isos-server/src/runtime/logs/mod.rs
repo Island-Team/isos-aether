@@ -171,9 +171,9 @@ fn ordered_event(value: &Value) -> Result<Vec<u8>> {
   let mut event = value.clone();
   let source = value["source"].as_str().unwrap_or("manager");
   if source == "browser" {
-    event["source"] = json!("isos.ui.browser@aether-v0.2.3");
+    event["source"] = json!("isos.ui.browser@aether-v0.2.2");
   } else if !source.contains('@') {
-    event["source"] = json!(format!("isos.runtime.{source}.event@aether-v0.2.3"));
+    event["source"] = json!(format!("isos.runtime.{source}.event@aether-v0.2.2"));
   }
   event["core"] = json!("isos");
   if let Some(message) = event["message"].as_str() {
@@ -212,7 +212,7 @@ fn owner_pool_line(
     source
       .strip_prefix(core)
       .is_some_and(|suffix| suffix.starts_with('.'))
-      && source.ends_with("@aether-v0.2.3"),
+      && source.ends_with("@aether-v0.2.2"),
     "owner log source mismatch"
   );
   ensure!(
@@ -581,7 +581,7 @@ impl LogStore {
     } else {
       message
     };
-    let value = json!({"timestamp":utc_timestamp()?,"level":level,"source":"isos.runtime.manager.diagnostic@aether-v0.2.3","message":island_foundation::logging::sanitize_text(message,4096),"event_code":event_code,"run_id":self.current_run_id(),"fields":{"log_kind":"detail"}});
+    let value = json!({"timestamp":utc_timestamp()?,"level":level,"source":"isos.runtime.manager.diagnostic@aether-v0.2.2","message":island_foundation::logging::sanitize_text(message,4096),"event_code":event_code,"run_id":self.current_run_id(),"fields":{"log_kind":"detail"}});
     let _guard = self.lock.lock().unwrap();
     self.append_record(&self.root.join("isos.jsonl"), &value)
   }
@@ -613,7 +613,7 @@ impl LogStore {
       "invalid process log identity"
     );
     let message = &message[..message.floor_char_boundary(4096)];
-    let value = json!({"timestamp":utc_timestamp()?,"level":level,"source":format!("isos.runtime.{process}.event@aether-v0.2.3"),"event_code":code,"message":island_foundation::logging::sanitize_text(message,4096),"run_id":self.current_run_id(),"fields":{"log_kind":if matches!(code,"stdout"|"stderr") {"detail"} else {"status"}}});
+    let value = json!({"timestamp":utc_timestamp()?,"level":level,"source":format!("isos.runtime.{process}.event@aether-v0.2.2"),"event_code":code,"message":island_foundation::logging::sanitize_text(message,4096),"run_id":self.current_run_id(),"fields":{"log_kind":if matches!(code,"stdout"|"stderr") {"detail"} else {"status"}}});
     let _guard = self.lock.lock().unwrap();
     self.append_record(&self.root.join("isos.jsonl"), &value)
   }
@@ -1152,11 +1152,11 @@ mod readable_tests {
 
   #[test]
   fn one_record_stays_on_one_readable_line() {
-    let value = json!({"source":"isos.runtime.manager.diagnostic@aether-v0.2.3","level":"warn","timestamp":"2026-11-15T10:24:39.132Z","event_code":"owner_unavailable","message":"required owner\nis unavailable"});
+    let value = json!({"source":"isos.runtime.manager.diagnostic@aether-v0.2.2","level":"warn","timestamp":"2026-11-15T10:24:39.132Z","event_code":"owner_unavailable","message":"required owner\nis unavailable"});
     let line = readable_line(&value).unwrap();
     assert_eq!(line.lines().count(), 1);
     assert!(line.starts_with(
-      "isos.runtime.manager.diagnostic@IsOS-aether-v0.2.3[WARN][2026-11-15T10:24:39.132Z]: "
+      "isos.runtime.manager.diagnostic@IsOS-aether-v0.2.2[WARN][2026-11-15T10:24:39.132Z]: "
     ));
     assert!(line.contains("required owner\\nis unavailable"));
   }

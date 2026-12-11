@@ -743,31 +743,15 @@ fn ensure_default_home_unreferenced(paths: &Paths, slot: packages::StoreSlot<'_>
   if fs::canonicalize(store(paths)?).context("resolve selected package store")? != default_store {
     return Ok(());
   }
-  let home = PathBuf::from(std::env::var_os("HOME").context("HOME is required")?);
-  let config = std::env::var_os("XDG_CONFIG_HOME")
-    .map(PathBuf::from)
-    .unwrap_or_else(|| home.join(".config"))
-    .join("isos");
-  let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-    .map(PathBuf::from)
-    .unwrap_or_else(|| PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() })))
-    .join("isos");
+  let default = Paths::installed_default()?;
   if metadata(paths)?.is_none()
-    && paths.config == config
-    && paths.data == data
-    && paths.runtime == runtime
+    && paths.config == default.config
+    && paths.data == default.data
+    && paths.runtime == default.runtime
   {
     return Ok(());
   }
-  packages::ensure_local_slot_unreferenced(
-    &Paths {
-      config,
-      data,
-      runtime,
-      qualification_projection: None,
-    },
-    slot,
-  )
+  packages::ensure_local_slot_unreferenced(&default, slot)
 }
 struct ActivePackage {
   deployment: String,

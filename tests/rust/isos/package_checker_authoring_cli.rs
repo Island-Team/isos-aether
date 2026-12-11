@@ -111,8 +111,7 @@ impl Fixture {
   }
 
   fn read_source(&self) -> serde_json::Value {
-    serde_json::from_str(&fs::read_to_string(self.checkout.join("isos-package.json")).unwrap())
-      .unwrap()
+    toml::from_str(&fs::read_to_string(self.checkout.join("isos-package.toml")).unwrap()).unwrap()
   }
 
   fn set_shipped_width(&self, width: i64) {
@@ -299,8 +298,8 @@ fn config_only_archive_preserves_the_form_without_a_checker() {
     .unwrap()
     .remove("checker");
   fs::write(
-    fixture.checkout.join("isos-package.json"),
-    serde_json::to_string_pretty(&source).unwrap(),
+    fixture.checkout.join("isos-package.toml"),
+    toml::to_string_pretty(&source).unwrap(),
   )
   .unwrap();
 
@@ -348,34 +347,35 @@ fn config_only_archive_preserves_the_form_without_a_checker() {
 }
 
 #[test]
-fn json_source_links_configuration_datatypes_and_service_dependencies() {
+fn toml_source_links_configuration_datatypes_and_service_dependencies() {
   let fixture = Fixture::new();
   fixture.scaffold("isos_node_v1", None, true);
-  let entry = fixture.checkout.join("isos-package.json");
-  assert!(!fixture.checkout.join("isos-package.toml").exists());
+  let entry = fixture.checkout.join("isos-package.toml");
+  assert!(!fixture.checkout.join("isos-package.json").exists());
   assert!(!fixture.checkout.join("build.sh").exists());
   let mut spec = fixture.read_source();
   let schema: Value = serde_json::from_str(include_str!(
-    "../../../contract/schemas/isos/package-source.v3.json"
+    "../../../contract/schemas/isos/package-source-toml.v1.json"
   ))
   .unwrap();
-  assert!(jsonschema::is_valid(&schema, &spec));
+  let validator = jsonschema::validator_for(&schema).unwrap();
+  assert!(validator.is_valid(&spec));
   let mut legacy = spec.clone();
   let target = legacy["nodes"][0].as_object_mut().unwrap();
   target.remove("interface");
   target.insert("language".into(), json!("cpp"));
-  assert!(!jsonschema::is_valid(&schema, &legacy));
+  assert!(!validator.is_valid(&legacy));
   let mut retired = spec.clone();
   retired["nodes"][0]["interface"] = json!("isos.ui.external.v1");
-  assert!(!jsonschema::is_valid(&schema, &retired));
+  assert!(!validator.is_valid(&retired));
 
   spec.as_object_mut().unwrap().remove("nodes");
   spec["package_config"] = json!({});
   spec["contributions"] = json!("config/contributions.json");
   spec["launch"] = json!("config/launch.json");
   spec["files"] = json!(["tools/service"]);
-  assert!(jsonschema::is_valid(&schema, &spec));
-  fs::write(&entry, serde_json::to_vec_pretty(&spec).unwrap()).unwrap();
+  assert!(validator.is_valid(&spec));
+  fs::write(&entry, toml::to_string_pretty(&spec).unwrap()).unwrap();
 
   let type_id = "test.checker.sample@v1.0";
   let contributions = json!({"data_types":[{
@@ -424,7 +424,8 @@ fn json_source_links_configuration_datatypes_and_service_dependencies() {
     true,
   );
   assert!(!rejected.status.success());
-  assert!(String::from_utf8_lossy(&rejected.stderr).contains("entrypoint is not executable"));
+  let stderr = String::from_utf8_lossy(&rejected.stderr);
+  assert!(stderr.contains("entrypoint is not executable"), "{stderr}");
   assert!(
     !fixture
       .directory
@@ -486,8 +487,8 @@ fn authored_rust_checker_runs_from_its_installed_archive() {
   source.as_object_mut().unwrap().remove("nodes");
   source["package_config"]["checker"] = json!({"language":"rust","target":"isos-check"});
   fs::write(
-    fixture.checkout.join("isos-package.json"),
-    serde_json::to_vec_pretty(&source).unwrap(),
+    fixture.checkout.join("isos-package.toml"),
+    toml::to_string_pretty(&source).unwrap(),
   )
   .unwrap();
   fs::write(

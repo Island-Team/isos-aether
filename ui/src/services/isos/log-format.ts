@@ -7,7 +7,7 @@ function visible(value: string): string {
 /** Presentation changes neither the canonical source nor the structured record. */
 export function readableLogParts(line: LogLine): { source: string; level: string; tail: string } {
   return {
-    source: `${visible(line.source.split('@')[0])}@IsOS-aether-v0.2.3`,
+    source: `${visible(line.source.split('@')[0])}@IsOS-aether-v0.2.2`,
     level: `[${visible(line.level.toUpperCase())}]`,
     tail: `[${visible(line.timestamp)}]: ${visible(line.message)}`,
   };

@@ -108,12 +108,12 @@ class ProductInstallerTest(unittest.TestCase):
     (self.checkout / "config/isos/launch.toml").write_text(
       '[launch]\nmode = "dev"\n'
     )
-    (self.checkout / "ei/dist/ei-0.2.3-py3-none-linux_x86_64.whl").write_bytes(
+    (self.checkout / "ei/dist/ei-0.2.2-py3-none-linux_x86_64.whl").write_bytes(
       b"stub"
     )
     (
       self.checkout
-      / "crates/island-foundation/dist/isos_foundation-0.2.3-py3-none-linux_x86_64.whl"
+      / "crates/island-foundation/dist/isos_foundation-0.2.2-py3-none-linux_x86_64.whl"
     ).write_bytes(b"stub")
     fake_bin = self.root / "fake-bin"
     fake_bin.mkdir()
@@ -168,7 +168,7 @@ fi
       """#!/bin/sh
 set -eu
 case "$1" in
-  --version) echo 'isos 0.2.3' ;;
+  --version) echo 'isos 0.2.2' ;;
   build-official-bindings)
     [ "$2" = --output ]
     mkdir -p "$3/types/text_message"
@@ -187,6 +187,7 @@ esac
     foundation = self.checkout / "target/debug/libisland_foundation.so"
     foundation.parent.mkdir(parents=True, exist_ok=True)
     foundation.write_bytes(b"native-foundation")
+    foundation.with_name("libisland_node_sdk.so").write_bytes(b"native-registry")
 
   def run_install(self, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -226,10 +227,8 @@ esac
     self.assertIn("ISOS_AETHER_BIN_DIR=", env_reply.stdout)
     self.assertIn("ISOS_MODE=product", env_reply.stdout)
     self.assertIn("ISOSUI_TUI_ENTRY=", env_reply.stdout)
-    installed_config = (self.prefix / "current").resolve() / "share/isos/config/isos.toml"
-    self.assertIn(f"ISOS_CONFIG={installed_config}", env_reply.stdout)
-    installed_ui = installed_config.with_name("ui.toml")
-    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", env_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", env_reply.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", env_reply.stdout)
     workspace_reply = subprocess.run(
       [str(self.prefix / "bin/isos"), "--dump-env"],
       cwd=self.checkout,
@@ -238,15 +237,9 @@ esac
       check=True,
       env=self.env,
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", workspace_reply.stdout)
-    self.assertIn(
-      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
-      workspace_reply.stdout,
-    )
-    self.assertIn(
-      f"ISOSUI_CONFIG={self.checkout / 'config/ui.toml'}",
-      workspace_reply.stdout,
-    )
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", workspace_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", workspace_reply.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", workspace_reply.stdout)
     self.assertNotIn("ISOS_AETHER_BIN_DIR=", workspace_reply.stdout)
     script_reply = subprocess.run(
       [str(self.checkout / "isos.sh"), "--dump-env"],
@@ -260,11 +253,8 @@ esac
         "ISOS_MODE": "product",
       },
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", script_reply.stdout)
-    self.assertIn(
-      f"ISOS_CONFIG={self.checkout / 'config/isos.toml'}",
-      script_reply.stdout,
-    )
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", script_reply.stdout)
+    self.assertNotIn("ISOS_CONFIG=", script_reply.stdout)
     script_override = subprocess.run(
       [str(self.checkout / "isos.sh"), "--dump-env"],
       cwd=self.root,
@@ -279,12 +269,8 @@ esac
       },
     )
     self.assertIn(f"ISOS_HOME={self.root / 'custom-home'}", script_override.stdout)
-    self.assertIn(f"ISOSUI_CONFIG={installed_ui}", script_override.stdout)
-
-    self.assertIn(
-      f"ISOS_CONFIG={(self.prefix / 'current').resolve() / 'share/isos/config/isos.toml'}",
-      script_override.stdout,
-    )
+    self.assertNotIn("ISOS_CONFIG=", script_override.stdout)
+    self.assertNotIn("ISOSUI_CONFIG=", script_override.stdout)
     override = self.root / "custom-isos.toml"
     override.write_text("# custom\n")
     configured_reply = subprocess.run(
@@ -295,7 +281,7 @@ esac
       check=True,
       env={**self.env, "ISOS_CONFIG": str(override)},
     )
-    self.assertIn(f"ISOS_HOME={self.checkout}", configured_reply.stdout)
+    self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", configured_reply.stdout)
     self.assertIn(f"ISOS_CONFIG={override}", configured_reply.stdout)
     explicit_reply = subprocess.run(
       [str(self.prefix / "bin/isos"), "--dump-env"],
@@ -335,7 +321,7 @@ esac
       self.assertEqual(installed.read_bytes(), (self.checkout / f"config/{name}.toml").read_bytes())
     self.assertTrue(archive.is_file())
     release = json.loads((self.prefix / "current/RELEASE.json").read_text())
-    self.assertEqual(release["product_version"], "0.2.3")
+    self.assertEqual(release["product_version"], "0.2.2")
     self.assertEqual(release["schema_version"], "1")
     sdk = self.prefix / "current/share/isos/sdk"
     inventory = (sdk / "SDK.json").read_bytes()
@@ -381,15 +367,14 @@ esac
           },
           check=True,
         )
-        self.assertIn(f"ISOS_HOME={self.checkout}", reply.stdout)
+        self.assertIn(f"ISOS_SOURCE_ROOT={self.checkout}", reply.stdout)
         values = dict(
           line.split("=", 1)
           for line in reply.stdout.splitlines()
           if "=" in line
         )
-        shared = self.checkout / "config/isos.toml"
-        self.assertEqual(values["ISOS_CONFIG"], str(shared))
-        self.assertEqual(values["ISOSUI_CONFIG"], str(shared.with_name("ui.toml")))
+        self.assertNotIn("ISOS_CONFIG", values)
+        self.assertNotIn("ISOSUI_CONFIG", values)
 
   def test_launchers_inherit_shared_selector_unless_ui_selector_is_explicit(self) -> None:
     result = self.run_install("--no-build")
@@ -424,7 +409,7 @@ esac
             line.split("=", 1) for line in reply.stdout.splitlines() if "=" in line
           )
           self.assertEqual(values["ISOS_CONFIG"], str(shared))
-          self.assertEqual(values["ISOSUI_CONFIG"], str(ui or shared))
+          self.assertEqual(values.get("ISOSUI_CONFIG"), str(ui) if ui is not None else None)
 
   def test_source_launchers_load_checkout_dotenv_with_process_precedence(self) -> None:
     result = self.run_install("--no-build")
@@ -597,18 +582,29 @@ esac
     self.assertFalse((release / "share/isos/ei/etc/ei/custom").exists())
     self.assertFalse((release / "share/isos/config/launch.toml").exists())
 
-  def test_checkout_launcher_uses_flat_toml_launch_mode(self) -> None:
-    settings = self.checkout / "config/isos.toml"
-    settings.write_text(settings.read_text() + '\n[launch]\nmode = "dev"\n')
+  def test_checkout_launcher_reads_launch_mode_from_data_root(self) -> None:
+    previous = self.checkout / "config/isos.toml"
+    previous.write_text(previous.read_text() + '\n[launch]\nmode = "product"\n')
+    marker = self.checkout / "data/isos/dev-build-ready"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.touch()
     binary = self.checkout / "target/debug/isos"
     binary.parent.mkdir(parents=True, exist_ok=True)
     binary.write_text("#!/bin/sh\nenv | grep ^ISOS\n")
     binary.chmod(0o755)
-    reply = subprocess.run(
-      [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
-      text=True, capture_output=True, check=True, env=self.env,
-    )
-    self.assertIn("ISOS_MODE=dev", reply.stdout)
+
+    def launch() -> str:
+      return subprocess.run(
+        [str(self.checkout / "isos.sh"), "--dump-env"], cwd=self.root,
+        text=True, capture_output=True, check=True, env=self.env,
+      ).stdout
+
+    self.assertIn("ISOS_MODE=dev", launch())
+    marker.unlink()
+    settings = self.checkout / "data/isos/config/isos.toml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text('[launch]\nmode = "dev"\n')
+    self.assertIn("ISOS_MODE=dev", launch())
 
   def test_checkout_mode_precedence_with_optional_dotenv(self) -> None:
     result = self.run_install("--no-build")
@@ -650,6 +646,7 @@ esac
     custom = self.checkout / "custom-target/debug/isos"
     custom.parent.mkdir(parents=True)
     (custom.parent / "libisland_foundation.so").write_bytes(b"native-foundation")
+    (custom.parent / "libisland_node_sdk.so").write_bytes(b"native-registry")
     called = self.root / "refresh-called"
     custom.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" > '{called}'\n")
     custom.chmod(0o755)

@@ -385,7 +385,7 @@ fn canonical_json<T: Serialize>(value: &T) -> Result<Vec<u8>> {
   Ok(serde_json::to_vec(value)?)
 }
 
-fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>> {
+pub(crate) fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>> {
   let file = fs::File::open(path)?;
   ensure!(
     file.metadata()?.len() <= max,
@@ -607,6 +607,10 @@ fn checked_manifest_path(path: &Path) -> Result<PathBuf> {
 fn validate_payload(root: &Path, release: &Release) -> Result<Option<String>> {
   package_config::validate_package_files(root, release)?;
   graphs::validate_payload(root, release)?;
+  crate::domain::registry::generated_catalog::verify_payload(
+    root,
+    release.node_contributions.as_ref(),
+  )?;
   if let Some(contributions) = &release.node_contributions {
     for service in &contributions.runtime_services {
       crate::domain::launch::validate_service_payload(root, release, service)?;
@@ -1552,21 +1556,26 @@ fn install_registered_source(
   )
 }
 
-pub(crate) const SOURCE_ENTRY: &str = "isos-package.json";
+pub(crate) const TOML_SOURCE_ENTRY: &str = "isos-package.toml";
+
+pub(crate) fn source_entry(source: &Path) -> Result<Option<PathBuf>> {
+  match fs::symlink_metadata(source.join(TOML_SOURCE_ENTRY)) {
+    Ok(_) => Ok(Some(checked_file(source, TOML_SOURCE_ENTRY, false)?)),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    Err(error) => Err(error.into()),
+  }
+}
 
 fn source_build_command(source: &Path) -> Result<Command> {
-  match fs::symlink_metadata(source.join(SOURCE_ENTRY)) {
-    Ok(_) => {
-      checked_file(source, SOURCE_ENTRY, false)?;
-      let mut command = Command::new(std::env::current_exe()?);
-      command.args(["pkg", "build"]);
-      return Ok(command);
-    }
-    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-    Err(error) => return Err(error.into()),
+  if source_entry(source)?.is_some() {
+    let mut command = Command::new(std::env::current_exe()?);
+    command.args(["pkg", "build"]);
+    return Ok(command);
   }
 
-  let script = checked_file(source, "build.sh", true)?;
+  let script = checked_file(source, "build.sh", true).with_context(|| {
+    format!("locate package source entry {TOML_SOURCE_ENTRY} or executable custom build.sh")
+  })?;
   let mut command = Command::new(script);
   if std::env::var_os("ISOS_CLI").is_none_or(|value| value.is_empty()) {
     command.env("ISOS_CLI", std::env::current_exe()?);

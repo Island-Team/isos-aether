@@ -265,7 +265,7 @@ fn package_check_files_cli_preserves_only_the_exact_selected_file_receipt() {
       "node_type":"isos.process.service.reference@v0.1",
       "package":{"id":"test/reference", "version":"1.0.0"}
     }},
-    "requirements":{"isos_min_inclusive":"0.2.3", "isos_max_exclusive":"0.2.4",
+    "requirements":{"isos_min_inclusive":"0.2.2", "isos_max_exclusive":"0.2.3",
       "packages":{"test/reference":"1.0.0"}}
   })
   .to_string();

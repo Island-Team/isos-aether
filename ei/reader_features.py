@@ -30,7 +30,7 @@ def product_version() -> str:
     return version("ei")
   except PackageNotFoundError:
     # Source checkouts can be probed before editable installation.
-    return "0.2.3"
+    return "0.2.2"
 
 
 def main() -> int:

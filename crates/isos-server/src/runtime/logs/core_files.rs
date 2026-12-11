@@ -277,7 +277,7 @@ fn read(
       };
       if chrono::DateTime::parse_from_rfc3339(timestamp).is_err()
         || !source.starts_with(&format!("{core}."))
-        || !source.ends_with("@aether-v0.2.3")
+        || !source.ends_with("@aether-v0.2.2")
       {
         continue;
       }
@@ -475,12 +475,12 @@ mod tests {
     assert!(super::source_matches(
       "browser",
       "isos",
-      "isos.ui.browser@aether-v0.2.3"
+      "isos.ui.browser@aether-v0.2.2"
     ));
     assert!(!super::source_matches(
       "browser",
       "isos",
-      "isos.ui.browser_other@aether-v0.2.3"
+      "isos.ui.browser_other@aether-v0.2.2"
     ));
   }
 
@@ -620,7 +620,7 @@ mod tests {
     for stem in ["launcher", "install"] {
       for module in [format!("isos.{stem}"), format!("isos.{stem}.build")] {
         let event = json!({"timestamp":"2026-11-29T00:00:00Z","level":"info",
-          "source":format!("{module}@aether-v0.2.3"),"event_code":"diagnostic_message","message":"ready"});
+          "source":format!("{module}@aether-v0.2.2"),"event_code":"diagnostic_message","message":"ready"});
         island_foundation::logging::append_record(
           store.root(),
           stem,
@@ -768,7 +768,7 @@ mod tests {
         .create(true)
         .open(path)
         .unwrap();
-      writeln!(file, "{}", json!({"timestamp":time,"level":"info","source":format!("{core}.runtime.health.worker@aether-v0.2.3"),"event_code":"diagnostic_message","message":core,"run_id":run_id})).unwrap();
+      writeln!(file, "{}", json!({"timestamp":time,"level":"info","source":format!("{core}.runtime.health.worker@aether-v0.2.2"),"event_code":"diagnostic_message","message":core,"run_id":run_id})).unwrap();
     }
     let mut cursor = None;
     let mut seen = Vec::new();
@@ -804,7 +804,7 @@ mod tests {
     let eos = core_paths(&store, &paths)[1].clone();
     fs::create_dir_all(eos.parent().unwrap()).unwrap();
     let target = temp.path().join("outside");
-    fs::write(&target, format!("{}\n", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.fake@aether-v0.2.3","event_code":"diagnostic_message","message":"outside"}))).unwrap();
+    fs::write(&target, format!("{}\n", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.fake@aether-v0.2.2","event_code":"diagnostic_message","message":"outside"}))).unwrap();
     fs::remove_file(&eos).unwrap();
     std::os::unix::fs::symlink(&target, &eos).unwrap();
     let page = read_current(&store, &paths, None, query(None, 10)).unwrap();
@@ -829,9 +829,9 @@ mod tests {
       .create(true)
       .open(eos)
       .unwrap();
-    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"old","run_id":"rold"})).unwrap();
+    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:00Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.2","event_code":"diagnostic_message","message":"old","run_id":"rold"})).unwrap();
     writeln!(file, "{}", "x".repeat(20_000)).unwrap();
-    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"new","run_id":"rnew"})).unwrap();
+    writeln!(file, "{}", json!({"timestamp":"2026-11-09T09:00:01Z","level":"error","source":"eos.owner_service.rs@aether-v0.2.2","event_code":"diagnostic_message","message":"new","run_id":"rnew"})).unwrap();
     let page = read_current(&store, &paths, None, query(None, 10)).unwrap();
     assert_eq!(page["lines"].as_array().unwrap().len(), 1);
     assert_eq!(page["lines"][0]["message"], "new");
@@ -853,7 +853,7 @@ mod tests {
       eos,
       format!(
         "{}\n",
-        json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.3","event_code":"diagnostic_message","message":"retained","run_id":"m-previous"})
+        json!({"timestamp":"2026-11-09T09:00:00Z","level":"info","source":"eos.owner_service.rs@aether-v0.2.2","event_code":"diagnostic_message","message":"retained","run_id":"m-previous"})
       ),
     )
     .unwrap();
@@ -903,7 +903,7 @@ mod tests {
     let entry = json!({
       "timestamp":"2026-11-15T12:00:00Z",
       "level":"warn",
-      "source":"ei.runtime.owner.service@aether-v0.2.3",
+      "source":"ei.runtime.owner.service@aether-v0.2.2",
       "event_code":"diagnostic_message","message":"worker unavailable"
     });
     let mut later_entry = entry.clone();

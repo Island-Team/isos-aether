@@ -42,6 +42,7 @@ stateDiagram-v2
 | `isos web` | Open the browser workbench. |
 | `isos tui` | Open the terminal workbench. |
 | `isos open` | Open the local configuration page. |
+| `isos config migrate` | Copy the existing default configuration into the data directory while the manager is stopped. |
 | `isos serve [--ui-live \| --no-ui]` | Serve the UI/API in the foreground; live UI and API-only modes conflict. |
 | `isos run [--no-ui]` | Start the deployment and stay attached. Use --no-ui for a headless foreground launch. |
 | `isos start` | Ask the running manager to start enabled nodes and stay attached to the run. |

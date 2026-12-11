@@ -2,11 +2,11 @@
 
 [中文][doc:sdk.node.registry-and-inspection:zh] | [API][doc:interfaces] > Node registry and inspection
 
-IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging.
+IsOS resolves built-in declarations and verified package contributions into the catalog selected for a graph. The same catalog supports inspection of node types and the owner boundaries that govern instance debugging. Port payloads use the [shared datatype registry][doc:sdk.node.unified-datatype-registration]. The [unified registry and authoring plan][doc:foundation.design] tracks the remaining work.
 
 <a id="registry"></a><a id="registry--custom-node-registry-v023"></a><a id="doc-sdk-node-custom-node-registry-v023"></a>
 
-## Custom node registry (v0.2.3)
+## Custom node registry
 
 IsOS assembles one selected catalog for the graph from its local declarations and the selected EI and EOS owner catalogs. Both registration paths use the same node declaration and port contracts.
 
@@ -77,6 +77,7 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 ```
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.servers.owner-node-debugging]: <../server/isos.md#doc-interfaces-servers-owner-node-debugging>
 [doc:sdk.native]: <native.md>
@@ -84,4 +85,5 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
 [doc:sdk.node.registry-and-inspection:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.type]: <declaration.md#doc-sdk-node-type>
+[doc:sdk.node.unified-datatype-registration]: <../type/descriptors.md#doc-sdk-node-unified-datatype-registration>
 <!-- doc-links:end -->

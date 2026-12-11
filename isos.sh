@@ -26,7 +26,9 @@ import tomllib
 
 root = pathlib.Path(sys.argv[1])
 explicit = os.environ.get("ISOS_CONFIG")
-path = root / "config/isos.toml" if explicit is None else pathlib.Path(explicit)
+home = os.environ.get("ISOS_HOME")
+config_root = pathlib.Path(home) / "config" if home else root / "data/isos/config"
+path = config_root / "isos.toml" if explicit is None else pathlib.Path(explicit)
 if explicit is not None and (not path.is_absolute() or not path.is_file()):
     raise SystemExit("ISOS_CONFIG must name an existing absolute file")
 default = "dev" if (root / "data/isos/dev-build-ready").is_file() else "product"
@@ -83,7 +85,7 @@ log_launcher() {
     fi
     mkdir -p "$selected_dir" 2>/dev/null || return 0
     chmod 700 "$selected_dir" 2>/dev/null || return 0
-    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.3 "$2" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
+    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.2 "$2" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
   fi
   return 0
 }
@@ -103,14 +105,8 @@ case "$MODE" in
     BIN="$BIN/debug/isos"
     [[ -x "$BIN" ]] || { echo "Local IsOS build missing at $BIN; run cargo build --workspace" >&2; exit 127; }
     export ISOS_MODE=dev
-    if (( ! PROFILE_REQUEST )); then
-      export ISOS_HOME="${ISOS_HOME:-$ROOT}"
-      if [[ -f "$ROOT/config/ui.toml" ]]; then
-        export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$ROOT/config/ui.toml}}"
-      fi
-      if [[ -f "$ROOT/config/isos.toml" ]]; then
-        export ISOS_CONFIG="${ISOS_CONFIG:-$ROOT/config/isos.toml}"
-      fi
+    if (( ! PROFILE_REQUEST )) && [[ "${ISLAND_MODE:-}" != system && -z "${ISOS_HOME:-}" ]]; then
+      export ISOS_SOURCE_ROOT="$ROOT"
     fi
     export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$ROOT/ui/dist/tui/index.js}"
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
@@ -143,13 +139,7 @@ if [[ ! -x "$LAUNCHER" ]]; then
   exit 127
 fi
 if (( ! PROFILE_REQUEST )) && [[ "${ISLAND_MODE:-}" != system && -z "${ISOS_HOME:-}" ]]; then
-  export ISOS_HOME="$ROOT"
-  if [[ -f "$ROOT/config/ui.toml" ]]; then
-    export ISOSUI_CONFIG="${ISOSUI_CONFIG:-${ISOS_CONFIG:-$ROOT/config/ui.toml}}"
-  fi
-  if [[ -f "$ROOT/config/isos.toml" ]]; then
-    export ISOS_CONFIG="${ISOS_CONFIG:-$ROOT/config/isos.toml}"
-  fi
+  export ISOS_SOURCE_ROOT="$ROOT"
 fi
 log_launcher info "launcher_exec binary=$LAUNCHER" bootstrap
 if (( STOP_REQUEST )); then

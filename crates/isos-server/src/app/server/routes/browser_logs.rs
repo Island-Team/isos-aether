@@ -244,7 +244,7 @@ mod tests {
     );
     let debug = fs::read_to_string(log_root.join("isos.jsonl")).unwrap();
     assert!(!debug.contains("Canvas measured"));
-    assert!(debug.contains("isos.ui.browser@aether-v0.2.3"));
+    assert!(debug.contains("isos.ui.browser@aether-v0.2.2"));
     let human = fs::read_to_string(log_root.join("isos.log")).unwrap();
     assert!(human.contains("Workbench connected"));
     assert!(!human.contains("Canvas measured"));

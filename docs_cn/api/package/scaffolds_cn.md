@@ -2,7 +2,9 @@
 
 [English][doc:sdk.package.scaffolds:en] | [API][doc:interfaces] > 软件包脚手架
 
-SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.json`、起始源码，以及面向所选归属方接口的资格检查用例。
+SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.toml`、起始源码，以及面向所选归属方接口的资格检查用例。
+
+[统一注册及编写计划][doc:foundation.design]记录其余软件包工作。
 
 ## 创建软件包
 
@@ -19,7 +21,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 | 路径 | 用途 |
 | --- | --- |
-| `isos-package.json` | SDK 构建器读取的软件包源码入口。 |
+| `isos-package.toml` | SDK 构建器读取的软件包源码入口。 |
 | `worker.py` | EI Python SDK 的起始工作进程。 |
 | `qualification/ei-worker.json` | EI 工作进程探测用例。 |
 | `.gitignore` | 忽略本地构建产物与 Python 字节码。 |
@@ -28,18 +30,20 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ## 软件包源码入口
 
-[v3 源码入口模式](../../../contract/schemas/isos/package-source.v3.json)定义当前 `isos-package.json` 条目。以下是为 `vendor/counter` 生成的默认载荷。每次创建脚手架时都会生成独立的 UUID，请保留命令写入的值。
+[TOML v1 源码入口模式](../../../contract/schemas/isos/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
 
-```json
-{
-  "package": {
-    "id": "vendor/counter",
-    "version": "0.2.0",
-    "uuid": "a5e5e8df-cad6-486a-acfa-7dbf48105c15",
-    "kind": "component"
-  },
-  "nodes": [{"interface": "ei.owner.stage.v1", "target": "worker"}]
-}
+```toml
+format_version = 1
+
+[package]
+id = "vendor/counter"
+version = "0.2.0"
+uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15"
+kind = "component"
+
+[[nodes]]
+interface = "ei.owner.stage.v1"
+target = "worker"
 ```
 
 ### 软件包身份
@@ -74,29 +78,39 @@ isos pkg new vendor/counter --output ./counter-dev
 | `package_config` | 可选对象，描述 JSON 描述符、TOML 模板及检查器。对象存在时，省略 `descriptor` 和 `template` 分别使用 `config/descriptor.json` 和 `config/package.toml`。 |
 | `compatibility`、`dependencies` | 可选的归属方与产品兼容性声明，以及已验证的精确依赖引用。 |
 
-以下源码入口通过 `node.json` 补充目录声明，通过 `launch.json` 声明包级运行服务。文件名由作者选择，两条路径均相对于检出根目录。空的 `package_config` 对象选择标准描述符及 TOML 模板。
+以下源码入口通过 `node.json` 补充目录声明，通过 `launch.json` 声明包级运行服务。文件名由作者选择，两条路径均相对于检出根目录。空的 `[package_config]` 表选择标准描述符及 TOML 模板。
 
-```json
-{
-  "package": {
-    "id": "vendor/camera-service",
-    "version": "0.2.0",
-    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
-  },
-  "contributions": "node.json",
-  "launch": "launch.json",
-  "files": ["bin/camera-service"],
-  "package_config": {}
-}
+```toml
+format_version = 1
+contributions = "node.json"
+launch = "launch.json"
+files = ["bin/camera-service"]
+
+[package]
+id = "vendor/camera-service"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+
+[package_config]
 ```
 
 软件包可链接清单及启动配置，并自行组织源码。各链接文件路径相对于检出根目录。启动文件使用已有服务模式，入口路径相对于归档根，`depends_on` 声明须先就绪的提供者。提供者须来自同一已验证发行版，并在同一个 EOS 实例中选中。文件及服务声明顺序不决定优先级。管理器根据准入的依赖图启动，并按相反顺序停止服务。运行配置、所选节点绑定和归属方就绪状态决定服务能否启动。
 
 SDK 构建器可从贡献声明生成节点集。需要顶层适配器声明或完整图贡献的软件包使用自定义构建流程。
 
+**软件包自有 Protobuf。** 在 TOML 入口中添加 `[protobuf]`，并通过 `sources` 列出各个自有输入文件。路径相对于 `root`，默认根目录为 `proto`。构建器通过已准备的 EI 启动器调用本地 Protobuf 编译器，使用官方契约和所列源码。
+
+```toml
+[protobuf]
+root = "proto"
+sources = ["example/types.proto"]
+```
+
+构建器保留源码的精确字节，并将生成的节点、数据类型目录及其索引写入归档。管理器验证文件摘要，并核对目录条目与发行清单。TOML 软件包可以只发布数据类型，无需节点构建目标。参阅[发行清单][doc:sdk.package.package-release-contract]。
+
 **登记。** `pkg add-path` 显式授权构建指定检出目录。管理器验证归档，记录开发源码绑定和已验证软件包回执。已安装软件包 API 可列出回执。已保存图选择精确软件包、节点及数据类型声明和服务。Check 和 Apply 校验选中的声明，Run 启动已准入服务。源码入口本身不会登记节点或启动服务。
 
-**现有检出。** 构建或编辑依赖前，将旧源码入口转换为 `isos-package.json`。将表及数组转换为等价 JSON 对象时保留软件包 UUID。
+**迁移 JSON 检出。** 引导式 Build 和依赖编辑读取 `format_version = 1` 的 `isos-package.toml`。如果检出原来使用 `isos-package.json`，请将各值改写成上文所述的等价 TOML 表和数组，保留软件包 UUID 和精确依赖引用，移除已退役的源码入口，然后重新构建并运行 Check。此操作更换编写入口，历史发行清单、归档和安装回执保留原有标识。
 
 ## 为脚手架添加检查器
 
@@ -150,28 +164,25 @@ tar --format=ustar -C "$kit_stage" -czf checker-kit.tar.gz runtime
 sha256sum checker-kit.tar.gz
 ```
 
-**自定义现有检出。** 在 `isos-package.json` 中添加 `package_config` 对象，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `package_config.checker` 对象。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。已有发行清单与归档生成流程的项目可使用资格验证中的自定义构建路径。
+**自定义现有检出。** 在 `isos-package.toml` 中添加 `[package_config]` 表，填写相对于软件包的 `descriptor` 和 `template` 路径。源描述符使用架构 `0.1.0` 定义表单，可用于没有检查器或节点目标的软件包。要编译并打包检查器，添加包含 `language` 和 `target` 的 `package_config.checker` 对象。Rust 使用 Cargo 二进制目标，C++ 使用相对源文件路径，Python 使用相对脚本路径。Python 还需要相对软件包的 `runtime` 目录。若检查器需要编译后的 CPython 扩展模块，请按上文配置契约中的 Python 检查器布局自行准备运行时。可在 `package_config.checker.inputs` 中声明文件输入，使用检查器契约中的 `id`、`section` 和 `field` 字段。构建器暂存这些工件，验证配置，并填入摘要及适用的发行描述符版本。已有发行清单与归档生成流程的项目可使用资格验证中的自定义构建路径。
 
 ## 为脚手架添加公开发行元数据
 
 面向软件包中心的 Rust、Python 或 C++ 软件包应在 `package.source_url` 填写 HTTPS GitHub 仓库地址，并声明描述及许可证。公开源码构建从 Git 检出根目录读取提交标识。此片段为现有 `package` 对象添加元数据，并设置可选的产品版本范围。
 
-```json
-{
-  "package": {
-    "id": "vendor/camera",
-    "version": "0.2.0",
-    "uuid": "16ecf74b-ff53-4eb3-a849-1f49b2ead970",
-    "kind": "component",
-    "description": "Camera sample processing",
-    "license": "Apache-2.0",
-    "source_url": "https://github.com/vendor/camera"
-  },
-  "compatibility": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.3.0"
-  }
-}
+```toml
+[package]
+id = "vendor/camera"
+version = "0.2.0"
+uuid = "16ecf74b-ff53-4eb3-a849-1f49b2ead970"
+kind = "component"
+description = "Camera sample processing"
+license = "Apache-2.0"
+source_url = "https://github.com/vendor/camera"
+
+[compatibility]
+isos_min_inclusive = "0.2.2"
+isos_max_exclusive = "0.3.0"
 ```
 
 保留自己脚手架生成的 UUID 和节点目标。`kind` 默认为 `component`。软件包中心接受不超过 1,000 个 UTF-8 字节的非空描述和不超过 128 个字节的非空许可证。IsOS 从仓库与精确的 `v<version>` 标签派生发行 URL 和 `payload.tar.gz` 下载 URL。`--version` 为两个 URL 指定同一版本。公开软件包默认兼容范围从构建器当前的 IsOS 版本开始，到下一个次版本之前。Python 软件包会在显式声明的能力之外保留必需的 EI 工作进程能力。
@@ -180,12 +191,13 @@ sha256sum checker-kit.tar.gz
 
 ## 在脚手架中锁定依赖
 
-在 `isos-package.json` 中为 Rust、Python 或 C++ 软件包添加精确依赖。带 UUID 的锁定使用经验证、已安装的依赖发行版所记录的 UUID，或可信[软件包中心][doc:packages]证明的 UUID。
+在 `isos-package.toml` 中为 Rust、Python 或 C++ 软件包添加精确依赖。带 UUID 的锁定使用经验证、已安装的依赖发行版所记录的 UUID，或可信[软件包中心][doc:packages]证明的 UUID。
 
-```json
-{
-  "dependencies": [{"id": "vendor/imaging", "version": "1.1.0", "uuid": "18c78aec-ab04-4f05-a6b7-b5f193613f1a"}]
-}
+```toml
+[[dependencies]]
+id = "vendor/imaging"
+version = "1.1.0"
+uuid = "18c78aec-ab04-4f05-a6b7-b5f193613f1a"
 ```
 
 `pkg build` 输出当前清单格式。每项声明的依赖均包含已验证的 `uuid`。
@@ -196,7 +208,7 @@ sha256sum checker-kit.tar.gz
 isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 ```
 
-使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入 `isos-package.json`，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见软件包操作。
+使用 `--source` 可选择其他检出目录。命令从选定 Center 未过期且通过验证的索引中查找精确发行版，将名称、版本及 UUID 写入检出目录的源码入口，也可使用完整 UUID 查找。已有相同声明时保留原文。要变更冲突的依赖或迁移旧依赖列表，请编辑现有声明并通过同一 Center 核对 UUID。此命令只编辑清单。索引刷新与安装见软件包操作。
 
 编写依赖时，可以用签名包名历史中的别名查找有发布证明的精确发行版。命令记录发行版的原始 ID。对于已使用别名锁定的相同 UUID 和版本，可使用别名或原始 ID 再次运行命令来规范化名称。所选签名索引必须能证明该别名，命令只编辑现有依赖的 ID 字符串。
 
@@ -218,11 +230,13 @@ isos pkg add-path ./counter --allow-source-build
 指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。
 
 <!-- doc-links:start -->
+[doc:foundation.design]: <../../../foundation_design_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.package.contributions]: <contributions_cn.md>
+[doc:sdk.package.package-release-contract]: <manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>
 <!-- doc-links:end -->

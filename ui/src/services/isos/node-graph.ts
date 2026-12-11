@@ -191,7 +191,7 @@ function toWireGraph(graph: NodeGraph): NodeGraph | FlatNodeGraph {
       if (packages[pin.id] && packages[pin.id] !== pin.version) throw new Error(`Package ${pin.id} selects conflicting versions; use separate profiles.`);
       packages[pin.id] = pin.version;
     }
-    result.requirements = { isos_min_inclusive: '0.2.3', isos_max_exclusive: '0.2.4', ...graph.requirements, packages };
+    result.requirements = { isos_min_inclusive: '0.2.2', isos_max_exclusive: '0.2.3', ...graph.requirements, packages };
   }
   return result;
 }

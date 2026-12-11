@@ -65,7 +65,7 @@ def main() -> int:
   mode, action = sys.argv[1:]
   directory = target_dir() / ("debug" if mode == "dev" else "release")
   stamp = target_dir() / f".isos-rust-{mode}-inputs.sha256"
-  outputs = [directory / name for name in PROGRAMS] + [directory / "libisland_foundation.so"]
+  outputs = [directory / name for name in PROGRAMS] + [directory / name for name in ("libisland_foundation.so", "libisland_node_sdk.so")]
   value = fingerprint(mode) + "\n" + output_fingerprint(outputs)
   if action == "check":
     return 0 if stamp.is_file() and stamp.read_text().strip() == value and all(path.is_file() for path in outputs) else 1

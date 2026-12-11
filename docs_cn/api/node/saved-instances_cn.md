@@ -36,8 +36,8 @@
 ```json
 {
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {
       "vendor/custom": "1.2.3"
     }
@@ -48,6 +48,8 @@
 **开发软件包选择：** 软件包引用可使用 `version:"source"`；`requirements.packages` 中对应条目也必须为 `source`。它选择为该 ID 显式登记的本地源码目录，构建当前磁盘内容，包括未提交修改。管理器将其解析为已验证的数字版本供准入使用；保存图保留选择值。同一 ID 的源码与数字版本引用冲突，缺失绑定会拒绝准备。登记与批准流程见[软件包准备][doc:packages]。
 
 产品边界使用 SemVer，包含下界、不包含上界。新图及显式迁移默认从当前 IsOS 版本到下一补丁版（不含）；保存保留已编写的范围。无软件包的图使用空 `packages` 映射。产品、图和软件包版本相互独立。
+
+**从未发布的 0.2.3 检出迁移。** 这些构建生成的图可能要求 IsOS `>=0.2.3,<0.2.4`，因此 `0.2.2` 候选版会拒绝该范围。先审查图的副本及其精确软件包引用的兼容性，再将版本范围调整为包含 `0.2.2`，并对审查后的草稿执行 Check 和 Apply。配置迁移与 `pkg requirements` 保留图中声明的产品范围。
 
 软件包映射汇总所有具体软件包引用，包括节点与适配器固定版本，不取代这些引用。保存和组合自动重新生成汇总，无需已安装软件包。同一图中同一软件包 ID 的两个版本会被拒绝，包括跨 EOS 实例的冲突。手工编辑图必须使汇总与引用一致，才可准入；使用 `isos pkg requirements --graph FILE` 显式刷新。普通读取、安装、验证、Apply 和 Run 不改写图文件。本地安装流程见启动 profile。
 
@@ -69,8 +71,8 @@ IsOS 和 EI 节点路径仍为四段。EOS 节点路径增加实例段：`eos/<i
 {
   "version": "0.2.1",
   "requirements": {
-    "isos_min_inclusive": "0.2.3",
-    "isos_max_exclusive": "0.2.4",
+    "isos_min_inclusive": "0.2.2",
+    "isos_max_exclusive": "0.2.3",
     "packages": {}
   },
   "robots": {

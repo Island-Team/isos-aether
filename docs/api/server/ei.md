@@ -10,7 +10,7 @@ The EI owner exposes private HTTP over a Unix socket and controls access through
 
 EI writes `ei.log` and `ei.jsonl` in the concrete directory selected by the [shared launch policy][doc:design.isos.logger]. Standalone tools append to the resolved shared log root; `ISOS_LOG_DIR` explicitly selects an absolute private directory. IsOS collects bounded operational records through the private owner `/v1/logs` interface; lifecycle and health replies remain separate.
 
-Each record has `timestamp` (RFC 3339 UTC), `level` (`debug`, `info`, `warn`, or `error`), `source`, `event_code`, and `message`. A node source is `<core>.<layer>.<group>.<node>@aether-v0.2.3`. System code uses dotted file segments, for example `ei.owner_service.py@aether-v0.2.3`. Optional fields include `run_id`, `correlation_id`, and bounded, sanitized `fields`. The JSONL record itself has no display prefix. EI redacts secrets, URLs, prompts, media, and raw payloads before writing.
+Each record has `timestamp` (RFC 3339 UTC), `level` (`debug`, `info`, `warn`, or `error`), `source`, `event_code`, and `message`. A node source is `<core>.<layer>.<group>.<node>@aether-v0.2.2`. System code uses dotted file segments, for example `ei.owner_service.py@aether-v0.2.2`. Optional fields include `run_id`, `correlation_id`, and bounded, sanitized `fields`. The JSONL record itself has no display prefix. EI redacts secrets, URLs, prompts, media, and raw payloads before writing.
 
 The owner records worker start, unexpected exit, and Stop in the same file. A log record is diagnostic evidence, not a command or proof of physical success. A failed log write does not change the owner lifecycle reply.
 
@@ -54,7 +54,7 @@ The EI owner's private `POST /v1/node-input` accepts `schema_version:1`, `core:"
 
 [Setup exchange](ei.md#setup)
 
-The selected `ei-config` identity reports product `0.2.3`, graph `0.2.1`, node type `0.2`, `supported_graph_versions:["0.2.1"]`, `supported_node_type_versions:["0.2"]`, sorted graph-selectable stage types, and setup schema `3`. Direct-only cognition types appear in the catalog but are omitted from `supported_node_types` because normal graph setup rejects them. Its features include `setup-v3`, `catalog`, `custom-node-v1`, `graph-0.2-ei-projection`, `health-only-owner-v1`, `activation-owner-v1`.
+The selected `ei-config` identity reports product `0.2.2`, graph `0.2.1`, node type `0.2`, `supported_graph_versions:["0.2.1"]`, `supported_node_type_versions:["0.2"]`, sorted graph-selectable stage types, and setup schema `3`. Direct-only cognition types appear in the catalog but are omitted from `supported_node_types` because normal graph setup rejects them. Its features include `setup-v3`, `catalog`, `custom-node-v1`, `graph-0.2-ei-projection`, `health-only-owner-v1`, `activation-owner-v1`.
 
 The selected `ei` runtime probe reports `managed-config-v1`, `eos-gateway-client-v2`, `ei-evidence-scheduler-v1`. IsOS compares required features and selected executable bytes before Apply, Run, and Restart. A probe is read-only and cannot grant process or actuator authority.
 
@@ -78,7 +78,7 @@ IsOS invokes the selected `ei-config` process with one bounded JSON request for 
 }
 ```
 
-The identity reports source product version `0.2.3`, graph version `0.2.1`, node type version `0.2`, exact supported sets, setup schema version `3`, and selected features. EI's required EOS Gateway, Capability, and Skill service versions are independent wire identities.
+The identity reports source product version `0.2.2`, graph version `0.2.1`, node type version `0.2`, exact supported sets, setup schema version `3`, and selected features. EI's required EOS Gateway, Capability, and Skill service versions are independent wire identities.
 
 For a valid `validate` request, EI returns no files. A rejected node returns a JSON Pointer to the exact field and a stable code; the message is diagnostic text.
 

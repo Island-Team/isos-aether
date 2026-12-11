@@ -29,6 +29,9 @@ fn main() {
     cli.command,
     Some(
       app::cli::CommandLine::Stop { .. }
+        | app::cli::CommandLine::Config {
+          command: app::cli::ConfigCommand::Migrate
+        }
         | app::cli::CommandLine::Install { .. }
         | app::cli::CommandLine::Update
         | app::cli::CommandLine::Upgrade { .. }
