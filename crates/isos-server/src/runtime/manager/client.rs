@@ -102,10 +102,7 @@ pub(crate) fn manager_status_for_http(paths: &config::Paths, name: &str) -> Resu
     "manager status deadline expired"
   );
   let response: ApiResponse = serde_json::from_slice(&line)?;
-  ensure!(
-    response.schema_version == "0.1.0",
-    "manager response schema_version must be 0.1.0"
-  );
+  response.validate()?;
   if !response.ok {
     return Err(anyhow::Error::new(RemoteDiagnosticError {
       message: response
@@ -314,10 +311,7 @@ pub(crate) fn manager_request(paths: &config::Paths, request: WireCommand) -> Re
     );
   }
   let response: ApiResponse = serde_json::from_slice(&line)?;
-  ensure!(
-    response.schema_version == "0.1.0",
-    "manager response schema_version must be 0.1.0"
-  );
+  response.validate()?;
   if !response.ok {
     return Err(anyhow::Error::new(RemoteDiagnosticError {
       message: response

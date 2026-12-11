@@ -30,7 +30,7 @@ isos pkg new vendor/counter --output ./counter-dev
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/schemas/isos/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
+[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
 
 ```toml
 format_version = 1

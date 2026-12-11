@@ -693,7 +693,7 @@ IsOS 填入来源 `isos.ui.browser@aether-v0.2.2`、接收时间及当前服务�
 <a id="manager_protocol--概览"></a>
 **概览：**
 
-IsOS CLI 和回环 HTTP 服务器通过 owner 专用 Unix socket 调用 IsOS 管理器。此 wire 为 `isos.manager@v1`，独立于 HTTP schema、图版本和 owner setup。管理器串行化部署写操作。
+IsOS CLI 和回环 HTTP 服务器通过 owner 专用 Unix socket 调用 IsOS 管理器。此 wire 为 `isos.manager@v1`，独立于 HTTP schema、图版本和 owner setup。管理器串行化部署写操作。 CLI 和管理器直接使用同一套 Rust 请求与响应类型。
 
 启动和重启先验证已保存的 `0.2.1` 图及其精确字节修订，再准备启动计划；当前归属方读取器接收独立版本化的 `0.2.1` 本地投影。部署计划始终使用受管理的准入流程，包括控制授权和 owner 就绪检查。
 

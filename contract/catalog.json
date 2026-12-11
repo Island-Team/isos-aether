@@ -517,12 +517,9 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/http-envelope.v0.1.0.json",
-        "schemas/isos/manager-request.v0.1.0.json",
-        "schemas/isos/manager-reply.v0.1.0.json",
-        "schemas/isos/setup-reply.v3.json"
+        "foundation/schemas/setup/setup-reply.v3.json"
       ],
-      "purpose": "Isos control schemas.",
+      "purpose": "Define the setup reply consumed across the three cores.",
       "origin": "authored"
     },
     {
@@ -536,7 +533,7 @@
         "shared-contracts"
       ],
       "paths": [
-        "schemas/isos/package-source-toml.v1.json"
+        "foundation/schemas/package/package-source-toml.v1.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
       "origin": "authored"
@@ -611,6 +608,7 @@
     "egia.contracts.perception.model.posture_response.v1",
     "eos.contracts.perception.model.gemma_posture_request.v1",
     "eos.contracts.perception.model.gemma_posture_response.v1",
+    "https://island.team/isos/contracts/http/envelope.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.1.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.2.json",
@@ -623,6 +621,8 @@
     "https://island.team/isos/contracts/isos/packages-models.v0.1.2.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.3.json",
     "https://island.team/isos/contracts/isos/packages-models.v0.1.4.json",
+    "https://island.team/isos/contracts/manager/reply.v0.1.0.json",
+    "https://island.team/isos/contracts/manager/request.v0.1.0.json",
     "https://island.team/isos/contracts/node/node-instance.schema.json",
     "https://island.team/isos/contracts/node/node-instance.v2.schema.json",
     "https://island.team/isos/contracts/node/node-type.schema.json",

@@ -30,7 +30,7 @@ Use `--interface isos_node_v1` for an EOS software plugin. Use `--with-check` to
 
 ## Package source entry
 
-The [TOML v1 source entry schema](../../../contract/schemas/isos/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
+The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
 
 ```toml
 format_version = 1

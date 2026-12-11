@@ -165,7 +165,7 @@ Readiness uses the selected EI stage catalog accepted at admission. An EI or EOS
 <a id="http_envelope--overview"></a>
 **Overview:**
 
-The loopback API exposes several domains under `/api/isos/v1/`. Each handler returns a JSON envelope. Domain pages own route payloads; this page owns transport-wide rules. The API schema is independent of the IsOS product, graph, package, and owner protocol versions.
+The loopback API exposes several domains under `/api/isos/v1/`. Each handler returns a JSON envelope. Domain pages own route payloads; this page owns transport-wide rules. The API schema is independent of the IsOS product, graph, package, and owner protocol versions. The server constructs the envelope in Rust and the Workbench checks it in TypeScript.
 
 <a id="http_envelope--request-admission"></a>
 
@@ -691,7 +691,7 @@ Boundary index · [Runtime HTTP](isos.md#http_runtime)
 <a id="manager_protocol--overview"></a>
 **Overview:**
 
-The IsOS CLI and loopback HTTP server call the IsOS-owned manager over an owner-only Unix socket. This wire is `isos.manager@v1`; it is separate from HTTP schema, graph version, and owner setup. The manager serializes deployment mutations.
+The IsOS CLI and loopback HTTP server call the IsOS-owned manager over an owner-only Unix socket. This wire is `isos.manager@v1`; it is separate from HTTP schema, graph version, and owner setup. The manager serializes deployment mutations. The CLI and manager use the same Rust request and response types.
 
 Start and restart validate the saved `0.2.1` graph and its exact byte revision before preparing a launch; current owner-local readers receive their separately versioned `0.2.1` projections. The resulting deployment plan always uses managed admission, including control grants and owner readiness checks.
 

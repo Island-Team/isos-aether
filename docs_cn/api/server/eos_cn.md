@@ -587,7 +587,6 @@ EOS 使用共享归属方调试契约，`core` 为 `eos`。IsOS 将 EOS 五段�
 [doc:sdk.native]: <../node/native_cn.md>
 [doc:sdk.node.node-declaration-rules]: <../node/declaration_cn.md#doc-sdk-node-node-declaration-rules>
 [doc:types.hardware]: <../type/hardware_cn.md>
-[doc:types.hardware.command-receipt]: <../type/hardware_cn.md#doc-types-hardware-command-receipt>
 [doc:types.hardware.jointdeltacommandv02]: <../type/hardware/manipulator_cn.md#doc-types-hardware-jointdeltacommandv02>
 [doc:types.hardware.jointpositioncommandv02]: <../type/hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

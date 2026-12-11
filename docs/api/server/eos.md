@@ -582,7 +582,6 @@ EOS uses the shared owner-debugging contract with `core:"eos"`. IsOS converts EO
 [doc:sdk.native]: <../node/native.md>
 [doc:sdk.node.node-declaration-rules]: <../node/declaration.md#doc-sdk-node-node-declaration-rules>
 [doc:types.hardware]: <../type/hardware.md>
-[doc:types.hardware.command-receipt]: <../type/hardware.md#doc-types-hardware-command-receipt>
 [doc:types.hardware.jointdeltacommandv02]: <../type/hardware/manipulator.md#doc-types-hardware-jointdeltacommandv02>
 [doc:types.hardware.jointpositioncommandv02]: <../type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

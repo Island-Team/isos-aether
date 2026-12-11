@@ -1,15 +1,5 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::sync::LazyLock;
-
-static REQUEST_SCHEMA: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
-  let schema: Value = serde_json::from_str(include_str!(
-    "../../../../contract/schemas/isos/manager-request.v0.1.0.json"
-  ))
-  .expect("manager request schema JSON");
-  jsonschema::validator_for(&schema).expect("valid manager request schema")
-});
-
 /// The owner-only socket contract. Each operation carries only the fields it
 /// can use; unknown fields and operations fail before reaching the manager.
 #[derive(Deserialize, Serialize)]
@@ -88,15 +78,31 @@ impl WireRequest {
     }
   }
 
+  pub(crate) fn decode(bytes: &[u8]) -> anyhow::Result<Self> {
+    let request: Self = serde_json::from_slice(bytes)?;
+    request.validate()?;
+    if matches!(
+      request.command,
+      WireCommand::ManagerIdentity
+        | WireCommand::ManagerShutdown
+        | WireCommand::ServicesList
+        | WireCommand::ServicesValidate
+        | WireCommand::ServicesStatus
+    ) {
+      // Serde's tagged unit variants accept an explicit null content field.
+      let value = serde_json::from_slice::<Value>(bytes)?;
+      anyhow::ensure!(
+        value.get("payload").is_none(),
+        "invalid_request: this manager operation takes no payload"
+      );
+    }
+    Ok(request)
+  }
+
   pub(crate) fn validate(&self) -> anyhow::Result<()> {
     anyhow::ensure!(
       self.schema_version == "0.1.0",
       "unsupported_schema_version: manager schema_version must be 0.1.0"
-    );
-    let value = serde_json::to_value(self)?;
-    anyhow::ensure!(
-      REQUEST_SCHEMA.is_valid(&value),
-      "invalid_request: manager request violates canonical schema"
     );
     Ok(())
   }
@@ -206,11 +212,27 @@ impl WireCommand {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ApiResponse {
   pub(crate) schema_version: String,
   pub(crate) ok: bool,
   pub(crate) data: Value,
+  #[serde(deserialize_with = "Deserialize::deserialize")]
   pub(crate) error: Option<WireError>,
+}
+
+impl ApiResponse {
+  pub(crate) fn validate(&self) -> anyhow::Result<()> {
+    anyhow::ensure!(
+      self.schema_version == "0.1.0",
+      "manager response schema_version must be 0.1.0"
+    );
+    anyhow::ensure!(
+      self.ok == self.error.is_none(),
+      "invalid manager response outcome"
+    );
+    Ok(())
+  }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -232,37 +254,27 @@ mod wire_tests {
     ))
     .unwrap();
     for value in fixtures["valid"].as_array().unwrap() {
-      assert!(
-        REQUEST_SCHEMA.is_valid(value),
-        "invalid shared fixture: {value}"
-      );
-      let request: WireRequest = serde_json::from_value(value.clone()).unwrap();
-      request.validate().unwrap();
+      let request = WireRequest::decode(&serde_json::to_vec(value).unwrap()).unwrap();
       assert_eq!(serde_json::to_value(request).unwrap(), *value);
     }
     for value in fixtures["invalid"].as_array().unwrap() {
-      assert!(!REQUEST_SCHEMA.is_valid(value));
-      let result = serde_json::from_value::<WireRequest>(value.clone())
-        .map_err(anyhow::Error::from)
-        .and_then(|request| request.validate());
+      let result = WireRequest::decode(&serde_json::to_vec(value).unwrap());
       assert!(result.is_err(), "accepted invalid shared fixture: {value}");
     }
-    let schema: Value = serde_json::from_str(include_str!(
-      "../../../../contract/schemas/isos/manager-reply.v0.1.0.json"
-    ))
-    .unwrap();
-    let validator = jsonschema::validator_for(&schema).unwrap();
     let fixtures: Value = serde_json::from_str(include_str!(
       "../../../../tests/fixtures/isos-interfaces/isos-manager-reply.json"
     ))
     .unwrap();
     for value in fixtures["valid"].as_array().unwrap() {
-      assert!(validator.is_valid(value));
       let reply: ApiResponse = serde_json::from_value(value.clone()).unwrap();
+      reply.validate().unwrap();
       assert_eq!(serde_json::to_value(reply).unwrap(), *value);
     }
     for value in fixtures["invalid"].as_array().unwrap() {
-      assert!(!validator.is_valid(value));
+      let result = serde_json::from_value::<ApiResponse>(value.clone())
+        .map_err(anyhow::Error::from)
+        .and_then(|reply| reply.validate());
+      assert!(result.is_err(), "accepted invalid reply fixture: {value}");
     }
   }
 
@@ -273,11 +285,10 @@ mod wire_tests {
       r#"{"schema_version":"0.1.0","op":"deployment_stop","deployment":"default"}"#,
       r#"{"schema_version":"0.1.0","op":"deployment_stop","payload":{"deployment":"default","service_id":"x"}}"#,
       r#"{"schema_version":"0.1.0","op":"manager_shutdown","payload":{"deployment":"default"}}"#,
+      r#"{"schema_version":"0.1.0","op":"manager_shutdown","payload":null}"#,
       r#"{"schema_version":"0.1.0","op":"unknown"}"#,
     ] {
-      let result = serde_json::from_str::<WireRequest>(source)
-        .map_err(anyhow::Error::from)
-        .and_then(|request| request.validate());
+      let result = WireRequest::decode(source.as_bytes());
       assert!(result.is_err(), "accepted invalid request: {source}");
     }
   }
