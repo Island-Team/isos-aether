@@ -26,6 +26,145 @@ def free_port() -> str:
         return str(listener.getsockname()[1])
 
 
+def ui_exchange(port: int, route: str, body: dict | None = None) -> tuple[int, dict]:
+    origin = f"http://127.0.0.1:{port}"
+    method = "GET" if body is None else "POST"
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+    try:
+        connection.request(
+            method,
+            f"/api/isos/v1/{route}",
+            body=None if body is None else json.dumps(body),
+            headers={"Origin": origin, "Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        raw = response.read(8 * 1024 * 1024 + 1)
+        assert len(raw) <= 8 * 1024 * 1024
+        return response.status, json.loads(raw)
+    finally:
+        connection.close()
+
+
+UI_TEXT_NODE = "isos/ui/text/goal"
+UI_SNAPSHOT_NODE = "eos/primary/interface/egress/ui-snapshot"
+
+
+def add_ui_text_profile(graph: dict) -> None:
+    pools = graph["eos_instances"]["primary"].setdefault("pools", {})
+    pools["ui_probe_status"] = {
+        "kind": "status",
+        "source_node": "eos/primary/hardware/mock/arm_observer",
+        "source_port": "observation",
+        "type_id": "arm_monitor_state@v0.2",
+        "max_sample_bytes": 4096,
+        "capacity_bytes": 65536,
+        "max_age_ms": 1000,
+    }
+    graph["nodes"].update(
+        {
+            UI_TEXT_NODE: {
+                "node_type": "isos.ui.text.input@v0.2",
+                "label": "Fixture text input",
+            },
+            UI_SNAPSHOT_NODE: {
+                "node_type": "eos.interface.egress.status_snapshot@v0.2",
+                "label": "Fixture snapshot",
+                "resources": {
+                    "arm": {
+                        "pool": "ui_probe_status",
+                        "access": "copy",
+                        "max_age_ms": 1000,
+                        "max_borrowed_bytes": 4096,
+                        "max_copy_bytes": 262144,
+                    }
+                },
+            },
+            "ei/cognition/context/ui-probe": {
+                "node_type": "ei.cognition.context.robot_event@v0.2",
+                "label": "Fixture goal receiver",
+                "inputs": {
+                    "goal": {"node": UI_TEXT_NODE, "output": "text"},
+                    "snapshot": {"node": UI_SNAPSHOT_NODE, "output": "snapshot"},
+                },
+            },
+        }
+    )
+
+
+def exercise_ui_events(
+    port: int, run: dict, runtime: Path, record: Callable[[str, dict], None]
+) -> tuple[dict, dict]:
+    status, catalog = ui_exchange(port, "catalog/node-types")
+    assert status == 200 and catalog["ok"], catalog
+    expected = {
+        "isos.ui.button.trigger@v0.2": {"component": "button", "event": "activate"},
+        "isos.ui.text.input@v0.2": {"component": "text_input", "event": "submit"},
+    }
+    renderers = {}
+    for node in catalog["data"]["types"]:
+        if node["id"] not in expected:
+            continue
+        assert node["implementation"] == {
+            "kind": "built_in",
+            "interface": "isos.ui.node.v1",
+            "version": "1",
+        }, node
+        [component] = [
+            entry for entry in node["extensions"] if entry["id"] == "isos.ui.component"
+        ]
+        renderers[node["id"]] = component["config"]
+    assert renderers == expected, renderers
+    record("ui-renderers", renderers)
+
+    event = {
+        "schema_version": "0.2.0",
+        "source_node": "isos/ui/button/trigger",
+        "output": "activation",
+        "data_type": "button_activation@v0.2",
+        "run_id": run["run_id"],
+        "active_revision": run["revision"],
+        "payload": {"event_id": "ui-parity-activate", "kind": "activate"},
+    }
+    stale = {**event, "active_revision": "0" * 64}
+    status, reply = ui_exchange(port, "nodes/events", stale)
+    assert status == 409 and not reply["ok"], reply
+    record("ui-button-stale", reply)
+    status, reply = ui_exchange(port, "nodes/events", event)
+    assert status == 200 and reply["ok"], reply
+    assert reply["data"]["event_id"] == event["payload"]["event_id"], reply
+    assert reply["data"]["status"] in {"accepted", "running", "succeeded"}, reply
+    record("ui-button-accepted", reply)
+    text = {
+        "schema_version": 2,
+        "node": UI_TEXT_NODE,
+        "op": "goal",
+        "run_id": run["run_id"],
+        "active_revision": run["revision"],
+        "event_id": "id1_0123456789abcdef0123456789abcdef",
+        "text": "Record a fixture goal without starting the model session.",
+    }
+    retired = {key: value for key, value in text.items() if key != "event_id"}
+    retired.update(schema_version=1, request_id="old-ui")
+    status, reply = ui_exchange(port, "nodes/robot", retired)
+    assert status == 400 and not reply["ok"], reply
+    record("ui-text-retired-wire", reply)
+    status, reply = ui_exchange(port, "nodes/robot", {**text, "text": " "})
+    assert status == 400 and not reply["ok"], reply
+    record("ui-text-invalid", reply)
+    status, reply = ui_exchange(port, "nodes/robot", text)
+    assert status == 200 and reply["ok"], reply
+    assert reply["data"]["event_id"] == text["event_id"], reply
+    record("ui-text-accepted", reply)
+    [retention] = (runtime / "text-input").glob("*.json")
+    [message] = json.loads(retention.read_bytes())
+    assert message["source_id"] == UI_TEXT_NODE and message["text"] == text["text"], (
+        message
+    )
+    assert message["sequence"] == 0, message
+    record("ui-text-publication", message)
+    return event, text
+
+
 def scoped_owners(runtime: Path) -> list[int]:
     prefix = os.fsencode(runtime) + b"/"
     result = []
@@ -400,6 +539,7 @@ def run(
     local_overrides: dict[str, str] | None = None,
     *,
     observe_mock: bool = False,
+    ui_events: bool = False,
     external_ei_package: bool = False,
     checker_kit: tuple[Path, str] | None = None,
 ) -> None:
@@ -482,6 +622,11 @@ def run(
             graph_bytes = (json.dumps(graph, indent=2) + "\n").encode()
             graph_path.write_bytes(graph_bytes)
             (evidence / "external-graph.nodes.json").write_bytes(graph_bytes)
+        if ui_events:
+            add_ui_text_profile(graph)
+            graph_bytes = (json.dumps(graph, indent=2) + "\n").encode()
+            graph_path.write_bytes(graph_bytes)
+            (evidence / "ui-profile.nodes.json").write_bytes(graph_bytes)
         revision = hashlib.sha256(graph_bytes).hexdigest()
         with (evidence / "manager.log").open("w") as log:
             manager = subprocess.Popen(
@@ -558,6 +703,13 @@ def run(
                         "5",
                     )
                     record("arm-observation", json.loads(sample.stdout))
+                ui_event = (
+                    exercise_ui_events(
+                        int(env["ISOS_HTTP_PORT"]), owner_run, runtime, record
+                    )
+                    if ui_events
+                    else None
+                )
                 stopped = json.loads(command("deployment", "stop").stdout)
                 record("stop", stopped)
                 assert stopped["terminal"]["run_id"] == running["run_id"], stopped
@@ -570,6 +722,17 @@ def run(
                     confirm_external_ei_stop(
                         runtime, owner_run, worker_pid, entrypoint, record
                     )
+                if ui_event:
+                    button, text = ui_event
+                    for name, route, event in (
+                        ("button", "nodes/events", button),
+                        ("text", "nodes/robot", text),
+                    ):
+                        code, reply = ui_exchange(
+                            int(env["ISOS_HTTP_PORT"]), route, event
+                        )
+                        assert code == 409 and not reply["ok"], reply
+                        record(f"ui-{name}-after-stop", reply)
                 status = json.loads(command("status", "--json").stdout)
                 record("stopped", status)
                 assert status["state"] == "stopped", status
@@ -607,6 +770,9 @@ if __name__ == "__main__":
         help="capture one real EOS mock arm observation for independent scoring",
     )
     parser.add_argument(
+        "--ui-events", action="store_true", help="exercise the native UI event contract"
+    )
+    parser.add_argument(
         "--external-ei-package",
         action="store_true",
         help="exercise the generated Python checker and worker from an installed package",
@@ -636,6 +802,7 @@ if __name__ == "__main__":
             args.product_prefix.resolve() / "bin/isos",
             evidence,
             observe_mock=args.observe_mock,
+            ui_events=args.ui_events,
             external_ei_package=args.external_ei_package,
             checker_kit=checker_kit,
         )
@@ -656,4 +823,5 @@ if __name__ == "__main__":
                 ),
             },
             observe_mock=args.observe_mock,
+            ui_events=args.ui_events,
         )
