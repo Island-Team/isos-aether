@@ -523,15 +523,15 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 `tests/ei/ei/test_isolated.py` 是直接调用的夹具单元测试，覆盖模式准入、模型可用性、两个 System 1 类型的等价行为、VLA 输出拒绝、影子预测、记忆策略、健康状态和 Stop。`tests/ei/ei/test_isolated_native.py` 编译夹具 `isos_node_v1` 库，并经 EI 宿主检查原生输入、输出与 Stop。从仓库根目录运行 `PYTHONPATH=ei ei/.venv/bin/python -m pytest tests/ei/ei/test_isolated.py tests/ei/ei/test_isolated_native.py -q`。测试使用固定时钟，不需要物理设备或模型权重。
 
-<a id="direct-policy"></a><a id="直接调用策略"></a><a id="invocation-carrier-and-timing"></a><a id="policy-vla-输入载荷"></a><a id="vla-输入载荷"></a><a id="policy-vlainputv02-结构"></a><a id="vla_inputv02-结构"></a><a id="policy-调用载体与时序"></a><a id="调用载体与时序"></a>
+<a id="direct-policy"></a><a id="doc-sdk-ei-library-direct-call-policies"></a><a id="直接调用策略"></a><a id="invocation-carrier-and-timing"></a><a id="policy-vla-输入载荷"></a><a id="vla-输入载荷"></a><a id="policy-vlainputv02-结构"></a><a id="vla_inputv02-结构"></a><a id="policy-调用载体与时序"></a><a id="调用载体与时序"></a>
 
 [直接调用策略][doc:node.ei-cognition.policy]
 
-<a id="direct-predictor"></a><a id="直接调用预测器"></a><a id="predictor-预测载荷与行为"></a><a id="预测载荷与行为"></a><a id="predictor-predictionv02-结构"></a><a id="predictionv02-结构"></a><a id="predictor-调用载体与时序"></a><a id="调用载体与时序-1"></a>
+<a id="direct-predictor"></a><a id="doc-sdk-ei-library-direct-call-prediction"></a><a id="直接调用预测器"></a><a id="predictor-预测载荷与行为"></a><a id="预测载荷与行为"></a><a id="predictor-predictionv02-结构"></a><a id="predictionv02-结构"></a><a id="predictor-调用载体与时序"></a><a id="调用载体与时序-1"></a>
 
 [直接调用预测器][doc:node.ei-cognition.world]
 
-<a id="direct-memory"></a><a id="直接调用记忆"></a><a id="memory-记忆引用载荷与行为"></a><a id="记忆引用载荷与行为"></a><a id="memory-memoryreferencev02-结构"></a><a id="memory_referencev02-结构"></a><a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
+<a id="direct-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="直接调用记忆"></a><a id="memory-记忆引用载荷与行为"></a><a id="记忆引用载荷与行为"></a><a id="memory-memoryreferencev02-结构"></a><a id="memory_referencev02-结构"></a><a id="memory-调用载体与时序"></a><a id="调用载体与时序-2"></a>
 
 [直接调用记忆][doc:node.ei-mission.memory]
 

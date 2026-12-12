@@ -535,15 +535,15 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 
 `tests/ei/ei/test_isolated.py` is a direct fixture unit test for schema admission, model availability, equivalent System 1 behavior, VLA output rejection, shadow prediction, memory policy, health, and Stop. `tests/ei/ei/test_isolated_native.py` compiles a fixture `isos_node_v1` library and checks native input/output and Stop through the EI host. Run `PYTHONPATH=ei ei/.venv/bin/python -m pytest tests/ei/ei/test_isolated.py tests/ei/ei/test_isolated_native.py -q` from the repository root. These tests use a fixed clock and no physical device or model weight.
 
-<a id="direct-policy"></a><a id="direct-call-policies"></a><a id="policy-vla-input-payload"></a><a id="vla-input-payload"></a><a id="policy-vlainputv02-schema"></a><a id="vla_inputv02-schema"></a><a id="policy-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing"></a>
+<a id="direct-policy"></a><a id="doc-sdk-ei-library-direct-call-policies"></a><a id="direct-call-policies"></a><a id="policy-vla-input-payload"></a><a id="vla-input-payload"></a><a id="policy-vlainputv02-schema"></a><a id="vla_inputv02-schema"></a><a id="policy-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing"></a>
 
 [Direct-call policies][doc:node.ei-cognition.policy]
 
-<a id="direct-predictor"></a><a id="direct-call-prediction"></a><a id="predictor-prediction-payload-and-behavior"></a><a id="prediction-payload-and-behavior"></a><a id="predictor-predictionv02-schema"></a><a id="predictionv02-schema"></a><a id="predictor-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-1"></a>
+<a id="direct-predictor"></a><a id="doc-sdk-ei-library-direct-call-prediction"></a><a id="direct-call-prediction"></a><a id="predictor-prediction-payload-and-behavior"></a><a id="prediction-payload-and-behavior"></a><a id="predictor-predictionv02-schema"></a><a id="predictionv02-schema"></a><a id="predictor-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-1"></a>
 
 [Direct-call prediction][doc:node.ei-cognition.world]
 
-<a id="direct-memory"></a><a id="direct-call-memory"></a><a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a><a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a><a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
+<a id="direct-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a><a id="direct-call-memory"></a><a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a><a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a><a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 
 [Direct-call memory][doc:node.ei-mission.memory]
 
