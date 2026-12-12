@@ -73,14 +73,14 @@
 
 <!-- ei-node:ei.cognition.world.predictor@v0.2:settings:start -->
 
-| 设置 | 类型 | 默认值 | 必需 | 数值边界 |
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
-| `max_input_age_ms` | integer | `5000` | false | 1..60000 |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
 | `frame_id` | string | — | false | — |
-| `deadline_ms` | integer | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer | `65536` | false | 1..65536 |
-| `max_rate_hz` | number | `20` | false | 1e-06..100 |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
 | `shadow_mode` | boolean | `true` | false | — |
 
 <!-- ei-node:ei.cognition.world.predictor@v0.2:settings:end -->
@@ -89,4 +89,5 @@
 [doc:node.ei-cognition]: <../cognition_cn.md>
 [doc:node.ei-cognition.policy]: <policy_cn.md>
 [doc:node.ei-cognition.world:en]: <../../../../../docs/specs/node/ei/cognition/world.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->
