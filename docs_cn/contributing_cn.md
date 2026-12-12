@@ -138,7 +138,15 @@ cargo test --locked -p isos-server --test package_index_cli -- \
 
 先运行专项检查，再根据变更行为运行有依据的广泛检查。把精确命令、选定源码／二进制／软件包身份、环境及完整输出保存在被忽略的 `data/test/<run-id>/`。在所属指南或审查说明中记录简短结果，仅包含边界结果、重要限制和可复现命令。完整日志、临时套件数量和源码／资产摘要保存在忽略的证据目录。debug 仅用于实际日志级别或命令，不作为普通操作的标签；检查应直接说明其作用。区分已有失败、未运行的门槛及新增回归；过去通过的数量不能作为当前源码资格证明。
 
-从仓库根目录使用统一入口。重复 scope 参数可组合检查，省略时运行全部范围。--list 只预览命令；--format 在检查前格式化选定的 docs、EI 或 Rust 文件。
+在仓库根目录运行 `scripts/format.py`，按各部分的工具配置格式化 Python、Rust、UI 和 JavaScript、C/C++、CMake 及文档。全量运行需要准备好的 EI 环境、Rust 工具链、通过 `npm ci --prefix ui` 安装的 UI 开发依赖、`clang-format` 和 `cmake-format`（来自 `cmakelang`）。添加 `--check` 可检查格式和生成文档而不改写文件。变更范围较小时，可用 `--scope docs`、`ei`、`rust`、`python`、`ui` 或 `native`。单独筛选的 Python、Web 和原生源文件来自 Git 索引，格式化前请暂存这些范围中的新文件。已审查的契约文件和 EI 中已发布原生 ABI 头文件的副本保留原始字节。
+
+```sh
+ei/.venv/bin/python scripts/format.py
+ei/.venv/bin/python scripts/format.py --check
+ei/.venv/bin/python scripts/format.py --scope docs --check
+```
+
+在仓库根目录运行 `scripts/check.py` 执行验证。重复 scope 参数可组合检查，省略时运行全部范围。--list 只预览命令；--format 在检查前格式化选定的 docs、EI 或 Rust 文件。
 
 ```sh
 python3 scripts/check.py --scope docs

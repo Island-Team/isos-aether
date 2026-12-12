@@ -136,7 +136,15 @@ For a task benchmark, use `python scripts/task_cost_report.py <evidence.json>` t
 
 Run focused checks first, then broader checks justified by the changed behavior. Save exact commands, selected source/binary/package identities, environment and complete output under ignored `data/test/<run-id>/`. Record a concise outcome in the owning guide or review description. Record only the boundary outcome, material limits and a reproducible command. Keep full logs, temporary suite counts and source/asset hashes in ignored evidence. Use “debug” for actual logging levels or commands, not as a label for ordinary operation; describe checks by what they establish. Distinguish existing failures, unrun gates and new regressions; a past passing count is not qualification of the current source.
 
-Use one entry point from the repository root. Repeat the scope flag to combine checks; omit it to run all scopes. Preview commands with --list. Add --format to format selected docs, EI or Rust files before checking.
+Use `scripts/format.py` from the repository root to format Python, Rust, UI and JavaScript, C/C++, CMake, and documentation with each area's configured tools. The full run needs the prepared EI environment, Rust toolchain, UI development dependencies from `npm ci --prefix ui`, `clang-format` and `cmake-format` (from `cmakelang`). Add `--check` to verify formatting and generated documentation without rewriting files. For a smaller change, select `--scope docs`, `ei`, `rust`, `python`, `ui` or `native`. File lists for separately selected Python, web and native sources come from the Git index. Stage new files in those areas before formatting. Reviewed contract files and the EI copy of the published native ABI header retain their exact bytes.
+
+```sh
+ei/.venv/bin/python scripts/format.py
+ei/.venv/bin/python scripts/format.py --check
+ei/.venv/bin/python scripts/format.py --scope docs --check
+```
+
+Run verification with `scripts/check.py` from the repository root. Repeat the scope flag to combine checks; omit it to run all scopes. Preview commands with --list. Add --format to format selected docs, EI or Rust files before checking.
 
 ```sh
 python3 scripts/check.py --scope docs
