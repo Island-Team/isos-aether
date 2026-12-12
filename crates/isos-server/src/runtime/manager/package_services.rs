@@ -20,6 +20,8 @@ use std::{
   thread,
 };
 
+const SERVICE_READINESS_TIMEOUT: Duration = Duration::from_secs(60);
+
 #[derive(Clone, Serialize, Deserialize)]
 struct Child {
   id: String,
@@ -613,8 +615,12 @@ fn start_inner(
       let _ = fs::remove_file(&stderr);
       return Err(error);
     }
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = Instant::now() + SERVICE_READINESS_TIMEOUT;
     loop {
+      ensure!(
+        !super::owner_deployment::startup_cancelled(deployment),
+        "deployment startup cancelled while waiting for package service"
+      );
       if !alive(&child) {
         bail!("package service exited before readiness")
       }

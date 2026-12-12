@@ -90,6 +90,11 @@ fn startup_control(name: &str) -> Option<Arc<StartupControl>> {
   startups().lock().ok()?.get(name).cloned()
 }
 
+pub(super) fn startup_cancelled(name: &str) -> bool {
+  INTERRUPTED.load(Ordering::SeqCst)
+    || startup_control(name).is_some_and(|control| control.cancel.load(Ordering::SeqCst))
+}
+
 fn startup_phase(name: &str, phase: impl Into<String>) {
   if let Some(control) = startup_control(name)
     && let Ok(mut current) = control.phase.lock()
