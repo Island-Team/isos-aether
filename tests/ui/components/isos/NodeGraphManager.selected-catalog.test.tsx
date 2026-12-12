@@ -579,6 +579,36 @@ it('keeps the workbench visible when an owner setting omits its data type', asyn
   await act(async () => root.unmount());
 });
 
+it('presents the selected catalog settings and their limits in the node configuration panel', async () => {
+  const nodeType = 'ei.bridge.monitor.arm_status@v0.2';
+  const node = { id: 'arm_status', node_type: nodeType, label: 'EI bridge monitor', description: '', settings: { model: 'previous-model', nickname: null } };
+  const graphWithNode = { ...graph, cores: { ...graph.cores, ei: { layers: { bridge: { groups: { monitor: { nodes: { arm_status: node } } } } } } } };
+  const type = {
+    id: nodeType, core: 'ei', layer: 'bridge', group: 'monitor', kind: 'software', lifecycle: 'internal', inputs: [], outputs: [],
+    settings: [
+      { name: 'model', data_type: 'string', required: true, selector: { provider: 'owner', resource: 'models' } },
+      { name: 'nickname', data_type: 'string', required: false, default: 'fallback' },
+      { name: 'skills', data_type: 'object_array', required: false, min_items: 1, max_items: 4, items_schema: { required: ['id'] } },
+    ],
+  };
+  mocks.snapshot.mockResolvedValue({ graph: { revision: 'a'.repeat(64), graph: graphWithNode }, selected: { types: [type] }, global: { types: [] }, reason: null });
+  mocks.status.mockResolvedValue({ ...status, state: 'stopped', run_id: null, active_revision: null });
+  const { container, root } = await mount();
+  try {
+    await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Select ei/bridge/monitor/arm_status')!.click());
+    const panel = container.querySelector('.node-graph-inspector')!;
+    const fields = [...panel.querySelectorAll('label')];
+    const model = fields.find((field) => field.textContent === 'model')!.querySelector('input')!;
+    expect(model.value).toBe('previous-model');
+    expect(model.disabled).toBe(true);
+    expect(fields.find((field) => field.textContent === 'nickname')!.querySelector('input')!.value).toBe('');
+    expect(panel.textContent).toContain('1…4 items');
+    expect(panel.textContent).toContain('Item constraints');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it('keeps the last graph visible while an explicit snapshot reload is slow', async () => {
   mocks.snapshot.mockResolvedValueOnce(snapshot('a'.repeat(64)));
   mocks.status.mockResolvedValue(status);

@@ -311,13 +311,13 @@ export function FlowNode({ id, data, selected }: NodeProps<FlowData>): React.Rea
     </ul>}
     <MissingEndpointNotice entry={entry} lang={data.lang} />
     {cardFields.length > 0 && <div className="node-graph-card__settings nodrag nowheel">{cardFields.map(({ slot, field }) => {
-      const value = entry.node.settings?.[field.name] ?? field.default;
+      const value = Object.prototype.hasOwnProperty.call(entry.node.settings || {}, field.name) ? entry.node.settings?.[field.name] : field.default;
       if (field.selector) {
         const group = settingOptionGroup(data.options ?? null, entry.path, field.name);
-        if (group) return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><CatalogSelector disabled={!data.optionsCurrent} group={group} pin={entry.node.package} help={field.description} label={field.name} value={String(value ?? field.default ?? '')} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></div>;
+        if (group) return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><CatalogSelector disabled={!data.optionsCurrent} group={group} pin={entry.node.package} help={field.description} label={field.name} value={String(value ?? '')} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></div>;
         return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><span>{field.name}</span><code>{value === undefined || value === null ? '—' : String(value)}</code><small>{data.lang === 'cn' ? '在右侧检查器中修改' : 'Edit in the inspector'}</small></div>;
       }
-      return <label key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><span>{field.name}</span><SettingEditor name={field.name} dataType={field.data_type} required={field.required} value={value} choices={field.choices} min={field.min} max={field.max} unit={field.unit} description={field.description} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></label>;
+      return <div key={field.name} className={`node-graph-card__setting node-graph-card__setting--${slot}`}><SettingEditor name={field.name} dataType={field.data_type} required={field.required} value={value} choices={field.choices} min={field.min} max={field.max} unit={field.unit} description={field.description} defaultValue={field.default} lang={data.lang} onChange={(next) => { if (!data.onSettings) return; const settings = { ...entry.node.settings }; if (next === undefined) delete settings[field.name]; else settings[field.name] = next; data.onSettings(settings); }} /></div>;
     })}</div>}
     {textNode && <RobotCommand lang={data.lang} source={entry.path} target={robotTarget} current={!!data.currentRun} runId={data.runId} revision={data.activeRevision} />}
     {entry.node.node_type === poolWriterType && data.onPool && <PoolWriterEditor entry={entry} pools={data.pools || {}} lang={data.lang} disabled={data.readOnly} budget={data.poolBudget} recommendedBytes={data.dataTypes.find((type) => type.id === entry.definition?.outputs[0]?.data_type)?.max_payload_bytes} onChange={data.onPool} />}
@@ -356,9 +356,9 @@ export function parseSetting(raw: string, dataType: string): unknown {
   if (dataType === 'array' || dataType === 'object_array' || dataType === 'object') { const parsed: unknown = JSON.parse(raw); if (['array', 'object_array'].includes(dataType) ? !Array.isArray(parsed) || dataType === 'object_array' && parsed.some((item: unknown) => !item || Array.isArray(item) || typeof item !== 'object') : !parsed || Array.isArray(parsed) || typeof parsed !== 'object') throw new Error(`Expected a JSON ${dataType}.`); return parsed; }
   if (dataType === 'string_array') return raw.split('\n').map((part) => part.trim()).filter(Boolean);
   if (dataType === 'string_table') { const parsed: unknown = JSON.parse(raw); if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object' || Object.values(parsed).some((value) => typeof value !== 'string')) throw new Error('Expected an object of strings.'); return parsed; }
-  if (dataType === 'positive_integer' || dataType === 'nonnegative_integer') { const number = Number(raw); if (!Number.isInteger(number) || (dataType === 'positive_integer' ? number < 1 : number < 0)) throw new Error('Expected a valid integer.'); return number; }
-  if (dataType === 'positive_number') { const number = Number(raw); if (!Number.isFinite(number) || number <= 0) throw new Error('Expected a positive number.'); return number; }
-  if (dataType === 'number' || dataType === 'integer') { const number = Number(raw); if (!Number.isFinite(number) || (dataType === 'integer' && !Number.isInteger(number))) throw new Error(`Expected a valid ${dataType}.`); return number; }
+  if (dataType === 'positive_integer' || dataType === 'nonnegative_integer') { const number = Number(raw); if (!raw.trim() || !Number.isSafeInteger(number) || (dataType === 'positive_integer' ? number < 1 : number < 0)) throw new Error('Expected a valid integer.'); return number; }
+  if (dataType === 'positive_number') { const number = Number(raw); if (!raw.trim() || !Number.isFinite(number) || number <= 0) throw new Error('Expected a positive number.'); return number; }
+  if (dataType === 'number' || dataType === 'integer') { const number = Number(raw); if (!raw.trim() || !Number.isFinite(number) || (dataType === 'integer' && !Number.isSafeInteger(number))) throw new Error(`Expected a valid ${dataType}.`); return number; }
   return raw;
 }
 
@@ -366,15 +366,103 @@ export function adapterSettingDataType(name: string): 'positive_number' | 'strin
   return name === 'frequency_hz' ? 'positive_number' : 'string';
 }
 
-export function SettingEditor({ name, dataType, required, value, onChange, description, unit, min, max, choices, presentation, constraints, defaultValue, lang = 'en' }: { name: string; dataType: string; required: boolean; value: unknown; onChange: (value: unknown) => void; description?: string; unit?: string; min?: number; max?: number; choices?: string[]; presentation?: StringPresentation; constraints?: StringConstraints; defaultValue?: unknown; lang?: Language }): React.ReactElement {
+interface SettingEditorProps {
+  name: string;
+  dataType: string;
+  required: boolean;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  description?: string;
+  unit?: string;
+  min?: number;
+  max?: number;
+  minItems?: number;
+  maxItems?: number;
+  itemsSchema?: Record<string, unknown>;
+  choices?: string[];
+  presentation?: StringPresentation;
+  constraints?: StringConstraints;
+  defaultValue?: unknown;
+  lang?: Language;
+}
+
+export function SettingEditor({ name, dataType, required, value, onChange, description, unit, min, max, minItems, maxItems, itemsSchema, choices, presentation, constraints, defaultValue, lang = 'en' }: SettingEditorProps): React.ReactElement {
   const helpId = React.useId();
-  const [draft, setDraft] = useState(() => settingValue(value, dataType));
+  const baseline = settingValue(value, dataType);
+  const [draft, setDraft] = useState(baseline);
   const [error, setError] = useState('');
-  useEffect(() => { setDraft(settingValue(value, dataType)); setError(''); }, [value, dataType]);
-  const commit = (): void => { try { if (!draft.trim() && !required && !(dataType === 'string' && (presentation || constraints))) { onChange(undefined); setError(''); return; } const parsed = parseSetting(draft, dataType); const constraintError = stringConstraintError(parsed, constraints); if (constraintError) throw new Error(constraintError); if (typeof parsed === 'number' && (min !== undefined && parsed < min || max !== undefined && parsed > max)) throw new Error(`Expected ${min ?? '−∞'}…${max ?? '+∞'}.`); onChange(parsed); setError(''); } catch (issue) { setError(issue instanceof Error ? issue.message : String(issue)); } };
-  const guidance = `${dataType}${unit ? ` · ${unit}` : ''}${description ? ` · ${description}` : ''}`;
+  useEffect(() => { setDraft(baseline); setError(''); }, [value, baseline, dataType]);
+
+  const reset = (): void => {
+    onChange(undefined);
+    setDraft(settingValue(defaultValue, dataType));
+    setError('');
+  };
+  const commit = (): void => {
+    if (draft === baseline) { setError(''); return; }
+    if (!draft.trim() && !required && !(dataType === 'string' && (presentation || constraints))) {
+      reset();
+      return;
+    }
+    try {
+      const parsed = parseSetting(draft, dataType);
+      const constraintError = stringConstraintError(parsed, constraints);
+      if (constraintError) throw new Error(constraintError);
+      if (typeof parsed === 'number' && (min !== undefined && parsed < min || max !== undefined && parsed > max)) {
+        throw new Error(`Expected ${min ?? '−∞'}…${max ?? '+∞'}.`);
+      }
+      if (Array.isArray(parsed) && (minItems !== undefined && parsed.length < minItems || maxItems !== undefined && parsed.length > maxItems)) {
+        throw new Error(lang === 'cn' ? `条目数应为 ${minItems ?? 0}…${maxItems ?? '+∞'}。` : `Expected ${minItems ?? 0}…${maxItems ?? '+∞'} items.`);
+      }
+      onChange(parsed);
+      setError('');
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : String(issue));
+    }
+  };
+
+  const invalid = error || stringConstraintError(value, constraints);
   const effectiveChoices = dataType === 'boolean' ? ['true', 'false'] : choices;
-  return <label className="node-graph-setting"><span>{name === 'enable_thinking' ? (lang === 'cn' ? '推理模式' : 'Reasoning mode') : name}{required ? ' *' : ''}</span>{dataType === 'endpoint' ? <><pre aria-describedby={helpId}>{draft}</pre><small>{lang === 'cn' ? '端点由归属方管理；请在归属方配置中修改。' : 'Owner-managed endpoint; edit the owning configuration.'}</small></> : effectiveChoices?.length ? <select aria-describedby={helpId} value={draft} onChange={(event) => { setDraft(event.target.value); onChange(dataType === 'boolean' ? event.target.value === 'true' : event.target.value); }}><option value="">—</option>{!effectiveChoices.includes(draft) && draft && <option value={draft}>{draft}</option>}{effectiveChoices.map((choice) => <option key={choice} value={choice}>{name === 'enable_thinking' ? (choice === 'true' ? (lang === 'cn' ? '思考' : 'Thinking') : (lang === 'cn' ? '直接（不思考）' : 'Direct (no thinking)')) : choice}</option>)}</select> : (['string_array', 'string_table', 'array', 'object_array', 'object'].includes(dataType) || dataType === 'string' && presentation?.widget === 'multiline') ? <textarea aria-describedby={helpId} placeholder={presentation?.placeholder} aria-invalid={!!(error || stringConstraintError(value, constraints))} rows={presentation?.rows ?? (dataType === 'string_table' || dataType === 'object' ? 4 : 3)} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit} /> : <input aria-describedby={helpId} aria-invalid={!!(error || stringConstraintError(value, constraints))} placeholder={presentation?.placeholder} type={dataType?.includes('integer') || dataType === 'positive_number' || dataType === 'number' ? 'number' : 'text'} step={dataType === 'positive_number' || dataType === 'number' ? 'any' : undefined} min={min} max={max} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />}{!required && dataType === 'string' && (presentation || constraints) && <button type="button" onClick={() => { onChange(undefined); setDraft(settingValue(defaultValue, dataType)); setError(''); }}>{defaultValue !== undefined ? (lang === 'cn' ? '重置' : 'Reset') : (lang === 'cn' ? '取消设置' : 'Unset')}</button>}<small id={helpId} className="node-graph-setting__metadata">{guidance}{min !== undefined || max !== undefined ? ` · ${min ?? '−∞'}…${max ?? '+∞'}` : ''}</small>{(error || stringConstraintError(value, constraints)) && <small role="alert" className="node-graph-error">{error || stringConstraintError(value, constraints)}</small>}</label>;
+  const multiline = ['string_array', 'string_table', 'array', 'object_array', 'object'].includes(dataType) || dataType === 'string' && presentation?.widget === 'multiline';
+  const decimal = dataType === 'positive_number' || dataType === 'number';
+  const input = {
+    'aria-describedby': helpId,
+    'aria-invalid': !!invalid,
+    placeholder: presentation?.placeholder,
+    value: draft,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
+    onBlur: commit,
+  };
+  const reasoningMode = name === 'enable_thinking';
+  const cn = lang === 'cn';
+  const resetLabel = defaultValue !== undefined ? (cn ? '重置' : 'Reset') : (cn ? '取消设置' : 'Unset');
+  const canReset = dataType !== 'endpoint' && !required && (defaultValue !== undefined || dataType === 'string' && (presentation || constraints));
+  return <div className="node-graph-setting">
+    <label>
+      <span>{reasoningMode ? (cn ? '推理模式' : 'Reasoning mode') : name}{required ? ' *' : ''}</span>
+      {dataType === 'endpoint' ? <><pre aria-describedby={helpId}>{draft}</pre><small>{cn ? '端点由归属方管理；请在归属方配置中修改。' : 'Owner-managed endpoint; edit the owning configuration.'}</small></>
+        : effectiveChoices?.length ? <select aria-describedby={helpId} value={draft} onChange={(event) => {
+          const selected = event.target.value;
+          if (selected === '') { if (!required) reset(); return; }
+          setDraft(selected);
+          onChange(dataType === 'boolean' ? selected === 'true' : selected);
+        }}>
+          <option value="" disabled={required}>—</option>
+          {!effectiveChoices.includes(draft) && draft && <option value={draft}>{draft}</option>}
+          {effectiveChoices.map((choice) => <option key={choice} value={choice}>{reasoningMode && dataType === 'boolean' ? (choice === 'true' ? (cn ? '思考' : 'Thinking') : (cn ? '直接（不思考）' : 'Direct (no thinking)')) : choice}</option>)}
+        </select> : multiline ? <textarea {...input} rows={presentation?.rows ?? (dataType === 'string_table' || dataType === 'object' ? 4 : 3)} />
+          : <input {...input} type={dataType?.includes('integer') || decimal ? 'number' : 'text'} step={decimal ? 'any' : undefined} min={min} max={max} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />}
+    </label>
+    {canReset && <button type="button" aria-label={`${resetLabel} ${name}`} onClick={reset}>{resetLabel}</button>}
+    <small id={helpId} className="node-graph-setting__metadata">
+      {dataType}{unit ? ` · ${unit}` : ''}{description ? ` · ${description}` : ''}
+      {min !== undefined || max !== undefined ? ` · ${min ?? '−∞'}…${max ?? '+∞'}` : ''}
+      {minItems !== undefined || maxItems !== undefined ? ` · ${minItems ?? 0}…${maxItems ?? '+∞'} ${cn ? '个条目' : 'items'}` : ''}
+      {constraints?.min_length !== undefined || constraints?.max_length !== undefined ? ` · ${constraints.min_length ?? 0}…${constraints.max_length ?? '+∞'} ${cn ? '个 Unicode 码点' : 'Unicode code points'}` : ''}
+    </small>
+    {itemsSchema && <details><summary>{cn ? '条目约束' : 'Item constraints'}</summary><pre>{JSON.stringify(itemsSchema, null, 2)}</pre></details>}
+    {invalid && <small role="alert" className="node-graph-error">{invalid}</small>}
+  </div>;
 }
 
 function HardwareFields({ node, path, definition, options, optionsCurrent = true, adapterPreviewAvailable = false, lang, onChange, mode = 'all' }: { node: NodeInstance; path: string; definition: NodeTypeDefinition; options: NodeOptions | null; optionsCurrent?: boolean; adapterPreviewAvailable?: boolean; lang: Language; onChange: (change: Partial<NodeInstance>) => void; mode?: 'all' | 'basic' | 'advanced' }): React.ReactElement {
@@ -459,15 +547,20 @@ function PortRateEditor({ entry, entries, lang, onChange }: { entry: GraphNode; 
 function DispatcherPartsEditor({ entry, entries, lang, onParts }: { entry: GraphNode; entries: GraphNode[]; lang: Language; onParts: (parts: DispatcherPart[]) => void }): React.ReactElement {
   const [nextHardware, setNextHardware] = useState('');
   const selected = Array.isArray(entry.node.settings?.parts) ? entry.node.settings.parts as DispatcherPart[] : [];
+  const partsSetting = entry.definition?.settings.find((setting) => setting.name === 'parts');
+  const minimum = partsSetting?.min_items;
+  const maximum = partsSetting?.max_items;
+  const atCapacity = maximum !== undefined && selected.length >= maximum;
   const instance = entry.path.split('/')[1];
   const hardware = entries.filter((candidate) => candidate.path.startsWith(`eos/${instance}/hardware/`) && candidate.definition?.inputs.some((port) => port.data_class === 'command'));
   const claimedElsewhere = new Set(entries.filter((candidate) => candidate.path !== entry.path && dispatcherBindings(candidate).length > 0).flatMap((candidate) => dispatcherBindings(candidate).map((part) => part.hardware_node)));
   const available = hardware.filter((candidate) => !selected.some((part) => part.hardware_node === candidate.path) && !claimedElsewhere.has(candidate.path));
   const change = (index: number, update: Partial<DispatcherPart>): void => onParts(selected.map((part, position) => position === index ? { ...part, ...update } : part));
   return <section className="node-graph-binding"><h3>{lang === 'cn' ? '硬件部件端口' : 'Hardware part ports'}</h3><p>{lang === 'cn' ? '每个硬件节点只能由一个 Dispatcher 拥有；端口继承硬件命令输入的数据契约。' : 'One Dispatcher owns each hardware node; ports inherit its command input data contract.'}</p>
+    {(minimum !== undefined || maximum !== undefined) && <small className="node-graph-setting__metadata">{minimum ?? 0}…{maximum ?? '∞'} {lang === 'cn' ? '个部件' : 'parts'}</small>}
     {selected.map((part, index) => { const candidate = hardware.find((item) => item.path === part.hardware_node); const commands = candidate?.definition?.inputs.filter((port) => port.data_class === 'command') || []; return <fieldset key={`${index}:${part.hardware_node}`}><legend>{part.port || `${index + 1}`}</legend><label>{lang === 'cn' ? '端口名称' : 'Port name'}<input value={part.port} onChange={(event) => change(index, { port: event.target.value.toLowerCase() })} /></label><label>{lang === 'cn' ? '硬件节点' : 'Hardware node'}<select value={part.hardware_node} onChange={(event) => { const chosen = hardware.find((item) => item.path === event.target.value); onParts(selected.map((item, position) => position === index ? { ...item, hardware_node: event.target.value, hardware_input: chosen?.definition?.inputs.find((port) => port.data_class === 'command')?.name || '' } : item)); }}><option value="">—</option>{hardware.filter((item) => item.path === part.hardware_node || !selected.some((other) => other.hardware_node === item.path) && !claimedElsewhere.has(item.path)).map((item) => <option key={item.path} value={item.path}>{item.path}</option>)}</select></label><label>{lang === 'cn' ? '命令输入' : 'Command input'}<select value={part.hardware_input} onChange={(event) => change(index, { hardware_input: event.target.value })}>{commands.map((port) => <option key={port.name} value={port.name}>{port.name} · {port.data_type}</option>)}</select></label><button type="button" onClick={() => onParts(selected.filter((_, position) => position !== index))}>{lang === 'cn' ? '移除部件' : 'Remove part'}</button></fieldset>; })}
     <label>{lang === 'cn' ? '选择硬件部件' : 'Choose hardware part'}<select value={available.some((item) => item.path === nextHardware) ? nextHardware : ''} onChange={(event) => setNextHardware(event.target.value)}><option value="">—</option>{available.map((item) => <option key={item.path} value={item.path}>{item.path}</option>)}</select></label>
-    <button type="button" disabled={!available.some((item) => item.path === nextHardware)} onClick={() => { const target = available.find((item) => item.path === nextHardware); const input = target?.definition?.inputs.find((port) => port.data_class === 'command'); if (!target || !input) return; const base = target.node.id.replace(/[^a-z0-9_-]/g, '_'); let port = base; for (let index = 2; selected.some((part) => part.port === port); index += 1) port = `${base.slice(0, 45)}_${index}`; onParts([...selected, { port, hardware_node: target.path, hardware_input: input.name }]); setNextHardware(''); }}>{lang === 'cn' ? '添加部件端口' : 'Add part port'}</button>
+    <button type="button" disabled={atCapacity || !available.some((item) => item.path === nextHardware)} onClick={() => { const target = available.find((item) => item.path === nextHardware); const input = target?.definition?.inputs.find((port) => port.data_class === 'command'); if (!target || !input) return; const base = target.node.id.replace(/[^a-z0-9_-]/g, '_'); let port = base; for (let index = 2; selected.some((part) => part.port === port); index += 1) port = `${base.slice(0, 45)}_${index}`; onParts([...selected, { port, hardware_node: target.path, hardware_input: input.name }]); setNextHardware(''); }}>{lang === 'cn' ? '添加部件端口' : 'Add part port'}</button>
   </section>;
 }
 
@@ -504,10 +597,17 @@ function NodeInspector({ entry, graph, onGraphChange, entries, dataTypes, lang, 
         if (value === undefined) delete settings[field.name]; else settings[field.name] = value;
         onChange({ settings });
       };
-      if (field.selector?.provider === 'ui') return <p key={`${entry.path}:${field.name}`} role="alert" className="node-graph-error">{lang === 'cn' ? '当前图不支持浏览器输入选择器。' : 'Browser input selectors are unsupported by the current graph.'}</p>;
-      if (group) return <CatalogSelector key={`${entry.path}:${field.name}`} disabled={!optionsCurrent} group={group} pin={entry.node.package} help={field.description} label={field.name} value={String(entry.node.settings?.[field.name] ?? field.default ?? '')} lang={lang} onChange={update} />;
-      if (field.selector) return <div key={`${entry.path}:${field.name}`} className="node-graph-catalog-selector"><strong>{field.name}</strong>{field.description && <small>{field.description}</small>}<p role="status" className="node-graph-error">{lang === 'cn' ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。' : 'Options for this node are unavailable. Check the owner service, then refresh options.'}</p></div>;
-      return <SettingEditor key={`${entry.path}:${field.name}`} lang={lang} name={field.name} dataType={field.data_type} required={field.required} description={field.description} unit={field.unit} min={field.min} max={field.max} choices={field.choices} presentation={extensionSupport?.presentation[field.name]} constraints={extensionSupport?.constraints[field.name]} defaultValue={field.default} value={entry.node.settings?.[field.name] ?? field.default} onChange={update} />;
+      const value = Object.prototype.hasOwnProperty.call(entry.node.settings || {}, field.name) ? entry.node.settings?.[field.name] : field.default;
+      const browserInput = field.selector?.provider === 'ui';
+      if (group && !browserInput) return <CatalogSelector key={field.name} disabled={!optionsCurrent} group={group} pin={entry.node.package} help={field.description} label={field.name} value={String(value ?? '')} lang={lang} onChange={(next) => { if (next || !field.required) update(next || undefined); }} />;
+      if (field.selector) return <div key={field.name} className="node-graph-catalog-selector">
+        <label>{field.name}<input disabled value={typeof value === 'string' ? value : value === undefined ? '' : JSON.stringify(value)} /></label>
+        {field.description && <small>{field.description}</small>}
+        <p role={browserInput ? 'alert' : 'status'} className="node-graph-error">{browserInput
+          ? (lang === 'cn' ? '当前图不支持浏览器输入选择器。' : 'Browser input selectors are unsupported by the current graph.')
+          : (lang === 'cn' ? '此节点的可用选项尚未就绪。请检查拥有方服务，然后刷新选项。' : 'Options for this node are unavailable. Check the owner service, then refresh options.')}</p>
+      </div>;
+      return <SettingEditor key={field.name} lang={lang} name={field.name} dataType={field.data_type} required={field.required} description={field.description} unit={field.unit} min={field.min} max={field.max} minItems={field.min_items} maxItems={field.max_items} itemsSchema={field.items_schema} choices={field.choices} presentation={extensionSupport?.presentation[field.name]} constraints={extensionSupport?.constraints[field.name]} defaultValue={field.default} value={value} onChange={update} />;
     })}</>}
     {entry.node.node_type === partNodeType && onPart && <PartBindingEditor entry={entry} entries={entries} lang={lang} onChange={onPart} />}
     {isMultiDispatcher(entry.node.node_type) && onParts && <DispatcherPartsEditor entry={entry} entries={entries} lang={lang} onParts={onParts} />}

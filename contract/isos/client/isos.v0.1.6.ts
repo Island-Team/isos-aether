@@ -32,7 +32,7 @@ export interface ServiceDefinition { owner: string; service: string; version: st
 
 export interface ServiceBinding { owner: string; service: string; version: string; node?: string }
 
-export interface SettingDefinition { name: string; data_type: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'positive_integer' | 'nonnegative_integer' | 'positive_number' | 'endpoint' | 'string_array' | 'string_table' | 'object_array'; required: boolean; description?: string; unit?: string; min?: number; max?: number; choices?: string[]; default?: unknown; selector?: { provider: 'package' | 'registry' | 'graph' | 'ui' | 'owner'; resource: string; package_from?: string; filter?: Record<string, string> } }
+export interface SettingDefinition { name: string; data_type: 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'object' | 'positive_integer' | 'nonnegative_integer' | 'positive_number' | 'endpoint' | 'string_array' | 'string_table' | 'object_array'; required: boolean; description?: string; unit?: string; min?: number; max?: number; min_items?: number; max_items?: number; items_schema?: Record<string, unknown>; choices?: string[]; default?: unknown; selector?: { provider: 'package' | 'registry' | 'graph' | 'ui' | 'owner'; resource: string; package_from?: string; filter?: Record<string, string> } }
 
 export interface PortDefinition { name: string; data_type: string; contract?: { owner: string; id: string; version: string }; required: boolean; cardinality?: 'one' | 'many'; description?: string; frequency_hz?: number | null; transport?: 'in_process' | 'unix_socket' | 'websocket' | 'ros2' | 'http' | string; delivery_mode?: 'request' | 'event' | 'stream' | 'snapshot' | string; data_class?: string }
 
