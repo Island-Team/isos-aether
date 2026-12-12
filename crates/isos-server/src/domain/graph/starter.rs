@@ -5,9 +5,13 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::{
   fs,
+  io::{ErrorKind, Write},
   os::unix::fs::MetadataExt,
   path::{Path, PathBuf},
 };
+
+const DEMO: &str = include_str!("../../../../../config/graph-pool/demo.nodes.json");
+const DEMO_MUJOCO: &str = include_str!("../../../../../config/graph-pool/demo-mujoco.nodes.json");
 
 fn template(bytes: &str, name: &str) -> Result<Value> {
   let mut flat: Value = serde_json::from_str(bytes)?;
@@ -28,21 +32,11 @@ fn template(bytes: &str, name: &str) -> Result<Value> {
 }
 
 pub fn draft(paths: &Paths, name: &str) -> Result<Value> {
-  draft_from(
-    paths,
-    name,
-    "demo",
-    include_str!("../../../../../config/graph-pool/demo.nodes.json"),
-  )
+  draft_from(paths, name, "demo", DEMO)
 }
 
 pub fn mujoco_draft(paths: &Paths, name: &str) -> Result<Value> {
-  draft_from(
-    paths,
-    name,
-    "demo-mujoco",
-    include_str!("../../../../../config/graph-pool/demo-mujoco.nodes.json"),
-  )
+  draft_from(paths, name, "demo-mujoco", DEMO_MUJOCO)
 }
 
 fn draft_from(paths: &Paths, name: &str, pool_name: &str, fallback: &str) -> Result<Value> {
@@ -131,9 +125,35 @@ pub fn init_template(paths: &Paths, name: &str, selected: &str) -> Result<PathBu
       _ => draft(paths, name)?,
     };
     let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
-    crate::app::config::atomic_write(&path, &bytes)?;
+    write_missing_graph(&path, &bytes)?;
+  }
+  for (graph, bytes) in [("demo", DEMO), ("demo-mujoco", DEMO_MUJOCO)] {
+    write_missing_graph(&paths.graph_pool_path(graph), bytes.as_bytes())?;
   }
   Ok(path)
+}
+
+fn write_missing_graph(path: &Path, bytes: &[u8]) -> Result<()> {
+  match fs::symlink_metadata(path) {
+    Ok(_) => return Ok(()),
+    Err(error) if error.kind() == ErrorKind::NotFound => {}
+    Err(error) => return Err(error.into()),
+  }
+  let parent = path.parent().context("graph pool has no parent")?;
+  fs::create_dir_all(parent)?;
+  anyhow::ensure!(
+    fs::symlink_metadata(parent)?.is_dir(),
+    "unsafe graph pool directory"
+  );
+  let mut staged = tempfile::NamedTempFile::new_in(parent)?;
+  staged.write_all(bytes)?;
+  staged.as_file().sync_all()?;
+  match staged.persist_noclobber(path) {
+    Ok(_) => fs::File::open(parent)?.sync_all()?,
+    Err(error) if error.error.kind() == ErrorKind::AlreadyExists => {}
+    Err(error) => return Err(error.error.into()),
+  }
+  Ok(())
 }
 
 pub fn revision(path: &Path) -> Result<String> {
@@ -526,6 +546,29 @@ mod tests {
       flat["nodes"]["eos/primary/dispatcher/parts/control"]["settings"]["parts"][0]["hardware_input"],
       "command"
     );
+  }
+
+  #[test]
+  fn init_populates_both_bundled_graphs_and_preserves_local_edits() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(&temp);
+    let demo = paths.graph_pool_path("demo");
+    let mujoco = paths.graph_pool_path("demo-mujoco");
+
+    assert_eq!(init(&paths, "default").unwrap(), demo);
+    assert!(demo.is_file());
+    assert_eq!(fs::read(&mujoco).unwrap(), DEMO_MUJOCO.as_bytes());
+    assert_eq!(paths.bound_graph_name("default"), "demo");
+
+    fs::write(&demo, b"local demo edits").unwrap();
+    fs::remove_file(&mujoco).unwrap();
+    init(&paths, "default").unwrap();
+    assert_eq!(fs::read(&demo).unwrap(), b"local demo edits");
+    assert_eq!(fs::read(&mujoco).unwrap(), DEMO_MUJOCO.as_bytes());
+
+    fs::write(&mujoco, b"local MuJoCo edits").unwrap();
+    init(&paths, "default").unwrap();
+    assert_eq!(fs::read(mujoco).unwrap(), b"local MuJoCo edits");
   }
 
   #[test]

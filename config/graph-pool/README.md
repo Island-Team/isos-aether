@@ -4,6 +4,8 @@
 
 Start with the software demo to exercise the deployment lifecycle. Choose a simulator graph when you need simulated observations or commands, and configure its exact packages and services before Check, Apply, and Run.
 
+Initialization adds missing `demo` and `demo-mujoco` entries to the active home’s Graph Pool. Existing graph files are preserved.
+
 | Tracked graph | Intended use | Current limitation |
 | --- | --- | --- |
 | [Software demo](demo.nodes.json) (formerly `demo-temp`) | Check, Apply, Run and Stop with the IsOS button and EI trigger. | The button activation API requires the full chain in the [Mock control fixture](../../tests/fixtures/graph/mock-control.nodes.json). |

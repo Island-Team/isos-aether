@@ -4,6 +4,8 @@
 
 先用纯软件演示体验部署生命周期。需要模拟观测或命令时，选择仿真图，并在 Check、Apply 和 Run 前配置其精确软件包版本及服务。
 
+初始化时会在当前主目录的图池中补齐缺失的 `demo` 和 `demo-mujoco`。已有图文件会保留。
+
 | 跟踪的节点图 | 使用范围 | 当前限制 |
 | --- | --- | --- |
 | [软件演示](demo.nodes.json)（原 `demo-temp`） | 使用 IsOS 按钮和 EI Trigger 完成 Check、Apply、Run 和 Stop。 | 按钮激活 API 要求[Mock 控制测试夹具](../../tests/fixtures/graph/mock-control.nodes.json)中的完整链路。 |

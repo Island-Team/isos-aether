@@ -627,28 +627,28 @@
       "label": "Available robot snapshot",
       "node_type": "eos.interface.egress.status_snapshot@v0.2",
       "resources": {
-        "arm-0": {
+        "arm_0": {
           "access": "copy",
           "max_age_ms": 5000,
           "max_borrowed_bytes": 4096,
           "max_copy_bytes": 131072,
           "pool": "state_0"
         },
-        "base-0": {
+        "base_0": {
           "access": "copy",
           "max_age_ms": 5000,
           "max_borrowed_bytes": 4096,
           "max_copy_bytes": 131072,
           "pool": "state_2"
         },
-        "gripper-0": {
+        "gripper_0": {
           "access": "copy",
           "max_age_ms": 5000,
           "max_borrowed_bytes": 4096,
           "max_copy_bytes": 131072,
           "pool": "state_1"
         },
-        "torso-0": {
+        "torso_0": {
           "access": "copy",
           "max_age_ms": 5000,
           "max_borrowed_bytes": 4096,
@@ -675,6 +675,7 @@
                   0.5,
                   0.5
                 ],
+                "source_member": "arm_0",
                 "step_seconds": 0.05
               },
               "node": "eos/hardware/manipulator/right-arm",
@@ -690,7 +691,7 @@
                 "dz": "+Z"
               },
               "prerequisites": [
-                "arm-0"
+                "arm_0"
               ],
               "schema": {
                 "additionalProperties": false,
@@ -784,6 +785,7 @@
                   0.04,
                   -0.04
                 ],
+                "source_member": "gripper_0",
                 "step_seconds": 0.05
               },
               "node": "eos/hardware/gripper/right-gripper",
@@ -794,7 +796,7 @@
                 "close": "1 closes; 0 opens"
               },
               "prerequisites": [
-                "gripper-0"
+                "gripper_0"
               ],
               "schema": {
                 "additionalProperties": false,
@@ -826,7 +828,7 @@
               "part_port": "mobile_base",
               "port": "twist",
               "prerequisites": [
-                "base-0"
+                "base_0"
               ],
               "schema": {
                 "additionalProperties": false,
@@ -885,6 +887,7 @@
                 "scales": [
                   0.05
                 ],
+                "source_member": "torso_0",
                 "step_seconds": 0.05
               },
               "node": "eos/hardware/torso/torso",
@@ -895,7 +898,7 @@
                 "lift": "positive joint displacement along local axis [0.0, 0.0, 1.0]"
               },
               "prerequisites": [
-                "torso-0"
+                "torso_0"
               ],
               "schema": {
                 "additionalProperties": false,
@@ -939,10 +942,10 @@
         "min_members": 1,
         "warmup": {
           "required_members": [
-            "arm-0",
-            "base-0",
-            "gripper-0",
-            "torso-0"
+            "arm_0",
+            "base_0",
+            "gripper_0",
+            "torso_0"
           ],
           "timeout_ms": 3000
         }

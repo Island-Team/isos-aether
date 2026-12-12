@@ -7,7 +7,12 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.robot_graph import add_pool_ingest, compose, motion_capabilities, motion_profile
+from scripts.robot_graph import (
+    add_pool_ingest,
+    compose,
+    motion_capabilities,
+    motion_profile,
+)
 
 
 def fragment() -> dict:
@@ -114,9 +119,14 @@ class RobotGraphTest(unittest.TestCase):
             demo[context]["inputs"]["model_result"],
             {"node": model, "output": "result"},
         )
-        controls = demo["eos/primary/interface/egress/status"]["settings"][
-            "capabilities"
-        ]["controls"]
+        snapshot = demo["eos/primary/interface/egress/status"]
+        members = snapshot["resources"]
+        self.assertEqual(
+            set(snapshot["settings"]["warmup"]["required_members"]), set(members)
+        )
+        for member in members:
+            self.assertRegex(member, r"^[A-Za-z][A-Za-z0-9_]*$")
+        controls = snapshot["settings"]["capabilities"]["controls"]
         self.assertEqual(
             {control["motion"]["kind"] for control in controls},
             {"base_twist", "arm_relative", "torso_relative", "gripper"},
@@ -128,7 +138,14 @@ class RobotGraphTest(unittest.TestCase):
                 demo[hardware]["inputs"][control["port"]],
                 {"node": dispatcher, "output": control["part_port"]},
             )
+            self.assertEqual(
+                control["prerequisites"], [control["part"].replace("-", "_")]
+            )
+            self.assertIn(control["prerequisites"][0], members)
             if control["motion"]["kind"] != "base_twist":
+                self.assertIn(
+                    control["motion"]["source_member"], control["prerequisites"]
+                )
                 self.assertEqual(control["motion"]["step_seconds"], 0.05)
                 self.assertEqual(control["motion"]["max_effort"], 0.5)
 
