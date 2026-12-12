@@ -125,7 +125,7 @@ export interface NodeGraph {
   [key: string]: unknown;
 }
 
-/** The editor retains its tree model; graph 0.3.x is flat on the API wire. */
+/** The editor uses a tree projection of the flat saved graph. */
 export interface FlatNodeGraph { version: string; requirements?: GraphRequirements; robot?: NodeGraph['robot']; robots?: NodeGraph['robots']; eos_instances?: NodeGraph['eos_instances']; nodes: Record<string, Omit<NodeInstance, 'id'>>; [key: string]: unknown }
 
 export interface NodeGraphDocument { revision: string; graph: NodeGraph; pool_name?: string; read_only?: boolean; diagnostics?: NodeGraphDiagnostic[]; warnings?: NodeGraphDiagnostic[] }

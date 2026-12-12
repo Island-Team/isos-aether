@@ -493,6 +493,64 @@ class ScriptRuntimeTest(unittest.TestCase):
                 self.assertIn("native command ran", result.stdout)
                 self.assertEqual(result.stderr, "native error\n")
 
+    def test_launcher_drains_stderr_before_returning_native_status(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "scripts").mkdir()
+            shutil.copy2(ROOT / "isos.sh", root / "isos.sh")
+            (root / "scripts/log_directory.py").write_text(
+                f"print({str(root / 'logs')!r})\n"
+            )
+            (root / "scripts/jsonl_log.py").write_text(
+                "from pathlib import Path\n"
+                "import os, sys, time\n"
+                "if '--stdin' in sys.argv:\n"
+                "    content = sys.stdin.read()\n"
+                "    root = Path(os.environ['ISOS_HOME'])\n"
+                "    assert (root / 'stderr').read_text() == content\n"
+                "    time.sleep(0.3)\n"
+                "    (root / 'logged-stderr').write_text(content)\n"
+            )
+            for mode, relative in (
+                ("dev", "target/debug/isos"),
+                ("product", "installed/bin/isos"),
+            ):
+                with self.subTest(mode=mode):
+                    binary = root / relative
+                    binary.parent.mkdir(parents=True)
+                    binary.write_text(
+                        '#!/bin/sh\nprintf "command output\\n"\n'
+                        'printf "first error line\\nfinal fragment" >&2\nexit 7\n'
+                    )
+                    binary.chmod(0o755)
+                    stdout = root / "stdout"
+                    stderr = root / "stderr"
+                    with stdout.open("w") as output, stderr.open("w") as errors:
+                        result = subprocess.run(
+                            [str(root / "isos.sh"), "build"],
+                            stdout=output,
+                            stderr=errors,
+                            text=True,
+                            env={
+                                **os.environ,
+                                "ISOS_MODE": mode,
+                                "ISOS_HOME": str(root),
+                                "ISOS_INSTALL_ROOT": str(root / "installed"),
+                                "CARGO_TARGET_DIR": str(root / "target"),
+                            },
+                            timeout=5,
+                            check=False,
+                        )
+                    self.assertEqual(result.returncode, 7)
+                    self.assertEqual(stdout.read_text(), "command output\n")
+                    self.assertEqual(
+                        stderr.read_text(), "first error line\nfinal fragment"
+                    )
+                    self.assertEqual(
+                        (root / "logged-stderr").read_text(), stderr.read_text()
+                    )
+                    (root / "logged-stderr").unlink()
+
     def test_log_selection_rejects_symlink_receipts_and_latest_as_explicit_directory(
         self,
     ):

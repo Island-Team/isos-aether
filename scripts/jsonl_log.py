@@ -70,6 +70,10 @@ def main() -> int:
     parser.add_argument("source")
     parser.add_argument("message", nargs="?")
     parser.add_argument("--stdin", action="store_true")
+    parser.add_argument(
+        "--stdin-prefix",
+        help="record each stdin line as a diagnostic message with this prefix",
+    )
     parser.add_argument("--installer", action="store_true")
     parser.add_argument("--event-code")
     parser.add_argument("--run-id")
@@ -79,6 +83,9 @@ def main() -> int:
     args = parser.parse_args()
     if args.stdin == (args.message is not None):
         parser.error("provide a message or --stdin")
+    if args.stdin_prefix is not None and not args.stdin:
+        parser.error("--stdin-prefix requires --stdin")
+    detail_stream = args.stdin and args.stdin_prefix is None
     if not isinstance(args.fields, dict):
         parser.error("--fields must be a JSON object")
     failure = None
@@ -97,7 +104,7 @@ def main() -> int:
         "level": args.level,
         "source": args.source,
         "event_code": args.event_code
-        or ("process_output" if args.stdin else "diagnostic_message"),
+        or ("process_output" if detail_stream else "diagnostic_message"),
         **{
             key: value
             for key, value in (
@@ -109,16 +116,17 @@ def main() -> int:
         },
         "fields": args.fields,
     }
-    if args.stdin:
+    if detail_stream:
         event["fields"] = {**args.fields, "log_kind": "detail"}
     messages = sys.stdin if args.stdin else [args.message]
     for message in messages:
-        if write is not None and message.rstrip("\r\n"):
+        log_message = (args.stdin_prefix or "") + message.rstrip("\r\n")
+        if write is not None and log_message:
             try:
                 write(
                     args.path.parent,
                     args.path.stem,
-                    {**event, "message": message.rstrip("\r\n")},
+                    {**event, "message": log_message},
                     **options,
                 )
             except (RuntimeError, OSError, ValueError, TypeError) as error:

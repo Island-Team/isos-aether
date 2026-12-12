@@ -148,7 +148,7 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 isos pkg install island/mujoco-sim
 ```
 
-目录须有可用发行版。使用随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。从 IsOS 架构章节进入机器人图设计。
+请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。从 IsOS 架构章节进入机器人图设计。
 
 ### 接入自己的硬件
 

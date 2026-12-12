@@ -98,6 +98,37 @@ class CheckTests(unittest.TestCase):
         self.assertIn((check.ROOT, ["bash", "tests/test_rust_workspace.sh"]), steps)
         self.assertIn((check.ROOT / "ui", ["npm", "run", "build"]), steps)
 
+        self.assertIn(
+            (
+                check.ROOT,
+                [
+                    "/prepared/python",
+                    "-m",
+                    "unittest",
+                    "discover",
+                    "-s",
+                    "tests",
+                    "-p",
+                    "test_robot_graph.py",
+                ],
+            ),
+            steps,
+        )
+        self.assertIn(
+            (
+                check.ROOT,
+                [
+                    "cargo",
+                    "test",
+                    "-p",
+                    "eos-owner",
+                    "--lib",
+                    "explicit_route_executes_carrier_service_and_stop_fences_it",
+                ],
+            ),
+            steps,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

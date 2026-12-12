@@ -148,7 +148,7 @@ Install the simulator package from the Package Center:
 isos pkg install island/mujoco-sim
 ```
 
-This requires an eligible catalog release. To use the bundled graph, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The IsOS architecture section leads to the robot graph design.
+Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The IsOS architecture section leads to the robot graph design.
 
 ### Connect your own hardware
 

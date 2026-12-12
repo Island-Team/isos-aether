@@ -57,7 +57,7 @@ Restart existing servers and deployments explicitly to use new executables.
 
 ### Build from source
 
-Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22 and npm 10:
+Use a complete checkout with Rust Cargo, system `python3.12`, uv, Node 22.15 or later in the Node 22 series, and npm 10:
 
 ```sh
 ./install_dev.sh

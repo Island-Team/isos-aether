@@ -40,10 +40,8 @@ compile_commands.json
 /.zcode/
 /.worktrees/
 
-# Shared editor settings are tracked; other workspace metadata stays local.
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+# Local VS Code workspace settings.
+/.vscode/
 .idea/
 .DS_Store
 

@@ -156,7 +156,12 @@ export async function getNodeDebugCapabilities(node: string, runId: string, revi
 export function catalogTypeKey(type: Pick<NodeTypeDefinition, 'core' | 'layer' | 'group' | 'id' | 'package'>): string {
   return JSON.stringify([type.core, type.layer, type.group, type.id, type.package?.id ?? null, type.package?.version ?? null]);
 }
-function fromWireGraph(graph: NodeGraph | FlatNodeGraph): NodeGraph {
+type GraphWire = NodeGraph | FlatNodeGraph;
+type GraphDocumentWire = Omit<NodeGraphDocument, 'graph'> & { graph: GraphWire };
+type GraphPoolEntryWire = { name: string; revision: string; graph: GraphWire };
+type GraphPoolEntryDocument = Omit<GraphPoolEntryWire, 'graph'> & { graph: NodeGraph };
+
+function fromWireGraph(graph: GraphWire): NodeGraph {
   if (!['0.3.0', '0.3.1', '0.2.1'].includes(graph.version) || !isObject(graph.nodes)) return graph as NodeGraph;
   const { nodes, ...rest } = graph;
   const firstRobot = Object.entries(graph.robots || {})[0];
@@ -195,7 +200,9 @@ function toWireGraph(graph: NodeGraph): NodeGraph | FlatNodeGraph {
   }
   return result;
 }
-function fromWireDocument(document: NodeGraphDocument): NodeGraphDocument { return document?.graph ? { ...document, graph: fromWireGraph(document.graph) } : document; }
+function fromWireDocument(document: GraphDocumentWire): NodeGraphDocument {
+  return { ...document, graph: fromWireGraph(document.graph) };
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -229,7 +236,7 @@ function isStringArray(value: unknown): value is string[] {
 export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
   if (!isObject(graph) || typeof graph.version !== 'string' || !isObject(graph.robot) || typeof graph.robot.id !== 'string' || typeof graph.robot.name !== 'string' || !isObject(graph.cores)) return false;
   if ((graph.version === '0.3.1' || Boolean(graph.robots))) {
-    if (!isObject(graph.robots) || !Object.keys(graph.robots).length || !isObject(graph.eos_instances) || !Object.keys(graph.eos_instances).length) return false;
+    if (!isObject(graph.robots) || !Object.keys(graph.robots).length || !isObject(graph.eos_instances)) return false;
     if (Object.entries(graph.robots).some(([id, robot]) => !/^[A-Za-z0-9_-]{1,48}$/.test(id) || !isObject(robot) || typeof robot.name !== 'string' || !robot.name.trim())) return false;
     if (Object.entries(graph.eos_instances).some(([id, instance]) => !/^[A-Za-z0-9_-]{1,48}$/.test(id) || !isObject(instance) || typeof instance.robot_id !== 'string' || !(instance.robot_id in (graph.robots as Record<string, unknown>)))) return false;
     if (Object.values(graph.eos_instances).some((instance) => !isObject(instance) ||
@@ -276,7 +283,8 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
 export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: NodeTypeDefinition[] | null): string | null {
   if (document.read_only) return document.diagnostics?.map((issue) => issue.message).join('; ') || 'IsOS opened this graph read-only.';
   if (!nodeGraphHasEditableShape(document.graph)) return 'This graph structure cannot be edited by this IsosUI build.';
-  if (!['0.2.1', '0.3.0', '0.3.1'].includes(document.graph.version)) return `Unsupported graph version ${document.graph.version}.`;
+  if (document.graph.version === '0.3.0' || document.graph.version === '0.3.1') return `Legacy ${document.graph.version} graph is read-only.`;
+  if (document.graph.version !== '0.2.1') return `Unsupported graph version ${document.graph.version}.`;
   if (document.graph.version === '0.2.1' && !document.graph.robots && Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos') return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
   if (!types) return 'Node type catalog is unavailable.';
   const known = new Set(types.map(catalogTypeKey));
@@ -348,8 +356,17 @@ export async function getNodeGraph(): Promise<NodeGraphDocument> { return fromWi
 /** A fresh draft fenced by the current saved revision, including an obsolete graph. */
 export async function getNewNodeGraph(): Promise<NodeGraphDocument> { return fromWireDocument(await request('/graph/new')); }
 export function getGraphPool(): Promise<{ graphs: GraphPoolEntry[] }> { return request('/graph-pool'); }
-export async function getGraphPoolEntry(name: string): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>('/graph-pool/' + encodeURIComponent(name)); return { ...entry, graph: fromWireGraph(entry.graph) }; }
-export async function putGraphPoolEntry(name: string, revision: string, graph: NodeGraph): Promise<{ name: string; revision: string; graph: NodeGraph }> { const entry = await request<{ name: string; revision: string; graph: NodeGraph }>(`/graph-pool/${encodeURIComponent(name)}`, 'PUT', { schema_version: '0.1.0', revision, graph: toWireGraph(graph) }); return { ...entry, graph: fromWireGraph(entry.graph) }; }
+export async function getGraphPoolEntry(name: string): Promise<GraphPoolEntryDocument> {
+  const entry = await request<GraphPoolEntryWire>(`/graph-pool/${encodeURIComponent(name)}`);
+  return { ...entry, graph: fromWireGraph(entry.graph) };
+}
+export async function putGraphPoolEntry(name: string, revision: string, graph: NodeGraph): Promise<GraphPoolEntryDocument> {
+  if (graph.version !== '0.2.1' || !graph.robots || !graph.eos_instances) throw new Error('Saving requires a current 0.2.1 graph.');
+  const entry = await request<GraphPoolEntryWire>(`/graph-pool/${encodeURIComponent(name)}`, 'PUT', {
+    schema_version: '0.1.0', revision, graph: toWireGraph(graph),
+  });
+  return { ...entry, graph: fromWireGraph(entry.graph) };
+}
 export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): string | null {
   if (snapshot.graph.read_only) return nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null);
   return snapshot.reason || nodeGraphReadOnlyReason(snapshot.graph, snapshot.selected?.types || null);
@@ -363,7 +380,7 @@ export async function getGraphCatalogSnapshot(): Promise<GraphCatalogSnapshot> {
     getSelectedNodeTypes().then((response) => ({ response, failed: false as const })).catch(() => ({ response: null, failed: true as const })),
   ]);
   let graph = initialGraph;
-  if (!['0.2.1', '0.3.0', '0.3.1'].includes(graph.graph.version)) return { graph, selected: global, global, reason: null };
+  if (!['0.2.1', '0.3.1'].includes(graph.graph.version)) return { graph, selected: global, global, reason: null };
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       if (attempt === 0 && initialSelected.failed) throw new Error('selected catalog unavailable');

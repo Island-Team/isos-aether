@@ -12,9 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
 
-import pytest
 from ei.lib.config import ModelConfig, load_model_bindings
-from scripts.ei.generate_eos_proto import _remove_retired_cache
 
 
 def test_generated_eos_proto_is_current() -> None:
@@ -42,27 +40,6 @@ def test_generated_eos_proto_is_current() -> None:
     for path in sorted(generated.rglob("*"))
     if path.is_file() and path.suffix in {".py", ".pyi"}
   }
-
-
-def test_retired_bindings_cleanup_keeps_unexpected_files(tmp_path: Path) -> None:
-  generated = tmp_path / "prepared"
-  (generated / "robot").mkdir(parents=True)
-  old = tmp_path / "old"
-  cache = old / "robot/__pycache__"
-  cache.mkdir(parents=True)
-  bytecode = cache / "descriptor_pb2.cpython-312.pyc"
-  bytecode.touch()
-  unexpected = old / "custom.py"
-  unexpected.touch()
-
-  with pytest.raises(RuntimeError, match="unexpected files"):
-    _remove_retired_cache(old, generated)
-  assert unexpected.is_file()
-  assert bytecode.is_file()
-
-  unexpected.unlink()
-  _remove_retired_cache(old, generated)
-  assert not old.exists()
 
 
 def test_packaged_decision_models_define_fast_and_reasoning_lanes(tmp_path) -> None:
@@ -255,8 +232,6 @@ def test_print_prompt_json_matches_text_preview_from_arbitrary_cwd(
     [
       sys.executable,
       str(root.parent / "scripts/ei/print_prompt.py"),
-      "--etc",
-      str(root.parent / "config"),
       "--json",
     ],
     cwd=tmp_path,

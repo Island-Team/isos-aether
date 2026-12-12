@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyNodeGraph, combineNodeTypeCatalogs, controlProcesses, stopProcesses, getCoreReadiness, getGraphCatalogSnapshot, getNodeDebugCapabilities, getNewNodeGraph, getGraphLayout, putGraphLayout, getGraphPool, getGraphPoolEntry, putGraphPoolEntry, graphCatalogReadOnlyReason, graphPackagePins, getPackageConfig, putPackageConfig, validatePackageConfig, previewBackendLink, previewPackageDownload, getInstalledPackages, installedPackageMatches, installedPackageKey, getCurrentLogPage, getNodeOptions, getNodeSets, installBackend, linkBackend, nodeGraphReadOnlyReason, previewNodeSet, validateNodeGraph, type NodeGraph, type NodeSetDefinition, type NodeTypeDefinition } from '@/services/isos/node-graph';
 import { request } from '@/services/isos/api-client';
+import demoGraph from '../../../../config/graph-pool/demo.nodes.json';
 
 vi.mock('@/services/isos/api-client', () => ({ request: vi.fn() }));
 
@@ -21,16 +22,16 @@ it('uses the manager debug API and rejects availability from another node, run o
 });
 
 describe('current graph reader', () => {
-  it('round trips flat 0.3.0 nodes without serializing the editor tree or instance id', async () => {
+  it('opens flat 0.3.0 nodes for inspection and refuses to save them', async () => {
     const wire = { version: '0.3.0', robot: { id: 'test', name: 'Test' }, nodes: { 'isos/ui/button/trigger': { node_type: 'isos.ui.button@v0.2', label: 'Trigger', description: '', future_metadata: { retained: true } } }, future_graph_field: 'retained' };
-    vi.mocked(request).mockClear().mockResolvedValueOnce({ name: 'demo', revision: 'r1', graph: wire }).mockResolvedValueOnce({ name: 'demo', revision: 'r2', graph: wire });
+    vi.mocked(request).mockClear().mockResolvedValueOnce({ name: 'demo', revision: 'r1', graph: wire });
     const entry = await getGraphPoolEntry('demo');
     expect(entry.graph.cores.isos.layers.ui.groups.button.nodes.trigger.id).toBe('trigger');
-    expect(nodeGraphReadOnlyReason({ revision: 'r1', graph: entry.graph }, [{ id: 'isos.ui.button@v0.2', core: 'isos', layer: 'ui', group: 'button', kind: 'button', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] }])).toBeNull();
-    await putGraphPoolEntry('demo', 'r1', entry.graph);
-    expect(vi.mocked(request).mock.calls[1][2]).toEqual({ schema_version: '0.1.0', revision: 'r1', graph: wire });
+    expect(nodeGraphReadOnlyReason({ revision: 'r1', graph: entry.graph }, [])).toContain('read-only');
+    await expect(putGraphPoolEntry('demo', 'r1', entry.graph)).rejects.toThrow('current 0.2.1 graph');
+    expect(request).toHaveBeenCalledTimes(1);
   });
-  it('round trips robot-bound 0.3.1 nodes and preserves five-part EOS references', async () => {
+  it('preserves five-part EOS references while inspecting robot-bound 0.3.1 nodes', async () => {
     const wire = { version: '0.3.1', robots: { arm_bot: { name: 'Arm bot' }, scout: { name: 'Scout' } }, eos_instances: { arm: { robot_id: 'arm_bot' }, camera: { robot_id: 'scout' } }, nodes: {
       'eos/arm/dispatcher/parts/control': { node_type: 'eos.dispatcher.parts.control_event@v0.2', label: 'Dispatcher', settings: { parts: [{ port: 'arm', hardware_node: 'eos/arm/hardware/mock/arm', hardware_input: 'delta' }] } },
       'eos/arm/hardware/mock/arm': { node_type: 'eos.hardware.mock.arm@v0.2', label: 'Arm', inputs: { delta: { node: 'eos/arm/dispatcher/parts/control', output: 'arm' } } },
@@ -39,15 +40,18 @@ describe('current graph reader', () => {
       { id: 'eos.dispatcher.parts.control_event@v0.2', core: 'eos', layer: 'dispatcher', group: 'parts', kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] },
       { id: 'eos.hardware.mock.arm@v0.2', core: 'eos', layer: 'hardware', group: 'mock', kind: 'manipulator', lifecycle: 'adapter', capabilities: [], settings: [], inputs: [], outputs: [] },
     ];
-    vi.mocked(request).mockClear().mockResolvedValueOnce({ name: 'fleet', revision: 'r1', graph: wire }).mockResolvedValueOnce({ name: 'fleet', revision: 'r2', graph: wire });
+    vi.mocked(request).mockClear().mockResolvedValueOnce({ name: 'fleet', revision: 'r1', graph: wire });
     const entry = await getGraphPoolEntry('fleet');
     expect(entry.graph.cores['eos/arm'].layers.dispatcher.groups.parts.nodes.control.id).toBe('control');
-    expect(nodeGraphReadOnlyReason({ revision: 'r1', graph: entry.graph }, types)).toBeNull();
-    await putGraphPoolEntry('fleet', 'r1', entry.graph);
-    expect(vi.mocked(request).mock.calls[1][2]).toEqual({ schema_version: '0.1.0', revision: 'r1', graph: wire });
+    expect(entry.graph.cores['eos/arm'].layers.hardware.groups.mock.nodes.arm.inputs).toEqual(
+      wire.nodes['eos/arm/hardware/mock/arm'].inputs,
+    );
+    expect(nodeGraphReadOnlyReason({ revision: 'r1', graph: entry.graph }, types)).toContain('read-only');
+    await expect(putGraphPoolEntry('fleet', 'r1', entry.graph)).rejects.toThrow('current 0.2.1 graph');
+    expect(request).toHaveBeenCalledTimes(1);
   });
   it('preserves EOS pool declarations and resource access during editor round trips', async () => {
-    const wire = { version: '0.3.1', robots: { robot: { name: 'Robot' } }, eos_instances: { primary: { robot_id: 'robot', pool_budget_bytes: 67108864, pools: {
+    const wire = { version: '0.2.1', requirements: demoGraph.requirements, robots: { robot: { name: 'Robot' } }, eos_instances: { primary: { robot_id: 'robot', pool_budget_bytes: 67108864, pools: {
       front: { kind: 'vision', source_node: 'eos/primary/hardware/camera/front', source_port: 'frame', type_id: 'image_frame@v0.2', max_sample_bytes: 8388608, capacity_bytes: 33554432 },
     } } }, nodes: {
       'eos/primary/pool/vision/export': { node_type: 'eos.pool.vision.export@v0.2', label: 'Vision', resources: { data: { pool: 'front', access: 'copy', selection: 'newer', timeout_ms: 50 } } },
@@ -77,16 +81,28 @@ describe('current graph reader', () => {
     node.package = { id: 'vendor/arm', version: '3.0.0' };
     await expect(putGraphPoolEntry('custom', 'r1', entry.graph)).rejects.toThrow('conflicting versions');
   });
-  it('uses explicit blank and named pool endpoints with revision fences', async () => {
-    const blank: NodeGraph = { version: '0.2.1', robot: { id: 'test', name: 'Test' }, cores: { isos: { layers: {} }, ei: { layers: {} }, eos: { layers: {} } } };
+  it('opens the shipped software demo and saves flat graph bytes with no EOS instance', async () => {
+    const types = Object.entries(demoGraph.nodes).map(([path, node]): NodeTypeDefinition => {
+      const [core, layer, group] = path.split('/');
+      return { id: node.node_type, core, layer, group, kind: 'software', lifecycle: 'internal', capabilities: [], settings: [], inputs: [], outputs: [] };
+    });
+    const blank = { ...demoGraph, nodes: {} };
     vi.mocked(request).mockClear().mockResolvedValueOnce({ revision: 'old', graph: blank })
-      .mockResolvedValueOnce({ graphs: [] }).mockResolvedValueOnce({ name: 'sample', revision: 'saved', graph: blank })
-      .mockResolvedValueOnce({ name: 'sample', revision: 'new', graph: blank });
-    await getNewNodeGraph(); await getGraphPool(); await getGraphPoolEntry('sample'); await putGraphPoolEntry('sample', 'saved', blank);
+      .mockResolvedValueOnce({ graphs: [] })
+      .mockResolvedValueOnce({ name: 'demo', revision: 'saved', graph: demoGraph })
+      .mockResolvedValueOnce({ name: 'demo', revision: 'new', graph: demoGraph });
+    const draft = await getNewNodeGraph();
+    expect(nodeGraphReadOnlyReason(draft, [])).toBeNull();
+    await getGraphPool();
+    const entry = await getGraphPoolEntry('demo');
+    expect(nodeGraphReadOnlyReason({ revision: entry.revision, graph: entry.graph }, types)).toBeNull();
+    await putGraphPoolEntry('demo', entry.revision, entry.graph);
     expect(vi.mocked(request).mock.calls).toEqual([
-      ['/graph/new'], ['/graph-pool'], ['/graph-pool/sample'],
-      ['/graph-pool/sample', 'PUT', { schema_version: '0.1.0', revision: 'saved', graph: blank }],
+      ['/graph/new'], ['/graph-pool'], ['/graph-pool/demo'],
+      ['/graph-pool/demo', 'PUT', { schema_version: '0.1.0', revision: 'saved', graph: demoGraph }],
     ]);
+    entry.graph.cores['eos/undeclared'] = { layers: {} };
+    expect(nodeGraphReadOnlyReason({ revision: entry.revision, graph: entry.graph }, types)).toContain('structure cannot be edited');
   });
   it('edits only the selected 0.2.1 isos core and rejects unsupported graphs', () => {
     const type: NodeTypeDefinition = { id: 'isos.eos_hardware.base@v0.2', core: 'isos', layer: 'eos_hardware', group: 'base', kind: 'base', lifecycle: 'adapter', capabilities: [], settings: [], inputs: [], outputs: [] };
@@ -234,13 +250,22 @@ describe('current log API', () => {
 
 describe('IsOS v1 graph and process API', () => {
   it('sends v1 request bodies for validate, apply, and run', async () => {
-    const graph: NodeGraph = { version: '0.2.1', robot: { id: 'test', name: 'Test' }, cores: {} };
-    vi.mocked(request).mockClear().mockResolvedValue({});
+    const graph: NodeGraph = {
+      version: demoGraph.version, requirements: demoGraph.requirements,
+      robots: demoGraph.robots, eos_instances: {},
+      robot: { id: 'default', name: demoGraph.robots.default.name },
+      cores: { isos: { layers: {} }, ei: { layers: {} } },
+    };
+    vi.mocked(request).mockClear()
+      .mockResolvedValueOnce({ valid: true, diagnostics: [] })
+      .mockResolvedValueOnce({ revision: 'saved-revision', graph: demoGraph, pool_name: 'demo', warnings: [] })
+      .mockResolvedValueOnce({ started: ['ei'] });
     await validateNodeGraph(graph);
-    await applyNodeGraph('demo', 'saved-revision');
+    const applied = await applyNodeGraph('demo', 'saved-revision');
+    expect(applied.graph.cores.ei.layers.bridge.groups.input.nodes.trigger.id).toBe('trigger');
     await controlProcesses('run', 'saved-revision');
     expect(vi.mocked(request).mock.calls).toEqual([
-      ['/graph/validate', 'POST', { schema_version: '0.1.0', graph }],
+      ['/graph/validate', 'POST', { schema_version: '0.1.0', graph: { ...demoGraph, nodes: {} } }],
       ['/graph', 'PUT', { schema_version: '0.1.0', pool_name: 'demo', revision: 'saved-revision' }],
       ['/runtime/control', 'POST', { schema_version: '0.1.0', operation: 'run', revision: 'saved-revision' }],
     ]);

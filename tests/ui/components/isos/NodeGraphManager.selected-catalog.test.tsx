@@ -174,8 +174,8 @@ it('shows the current process and the fraction of ready launch targets', async (
   await act(async () => root.unmount());
 });
 
-it('edits 0.3.1 robot and EOS instance membership in the graph panel', async () => {
-  const current = { version: '0.3.1', robot: { id: 'r1', name: 'Robot 1' }, robots: { r1: { name: 'Robot 1' } }, eos_instances: { primary: { robot_id: 'r1' } }, cores: { isos: { layers: {} }, ei: { layers: {} } } };
+it('edits robot and EOS instance membership in the current graph format', async () => {
+  const current = { version: '0.2.1', requirements: graph.requirements, robot: { id: 'r1', name: 'Robot 1' }, robots: { r1: { name: 'Robot 1' } }, eos_instances: { primary: { robot_id: 'r1' } }, cores: { isos: { layers: {} }, ei: { layers: {} } } };
   mocks.snapshot.mockResolvedValue({ graph: { revision: 'a'.repeat(64), graph: current }, selected: { types: [] }, global: { types: [] }, reason: null });
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount();
@@ -561,7 +561,8 @@ it('keeps the editor open when a selected owner type omits empty catalog arrays'
   const { container, root } = await mount();
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === `Select ${nodePath}`)!.click());
   expect(container.textContent).toContain('Capabilities');
-  expect((container.querySelector('.node-graph-side input[value="Builder"]') as HTMLInputElement | null)?.value).toBe('Builder');
+  const labelField = [...container.querySelectorAll('.node-graph-side label')].find((label) => label.textContent === 'Label');
+  expect(labelField?.querySelector('input')?.value).toBe('Builder');
   await act(async () => root.unmount());
 });
 

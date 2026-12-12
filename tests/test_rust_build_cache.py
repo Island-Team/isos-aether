@@ -17,6 +17,8 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
+                "scripts/generate_client_contracts.mjs",
+                "ui/package-lock.json",
                 "crates/eos-builtin-nodes/pool/vision/export.rs",
             ):
                 path = root / name
@@ -45,6 +47,8 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
+                "scripts/generate_client_contracts.mjs",
+                "ui/package-lock.json",
                 "crates/isos-server/src/app/config.rs",
             ):
                 path = root / name
@@ -70,7 +74,9 @@ class RustBuildCacheTests(unittest.TestCase):
                 self.assertEqual(before, rust_build_cache.fingerprint("dev"))
                 (root / "config/isos.toml").write_text("# changed settings note\n")
                 self.assertEqual(before, rust_build_cache.fingerprint("dev"))
-                (root / "crates/isos-server/src/app/config.rs").write_text("changed runtime defaults")
+                (root / "crates/isos-server/src/app/config.rs").write_text(
+                    "changed runtime defaults"
+                )
                 self.assertNotEqual(before, rust_build_cache.fingerprint("dev"))
 
     def test_foundation_staging_does_not_invalidate_unchanged_source(self):
@@ -81,6 +87,8 @@ class RustBuildCacheTests(unittest.TestCase):
                 "Cargo.lock",
                 "config/isos.toml",
                 "contract/version-support.toml",
+                "scripts/generate_client_contracts.mjs",
+                "ui/package-lock.json",
                 "crates/island-foundation/python/isos_foundation/clock.py",
             ]
             for name in files:
