@@ -12,7 +12,7 @@ use std::{
   process::{Command, Stdio},
 };
 
-const PYTHON_HELPER: &str = include_str!("../../../../../../ei/lib/node/package_check.py");
+const PYTHON_HELPER: &str = include_str!("../../../../../../../ei/lib/node/package_check.py");
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

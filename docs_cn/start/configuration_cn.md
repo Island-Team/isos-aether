@@ -159,7 +159,7 @@ isos logs all --level debug --lines 200
 # 缺少 IsOS core 时也记录安全校验原因。
 ```
 
-**隔离软件包版本。** profile 在共享存储上为每包选择一个版本；目录和卸载见 [profile 操作][doc:packages.profiles]。
+**隔离软件包版本。** profile 为每包选择一个版本，新 profile 具有独立的软件包存储；目录和卸载见 [profile 操作][doc:packages.profiles]。
 
 ```sh
 isos --version # 也可使用 -v 或 -V；显示产品版本。

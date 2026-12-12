@@ -18,7 +18,7 @@ IsOS 软件包管理器为图准备可用的精确发行版。先使用 `vendor/
 | 中心来源 ID，例如 `lab` | 本地配置的软件包中心，包含可信签名密钥和授权软件包命名空间。镜像传输原始来源的签名快照。 |
 | 节点类型、数据类型和节点路径 | 节点类型声明归属方（`isos`、`ei` 或 `eos`）及其接口。数据类型标识载荷。节点路径选择图中的实例，例如 `eos/primary/hardware/base/mobile-base`。 |
 | 服务、资源和节点集 ID | 包内的受管理入口、声明资源和可复用节点组合。包内相对路径选择归档中的文件。 |
-| 主目录、profile 和部署 | 主目录存放本地状态。profile 选择主目录以及共享存储中的软件包引用。部署绑定已保存图及其本地软件包配置。 |
+| 主目录、profile 和部署 | 主目录存放本地状态。profile 选择主目录以及软件包存储中的精确引用。部署绑定已保存图及其本地软件包配置。 |
 
 </details>
 
@@ -57,7 +57,7 @@ Apply 检查精确引用、注册类型位置、设置、资源身份与归属�
 
 ## 启动 profile
 
-启动 profile 从共享存储中为每个软件包 ID 最多选择一个版本。需要不同版本的图使用不同 profile。各 profile 隔离配置、部署状态、日志和套接字；软件包发行版在共享存储中并排保留。同时运行多个 profile 时，需在归属方配置中指定不同的 HTTP/UI 端口；profile 选择不会分配公开端口。[图契约][doc:sdk.node.requirements]定义保存需求与产品版本边界。
+每个启动 profile 为每个软件包 ID 最多选择一个版本。建议每张图使用独立 profile。新 profile 默认将配置、部署状态、软件包、日志和套接字放在独立的 home 中。同时运行多个 profile 时，需在归属方配置中指定不同的 HTTP/UI 端口；profile 选择不会分配公开端口。[图契约][doc:sdk.node.requirements]定义保存需求与产品版本边界。
 
 对于绑定到 UUID 存储的图，运行 `isos --profile NAME pkg sync --graph FILE`，在 profile 中记录精确的 UUID、版本和回执摘要。此前使用相同 ID 和版本的具名槽位时也要执行此步骤。更换选定归档前须停止该 profile，随后重新 Apply。不同 Center 以不同 UUID 提供相同 ID 和版本时，使用不同 profile。
 
@@ -72,11 +72,13 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 isos --profile demo config validate /absolute/demo.nodes.json
 ```
 
-命名 profile 默认位于 `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`。自定义 home 和 store 路径必须是绝对路径。默认共享存储沿用用户软件包安装位置。创建 profile 记录图需求并绑定图，不下载软件包、Apply 或启动。 图复制到 `<profile-home>/config/graph-pool/profile.nodes.json`，并绑定到部署 `default`；Apply 使用此图池文件及其 SHA-256 修订。`profile show NAME` 报告 home 和 store 路径。`--profile NAME` 在读取配置及启动子进程前选择 home；不能与显式 `ISOS_HOME` 同用。不指定 `--profile` 时保留现有 home 选择方式。
+命名 profile 默认位于 `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`。自定义 home 和 store 路径必须是绝对路径。新 profile 的存储默认位于 `<profile-home>/data/isos/state/packages/`。使用 `--store` 可显式共享，现有 profile 保留已登记的存储路径。使用 `--graph` 时，创建操作记录图需求并绑定图，无需下载、Apply 或启动。图复制到 `<profile-home>/config/graph-pool/profile.nodes.json`，并绑定到部署 `default`；Apply 使用此图池文件及其 SHA-256 修订。`profile show NAME` 报告 home 和 store 路径。`--profile NAME` 在读取配置及启动子进程前选择 home；不能与显式 `ISOS_HOME` 同用。不指定 `--profile` 时保留现有 home 选择方式。
 
 安装将当前 IsOS 版本与图需求比较，并验证各包声明的兼容性。`-v`、`-V` 和 `--version` 报告产品版本；帮助和版本命令不初始化 home。profile 为当前产品程序选择软件包；需要其他兼容 IsOS 程序时显式执行[产品升级](#updates-upgrades-and-removal)。
 
-安装后按首次使用配置软件包、验证、Apply 已保存修订，再 Run。同一 profile 的所有已应用部署必须使用一致的软件包版本。只能在停止时更改选择，更改后需重新 Apply。profile 的目录和执行只接受选中版本。`pkg list` 仍是共享存储清单，可显示其他已安装版本；出现在清单中并不表示选中。安装失败保留先前选择，但已完成的独立下载可保留在缓存中。
+安装后按首次使用配置软件包、验证、Apply 已保存修订，再 Run。同一 profile 的所有已应用部署必须使用一致的软件包版本。只能在停止时更改选择，更改后需重新 Apply。profile 的目录和执行只接受选中版本。`pkg list` 显示当前 profile 的存储清单，可显示其他已安装版本；出现在清单中并不表示选中。安装失败保留先前选择，但已完成的独立下载可保留在缓存中。
+
+**独立软件包环境。** 省略 `--graph` 可创建独立的软件包 profile。安装后运行 `isos --profile NAME pkg select ID@VERSION [ID@VERSION ...]`。此命令以所选具名槽位及已验证的本地依赖替换软件包选择清单，无需图。停止后可用 `pkg select --clear` 清空选择。需要从图选定 UUID 槽位时使用 `pkg sync`。运行时清单位于 profile 的 `config/package-selections.json`；[选择模式](../../contract/foundation/schemas/package/profile-selections.v1.json)属于共享契约。
 
 <a id="discover-and-inspect"></a>
 
@@ -228,7 +230,7 @@ UUID 存储支持安装带 UUID 的依赖使用历史名称的发行版。所选
 
 ```sh
 isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/release.json
-isos pkg add-path ./package-checkout --allow-source-build
+isos pkg add-path ./package-checkout
 ```
 
 链接记录接受的元数据与载荷指纹；修改链接字节后需要显式重新链接。
@@ -237,7 +239,16 @@ isos pkg add-path ./package-checkout --allow-source-build
 
 源码安装使用磁盘上的当前目录，包括未提交修改及没有 Git 的目录；提交身份不限制开发构建。Apply 和 Run 复用已准备且验证的字节。只有显式源码安装才构建当前磁盘内容并验证产物；构建失败保留旧候选并拒绝操作。目录包不会静默切换到源码检出。
 
-`pkg add-path` 解析检出路径，执行显式批准的源码构建，并将通过验证的软件包登记到开发用 `source` 槽位。可传入 `--id namespace/name` 拒绝身份不匹配的构建产物。源码变更后重复执行该命令。需要精确数字槽位时，使用 `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`。
+`pkg add-path` 解析检出路径，执行显式批准的源码构建，并将通过验证的软件包登记到开发用 `source` 槽位。可传入 `--id namespace/name` 拒绝身份不匹配的构建产物。源码变更后重复执行该命令。需要精确数字槽位时，使用 `pkg install --source /absolute/package-checkout --version '<exact-version>'`。
+
+**离线源码安装。** 配置好本地构建依赖后，将 `--offline` 与 `--source` 一起使用。Linux 的 `unshare` 需要支持创建用户和网络命名空间。构建在隔离的网络命名空间中运行，所有精确的软件包依赖必须已在所选存储中通过验证。没有目录请求或依赖下载。此命令将候选写入所选 profile；创建 profile 时可绑定图，也可用 `pkg select` 建立独立软件包环境。
+
+```sh
+isos profile create mujoco-demo --graph /absolute/demo-mujoco.nodes.json
+isos --profile mujoco-demo pkg install island/mujoco-sim@source \
+  --source /absolute/isos-mujoco-sim --offline
+isos --profile mujoco-demo pkg list --json
+```
 
 **源码选择。** `pkg list` 在实际版本旁显示软件包来源标签（`release`、`source` 或 `link`）。开发时先通过上面的显式源码安装命令登记目录，然后在软件包引用及图 requirements 摘要中使用 `"version":"source"`。安装时使用 `--version source` 写入 `source` 版本目录。构建清单保留数字版本；图引用与 `pkg configure` 使用 `@source` 选择已安装的版本目录。绑定缺失会拒绝准备，不回退到目录发行版。
 
@@ -280,14 +291,14 @@ isos pkg sync --graph /absolute/path/to/graph.nodes.json
 
 Sync 读取图，不修改文件字节或版本引用。它验证已安装发行版，并安装缺失的精确版本；不会解析 `latest` 或升级版本引用。缺失目录包沿用现有精确工件预览与摘要批准，非交互批准使用 `--approve-download '<approval-digest>'`，可重复传入以批准多个精确工件。
 
-显式执行 `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build` 成功后，会在本地 `config/package-sources.json` 登记软件包级源码绑定，记住为该软件包 ID 构建该检出的授权，包括后续图选择的缺失版本。Sync 只为缺失版本使用该绑定，已有源码安装直接复用已验证文件，不重新构建；不会从其他版本的回执推断检出，也不搜索附近目录。已有源码安装需显式重新安装一次，以登记绑定。选定检出构建当前磁盘内容，且必须产出请求的精确版本；绑定的源码构建失败保留旧候选并拒绝同步，不回退到目录。已安装的已批准目录版本保留其已验证字节，不切换到源码。登记后 sync 无需额外源码构建参数。
+显式执行 `pkg install --source /absolute/package-checkout --version '<exact-version>'` 成功后，会在本地 `config/package-sources.json` 登记软件包级源码绑定，记住为该软件包 ID 构建该检出的授权，包括后续图选择的缺失版本。Sync 只为缺失版本使用该绑定，已有源码安装直接复用已验证文件，不重新构建；不会从其他版本的回执推断检出，也不搜索附近目录。已有源码安装需显式重新安装一次，以登记绑定。选定检出构建当前磁盘内容，且必须产出请求的精确版本；绑定的源码构建失败保留旧候选并拒绝同步，不回退到目录。已安装的已批准目录版本保留其已验证字节，不切换到源码。登记后 sync 无需额外源码构建参数。
 
 本地绑定文件中的 `sources` 将软件包 ID 映射到绝对检出目录，可选的 `lineages` 将相同的 ID 映射到已验证的 UUID。文件缺失表示没有绑定。文件最多包含 256 个源码条目且不超过 1 MiB。IsOS 为选中的源码检查检出目录和构建结果身份。无关软件包的目录缺失不会阻塞 Sync。多软件包 Sync 逐个发布已验证发行包，后续失败时保留已成功安装的独立发行包。
 
 对于有已验证 UUID 的软件包，首次登记绑定其 ID、UUID 和检出目录。同一 ID 的后续构建必须保留该 UUID。同一源码登记表中的其他 ID 无法登记相同的 UUID。对于登记表尚未记录 UUID 时留下的绑定，已有且通过验证的 `source` 回执保留这项保护。要移动同一软件包的检出目录，添加新路径时用 `--rebind-from` 提供 IsOS 记录的旧绝对路径，旧检出目录可以已经移走。独立分支使用独立的 ID 和 UUID。
 
 ```sh
-isos pkg add-path /absolute/new-checkout --allow-source-build \
+isos pkg add-path /absolute/new-checkout \
   --rebind-from /absolute/previous-checkout
 ```
 
@@ -312,6 +323,8 @@ PACKAGE_CONFIG_REVISION="REPLACE_WITH_CURRENT_REVISION"
 isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
   --revision "$PACKAGE_CONFIG_REVISION"
 ```
+
+使用 `isos --profile NAME pkg init ID@RELEASE --service SERVICE` 查看本地先决条件、对应配置字段和服务环境变量映射。路径缺失时，init 提示在编辑器中填写。脚本中可用 `--values FILE` 提供完整 TOML。init 在保存前验证所选服务所需的路径。见[软件包初始化][doc:sdk.package.initialization]。
 
 拒绝编辑会保留已保存配置；内容不变的保存不会创建修订。`configure --service '<service-instance>'` 可提供该服务已验证的配置助手，其声明与准入由 SDK 定义。配置变化后必须重新 Apply 才能 Run。
 
@@ -370,10 +383,10 @@ isos pkg remove vendor/camera RELEASE
 ## 创建软件包脚手架
 
 ```sh
-isos pkg new vendor/counter
+isos pkg new vendor/camera
 ```
 
-默认命令在当前目录下创建 `counter/`，其中包含 `isos-package.toml`、EI Python 工作进程及其资格检查用例。使用 `--interface isos_node_v1` 创建 EOS C++ 软件节点，使用 `--with-check` 添加软件包配置模板及检查器。[软件包脚手架指南][doc:sdk.package.scaffolds]提供完整目录及生成的配置示例。[开发与发布软件包][doc:packages.qualification-and-publication]说明如何验证和发布归档。
+默认命令创建 `camera/`，包含外部服务启动声明和示例配置。请将可执行文件放在 `bin/service`。[脚手架指南][doc:sdk.package.scaffolds]提供 Python 和 Rust 示例，以及构建、应用和启动步骤。可用 `--interface ei.owner.stage.v1` 或 `--interface isos_node_v1` 生成归属方 SDK 示例。
 
 ## 故障与恢复
 
@@ -427,7 +440,6 @@ isos pkg new vendor/counter
 [doc:isos.first-deployment]: <../start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:packages.configure-and-compose]: <#配置与组合>
-[doc:packages.qualification-and-publication]: <../api/package/qualification_cn.md#doc-packages-qualification-and-publication>
 [doc:packages.sync-exact-graph-pins]: <#同步图的精确版本>
 [doc:packages:en]: <../../docs/start/packages.md>
 [doc:release]: <../release_cn.md>

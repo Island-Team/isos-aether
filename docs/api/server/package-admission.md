@@ -6,7 +6,7 @@ IsOS admits a package using the exact installed bytes and its verified receipt. 
 
 <a id="verification"></a><a id="verification--verified-package-admission"></a><a id="doc-sdk-package-verified-package-admission"></a>
 
-Pin the exact installed `{id,version}` in the saved graph. Relink explicitly when a linked payload changes. For a changed source checkout, run `pkg install --source <absolute-checkout> --allow-source-build` or explicitly refresh the source before Apply. Development builds can use uncommitted files. A failed rebuild preserves the previous installation. See [installation operations][doc:packages] and the [manager admission flow][doc:design.isos.pkg].
+Pin the exact installed `{id,version}` in the saved graph. Relink explicitly when a linked payload changes. For a changed source checkout, run `pkg install --source <absolute-checkout>` or explicitly refresh the source before Apply. Development builds can use uncommitted files. A failed rebuild preserves the previous installation. See [installation operations][doc:packages] and the [manager admission flow][doc:design.isos.pkg].
 
 | Failure | Outcome | State effect |
 | --- | --- | --- |

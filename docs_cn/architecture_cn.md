@@ -25,6 +25,19 @@ flowchart LR
 
 管理器协调 Run 和 Stop。各核心监督自己的直属工作进程，IsOS 管理器还监督选定 EOS 硬件节点绑定的软件包服务。客户端可读取支持的 EOS 图像和状态，用于显示和诊断。
 
+### 构建器、应用器和启动器
+
+这些名称用于描述 IsOS 软件包和部署生命周期中的职责。
+
+<a id="doc-system-overview-builder"></a>
+**构建器（Builder）。** 将源码和构建声明转换为可安装产物。软件包构建器读取 `isos-package.toml`，生成待验证的清单和归档。[构建与登记][doc:design.isos.pkg.build-registration]
+
+<a id="doc-system-overview-applier"></a>
+**应用器（Applier）。** 依据已验证软件包、配置和归属方能力解析保存图的精确修订。Apply 记录已准入的部署并准备归属方输入。[图准入][doc:interfaces.server.isos]
+
+<a id="doc-system-overview-launcher"></a>
+**启动器（Launcher）。** Run 时复核已应用的输入，启动所选归属方和受管理服务，并监管其生命周期直至 Stop。各归属方运行时负责自身路由的准入及直属工作进程。[运行配置与启动][doc:design.isos.runtime.config-layout]
+
 <a id="扩展接口"></a><a id="doc-system-overview-unified-extensions"></a>
 
 ## 图与共享接口
@@ -110,6 +123,8 @@ EOS 负责硬件驱动、安全，以及部署需要时的低层反射。**Hardw
 Rust 工作区位于 `crates/`。共享平台 crate 以 `island-` 开头，管理器及其接口以 `isos-` 开头，硬件归属方以 `eos-` 开头。
 
 **`crates/isos-server/`。** Rust 部署管理器与本地 API 服务端构建 `isos` 命令。它负责读取保存图、验证选定软件包、应用部署及监督归属方进程。见[图部署与进程监督][doc:design.isos]。
+
+**CLI 源码。** `crates/isos-server/src/app/cli/package/` 负责软件包参数、编写、获取及配置命令。CLI 与 Web API 共用 Core 的软件包和图操作。
 
 **`crates/isos-builtin-nodes/`。** IsOS 内置节点的声明及行为，包括 UI 输入和监控节点。节点端口与设置随声明维护。
 
@@ -260,6 +275,7 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:eos]: <../eos/README_cn.md>
 [doc:examples]: <../examples/README_cn.md>
 [doc:interfaces]: <api_cn.md>
+[doc:interfaces.server.isos]: <api/server/isos_cn.md>
 [doc:isos.first-use]: <start_cn.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition_cn.md>
 [doc:node.isos-ui]: <specs/node/isos/ui_cn.md>

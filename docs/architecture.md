@@ -25,6 +25,19 @@ An operator selects a graph through the CLI, TUI, or Workbench. The IsOS manager
 
 The manager coordinates Run and Stop. Each core supervises its direct workers, and the IsOS manager also supervises package services bound by selected EOS hardware nodes. Clients can read supported EOS image and status outputs for monitoring.
 
+### Builder, Applier, and Launcher
+
+These roles name the package and deployment lifecycle across IsOS.
+
+<a id="doc-system-overview-builder"></a>
+**Builder.** Turns source and its build declarations into installable artifacts. The package Builder reads `isos-package.toml` and emits the manifest and archive for verification. [Build and registration][doc:design.isos.pkg.build-registration]
+
+<a id="doc-system-overview-applier"></a>
+**Applier.** Resolves a saved graph revision against verified packages, configuration, and owner capabilities. Apply records the admitted deployment and prepares owner inputs. [Graph admission][doc:interfaces.server.isos]
+
+<a id="doc-system-overview-launcher"></a>
+**Launcher.** Rechecks the applied inputs for Run, starts the selected owners and managed services, and supervises their lifecycle through Stop. The owning runtime admits its routes and manages its direct workers. [Runtime configuration and startup][doc:design.isos.runtime.config-layout]
+
 <a id="extension-interfaces"></a><a id="doc-system-overview-unified-extensions"></a>
 
 ## Graph and shared interfaces
@@ -110,6 +123,8 @@ The major branches below follow the reader’s path from the repository introduc
 The Rust workspace lives in `crates/`. Crate names begin with `island-` for shared platform code, `isos-` for the manager and its interfaces and `eos-` for the hardware owner.
 
 **`crates/isos-server/`.** Builds the `isos` command for the Rust deployment manager and local API server. It loads saved graphs, verifies selected packages, applies deployments and supervises owner processes. See [graph deployment and process supervision][doc:design.isos].
+
+**CLI source.** `crates/isos-server/src/app/cli/package/` owns package arguments, authoring, acquisition, and configuration commands. The CLI and Web API use the same Core package and graph operations.
 
 **`crates/isos-builtin-nodes/`.** IsOS built-in node declarations and their behavior, including UI input and monitoring. A node’s ports and settings belong with its declaration.
 
@@ -259,6 +274,7 @@ Continue with [Contributors][doc:contributors].
 [doc:eos]: <../eos/README.md>
 [doc:examples]: <../examples/README.md>
 [doc:interfaces]: <api.md>
+[doc:interfaces.server.isos]: <api/server/isos.md>
 [doc:isos.first-use]: <start.md>
 [doc:node.ei-cognition]: <specs/node/ei/cognition.md>
 [doc:node.isos-ui]: <specs/node/isos/ui.md>

@@ -186,6 +186,8 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 
 ## 终端界面
 
+**状态。** TUI 尚未完成，目前支持基本监控和运行控制。交互式图和软件包配置请使用工作台。
+
 终端客户端显示部署及归属方状态。执行 `isos tui` 打开客户端。构建后的客户端也接受 `--origin` 和 `--locale en|cn`。通过 [CLI](#doc-start-cli) 检查并 Apply 图。
 
 <a id="doc-start-tui-controls"></a>

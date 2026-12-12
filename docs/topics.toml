@@ -962,6 +962,18 @@ anchor = "doc-types-hardware-imageframev02"
 page = "types.scene"
 anchor = "doc-types-scene-eos-physical-scene-data"
 
+[topics."system.overview.builder"]
+page = "system.overview"
+anchor = "doc-system-overview-builder"
+
+[topics."system.overview.applier"]
+page = "system.overview"
+anchor = "doc-system-overview-applier"
+
+[topics."system.overview.launcher"]
+page = "system.overview"
+anchor = "doc-system-overview-launcher"
+
 [topics."system.overview.unified-extensions"]
 page = "system.overview"
 anchor = "doc-system-overview-unified-extensions"

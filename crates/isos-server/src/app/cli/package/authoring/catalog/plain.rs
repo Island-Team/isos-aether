@@ -1,7 +1,7 @@
 //! Review and materialize package-owned schemas from the plain Protobuf projection.
 
 use super::{Archive, CatalogFile, ProtoInputs, append, packages, stage_protos};
-use crate::app::cli::{
+use crate::app::cli::package::{
   authoring::{TargetInterface, source_manifest},
   bindings,
 };
@@ -230,7 +230,7 @@ fn discover(
   source: &Path,
   inputs: &ProtoInputs,
   work: &Path,
-  spec: &crate::app::cli::authoring::Source,
+  spec: &crate::app::cli::package::authoring::Source,
   versions: &[String],
   standalone: Vec<String>,
   mut nodes: Vec<Value>,

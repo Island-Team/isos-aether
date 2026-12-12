@@ -56,6 +56,8 @@ Start with the SDK scaffold, add the declarations and runtime options the packag
 
 <a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
 
+The package and deployment lifecycle uses the [Builder][doc:system.overview.builder], [Applier][doc:system.overview.applier], and [Launcher][doc:system.overview.launcher] roles.
+
 **Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.toml`. This SDK source entry identifies the package and selects its build inputs. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
 
 ```toml
@@ -239,7 +241,7 @@ External types select their exact release in `package`. `resources` and `service
 }
 ```
 
-Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
+Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger/__init__.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 
@@ -315,6 +317,9 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
 [doc:system.overview]: <architecture.md>
+[doc:system.overview.applier]: <architecture.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <architecture.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <architecture.md#doc-system-overview-launcher>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture.md#doc-system-overview-unified-extensions>
 [doc:types.button-activation]: <api/type/descriptors.md#doc-types-button-activation>

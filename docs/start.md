@@ -186,6 +186,8 @@ Use the [GUI](#doc-start-gui) for the Workbench or the [TUI](#doc-start-tui) for
 
 ## TUI
 
+**Status.** The TUI is incomplete and covers basic monitoring and runtime controls. Use Workbench for interactive graph and package configuration.
+
 The terminal client displays deployment and owner status. Run `isos tui` to open it. The built client also accepts `--origin` and `--locale en|cn`. Check and Apply the graph through the [CLI](#doc-start-cli).
 
 <a id="doc-start-tui-controls"></a>

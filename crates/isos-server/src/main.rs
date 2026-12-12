@@ -33,14 +33,8 @@ fn main() {
         | app::cli::CommandLine::Update
         | app::cli::CommandLine::Upgrade { .. }
         | app::cli::CommandLine::Profile { .. }
-        | app::cli::CommandLine::Packages {
-          command: app::cli::PackageCommand::New { .. }
-            | app::cli::PackageCommand::Build { .. }
-            | app::cli::PackageCommand::PrepareCheckerRuntime { .. }
-            | app::cli::PackageCommand::Bindings { .. },
-        }
     )
-  );
+  ) || matches!(&cli.command, Some(app::cli::CommandLine::Packages { command }) if command.skips_home_setup());
   let deployment = cli.deployment.clone();
   let configured = informational || early || app::config::load_runtime_config().is_ok();
   let mut command_logs = (!informational && configured && !early)

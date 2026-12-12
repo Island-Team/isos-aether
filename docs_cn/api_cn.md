@@ -56,6 +56,8 @@ flowchart LR
 
 <a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a><a id="构建一个软件包"></a><a id="验证运行与演进"></a><a id="编写外部软件包"></a><a id="软件包源码与发行清单结构"></a>
 
+软件包和部署流程采用[构建器][doc:system.overview.builder]、[应用器][doc:system.overview.applier]和[启动器][doc:system.overview.launcher]三个职责。
+
 **脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.toml`。此 SDK 源码入口记录软件包身份并选择构建输入。完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
 
 ```toml
@@ -239,7 +241,7 @@ flowchart LR
 }
 ```
 
-先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger/__init__.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 
@@ -316,6 +318,9 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <api/server/package-admission_cn.md>
 [doc:system.overview]: <architecture_cn.md>
+[doc:system.overview.applier]: <architecture_cn.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <architecture_cn.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <architecture_cn.md#doc-system-overview-launcher>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>
 [doc:types.button-activation]: <api/type/descriptors_cn.md#doc-types-button-activation>

@@ -9,6 +9,7 @@ mod python;
 mod python_runtime;
 mod qualification;
 mod rust;
+mod service;
 mod source_manifest;
 
 pub(crate) use dependency::add_dependency;
@@ -120,10 +121,9 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
     } => {
       let (_, name) = packages::validate_identity(id, VERSION)?;
       let output = output.clone().unwrap_or_else(|| PathBuf::from(name));
-      let interface = interface.unwrap_or(TargetInterface::EiWorker);
       scaffold(
         id,
-        interface,
+        *interface,
         sdk_source.as_deref(),
         *with_check,
         *with_proto,
@@ -162,62 +162,19 @@ pub(crate) fn run(command: &PackageCommand) -> Result<bool> {
 
 fn scaffold(
   id: &str,
-  interface: TargetInterface,
+  interface: Option<TargetInterface>,
   sdk_source: Option<&Path>,
   with_check: bool,
   with_proto: bool,
   output: &Path,
 ) -> Result<()> {
-  let (namespace, name) = packages::validate_identity(id, VERSION)?;
   let parent = output
     .parent()
     .filter(|p| !p.as_os_str().is_empty())
     .unwrap_or_else(|| Path::new("."));
   let stage = tempfile::tempdir_in(parent)?;
   let uuid = lineage::new_uuid()?;
-  let payload_namespace = format!("p{}", uuid.replace('-', ""));
-  let group = format!("pkg-{namespace}-{name}");
-  let proto_package = with_proto.then(|| {
-    // The leading components keep package IDs valid as Protobuf identifiers.
-    format!("vendor_{namespace}.package_{name}").replace('-', "_")
-  });
-  if let Some(package) = &proto_package {
-    let proto = stage.path().join("proto");
-    fs::create_dir(&proto)?;
-    fs::write(
-      proto.join("types.proto"),
-      format!(
-        "syntax = \"proto3\";\n\npackage {package};\n\nmessage Sample {{\n  int32 value = 1;\n}}\n"
-      ),
-    )?;
-  }
-  let target = match interface {
-    TargetInterface::EiWorker => python::scaffold(
-      stage.path(),
-      sdk_source,
-      id,
-      &uuid,
-      proto_package.as_deref(),
-    )?,
-    TargetInterface::EosNative => {
-      ensure!(
-        sdk_source.is_none(),
-        "the C++ scaffold includes its SDK headers"
-      );
-      cpp::scaffold(
-        stage.path(),
-        &payload_namespace,
-        &group,
-        proto_package.as_deref(),
-      )?;
-      NodeTarget {
-        interface,
-        target: cpp::TARGET.into(),
-        python: None,
-      }
-    }
-  };
-  let source = Source {
+  let mut source = Source {
     package: Package {
       id: id.to_owned(),
       version: VERSION.into(),
@@ -227,12 +184,8 @@ fn scaffold(
       license: None,
       source_url: None,
     },
-    nodes: vec![target],
-    package_config: if with_check {
-      Some(scaffold_configuration(stage.path(), id, interface)?)
-    } else {
-      None
-    },
+    nodes: Vec::new(),
+    package_config: None,
     compatibility: None,
     dependencies: Vec::new(),
     contributions: None,
@@ -240,6 +193,25 @@ fn scaffold(
     files: Vec::new(),
     protobuf: None,
   };
+  if let Some(interface) = interface {
+    source.nodes.push(scaffold_node(
+      stage.path(),
+      interface,
+      sdk_source,
+      id,
+      &source.package.uuid,
+      with_proto,
+    )?);
+    if with_check {
+      source.package_config = Some(scaffold_configuration(stage.path(), id, interface)?);
+    }
+  } else {
+    ensure!(
+      sdk_source.is_none() && !with_proto && !with_check,
+      "--sdk-source, --with-proto and --with-check require an explicit --interface"
+    );
+    service::scaffold(stage.path(), &mut source)?;
+  }
   fs::write(
     stage.path().join(packages::TOML_SOURCE_ENTRY),
     source_manifest::encode_toml(&source)?,
@@ -256,6 +228,50 @@ fn scaffold(
     fs::rename(entry.path(), output.join(entry.file_name()))?;
   }
   Ok(())
+}
+
+fn scaffold_node(
+  stage: &Path,
+  interface: TargetInterface,
+  sdk_source: Option<&Path>,
+  id: &str,
+  uuid: &str,
+  with_proto: bool,
+) -> Result<NodeTarget> {
+  let (namespace, name) = packages::validate_identity(id, VERSION)?;
+  let payload_namespace = format!("p{}", uuid.replace('-', ""));
+  let group = format!("pkg-{namespace}-{name}");
+  let proto_package = with_proto.then(|| {
+    // The leading components keep package IDs valid as Protobuf identifiers.
+    format!("vendor_{namespace}.package_{name}").replace('-', "_")
+  });
+  if let Some(package) = &proto_package {
+    let proto = stage.join("proto");
+    fs::create_dir(&proto)?;
+    fs::write(
+      proto.join("types.proto"),
+      format!(
+        "syntax = \"proto3\";\n\npackage {package};\n\nmessage Sample {{\n  int32 value = 1;\n}}\n"
+      ),
+    )?;
+  }
+  Ok(match interface {
+    TargetInterface::EiWorker => {
+      python::scaffold(stage, sdk_source, id, uuid, proto_package.as_deref())?
+    }
+    TargetInterface::EosNative => {
+      ensure!(
+        sdk_source.is_none(),
+        "the C++ scaffold includes its SDK headers"
+      );
+      cpp::scaffold(stage, &payload_namespace, &group, proto_package.as_deref())?;
+      NodeTarget {
+        interface,
+        target: cpp::TARGET.into(),
+        python: None,
+      }
+    }
+  })
 }
 
 fn scaffold_configuration(

@@ -5,6 +5,211 @@ mod authoring_metadata;
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
+#[cfg(target_os = "linux")]
+#[test]
+fn offline_source_install_isolates_builder_and_preserves_slot_on_missing_dependency() {
+  use std::os::unix::fs::PermissionsExt;
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  if !Command::new("unshare")
+    .args(["--user", "--map-current-user", "--net", "--", "true"])
+    .output()
+    .is_ok_and(|output| output.status.success())
+  {
+    eprintln!("test host does not support unprivileged network namespaces");
+    return;
+  }
+  let net = fs::read_link("/proc/self/ns/net").unwrap();
+  let home = root.join("home");
+  let main = |args: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .current_dir(root)
+      .env("ISOS_HOME", &home)
+      .env("ISOS_CLI", env!("CARGO_BIN_EXE_isos"))
+      .env("EXPECTED_PARENT_NET", &net)
+      .args(args)
+      .output()
+      .unwrap()
+  };
+  let created = main(&["pkg", "new", "test/offline"]);
+  assert!(created.status.success());
+  let source = root.join("checkout");
+  fs::create_dir(&source).unwrap();
+  fs::rename(root.join("offline"), source.join("package")).unwrap();
+  let script = source.join("build.sh");
+  fs::write(
+    &script,
+    concat!(
+      "#!/bin/sh\nset -eu\n",
+      "test \"$(readlink /proc/self/ns/net)\" != \"$EXPECTED_PARENT_NET\"\n",
+      "exec \"$ISOS_CLI\" pkg build --source package \"$@\"\n",
+    ),
+  )
+  .unwrap();
+  let service = source.join("package/bin/service");
+  fs::write(&service, "#!/bin/sh\nexit 0\n").unwrap();
+  for executable in [script, service] {
+    fs::set_permissions(executable, fs::Permissions::from_mode(0o755)).unwrap();
+  }
+  let args = [
+    "pkg",
+    "install",
+    "test/offline@source",
+    "--source",
+    source.to_str().unwrap(),
+    "--offline",
+  ];
+  let installed = main(&args);
+  assert!(
+    installed.status.success(),
+    "{}",
+    String::from_utf8_lossy(&installed.stderr)
+  );
+  let receipt_path = home.join("data/isos/state/packages/test/offline/source/receipt.json");
+  let receipt = fs::read(&receipt_path).unwrap();
+  let manifest = source.join("package/isos-package.toml");
+  let mut document = fs::read_to_string(&manifest).unwrap();
+  document.push_str("\n[[dependencies]]\nid = \"test/missing\"\nversion = \"1.0.0\"\nuuid = \"5e16f74b-ff53-4eb3-a849-1f49b2ead970\"\n");
+  fs::write(manifest, document).unwrap();
+  let missing = main(&args);
+  assert!(!missing.status.success());
+  assert!(String::from_utf8_lossy(&missing.stderr).contains("test/missing"));
+  assert_eq!(fs::read(receipt_path).unwrap(), receipt);
+  assert!(
+    !main(&["pkg", "install", "test/offline@source", "--offline"])
+      .status
+      .success()
+  );
+}
+
+#[test]
+fn default_scaffold_creates_external_service_configuration_without_source() {
+  use std::os::unix::fs::PermissionsExt;
+
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  let invoke = |args: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .current_dir(root)
+      .env_clear()
+      .env("HOME", root.join("home"))
+      .args(args)
+      .output()
+      .unwrap()
+  };
+  let created = invoke(&["pkg", "new", "test/camera"]);
+  assert!(
+    created.status.success(),
+    "{}",
+    String::from_utf8_lossy(&created.stderr)
+  );
+  assert_eq!(created.stdout, b"camera\n");
+  let checkout = root.join("camera");
+  let files = fs::read_dir(&checkout)
+    .unwrap()
+    .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+    .collect::<std::collections::BTreeSet<_>>();
+  assert_eq!(
+    files,
+    [
+      ".gitignore",
+      "bin",
+      "config",
+      "isos-package.toml",
+      "launch.json"
+    ]
+    .map(str::to_owned)
+    .into_iter()
+    .collect()
+  );
+  assert_eq!(fs::read_dir(checkout.join("bin")).unwrap().count(), 0);
+  let build = ["pkg", "build", "--source", "camera", "--output", "bundle"];
+  assert!(!invoke(&build).status.success());
+  assert!(!root.join("bundle/release.json").exists());
+
+  let program = checkout.join("bin/service");
+  fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
+  fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+  let built = invoke(&build);
+  assert!(
+    built.status.success(),
+    "{}",
+    String::from_utf8_lossy(&built.stderr)
+  );
+  let release: Value =
+    serde_json::from_slice(&fs::read(root.join("bundle/release.json")).unwrap()).unwrap();
+  let services = release["node_contributions"]["runtime_services"]
+    .as_array()
+    .unwrap();
+  assert_eq!(services[0]["entrypoint"], "bin/service");
+  assert_eq!(services[0]["args"][0], "${socket}");
+  assert_eq!(services[0]["config_service_type"], "camera");
+  assert!(!root.join("home").exists());
+}
+
+#[test]
+fn package_init_lists_service_requirements_and_saves_only_valid_local_inputs() {
+  use std::os::unix::fs::PermissionsExt;
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  let cli = |args: &[&str]| {
+    Command::new(env!("CARGO_BIN_EXE_isos"))
+      .current_dir(root)
+      .env("ISOS_HOME", root.join("home"))
+      .args(args)
+      .output()
+      .unwrap()
+  };
+  let success = |output: std::process::Output| {
+    assert!(
+      output.status.success(),
+      "{}",
+      String::from_utf8_lossy(&output.stderr)
+    );
+    output.stdout
+  };
+  success(cli(&["pkg", "new", "test/camera"]));
+  let checkout = root.join("camera");
+  let launch_path = checkout.join("launch.json");
+  let mut launch: Value = serde_json::from_slice(&fs::read(&launch_path).unwrap()).unwrap();
+  launch[0]["requirements"] =
+    serde_json::json!([{"path":"${config.service.device_id}", "kind":"file"}]);
+  fs::write(launch_path, serde_json::to_vec(&launch).unwrap()).unwrap();
+  let program = checkout.join("bin/service");
+  fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
+  fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+  success(cli(&["pkg", "add-path", "camera"]));
+  let pin = "test/camera@source";
+  let before = success(cli(&["pkg", "config", "show", pin]));
+  let missing = cli(&["pkg", "init", pin, "--service", "camera"]);
+  assert!(!missing.status.success());
+  let report = String::from_utf8_lossy(&missing.stdout);
+  assert!(report.contains("${config.service.device_id} (file)"));
+  assert!(report.contains("CAMERA_DEVICE_ID <- ${config.service.device_id}"));
+
+  fs::write(root.join("draft.toml"), &before).unwrap();
+  assert!(
+    !cli(&["pkg", "init", pin, "--values", "draft.toml"])
+      .status
+      .success()
+  );
+  assert_eq!(success(cli(&["pkg", "config", "show", pin])), before);
+  let device = root.join("device");
+  fs::write(&device, "prepared fixture").unwrap();
+  let ready = String::from_utf8(before).unwrap().replace(
+    "device_id = \"camera0\"",
+    &format!("device_id = {:?}", device),
+  );
+  fs::write(root.join("draft.toml"), &ready).unwrap();
+  success(cli(&["pkg", "init", pin, "--values", "draft.toml"]));
+  assert_eq!(
+    success(cli(&["pkg", "config", "show", pin])),
+    format!("{ready}\n").as_bytes()
+  );
+  let repeat = success(cli(&["pkg", "init", pin, "--service", "camera"]));
+  assert!(String::from_utf8_lossy(&repeat).contains("Local package prerequisites ready"));
+}
+
 #[test]
 fn scaffold_build_verify_and_install_source() {
   let temp = tempfile::tempdir().unwrap();
@@ -118,23 +323,7 @@ fn scaffold_build_verify_and_install_source() {
     manifest.to_str().unwrap(),
     archive_dir.join("payload.tar.gz").to_str().unwrap(),
   ]);
-  let denied = Command::new(binary)
-    .args(["pkg", "add-path", checkout.to_str().unwrap()])
-    .env("ISOS_HOME", temp.path().join("denied-home"))
-    .output()
-    .unwrap();
-  assert!(!denied.status.success());
-  assert!(String::from_utf8_lossy(&denied.stderr).contains("--allow-source-build"));
-  assert!(!temp.path().join("denied-home").exists());
-
-  isos(&[
-    "pkg",
-    "add-path",
-    "./filter",
-    "--id",
-    "test/filter",
-    "--allow-source-build",
-  ]);
+  isos(&["pkg", "add-path", "./filter", "--id", "test/filter"]);
   let bindings: Value = serde_json::from_slice(
     &fs::read(temp.path().join("home/config/package-sources.json")).unwrap(),
   )

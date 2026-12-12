@@ -151,7 +151,7 @@ fn read_regular(path: &Path) -> Result<Vec<u8>> {
 
 /// Inspect the installed catalog, or verify the files for one exact type.
 pub(super) fn inspect(type_id: Option<&str>, json: bool) -> Result<()> {
-  use crate::app::cli::bindings::{
+  use crate::app::cli::package::bindings::{
     OFFICIAL_INDEX_FORMAT, OFFICIAL_INDEX_PATH, OfficialIndex, OfficialStatus,
   };
 

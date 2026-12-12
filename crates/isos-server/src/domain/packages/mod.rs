@@ -1531,6 +1531,25 @@ pub fn install_source(
     expected_id,
     expected_version,
     sync::Authorization::Explicit { rebind_from },
+    false,
+    |_| Ok(()),
+  )
+}
+
+pub fn install_source_offline(
+  paths: &Paths,
+  source: &Path,
+  expected_id: Option<&str>,
+  expected_version: Option<&str>,
+  rebind_from: Option<&Path>,
+) -> Result<(Release, PathBuf)> {
+  install_source_candidate(
+    paths,
+    source,
+    expected_id,
+    expected_version,
+    sync::Authorization::Explicit { rebind_from },
+    true,
     |_| Ok(()),
   )
 }
@@ -1549,6 +1568,7 @@ fn install_registered_source(
     Some(id),
     Some(version),
     sync::Authorization::Registered,
+    false,
     approve,
   )
 }
@@ -1586,6 +1606,7 @@ fn install_source_candidate(
   expected_id: Option<&str>,
   expected_version: Option<&str>,
   authorization: sync::Authorization<'_>,
+  offline: bool,
   approve: impl FnOnce(&Release) -> Result<()>,
 ) -> Result<(Release, PathBuf)> {
   ensure!(
@@ -1600,6 +1621,20 @@ fn install_source_candidate(
   command.arg("--output").arg(staging.path());
   if let Some(version) = expected_version.filter(|version| *version != "source") {
     command.arg("--version").arg(version);
+  }
+  if offline {
+    let mut isolated = Command::new("unshare");
+    isolated.args(["--user", "--map-current-user", "--net", "--"]);
+    isolated.arg(command.get_program()).args(command.get_args());
+    for (name, value) in command.get_envs() {
+      if let Some(value) = value {
+        isolated.env(name, value);
+      } else {
+        isolated.env_remove(name);
+      }
+    }
+    isolated.env("CARGO_NET_OFFLINE", "true");
+    command = isolated;
   }
   command.current_dir(&source);
   let status = run_source_build(&mut command, None)?;
@@ -1621,7 +1656,15 @@ fn install_source_candidate(
   }
   let selector = expected_version.unwrap_or(&release.version);
   approve(&release)?;
-  install_source_archive(paths, &release, &archive, &source, selector, authorization)
+  install_source_archive(
+    paths,
+    &release,
+    &archive,
+    &source,
+    selector,
+    authorization,
+    offline,
+  )
 }
 
 fn verify_installed_dependency_uuids(paths: &Paths, release: &Release) -> Result<()> {
@@ -1651,10 +1694,13 @@ fn install_source_archive(
   source: &Path,
   selector: &str,
   authorization: sync::Authorization<'_>,
+  offline: bool,
 ) -> Result<(Release, PathBuf)> {
   let _lock = Lock::take(paths)?;
   let _store_lock = crate::domain::profiles::StoreLock::take(paths)?;
-  verify_installed_dependency_uuids(paths, release)?;
+  if !offline {
+    verify_installed_dependency_uuids(paths, release)?;
+  }
   let target = package_path(paths, &release.id, selector)?;
   let existing = if target.exists() {
     let existing = read_receipt(paths, &release.id, selector)?;
@@ -1709,7 +1755,17 @@ fn install_source_archive(
     fs::rename(&built, &selected_build)?;
   }
   let built = selected_build;
-  verify(&isolated, &release.id, selector)?;
+  let candidate = verify(&isolated, &release.id, selector)?;
+  if offline {
+    resolve_candidate_dependencies(candidate, |pin| {
+      verify(paths, &pin.id, &pin.version).with_context(|| {
+        format!(
+          "offline install requires local dependency {}@{}",
+          pin.id, pin.version
+        )
+      })
+    })?;
+  }
   let backup = target.with_file_name(format!(".{selector}-source-backup"));
   ensure!(
     !backup.exists(),
@@ -3271,7 +3327,7 @@ fn resolve_candidate_dependencies(
   )
 }
 
-fn resolve_installed_packages<P: std::borrow::Borrow<VerifiedPackage>>(
+pub(crate) fn resolve_installed_packages<P: std::borrow::Borrow<VerifiedPackage>>(
   roots: impl IntoIterator<Item = PackagePin>,
   mut load: impl FnMut(&PackagePin) -> Result<P>,
 ) -> Result<Vec<(PackagePin, P)>> {

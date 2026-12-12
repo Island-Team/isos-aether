@@ -159,7 +159,7 @@ isos logs all --level debug --lines 200
 # a missing IsOS core also records its safe validation reason.
 ```
 
-**Isolate package versions.** Profiles select one version per package over a shared store; see [profile operations][doc:packages.profiles] for paths and uninstall.
+**Isolate package versions.** Profiles select one version per package and new profiles have separate package stores; see [profile operations][doc:packages.profiles] for paths and uninstall.
 
 ```sh
 isos --version # Also: -v or -V; reports the product version.
