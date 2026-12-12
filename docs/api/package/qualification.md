@@ -42,8 +42,8 @@ flowchart TD
     E -->|Refused or unavailable| X["Stop"]
     D -->|Yes| F
     F --> G["Replay download"]
-    G --> H["Publish draft"]
-    H --> I["Submit to Center"]
+    G --> H["Publish if needed"]
+    H --> I["Submit if absent"]
 ```
 
 `pkg check` qualifies the candidate graph offline and retains the verified archive and evidence. `pkg release --checked` replays the staged archive before checking for the exact Center record. After preflight approval or confirmation of an existing record, it prepares or verifies the GitHub assets, verifies and replays the downloaded archive, then publishes any applicable draft and submits a missing exact record.
