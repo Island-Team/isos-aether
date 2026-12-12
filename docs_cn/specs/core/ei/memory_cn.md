@@ -18,18 +18,20 @@ Mission 记忆保留工作、情节和参考记录以供检索。巩固过程持
 
 ```mermaid
 flowchart LR
-  q["感知准入"] -->|"wait_changed 唤醒"| c["consolidate.py<br/>memory_consolidation_entry"]
-  p["decision/planner.py<br/>DecisionPlanner"] -->|"每个执行步骤 upsert"| w["工作记忆"]
+  q["感知"] -->|"wait_changed 唤醒"| c["整理"]
+  p["规划器"] -->|"每个执行步骤 upsert"| w["工作记忆"]
   p -->|"任务结束时删除"| w
-  p -->|"每次任务结束 save_plan"| e["情景记忆"]
-  io["io/northbound.py<br/>审阅路径"] -->|"get_plan"| e
-  rs["recall.py<br/>RecallService"] --> e
+  p -->|"保存计划"| e["情景记忆"]
+  io["操作员审阅"] -->|"get_plan"| e
+  rs["召回"] --> e
   rs --> r["参考记忆"]
-  docs["docs.py<br/>load_docs_corpus"] --> rs
-  opt["core/mission/memory<br/>可选 RecallIndex"] -.-> rs
+  docs["文档语料"] --> rs
+  opt["召回索引"] -.-> rs
   rs -->|"召回摘要进入提示"| p
-  rs -->|"首个计划时长"| pr["decision/proposer.py<br/>est_cost_s"]
+  rs -->|"首个计划时长"| pr["提议器"]
 ```
+
+`consolidate.py` 中的 `memory_consolidation_entry` 由感知变化唤醒。规划器为每个已执行步骤建立检查点，每次任务结束时保存情景计划并删除工作行。北向审阅路径读取情景计划。`RecallService` 使用可选的 `RecallIndex` 和 `load_docs_corpus` 提供的语料，将首个匹配计划的时长提供给提议器作为 `est_cost_s`。
 
 各存储模块使用 `CREATE TABLE IF NOT EXISTS` 建立以下内部表：
 
@@ -53,18 +55,24 @@ flowchart LR
 
 <a id="计划即记忆的生命周期"></a>
 
-**计划即记忆的生命周期：**
-
 ```mermaid
 stateDiagram-v2
-  [*] --> in_flight: 任务开始，先构建召回摘要
-  in_flight --> in_flight: 已执行步骤，更新工作记忆
-  in_flight --> concluded: 任务结束，保存情景计划
-  in_flight --> recovered: 崩溃后整理复查
-  recovered --> concluded: 保存 aborted 与 crash_recovery
-  concluded --> indexed: recall.index_plan，指令与逐步摘要
-  concluded --> promoted: 操作员审阅，reference.promote
+  direction LR
+  state "执行中" as in_flight
+  state "已恢复" as recovered
+  state "已结束" as concluded
+  state "已索引" as indexed
+  state "已晋升" as promoted
+  [*] --> in_flight: 任务开始
+  in_flight --> in_flight: 步骤检查点
+  in_flight --> concluded: 任务结束
+  in_flight --> recovered: 崩溃恢复
+  recovered --> concluded: 保存中止计划
+  concluded --> indexed: 索引计划
+  concluded --> promoted: 操作员审阅
 ```
+
+崩溃恢复时，整理过程复查工作记录，并以 `aborted` 状态和 `crash_recovery` 原因保存。`recall.index_plan` 索引指令和逐步摘要，操作员审阅可调用 `reference.promote`。
 
 任务开始时，在首次模型调用前，规划器召回过去计划；失败计划仍作为反例，空摘要省略。执行期间，每个完成的原语步骤更新工作记录。每条退出路径都保存情景 `PlanRecord`、建立召回索引并删除工作行。记录保留任务优先级、修订、显式机器人目标和原语结果载荷。未尝试的步骤不写入。
 
@@ -96,16 +104,16 @@ lines.append(f"{label} -> {step.outcome.value}")
 
 <a id="架构"></a>
 
-**架构：**
-
 ```mermaid
 flowchart LR
-  root -->|"禁用或导入失败"| none["None<br/>仅关键词召回，关闭文档检索"]
-  idx --> svc["core/mission/memory<br/>RecallService"]
-  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["caller<br/>index_docs_corpus"]
+  root["索引设置"] -->|"禁用或导入失败"| none["关键词召回"]
+  idx["召回索引"] --> svc["召回服务"]
+  corpus["文档语料"] --> launch["语料索引"]
   launch --> idx
-  svc --> planner["decision/planner.py<br/>摘要：过去计划与文档片段"]
+  svc --> planner["规划器"]
 ```
+
+调用方用 `load_docs_corpus` 加载 `[memory].docs_corpus` 并传给 `index_docs_corpus`。`RecallService` 向规划器提供过去的计划和文档片段。如果禁用索引或导入失败，则只使用关键词召回，关闭文档检索。
 
 **ID 映射。** `plans_ids`／`documents_ids`：`id TEXT PRIMARY KEY`，把调用方选定的字符串 ID 映射到整数 rowid。
 

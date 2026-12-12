@@ -33,8 +33,6 @@ Stop 使用现有所有者局部停止操作，先关闭本节点的 Dispatcher 
 
 `request` 和 `receipt` 端口使用 `robot_command@v0.2` 和 `command_receipt@v0.2`，携带同一个 `event_id`。Dispatcher 私有日志保留调用方提供的精确 ID。
 
-一个 Dispatcher 服务一个机器人的多个硬件部件。每个所选部件具有同名输入与输出，例如 `base`、`arm_left`、`arm_right`、`torso`、`head` 和 `gripper`。这些名字是部件端口示例，不是固定端口集合。一个机器人可以有多个 Dispatcher；每个硬件部件只有一个 Dispatcher 所有者。
-
 ```mermaid
 flowchart LR
     I[接口] --> D[Dispatcher]
@@ -42,6 +40,8 @@ flowchart LR
     S --> D
     D --> H[硬件]
 ```
+
+一个 Dispatcher 服务一个机器人的多个硬件部件。每个所选部件具有同名输入与输出，例如 `base`、`arm_left`、`arm_right`、`torso`、`head` 和 `gripper`。这些名字是部件端口示例，不是固定端口集合。一个机器人可以有多个 Dispatcher；每个硬件部件只有一个 Dispatcher 所有者。
 
 Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有实时、数据类为命令的硬件输入（包括名为 `mode` 的输入）都必须使用精确绑定到该硬件节点及输入的 Dispatcher 输出。载荷类型相同或软件包声明路线并不授予执行器准入。仅声明的节点库端口不提供可执行命令路线。
 

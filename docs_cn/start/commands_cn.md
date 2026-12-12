@@ -10,18 +10,22 @@ IsOS CLI 通过管理器控制选定的部署。本页按任务组织命令，�
 
 可执行顺序见首次部署，准确选项见 `isos --help`／`<子命令> --help`。命令操作选定 home 与管理器。
 
-Apply 要求图池文件当前字节的精确修订。下图区分保留管理器和关闭管理器的命令。
-
 ```mermaid
 stateDiagram-v2
-  [*] --> Idle: serve / 管理器就绪
-  Idle --> Running: run / 启动部署工作进程
-  Running --> Idle: deployment stop / 保留归属方服务
-  Idle --> Shutdown: isos stop / 紧急路径
-  Running --> Shutdown: isos stop / 紧急路径
+  direction LR
+  state "空闲" as Idle
+  state "运行" as Running
+  state "关闭" as Shutdown
+  [*] --> Idle: serve
+  Idle --> Running: run
+  Running --> Idle: deployment stop
+  Idle --> Shutdown: isos stop
+  Running --> Shutdown: isos stop
 ```
 
-`serve` 不启动部署工作进程；`isos stop` 是独立的紧急关闭路径。
+Apply 要求图池文件当前字节的精确修订。
+
+`serve` 启动管理器，部署工作进程保持空闲。`run` 启动部署工作进程。`deployment stop` 停止这些工作进程并保留归属方服务。`isos stop` 是独立的紧急关闭路径。
 
 <a id="完整命令索引"></a>
 

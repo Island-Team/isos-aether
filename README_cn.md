@@ -35,18 +35,18 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 
 <a id="运行时"></a>
 
-EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
-
 ```mermaid
 flowchart LR
-  G["保存的图：节点、端口及连接"] -->|"Check 与 Apply"| M
-  M["IsOS 管理器"] -->|"Run 与 Stop"| EI["EI：上下文与决策"]
-  M -->|"Run 与 Stop"| EOS["EOS：观测与 Dispatcher"]
+  G["保存的图"] -->|"Check 与 Apply"| M
+  M["IsOS 管理器"] -->|"Run 与 Stop"| EI["EI"]
+  M -->|"Run 与 Stop"| EOS["EOS"]
   H["机器人或仿真器"] -->|"采样"| EOS
   EOS -->|"观测"| EI
   EI -->|"命令请求"| EOS
   EOS -->|"已准入命令"| H
 ```
+
+EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
 
 <a id="构建apply-与启动"></a>
 

@@ -18,18 +18,20 @@ The subsystem preserves five invariants.
 
 ```mermaid
 flowchart LR
-  ingress["Mission queue"] --> serial["Serial DecisionPlanner"]
-  ingress --> coord["Optional coordinator"]
-  context["Context, recall, observations"] --> serial
-  controller["Fast controller"] --> serial
-  reasoner["Slow reasoner"] -->|"semantic edits only"| serial
+  ingress["Mission queue"] --> serial["Planner"]
+  ingress --> coord["Coordinator"]
+  context["Context"] --> serial
+  controller["Controller"] --> serial
+  reasoner["Reasoner"] -->|"semantic edits only"| serial
   serial --> execution["ActionExecutor"]
   coord --> execution
   execution --> link["Link / EOS"]
   link --> results["Result observations"]
   results --> context
-  serial --> memory["Working + episodic PlanRecord"]
+  serial --> memory["Memory"]
 ```
+
+The serial `DecisionPlanner` consumes context, recalled plans and observations, then writes `PlanRecord` to working and episodic memory. The fast controller and slow reasoner feed the planner. The optional coordinator shares `ActionExecutor` with the planner.
 
 Decision does not own mission admission, perception retention, backend transport, or memory storage engines. It consumes their contracts through `MissionQueue`, `Admission`, `ContextBuilder`, `ActionExecutor`, `PrimitiveRegistry`, `DecisionModel`, and the memory-store interfaces.
 
@@ -89,16 +91,19 @@ The parser rejects duplicate keys, malformed quoting, multiple terminal forms, e
 
 ```mermaid
 stateDiagram-v2
+  direction LR
   [*] --> Execute
-  Execute --> Planning: controller emits reason
-  Planning --> Planning: controller executes independent current barrier
-  Planning --> Execute: reasoner edits commit
-  Planning --> Execute: reasoner invalid / failed / stale
-  Execute --> Execute: barrier settles or reply is corrected
+  Execute --> Planning: reason
+  Planning --> Planning: independent barrier
+  Planning --> Execute: commit
+  Planning --> Execute: discard
+  Execute --> Execute: settle or correct
   Execute --> Finished: valid final
-  Execute --> Failed: terminal policy failure
+  Execute --> Failed: policy failure
   Execute --> Aborted: shutdown or preemption
 ```
+
+A controller `reason` reply starts planning while the controller can execute an independent current barrier. Committed edits and invalid, failed or stale reasoner replies all return to execution. Execution continues after a barrier settles or a reply is corrected. A terminal policy failure ends the mission.
 
 The reasoner may use only its configured `low`, `medium`, or `high` mode supported by its distinct binding. Unsupported binding capabilities fail composition or the Mission rather than silently changing cognition policy.
 
@@ -236,18 +241,18 @@ rediscovery_interval_s = 30.0
 
 <a id="complete-process"></a>
 
-**Complete process:**
-
 ```mermaid
 flowchart TD
-  mq["MissionQueue.wait_pending"] --> run["mark running"]
-  run --> writer["ProfileWriter: order to validated DAG"]
-  writer --> board["bounded TaskBoard"] --> ready["dependency-ready steps"]
-  discovery["EOS discovery"] --> bidders["device bidders"] --> auction
-  ready --> auction["epsilon-raising auction"] --> lease["optional zone lease"]
-  lease --> queue["one FIFO per bidder"] --> execution["ActionExecutor.execute"]
-  execution --> result["result observation and settlement"] --> ready
+  mq["Mission queue"] --> run["Running"]
+  run --> writer["Profile writer"]
+  writer --> board["Task board"] --> ready["Ready steps"]
+  discovery["EOS discovery"] --> bidders["Bidders"] --> auction
+  ready --> auction["Auction"] --> lease["Zone lease"]
+  lease --> queue["Bidder queue"] --> execution["Executor"]
+  execution --> result["Settlement"] --> ready
 ```
+
+`MissionQueue.wait_pending` hands off missions to `ProfileWriter`, which turns each order into a validated DAG held in the bounded `TaskBoard`. Device discovery supplies bidders to the epsilon-raising auction.
 
 Intake pops pending missions, marks each running, and constructs profiles concurrently. Writer failure fails the mission. Board overflow fails it with `coordination board full`. Root steps begin `READY`; other steps wait until all `after` dependencies are `DONE`.
 

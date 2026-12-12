@@ -18,18 +18,20 @@ Mission memory makes working, episodic, and reference records available for reca
 
 ```mermaid
 flowchart LR
-  q["perception admission"] -->|"wait_changed wake"| c["consolidate.py<br/>memory_consolidation_entry"]
-  p["decision/planner.py<br/>DecisionPlanner"] -->|"upsert per executed step"| w["Working memory"]
+  q["Perception"] -->|"wait_changed wake"| c["Consolidation"]
+  p["Planner"] -->|"upsert per executed step"| w["Working memory"]
   p -->|"drop at mission end"| w
-  p -->|"save_plan at every mission end"| e["Episodic memory"]
-  io["io/northbound.py<br/>review route"] -->|"get_plan"| e
-  rs["recall.py<br/>RecallService"] --> e
+  p -->|"save plan"| e["Episodic memory"]
+  io["Operator review"] -->|"get_plan"| e
+  rs["Recall"] --> e
   rs --> r["Reference memory"]
-  docs["docs.py<br/>load_docs_corpus"] --> rs
-  opt["core/mission/memory<br/>RecallIndex (optional)"] -.-> rs
+  docs["Docs corpus"] --> rs
+  opt["Recall index"] -.-> rs
   rs -->|"recall digest into prompt"| p
-  rs -->|"top-1 plan duration"| pr["decision/proposer.py<br/>est_cost_s"]
+  rs -->|"top-1 plan duration"| pr["Proposer"]
 ```
+
+`consolidate.py` hosts `memory_consolidation_entry`, which wakes on perception changes. The planner checkpoints each executed step, saves the episodic plan at every mission end, then drops its working row. The northbound review route reads episodic plans. `RecallService` uses the optional `RecallIndex` and the corpus from `load_docs_corpus`; its top match supplies the proposer’s `est_cost_s`.
 
 Schemas (created with `CREATE TABLE IF NOT EXISTS` in each store module):
 
@@ -53,18 +55,19 @@ See [EI SDK][doc:sdk.ei.library.memory-stores-recall] for signatures, parameters
 
 <a id="plans-as-memory-lifecycle"></a>
 
-**Plans-as-memory lifecycle:**
-
 ```mermaid
 stateDiagram-v2
-  [*] --> in_flight: mission start (recall digest built first)
-  in_flight --> in_flight: executed step -> working upsert
-  in_flight --> concluded: mission end -> episodic save_plan
-  in_flight --> recovered: crash -> consolidation re-check
-  recovered --> concluded: persisted as aborted + crash_recovery
-  concluded --> indexed: recall.index_plan (order + per-step summary)
-  concluded --> promoted: operator review -> reference.promote
+  direction LR
+  [*] --> in_flight: mission start
+  in_flight --> in_flight: step checkpoint
+  in_flight --> concluded: mission end
+  in_flight --> recovered: crash recovery
+  recovered --> concluded: save aborted plan
+  concluded --> indexed: index plan
+  concluded --> promoted: operator review
 ```
+
+On crash recovery, consolidation rechecks the working record and persists it as `aborted` with `crash_recovery`. `recall.index_plan` indexes the order and per-step summary, and operator review can call `reference.promote`.
 
 At mission start, before the first model call, the planner recalls prior plans; failed plans remain counter-examples and an empty digest is omitted. During execution, each completed primitive step checkpoints the working record. Every exit path saves an episodic `PlanRecord`, indexes it for recall, and drops the working row. Records retain mission priority, revision, explicit robot targeting, and primitive result payloads. Steps never attempted are absent.
 
@@ -96,16 +99,16 @@ lines.append(f"{label} -> {step.outcome.value}")
 
 <a id="architecture"></a>
 
-**Architecture:**
-
 ```mermaid
 flowchart LR
-  root -->|"disabled or import failed"| none["None<br/>keyword-only recall, docs off"]
-  idx --> svc["core/mission/memory<br/>RecallService"]
-  corpus["[memory] docs_corpus<br/>load_docs_corpus"] --> launch["caller<br/>index_docs_corpus"]
+  root["Index setup"] -->|"disabled or import failed"| none["Keyword recall"]
+  idx["Recall index"] --> svc["Recall service"]
+  corpus["Docs corpus"] --> launch["Corpus indexing"]
   launch --> idx
-  svc --> planner["decision/planner.py<br/>digest: prior plans + docs excerpts"]
+  svc --> planner["Planner"]
 ```
+
+The caller loads `[memory].docs_corpus` with `load_docs_corpus` and passes it to `index_docs_corpus`. `RecallService` supplies prior plans and document excerpts to the planner. If index setup is disabled or its import fails, recall uses keywords and skips document retrieval.
 
 **ID mapping.** `plans_ids` / `documents_ids`: `id TEXT PRIMARY KEY` — the id-mapping tables bridging caller-chosen string ids to integer rowids.
 

@@ -29,23 +29,23 @@
 
 ## 目标 demo 片段
 
-**计划。** 首个基准测试里程碑（M1）中，已验证适配器描述真实能力，snapshot 将 profile 与当前类型化证据和 owner 就绪状态组合；具身智能（EI，Embodied Intelligence）读取这些观测，并通过现有 Dispatcher 路径发送请求。图中的 C1 指硬件能力与可用性契约，C4 指命令、回执与 Stop 契约。
-
 ```mermaid
 flowchart TB
-  Package[已验证适配器元数据与显式绑定] --> Profile[EOS SDK 中的 C1 profile 验证]
-  Hardware[选定硬件观测节点] --> Pools[既有状态与图像池]
-  Profile --> Snapshot[status_snapshot: profile 与实时可用性]
+  Package[适配器元数据] --> Profile[配置验证]
+  Hardware[观测] --> Pools[数据池]
+  Profile --> Snapshot[状态快照]
   Pools --> Snapshot
-  Pools --> Image[image_snapshot: 选定图像]
-  Snapshot --> EI[EI context 与命令桥]
+  Pools --> Image[图像快照]
+  Snapshot --> EI[EI]
   Image --> EI
-  EI -->|C4 robot_command| Ingress[interface.ingress.command]
-  Ingress --> Dispatcher[Dispatcher 准入]
-  Dispatcher -->|精确类型化命令| Adapter[选定硬件命令输入]
+  EI -->|C4 robot_command| Ingress[命令接入]
+  Ingress --> Dispatcher[Dispatcher]
+  Dispatcher -->|精确类型化命令| Adapter[适配器输入]
   Adapter --> Hardware
   Dispatcher -->|C4 receipt 分发给 context 和 bridge| EI
 ```
+
+**计划。** 首个基准测试里程碑（M1）中，已验证适配器描述真实能力，snapshot 将 profile 与当前类型化证据和 owner 就绪状态组合；具身智能（EI，Embodied Intelligence）读取这些观测，并通过现有 Dispatcher 路径发送请求。图中的 C1 指硬件能力与可用性契约，C4 指命令、回执与 Stop 契约。
 
 Profile 验证是可复用 SDK/owner 机制，不是新图节点或执行器权限。Availability 反映必要反馈与合格 Stop 能力。第二机器人改变显式 adapter/profile 绑定，共用 EI harness 保持相同接口。
 

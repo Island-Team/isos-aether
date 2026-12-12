@@ -19,16 +19,18 @@ version = "4"
 token_budget = 32768
 ```
 
-The deterministic local estimator first replaces lower-retention populated sections with omission markers, then removes lower-retention fallbacks, and finally retains bounded head and tail fragments. This compresses growing context within the same model call.
-
 ```mermaid
 flowchart LR
-  admitted["Admitted observations"] --> snapshot["Bounded ContextSnapshot"]
-  decision["Mission + Plan + execution events"] --> lane["Agent lane assembly"]
+  admitted["Observations"] --> snapshot["Snapshot"]
+  decision["Mission state"] --> lane["Agent lane"]
   snapshot --> lane
-  static["Lane-specific static system sections"] --> request["system then dynamic user"]
+  static["System sections"] --> request["Request"]
   lane --> request
 ```
+
+The deterministic local estimator first replaces lower-retention populated sections with omission markers, then removes lower-retention fallbacks, and finally retains bounded head and tail fragments. This compresses growing context within the same model call.
+
+Admitted observations enter a bounded `ContextSnapshot`. Each agent lane assembles it with the current Mission, Plan and execution events. The request puts the lane-specific static `system` sections before the dynamic `user` content.
 
 ## Shared dynamic context
 

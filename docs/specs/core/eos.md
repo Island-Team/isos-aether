@@ -29,23 +29,23 @@ Development commands belong to [contributing][doc:contributing]. Compatibility, 
 
 ## Target demo fragment
 
-**Planned.** For the first benchmark milestone (M1), a verified adapter describes its actual capabilities; the snapshot combines that profile with current typed evidence and owner readiness. Embodied Intelligence (EI) consumes those observations and sends requests through the existing Dispatcher path. The diagram uses C1 for the hardware capability and availability contract and C4 for the command, receipt and Stop contract.
-
 ```mermaid
 flowchart TB
-  Package[Verified adapter metadata and explicit bindings] --> Profile[C1 profile validation in EOS SDK]
-  Hardware[Selected hardware observation nodes] --> Pools[Existing status and image pools]
-  Profile --> Snapshot[status_snapshot: profile and live availability]
+  Package[Adapter metadata] --> Profile[Profile validation]
+  Hardware[Observations] --> Pools[Pools]
+  Profile --> Snapshot[Status snapshot]
   Pools --> Snapshot
-  Pools --> Image[image_snapshot: selected image]
-  Snapshot --> EI[EI context and command bridge]
+  Pools --> Image[Image snapshot]
+  Snapshot --> EI[EI]
   Image --> EI
-  EI -->|C4 robot_command| Ingress[interface.ingress.command]
-  Ingress --> Dispatcher[Dispatcher admission]
-  Dispatcher -->|Exact typed command| Adapter[Selected hardware command input]
+  EI -->|C4 robot_command| Ingress[Command ingress]
+  Ingress --> Dispatcher[Dispatcher]
+  Dispatcher -->|Exact typed command| Adapter[Adapter input]
   Adapter --> Hardware
   Dispatcher -->|C4 receipt to context and bridge| EI
 ```
+
+**Planned.** For the first benchmark milestone (M1), a verified adapter describes its actual capabilities; the snapshot combines that profile with current typed evidence and owner readiness. Embodied Intelligence (EI) consumes those observations and sends requests through the existing Dispatcher path. The diagram uses C1 for the hardware capability and availability contract and C4 for the command, receipt and Stop contract.
 
 Profile validation is a reusable SDK/owner mechanism, not a new graph node or an actuator authority. Availability reflects required feedback and qualified Stop capability. A second robot changes explicit adapter/profile bindings, while the shared EI harness keeps the same interfaces.
 

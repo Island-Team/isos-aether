@@ -10,8 +10,6 @@
 
 ## 部署与数据流
 
-操作员通过 CLI、TUI 或工作台选择图。IsOS 管理器验证包、Apply 保存的修订，并为 EI 和 EOS 准备只读配置。运行时，EOS 向 EI 提供观测和回执，EI 向 EOS 提交命令请求，EOS 经 Dispatcher 准入后才向设备释放命令。
-
 ```mermaid
 flowchart LR
     Operator["操作员"] --> Manager["IsOS 管理器"]
@@ -19,9 +17,11 @@ flowchart LR
     Manager -->|应用配置| EOS["EOS"]
     EOS -->|观测与回执| EI
     EI -->|命令请求| EOS
-    EOS -->|Dispatcher 准入| Device["设备或模拟器"]
+    EOS -->|Dispatcher 准入| Device["设备"]
     Device -->|观测样本| EOS
 ```
+
+操作员通过 CLI、TUI 或工作台选择图。IsOS 管理器验证包、Apply 保存的修订，并为 EI 和 EOS 准备只读配置。运行时，EOS 向 EI 提供观测和回执，EI 向 EOS 提交命令请求，EOS 经 Dispatcher 准入后才向设备或模拟器释放命令。
 
 管理器协调 Run 和 Stop。各核心监督自己的直属工作进程，IsOS 管理器还监督选定 EOS 硬件节点绑定的软件包服务。客户端可读取支持的 EOS 图像和状态，用于显示和诊断。
 

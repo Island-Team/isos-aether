@@ -10,19 +10,19 @@ The IsOS API describes how callers declare, deploy, and interact with graph comp
 
 ## How the interfaces fit together
 
-A saved graph contains node instances. Each instance selects a node type, which declares its execution core and its input and output ports. Each port references the exact datatype of the payload it accepts or emits.
-
 ```mermaid
 flowchart LR
-    BuiltIns["Built-in SDK declarations"] -->|discovered by the core| Catalog["Selected node catalog"]
-    Package["External package release"] -->|verified contributions by exact pin| Catalog
+    BuiltIns["Built-ins"] -->|discovered by the core| Catalog["Catalog"]
+    Package["Package"] -->|exact pin| Catalog
     Catalog -->|provides| NodeType["Node type"]
     Graph["Saved graph"] -->|contains| Node["Node instance"]
     Node -->|selects| NodeType
-    NodeType -->|declares input and output| Port["Port"]
+    NodeType -->|declares| Port["Port"]
     Port -->|references| DataType["Datatype descriptor"]
-    NodeType -->|declares its execution core| Core["IsOS, EI, or EOS"]
+    NodeType -->|declares its execution core| Core["Execution core"]
 ```
+
+A saved graph contains node instances. Each instance selects a node type, which declares its execution core and its input and output ports. Each port references the exact datatype of the payload it accepts or emits.
 
 Built-in types and external package types enter the same selected catalog through different paths. An instance selects a built-in type by its type ID. An external type also requires the exact package pin. The IsOS manager verifies package selections and applies the saved graph. Each execution core hosts its admitted nodes. A matching datatype is one requirement for connecting ports. The owners also check the delivery contract and route.
 
@@ -46,13 +46,13 @@ An external package ships an exact release of node declarations, datatypes, runt
 
 ### Standard package workflow
 
-Start with the SDK scaffold, add the declarations and runtime options the package needs, then deliver a checked release.
-
 ```mermaid
 flowchart LR
     Scaffold["Scaffold"] --> Declare["Declarations"] --> Configure["Configuration"] --> Launch["Launch plan"]
     Launch --> Build["Build"] --> Check["Qualification"] --> Publish["Publication"] --> Deploy["Deployment"]
 ```
+
+Start with the SDK scaffold, add the declarations and runtime options the package needs, then deliver a checked release.
 
 <a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
 
@@ -146,12 +146,12 @@ A node type declares the wrapper’s interface. A saved node profile selects one
 
 ### Built-in node workflow
 
-Built-in nodes ship with the IsOS product. Their declarations and implementations live in the owning core’s source tree and use its SDK. Built-ins and external packages share the node, port, and datatype contracts and use the same selected catalog for graph admission.
-
 ```mermaid
 flowchart LR
     Place["Source layout"] --> Declare["SDK declaration"] --> Discover["Discovery"] --> Verify["Verification"]
 ```
+
+Built-in nodes ship with the IsOS product. Their declarations and implementations live in the owning core’s source tree and use its SDK. Built-ins and external packages share the node, port, and datatype contracts and use the same selected catalog for graph admission.
 
 **Source layout**. Put the declaration and implementation in the owning node tree, `crates/isos-builtin-nodes/`, `ei/node/`, or `crates/eos-builtin-nodes/`. External packages use their own checkout layout and declare their packaged implementations through the verified release.
 

@@ -19,16 +19,18 @@ version = "4"
 token_budget = 32768
 ```
 
-确定性的本地估算器先将低保留优先级且含数据的区段替换为省略标记，再移除低优先级回退文本，最后保留有界的首尾片段。上下文可在同一次模型调用中压缩。
-
 ```mermaid
 flowchart LR
-  admitted["已准入观测"] --> snapshot["有界 ContextSnapshot"]
-  decision["Mission + Plan + 执行事件"] --> lane["Agent lane 组装"]
+  admitted["观测"] --> snapshot["快照"]
+  decision["任务状态"] --> lane["代理通道"]
   snapshot --> lane
-  static["Lane 专属静态 system 区段"] --> request["system 后接动态 user"]
+  static["系统区段"] --> request["请求"]
   lane --> request
 ```
+
+确定性的本地估算器先将低保留优先级且含数据的区段替换为省略标记，再移除低优先级回退文本，最后保留有界的首尾片段。上下文可在同一次模型调用中压缩。
+
+已准入观测进入有界 `ContextSnapshot`。各代理通道将快照与当前 Mission、Plan 和执行事件组装，生成先放通道专属静态 `system` 区段、再放动态 `user` 内容的请求。
 
 ## 共享动态上下文
 

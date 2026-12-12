@@ -10,8 +10,6 @@ A saved graph connects deployment, cognition, and device execution. The Island O
 
 ## Deployment and data flow
 
-An operator selects a graph through the CLI, TUI, or Workbench. The IsOS manager verifies packages, applies the saved revision, and prepares read-only configuration for EI and EOS. During a run, EOS supplies observations and receipts to EI. EI sends command requests to EOS, where Dispatcher admission controls what reaches the device.
-
 ```mermaid
 flowchart LR
     Operator["Operator"] --> Manager["IsOS manager"]
@@ -19,9 +17,11 @@ flowchart LR
     Manager -->|Applied configuration| EOS["EOS"]
     EOS -->|Observations and receipts| EI
     EI -->|Command requests| EOS
-    EOS -->|Dispatcher admission| Device["Device or simulator"]
+    EOS -->|Dispatcher admission| Device["Device"]
     Device -->|Samples| EOS
 ```
+
+An operator selects a graph through the CLI, TUI, or Workbench. The IsOS manager verifies packages, applies the saved revision, and prepares read-only configuration for EI and EOS. During a run, EOS supplies observations and receipts to EI. EI sends command requests to EOS, where Dispatcher admission controls what reaches the device or simulator.
 
 The manager coordinates Run and Stop. Each core supervises its direct workers, and the IsOS manager also supervises package services bound by selected EOS hardware nodes. Clients can read supported EOS image and status outputs for monitoring.
 

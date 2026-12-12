@@ -35,17 +35,19 @@ See [create a package scaffold](#package-authoring) to begin authoring or the [c
 
 ## Verification and selection
 
-The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
-
 ```mermaid
 flowchart LR
-  D[Discover or select source] --> V[Verify exact release and payload]
-  V --> S[Publish local store and receipt]
-  S --> G[Select exact pin in graph]
-  G --> A[Validate owners and Apply revision]
-  A --> R[Recheck inputs and Run]
-  R --> T[Inspect and Stop]
+  D[Select source] --> V[Verify]
+  V --> S[Install]
+  S --> G[Select pin]
+  G --> A[Apply]
+  A --> R[Run]
+  R --> T[Stop]
 ```
+
+Select an exact release from discovery or a source checkout, then select the installed pin in the graph. Inspect the running deployment before issuing Stop.
+
+The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
 
 Apply checks exact package pins, registered type placement, settings, resource identities, and owner route claims. It fingerprints selected package configuration and external requirements. Run and Restart recheck those inputs before launching verified entrypoints. New versions install side by side; graph pins and existing workers do not change automatically. Uninstall protects profile selections, applied deployment graph files and active uses of the exact pin. Arbitrary un-applied graph-pool drafts are not scanned; register their requirements in a profile to retain the release.
 

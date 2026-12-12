@@ -34,17 +34,19 @@ Pass `--package-config` when the candidate declares package configuration or run
 
 ```mermaid
 flowchart TD
-    A["Offline pkg check with the candidate graph"] --> B["Retain the checked archive and evidence"]
-    B --> C["pkg release --checked replays the staged archive"]
-    C --> D{"Exact Center record already exists?"}
-    D -->|No| E["Official Center preflight"]
-    E -->|Ready| F["Prepare or verify GitHub release assets"]
-    E -->|Refused or unavailable| X["Stop before GitHub writes"]
+    A["Offline Check"] --> B["Retain evidence"]
+    B --> C["Replay staged archive"]
+    C --> D{"Exact record?"}
+    D -->|No| E["Center preflight"]
+    E -->|Ready| F["GitHub assets"]
+    E -->|Refused or unavailable| X["Stop"]
     D -->|Yes| F
-    F --> G["Verify downloaded bytes and replay the archive"]
-    G --> H["Publish the GitHub draft if needed"]
-    H --> I["Submit to the Center if the exact record is absent"]
+    F --> G["Replay download"]
+    G --> H["Publish draft"]
+    H --> I["Submit to Center"]
 ```
+
+`pkg check` qualifies the candidate graph offline and retains the verified archive and evidence. `pkg release --checked` replays the staged archive before checking for the exact Center record. After preflight approval or confirmation of an existing record, it prepares or verifies the GitHub assets, verifies and replays the downloaded archive, then publishes any applicable draft and submits a missing exact record.
 
 For a candidate with dependencies, install the exact dependency archives in the selected package store before running Check. If the candidate uses a signed Center, preinstall the exact closure in UUID storage and add `--center SOURCE` to Check to resolve names against that Center, including verified historical names. Retain the check directory, including its `isolated-store`, for checked release. See the [package contract][doc:sdk.package.verified-package-admission] for what the dependency attestation binds.
 
@@ -96,18 +98,18 @@ A release that combines supported software with native ABI v2 EOS hardware and r
 
 ## Routed EOS data
 
-A routed case follows samples through one EOS instance. The replay correlates the pool cursor and original publication identity with the typed output from the same run.
-
 ```mermaid
 flowchart LR
-    subgraph EOS["One EOS instance and run"]
-        Producer["Observation producer"] -->|Typed sample| Pool["Status or vision pool"]
-        Pool -->|Newer sample| Export["Typed pool export"]
-        Export -->|In-process event| Software["Native software node"]
+    subgraph EOS["EOS instance"]
+        Producer["Producer"] -->|Typed sample| Pool["Pool"]
+        Pool -->|Newer sample| Export["Pool export"]
+        Export -->|In-process event| Software["Software node"]
     end
-    Pool -->|Cursor and publication identity| Replay["Qualification replay"]
+    Pool -->|Sample identity| Replay["Replay"]
     Software -->|Typed output| Replay
 ```
+
+A routed case follows samples through one EOS instance. The replay correlates the pool cursor and original publication identity with the typed output from the same run.
 
 For routed data-delivery qualification, wire one input on the ABI v1 EOS native software node and leave its resource bindings, debug inputs and debug endpoint grants empty. The qualification graph must have one EOS instance, which hosts the producer, pool, export and software node. Bind the export's `data` resource with `selection: newer` and `access: copy`.
 

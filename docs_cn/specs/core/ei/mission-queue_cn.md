@@ -12,19 +12,21 @@ Mission 跟踪已准入任务从排队到执行的生命周期。队列排列待
 
 ## 架构
 
-`core/mission/queue/queue.py` 拥有 `MissionQueue`，`queue/__init__.py` 显式导出现有队列、存储、文档及变更接口。持久记录与计划继续作为 Core 中可复用的所有者／操作员服务。`core/mission/decision/decision.py` 拥有串行 `decision_entry` 循环，独立的优先级图节点仍位于 `node/mission/queue/`。
-
 ```mermaid
 flowchart LR
-  proposer["decision proposer／内部来源"] -->|"submit"| table
-  prop["decision proposer<br/>source=self.proposer"] -->|"submit origin=self<br/>受 self_pending_count 限制"| table
-  table["MissionQueue<br/>有界待执行表<br/>按类别、优先级档、分数和年龄排序"]
-  table -->|"wait_pending 弹出首项"| loop["decision_entry 循环<br/>串行执行"]
-  loop -->|"mark_running"| planner["planner.run<br/>每次一个任务"]
-  planner -->|"每个步骤边界 check_preemption"| table
+  proposer["内部来源"] -->|"submit"| table
+  prop["自主提议器"] -->|"提交自主任务"| table
+  table["任务队列"]
+  table -->|"弹出首项"| loop["决策循环"]
+  loop -->|"mark_running"| planner["规划器"]
+  planner -->|"检查抢占"| table
   loop -->|"resubmit／finish"| table
-  table -->|"add_listener 与 snapshot"| stream["bridge/operator /missions/stream WS"]
+  table -->|"add_listener 与 snapshot"| stream["操作员流"]
 ```
+
+`core/mission/queue/queue.py` 拥有 `MissionQueue`，`queue/__init__.py` 显式导出现有队列、存储、文档及变更接口。持久记录与计划继续作为 Core 中可复用的所有者／操作员服务。`core/mission/decision/decision.py` 拥有串行 `decision_entry` 循环，独立的优先级图节点仍位于 `node/mission/queue/`。
+
+有界 `MissionQueue` 按类别、优先级档、分数和年龄排列待执行任务。提议器的自主提交使用 `source=self.proposer`，并受 `self_pending_count` 限制。`wait_pending` 将首项交给串行 `decision_entry` 循环。规划器每次执行一个任务，并在各步骤边界检查抢占。操作员通过 `/missions/stream` WebSocket 发布快照。
 
 ## 内置调用边界
 
@@ -42,20 +44,26 @@ flowchart LR
 
 <a id="任务表生命周期"></a>
 
-**任务表生命周期：**
-
 ```mermaid
 stateDiagram-v2
+  direction LR
+  state "等待" as pending
+  state "运行中" as running
+  state "成功" as succeeded
+  state "失败" as failed
+  state "取消" as cancelled
   [*] --> pending : submit 准入
-  pending --> running : wait_pending 交接与 mark_running
+  pending --> running : 标记运行
   running --> succeeded : finish SUCCEEDED
   running --> failed : finish FAILED
-  pending --> cancelled : 匹配修订的 cancel
-  running --> pending : 步骤边界让出后 resubmit
+  pending --> cancelled : 取消
+  running --> pending : 重新提交
   succeeded --> [*]
   failed --> [*]
   cancelled --> [*]
 ```
+
+`wait_pending` 交接已准入的任务，随后由 `mark_running` 记录转入运行。取消要求匹配修订。运行中的任务在步骤边界让出后，`resubmit` 将其送回待执行状态。
 
 任务没有 `preempted` 或 `aborted` 状态。`CANCELLED` 是持久终态，仅用于任务实际处于待执行状态时的显式取消。抢占通过 `resubmit` 执行 `running -> pending`；中止结果属于**计划记录**而不是任务记录。任务执行中关闭时，当前计划保存为 `aborted` 检查点，任务回到持久 `PENDING`；后续启动仅在启用任务预载时恢复。计划是任务保留的执行产物：模型编辑待执行语义工作，运行时拥有步骤状态，任务表拥有准入和排序。
 
