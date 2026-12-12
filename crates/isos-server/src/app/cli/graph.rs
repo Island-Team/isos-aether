@@ -1,11 +1,14 @@
 //! Named graph operations over saved pool files.
 use crate::{
-  app::config::Paths,
+  app::{config::Paths, server},
   domain::graph::{graph_apply, starter},
   runtime::process::validate_deployment_name,
 };
 use anyhow::{Context, Result};
 use clap::Subcommand;
+use reqwest::Method;
+use serde_json::json;
+use std::{io::ErrorKind, net::TcpStream, os::unix::net::UnixStream};
 use super::invocation;
 
 #[derive(Subcommand)]
@@ -56,22 +59,20 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
       (
         "checked",
         proposal.revision,
-        invocation(deployment, &["graph", "apply", name])?,
+        invocation(deployment, &["apply", name])?,
       )
     }
     GraphCommand::Apply { .. } => {
-      let proposal = graph_apply::apply_checked_pool(paths, deployment, name)
+      let revision = graph_apply::checked_revision(paths, deployment, name)
         .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
+        .map_err(anyhow::Error::from)
+        .and_then(|revision| apply_revision(paths, deployment, name, &revision))
         .with_context(|| {
           format!(
             "apply checked graph {name} in deployment {deployment}; recheck changes with {check}"
           )
         })?;
-      (
-        "applied",
-        proposal.revision,
-        invocation(deployment, &["deployment", "start"])?,
-      )
+      ("applied", revision, invocation(deployment, &["launch"])?)
     }
   };
   println!(
@@ -83,10 +84,57 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
     match action {
       "saved" => "Check this graph",
       "checked" => "Apply the checked revision",
-      _ => "Start this deployment",
+      _ => "Launch this deployment",
     }
   );
   Ok(())
+}
+
+pub(super) fn apply_revision(
+  paths: &Paths,
+  deployment: &str,
+  name: &str,
+  revision: &str,
+) -> Result<String> {
+  if has_local_api(paths)? {
+    let applied = crate::app::foreground::lifecycle_request(
+      paths,
+      deployment,
+      Method::PUT,
+      "/graph",
+      &json!({"schema_version":"0.1.0","pool_name":name,"revision":revision}),
+    )?;
+    anyhow::ensure!(
+      applied["revision"] == revision,
+      "Apply returned an unexpected revision"
+    );
+    return Ok(revision.to_owned());
+  }
+  graph_apply::apply_pool(paths, deployment, name, revision)
+    .map(|proposal| proposal.revision)
+    .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
+    .map_err(Into::into)
+}
+
+fn has_local_api(paths: &Paths) -> Result<bool> {
+  match UnixStream::connect(paths.socket()) {
+    Ok(_) => {}
+    Err(error)
+      if matches!(
+        error.kind(),
+        ErrorKind::NotFound | ErrorKind::ConnectionRefused
+      ) =>
+    {
+      return Ok(false);
+    }
+    Err(error) => return Err(error).context("connect to selected IsOS manager"),
+  }
+  // The standalone Unix-socket daemon has no HTTP listener.
+  match TcpStream::connect(("127.0.0.1", server::local_port()?)) {
+    Ok(_) => Ok(true),
+    Err(error) if error.kind() == ErrorKind::ConnectionRefused => Ok(false),
+    Err(error) => Err(error).context("connect to selected IsOS HTTP server"),
+  }
 }
 
 #[cfg(test)]

@@ -2,15 +2,17 @@
 
 [English][doc:isos.first-use:en] | [IsOS][doc:project] > IsOS 首次使用
 
-随附的纯软件演示用于验证 IsOS 管理器能否 Apply 已保存的图、启动归属方并停止部署。开始前，请准备已验证的发行包或完整源码目录。
+随附的纯软件演示涵盖[部署生命周期][doc:project.deployment-lifecycle]的两个阶段。先通过构建、应用和启动完成初始化，再在运行阶段查看演示并确认 Stop。
 
 <a id="首次使用流程"></a>
 
 演示使用随附程序与默认设置，无需外部软件包、仿真器或模型服务。GUI、CLI 和 TUI 操作同一管理器。
 
-**准备 IsOS。** 日常使用请[安装已验证的发行包][doc:isos.production]，开发时可[从源码构建][doc:isos.development]。
+**构建。** 日常使用请[安装已验证的发行包][doc:isos.production]，开发时可[从源码构建][doc:isos.development]。
 
-**首次部署。** 对[随附的图执行 Check 和 Apply][doc:isos.first-deployment]，启动运行、查看状态并执行 Stop。
+**应用和启动。** 对[随附的图执行 Check 和 Apply][doc:isos.first-deployment]，再启动已应用的修订。
+
+**运行。** 按同一操作指南查看运行状态并确认 Stop。
 
 其他节点图的用途和限制见[图池使用说明][doc:start.graph-pool]。
 
@@ -57,33 +59,42 @@ isos --version
 
 ### 从源码构建
 
-准备完整源码目录及 Rust Cargo、系统 `python3.12`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10：
+准备完整源码目录及 Rust Cargo、系统 `python3.12` 与 `protoc`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10。
 
 ```sh
 ./install_dev.sh
 ./isos --version
 ```
 
-`install_dev.sh` 构建 Rust、同步 EI 依赖、构建 UI 并选择本地开发模式。它写入被忽略的启动／构建输出。已安装包直接使用磁盘上已验证的文件；此脚本不重新构建外部源码包。它不创建系统安装。
+默认情况下，`install_dev.sh` 构建 Rust 工作区及 Web 和 TUI 客户端，准备 EI 的 Python 环境，为配置部署准备所需程序。随后按下文步骤 Apply 并启动部署。
+
+| 选项 | 作用 |
+| --- | --- |
+| `--ui` | 构建 Web 和 TUI 客户端。 |
+| `--rust` | 编译 Rust 工作区及嵌入的客户端契约。 |
+| `--python` | 准备 EI 环境并构建其原生库。 |
+| `--build-only` | 使用已准备好的 npm 和 uv 依赖构建。可与组件选项组合，重新构建所选组件。 |
+
+组合组件选项可选择多个组件。所有组件均构建成功后，脚本才将源码目录标记为可用于本地开发。运行 `./install_dev.sh --help` 查看选项。
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="运行软件演示"></a>
 
 ## Apply 并启动软件演示
 
-构建或安装 IsOS 后，即可检查随附的 `demo` 图。在源码目录中，将命令中的 `isos` 换成 `./isos`。
+构建提供所需程序和随附的 `demo` 图。检查已保存的图，应用该修订后再启动。在源码目录中，将命令中的 `isos` 换成 `./isos`。
 
 ```sh
 # 检查保存的修订，Check 和 Apply 均成功后才启动。
 isos graph check demo &&
-  isos graph apply demo &&
-  isos deployment start
+  isos apply demo &&
+  isos launch
 
 # 查看运行状态并停止部署。
 isos status
 isos deployment stop
 ```
 
-在工作台中打开已保存的 `demo` 图，执行 Check，再选择 Apply 和 Run。在 Monitor 中查看运行状态，使用 Stop 结束部署。
+在工作台中打开已保存的 `demo` 图，执行 Check，再选择 Apply，最后选择 Run 启动。CLI 和工作台共用管理器操作。启动确认就绪后，在 Monitor 中查看运行状态，使用 Stop 结束部署。
 
 用 `run_id` 中的[部署 ID][doc:design.isos.runtime.deployment-id]标识运行，用图修订标识保存的准确图。如果绑定文件缺失，启动会查找与记录修订唯一匹配的文件。旧绑定可以使用唯一已知的 Apply 修订。若无唯一匹配项，请在工作台选择一张图。
 
@@ -153,10 +164,10 @@ isos deployment --help
 # 在选定主目录准备已保存的图。
 isos graph new first-run
 isos graph check first-run
-isos graph apply first-run
+isos apply first-run
 
 # 启动已应用的修订，等待就绪后返回命令行。
-isos deployment start
+isos launch
 isos status
 isos logs --current
 isos deployment stop
@@ -164,11 +175,11 @@ isos deployment stop
 
 图名在选定主目录的图池内解析。创建时遇到同名图，显示现有路径并拒绝覆盖。
 
-Check 成功后，按主目录、部署和图记录已保存文件的完整摘要。Apply 通过管理器的修订检查接口提交该摘要。缺少检查记录、文件已修改或依赖被拒绝都会阻止 Apply。
+Check 成功后，按主目录、部署和图记录已保存文件的完整摘要。本地 HTTP API 运行时，`isos apply` 将通过 Check 的图名与修订提交到工作台 Apply 使用的同一本地 API。本地 HTTP API 未运行时，CLI 在本地调用同一 Apply 操作。缺少检查记录、文件已修改或依赖被拒绝都会阻止 Apply。
 
-启动部署时按需启动管理器，并报告运行 ID 和所有者就绪状态。使用 `isos status` 查看活动运行。
+`isos launch` 按需启动管理器，提交与工作台相同且受修订约束的 Run 请求，并报告运行 ID 和归属方就绪状态。使用 `isos status` 查看活动运行。
 
-需要浏览器监控时，Apply 后先运行 `isos`，再运行 `isos deployment start`。仅从终端启动部署时，管理器只提供 API。要切换到 Web 模式，先停止部署和管理器，再运行 `isos`。
+需要浏览器监控时，先运行 `isos`，再运行 `isos launch`。仅从终端启动部署时，管理器只提供 API。要切换到 Web 模式，先停止部署和管理器，再运行 `isos`。
 
 **输出格式。** 图命令标明部署、图池文件和已保存的修订。部署启动命令报告运行 ID 及已确认 Run 的所有者。使用 `isos status --json` 获取结构化状态，使用 `isos logs --current --format jsonl` 按行读取日志记录。部署停止命令返回包含终态的 JSON 回执；未确认的 Stop 以非零状态退出。
 
@@ -223,6 +234,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 [doc:packages]: <start/packages_cn.md>
 [doc:packages.configure-and-compose]: <start/packages_cn.md#doc-packages-configure-and-compose>
 [doc:project]: <../README_cn.md>
+[doc:project.deployment-lifecycle]: <../README_cn.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
 [doc:start.cli.configuration]: <start/configuration_cn.md>

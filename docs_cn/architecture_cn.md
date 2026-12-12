@@ -4,39 +4,53 @@
 
 [English][doc:system.overview:en] | [IsOS][doc:project] > 系统架构
 
-保存的图将部署、认知和设备执行连接起来。Island OS（IsOS）管理器准备并监督部署。具身智能（Embodied Intelligence，EI）根据目标和观测提出动作，具身操作系统（Embodied OS，EOS）观测设备并决定哪些执行器命令可以准入。
+同一份保存的图连接[部署生命周期][doc:project.deployment-lifecycle]的两个阶段。初始化阶段先构建可执行产物，再应用图修订以准备配置，最后启动选定的归属方和服务。部署就绪后进入运行阶段，由具身智能（EI）根据目标和观测提出动作，具身操作系统（EOS）观测设备并准入执行器命令，IsOS 管理器监督本次运行。
 
-<a id="系统职责"></a>
+<a id="系统职责"></a><a id="部署与数据流"></a>
 
-## 部署与数据流
+## 初始化阶段
+
+初始化各步骤依次交接。构建提供产物，应用根据保存的图准备归属方配置，启动使用这些配置建立就绪的部署。
 
 ```mermaid
 flowchart LR
-    Operator["操作员"] --> Manager["IsOS 管理器"]
-    Manager -->|应用配置| EI["EI"]
-    Manager -->|应用配置| EOS["EOS"]
-    EOS -->|观测与回执| EI
-    EI -->|命令请求| EOS
-    EOS -->|Dispatcher 准入| Device["设备"]
-    Device -->|观测样本| EOS
+    Source["IsOS 与软件包源码"] --> Build["构建产物"]
+    Release["已验证发行版"] --> Artifacts["可用产物"]
+    Build --> Artifacts
+    Artifacts --> Apply["应用保存的图"]
+    Graph["保存的图修订"] --> Apply
+    Apply --> Launch["启动归属方与服务"]
+    Launch --> Ready["部署就绪"]
 ```
 
-操作员通过 CLI、TUI 或工作台选择图。IsOS 管理器验证包、Apply 保存的修订，并为 EI 和 EOS 准备只读配置。运行时，EOS 向 EI 提供观测和回执，EI 向 EOS 提交命令请求，EOS 经 Dispatcher 准入后才向设备或模拟器释放命令。
+<a id="构建器应用器和启动器"></a><a id="doc-system-overview-builder"></a>
 
-管理器协调 Run 和 Stop。各核心监督自己的直属工作进程，IsOS 管理器还监督选定 EOS 硬件节点绑定的软件包服务。客户端可读取支持的 EOS 图像和状态，用于显示和诊断。
-
-### 构建器、应用器和启动器
-
-这些名称用于描述 IsOS 软件包和部署生命周期中的职责。
-
-<a id="doc-system-overview-builder"></a>
-**构建器（Builder）。** 将源码和构建声明转换为可安装产物。软件包构建器读取 `isos-package.toml`，生成待验证的清单和归档。[构建与登记][doc:design.isos.pkg.build-registration]
+**构建（Build，构建器负责）。** 从源码准备 IsOS 程序、UI 和运行依赖，也可使用已验证的发行包。对于外部软件包，构建器读取 `isos-package.toml`，生成待验证的发行清单和归档。[软件包构建与登记][doc:design.isos.pkg.build-registration]
 
 <a id="doc-system-overview-applier"></a>
-**应用器（Applier）。** 依据已验证软件包、配置和归属方能力解析保存图的精确修订。Apply 记录已准入的部署并准备归属方输入。[图准入][doc:interfaces.server.isos]
+
+**应用（Apply，应用器负责）。** Check 通过后，IsOS 管理器依据已验证软件包、配置和归属方能力解析保存图的精确修订。Apply 记录已准入的部署并为归属方准备只读输入。[图准入][doc:interfaces.server.isos]
 
 <a id="doc-system-overview-launcher"></a>
-**启动器（Launcher）。** Run 时复核已应用的输入，启动所选归属方和受管理服务，并监管其生命周期直至 Stop。各归属方运行时负责自身路由的准入及直属工作进程。[运行配置与启动][doc:design.isos.runtime.config-layout]
+
+**启动（Launch，启动器负责）。** 管理器复核已应用的绑定与修订，启动选定的归属方和受管理服务，并等待就绪后准入本次运行。工作台将此操作标为 **Run**。各归属方负责自身路由准入并监督直属工作进程。[运行配置与启动][doc:design.isos.runtime.config-layout]
+
+## 运行阶段
+
+```mermaid
+flowchart LR
+    Client["操作客户端"] -->|查看与停止| Manager["IsOS 管理器"]
+    Manager -->|监督| EI["EI"]
+    Manager -->|监督| EOS["EOS"]
+    Device["设备或仿真器"] -->|观测样本| EOS
+    EOS -->|观测与回执| EI
+    EI -->|命令请求| EOS
+    EOS -->|Dispatcher 准入| Device
+```
+
+部署就绪后，EOS 向 EI 提供观测和回执。EI 向 EOS 发送命令请求，EOS 经 Dispatcher 准入后才向设备或仿真器释放命令。客户端可读取受支持的 EOS 图像和状态用于监控。
+
+各核心监督自己的直属工作进程。IsOS 管理器监督选定的归属方和 EOS 硬件节点所绑定的软件包服务，追踪运行标识并协调 Stop。
 
 <a id="扩展接口"></a><a id="doc-system-overview-unified-extensions"></a>
 
@@ -298,6 +312,7 @@ EOS 托管观测硬件和准入执行器命令的节点。在命令路径上，�
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button_cn.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor_cn.md>
 [doc:project]: <../README_cn.md>
+[doc:project.deployment-lifecycle]: <../README_cn.md#doc-project-deployment-lifecycle>
 [doc:release]: <release_cn.md>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.ei.library]: <specs/core/ei/library_cn.md>

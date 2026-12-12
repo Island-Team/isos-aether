@@ -53,7 +53,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos start` | 请求已启动的管理器启动启用节点并保持前台连接。 |
 | `isos restart` | 请求管理器停止再启动部署，并连接到新运行。 |
 | `isos status [--json]` | 显示工作区状态，包括管理器身份及服务；管理器未运行时显示离线状态。 |
-| `isos deployment start` | 在无界面模式下启动已应用的图，并在所选所有者确认 Run 后返回。 |
+| `isos launch` | 启动已应用的部署，在所选归属方确认 Run 后返回。`isos deployment start` 是此命令的别名。 |
 | `isos deployment status` | 通过管理器查询所选部署。 |
 | `isos deployment stop` | 通过所属进程停止已 Apply 的部署。 |
 | `isos stop [--code-stdin]` | 工作区紧急关闭；可从标准输入读取已配置的停止码。 |
@@ -81,7 +81,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos profile show <name>` | 显示指定 profile 的主目录与存储位置。 |
 | `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
 | `isos graph check <name>` | 验证已保存的图并为本部署记录其确切修订。 |
-| `isos graph apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。 |
+| `isos apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。`isos graph apply <name>` 是此命令的别名。 |
 | `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |
 | `isos config validate <file>` | 检查图准入条件并输出警告。 |

@@ -203,7 +203,9 @@ where
 }
 
 mod transport;
-pub(crate) use transport::{DEFAULT_HTTP_PORT, local_origin, local_port, ui_port, ui_url, ui_url_for};
+pub(crate) use transport::{
+  DEFAULT_HTTP_PORT, DEPLOYMENT_HEADER, local_origin, local_port, ui_port, ui_url, ui_url_for,
+};
 use transport::{authorized, cors, preflight};
 mod response;
 use response::*;

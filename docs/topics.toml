@@ -562,6 +562,10 @@ en = "docs/start/debug.md"
 zh = "docs_cn/start/debug_cn.md"
 parent = "isos.first-use"
 
+[topics."project.deployment-lifecycle"]
+page = "project"
+anchor = "doc-project-deployment-lifecycle"
+
 [topics."sdk.choose-an-implementation"]
 page = "sdk"
 anchor = "doc-sdk-choose-an-implementation"

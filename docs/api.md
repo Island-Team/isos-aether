@@ -4,7 +4,7 @@
 
 [中文][doc:interfaces:zh] | [System architecture][doc:system.overview] > API
 
-The IsOS API describes how callers declare, deploy, and interact with graph components.
+The IsOS API follows the two phases of the [deployment lifecycle][doc:project.deployment-lifecycle]. During initialization, Build produces versioned package contributions, Apply resolves a saved graph against those declarations, and Launch starts its execution owners. At runtime, the owners exchange typed data and their interfaces expose the active run for inspection and control.
 
 <a id="interface-modules"></a>
 
@@ -265,7 +265,7 @@ For example, the IsOS button publishes `button_activation@v0.2` on its `activati
 
 ## Servers
 
-The IsOS manager serves operator clients and coordinates deployments. EI and EOS expose owner interfaces for lifecycle and runtime data.
+During initialization, package authoring interfaces define Build inputs and outputs. The IsOS manager exposes Apply and Launch to operator clients and coordinates startup through the EI and EOS owner interfaces. During runtime, the manager serves status, logs, monitoring, and Stop. EI and EOS expose the owner interfaces for node data and lifecycle coordination.
 
 | Server | Clients and transport | Contract |
 | --- | --- | --- |
@@ -299,6 +299,7 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages.md>
+[doc:project.deployment-lifecycle]: <../README.md#doc-project-deployment-lifecycle>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>

@@ -6,7 +6,7 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 
 <a id="接口模块"></a>
 
-管理器在准备图时解析目录条目和软件包锁定，随后对已保存修订执行 Apply，并在运行期间协调各归属方。
+管理器使用已验证的构建产物，继续完成[部署生命周期][doc:project.deployment-lifecycle]中的初始化步骤。Apply 根据保存的图修订解析目录条目和软件包锁定。Launch 启动选定的归属方和服务。运行就绪后，管理器协调各归属方，提供监控与状态，并处理 Stop。
 
 **图与目录。** [目录](#doc-interfaces-server-isos-catalog-http-api)解析节点声明，[图 API](#doc-interfaces-server-isos-graph-api-v1)检查并应用已保存的修订。
 
@@ -21,6 +21,8 @@ IsOS 管理器为 HTTP 和 WebSocket 客户端提供服务，并协调归属方�
 在受管所有者接口中，`run_id` 承载[管理器签发的部署标识][doc:design.isos.runtime.deployment-id]。活动修订标识部署绑定的精确图摘要。
 
 ## 本地 HTTP 路由
+
+CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头，确保配置的回环端口所对应的管理器服务于预期部署。请求头与管理器服务的部署不一致时，API 返回 HTTP 409 及 `deployment_mismatch`。Host 和 Origin 仍须通过常规检查。
 
 <a id="http_catalog"></a><a id="http_catalog--目录-http-api"></a><a id="doc-interfaces-server-isos-catalog-http-api"></a>
 
@@ -311,7 +313,7 @@ IsOS 管理已保存图及其精确字节 SHA-256 修订。所有 `/api/isos/v1/
 
 `POST /api/isos/v1/graph/validate` 接受 `{schema_version, graph}`，返回 `{valid, diagnostics}`。`PUT /api/isos/v1/graph` 接受 `{schema_version, pool_name, revision}`，并返回已应用的 `{revision, graph, pool_name, warnings}`。修订必须等于命名图库文件的精确字节摘要。IsOS 验证节点路径、注册的所有者类型、静态连接、软件包锁定及所有者投影，发布生成配置，并把部署绑定到该图库文件。文件缺失返回 404；修订过期返回 409。
 
-在图库中保存 `demo` 后，Apply 使用返回的修订。下面的摘要仅为示例；调用方从图库 GET 响应复制实际值。
+本地 HTTP API 运行时，工作台 Apply 与 `isos apply <name>` 使用同一请求。CLI 提交 `isos graph check <name>` 记录的修订，工作台使用图池返回的已保存修订。下方载荷以 `demo` 为例。
 
 ```json
 {
@@ -551,6 +553,8 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 <a id="http_runtime--post-apiisosv1runtimecontrol"></a>
 
 ### POST /api/isos/v1/runtime/control
+
+工作台的 **Run** 与 `isos launch` 均通过此路由执行 Launch，提交 `operation:"run"` 及保存图的精确修订。管理器在启动归属方前再次检查已应用的绑定与修订。
 
 请求 `{"schema_version":"0.1.0","operation":"stop","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`。`operation` 是 `run`、`start`、`stop`、`stop_dispatcher` 或 `restart`；对于整个部署操作，`revision` 是可选的准确保存字节 SHA-256 围栏。`stop_dispatcher` 必须提供 `revision`、`eos_instance` 和 `dispatcher`。`eos_instance` 是保存的 EOS 实例 ID；`dispatcher` 是该实例内不带路径前缀的 Dispatcher 节点 ID。例如 `{"schema_version":"0.1.0","operation":"stop_dispatcher","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","eos_instance":"primary","dispatcher":"control"}` 停止该 Dispatcher 的准入及绑定硬件部件。其他操作不得携带两个 Dispatcher 字段。成功 `data` 是管理器操作结果。过期修订返回 409；owner 失败或停止不确定返回结构化故障，不能声称成功。此路由不能绕过 EOS 执行器准入。
 
@@ -1128,7 +1132,7 @@ Monitor 的虚拟相机控制使用现有认证。请求包含当前 `run_id`、
 | payload | JSON 值 / 注册类型 | pub、call 与 action_send 提交注册类型的值；其他操作省略或为 null。 |
 | id、deadline_ms | 字符串、整数毫秒 | 端点操作需要关联标识 id；call 另需 1–60000 毫秒的 deadline_ms。 |
 
-端点操作使用活动运行及修订围栏。port 选择已准入的端点；call 与 action_send 的 payload 是该端点声明的请求类型。回复含 id、status、result 以及可用反馈。info 的 debug_capabilities 按操作报告端点可用性和原因。
+端点操作使用活动运行及修订围栏。port 选择已准入的端点；call 与 action_send 的 payload 是该端点声明的请求类型。回复含 id、status、result 以及可用反馈。info 的 debug_capabilities 按操作报告端点可用性和原因。EOS 服务的结果类型为 `command_receipt@v0.2` 时，调用 ID 作为 `result.event_id` 返回。
 
 list 返回 nodes（规范 node、node_type、owner、owner_state）及保存 revision、run_id、active_revision。info 增加完整实例 instance 和注册 definition，包含端口和设置默认值；connections 列出输入及输出图边。data_types 按准确数据类型 ID 汇总输入输出端口绑定，提供完整注册 descriptor 与独立 provenance（origin 为 canonical 或 package，包来源附固定包信息）。缺失定义报告 available:false；描述符上限属于声明，不代表归属方报告的运行时有效覆盖。owner_state 表示进程可用性，不代表每个节点的健康。检查时可见保存版本与活动版本的差异；echo/pub 拒绝该差异。
 
@@ -1163,6 +1167,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
+[doc:project.deployment-lifecycle]: <../../../README_cn.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <../node/foundation_cn.md>
 [doc:sdk.infra]: <../node/infra_cn.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>

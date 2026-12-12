@@ -128,6 +128,7 @@ pub(crate) fn manager_identity(paths: &config::Paths) -> Result<Value> {
       "api_schema_version": "0.1.0",
       "service_contract_version": "1.0.0",
       "api_origin": http::local_origin()?,
+      "http_deployment_fence": true,
       "ui_url": http::ui_url()?,
   }))
 }

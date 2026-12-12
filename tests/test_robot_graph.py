@@ -138,6 +138,7 @@ class RobotGraphTest(unittest.TestCase):
                 demo[hardware]["inputs"][control["port"]],
                 {"node": dispatcher, "output": control["part_port"]},
             )
+            self.assertEqual(demo[hardware]["debug_endpoints"], [control["port"]])
             self.assertEqual(
                 control["prerequisites"], [control["part"].replace("-", "_")]
             )

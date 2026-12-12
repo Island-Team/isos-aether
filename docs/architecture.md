@@ -4,39 +4,53 @@
 
 [中文][doc:system.overview:zh] | [IsOS][doc:project] > System architecture
 
-A saved graph connects deployment, cognition, and device execution. The Island OS (IsOS) manager prepares and supervises the deployment. Embodied Intelligence (EI) uses goals and observations to propose actions, while Embodied OS (EOS) observes devices and decides which actuator commands to admit.
+One saved graph connects both phases of the [deployment lifecycle][doc:project.deployment-lifecycle]. During initialization, Build supplies the executable inputs, Apply binds the graph revision to configuration, and Launch starts the selected owners and services. Readiness hands the deployment over to runtime. Then Embodied Intelligence (EI) proposes actions from goals and observations, Embodied OS (EOS) observes devices and admits actuator commands, and the IsOS manager supervises the run.
 
-<a id="system-responsibilities"></a>
+<a id="system-responsibilities"></a><a id="deployment-and-data-flow"></a>
 
-## Deployment and data flow
+## Initialization
+
+The output of each initialization step is the input to the next. Build supplies artifacts, Apply prepares owner configuration against the saved graph, and Launch uses that configuration to establish a ready deployment.
 
 ```mermaid
 flowchart LR
-    Operator["Operator"] --> Manager["IsOS manager"]
-    Manager -->|Applied configuration| EI["EI"]
-    Manager -->|Applied configuration| EOS["EOS"]
-    EOS -->|Observations and receipts| EI
-    EI -->|Command requests| EOS
-    EOS -->|Dispatcher admission| Device["Device"]
-    Device -->|Samples| EOS
+    Source["IsOS and package source"] --> Build["Build artifacts"]
+    Release["Verified release"] --> Artifacts["Available artifacts"]
+    Build --> Artifacts
+    Artifacts --> Apply["Apply saved graph"]
+    Graph["Saved graph revision"] --> Apply
+    Apply --> Launch["Launch owners and services"]
+    Launch --> Ready["Ready deployment"]
 ```
 
-An operator selects a graph through the CLI, TUI, or Workbench. The IsOS manager verifies packages, applies the saved revision, and prepares read-only configuration for EI and EOS. During a run, EOS supplies observations and receipts to EI. EI sends command requests to EOS, where Dispatcher admission controls what reaches the device or simulator.
+<a id="builder-applier-and-launcher"></a><a id="doc-system-overview-builder"></a>
 
-The manager coordinates Run and Stop. Each core supervises its direct workers, and the IsOS manager also supervises package services bound by selected EOS hardware nodes. Clients can read supported EOS image and status outputs for monitoring.
-
-### Builder, Applier, and Launcher
-
-These roles name the package and deployment lifecycle across IsOS.
-
-<a id="doc-system-overview-builder"></a>
-**Builder.** Turns source and its build declarations into installable artifacts. The package Builder reads `isos-package.toml` and emits the manifest and archive for verification. [Build and registration][doc:design.isos.pkg.build-registration]
+**Build (Builder).** Prepare the IsOS programs, UI, and runtime dependencies from source, or use a verified release bundle. For an external package, the Builder reads `isos-package.toml` and produces the release manifest and archive for verification. [Package build and registration][doc:design.isos.pkg.build-registration]
 
 <a id="doc-system-overview-applier"></a>
-**Applier.** Resolves a saved graph revision against verified packages, configuration, and owner capabilities. Apply records the admitted deployment and prepares owner inputs. [Graph admission][doc:interfaces.server.isos]
+
+**Apply (Applier).** After Check, the IsOS manager resolves the exact saved graph revision against verified packages, configuration, and owner capabilities. Apply records the admitted deployment and prepares read-only owner inputs. [Graph admission][doc:interfaces.server.isos]
 
 <a id="doc-system-overview-launcher"></a>
-**Launcher.** Rechecks the applied inputs for Run, starts the selected owners and managed services, and supervises their lifecycle through Stop. The owning runtime admits its routes and manages its direct workers. [Runtime configuration and startup][doc:design.isos.runtime.config-layout]
+
+**Launch (Launcher).** The manager rechecks the applied binding and revision, starts the selected owners and managed services, and waits for readiness before admitting the run. Workbench labels this action **Run**. Each owner admits its routes and supervises its direct workers. [Runtime configuration and startup][doc:design.isos.runtime.config-layout]
+
+## Runtime
+
+```mermaid
+flowchart LR
+    Client["Operator client"] -->|Inspect and Stop| Manager["IsOS manager"]
+    Manager -->|Supervision| EI["EI"]
+    Manager -->|Supervision| EOS["EOS"]
+    Device["Device or simulator"] -->|Samples| EOS
+    EOS -->|Observations and receipts| EI
+    EI -->|Command requests| EOS
+    EOS -->|Dispatcher admission| Device
+```
+
+Once the deployment is ready, EOS supplies observations and receipts to EI. EI sends command requests to EOS, where Dispatcher admission controls what reaches the device or simulator. Clients can read supported EOS image and status outputs for monitoring.
+
+Each core supervises its direct workers. The IsOS manager supervises the selected owners and the package services bound by selected EOS hardware nodes, tracks run identity, and coordinates Stop.
 
 <a id="extension-interfaces"></a><a id="doc-system-overview-unified-extensions"></a>
 
@@ -296,6 +310,7 @@ Continue with [Contributors][doc:contributors].
 [doc:nodes.isos.ui.input]: <specs/node/isos/ui/button.md>
 [doc:nodes.isos.ui.monitor]: <specs/node/isos/ui/monitor.md>
 [doc:project]: <../README.md>
+[doc:project.deployment-lifecycle]: <../README.md#doc-project-deployment-lifecycle>
 [doc:release]: <release.md>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.ei.library]: <specs/core/ei/library.md>

@@ -9,7 +9,8 @@ use crate::{
   domain::graph::starter,
 };
 use anyhow::{Context, Result, bail, ensure};
-use serde_json::Value;
+use reqwest::Method;
+use serde_json::{Value, json};
 use std::{
   net::TcpStream,
   os::unix::{net::UnixStream, process::CommandExt},
@@ -687,9 +688,64 @@ pub(crate) fn serve_foreground(
   result
 }
 
-pub(crate) fn start_detached(paths: &config::Paths, name: &str) -> Result<()> {
-  use crate::runtime::manager::manager_call_revision;
+/// Submit the same revision-fenced lifecycle request as Workbench.
+pub(crate) fn lifecycle_request(
+  paths: &config::Paths,
+  name: &str,
+  method: Method,
+  route: &str,
+  body: &Value,
+) -> Result<Value> {
+  let origin = http::local_origin()?;
+  let identity = manager_call(paths, name, "manager_identity")?;
+  ensure!(
+    identity["api_origin"] == origin,
+    "selected local API does not match this IsOS manager"
+  );
+  ensure!(
+    identity["http_deployment_fence"] == true,
+    "the running manager predates deployment-fenced HTTP requests; restart it with the current IsOS build"
+  );
+  let client = reqwest::blocking::Client::builder()
+    .no_proxy()
+    .redirect(reqwest::redirect::Policy::none())
+    .connect_timeout(Duration::from_secs(5))
+    .build()?;
+  let response = client
+    .request(method, format!("{origin}/api/isos/v1{route}"))
+    .header(http::DEPLOYMENT_HEADER, name)
+    .json(body)
+    .send()
+    .context("lifecycle request failed; inspect deployment state before retrying")?;
+  let status = response.status();
+  let reply: Value = response.json().context("decode IsOS lifecycle response")?;
+  if !status.is_success() || reply["ok"] != true {
+    let error = &reply["error"];
+    bail!(
+      "IsOS returned {status}: {} ({}, correlation {}){}",
+      error["message"].as_str().unwrap_or("request rejected"),
+      error["code"].as_str().unwrap_or("unknown"),
+      error["correlation_id"].as_str().unwrap_or("unavailable"),
+      error["details"]["diagnostics"][0]["message"]
+        .as_str()
+        .map(|message| format!(": {message}"))
+        .unwrap_or_default()
+    );
+  }
+  Ok(reply["data"].clone())
+}
 
+fn launch_revision(paths: &config::Paths, name: &str, revision: &str) -> Result<Value> {
+  lifecycle_request(
+    paths,
+    name,
+    Method::POST,
+    "/runtime/control",
+    &json!({"schema_version":"0.1.0","operation":"run","revision":revision}),
+  )
+}
+
+pub(crate) fn start_detached(paths: &config::Paths, name: &str) -> Result<()> {
   crate::runtime::process::validate_deployment_name(name)?;
   let status_cmd = crate::app::cli::invocation(name, &["status"])?;
   let logs_cmd = crate::app::cli::invocation(name, &["logs", "--current"])?;
@@ -705,10 +761,9 @@ pub(crate) fn start_detached(paths: &config::Paths, name: &str) -> Result<()> {
     "deployment {name} is {state} (run {}); inspect it with `{status_cmd}`",
     status["run_id"].as_str().unwrap_or("unavailable")
   );
-  let started = manager_call_revision(paths, name, "deployment_start", Some(graph.revision))
-    .with_context(|| {
-      format!("could not start deployment {name}; inspect `{status_cmd}` and `{logs_cmd}`")
-    })?;
+  let started = launch_revision(paths, name, &graph.revision).with_context(|| {
+    format!("could not start deployment {name}; inspect `{status_cmd}` and `{logs_cmd}`")
+  })?;
   let run = started["run_id"]
     .as_str()
     .context("start result lacks run ID")?;

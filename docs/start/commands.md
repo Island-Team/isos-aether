@@ -50,7 +50,7 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos start` | Ask the running manager to start enabled nodes and stay attached to the run. |
 | `isos restart` | Ask the manager to stop and start the deployment and attach to the new run. |
 | `isos status [--json]` | Show workspace status including manager identity and services. Use offline status when the manager is down. |
-| `isos deployment start` | Start the applied graph headlessly and return after the selected owners acknowledge Run. |
+| `isos launch` | Start the applied deployment and return after the selected owners acknowledge Run. `isos deployment start` is an alias. |
 | `isos deployment status` | Query the selected deployment through its manager. |
 | `isos deployment stop` | Stop the applied deployment through its owners. |
 | `isos stop [--code-stdin]` | Emergency workspace shutdown; optionally read the configured stop code from stdin. |
@@ -78,7 +78,7 @@ Graph and deployment commands pass requests to Core and show the result. Workben
 | `isos profile show <name>` | Show one profile’s home and store. |
 | `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
 | `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
-| `isos graph apply <name>` | Apply the checked revision. Check again after editing the file. |
+| `isos apply <name>` | Apply the checked revision. Check again after editing the file. `isos graph apply <name>` is an alias. |
 | `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
 | `isos config validate <file>` | Check graph admission and print warnings. |

@@ -33,7 +33,7 @@ camera/
 | 角色 | 接口和职责 |
 | --- | --- |
 | [构建器][doc:system.overview.builder] | 将可执行文件放在 `bin/service`，然后运行 `isos pkg build --source . --output dist`。构建器读取 `isos-package.toml`，将可执行文件、配置和服务声明打包，生成 `payload.tar.gz` 和 `release.json`。 |
-| [应用器][doc:system.overview.applier] | 安装归档，用 `isos pkg configure vendor/camera@0.2.0` 保存部署配置。在 EOS 相机节点及兼容的服务适配器上选择精确版本。将 `service_instance` 设为 `camera`，使图中的设备 ID 与配置一致。运行 `isos graph check <name>` 和 `isos graph apply <name>`，校验并记录服务选择。 |
+| [应用器][doc:system.overview.applier] | 安装归档，用 `isos pkg configure vendor/camera@0.2.0` 保存部署配置。在 EOS 相机节点及兼容的服务适配器上选择精确版本。将 `service_instance` 设为 `camera`，使图中的设备 ID 与配置一致。运行 `isos graph check <name>` 和 `isos apply <name>`，校验并记录服务选择。 |
 | [启动器][doc:system.overview.launcher] | Apply 后，`isos run` 启动已验证的服务并检查健康状态，随后由 EOS 准入路由。管理器为这次运行管理可执行文件、参数及套接字交接，并监督子进程直至 Stop。 |
 
 ### Python 和 Rust 服务示例

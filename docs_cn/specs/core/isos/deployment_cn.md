@@ -209,7 +209,7 @@ Stop 先请求所有者关闭，再终止包服务。缺少所有者证明或包
 
 新 Run 启动前，IsOS 仅在通过 PID 和启动时间确认旧运行记录的所有子进程均已退出时，才读取剩余输出并清除旧服务收据。仍存活的子进程会保留收据并阻止新 Run。启动失败时只清理属于该候选运行的收据。
 
-**演示生命周期验证（2026-12-13）。** 运行 `cargo build --bin isos --bin aether-profile --bin aether-runtime`，然后在隔离 profile 中运行 `isos serve --no-ui`。通过回环 API 保存布局，确认图修订保持不变，再对同一修订执行 Check、Apply 和 Run。软件演示确认了 EI Stop。使用精确的 MuJoCo 软件包及配置好的仿真服务后，`demo-mujoco` 在同一次 Run 中交付两个序号递增的 1280×720 图像帧，并确认了 EI 和 EOS 的 Stop。另一次试验在服务启动期间执行 Stop，候选进程在准入 Run 前完成回滚。
+**演示生命周期验证（2026-12-13）。** 运行 `cargo build --bin isos --bin aether-profile --bin aether-runtime`，然后在隔离 profile 中运行 `isos serve --no-ui`。通过回环 API 保存布局，确认图修订保持不变，再对同一修订执行 Check、Apply 和 Run。软件演示确认了 EI Stop。使用精确的 MuJoCo 软件包及配置好的仿真服务后，`demo-mujoco` 在同一次 Run 中交付两个序号递增的 1280×720 图像帧，并确认了 EI 和 EOS 的 Stop。另一次试验在服务启动期间执行 Stop，候选进程在准入 Run 前完成回滚。演示图将 RoboCasa 底盘的 `twist` 输入绑定到 Dispatcher 的 `mobile_base` 部件，并开放同一硬件服务供调试调用。
 
 已选服务的 stdout 和 stderr 写入权限为 `0600` 的私有文件，再以有界、已清除控制字符的 IsOS `package_service_output` 事件导入，事件带收据中的运行 ID、精确包版本、实例、输出流和代次。Status 与 Stop 读取新增字节；管理器重启后可从收据偏移量继续读取，不会断开子进程的输出描述符。Apply 代次还对声明的外部文件依赖（包括本地原生库）保存指纹，因此文件字节变化会在服务启动前阻止 Run。
 

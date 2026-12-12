@@ -2,13 +2,82 @@
 
 # IsOS
 
-[中文][doc:project:zh] | IsOS
+IsOS (Island OS) is an open-source platform for building embodied AI harnesses. A saved graph describes how models, device adapters, and operator controls work together as one deployment. A deployment has two phases. Initialization follows Build → Apply → Launch, and runtime begins when Launch confirms readiness.
 
-[Documentation][doc:docs]
+[中文][doc:project:zh] | [Documentation][doc:docs]
 
-IsOS (Island OS) is an open-source platform for building embodied AI harnesses. A saved graph describes how models, device adapters, and operator controls work together. IsOS applies that graph and supervises the resulting deployment across robots, models, and operating environments. **Island Team** has developed IsOS since **July 6, 2026**.
+<a id="doc-project-deployment-lifecycle"></a><a id="initialization"></a>
+
+## Deployment lifecycle
+
+**Initialization.** Build makes the programs and required packages available, including from verified releases. Apply verifies the selected graph revision and prepares configuration from those inputs. Launch starts the applied deployment and waits for the owners and any managed services to be ready.
+
+<a id="runtime"></a>
+
+**Runtime.** After Launch confirms readiness, the owners execute the graph and the manager tracks the run. Operators monitor status and logs and use Stop to end the deployment. [System architecture][doc:system.overview]
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS connecting sensing, intelligence, guarded execution, and a robot arm"></p>
+
+<a id="get-started"></a><a id="build-apply-and-launch"></a>
+
+## Start
+
+Follow the [deployment lifecycle][doc:project.deployment-lifecycle] with the bundled `demo` graph. It runs without hardware, a simulator, external packages, or a Package Center account. The [first deployment guide][doc:isos.first-deployment] covers the full walkthrough.
+
+### Build
+
+<a id="setup-from-release"></a><a id="production-mode-use-a-release"></a>
+
+**Verified release.** Verify and install a platform bundle following the [release installation guide][doc:isos.production]. Then check the installation from your terminal.
+
+```sh
+export PATH="$HOME/.local/isos/bin:$PATH"
+isos doctor
+```
+
+<a id="setup-from-source"></a><a id="development-mode-run-from-source"></a>
+
+**Source checkout.** Prepare the source prerequisites and run the following commands from the repository root.
+
+```sh
+./install_dev.sh
+./isos doctor
+```
+
+Use `./isos` for the commands below. Rebuild changed components before restarting the manager. [Source build options][doc:isos.development]
+
+<a id="run-the-demo"></a><a id="configure-and-run-the-demo"></a>
+
+### Apply and launch the demo
+
+Open Workbench with `isos web`. Select the saved graph and Check it before Apply, then select **Run** to Launch.
+
+```bash
+isos graph check demo &&
+  isos apply demo &&
+  isos launch
+```
+
+### Monitor and stop at runtime
+
+In Workbench, open **Monitor** after readiness and select **Stop** when finished. From the terminal, inspect the deployment and its current logs.
+
+```sh
+isos status
+isos logs --current
+```
+
+When finished, stop the deployment.
+
+```sh
+isos deployment stop
+```
+
+The quick start uses the shipped settings with no `.env` required. See first use for configuration overrides.
+
+Run `isos tui` to monitor from the terminal client. Use `isos stop` for emergency workspace shutdown. [CLI guide][doc:isos.commands]
+
+## Components and graphs
 
 <a id="what-isos-is"></a><a id="platform-components"></a>
 
@@ -33,79 +102,7 @@ A node type ID has the form `<core>.<layer>.<group>.<type>@<version>`. For examp
 
 In the example graph, `isos/ui/button/trigger` is the instance path, and its `activation` output emits `button_activation@v0.2`. Type IDs use dots and instance paths use slashes. Graphs with named EOS instances include the instance key in the path, as in `eos/primary/hardware/manipulator/arm`.
 
-<a id="runtime"></a>
-
-```mermaid
-flowchart LR
-  G["Saved graph"] -->|"Check and Apply"| M
-  M["IsOS manager"] -->|"Run and Stop"| EI["EI"]
-  M -->|"Run and Stop"| EOS["EOS"]
-  H["Robot or simulator"] -->|"Samples"| EOS
-  EOS -->|"Observations"| EI
-  EI -->|"Command requests"| EOS
-  EOS -->|"Admitted commands"| H
-```
-
-EI consumes observations on configured routes and can send command requests back to EOS. EOS checks those requests through its Dispatcher before they reach a robot or simulator. The IsOS manager tracks the run and coordinates Stop. [System architecture][doc:system.overview]
-
-<a id="get-started"></a><a id="build-apply-and-launch"></a>
-
-## Start
-
-Install a verified release or build from source, then Check, Apply, and launch the bundled `demo` graph. The demo needs no hardware, simulator, external package, or Package Center account. Follow the [first deployment guide][doc:isos.first-deployment] for the full walkthrough.
-
-<a id="setup-from-release"></a>
-
-### Production mode: use a release
-
-Install and verify a platform bundle following the [release installation guide][doc:isos.production]. Then check the installation from your terminal.
-
-```sh
-export PATH="$HOME/.local/isos/bin:$PATH"
-isos doctor
-```
-
-<a id="setup-from-source"></a>
-
-### Development mode: run from source
-
-Prepare the source prerequisites, then run at the repository root:
-
-```sh
-./install_dev.sh
-./isos doctor
-```
-
-> **Note:** In development, use `./isos` for the commands below. Rebuild changed components before restarting the manager.
-
-<a id="run-the-demo"></a>
-
-### Configure and run the demo
-
-**Workbench:** `Home: readiness` → `Graph: configure, check, save, Apply` → `Run` → `Monitor` → `Stop`. Follow first use for setup and exact revisions.
-
-```bash
-isos graph check demo &&
-  isos graph apply demo &&
-  isos deployment start
-```
-
-After launch, check the deployment and read its current logs.
-
-```sh
-isos status
-isos logs --current
-```
-
-When finished, stop the deployment.
-
-```sh
-isos deployment stop
-```
-
-The quick start uses the shipped settings with no `.env` required. See first use for configuration overrides.
-
-Run `isos` to open the Web workbench at `127.0.0.1:17000`, `isos tui` for the terminal client, or `isos stop` for emergency workspace shutdown. CLI guide
+**Island Team** has developed IsOS since **July 6, 2026**.
 
 <a id="current-focus"></a><a id="current-foundation"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -136,23 +133,27 @@ IsOS versions its artifacts and interfaces independently. When checking compatib
 
 ## Other
 
+Use the same [initialization and runtime phases][doc:project.deployment-lifecycle] for a different graph, a real device, or custom behavior.
+
 <a id="setup-simulator"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="vision-model-robot-graph"></a>
 
 ### Demo templates
 
 The bundled software demo and external simulator integration graph are available in the graph pool. [`demo`](config/graph-pool/demo.nodes.json) is the default and runs without hardware or external packages. [`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) integrates an externally installed MuJoCo package and service.
 
-Install the simulator package from the Package Center:
+**Build.** Make the simulator package available from the Package Center.
 
 ```sh
 isos pkg install island/mujoco-sim
 ```
 
-Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration. If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. The IsOS architecture section leads to the robot graph design.
+Use a catalog release or source checkout that supports IsOS 0.2.2 and exposes the graph’s contributed node and port declarations. To use the bundled graph with a compatible checkout, prepare its `source` pin using the [package operations guide][doc:packages]. Follow the [simulator deployment guide](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs/start.md#managed-deployment) for assets and configuration.
+
+**Apply and Launch.** If you install a numbered release, update every package pin in a local copy of the graph to that exact version before Check and Apply. Launch the applied graph, then inspect the running deployment and confirm Stop as in the [first deployment guide][doc:isos.first-deployment].
 
 ### Connect your own hardware
 
-Choose an EOS adapter package, install and configure it, then connect its declared observation/command ports in Graph. Validate, Apply, Run and inspect health and Stop results.
+During Build, install the EOS adapter package. Configure it and connect its observation and command ports before Check and Apply. After Launch, inspect device health and confirm Stop.
 
 For a new device, implement an EOS adapter with explicit units, limits and Stop behavior. EOS Dispatcher admits every actuator command; matching ports alone do not authorize movement.
 
@@ -166,7 +167,7 @@ For a new device, implement an EOS adapter with explicit units, limits and Stop 
 
 ### Understand and extend
 
-Architecture · Operation guides
+Read the [system architecture][doc:system.overview] for initialization and runtime ownership, the [first-use guide][doc:isos.first-use] to operate a deployment, or the [public API][doc:interfaces] and [examples][doc:examples] to extend it.
 
 ### Contributing
 
@@ -175,9 +176,15 @@ Follow the [contributing guide][doc:contributing] and keep English and Chinese g
 <!-- doc-links:start -->
 [doc:contributing]: <docs/contributing.md>
 [doc:docs]: <docs/architecture.md#doc-documentation-map>
+[doc:examples]: <examples/README.md>
+[doc:interfaces]: <docs/api.md>
+[doc:isos.commands]: <docs/start.md#doc-start-cli>
+[doc:isos.development]: <docs/start.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs/start.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <docs/start.md>
 [doc:isos.production]: <docs/start.md#doc-isos-production>
 [doc:packages]: <docs/start/packages.md>
+[doc:project.deployment-lifecycle]: <#deployment-lifecycle>
 [doc:project:zh]: <README_cn.md>
 [doc:sdk.node]: <docs/api.md#doc-api-nodes>
 [doc:system.overview]: <docs/architecture.md>

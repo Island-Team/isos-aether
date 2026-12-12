@@ -4,7 +4,7 @@
 
 [English][doc:interfaces:en] | [系统架构][doc:system.overview] > API
 
-IsOS API 说明调用方如何声明、部署和使用图组件。
+IsOS API 对应[部署生命周期][doc:project.deployment-lifecycle]的两个阶段。初始化阶段，构建交付带版本的软件包贡献，应用根据这些声明解析保存的图，启动拉起图的执行归属方。运行阶段，各归属方交换带类型的数据，并通过接口提供运行检查与控制。
 
 <a id="接口模块"></a>
 
@@ -265,7 +265,7 @@ flowchart LR
 
 ## 服务器
 
-IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供生命周期和运行时数据的归属方接口。
+初始化阶段，软件包编写接口定义 Build 的输入和输出。IsOS 管理器为操作客户端提供 Apply 和 Launch 接口，并通过 EI 和 EOS 的归属方接口协调启动。运行阶段，管理器提供状态、日志、监控和 Stop，EI 和 EOS 提供承担节点数据交互和生命周期协调的归属方接口。
 
 | 服务器 | 客户端及传输 | 契约 |
 | --- | --- | --- |
@@ -299,6 +299,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces:en]: <../docs/api.md>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages_cn.md>
+[doc:project.deployment-lifecycle]: <../README_cn.md#doc-project-deployment-lifecycle>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>

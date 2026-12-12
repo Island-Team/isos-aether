@@ -2,13 +2,82 @@
 
 # IsOS
 
-[English][doc:project:en] | IsOS
+IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的图描述模型、设备适配器和操作控件如何在同一部署中协作。部署分为两个阶段。初始化依次完成构建 → 应用 → 启动，启动确认就绪后进入运行阶段。
 
-[文档][doc:docs]
+[English][doc:project:en] | [文档][doc:docs]
 
-IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的图描述模型、设备适配器和操作控件如何协作。IsOS 应用该图，并在不同机器人、模型和运行环境中监督部署。**Island Team** 自 **2026 年 7 月 6 日**起开发 IsOS。
+<a id="doc-project-deployment-lifecycle"></a><a id="初始化阶段"></a>
+
+## 部署生命周期
+
+**初始化。** 构建（Build）准备程序和所需软件包，也可使用已验证的发行版。应用（Apply）验证所选图的修订，并根据这些输入准备配置。启动（Launch）启动已应用的部署，等待归属方及受管理服务就绪。
+
+<a id="运行时"></a><a id="运行阶段"></a>
+
+**运行。** 启动确认就绪后，归属方执行图，管理器跟踪本次运行。操作者查看状态和日志，并通过 Stop 结束部署。[系统架构][doc:system.overview]
 
 <p align="center"><img src="docs/assets/island-team-hero.png" width="720" alt="IslandOS 连接感知、智能、受控执行与机械臂"></p>
+
+<a id="构建apply-与启动"></a>
+
+## 开始使用
+
+使用随附的 `demo` 图实践[部署生命周期][doc:project.deployment-lifecycle]。此演示无需硬件、仿真器、外部软件包或软件包中心账号。[首次部署指南][doc:isos.first-deployment]提供详细步骤。
+
+### 构建
+
+<a id="setup-from-release"></a><a id="生产模式使用发布版"></a>
+
+**已验证的发行版。** 按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后在终端检查安装。
+
+```sh
+export PATH="$HOME/.local/isos/bin:$PATH"
+isos doctor
+```
+
+<a id="setup-from-source"></a><a id="开发模式从源码运行"></a>
+
+**源码目录。** 准备源码开发前提，在仓库根目录运行以下命令。
+
+```sh
+./install_dev.sh
+./isos doctor
+```
+
+执行下文命令时用 `./isos`。修改组件后先重新构建，再重启管理器。[源码构建选项][doc:isos.development]
+
+<a id="run-the-demo"></a><a id="配置并运行演示"></a>
+
+### 应用并启动演示
+
+使用 `isos web` 打开工作台。选择已保存的图，执行 Check 后选择 Apply，再选择 **Run** 启动。
+
+```bash
+isos graph check demo &&
+  isos apply demo &&
+  isos launch
+```
+
+### 在运行阶段监控和停止
+
+在工作台中，部署就绪后打开 **Monitor**，体验结束后选择 **Stop**。在终端中可查看部署状态和当前运行日志。
+
+```sh
+isos status
+isos logs --current
+```
+
+体验结束后停止部署。
+
+```sh
+isos deployment stop
+```
+
+快速开始使用随附设置，无需创建 `.env`。覆盖方式见首次使用。
+
+运行 `isos tui` 可通过终端客户端进行监控。使用 `isos stop` 紧急关闭工作区。[命令行指南][doc:isos.commands]
+
+## 组件和图
 
 <a id="isos-是什么"></a><a id="什么是-isos"></a><a id="平台组件"></a>
 
@@ -33,79 +102,7 @@ IsOS（Island OS）是用于构建具身 AI harness 的开源平台。保存的�
 
 示例图中，`isos/ui/button/trigger` 是实例路径，其 `activation` 输出端口发布 `button_activation@v0.2`。类型 ID 使用点号，实例路径使用斜杠。采用具名 EOS 实例的图会在路径中包含实例键，例如 `eos/primary/hardware/manipulator/arm`。
 
-<a id="运行时"></a>
-
-```mermaid
-flowchart LR
-  G["保存的图"] -->|"Check 与 Apply"| M
-  M["IsOS 管理器"] -->|"Run 与 Stop"| EI["EI"]
-  M -->|"Run 与 Stop"| EOS["EOS"]
-  H["机器人或仿真器"] -->|"采样"| EOS
-  EOS -->|"观测"| EI
-  EI -->|"命令请求"| EOS
-  EOS -->|"已准入命令"| H
-```
-
-EI 通过已配置的路由接收观测，并可向 EOS 发送命令请求。EOS 通过 Dispatcher 检查请求，只将已准入的命令交给机器人或仿真器。IsOS 管理器跟踪运行并协调 Stop。[系统架构][doc:system.overview]
-
-<a id="构建apply-与启动"></a>
-
-## 开始使用
-
-先安装已验证的发行包或从源码构建，再对随附的 `demo` 图执行 Check、Apply 和启动。此演示无需硬件、仿真器、外部软件包或软件包中心账号。[首次部署指南][doc:isos.first-deployment]提供详细步骤。
-
-<a id="setup-from-release"></a>
-
-### 生产模式：使用发布版
-
-按[发布版安装指南][doc:isos.production]验证并安装平台归档，然后在终端检查安装。
-
-```sh
-export PATH="$HOME/.local/isos/bin:$PATH"
-isos doctor
-```
-
-<a id="setup-from-source"></a>
-
-### 开发模式：从源码运行
-
-准备源码开发前提，在仓库根目录运行：
-
-```sh
-./install_dev.sh
-./isos doctor
-```
-
-> **说明：** 开发模式下，后续命令使用 `./isos`。修改组件后先重新构建，再重启管理器。
-
-<a id="run-the-demo"></a>
-
-### 配置并运行演示
-
-**工作台：** `Home：就绪状态` → `Graph：配置、检查、保存、Apply` → `Run` → `Monitor` → `Stop`。配置与准确修订见首次使用。
-
-```bash
-isos graph check demo &&
-  isos graph apply demo &&
-  isos deployment start
-```
-
-启动成功后，查看部署状态和当前运行日志。
-
-```sh
-isos status
-isos logs --current
-```
-
-体验结束后停止部署。
-
-```sh
-isos deployment stop
-```
-
-快速开始使用随附设置，无需创建 `.env`。覆盖方式见首次使用。
-
-运行 `isos` 打开位于 `127.0.0.1:17000` 的 Web 工作台，运行 `isos tui` 打开终端客户端，或使用 `isos stop` 紧急关闭工作区。CLI 指南
+**Island Team** 自 **2026 年 7 月 6 日**起开发 IsOS。
 
 <a id="当前聚焦"></a><a id="当前基础"></a><a id="doc-versions-current-version-identities"></a>
 
@@ -136,23 +133,27 @@ IsOS 独立管理各类版本。检查兼容性时，分别核对所安装的产
 
 ## 其他
 
+其他图、真实设备和自定义行为同样遵循[初始化和运行两个阶段][doc:project.deployment-lifecycle]。
+
 <a id="setup-simulator"></a><a id="model-controlled-robot-example"></a><a id="doc-isos-first-use-vision-model-robot-graph"></a><a id="视觉模型机器人图"></a>
 
 ### 演示模板
 
 图池提供随附的软件演示和外部仿真器集成图。默认的 [`demo`](config/graph-pool/demo.nodes.json) 无需硬件或外部软件包即可运行。[`demo-mujoco`](config/graph-pool/demo-mujoco.nodes.json) 用于集成外部安装的 MuJoCo 软件包及服务。
 
-通过软件包中心安装仿真软件包：
+**构建。** 从软件包中心安装仿真软件包。
 
 ```sh
 isos pkg install island/mujoco-sim
 ```
 
-请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。从 IsOS 架构章节进入机器人图设计。
+请选择支持 IsOS 0.2.2 且提供图中节点和端口声明的目录发行版或源码。使用兼容源码运行随附图时，按[软件包操作指南][doc:packages]准备 `source` 引用。资源与配置见[仿真器部署指南](https://github.com/Island-Team/isos-mujoco-sim/blob/HEAD/docs_cn/start_cn.md#managed-deployment)。
+
+**应用和启动。** 如果安装数字版本，请在 Check 和 Apply 前，将图的本地副本中的所有该软件包引用更新为该精确版本。启动已应用的图，再按[首次部署指南][doc:isos.first-deployment]检查运行状态并确认 Stop。
 
 ### 接入自己的硬件
 
-选择 EOS 适配器包，安装并配置，在 Graph 中连接已声明的观测／命令端口，再验证、Apply、Run，检查健康与 Stop 结果。
+构建阶段安装 EOS 适配器包。配置适配器并连接已声明的观测和命令端口，再执行 Check 和 Apply。启动后检查设备健康并确认 Stop。
 
 新设备通过 EOS 适配器接入，明确单位、限制和 Stop 行为。每条执行器命令都由 EOS Dispatcher 准入；端口匹配本身不授予运动权限。
 
@@ -166,7 +167,7 @@ isos pkg install island/mujoco-sim
 
 ### 理解与扩展
 
-架构 · 操作指南 · [公开接口][doc:interfaces] · 运行时实现规格 · [示例][doc:examples]。
+阅读[系统架构][doc:system.overview]了解初始化与运行的职责，使用[首次使用指南][doc:isos.first-use]操作部署，或通过[公开接口][doc:interfaces]和[示例][doc:examples]扩展部署。
 
 ### 参与贡献
 
@@ -177,9 +178,13 @@ isos pkg install island/mujoco-sim
 [doc:docs]: <docs_cn/architecture_cn.md#doc-documentation-map>
 [doc:examples]: <examples/README_cn.md>
 [doc:interfaces]: <docs_cn/api_cn.md>
+[doc:isos.commands]: <docs_cn/start_cn.md#doc-start-cli>
+[doc:isos.development]: <docs_cn/start_cn.md#doc-isos-development>
 [doc:isos.first-deployment]: <docs_cn/start_cn.md#doc-isos-first-deployment>
+[doc:isos.first-use]: <docs_cn/start_cn.md>
 [doc:isos.production]: <docs_cn/start_cn.md#doc-isos-production>
 [doc:packages]: <docs_cn/start/packages_cn.md>
+[doc:project.deployment-lifecycle]: <#部署生命周期>
 [doc:project:en]: <README.md>
 [doc:sdk.node]: <docs_cn/api_cn.md#doc-api-nodes>
 [doc:system.overview]: <docs_cn/architecture_cn.md>

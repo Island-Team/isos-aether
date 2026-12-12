@@ -6,7 +6,7 @@ The IsOS manager serves HTTP and WebSocket clients and coordinates private excha
 
 <a id="interface-modules"></a>
 
-The manager resolves catalog entries and package pins while preparing a graph, then applies the saved revision and coordinates owners during the run.
+The manager takes verified Build outputs into the remaining initialization steps of the [deployment lifecycle][doc:project.deployment-lifecycle]. Apply resolves catalog entries and package pins against the saved graph revision. Launch starts the selected owners and services. Once the run is ready, the manager coordinates owners, exposes monitoring and status, and handles Stop.
 
 **Graph and catalog.** The [catalog](#doc-interfaces-server-isos-catalog-http-api) resolves node declarations. The [graph API](#doc-interfaces-server-isos-graph-api-v1) checks and applies a saved revision.
 
@@ -21,6 +21,8 @@ The manager resolves catalog entries and package pins while preparing a graph, t
 In managed owner interfaces, `run_id` carries the [manager-issued deployment ID][doc:design.isos.runtime.deployment-id]. The active revision identifies the exact graph digest bound to that deployment.
 
 ## Local HTTP routes
+
+The CLI sends the optional `X-Isos-Deployment` request header on Apply and Launch requests to guard against another deployment using the configured loopback port. If the header differs from the deployment served by the manager, the API returns HTTP 409 with `deployment_mismatch`. The usual Host and Origin checks still apply.
 
 <a id="http_catalog"></a><a id="http_catalog--catalog-http-api"></a><a id="doc-interfaces-server-isos-catalog-http-api"></a>
 
@@ -315,7 +317,7 @@ Workbench can open legacy pool files for inspection. Editing and Apply require a
 
 `POST /api/isos/v1/graph/validate` accepts `{schema_version, graph}` and returns `{valid, diagnostics}`. `PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision}` and returns the applied `{revision, graph, pool_name, warnings}`. The revision must equal the named pool file's exact-byte digest. IsOS verifies the node paths, registered owner types, static links, package pins, and owner projections, publishes a generation, and binds the deployment to that pool file. A missing file returns 404; a stale revision returns 409.
 
-After saving `demo` in the graph pool, Apply uses its returned revision. The digest below is illustrative; the caller copies the actual value from the pool GET response.
+Workbench Apply and `isos apply <name>` use this same request when the local HTTP API is running. The CLI sends the revision recorded by `isos graph check <name>`. Workbench uses the saved revision returned by the graph pool. The illustrative payload below selects `demo`.
 
 ```json
 {
@@ -549,6 +551,8 @@ IsOS probes at most every 200 ms and sends a new event only when either projecti
 <a id="http_runtime--post-apiisosv1runtimecontrol"></a>
 
 ### POST /api/isos/v1/runtime/control
+
+Workbench **Run** and `isos launch` use this route for the Launch step, with `operation:"run"` and the exact saved graph revision. The manager repeats the applied binding and revision checks before starting owners.
 
 Request `{"schema_version":"0.1.0","operation":"stop","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. `operation` is `run`, `start`, `stop`, `stop_dispatcher`, or `restart`; `revision` is an optional exact saved-byte SHA-256 fence for whole-deployment operations. For `stop_dispatcher`, `revision`, `eos_instance`, and `dispatcher` are required. `eos_instance` is the saved EOS instance ID; `dispatcher` is the dispatcher node ID within that instance, without a path prefix. For example, `{"schema_version":"0.1.0","operation":"stop_dispatcher","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","eos_instance":"primary","dispatcher":"control"}` stops that Dispatcher's admission and bound hardware parts. The two dispatcher fields are invalid for other operations. Successful `data` is the manager's operation result. A stale revision returns 409; owner failure or uncertain stop returns a structured fault and never claims success. This route cannot bypass EOS actuator admission.
 
@@ -1126,7 +1130,7 @@ The local CLI and Web workbench use this JSON route with the normal loopback Hos
 | `payload` | JSON value / registered type | Registered typed value for pub, call and action_send. Omit or send null for other operations. |
 | `id`, `deadline_ms` | string, integer ms | Endpoint operations require a correlation ID. Calls also require a deadline from 1 to 60000 ms. |
 
-Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons.
+Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons. An EOS service whose result type is `command_receipt@v0.2` uses the call ID as `result.event_id`.
 
 List returns `nodes` with canonical `node`, `node_type`, `owner` and `owner_state`, plus saved `revision`, `run_id` and `active_revision`. Info adds the full authored `instance` and registered `definition`, including ports and settings defaults; `connections` lists incoming and outgoing graph edges. `data_types` groups the used input/output port bindings by exact datatype ID, with the complete registered `descriptor` and separate `provenance` (`origin` is `canonical` or `package`, with the package pin when present). Missing definitions report `available:false`; descriptor bounds are declarations, not owner-reported effective runtime overrides. Owner state reports process availability, not per-node health. A saved revision differing from the active revision remains visible for inspection; echo/pub reject that mismatch.
 
@@ -1159,6 +1163,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/packages.md>
+[doc:project.deployment-lifecycle]: <../../../README.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <../node/foundation.md>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>

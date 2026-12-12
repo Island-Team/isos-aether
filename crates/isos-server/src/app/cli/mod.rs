@@ -46,6 +46,10 @@ pub(crate) enum CommandLine {
     #[command(subcommand)]
     command: graph::GraphCommand,
   },
+  /// Apply the checked revision of a saved graph.
+  Apply { name: String },
+  /// Launch the applied deployment and return after owner readiness.
+  Launch,
   /// Create and inspect isolated launch targets.
   Profile {
     #[command(subcommand)]

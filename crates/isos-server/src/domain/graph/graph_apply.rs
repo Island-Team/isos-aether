@@ -788,13 +788,8 @@ pub(crate) fn validate_source_file(
   Ok(prepare(paths, deployment, &proposal)?)
 }
 
-/// Apply a file addressed by its filesystem path using normal pool admission.
-pub(crate) fn apply_pool_file(
-  paths: &Paths,
-  deployment: &str,
-  file: &Path,
-  expected_revision: Option<&str>,
-) -> anyhow::Result<Proposal> {
+/// Resolve a filesystem path to a named graph in the local pool.
+pub(crate) fn pool_name_for_file(paths: &Paths, file: &Path) -> anyhow::Result<String> {
   let pool = fs::canonicalize(paths.config.join("graph-pool"))?;
   let selected = fs::canonicalize(file)?;
   anyhow::ensure!(
@@ -809,8 +804,7 @@ pub(crate) fn apply_pool_file(
     .strip_suffix(".nodes.json")
     .context("Apply requires a .nodes.json pool file")?;
   process::validate_deployment_name(pool_name)?;
-  let expected = expected_revision.context("graph Apply requires --revision")?;
-  Ok(apply_pool(paths, deployment, pool_name, expected)?)
+  Ok(pool_name.to_owned())
 }
 
 fn checked_graph_receipt(
@@ -844,17 +838,16 @@ pub(crate) fn check_pool(
   Ok(proposal)
 }
 
-/// Apply the revision recorded by Check for this deployment and pool file.
-pub(crate) fn apply_checked_pool(
+/// Read the revision recorded by Check for this deployment and pool file.
+pub(crate) fn checked_revision(
   paths: &Paths,
   deployment: &str,
   pool_name: &str,
-) -> Result<Proposal, ApplyError> {
+) -> Result<String, ApplyError> {
   let receipt = checked_graph_receipt(paths, deployment, pool_name)?;
-  let revision = fs::read_to_string(receipt)
+  fs::read_to_string(receipt)
     .with_context(|| format!("no readable check for graph {pool_name} in deployment {deployment}"))
-    .map_err(ApplyError::Filesystem)?;
-  apply_pool(paths, deployment, pool_name, &revision)
+    .map_err(ApplyError::Filesystem)
 }
 
 /// Apply the exact bytes of a named pool file and make it the deployment's binding.

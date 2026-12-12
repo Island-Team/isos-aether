@@ -86,6 +86,12 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
   };
   match command {
     CommandLine::Graph { command } => crate::app::cli::graph::run(&paths, &name, command)?,
+    CommandLine::Apply { name: graph } => crate::app::cli::graph::run(
+      &paths,
+      &name,
+      crate::app::cli::graph::GraphCommand::Apply { name: graph },
+    )?,
+    CommandLine::Launch => crate::app::foreground::start_detached(&paths, &name)?,
     CommandLine::Node { command } => crate::app::cli::node::run(&paths, &name, command)?,
     CommandLine::Echo(args) => crate::app::cli::node::run(
       &paths,

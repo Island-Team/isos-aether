@@ -33,7 +33,7 @@ camera/
 | Role | Interface and responsibility |
 | --- | --- |
 | [Builder][doc:system.overview.builder] | Produce the executable at `bin/service`, then run `isos pkg build --source . --output dist`. The builder reads `isos-package.toml` and packages the executable, configuration, and service declaration into `payload.tar.gz` and `release.json`. |
-| [Applier][doc:system.overview.applier] | Install the archive and save the deployment configuration with `isos pkg configure vendor/camera@0.2.0`. Select the exact pin on the EOS camera node and its compatible service adapter. Set `service_instance` to `camera` and match the graph device ID to the configured value. Run `isos graph check <name>` and `isos graph apply <name>` to validate and record the service selection. |
+| [Applier][doc:system.overview.applier] | Install the archive and save the deployment configuration with `isos pkg configure vendor/camera@0.2.0`. Select the exact pin on the EOS camera node and its compatible service adapter. Set `service_instance` to `camera` and match the graph device ID to the configured value. Run `isos graph check <name>` and `isos apply <name>` to validate and record the service selection. |
 | [Launcher][doc:system.overview.launcher] | After Apply, `isos run` starts the verified service and checks health before EOS admits the route. The manager owns the executable, arguments, and socket handoff for this run and supervises the child through Stop. |
 
 ### Python and Rust service examples

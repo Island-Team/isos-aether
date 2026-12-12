@@ -44,8 +44,11 @@ pub(crate) fn config_command(paths: &config::Paths, name: &str, cmd: ConfigComma
       }
     }
     ConfigCommand::Apply { file, revision } => {
-      graph_apply::apply_pool_file(paths, name, &file, revision.as_deref())
-        .inspect_err(|_| log_apply_failure(paths, name))?;
+      let pool_name = graph_apply::pool_name_for_file(paths, &file)?;
+      let revision = revision
+        .as_deref()
+        .context("graph Apply requires --revision")?;
+      super::graph::apply_revision(paths, name, &pool_name, revision)?;
       println!("applied node graph");
     }
     ConfigCommand::Show => {
