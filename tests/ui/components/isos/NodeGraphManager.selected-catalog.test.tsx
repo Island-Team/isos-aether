@@ -561,7 +561,8 @@ it('keeps the editor open when a selected owner type omits empty catalog arrays'
   const { container, root } = await mount();
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === `Select ${nodePath}`)!.click());
   expect(container.textContent).toContain('Capabilities');
-  expect((container.querySelector('.node-graph-side input[value="Builder"]') as HTMLInputElement | null)?.value).toBe('Builder');
+  const labelField = [...container.querySelectorAll('.node-graph-side label')].find((label) => label.textContent === 'Label');
+  expect(labelField?.querySelector('input')?.value).toBe('Builder');
   await act(async () => root.unmount());
 });
 

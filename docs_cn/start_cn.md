@@ -57,7 +57,7 @@ isos --version
 
 ### 从源码构建
 
-准备完整源码目录及 Rust Cargo、系统 `python3.12`、uv、Node 22 和 npm 10：
+准备完整源码目录及 Rust Cargo、系统 `python3.12`、uv、Node 22 系列的 22.15 或更高版本，以及 npm 10：
 
 ```sh
 ./install_dev.sh

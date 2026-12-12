@@ -10,10 +10,11 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 afterEach(async () => { if (root) await act(async () => root.unmount()); host?.remove(); });
 
-async function render(authority?: ValidatedEdge): Promise<{ change: ReturnType<typeof vi.fn>; invalid: ReturnType<typeof vi.fn> }> {
+async function render(authority?: ValidatedEdge) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
-  const change = vi.fn(); const invalid = vi.fn();
+  const change = vi.fn<(change: { priority?: number }) => void>();
+  const invalid = vi.fn<(invalid: boolean) => void>();
   await act(async () => root.render(<EdgeQosInspector source={{ node: 'a', output: 'frame' }} authority={authority} current readOnly={false} lang="en" producerHint={30} onChange={change} onInvalidChange={invalid} />));
   return { change, invalid };
 }
