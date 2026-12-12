@@ -16,16 +16,21 @@ INPUTS = (
 )
 
 
-def fingerprint() -> str:
+def fingerprint(mode: str) -> str:
   digest = hashlib.sha256()
   digest.update(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT))
   digest.update(subprocess.check_output(["node", "--version"]))
   digest.update(subprocess.check_output(["npm", "--version"]))
   digest.update(os.environ.get("ISOSUI_API_ORIGIN", "http://127.0.0.1:17000").encode())
   files = [UI / name for name in INPUTS]
-  files += sorted(path for directory in (UI / "src", UI / "public") for path in directory.rglob("*") if path.is_file())
+  directories = [UI / "src", UI / "public", ROOT / "contract/isos/client",
+                 ROOT / "contract/foundation/schemas"]
+  if mode == "release":
+    directories.append(ROOT / "tests/ui")
+    files.append(ROOT / "scripts/generate_client_contracts.mjs")
+  files += sorted(path for directory in directories for path in directory.rglob("*") if path.is_file())
   for path in files:
-    digest.update(str(path.relative_to(UI)).encode())
+    digest.update(str(path.relative_to(ROOT)).encode())
     digest.update(b"\0")
     digest.update(path.read_bytes())
     digest.update(b"\0")
@@ -53,7 +58,7 @@ def main() -> int:
     return 2
   mode, action = sys.argv[1:]
   stamp = UI / f"dist/.{mode}-inputs.sha256"
-  value = fingerprint()
+  value = fingerprint(mode)
   if action == "write":
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(value + "\n" + output_fingerprint(mode) + "\n")

@@ -129,7 +129,7 @@ def plan(
                 "unittest",
                 "discover",
                 "-s",
-                "scripts",
+                "tests",
                 "-p",
                 "test_robot_graph.py",
             )
@@ -138,9 +138,8 @@ def plan(
                 "cargo",
                 "test",
                 "-p",
-                "eos-runtime",
-                "--bin",
-                "aether-profile",
+                "eos-owner",
+                "--lib",
                 "explicit_route_executes_carrier_service_and_stop_fences_it",
             )
         elif suite == "robot-motion":

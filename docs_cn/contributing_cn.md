@@ -178,6 +178,8 @@ ei/.venv/bin/python tests/rust/isos/first_deployment.py
 
 使用 --suite model-monitor、--suite camera-control 或 --suite robot-motion 运行定向边界检查。这些源码检查不启动实际部署，也不代表真实浏览器交互、硬件或软件包发行资格。专门故障探针、基准及软件包资格验证保留所属命令。
 
+相机控制套件运行图组合测试、UI 套件以及 EOS owner 库中的相机路由和 Stop 测试。使用 `python3 scripts/check.py --suite camera-control --list` 查看实际调用。
+
 入口选用准备好的 EI 解释器，EI_PYTHON 可覆盖。运行前先安装依赖。命令、工作目录、退出状态与完整输出写入新建的忽略目录 data/test；--output 可指定其他新目录，已有证据不会被覆盖。首个失败会停止后续步骤。Rust 范围调用已有工作区入口，构建所有者程序、遵循 CARGO_TARGET_DIR 并选用开发所有者；详细日志位于该范围输出中标明的目录。检查可能产生构建产物和工具缓存；仅 --format 会格式化源码。
 
 Rust 范围在目录检查前构建所有者程序。运行 EI 目录探测前，按 [EI 首次使用][doc:ei.first-use]准备其环境。缺少 `aether-profile` 或 EI 启动器属于环境准备失败；保留输出，修正二进制选择后重跑。

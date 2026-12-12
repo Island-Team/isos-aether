@@ -176,6 +176,8 @@ ei/.venv/bin/python tests/rust/isos/first_deployment.py
 
 Use --suite model-monitor, --suite camera-control or --suite robot-motion for focused boundaries. These source checks do not start a live deployment or qualify real-browser interaction, hardware or a package release. Specialized fault probes, benchmarks and package qualification retain their owning commands.
 
+The camera-control suite runs the graph-composition tests, the UI suite, and the camera route and Stop test in the EOS owner library. Verify this selection with `python3 scripts/check.py --suite camera-control --list`.
+
 The runner selects the prepared EI interpreter; EI_PYTHON overrides it. Install dependencies before running. Commands, working directories, exit statuses and complete output go into a new ignored data/test directory; --output selects another new directory and existing evidence is never overwritten. The runner stops at the first failure. The Rust scope delegates to the existing workspace runner, which builds owner executables, honors CARGO_TARGET_DIR and selects development owners; its detailed logs remain in the directory printed in that scope's output. Checks may build outputs and tool caches; formatting changes source only with --format.
 
 The Rust scope builds owner executables before catalog checks. Prepare EI's environment as described in [EI first use][doc:ei.first-use] before running its catalog probe. A missing `aether-profile` or EI launcher is a setup failure; preserve that output and rerun after correcting the binary selection.

@@ -66,7 +66,7 @@ if [[ -z "$BUNDLE" ]]; then
   fi
   [[ -x "$CARGO_BIN" ]] || { echo "missing build tool: cargo (checked PATH and $CARGO_BIN)" >&2; exit 127; }
   if (( BUILD )); then
-    for command_name in npm protoc; do
+    for command_name in node npm protoc; do
       command -v "$command_name" >/dev/null || { echo "missing build tool: $command_name" >&2; exit 127; }
     done
   fi
@@ -75,9 +75,13 @@ TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 [[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
 if [[ -z "$BUNDLE" ]] && (( BUILD )); then
   log_install info build_starting
-  UI_LOCK_HASH="$(sha256sum "$ROOT/ui/package-lock.json" | cut -d' ' -f1)"
+  UI_TOOL_VERSIONS="$(cd "$ROOT/ui" && node --version && npm --version)"
+  UI_LOCK_HASH="$(
+    { sha256sum < "$ROOT/ui/package-lock.json"; printf '%s\n' "$UI_TOOL_VERSIONS"; } |
+      sha256sum | cut -d' ' -f1
+  )"
   if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
-    ( cd "$ROOT/ui" && npm ci ) 2>&1 | log_build_output
+    ( cd "$ROOT/ui" && npm ci --engine-strict ) 2>&1 | log_build_output
     printf '%s\n' "$UI_LOCK_HASH" > "$ROOT/ui/node_modules/.isos-lock-hash"
   else
     log_install info build_ui_dependencies_unchanged

@@ -150,7 +150,7 @@ async def _preview(etc: Path, mode: str | None) -> dict[str, object]:
 
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--etc", type=Path, default=REPOSITORY.parent / "config/ei")
+  parser.add_argument("--etc", type=Path, default=REPOSITORY.parent / "config")
   parser.add_argument("--mode")
   parser.add_argument("--json", action="store_true")
   args = parser.parse_args()

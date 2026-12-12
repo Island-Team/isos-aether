@@ -127,7 +127,7 @@ async def _test_model(
 def main() -> None:
   """Test the configured decision model and print its reply."""
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--etc", type=Path, default=REPOSITORY.parent / "config/ei")
+  parser.add_argument("--etc", type=Path, default=REPOSITORY.parent / "config")
   mode = parser.add_mutually_exclusive_group()
   mode.add_argument(
     "--prompt",
