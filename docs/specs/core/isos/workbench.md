@@ -4,6 +4,8 @@
 
 The Workbench gives operators a browser interface for editing graphs, controlling deployments, and monitoring a live run. The browser owns its draft state and how it presents data. IsOS and runtime owners provide saved, admitted, and live state.
 
+**UI dependency verification (2026-12-12).** From `ui/`, `npm ci --engine-strict --strict-peer-deps` completed without deprecation warnings and `npm audit` reported zero vulnerabilities. `npm test` passed 426 tests, and `npm run build` verified both browser bundles and built the TUI. A loopback smoke test started `npm run dev` and retrieved the HTML, its entry scripts and favicon, a fallback route with `Accept: text/html`, and `/isosui-runtime.json`.
+
 ## Graph editor
 
 <a id="owner-projections-and-editor-state"></a>
@@ -69,6 +71,8 @@ From **Installed**, follow the [reviewed uninstall workflow][doc:packages]. The 
 The package configuration editor sends a static validation request to IsOS after edits pause. It discards responses for superseded drafts and shows a field diagnostic beside the relevant form input. The TOML editor lists diagnostics with their paths. See the [package configuration API][doc:interfaces.server.isos.packages-http-api].
 
 ## Client consistency
+
+The editor accepts the current flat saved graph with an empty EOS instance map for software-only deployments. It preserves named EOS paths and pool bindings in hardware graphs. Older graph formats can be inspected where their shape is recognized. Saving requires the current flat format.
 
 <a id="client-consistency"></a><a id="command-generations-and-uncertainty"></a>
 
