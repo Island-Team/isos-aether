@@ -92,6 +92,7 @@ def _generated_schema(path: PurePosixPath) -> bool:
   if len(parts) == 3 and parts[:2] == ("schemas", "isos"):
     return parts[2] in {
       "client-models.v0.1.6.json",
+      "client-models.v0.1.7.json",
       "packages-models.v0.1.5.json",
       "monitor-models.v0.2.0.json",
     }

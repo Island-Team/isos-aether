@@ -27,7 +27,7 @@ def clean_contract(checkout):
             "isos-client-schema",
         }
     }
-    assert len(generated) == 45
+    assert len(generated) == 46
 
     def exclude(directory, names):
         base = Path(directory).relative_to(source)
@@ -228,11 +228,13 @@ def test_source_packaging_builds_resources_and_no_build_rejects_missing_or_modif
     assert not (root / "release/obsolete.json").exists()
     assert (root / "release/schemas/actions/arm_movej.v1.json").is_file()
     assert (root / "release/schemas/north-http.openapi.json").is_file()
-    client = generated_schemas / "isos/client-models.v0.1.6.json"
-    original_client = client.read_bytes()
-    client.unlink()
-    assert stage("missing-client").returncode != 0
-    client.write_bytes(original_client)
+    for version in ("0.1.6", "0.1.7"):
+        client = generated_schemas / f"isos/client-models.v{version}.json"
+        assert (root / "release/schemas/isos" / client.name).is_file()
+        original_client = client.read_bytes()
+        client.unlink()
+        assert stage(f"missing-client-{version}").returncode != 0
+        client.write_bytes(original_client)
     openapi = generated_schemas / "north-http.openapi.json"
     openapi.write_text("{}")
     assert stage("damaged-release").returncode != 0

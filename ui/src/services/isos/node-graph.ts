@@ -7,7 +7,7 @@ import type {
   GraphCatalogSnapshot as ClientCatalogSnapshot,
   NodeTypeCatalog as ClientNodeTypeCatalog,
   NodeTypeDefinition as ClientNodeTypeDefinition,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 
 import type {
   NodeExtension,
@@ -67,7 +67,7 @@ import type {
   UuidGraphPackageLineageBinding,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 export type {
   NodeExtension,
   ServiceDefinition,
@@ -124,7 +124,7 @@ export type {
   PackageConfigValidation,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 /** The endpoint metadata published by the owner catalog alongside the base client model. */
 export type NodeEndpointDefinition = {
   name: string;

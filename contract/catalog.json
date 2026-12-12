@@ -482,6 +482,7 @@
       ],
       "paths": [
         "schemas/isos/client-models.v0.1.6.json",
+        "schemas/isos/client-models.v0.1.7.json",
         "schemas/isos/packages-models.v0.1.5.json",
         "schemas/isos/monitor-models.v0.2.0.json"
       ],
@@ -520,6 +521,22 @@
         "foundation/schemas/package/package-source-toml.v1.json"
       ],
       "purpose": "IsOS package authoring entry schemas.",
+      "origin": "authored"
+    },
+    {
+      "id": "isos-profile-package-selections",
+      "kind": "json-schema",
+      "owner": "isos",
+      "consumers": [
+        "isos"
+      ],
+      "domains": [
+        "shared-contracts"
+      ],
+      "paths": [
+        "foundation/schemas/package/profile-selections.v1.json"
+      ],
+      "purpose": "Exact package slots selected by an IsOS profile.",
       "origin": "authored"
     },
     {
