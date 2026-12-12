@@ -57,12 +57,19 @@ The optional Advanced node settings default to:
 <a id="carrier-and-default-configuration"></a>
 **Carrier and default configuration:** The arm command and observation ports use `in_process` and registered JSON payloads. `command` is command-class data; `observation` is observation-class data. The observer declares no settings or independent sampling frequency: it reads the arm sampler. Unknown settings reject. The configured position limit is capped at 3.14 rad; the instant-position mock advertises no speed or trajectory guarantee. Observation schema and non-ready omission rules are in [arm monitor state][doc:types.hardware.armmonitorstatev02].
 
+## Direct-call mock camera
+
+`eos.hardware.mock.camera@v0.2` produces a fixed 2×2 RGB8 fixture on each accepted direct call. Input `sample` carries `sample_request@v0.2` and output `frame` carries `image_frame@v0.2`. The caller must set `frame_id` to a 1–128 character string of ASCII letters, digits, underscores, hyphens or dots. There is no default. The request must match that frame and carry a strictly advancing source time on the monotonic clock, at most one second old. There is no periodic timer.
+
+The node uses the Rust direct-call host. Graph setup rejects it with `isolated_node_graph_runtime_unavailable`. Stop closes local input. [Direct-call timing and lifecycle][doc:sdk.eos.library.isolated-eos-node-library]
+
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:node.eos-hardware.mock:zh]: <../../../../../docs_cn/specs/node/eos/hardware/mock_cn.md>
 [doc:nodes.eos.hardware]: <../hardware.md>
 [doc:nodes.eos.hardware.hardware-status-pool]: <status.md#doc-nodes-eos-hardware-hardware-status-pool>
+[doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

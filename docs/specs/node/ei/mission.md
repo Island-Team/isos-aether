@@ -18,13 +18,16 @@ See Core for [Mission scheduling and lifecycle][doc:design.ei.mission.missions],
 
 **[Mission decision nodes][doc:node.ei-mission.decision].** Define planner inputs and report current availability.
 
+**[Direct-call memory][doc:node.ei-mission.memory]**.
+
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision]: <../../core/ei/decision.md>
 [doc:design.ei.mission.memory]: <../../core/ei/memory.md>
 [doc:design.ei.mission.missions]: <../../core/ei/mission-queue.md>
 [doc:node.ei-mission.decision]: <mission/decision.md>
+[doc:node.ei-mission.memory]: <mission/memory.md>
 [doc:node.ei-mission.queue]: <mission/queue.md>
 [doc:nodes.ei.mission:zh]: <../../../../docs_cn/specs/node/ei/mission_cn.md>
-[doc:sdk.ei.library.direct-call-memory]: <../../core/ei/library.md#doc-sdk-ei-library-direct-call-memory>
+[doc:sdk.ei.library.direct-call-memory]: <mission/memory.md#doc-sdk-ei-library-direct-call-memory>
 [doc:system.overview]: <../../../architecture.md>
 <!-- doc-links:end -->

@@ -519,9 +519,9 @@ EI registers six direct-call `@v0.2` cognition node types. They have no `port_ro
 
 | Node group | Type IDs | Payloads, settings, and behavior |
 | --- | --- | --- |
-| [Policy](#direct-policy) | `ei.cognition.policy.system1_python@v0.2`, `ei.cognition.policy.system1_native@v0.2`, `ei.cognition.policy.vla@v0.2` | Goal/proposal inputs and outputs, VLA image and robot-state references, model availability. |
-| [World](#direct-predictor) | `ei.cognition.world.predictor@v0.2` | Candidate proposal input and shadow prediction output. |
-| [Memory](#direct-memory) | `ei.mission.memory.remember@v0.2`, `ei.mission.memory.recall@v0.2` | Typed references and bounded cognitive store. |
+| [Policy][doc:node.ei-cognition.policy] | `ei.cognition.policy.system1_python@v0.2`, `ei.cognition.policy.system1_native@v0.2`, `ei.cognition.policy.vla@v0.2` | Goal/proposal inputs and outputs, VLA image and robot-state references, model availability. |
+| [World][doc:node.ei-cognition.world] | `ei.cognition.world.predictor@v0.2` | Candidate proposal input and shadow prediction output. |
+| [Memory][doc:node.ei-mission.memory] | `ei.mission.memory.remember@v0.2`, `ei.mission.memory.recall@v0.2` | Typed references and bounded cognitive store. |
 
 The [shared cognition types][doc:types.cognition] define attribution fields and values used across those groups. The six earlier pipeline data IDs (`resource_bundle`, `observation_set`, `context_snapshot`, `selected_mission`, `primitive_proposal`, and `health_update`, each `@v0.2`) still have broad object schemas. Their current stage outputs use different legacy payload shapes, so strict descriptors cannot be registered until handlers and direct fixtures emit the same attributed, bounded wire values. They are not validated by the direct cognition validator.
 
@@ -535,210 +535,17 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 
 `tests/ei/ei/test_isolated.py` is a direct fixture unit test for schema admission, model availability, equivalent System 1 behavior, VLA output rejection, shadow prediction, memory policy, health, and Stop. `tests/ei/ei/test_isolated_native.py` compiles a fixture `isos_node_v1` library and checks native input/output and Stop through the EI host. Run `PYTHONPATH=ei ei/.venv/bin/python -m pytest tests/ei/ei/test_isolated.py tests/ei/ei/test_isolated_native.py -q` from the repository root. These tests use a fixed clock and no physical device or model weight.
 
-<a id="direct-policy"></a><a id="direct-call-policies"></a><a id="doc-sdk-ei-library-direct-call-policies"></a>
+<a id="direct-policy"></a><a id="direct-call-policies"></a><a id="policy-vla-input-payload"></a><a id="vla-input-payload"></a><a id="policy-vlainputv02-schema"></a><a id="vla_inputv02-schema"></a><a id="policy-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing"></a>
 
-## Direct-call policies
+[Direct-call policies][doc:node.ei-cognition.policy]
 
-These direct-call nodes have no graph route. `ei-config catalog` describes them, but graph validation rejects an instance with `isolated_node_only`. They do not invoke an actuator.
+<a id="direct-predictor"></a><a id="direct-call-prediction"></a><a id="predictor-prediction-payload-and-behavior"></a><a id="prediction-payload-and-behavior"></a><a id="predictor-predictionv02-schema"></a><a id="predictionv02-schema"></a><a id="predictor-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-1"></a>
 
-| Node type | Input port and type | Output type | Availability |
-| --- | --- | --- | --- |
-| `ei.cognition.policy.system1_python@v0.2` | `input`: `grounded_goal@v0.2` | `motion_proposal@v0.2` | Verified model provider required. |
-| `ei.cognition.policy.system1_native@v0.2` | `input`: `grounded_goal@v0.2` | `motion_proposal@v0.2` | Verified model provider required; the `isos_node_v1` native fixture exercises input, output, and Stop, but does not qualify an installed package or establish a latency bound. |
-| `ei.cognition.policy.vla@v0.2` | `input`: `vla_input@v0.2` | `grounded_goal@v0.2` | Verified model provider required. |
+[Direct-call prediction][doc:node.ei-cognition.world]
 
-The model nodes require `model_resource_id`, a nonempty resource selector of at most 128 characters. A provider can be injected only with a matching resource ID, exact resource file, and SHA-256 digest; bytes are checked at construction and each input. Without a provider, `health` returns `unavailable` with reason `missing_model`, and `input` rejects. Python and native System 1 types share input, output, and rejection fixtures. `deadline_ms` defaults to 1000 (1–30000); a reply after it rejects. `max_output_bytes` defaults to 65,536 (1–65,536). `max_rate_hz` defaults to 20 (positive finite rate up to 100 Hz). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input coordinate frame. Unknown settings, wrong types, nonfinite values, stale or future source times, expired goals or proposals, and oversized payloads reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
+<a id="direct-memory"></a><a id="direct-call-memory"></a><a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a><a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a><a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
 
-<a id="policy-vla-input-payload"></a><a id="vla-input-payload"></a>
-
-### VLA input payload
-
-`vla_input@v0.2` uses the shared attribution fields and requires `image`, `language`, and `robot_state` objects. `image` carries resource ID, SHA-256 digest, source time, frame, width and height of 1–8192 pixels, `jpeg` or `rgb8` encoding, and calibration ID. `language` carries `text` (1–4096 characters) and `language` (2–16 characters); the same two fields define `language_instruction@v0.2`. `robot_state` carries source time, frame, 1–64 unique joint names, equally many finite `position_rad` values within ±12.57, and model version. Image and robot times must each be fresh, and their frames must match the outer frame. Image bytes are not embedded: the direct validator checks reference metadata and digest syntax but does not fetch the bytes or verify their digest or calibration.
-
-<a id="policy-vlainputv02-schema"></a><a id="vla_inputv02-schema"></a>
-
-#### `vla_input@v0.2` schema
-
-The authoritative executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The outer object also requires the shared attribution fields. Every field below is required; nested objects reject additional fields.
-
-| Field | JSON type / unit | Purpose | Absence / validation |
-| --- | --- | --- | --- |
-| `image.resource_id` | string / — | Image reference. | Required; 1–128 characters. |
-| `image.digest` | string / — | Declared image SHA-256. | Required; 64 lowercase hexadecimal characters. |
-| `image.source_time` | date-time string / UTC offset | Image capture time. | Required; fresh within `max_input_age_ms`, at most 1 s ahead. |
-| `image.frame_id` | string / — | Image frame. | Required; 1–128 characters; equals outer `frame_id`. |
-| `image.width_px`, `image.height_px` | integer / px | Image dimensions. | Required; each 1–8192. |
-| `image.encoding` | string / — | Image encoding. | Required; `jpeg` or `rgb8`. |
-| `image.calibration_id` | string / — | Declared calibration. | Required; 1–128 characters. |
-| `language.text` | string / — | Instruction. | Required; 1–4096 characters. |
-| `language.language` | string / — | Language identifier. | Required; 2–16 characters. |
-| `robot_state.source_time` | date-time string / UTC offset | Joint sample time. | Required; fresh within `max_input_age_ms`, at most 1 s ahead. |
-| `robot_state.frame_id` | string / — | Joint frame. | Required; 1–128 characters; equals outer `frame_id`. |
-| `robot_state.joint_names` | array of strings / — | Joint order. | Required; 1–64 unique names, each 1–128 characters. |
-| `robot_state.position_rad` | array of numbers / rad | Joint positions in matching order. | Required; same length as names, 1–64 finite values, each −12.57 to 12.57. |
-| `robot_state.model_version` | string / — | Robot model version. | Required; 1–128 characters. |
-
-This [fixture input](../../../../tests/ei/ei/test_isolated.py) is valid at the fixture time `2026-01-01T00:00:00+00:00`:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "image": {
-    "resource_id": "camera-frame-4",
-    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "source_time": "2026-01-01T00:00:00+00:00",
-    "frame_id": "base_link",
-    "width_px": 640,
-    "height_px": 480,
-    "encoding": "jpeg",
-    "calibration_id": "camera-cal-1"
-  },
-  "language": {
-    "text": "point to cup",
-    "language": "en"
-  },
-  "robot_state": {
-    "source_time": "2026-01-01T00:00:00+00:00",
-    "frame_id": "base_link",
-    "joint_names": ["joint-1"],
-    "position_rad": [0.1],
-    "model_version": "robot-v1"
-  }
-}
-```
-
-`language_instruction@v0.2` is a separate attributed data type with the shared fields plus required `text` and `language` fields and the same bounds shown above.
-
-The separate `language_instruction@v0.2` data type has this valid example at the fixture clock:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "text": "point to cup",
-  "language": "en"
-}
-```
-
-<a id="policy-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing"></a>
-
-### Invocation carrier and timing
-
-These types accept in-process direct calls only, with no declared graph carrier or cross-core route. `IsolatedNode.input` validates the input object and `read` returns the latest output; the native policy fixture receives serialized JSON through the `isos_node_v1` C ABI. Calls are event driven, without a publication timer; `max_rate_hz` defaults to 20 Hz, up to 100 Hz, and excess calls reject. Common defaults are `deadline_ms=1000`, `max_output_bytes=65536`, and `max_input_age_ms=5000`; absent `frame_id` does not impose an additional fixed frame. Type-specific requirements and limits are stated above.
-
-<a id="direct-predictor"></a><a id="direct-call-prediction"></a><a id="doc-sdk-ei-library-direct-call-prediction"></a>
-
-## Direct-call prediction
-
-`ei.cognition.world.predictor@v0.2` accepts `candidate`: `motion_proposal@v0.2` and emits `prediction@v0.2`. It is a deterministic shadow baseline available for direct one-node invocation only; graph validation rejects it with `isolated_node_only`.
-
-<a id="predictor-prediction-payload-and-behavior"></a><a id="prediction-payload-and-behavior"></a>
-
-### Prediction payload and behavior
-
-`prediction@v0.2` uses the shared attribution fields plus `target_id`, finite `predicted_value`, `unit:"rad"`, nonnegative `uncertainty_rad`, and `shadow_mode:true`. It never replaces measured EOS state or issues an actuator command. `shadow_mode` defaults to true and must stay true. `max_input_age_ms` defaults to 5000 (1–60000), and `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, expired proposals, nonfinite values, and payloads over 65,536 bytes reject. The port declaration is optional; a direct caller chooses the `candidate` port and value. `read` returns the last prediction without invoking work; `health` includes generation and source time; `stop` closes input.
-
-For example, the predictor accepts this candidate:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "proposal_id": "proposal-1",
-  "target_id": "arm-1",
-  "resource_id": "joint-1",
-  "horizon_ms": 100,
-  "delta_rad": [0.1],
-  "expires_at": "2026-01-01T00:00:02+00:00",
-  "model_version": "fixture-v1"
-}
-```
-
-It emits a shadow prediction with the same source identity:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "target_id": "arm-1",
-  "predicted_value": 0.1,
-  "unit": "rad",
-  "uncertainty_rad": 0.25,
-  "shadow_mode": true
-}
-```
-
-<a id="predictor-predictionv02-schema"></a><a id="predictionv02-schema"></a>
-
-#### `prediction@v0.2` schema
-
-The executable descriptor is [`DATA_TYPES` in `node/node.py`](../../../../ei/node/node.py). The shared attribution fields and every field below are required; unknown fields reject.
-
-| Field | JSON type / unit | Purpose | Absence / validation |
-| --- | --- | --- | --- |
-| `target_id` | string / — | Predicted target. | Required; 1–128 characters. |
-| `predicted_value` | number / rad | Predicted value. | Required; finite. |
-| `unit` | string / — | Value unit. | Required; exactly `rad`. |
-| `uncertainty_rad` | number / rad | Prediction uncertainty. | Required; finite and at least 0. |
-| `shadow_mode` | boolean / — | Marks non-actuating prediction. | Required; exactly `true`. |
-
-> **Tip:** The candidate and prediction examples use the fixed [test fixture](../../../../tests/ei/ei/test_isolated.py) time. Update timestamps and expiry before a live call to avoid stale-input rejection.
-
-<a id="predictor-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-1"></a>
-Invocation and timing follow the [common direct-call rules](#invocation-carrier-and-timing).
-
-<a id="direct-memory"></a><a id="direct-call-memory"></a><a id="doc-sdk-ei-library-direct-call-memory"></a>
-
-## Direct-call memory
-
-| Node type | Input port | Output type | Availability |
-| --- | --- | --- | --- |
-| `ei.mission.memory.remember@v0.2` | `record`: `memory_reference@v0.2` | `memory_reference@v0.2` | Bounded injected cognitive store. |
-| `ei.mission.memory.recall@v0.2` | `query`: `memory_reference@v0.2` | `memory_reference@v0.2` | Bounded injected cognitive store. |
-
-Both nodes are direct-call only; graph validation rejects them with `isolated_node_only`. They do not issue actuator commands.
-
-<a id="memory-memory-reference-payload-and-behavior"></a><a id="memory-reference-payload-and-behavior"></a>
-
-### Memory reference payload and behavior
-
-`memory_reference@v0.2` uses the shared attribution fields plus `record_id` and `policy_id` (each 1–128 characters) and lowercase SHA-256 `digest`. A query must match the stored policy ID. The store remains EI cognition state, separate from EOS physical datasets. `max_records` defaults to 32 (1–256). `max_input_age_ms` defaults to 5000 (1–60000); `frame_id` constrains the input frame. Unknown settings, wrong types, stale or future source times, and payloads over 65,536 bytes reject. `read` returns the last typed output without invoking work; `health` includes generation and source time; `stop` closes input and confirms local quiescence.
-
-<a id="memory-memoryreferencev02-schema"></a><a id="memory_referencev02-schema"></a>
-
-#### `memory_reference@v0.2` schema
-
-| Field | JSON type / unit | Purpose | Absence / validation |
-| --- | --- | --- | --- |
-| `record_id` | string / — | Record identity. | Required; 1–128 characters. |
-| `policy_id` | string / — | Policy scope for recall. | Required; 1–128 characters; must match stored record for a query. |
-| `digest` | string / — | Declared content SHA-256. | Required; exactly 64 lowercase hexadecimal characters. |
-
-At the [fixture](../../../../tests/ei/ei/test_isolated.py) time `2026-01-01T00:00:00+00:00`, both `record` and matching `query` use:
-
-```json
-{
-  "source_id": "fixture-camera",
-  "source_time": "2026-01-01T00:00:00+00:00",
-  "sequence": 4,
-  "frame_id": "base_link",
-  "record_id": "m1",
-  "policy_id": "public",
-  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-}
-```
-
-<a id="memory-invocation-carrier-and-timing"></a><a id="invocation-carrier-and-timing-2"></a>
-Invocation and timing follow the [common direct-call rules](#invocation-carrier-and-timing).
+[Direct-call memory][doc:node.ei-mission.memory]
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
@@ -749,6 +556,9 @@ Invocation and timing follow the [common direct-call rules](#invocation-carrier-
 [doc:design.ei.runtime.runtime.local-clock-foundation]: <supervision.md#doc-design-ei-runtime-runtime-local-clock-foundation>
 [doc:ei.examples.libraryusagepy]: <../../../../ei/examples/README.md#doc-ei-examples-libraryusagepy>
 [doc:interfaces.server.eos.eos-grpc-and-owner-ipc]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-grpc-and-owner-ipc>
+[doc:node.ei-cognition.policy]: <../../node/ei/cognition/policy.md>
+[doc:node.ei-cognition.world]: <../../node/ei/cognition/world.md>
+[doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>

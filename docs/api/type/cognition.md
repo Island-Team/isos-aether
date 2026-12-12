@@ -160,7 +160,7 @@ Result compact JSON is at most 65,536 bytes. No token count, transport acknowled
 [doc:nodes.ei.bridge]: <../../specs/node/ei/bridge.md>
 [doc:nodes.ei.cognition.model]: <../../specs/node/ei/cognition/model.md>
 [doc:nodes.ei.mission]: <../../specs/node/ei/mission.md>
-[doc:sdk.ei.library.direct-call-policies]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-policies>
-[doc:sdk.ei.library.direct-call-prediction]: <../../specs/core/ei/library.md#doc-sdk-ei-library-direct-call-prediction>
+[doc:sdk.ei.library.direct-call-policies]: <../../specs/node/ei/cognition/policy.md#doc-sdk-ei-library-direct-call-policies>
+[doc:sdk.ei.library.direct-call-prediction]: <../../specs/node/ei/cognition/world.md#doc-sdk-ei-library-direct-call-prediction>
 [doc:types.cognition:zh]: <../../../docs_cn/api/type/cognition_cn.md>
 <!-- doc-links:end -->

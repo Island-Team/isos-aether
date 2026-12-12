@@ -6,6 +6,8 @@
 
 The read-only node `isos.ui.model.monitor@v0.2` displays retained model output at `isos/ui/model/<id>`. Its required `result` and `info` inputs carry `model_result@v0.2` as Unix socket events. Connect both inputs to matching outputs of the same `ei.bridge.output.model_monitor@v0.2` transfer. That transfer receives the corresponding outputs from one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants only read access.
 
+The node has no settings. It updates on events and declares no periodic sampling rate.
+
 For example, a model monitoring graph can connect the llama node’s `result` and `info` to `ei/bridge/output/model_monitor`, then connect the same two ports to `isos/ui/model/monitor`.
 
 The result contains the inference snapshot and generated text. Info contains the same request/run identity and available status, model, finish reason, token usage, elapsed milliseconds, error code and HTTP status, without generated text. Missing metrics remain absent; elapsed time uses EI's monotonic clock. Correlate the two inputs by request ID, run ID and revision.
