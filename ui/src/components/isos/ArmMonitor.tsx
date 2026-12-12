@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DEFAULT_MONITOR_REFRESH_HZ, decodeArmMonitor, getArmMonitor, type ArmMonitorSnapshot } from '@/services/isos/arm-monitor';
 import { resolveIsosApiOrigin } from '@/services/isos/api-client';
-import { IsosApiError } from '@/services/isos/transport';
+import { IsosApiError, isosSocketUrl } from '@/services/isos/transport';
 import type { Language } from '@/types';
 import './arm-monitor.scss';
 
@@ -38,8 +38,7 @@ export function useArmMonitor(enabled: boolean, refreshHz = DEFAULT_MONITOR_REFR
       try {
         const origin = await resolveIsosApiOrigin(true);
         if (!active || document.visibilityState !== 'visible') return;
-        const url = new URL(`${origin}/api/isos/v1/nodes/monitor/ws`);
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = isosSocketUrl(origin, '/nodes/monitor/ws');
         url.searchParams.set('refresh_hz', String(Math.round(rate)));
         const next = new WebSocket(url);
         socket = next;

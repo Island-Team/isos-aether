@@ -4,6 +4,7 @@ import {
   isCurrentLogPage, type CurrentLogPage, type LogLevel, type LogLine, type ProcessStatus,
 } from '../../services/isos/node-graph';
 import { IsosApiError, resolveIsosApiOrigin } from '../../services/isos/api-client';
+import { isosSocketUrl } from '../../services/isos/transport';
 import type { Language } from '@/types';
 import {
   acceptCurrentLogPage, acknowledgeCurrentLogDiagnostics, emptyCurrentLogState, resetCurrentLogDetails,
@@ -89,8 +90,7 @@ export function IsosLogsPanel({ lang, onClose, initialSource = 'all', sources = 
       try {
         const origin = await resolveIsosApiOrigin(true);
         if (stopped || document.visibilityState !== 'visible') return;
-        const url = new URL(`${origin}/api/isos/v1/runtime/logs/ws`);
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = isosSocketUrl(origin, '/runtime/logs/ws');
         url.searchParams.set('source', source);
         url.searchParams.set('level', level);
         url.searchParams.set('limit', '200');

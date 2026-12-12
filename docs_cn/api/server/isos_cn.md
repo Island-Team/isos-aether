@@ -175,7 +175,7 @@ CLI 在 Apply 和 Launch 请求中发送可选的 `X-Isos-Deployment` 请求头�
 
 本页面向 IsOS 回环 API 的实现者。当前监听器绑定 `127.0.0.1`，端口由 `ISOS_HTTP_PORT` 指定（默认 `17000`）。随附 Web 工作台默认共用此监听器。路由执行前，传输层检查 `Host` 是否与配置的回环主机及端口完全一致。提供的 `Origin` 必须是本地 IsOS 来源、配置的 IsosUI 来源或允许的托管 UI 来源。跨站 `sec-fetch-site` 请求缺少 `Origin` 时会被拒绝。当前本地请求不携带归属方 bearer 令牌。
 
-CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，允许的请求头只有 `Content-Type`。Host、Origin 或预检被拒绝时，在图或运行时变更前返回 403。每条路由仍需验证负载、运行围栏和图权限。[节点事件契约](#doc-interfaces-server-isos-node-events)给出首个 UI 控制请求。
+CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`、`DELETE`，允许的请求头只有 `Content-Type`。Host、Origin 或预检被拒绝时，在图或运行时变更前返回 403。每条路由仍需验证负载、运行围栏和图权限。[节点事件契约](#doc-interfaces-server-isos-node-events)给出首个 UI 控制请求。
 
 当预检来自获准的本地或托管 IsosUI 来源且包含 `Access-Control-Request-Private-Network: true` 时，API 返回 `Access-Control-Allow-Private-Network: true`。其他来源不会获得私有网络准入。
 
@@ -271,7 +271,7 @@ CORS 预检需要 `Origin`；允许的请求方法为 `GET`、`POST`、`PUT`，�
 
 ### PUT /api/isos/v1/graph-pool/{name}
 
-保存 `0.2.1` 图文件。 保存时按具体节点及适配器引用重新生成[图需求][doc:sdk.node.requirements]，保留已编写的产品范围；同一软件包的不同版本会被拒绝。先从 `GET /api/isos/v1/graph/new` 返回的当前机器人演示图开始；其中有目标文本、组合状态、选定智能体图像、EOS Dispatcher 和自由旁观 Vision，再发送 `{"schema_version":"0.1.0","revision":"","graph":<草稿>}` 创建新名称。替换已有文件时提交 GET 返回的准确修订；编辑器会提示同名保存将替换该文件。修订变化返回 409。编辑期间文件可以不完整；Apply 验证所有保存节点及其注册位置。图的大小上限为 1 MiB。
+保存 `0.2.1` 图文件。 保存时按具体节点及适配器引用重新生成[图需求][doc:sdk.node.requirements]，保留已编写的产品范围；同一软件包的不同版本会被拒绝。先从 `GET /api/isos/v1/graph/new` 返回的已配置起始图开始，再发送 `{"schema_version":"0.1.0","revision":"","graph":<草稿>}` 创建新名称。替换已有文件时提交 GET 返回的准确修订；编辑器会提示同名保存将替换该文件。修订变化返回 409。编辑期间文件可以不完整；Apply 验证所有保存节点及其注册位置。图的大小上限为 1 MiB。
 
 Web 编辑器从图库打开一个命名文件，并合并经修订检查的归属方选定目录与全局目录，使仅在归属方目录中的节点类型仍显示设置和端口。画布位置和端口镜像通过[图布局 API](#graph-layout)保存；上次打开的图库名称仍保存在浏览器本地。该文件缺失时，编辑器在保存时要求输入新名称。
 
@@ -1024,11 +1024,11 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 ## 视觉绑定与 WebSocket 帧
 
-`GET /api/isos/v1/vision/bindings` 返回活动 `run_id`、图 `revision`，以及每个监视器的 `{monitor_path,transfer_path,source_path,label,interval_ms}` 绑定。已停止、过期或不可用的运行会被拒绝。浏览器读取绑定后打开 `/api/isos/v1/vision/ws`，发送一条文本订阅 `{monitor_path,run_id,revision}`。IsOS 只接受活动保存图中的绑定。每条发出的二进制 WebSocket 消息为 `[u32 大端头部长度][JSON 头部][JPEG 字节]`。头部包含 `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding:"jpeg"}`；头部最多 4096 字节。JPEG 长度遵循活动 EOS 来源明确准入的编码图像上限，按 base64 到原始字节保守换算，并受工作进程无符号 32 位数据包封装限制。IsOS 从受运行栅栏保护的私有所有者订阅凭据取得此有限上限；缺失或无效时在分配帧前拒绝流。此转发不设固定 20 MiB 或分辨率上限。`output_sequence` 是原生图的采集输出序列号；`sample.sequence` 是来源时钟的样本序列号，两者可以独立递增。IsOS 按所选绑定及运行栅栏检查每个数据包；图发生变化、EOS 失败、Stop 或套接字关闭时结束流。浏览器只保留最新输出序列号，并在流关闭或运行变化时清空画面。
+`GET /api/isos/v1/vision/bindings` 返回活动 `run_id`、图 `revision`，以及每个监视器的 `{monitor_path,transfer_path,source_path,label,interval_ms,single_frame}` 绑定。已停止、过期或不可用的运行会被拒绝。浏览器读取绑定后打开 `/api/isos/v1/vision/ws`，发送一条文本订阅 `{monitor_path,run_id,revision}`。IsOS 只接受活动保存图中的绑定。每条发出的二进制 WebSocket 消息为 `[u32 大端头部长度][JSON 头部][JPEG 字节]`。头部包含 `{op:"frame",run_id,revision,monitor_path,transfer_path,source_path,output_sequence,sample,width_px,height_px,encoding:"jpeg"}`；头部最多 4096 字节。JPEG 长度遵循活动 EOS 来源明确准入的编码图像上限，按 base64 到原始字节保守换算，并受工作进程无符号 32 位数据包封装限制。IsOS 从受运行栅栏保护的私有所有者订阅凭据取得此有限上限；缺失或无效时在分配帧前拒绝流。此转发不设固定 20 MiB 或分辨率上限。`output_sequence` 是原生图的采集输出序列号；`sample.sequence` 是来源时钟的样本序列号，两者可以独立递增。IsOS 按所选绑定及运行栅栏检查每个数据包；图发生变化、EOS 失败、Stop 或套接字关闭时结束流。浏览器只保留最新输出序列号，并在实时流关闭或运行变化时清空画面。若 `single_frame` 为 true，浏览器保留收到的快照，直至运行或修订变化。
 
 对于保存图 `0.2.1`，相机和传输节点须属于同一个已声明 EOS 实例。绑定响应及 WebSocket 头部保留规范的 `eos/<instance>/...` 路径。IsOS 选择该实例的所有者，仅在私有所有者与工作进程交换中转换为本地 `eos/...` 路径。来自另一实例的来源会被拒绝。
 
-相机按自身配置的频率采集。EOS 对精确的运行、修订、传输及来源路线准入后，通过独立且有界的工作进程数据连接推送每个新采集的 JPEG。IsOS 发送前按图中声明的交付间隔限速。软件包输出端口可选的官方 `frequency_hz` 不调度采集，也不限制交付。两个下游输入的 `desired_rate_hz.max` 中较低值在存在时限制交付；否则交付不限速。`interval_ms` 仅报告该交付上限（`null` 表示没有可表示的间隔）。低于每年一帧的上限会交付第一帧，然后关闭流。较长的交付等待会重新检查活动运行；运行停止或变化时丢弃缓存帧。升级后的套接字必须在五秒内发送订阅。
+相机按自身配置的频率采集。EOS 对精确的运行、修订、传输及来源路线准入后，通过独立且有界的工作进程数据连接推送每个新采集的 JPEG。IsOS 发送前按图中声明的交付间隔限速。软件包输出端口可选的官方 `frequency_hz` 不调度采集，也不限制交付。两个下游输入的 `desired_rate_hz.max` 中较低值在存在时限制交付；否则交付不限速。`interval_ms` 仅报告该交付上限（`null` 表示没有可表示的间隔）。低于每年一帧的上限会将 `single_frame` 设为 true。IsOS 交付第一帧后关闭流。较长的交付等待会重新检查活动运行；运行停止或变化时丢弃缓存帧。升级后的套接字必须在五秒内发送订阅。
 
 服务器或拥有方重启期间，绑定读取失败或流关闭时，可见的视觉面板按有上限的退避间隔重试。每次重试都重新读取绑定，并在订阅前检查当前运行 ID、修订和监视节点路径完全一致。断线时清空画面，不重放控制请求。隐藏面板等到重新可见后才重试。
 
@@ -1088,7 +1088,7 @@ target = "127.0.0.1:18003"
 
 通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/isos/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
 
-对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 或 `ei.cognition.context.robot_event@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
+对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和 `status` 中的会话状态；接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
 
 ```json
 {

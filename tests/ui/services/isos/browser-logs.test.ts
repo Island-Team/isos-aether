@@ -37,3 +37,21 @@ it('removes complete authorization values and truncates Unicode without broken s
   browserLog('info', 'a'.repeat(499) + '😀');
   expect(getBrowserLogs()[getBrowserLogs().length - 1]?.message.endsWith('😀')).toBe(true);
 });
+
+it('sends full Unicode messages in batches that fit the server body limit', async () => {
+  vi.useFakeTimers();
+  vi.mocked(request).mockClear();
+  for (let index = 0; index < 16; index += 1) {
+    browserLog('info', '\u0085' + '😀'.repeat(499), 'large_unicode_log');
+  }
+  await flushBrowserLogs();
+  await flushBrowserLogs();
+  const bodies = vi.mocked(request).mock.calls.map(([, , body]) => body as { entries: { event_code: string; message: string }[] });
+  expect(bodies).toHaveLength(2);
+  for (const body of bodies) {
+    expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(32768);
+  }
+  const messages = bodies.flatMap(({ entries }) => entries).filter(({ event_code }) => event_code === 'large_unicode_log');
+  expect(messages).toHaveLength(16);
+  expect(messages.every(({ message }) => message === ' ' + '😀'.repeat(499))).toBe(true);
+});

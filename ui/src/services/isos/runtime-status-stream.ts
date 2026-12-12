@@ -1,6 +1,7 @@
 import type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.7';
 export type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.7';
 import type { ProcessStatus, SystemHealth } from './node-graph';
+import { isosSocketUrl } from './transport';
 import { resolveIsosApiOrigin } from './api-client';
 export type RuntimeStatusListener = (snapshot: RuntimeStatusSnapshot | null) => void;
 
@@ -9,9 +10,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function runtimeStatusSocketUrl(origin: string): string {
-  const url = new URL(`${origin}/api/isos/v1/runtime/status/ws`);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return url.toString();
+  return isosSocketUrl(origin, '/runtime/status/ws').toString();
 }
 
 export function decodeRuntimeStatusSnapshot(raw: unknown): RuntimeStatusSnapshot | null {
@@ -40,7 +39,7 @@ async function connect(): Promise<void> {
   connecting = true;
   try {
     const apiOrigin = await resolveIsosApiOrigin(true);
-    if (!listeners.size || socket) return;
+    if (!listeners.size || document.visibilityState !== 'visible' || socket) return;
     const next = new WebSocket(runtimeStatusSocketUrl(apiOrigin));
     socket = next;
     next.onmessage = (event) => {

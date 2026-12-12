@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { getGraphCatalogSnapshot, graphPackageSlots, getInstalledPackages, getProcessStatus, getSystemHealth, getSetupStatus, getCoreReadiness, graphCatalogReadOnlyReason, installedPackageKey, installedPackageLabel, installedPackageMatches, isUuidInstalledPackage, previewBackendLink, previewPackageDownload, previewPackageUninstall, installBackend, linkBackend, uninstallBackend, nodeGraphHasEditableShape, type SignedPackageUpdateCandidate, type SignedPackageUpdate, type GraphPackageSlot, type InstalledPackage, type ProcessStatus, type SystemHealth, type SetupStatus, type CoreReadiness, type LinkPreview } from '@/services/isos/node-graph';
+import { getGraphCatalogSnapshot, graphPackageSlots, getInstalledPackages, getProcessStatus, getSystemHealth, getSetupStatus, getCoreReadiness, graphCatalogReadOnlyReason, installedPackageKey, installedPackageLabel, installedPackageMatches, installedPackageSelectionCandidate, isUuidInstalledPackage, previewBackendLink, previewPackageDownload, previewPackageUninstall, installBackend, linkBackend, uninstallBackend, nodeGraphHasEditableShape, type SignedPackageUpdateCandidate, type SignedPackageUpdate, type GraphPackageSlot, type InstalledPackage, type ProcessStatus, type SystemHealth, type SetupStatus, type CoreReadiness, type LinkPreview } from '@/services/isos/node-graph';
 import { IsosLogsPanel } from './IsosLogsPanel';
 import { PackageConfigPanel } from './PackageConfigPanel';
 import { PackageDiscovery } from './PackageDiscovery';
@@ -38,6 +38,7 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
   const [packageView, setPackageView] = useState<typeof PACKAGE_VIEWS[number]>('discover');
   const [selectedConfig, setSelectedConfig] = useState('');
   const [required, setRequired] = useState<GraphPackageSlot[]>([]);
+  const [packageSelectionVerified, setPackageSelectionVerified] = useState(false);
   const [graphNotice, setGraphNotice] = useState<string | null>(null);
   const [bundlePath, setBundlePath] = useState('');
   const [manifestPath, setManifestPath] = useState('');
@@ -88,8 +89,9 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
       if (requestId !== refreshRequest.current) return;
       const shaped = nodeGraphHasEditableShape(graph.graph);
       setRevision(graph.revision); setGraphNotice(graphCatalogReadOnlyReason(snapshot));
+      setPackageSelectionVerified(!!graph.revision && !!snapshot.selected && !snapshot.reason);
       setRequired(shaped ? graphPackageSlots(graph.graph) : []);
-    } catch (error) { if (requestId === refreshRequest.current) { setGraphNotice('Graph catalog could not be checked.'); publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error'); } }
+    } catch (error) { if (requestId === refreshRequest.current) { setPackageSelectionVerified(false); setGraphNotice('Graph catalog could not be checked.'); publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error'); } }
   }, [copy.unavailable]);
   useEffect(() => {
     setLinkPreview(null);
@@ -263,7 +265,7 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
           <option value="">—</option>
           {configurablePackages.map((entry) => <option key={installedPackageKey(entry)} value={installedPackageKey(entry)}>{installedPackageLabel(entry)}</option>)}
         </select>
-        {configEntry && <PackageConfigPanel key={selectedConfig} id={configEntry.id} version={configEntry.version} packageUuid={isUuidInstalledPackage(configEntry) ? configEntry.package_uuid : undefined} lang={lang} selection={revision && required.some((slot) => installedPackageMatches(configEntry, slot)) ? { revision } : undefined} onSaved={() => window.dispatchEvent(new Event('isosui:packages-changed'))} />}
+        {configEntry && <PackageConfigPanel key={selectedConfig} id={configEntry.id} version={configEntry.version} packageUuid={isUuidInstalledPackage(configEntry) ? configEntry.package_uuid : undefined} lang={lang} selection={revision && required.some((slot) => installedPackageSelectionCandidate(configEntry, slot)) ? { revision } : undefined} onSaved={() => window.dispatchEvent(new Event('isosui:packages-changed'))} />}
       </> : <p>{copy.noConfig}</p>}
     </section>
     <div className="isos-home__columns"><section>
@@ -283,7 +285,8 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
     </li>)}</ul> : <p>{copy.noInstalled}</p>}
     </section>}
     {required.map((slot) => {
-      const found = installed.some((entry) => installedPackageMatches(entry, slot));
+      const found = installed.some((entry) => installedPackageMatches(entry, slot)
+        || (packageSelectionVerified && installedPackageSelectionCandidate(entry, slot)));
       return <div className="isos-home__package-required" key={`${slot.id}@${slot.version}`}>
         <strong>{copy.required}: <code>{slot.id}@{slot.version}</code></strong>
         {slot.binding && <p><code>{slot.binding.center.source} · {slot.binding.uuid}</code></p>}

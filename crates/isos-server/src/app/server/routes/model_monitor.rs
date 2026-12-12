@@ -4,7 +4,10 @@ use crate::domain::graph::{edge_admission, multi_eos};
 use crate::runtime::{logs::node::NodeLog, owners::owner_services};
 
 fn source(binding: &Value) -> &Value {
-  binding.get("sources").unwrap_or(binding)
+  match multi_eos::source_bindings(binding).as_slice() {
+    [source] => source,
+    _ => &Value::Null,
+  }
 }
 fn node<'a>(graph: &'a Value, path: &str) -> Option<&'a Value> {
   let parts: Vec<_> = path.split('/').collect();
@@ -146,4 +149,24 @@ pub(crate) async fn snapshots(State(app): State<Arc<App>>, headers: HeaderMap) -
     }
   }
   ok(json!({"run_id":run_id,"revision":revision,"monitors":monitors}))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn accepts_equivalent_single_source_forms_and_rejects_fan_in() {
+    let edge = json!({"node":"ei/cognition/model/infer","output":"result"});
+    for binding in [
+      edge.clone(),
+      json!([edge]),
+      json!({"sources":edge,"desired_rate_hz":{"max":1}}),
+      json!({"sources":[edge],"desired_rate_hz":{"max":1}}),
+    ] {
+      assert_eq!(source(&binding), &edge);
+    }
+    assert!(source(&json!([edge, edge])).is_null());
+    assert!(source(&json!([])).is_null());
+  }
 }

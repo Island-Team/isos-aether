@@ -60,7 +60,7 @@ it('shows the control failure reason next to the iteration', async () => {
 });
 
 it('reuses a failed goal identity only for unchanged text and the exact run/revision', async () => {
-  await act(async () => root.render(<RobotCommand lang="en" source={source} current runId="run-1" revision={revision} />));
+  await act(async () => root.render(<RobotCommand lang="en" source={source} target={target} statusCurrent={false} current runId="run-1" revision={revision} />));
   await edit('Close the fridge 🦾');
   expect(mocks.input).not.toHaveBeenCalled();
   mocks.input.mockRejectedValueOnce(new Error('Reply was lost'));
@@ -77,12 +77,12 @@ it('reuses a failed goal identity only for unchanged text and the exact run/revi
   expect(replacement.event_id).not.toBe(first.event_id);
   expect(replacement.text).toBe('Open the fridge');
   const nextRevision = 'b'.repeat(64);
-  await act(async () => root.render(<RobotCommand lang="en" source={source} current runId="run-1" revision={nextRevision} />));
+  await act(async () => root.render(<RobotCommand lang="en" source={source} target={target} statusCurrent={false} current runId="run-1" revision={nextRevision} />));
   await click('Send goal');
   const revised = mocks.input.mock.calls[3][0];
   expect(revised.event_id).not.toBe(replacement.event_id);
   expect(revised.active_revision).toBe(nextRevision);
-  await act(async () => root.render(<RobotCommand lang="en" source={source} current runId="run-2" revision={nextRevision} />));
+  await act(async () => root.render(<RobotCommand lang="en" source={source} target={target} statusCurrent={false} current runId="run-2" revision={nextRevision} />));
   await click('Send goal');
   const restarted = mocks.input.mock.calls[4][0];
   expect(restarted.event_id).not.toBe(revised.event_id);

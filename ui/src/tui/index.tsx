@@ -3,7 +3,7 @@ import { logLevelColor, readableLogParts } from '../services/isos/log-format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { render, Box, Text, useApp, useInput } from 'ink';
 import WebSocket from 'ws';
-import { createIsosClient, isLoopbackOrigin } from '../services/isos/transport';
+import { createIsosClient, isLoopbackOrigin, isosSocketUrl } from '../services/isos/transport';
 import type { CoreReadiness, CurrentLogPage, ProcessStatus, SetupStatus } from '../services/isos/node-graph';
 
 type Locale = 'en' | 'cn';
@@ -72,14 +72,9 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
     let statusRetry: ReturnType<typeof setTimeout> | null = null;
     let logRetry: ReturnType<typeof setTimeout> | null = null;
     let cursor: string | undefined;
-    const wsUrl = (path: string): URL => {
-      const url = new URL(`/api/isos/v1${path}`, origin);
-      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      return url;
-    };
     const connectStatus = (): void => {
       if (!active) return;
-      const socket = new WebSocket(wsUrl('/runtime/status/ws'));
+      const socket = new WebSocket(isosSocketUrl(origin, '/runtime/status/ws'));
       statusSocket = socket;
       socket.onmessage = (event) => {
         try {
@@ -94,7 +89,7 @@ function App({ origin, initialLocale }: { origin: string; initialLocale: Locale 
     };
     const connectLogs = (): void => {
       if (!active) return;
-      const url = wsUrl('/runtime/logs/ws');
+      const url = isosSocketUrl(origin, '/runtime/logs/ws');
       url.searchParams.set('source', 'all'); url.searchParams.set('level', 'info'); url.searchParams.set('limit', '30');
       if (cursor) url.searchParams.set('cursor', cursor);
       const socket = new WebSocket(url);

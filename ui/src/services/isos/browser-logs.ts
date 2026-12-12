@@ -12,10 +12,16 @@ let sending = false;
 export async function flushBrowserLogs(): Promise<void> {
   if (sending || !pending.length) return;
   sending = true;
-  const entries = pending.splice(0, 16).map(({ timestamp, level, event_code, message }) => ({ timestamp, level, event_code, message }));
+  const body = {
+    schema_version: '0.1.0',
+    entries: pending.slice(0, 16).map(({ timestamp, level, event_code, message }) => ({ timestamp, level, event_code, message })),
+  };
+  const encoder = new TextEncoder();
+  while (encoder.encode(JSON.stringify(body)).length > 32_768) body.entries.pop();
+  pending.splice(0, body.entries.length);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);
-  try { await request('/runtime/logs/browser', 'POST', { schema_version: '0.1.0', entries }, controller.signal); }
+  try { await request('/runtime/logs/browser', 'POST', body, controller.signal); }
   catch { /* Keep the local ring available when the server is offline. */ }
   finally {
     clearTimeout(timeout);
@@ -32,7 +38,7 @@ function scheduleFlush(): void {
 export function browserLog(level: LogLine['level'], message: string, eventCode = 'ui_message'): void {
   const normalized = level === 'warning' ? 'warn' : level;
   const safeLevel = ['trace', 'debug', 'info', 'warn', 'error'].includes(normalized) ? normalized : 'info';
-  const sanitized = message.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/((?:password|token|secret|api_key|authorization)["']?)(\s*[:=]\s*)[\s\S]*/gi, '$1$2[REDACTED]');
+  const sanitized = message.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/((?:password|token|secret|api_key|authorization)["']?)(\s*[:=]\s*)[\s\S]*/gi, '$1$2[REDACTED]');
   const safeMessage = Array.from(sanitized).slice(0, 500).map((char) => char.length === 1 && /[\ud800-\udfff]/.test(char) ? '\ufffd' : char).join('');
   if (!safeMessage) return;
   const entry: LogLine = { timestamp: new Date().toISOString(), level: safeLevel, source: 'isos.ui.browser@aether-v0.2.2', event_code: /^[a-z0-9_]{1,64}$/.test(eventCode) ? eventCode : 'ui_message', message: safeMessage };

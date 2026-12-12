@@ -117,3 +117,26 @@ it('rejects a malformed repeated frame before retaining the image', async () => 
   expect(container.textContent).toContain('jpeg_invalid');
   expect(container.textContent).not.toContain('Received frame');
 });
+
+it('retains a completed single-frame subscription during a data-admitted degraded run', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      schema_version: '0.1.0', ok: true, error: null,
+      data: { run_id: 'run-1', revision, bindings: [{ ...binding, single_frame: true }] },
+    }),
+  })));
+  const degraded: ProcessStatus = { ...status, state: 'degraded', data_admission_open: true };
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={degraded} visible />));
+  const socket = Socket.all[0];
+  const frame = { sample: { source_time_ns: 1, clock: 'simulation', sequence: 0, frame_id: 'front-1' }, width_px: 640, height_px: 480, encoding: 'jpeg', data: btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xd9)) };
+  await act(async () => socket.onmessage?.({ data: packet(frame, 0) }));
+  await act(async () => socket.onclose?.());
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:front');
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(Socket.all).toHaveLength(1);
+  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={graph} revision={revision} status={{ ...degraded, data_admission_open: false }} visible />));
+  expect(container.querySelector('img')).toBeNull();
+});

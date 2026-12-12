@@ -335,17 +335,23 @@ export function isUuidInstalledPackage(entry: InstalledPackage): entry is UuidIn
   return entry.schema_version === 3 || entry.schema_version === 4;
 }
 
-export function installedPackageMatches(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
+/** Match immutable slot bytes before asking IsOS to verify a saved selection. */
+export function installedPackageSelectionCandidate(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
   if (entry.id !== slot.id || entry.version !== slot.version) return false;
   const { binding } = slot;
   if (!binding) return !isUuidInstalledPackage(entry);
   return isUuidInstalledPackage(entry)
     && entry.package_uuid === binding.uuid
-    && entry.center.source === binding.center.source
-    && entry.center.key_id === binding.center.key_id
     && entry.asset_sha256 === binding.asset_sha256
     && entry.release_sha256 === binding.release_sha256
     && entry.payload_sha256 === binding.payload_sha256;
+}
+
+export function installedPackageMatches(entry: InstalledPackage, slot: GraphPackageSlot): boolean {
+  return installedPackageSelectionCandidate(entry, slot)
+    && (!slot.binding || (isUuidInstalledPackage(entry)
+      && entry.center.source === slot.binding.center.source
+      && entry.center.key_id === slot.binding.center.key_id));
 }
 
 export function installedPackageKey(entry: InstalledPackage): string {

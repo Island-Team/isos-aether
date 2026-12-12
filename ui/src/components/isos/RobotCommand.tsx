@@ -3,9 +3,9 @@ import { newEventId } from '../../services/isos/event-identity';
 import { robotInput } from '../../services/isos/robot';
 import type { Language } from '../../types';
 
-interface Props { lang: Language; source: string; target?: string; runId?: string | null; revision?: string | null; current: boolean }
+interface Props { lang: Language; source: string; target?: string; runId?: string | null; revision?: string | null; current: boolean; statusCurrent?: boolean }
 
-export function RobotCommand({ lang, source, target, runId, revision, current }: Props): React.ReactElement {
+export function RobotCommand({ lang, source, target, runId, revision, current, statusCurrent = current }: Props): React.ReactElement {
   const [text, setText] = useState('');
   const [pending, setPending] = useState(false);
   const [operatorStopped, setOperatorStopped] = useState(false);
@@ -22,23 +22,23 @@ export function RobotCommand({ lang, source, target, runId, revision, current }:
   const previous = useRef<{ text: string; id: string; fence: string } | null>(null);
   const fence = `${runId}:${revision}`;
   const currentFence = useRef(fence); currentFence.current = fence;
-  const enabled = current && !!runId && !!revision;
+  const enabled = current && !!runId && !!revision && !!target;
   const send = async (op: 'goal' | 'start' | 'stop', clarify = false): Promise<void> => {
-    if (!enabled || !runId || !revision || (op !== 'goal' && !target)) return;
+    if (!enabled || !runId || !revision || !target) return;
     setPending(true); setFeedback('');
     try {
       const prior = previous.current;
       const submittedText = clarify ? JSON.stringify({ protocol: 'robot_clarification/1', request_id: questionId, text }) : text;
       const id = op === 'goal' && prior?.text === submittedText && prior.fence === fence ? prior.id : newEventId();
       if (op === 'goal') previous.current = { text: submittedText, id, fence };
-      await robotInput({ schema_version: 2, run_id: runId, active_revision: revision, node: op === 'goal' ? source : target!, op, event_id: id, ...(op === 'goal' ? { text: submittedText } : {}) });
+      await robotInput({ schema_version: 2, run_id: runId, active_revision: revision, node: op === 'goal' ? source : target, op, event_id: id, ...(op === 'goal' ? { text: submittedText } : {}) });
       if (currentFence.current === fence) { setFeedback(lang === 'cn' ? '已接收' : 'Accepted'); if (op === 'stop') setOperatorStopped(true); if (op === 'goal' && taskMode) { previous.current = null; setText(''); } }
     } catch (caught) { if (currentFence.current === fence) setFeedback(caught instanceof Error ? caught.message : String(caught)); }
     finally { setPending(false); }
   };
   useEffect(() => {
     setFeedback(''); setSession(''); setSessionDetails(''); setOperatorStopped(false); setTaskMode(false); setQuestion(''); setQuestionId(''); setQueueCount(0); setTaskBlocked(false); setTaskMessage(''); setQueuedGoals([]);
-    if (!enabled || !target || !runId || !revision) return;
+    if (!statusCurrent || !target || !runId || !revision) return;
     const controller = new AbortController();
     let timer: number | undefined;
     const poll = async (): Promise<void> => {
@@ -73,9 +73,9 @@ export function RobotCommand({ lang, source, target, runId, revision, current }:
     };
     void poll();
     return () => { controller.abort(); if (timer !== undefined) window.clearTimeout(timer); };
-  }, [enabled, target, runId, revision, lang]);
+  }, [statusCurrent, target, runId, revision, lang]);
   return <section className="robot-command nodrag nowheel" aria-label={lang === 'cn' ? '机器人指令' : 'Robot command'} onKeyDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-    <label>{lang === 'cn' ? '目标' : 'Goal'}<textarea rows={3} maxLength={16384} value={text} onChange={(event) => setText(event.target.value)} placeholder={lang === 'cn' ? '输入机器人任务…' : 'Type a task for the robot…'} /></label>
+    <label>{lang === 'cn' ? '目标' : 'Goal'}<textarea rows={3} value={text} onChange={(event) => setText(event.target.value)} placeholder={lang === 'cn' ? '输入机器人任务…' : 'Type a task for the robot…'} /></label>
     <div><button type="button" disabled={!enabled || pending || (taskMode && (operatorStopped || taskBlocked)) || !text.trim() || [...text].length > 16384} onClick={() => void send('goal')}>{lang === 'cn' ? '发送目标' : 'Send goal'}</button>
       {questionId && <button type="button" disabled={!enabled || pending || operatorStopped || !text.trim() || new TextEncoder().encode(text).length > 4096} onClick={() => void send('goal', true)}>{lang === 'cn' ? '回答当前问题' : 'Answer current question'}</button>}
       {target && <><button type="button" disabled={!enabled || pending || operatorStopped || taskBlocked} onClick={() => void send('start')}>{lang === 'cn' ? '开始' : 'Start'}</button><button type="button" disabled={!enabled} onClick={() => void send('stop')}>{lang === 'cn' ? '停止控制' : 'Stop control'}</button></>}
