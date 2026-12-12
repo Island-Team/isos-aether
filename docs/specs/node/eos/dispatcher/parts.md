@@ -45,6 +45,8 @@ One Dispatcher serves several hardware parts of one robot. Each selected part ha
 
 A live graph command input on Dispatcher accepts an EOS interface or skill source. Every live command-class hardware input, including an input named `mode`, must use the exact Dispatcher output bound to that hardware node and input. Matching a payload type or declaring a package route does not grant actuator admission. Declaration-only library ports provide no executable command route.
 
+**Settings.** `parts` is required and accepts 1–256 bindings. Each entry contains the required strings `port`, `hardware_node`, and `hardware_input`. The schema rejects additional keys.
+
 The command ingress publishes the canonical `robot_command@v0.2` envelope to this node’s static `request` input over an explicit in-process graph edge. Dispatcher checks that the envelope targets this exact node and a configured `parts` binding, then delegates to its owner’s existing admission mechanism. Ingress never calls Dispatcher as a service. The separate `receipt: command_receipt@v0.2` Unix output carries the actual result to EI context; a queued request does not imply movement. Stop requests use the same `request` input with `op: stop`. Receipt retention and run/revision fencing remain owner responsibilities.
 
 The `request` input is optional: API-only and existing typed-part graphs need not connect it. Graph `inputs` can omit the hardware-specific part inputs when commands use `request`. Existing typed part inputs remain supported for qualified direct producers. Each hardware input still binds its exact Dispatcher output. Part names `request` and `receipt` are reserved and cannot be selected in `parts`; duplicate part names or hardware claims reject validation.

@@ -4,7 +4,7 @@
 
 [中文][doc:interfaces:zh] | [System architecture][doc:system.overview] > API
 
-The IsOS API describes how callers declare, deploy, and interact with graph components.
+The IsOS API follows the two phases of the [deployment lifecycle][doc:project.deployment-lifecycle]. During initialization, Build produces versioned package contributions, Apply resolves a saved graph against those declarations, and Launch starts its execution owners. At runtime, the owners exchange typed data and their interfaces expose the active run for inspection and control.
 
 <a id="interface-modules"></a>
 
@@ -55,6 +55,8 @@ flowchart LR
 Start with the SDK scaffold, add the declarations and runtime options the package needs, then deliver a checked release.
 
 <a id="doc-sdk-package-authoring"></a><a id="develop-an-external-package"></a><a id="author-an-external-package"></a><a id="package-source-and-release-schemas"></a>
+
+The package and deployment lifecycle uses the [Builder][doc:system.overview.builder], [Applier][doc:system.overview.applier], and [Launcher][doc:system.overview.launcher] roles.
 
 **Scaffold**. Run `isos pkg new` to create the package directory and `isos-package.toml`. This SDK source entry identifies the package and selects its build inputs. See the [scaffold guide][doc:sdk.package.scaffolds] for the full schema and defaults.
 
@@ -239,7 +241,7 @@ External types select their exact release in `package`. `resources` and `service
 }
 ```
 
-Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
+Read the destination first. The `inputs.activation` entry on `ei/bridge/input/trigger` names the source instance and its output. The [button declaration](../crates/isos-builtin-nodes/ui/button/trigger.rs) and [EI input declaration](../ei/node/bridge/input/trigger/__init__.py) both bind `button_activation@v0.2` to the `unix_socket` carrier and protocol `{owner:"isos", id:"button-activation", version:"1"}`. The EI declaration also names the button type and output as its ingress. During Run, the button publishes an [activation value][doc:types.button-activation] over that admitted connection. The [button reference][doc:nodes.isos.ui.input.button-group-interface] covers event handling and Stop.
 
 <a id="doc-api-datatypes"></a><a id="datatype-interfaces"></a>
 
@@ -263,7 +265,7 @@ For example, the IsOS button publishes `button_activation@v0.2` on its `activati
 
 ## Servers
 
-The IsOS manager serves operator clients and coordinates deployments. EI and EOS expose owner interfaces for lifecycle and runtime data.
+During initialization, package authoring interfaces define Build inputs and outputs. The IsOS manager exposes Apply and Launch to operator clients and coordinates startup through the EI and EOS owner interfaces. During runtime, the manager serves status, logs, monitoring, and Stop. EI and EOS expose the owner interfaces for node data and lifecycle coordination.
 
 | Server | Clients and transport | Contract |
 | --- | --- | --- |
@@ -297,6 +299,7 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:interfaces:zh]: <../docs_cn/api_cn.md>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages.md>
+[doc:project.deployment-lifecycle]: <../README.md#doc-project-deployment-lifecycle>
 [doc:sdk]: <api/node/authoring.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections.md>
@@ -315,6 +318,9 @@ The [shared owner contract][doc:interfaces.server.isos.owner-session] covers ses
 [doc:sdk.package.scaffolds]: <api/package/scaffolds.md>
 [doc:sdk.package.verification]: <api/server/package-admission.md>
 [doc:system.overview]: <architecture.md>
+[doc:system.overview.applier]: <architecture.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <architecture.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <architecture.md#doc-system-overview-launcher>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture.md#doc-system-overview-unified-extensions>
 [doc:types.button-activation]: <api/type/descriptors.md#doc-types-button-activation>

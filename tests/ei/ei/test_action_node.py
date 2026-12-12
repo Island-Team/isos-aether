@@ -6,9 +6,10 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+
 from ei.lib.node.types import NodeContext
-from ei.node.bridge.command.translator_runtime import ActionNode
-from ei.node.bridge.command.translator_types import ActionSettings
+from ei.node.bridge.command.translator import ActionSettings
+from ei.node.bridge.command.translator.runtime import ActionNode
 
 
 class Clock:

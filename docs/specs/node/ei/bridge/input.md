@@ -34,9 +34,32 @@ Receives the activation event at the EI owner boundary.
 
 The incoming event identifies the click. Its payload follows the [activation event contract][doc:types.button-activation].
 
+## Configuration reference
+
+**`ei.bridge.input.arm_status@v0.2`**
+
+<!-- ei-node:ei.bridge.input.arm_status@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.input.arm_status@v0.2:settings:end -->
+
+**`ei.bridge.input.trigger@v0.2`**
+
+<!-- ei-node:ei.bridge.input.trigger@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.input.trigger@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input:zh]: <../../../../../docs_cn/specs/node/ei/bridge/input_cn.md>
 [doc:nodes.ei.bridge]: <../bridge.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.button-activation]: <../../../../api/type/descriptors.md#doc-types-button-activation>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

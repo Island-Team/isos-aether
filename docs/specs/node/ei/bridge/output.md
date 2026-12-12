@@ -25,8 +25,31 @@ Its output uses `{owner:ei,id:activation-to-eos,version:1}` and connects directl
 
 This explicit read-only carrier accepts required `result` and `info` inputs from the matching ports of one EI infer node. Both use `model_result@v0.2` in-process events and publish matching Unix socket event outputs with contracts `ei/model-result-to-isos/1` and `ei/model-info-to-isos/1`. The destination is `isos.ui.model.monitor@v0.2`. It retains one latest payload per port under the canonical payload byte bound; it neither submits nor polls inference. IsOS reads the retained outputs through the run-fenced owner operation. Stop closes that operation and SDK publications. See the [monitor contract][doc:nodes.isos.ui.monitor].
 
+## Configuration reference
+
+**`ei.bridge.output.forwarder@v0.2`**
+
+<!-- ei-node:ei.bridge.output.forwarder@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.output.forwarder@v0.2:settings:end -->
+
+**`ei.bridge.output.model_monitor@v0.2`**
+
+<!-- ei-node:ei.bridge.output.model_monitor@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.output.model_monitor@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.output:zh]: <../../../../../docs_cn/specs/node/ei/bridge/output_cn.md>
 [doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

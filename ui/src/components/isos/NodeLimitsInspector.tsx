@@ -41,8 +41,10 @@ function ValueEditor({ name, value, schema = {}, lang, onChange }: { name: strin
   const [error, setError] = useState('');
   const structured = schema.default === null || schema.type === 'object' || schema.type === 'array' || value === null || typeof value === 'object' && value !== undefined;
   const format = (item: unknown): string => item === undefined ? '' : typeof item === 'string' && !structured ? item : JSON.stringify(item, null, 2);
-  useEffect(() => { setDraft(format(value)); setError(''); }, [value, structured]);
+  const baseline = format(value);
+  useEffect(() => { setDraft(baseline); setError(''); }, [value, baseline, structured]);
   const commit = (): void => {
+    if (draft === baseline) { setError(''); return; }
     try {
       if (!draft.trim()) { onChange(undefined); setError(''); return; }
       let parsed: unknown = draft;

@@ -5,7 +5,18 @@ use std::time::Instant;
 use island_node_sdk::{DataTypeDescriptor, DataTypeOrigin, DataTypeRegistry};
 
 pub fn catalog_at(paths: &Paths) -> Result<Value> {
-  catalog_with_sidecars(packages::node_type_sidecars(paths)?)
+  let catalog = catalog_with_sidecars(packages::node_type_sidecars(paths)?)?;
+  // Named drafts use discovery before they have an applied owner catalog. Read
+  // EI's built-ins from a package-free graph so the active graph and its pins
+  // cannot determine which built-in declarations the editor sees.
+  let graph = crate::domain::graph::starter::mock_draft("default")?;
+  match with_ei_stage_catalog(paths, &graph, catalog.clone(), true, None, true) {
+    Ok(complete) => Ok(complete),
+    Err(error) => {
+      tracing::debug!("EI built-in discovery unavailable: {error:#}");
+      Ok(catalog)
+    }
+  }
 }
 
 /// Built-in EOS registry without installed package contributions. Option

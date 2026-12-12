@@ -66,7 +66,7 @@ http_port = 17100
 
 ### Launch selection and shared settings
 
-**Choose a runtime.** A successful `install_dev.sh` records source build readiness under ignored `data/isos/`. The source launcher uses it to select the development build when no mode is set. Without a prepared build or explicit mode, the source launcher selects product mode. Source launch and install scripts read the optional repository-root `.env` without shell expansion. Explicit process variables, including empty values, take precedence.
+**Choose a runtime.** A successful all-component `install_dev.sh` build records source build readiness under ignored `data/isos/`. The source launcher uses it to select the development build when no mode is set. Without a prepared build or explicit mode, the source launcher selects product mode. Source launch and install scripts read the optional repository-root `.env` without shell expansion. Explicit process variables, including empty values, take precedence.
 
 ```sh
 # Optional local .env entry after preparing a source development build:
@@ -159,7 +159,7 @@ isos logs all --level debug --lines 200
 # a missing IsOS core also records its safe validation reason.
 ```
 
-**Isolate package versions.** Profiles select one version per package over a shared store; see [profile operations][doc:packages.profiles] for paths and uninstall.
+**Isolate package versions.** Profiles select one version per package and new profiles have separate package stores; see [profile operations][doc:packages.profiles] for paths and uninstall.
 
 ```sh
 isos --version # Also: -v or -V; reports the product version.

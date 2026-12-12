@@ -10,14 +10,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,
 )
-from ei.node.bridge.input.trigger_owner import (
+from ei.node.bridge.input.trigger.owner import (
   activation_eos_path as _activation_eos_path,
 )
-from ei.node.bridge.input.trigger_owner import activation_path as _activation_path
+from ei.node.bridge.input.trigger.owner import activation_path as _activation_path
 
 
 def _activation_graph(source, input_id, output_id):

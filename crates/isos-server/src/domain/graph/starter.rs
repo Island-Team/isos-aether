@@ -104,6 +104,27 @@ pub fn draft_flat(paths: &Paths, name: &str) -> Result<Value> {
   Ok(super::graph_contract::to_flat(&draft(paths, name)?)?)
 }
 
+fn selected_draft(paths: &Paths, deployment: &str, selected: &str) -> Result<Value> {
+  match selected {
+    "mock" => mock_draft(deployment),
+    "demo-mujoco" => mujoco_draft(paths, deployment),
+    _ => draft(paths, deployment),
+  }
+}
+
+/// Save a new named draft while preserving any existing pool file.
+pub(crate) fn create_named_draft(
+  paths: &Paths,
+  deployment: &str,
+  name: &str,
+  template: &str,
+) -> Result<String> {
+  let draft = selected_draft(paths, deployment, template)?;
+  let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
+  crate::domain::packages::graphs::import(paths, name, &bytes)?;
+  Ok(super::graph_contract::revision(&bytes))
+}
+
 pub fn init(paths: &Paths, name: &str) -> Result<PathBuf> {
   init_template(paths, name, "demo")
 }
@@ -119,11 +140,7 @@ pub fn init_template(paths: &Paths, name: &str, selected: &str) -> Result<PathBu
       selected == "demo-mujoco" || !paths.graph_binding_path(name).exists(),
       "bound graph pool file is missing; choose a new pool file before saving"
     );
-    let draft = match selected {
-      "mock" => mock_draft(name)?,
-      "demo-mujoco" => mujoco_draft(paths, name)?,
-      _ => draft(paths, name)?,
-    };
+    let draft = selected_draft(paths, name, selected)?;
     let bytes = serde_json::to_vec_pretty(&super::graph_contract::to_flat(&draft)?)?;
     write_missing_graph(&path, &bytes)?;
   }

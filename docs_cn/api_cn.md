@@ -4,7 +4,7 @@
 
 [English][doc:interfaces:en] | [系统架构][doc:system.overview] > API
 
-IsOS API 说明调用方如何声明、部署和使用图组件。
+IsOS API 对应[部署生命周期][doc:project.deployment-lifecycle]的两个阶段。初始化阶段，构建交付带版本的软件包贡献，应用根据这些声明解析保存的图，启动拉起图的执行归属方。运行阶段，各归属方交换带类型的数据，并通过接口提供运行检查与控制。
 
 <a id="接口模块"></a>
 
@@ -55,6 +55,8 @@ flowchart LR
 从 SDK 脚手架开始，按需添加声明、配置和运行服务，再交付一个经过检查的精确发行版。
 
 <a id="doc-sdk-package-authoring"></a><a id="开发外部软件包"></a><a id="构建一个软件包"></a><a id="验证运行与演进"></a><a id="编写外部软件包"></a><a id="软件包源码与发行清单结构"></a>
+
+软件包和部署流程采用[构建器][doc:system.overview.builder]、[应用器][doc:system.overview.applier]和[启动器][doc:system.overview.launcher]三个职责。
 
 **脚手架**。运行 `isos pkg new` 创建包目录和 `isos-package.toml`。此 SDK 源码入口记录软件包身份并选择构建输入。完整字段和缺省规则见[软件包源码与脚手架][doc:sdk.package.scaffolds]。
 
@@ -239,7 +241,7 @@ flowchart LR
 }
 ```
 
-先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
+先读接收方。`ei/bridge/input/trigger` 的 `inputs.activation` 给出来源实例和输出端口。[按钮声明](../crates/isos-builtin-nodes/ui/button/trigger.rs)与 [EI 输入声明](../ei/node/bridge/input/trigger/__init__.py)都将 `button_activation@v0.2` 绑定到 `unix_socket` 载体及协议 `{owner:"isos", id:"button-activation", version:"1"}`。EI 声明还指定按钮类型及其输出作为入口。Run 期间，按钮通过已准入的连接发布[激活值][doc:types.button-activation]。事件处理及 Stop 行为见[按钮参考][doc:nodes.isos.ui.input.button-group-interface]。
 
 <a id="doc-api-datatypes"></a><a id="数据类型接口"></a>
 
@@ -263,7 +265,7 @@ flowchart LR
 
 ## 服务器
 
-IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供生命周期和运行时数据的归属方接口。
+初始化阶段，软件包编写接口定义 Build 的输入和输出。IsOS 管理器为操作客户端提供 Apply 和 Launch 接口，并通过 EI 和 EOS 的归属方接口协调启动。运行阶段，管理器提供状态、日志、监控和 Stop，EI 和 EOS 提供承担节点数据交互和生命周期协调的归属方接口。
 
 | 服务器 | 客户端及传输 | 契约 |
 | --- | --- | --- |
@@ -297,6 +299,7 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:interfaces:en]: <../docs/api.md>
 [doc:nodes.isos.ui.input.button-group-interface]: <specs/node/isos/ui/button_cn.md#doc-nodes-isos-ui-input-button-group-interface>
 [doc:packages]: <start/packages_cn.md>
+[doc:project.deployment-lifecycle]: <../README_cn.md#doc-project-deployment-lifecycle>
 [doc:sdk]: <api/node/authoring_cn.md>
 [doc:sdk.eos.hardware]: <specs/core/eos/adapters_cn.md>
 [doc:sdk.node.data-and-connections]: <api/node/data-and-connections_cn.md>
@@ -316,6 +319,9 @@ IsOS 管理器为操作客户端提供接口并协调部署。EI 和 EOS 提供�
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:sdk.package.verification]: <api/server/package-admission_cn.md>
 [doc:system.overview]: <architecture_cn.md>
+[doc:system.overview.applier]: <architecture_cn.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <architecture_cn.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <architecture_cn.md#doc-system-overview-launcher>
 [doc:system.overview.time-trace]: <specs/core/isos/deployment_cn.md#doc-system-overview-time-trace>
 [doc:system.overview.unified-extensions]: <architecture_cn.md#doc-system-overview-unified-extensions>
 [doc:types.button-activation]: <api/type/descriptors_cn.md#doc-types-button-activation>

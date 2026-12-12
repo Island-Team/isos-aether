@@ -1,7 +1,7 @@
 //! Graph-admission adapter for the node-owned camera binding policy.
 use super::edge_admission;
 use serde_json::Value;
-pub use isos_builtin_nodes::ui::monitor::camera_bindings::{
+pub use isos_builtin_nodes::ui::monitor::camera::bindings::{
   Binding, OwnerRoute, owner_route, control_owner_route,
 };
 
@@ -13,7 +13,7 @@ pub fn bindings(
   let projected = edges
     .iter()
     .map(
-      |edge| isos_builtin_nodes::ui::monitor::camera_bindings::Edge {
+      |edge| isos_builtin_nodes::ui::monitor::camera::bindings::Edge {
         source: edge.source.clone(),
         target: edge.target.clone(),
         output: edge.output.clone(),
@@ -24,7 +24,7 @@ pub fn bindings(
       },
     )
     .collect::<Vec<_>>();
-  isos_builtin_nodes::ui::monitor::camera_bindings::bindings(graph, catalog, &projected)
+  isos_builtin_nodes::ui::monitor::camera::bindings::bindings(graph, catalog, &projected)
 }
 
 #[cfg(test)]

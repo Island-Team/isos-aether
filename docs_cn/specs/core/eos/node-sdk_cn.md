@@ -186,7 +186,7 @@ SDK 清单和 sidecar 都不是 IsOS 发布清单。按照[包契约][doc:sdk.pa
 
 节点构建脚本按确定顺序发现 `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs` 下的受信任源码。公开 `compiled()` 函数返回编译 SDK 节点；现有专用所有者/适配器声明使用 `declaration()` 和节点自有的宿主要求。收集器检查身份、放置与源码路径一致，不在运行时扫描任意包目录。新增普通 SDK 节点无需另一份目录元组或中央构造分支。内置入口通过 `CompiledNode::compile::<N>()` 返回 `Result<CompiledNode>`；独立 CLI 与 `export_native_v1!` 符号导出保留在独立原生库，不放入内置所有者模块。
 
-层复用使用 `<layer>/<layer>.rs`，组复用使用 `<group>/<group>.rs`，节点辅助文件使用 `<node>_<module>.rs`。模块连接及注册集合属于生成构建产物，不应手改。仅直接调用的定义在所有者生命周期和路由通过资格验证前仍不允许图执行。目录存在不证明就绪。
+层复用使用 `<layer>/<layer>.rs`，组复用使用 `<group>/<group>.rs`，复杂节点的实现模块使用 `<node>/<module>.rs`。模块连接及注册集合属于生成构建产物，不应手改。仅直接调用的定义在所有者生命周期和路由通过资格验证前仍不允许图执行。目录存在不证明就绪。
 
 <a id="本地路由与所有者宿主"></a>
 

@@ -129,12 +129,18 @@ pub(crate) async fn process_control(
       ));
     }
   };
-  let result = crate::runtime::manager::manager_call_revision(
-    &app.paths,
-    &app.deployment,
-    op,
-    control.revision,
-  )
+  // A launch waits for owner readiness. Keep Tokio workers available for
+  // status requests and Stop while the manager handles startup.
+  let result = tokio::task::spawn_blocking(move || {
+    crate::runtime::manager::manager_call_revision(
+      &app.paths,
+      &app.deployment,
+      op,
+      control.revision,
+    )
+  })
+  .await
+  .map_err(|error| internal_err(StatusCode::INTERNAL_SERVER_ERROR, &error))?
   .map_err(control_error)?;
   ok(result)
 }
@@ -151,7 +157,7 @@ fn control_error(error: anyhow::Error) -> (StatusCode, Json<Value>) {
       "generated_commit_uncertain" | "log_scope_publish_failed" => {
         StatusCode::INTERNAL_SERVER_ERROR
       }
-      "run_conflict" => StatusCode::CONFLICT,
+      "run_conflict" | "revision_conflict" => StatusCode::CONFLICT,
       crate::domain::graph::eos_topology::NOT_IMPLEMENTED => StatusCode::NOT_IMPLEMENTED,
       _ => StatusCode::UNPROCESSABLE_ENTITY,
     };

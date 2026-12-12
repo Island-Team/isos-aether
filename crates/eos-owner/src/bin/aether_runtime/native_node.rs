@@ -1565,82 +1565,53 @@ impl NativeGraph {
   }
   fn capture_due(&mut self, run_id: &str, revision: &str) {
     let now = Instant::now();
-    // One oldest due source per turn bounds inference work before servicing Stop.
-    // Leaving other clocks untouched preserves fair scheduling under slow providers.
-    let inference = self
-      .nodes
-      .iter()
-      .any(|node| matches!(node.node, GraphImplementation::Inference { .. }));
-    let oldest = inference
-      .then(|| {
-        self
-          .sources
-          .iter()
-          .enumerate()
-          .filter(|(_, source)| source.next <= now)
-          .min_by_key(|(_, source)| source.next)
-          .map(|(index, _)| index)
-      })
-      .flatten();
-    let media_sources: BTreeSet<_> = self
-      .nodes
-      .iter()
-      .filter(|node| matches!(node.node, GraphImplementation::Media(_)))
-      .map(|node| node.path.clone())
-      .collect();
-    let due: Vec<String> = self
+    // Service owner requests between captures even when several sources
+    // become due together. Keep the other clocks due so slow sources share turns.
+    let Some(clock) = self
       .sources
       .iter_mut()
-      .enumerate()
-      .filter(|(index, _)| !inference || Some(*index) == oldest)
-      .map(|(_, source)| source)
-      .filter_map(|source| {
-        if now < source.next {
-          return None;
+      .filter(|source| source.next <= now)
+      .min_by_key(|source| source.next)
+    else {
+      self.capture_failed = !self.failed_sources.is_empty();
+      return;
+    };
+    let node = clock.node.clone();
+    let index = self.indices.get(&node).copied();
+    if let Some(index) = index {
+      if let GraphImplementation::Media(lane) = &mut self.nodes[index].node {
+        let skipped =
+          now.saturating_duration_since(clock.next).as_nanos() / clock.interval.as_nanos().max(1);
+        let ticks = skipped.saturating_add(1).min(u32::MAX as u128) as u32;
+        clock.next += clock.interval * ticks;
+        if !lane.busy && lane.submit(json!({"op":"observe"}), None).is_err() {
+          self.nodes[index].observe_callback(true);
+          clock.observation_result(Instant::now(), true);
+          self.invalidate_source(&node);
         }
-        if media_sources.contains(&source.node) {
-          let skipped = now.saturating_duration_since(source.next).as_nanos()
-            / source.interval.as_nanos().max(1);
-          let ticks = skipped.saturating_add(1).min(u32::MAX as u128) as u32;
-          source.next += source.interval * ticks;
-        } else {
-          source.next = now + source.interval;
-        }
-        Some(source.node.clone())
-      })
-      .collect();
-    for node in due {
-      if let Some(index) = self.indices.get(&node).copied() {
-        if let GraphImplementation::Media(lane) = &mut self.nodes[index].node {
-          if !lane.busy && lane.submit(json!({"op":"observe"}), None).is_err() {
-            self.nodes[index].observe_callback(true);
-            self.invalidate_source(&node);
-            if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == node) {
-              clock.observation_result(Instant::now(), true);
-            }
-          }
-          continue;
-        }
+        self.capture_failed = !self.failed_sources.is_empty();
+        return;
       }
-      let result = self.input_mode(
-        &json!({"op":"observe","node":node}),
-        run_id,
-        revision,
-        None,
-        false,
-      );
-      let failed = result.as_ref().is_err_and(|error| {
-        error.downcast_ref::<InferenceFailure>().is_none()
-          && error.downcast_ref::<ResourceFailure>().is_none()
-      });
-      if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == node) {
-        clock.observation_result(Instant::now(), failed);
-      }
-      if failed {
-        self.invalidate_source(&node);
-      } else {
-        self.failed_sources.remove(&node);
-      }
+    }
+    clock.next = now + clock.interval;
+    let result = self.input_mode(
+      &json!({"op":"observe","node":node}),
+      run_id,
+      revision,
+      None,
+      false,
+    );
+    let failed = result.as_ref().is_err_and(|error| {
+      error.downcast_ref::<InferenceFailure>().is_none()
+        && error.downcast_ref::<ResourceFailure>().is_none()
+    });
+    if let Some(clock) = self.sources.iter_mut().find(|clock| clock.node == node) {
+      clock.observation_result(Instant::now(), failed);
+    }
+    if failed {
+      self.invalidate_source(&node);
+    } else {
+      self.failed_sources.remove(&node);
     }
     self.capture_failed = !self.failed_sources.is_empty();
   }
@@ -4278,14 +4249,22 @@ const isos_node_api_v2 *isos_node_v2(void){return &api;}
     let worker = std::thread::spawn(move || {
       serve_graph(&worker_socket, "run_1", &"a".repeat(64), &served_config).unwrap();
     });
-    for _ in 0..100 {
-      if socket.exists() {
-        break;
-      }
-      std::thread::sleep(Duration::from_millis(10));
-    }
     let exchange = |request: Value| -> Value {
-      let mut stream = std::os::unix::net::UnixStream::connect(&socket).unwrap();
+      let deadline = Instant::now() + Duration::from_secs(1);
+      let mut stream = loop {
+        match std::os::unix::net::UnixStream::connect(&socket) {
+          Ok(stream) => break stream,
+          Err(error)
+            if matches!(
+              error.kind(),
+              std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
+            ) && Instant::now() < deadline =>
+          {
+            std::thread::sleep(Duration::from_millis(10));
+          }
+          Err(error) => panic!("could not connect to the native test worker: {error}"),
+        }
+      };
       stream.write_all(request.to_string().as_bytes()).unwrap();
       stream.shutdown(std::net::Shutdown::Write).unwrap();
       let mut reply = Vec::new();

@@ -8,7 +8,7 @@ use std::{
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| {
   serde_json::from_str(include_str!(concat!(
     env!("OUT_DIR"),
-    "/client-models.v0.1.6.json"
+    "/client-models.v0.1.7.json"
   )))
   .expect("checked root client contract is JSON")
 });

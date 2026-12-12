@@ -33,6 +33,8 @@ Apply 要求图池文件当前字节的精确修订。
 
 `<...>` 表示必填值，`[...]` 表示可选项，`...` 表示可重复。全局 `--profile <name>` 选择配置档；`--deployment <name>` 选择部署（默认 `default`，可由 `ISOS_DEPLOYMENT` 指定）。`pkg` 的别名为 `packages`。
 
+图和部署命令将请求交给 Core 并显示结果。工作台提供交互式图编辑和配置流程。`pkg` 还支持软件包编写、本地构建及受管理的资格验证。
+
 **帮助与补全。** `isos --help`（也可用 `-h`）、`isos help [command]` 和 `isos <command> --help` 提供帮助。`isos --version`、`isos -v`、`isos -V` 输出版本。隐藏选项 `isos --generate-completion <shell>` 输出补全脚本，支持 bash、elvish、fish、powershell、zsh；帮助、版本和补全不会初始化主目录。
 
 <a id="cli-runtime"></a>
@@ -51,7 +53,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos start` | 请求已启动的管理器启动启用节点并保持前台连接。 |
 | `isos restart` | 请求管理器停止再启动部署，并连接到新运行。 |
 | `isos status [--json]` | 显示工作区状态，包括管理器身份及服务；管理器未运行时显示离线状态。 |
-| `isos deployment start` | 在无界面模式下启动已应用的图，并在所选所有者确认 Run 后返回。 |
+| `isos launch` | 启动已应用的部署，在所选归属方确认 Run 后返回。`isos deployment start` 是此命令的别名。 |
 | `isos deployment status` | 通过管理器查询所选部署。 |
 | `isos deployment stop` | 通过所属进程停止已 Apply 的部署。 |
 | `isos stop [--code-stdin]` | 工作区紧急关闭；可从标准输入读取已配置的停止码。 |
@@ -79,7 +81,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos profile show <name>` | 显示指定 profile 的主目录与存储位置。 |
 | `isos graph new <name> [--template TEMPLATE]` | 在图池中以新名称创建文件。默认模板为 `demo`，可用模板见 `--help`。 |
 | `isos graph check <name>` | 验证已保存的图并为本部署记录其确切修订。 |
-| `isos graph apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。 |
+| `isos apply <name>` | 应用通过检查的修订。编辑文件后需重新检查。`isos graph apply <name>` 是此命令的别名。 |
 | `isos config init [--template TEMPLATE] [--output <path>]` | 初始化图；默认 demo，保留现有文件。 |
 | `isos config show` | 输出已绑定的图。 |
 | `isos config validate <file>` | 检查图准入条件并输出警告。 |
@@ -154,7 +156,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg bind-lineage --graph <file> --from-draft <draft> --uuid-store --center <source> [--revision <sha256> --draft-revision <sha256>]` | 从单独的草稿预览 UUID 图升级。提供两个精确修订以替换保存图。 |
 | `isos pkg config check <pin> [<file>] [--graph-revision <sha256>]` | 检查已保存或草稿配置。提供精确的图修订时检查该部署范围的配置。 |
 | `isos pkg config history <pin>` | 以 JSON 输出当前部署中精确具名或 UUID 槽位最近的显式检查结果。 |
-| `isos pkg new <id> --interface <interface>` | 生成包含相应归属方 SDK 目标的软件包模板。 |
+| `isos pkg new <id> [--interface <interface>]` | 默认创建外部服务目录，或生成所选归属方 SDK 示例。 |
 | `isos pkg build --source <dir> --output <dir>` | 构建目标并导出可验证的发行布局。 |
 | `isos proto generate --source <dir> [--export <symbol>] [--write-lock\|--check]` | 生成软件包模式或审阅 Protobuf 锁。 |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | 在使用 glibc 的 Linux 上，用受信任的本地 CPython 3.12 准备软件包检查器运行环境。 |
@@ -162,12 +164,15 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 | `isos pkg dep add <id-or-uuid> --version <version> --center <source>` | 在源码清单中记录经过签名验证的精确依赖。 |
 | `isos pkg bindings <descriptor> --output <dir> [--check]` | 为受支持的封闭 JSON 记录生成或比对软件包自有的 Rust、Python 和 C++ 绑定。 |
 | `isos pkg requirements --graph <file>` | 编辑包引用后，更新指定已保存图中的需求摘要。 |
+| `isos --profile <name> pkg select <id@version>...` | 用已验证的具名槽位及其依赖替换 profile 选择，无需图。 |
+| `isos pkg install <id@version> --source <absolute-dir> --offline` | 离线构建源码并安装，要求依赖已在本地验证。 |
 | `isos pkg sync [--graph <file>] [--approve-download <digest>]... [--approve-plan <digest>]` | 准备图中指定的精确版本；省略文件时使用部署已绑定的图。 |
-| `isos pkg add-path <checkout> --allow-source-build [--rebind-from <previous-absolute-path>]` | 构建并登记私有源码槽，或显式移动有谱系绑定的检出目录。 |
+| `isos pkg add-path <checkout> [--rebind-from <previous-absolute-path>]` | 构建并登记私有源码槽，或显式移动有谱系绑定的检出目录。 |
 | `isos pkg install [<id>] [install-options]` | 按共享安装选项验证并安装所选软件包。 |
 | `isos pkg install --graph <file> [--approve-download <digest>]... [--approve-plan <digest>]` | 对此图文件复用 pkg sync 的精确版本准备流程。 |
 | `isos pkg update` | 刷新本地已安装包的可升级列表。 |
 | `isos pkg upgrade [id] [--approve-download <digest>]` | 通过包安装器安装上次更新列表选定的发行版；下载批准需要指定 ID。 |
+| `isos pkg init <pin> [--service <instance>] [--values <file>]` | 报告本地先决条件并验证满足条件的配置。 |
 | `isos pkg configure <pin> [--service <instance>]` | 编辑本部署中一个已安装版本的 TOML，并按原修订保存。 |
 | `isos pkg config show <pin>` | 输出该版本当前的包 TOML。 |
 | `isos pkg config validate <pin> <file>` | 按已安装描述符检查 TOML 文件。 |
@@ -184,7 +189,7 @@ TOML 字段由已安装包的描述符提供。保存后重新验证并应用图
 
 **安装选项。** 单包安装器共享 `--version`（默认 `latest`）、`--manifest`、`--asset`、`--allow-unapproved`、`--reinstall`、可重复的 `--approve-download` 和 `--approve-plan`。请使用实际预览中的批准摘要。
 
-`pkg install` 还支持按图准备、本地构建及签名 Center 安装。使用已配置的签名来源时，传入 `--center <source>` 和精确软件包引用。按图准备使用 `--graph`，可带批准摘要。本地构建使用 `--source`，必须指定 `--allow-source-build`。用 `--reinstall` 修复时需要精确发行版。技能、后端和服务安装器会拒绝按图准备及本地构建。版本选择、参数互斥与批准规则见[包操作指南][doc:packages]。
+`pkg install` 还支持按图准备、本地构建及签名 Center 安装。使用已配置的签名来源时，传入 `--center <source>` 和精确软件包引用。按图准备使用 `--graph`，可带批准摘要。显式指定 `--source` 即授权构建该检出目录。用 `--reinstall` 修复时需要精确发行版。技能、后端和服务安装器会拒绝按图准备及本地构建。版本选择、参数互斥与批准规则见[包操作指南][doc:packages]。
 
 <a id="cli-extensions"></a>
 

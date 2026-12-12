@@ -2,53 +2,143 @@
 
 [English][doc:sdk.package.scaffolds:en] | [API][doc:interfaces] > 软件包脚手架
 
-SDK 脚手架提供构建首个软件包所需的文件。`isos pkg new` 创建可编辑的 `isos-package.toml`、起始源码，以及面向所选归属方接口的资格检查用例。
+运行 `isos pkg new` 可创建外部服务目录、软件包源码清单、启动声明和示例配置。
 
 ## 创建软件包
 
-在希望放置软件包目录的位置运行 `isos pkg new`。默认使用软件包 ID 的最后一段，在终端当前目录下新建子目录。例如，`vendor/counter` 创建 `./counter/`。使用 `--output PATH` 可指定其他新目录。相对路径以终端当前目录为基准，目标的父目录须已存在。
+在希望放置软件包目录的位置运行 `isos pkg new`。默认使用软件包 ID 的最后一段，在终端当前目录下新建子目录。例如，`vendor/camera` 创建 `./camera/`。使用 `--output PATH` 可指定其他新目录。相对路径以终端当前目录为基准，目标的父目录须已存在。
 
 ```sh
-isos pkg new vendor/counter
-isos pkg new vendor/counter --output ./counter-dev
+isos pkg new vendor/camera
+isos pkg new vendor/camera --output ./camera-dev
 ```
 
-### 默认生成的文件
+### 默认外部服务目录
 
-默认接口为 `ei.owner.stage.v1`。源码版与安装版使用同一个脚手架和软件包构建接口。
+`launch.json` 为 EOS 相机设备节点声明受管理的外部服务。它将专用套接字路径作为首个参数，并通过 `CAMERA_DEVICE_ID` 传递配置的设备 ID。开发配置位于 `config/package.toml` 的 `[services.camera]` 段。请将可执行文件放在 `bin/service`。
 
 ```text
-counter/
+camera/
 ├── .gitignore
+├── bin/
+├── config/
+│   ├── descriptor.json
+│   └── package.toml
 ├── isos-package.toml
-├── qualification/
-│   └── ei-worker.json
-└── worker.py
+└── launch.json
 ```
 
-构建器读取 `isos-package.toml`，`worker.py` 提供 EI SDK 回显节点。所有脚手架都生成以下 `.gitignore`。
+### 构建、应用和启动
 
-```gitignore
-/target/
-/dist/
-/build/contracts/
-/__pycache__/
+| 角色 | 接口和职责 |
+| --- | --- |
+| [构建器][doc:system.overview.builder] | 将可执行文件放在 `bin/service`，然后运行 `isos pkg build --source . --output dist`。构建器读取 `isos-package.toml`，将可执行文件、配置和服务声明打包，生成 `payload.tar.gz` 和 `release.json`。 |
+| [应用器][doc:system.overview.applier] | 安装归档，用 `isos pkg configure vendor/camera@0.2.0` 保存部署配置。在 EOS 相机节点及兼容的服务适配器上选择精确版本。将 `service_instance` 设为 `camera`，使图中的设备 ID 与配置一致。运行 `isos graph check <name>` 和 `isos apply <name>`，校验并记录服务选择。 |
+| [启动器][doc:system.overview.launcher] | Apply 后，`isos run` 启动已验证的服务并检查健康状态，随后由 EOS 准入路由。管理器为这次运行管理可执行文件、参数及套接字交接，并监督子进程直至 Stop。 |
+
+### Python 和 Rust 服务示例
+
+任选一个作为起点。两个示例均演示打包服务的就绪握手。将服务用于实际相机路由前，请实现 [EOS 服务接口][doc:interfaces.server.eos.eos-package-node-contributions] 中相机所需的操作。
+
+**Python。** 将代码保存为 `bin/service`，运行 `chmod +x bin/service`。目标主机需要 Python 3。
+
+```python
+#!/usr/bin/env python3
+import json
+import os
+import socket
+import struct
+import sys
+
+device = os.environ["CAMERA_DEVICE_ID"]
+generation = os.environ["ISOS_PACKAGE_GENERATION"]
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+    listener.bind(sys.argv[1])
+    listener.listen()
+    while True:
+        connection, _ = listener.accept()
+        with connection, connection.makefile("rb") as request_stream:
+            connection.settimeout(2)
+            try:
+                size, payload_size = struct.unpack("<II", request_stream.read(8))
+                if not 1 <= size <= 65536 or payload_size:
+                    continue
+                request = json.loads(request_stream.read(size))
+                accepted = (
+                    request.get("version") == "2.0.0"
+                    and request.get("op") == "health"
+                    and request.get("node") == device
+                    and request.get("generation_id") == generation
+                )
+                reply = json.dumps({
+                    "version": "2.0.0", "id": request["id"], "ok": accepted,
+                    "accepted": accepted, "generation_id": generation,
+                    "features": ["strict-socket-v1"],
+                }).encode()
+                connection.sendall(struct.pack("<II", len(reply), 0) + reply)
+            except (OSError, ValueError, TypeError, AttributeError, KeyError, struct.error):
+                continue
 ```
 
-`qualification/ei-worker.json` 声明节点和端口、输入、预期输出及应被拒绝的输入。
+**Rust。** 创建使用 2024 edition 并依赖 `serde_json` 的 Rust 二进制 crate，将代码保存为 `src/main.rs`。用 Cargo 构建后，将 release 可执行文件复制到 `bin/service`。
 
-```json
-{
-  "schema_version": 1,
-  "cases": [{"expected_output": {"text": "hello"}, "input": {"text": "hello"}, "input_port": "text", "invalid_input": {"text": 7}, "node_type": "ei.cognition.pkg_vendor_counter.echo@v0.2", "output_port": "result"}]
+```rust
+use serde_json::{Value, json};
+use std::{
+    env,
+    io::{Read, Write},
+    os::unix::net::{UnixListener, UnixStream},
+    time::Duration,
+};
+
+fn reply(mut stream: UnixStream, device: &str, generation: &str) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    let mut header = [0u8; 8];
+    stream.read_exact(&mut header)?;
+    let size = u32::from_le_bytes(header[..4].try_into().unwrap());
+    if !(1..=65536).contains(&size) || header[4..] != [0; 4] {
+        return Ok(());
+    }
+    let mut metadata = vec![0; size as usize];
+    stream.read_exact(&mut metadata)?;
+    let request: Value = serde_json::from_slice(&metadata)?;
+    let accepted = request["version"] == "2.0.0"
+        && request["op"] == "health"
+        && request["node"] == device
+        && request["generation_id"] == generation;
+    let body = serde_json::to_vec(&json!({
+        "version": "2.0.0", "id": request["id"], "ok": accepted,
+        "accepted": accepted, "generation_id": generation,
+        "features": ["strict-socket-v1"],
+    }))?;
+    stream.write_all(&(body.len() as u32).to_le_bytes())?;
+    stream.write_all(&[0; 4])?;
+    stream.write_all(&body)
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let device = env::var("CAMERA_DEVICE_ID")?;
+    let generation = env::var("ISOS_PACKAGE_GENERATION")?;
+    let socket = env::args_os().nth(1).ok_or("expected a socket path")?;
+    let listener = UnixListener::bind(socket)?;
+    for stream in listener.incoming() {
+        if let Err(error) = stream.and_then(|stream| reply(stream, &device, &generation)) {
+            eprintln!("{error}");
+        }
+    }
+    Ok(())
 }
 ```
 
-使用 `--interface isos_node_v1` 选择 EOS C++ 软件节点，使用 `--with-check` 添加软件包配置，使用 `--with-proto` 添加 `proto/types.proto`。构建阶段才生成 `release.json` 和软件包归档。
+### 可选的归属方 SDK 示例
+
+使用 `--interface ei.owner.stage.v1` 生成 Python EI 回显工作进程，或用 `--interface isos_node_v1` 生成 C++ EOS 计数器。这些显式选择的示例包含实现源码和资格检查用例。选定任一接口后，可用 `--with-check` 添加检查器，或用 `--with-proto` 生成示例 Protobuf 声明。
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。下方默认 EI 示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
+[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。下方显式选择的 EI 工作进程示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
 
 ```toml
 package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
@@ -125,7 +215,7 @@ sources = ["example/types.proto"]
 使用 `--with-proto` 创建 EI 工作进程或 EOS C++ 节点脚手架。脚手架包含一份普通 `proto/types.proto`、一份实现和一个验收探针，并为各端口绑定示例类型。在 Protobuf 中编辑载荷，然后审阅生成的契约并构建。
 
 ```sh
-isos pkg new example/counter --with-proto
+isos pkg new example/counter --interface ei.owner.stage.v1 --with-proto
 cd counter
 ```
 
@@ -161,7 +251,7 @@ isos pkg verify dist/release.json dist/payload.tar.gz
 isos pkg new vendor/camera --interface isos_node_v1 --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
-isos pkg add-path "$PWD/camera" --allow-source-build
+isos pkg add-path "$PWD/camera"
 isos pkg config check vendor/camera@source
 ```
 
@@ -201,7 +291,7 @@ cd camera
 isos pkg prepare-checker-runtime
 isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
-isos pkg add-path . --allow-source-build
+isos pkg add-path .
 isos pkg config check vendor/camera@source
 ```
 
@@ -277,7 +367,7 @@ isos pkg dep add vendor/imaging --version 1.1.0 --center lab
 
 ## 为 EI 工作进程生成脚手架
 
-使用 `isos pkg new vendor/echo` 创建 Python 工作进程。构建使用产品自带的 EI SDK，或开发环境显式选择的兼容解释器。构建、导出及端口声明见 [EI 编写指南][doc:sdk.ei.authoring]。
+使用 `isos pkg new vendor/echo --interface ei.owner.stage.v1` 创建 Python 工作进程。构建使用产品自带的 EI SDK，或开发环境显式选择的兼容解释器。构建、导出及端口声明见 [EI 编写指南][doc:sdk.ei.authoring]。
 
 ## 为 C++ EOS 软件节点生成脚手架
 
@@ -287,7 +377,7 @@ C++ 脚手架包含[原生 v1 头文件及封装][doc:sdk.native]、CMake 目标
 isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
-isos pkg add-path ./counter --allow-source-build
+isos pkg add-path ./counter
 ```
 
 C++ 脚手架生成以下目录。源码入口的 `nodes` 为 `[{ interface = "isos_node_v1", target = "eos-node" }]`，与 `CMakeLists.txt` 声明的目标一致。
@@ -328,6 +418,7 @@ isos_add_eos_node(eos-node node.cpp)
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api_cn.md>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk_cn.md>
 [doc:sdk.native]: <../node/native_cn.md>
@@ -335,4 +426,7 @@ isos_add_eos_node(eos-node node.cpp)
 [doc:sdk.package.package-release-contract]: <manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <qualification_cn.md>
 [doc:sdk.package.scaffolds:en]: <../../../docs/api/package/scaffolds.md>
+[doc:system.overview.applier]: <../../architecture_cn.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <../../architecture_cn.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <../../architecture_cn.md#doc-system-overview-launcher>
 <!-- doc-links:end -->

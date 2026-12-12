@@ -3,7 +3,7 @@ use crate::{
   domain::packages,
   app::cli::{
     AuthCommand, Cli, CommandLine, ProfileCommand, DemoCommand, DeploymentCommand, config_command,
-    library, package_command, print_init_summary, services_command,
+    library, package, print_init_summary, services_command,
   },
   app::config,
   runtime::owners::core_setup,
@@ -51,17 +51,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
       println!("{}", serde_json::to_string_pretty(&result)?);
       return Ok(());
     }
-    Some(CommandLine::Packages {
-      command:
-        crate::app::cli::PackageCommand::Bindings {
-          descriptor,
-          output,
-          check,
-        },
-    }) => return crate::app::cli::bindings::generate(descriptor, output, *check),
-    Some(CommandLine::Packages { command }) if crate::app::cli::authoring::run(command)? => {
-      return Ok(());
-    }
+    Some(CommandLine::Packages { command }) if package::run_early(command)? => return Ok(()),
     Some(CommandLine::Proto {
       command:
         crate::app::cli::ProtoCommand::Generate {
@@ -72,18 +62,12 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
           check,
         },
     }) => {
-      return crate::app::cli::authoring::generate_proto(
-        source,
-        output.as_deref(),
-        exports,
-        *write_lock,
-        *check,
-      );
+      return package::generate_proto(source, output.as_deref(), exports, *write_lock, *check);
     }
     Some(CommandLine::Type { command }) => return command.run(),
     Some(CommandLine::Install { source }) => return crate::app::cli::install(source),
     Some(CommandLine::BuildOfficialBindings { output }) => {
-      return crate::app::cli::bindings::generate_official(output);
+      return package::generate_official(output);
     }
     Some(CommandLine::Update) => return crate::app::cli::update(),
     Some(CommandLine::Upgrade { version }) => return crate::app::cli::upgrade(version.as_deref()),
@@ -102,6 +86,12 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
   };
   match command {
     CommandLine::Graph { command } => crate::app::cli::graph::run(&paths, &name, command)?,
+    CommandLine::Apply { name: graph } => crate::app::cli::graph::run(
+      &paths,
+      &name,
+      crate::app::cli::graph::GraphCommand::Apply { name: graph },
+    )?,
+    CommandLine::Launch => crate::app::foreground::start_detached(&paths, &name)?,
     CommandLine::Node { command } => crate::app::cli::node::run(&paths, &name, command)?,
     CommandLine::Echo(args) => crate::app::cli::node::run(
       &paths,
@@ -423,7 +413,7 @@ pub(crate) fn run(cli: Cli) -> Result<()> {
     }
     CommandLine::Doctor => crate::app::cli::doctor(&paths, &name)?,
     CommandLine::Config { command } => config_command(&paths, &name, command)?,
-    CommandLine::Packages { command } => package_command(&paths, &name, command)?,
+    CommandLine::Packages { command } => package::run(&paths, &name, command)?,
     CommandLine::Skills { command } => library(&paths, &name, "skills", command)?,
     CommandLine::Services { command } => services_command(&paths, &name, command)?,
     CommandLine::Backends { command } => library(&paths, &name, "backends", command)?,

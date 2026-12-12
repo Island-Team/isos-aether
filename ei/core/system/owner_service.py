@@ -1002,7 +1002,7 @@ class _Handler(socketserver.StreamRequestHandler):
     if op == "result":
       return self._result(request)
     if op in {"robot-input", "robot-status"}:
-      from ei.node.bridge.command.robot_owner import robot_input
+      from ei.node.bridge.command.robot.owner import robot_input
 
       return robot_input(request, self.server, status=op == "robot-status")
     if op == "model-monitor":
@@ -1121,7 +1121,7 @@ class _Handler(socketserver.StreamRequestHandler):
           if pair and isinstance(peer.get("path"), str):
             eos_sessions[peer["path"]] = pair[1]
       if eos_path is None and eos_paths and isinstance(endpoints, dict):
-        from ei.node.bridge.input.trigger_owner import activation_eos_path
+        from ei.node.bridge.input.trigger.owner import activation_eos_path
 
         eos_path = activation_eos_path(request["graph"], endpoints, eos_paths)
       directory = Path(
@@ -1363,13 +1363,13 @@ class _Handler(socketserver.StreamRequestHandler):
     }
 
   def _activate(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.bridge.input.trigger_owner import activate
+    from ei.node.bridge.input.trigger.owner import activate
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return activate(request, server, post=server.post_eos_owner, log=_core_log)
 
   def _result(self, request: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    from ei.node.bridge.input.trigger_owner import result
+    from ei.node.bridge.input.trigger.owner import result
 
     server: _OwnerServer = self.server  # type: ignore[assignment]
     return result(request, server, post=server.post_eos_owner)

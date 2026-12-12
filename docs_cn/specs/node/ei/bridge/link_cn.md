@@ -25,8 +25,21 @@ Gateway 转发显式提供的 EOS 资源、健康与操作结果，不主动轮�
 
 Stop 关闭输入。直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
+## 配置参考
+
+**`ei.bridge.link.gateway@v0.2`**
+
+<!-- ei-node:ei.bridge.link.gateway@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.link.gateway@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.link:en]: <../../../../../docs/specs/node/ei/bridge/link.md>
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

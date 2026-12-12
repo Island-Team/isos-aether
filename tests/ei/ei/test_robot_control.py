@@ -8,6 +8,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
 from ei.lib.node import Runtime, compile_node
 from ei.lib.node.types import NodeContext
 from ei.node.bridge.command.robot import RobotControl
@@ -342,7 +343,7 @@ def test_owner_binding_uses_unix_admission_and_fences_identity(
   import socketserver
   from types import SimpleNamespace
 
-  from ei.node.bridge.command.robot_owner import bind_robot, robot_input
+  from ei.node.bridge.command.robot.owner import bind_robot, robot_input
 
   calls = []
   reads = [0]

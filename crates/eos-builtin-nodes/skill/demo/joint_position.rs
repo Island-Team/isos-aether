@@ -1,3 +1,6 @@
+#[path = "joint_position/native.rs"]
+pub(crate) mod native;
+
 const DEMO_DELTA: [f64; 6] = [0.05, -0.04, 0.03, -0.02, 0.01, -0.01];
 use serde_json::{json, Value};
 

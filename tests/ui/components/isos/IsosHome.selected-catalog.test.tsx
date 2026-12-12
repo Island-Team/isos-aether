@@ -144,7 +144,7 @@ it('keeps the newer selected graph when an older refresh completes late', async 
 
 it('keeps Stop callable while a Run request is pending', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
+  mocks.snapshot.mockResolvedValue({ ...snapshot('b'.repeat(64)), selected: null, reason: 'Selected node type catalog is unavailable.' });
   const stopped = { ...status, state: 'stopped', run_id: null } as ProcessStatus;
   mocks.status.mockResolvedValueOnce(status).mockResolvedValue(stopped);
   let finishRun!: (value: ProcessStatus) => void;
@@ -155,6 +155,7 @@ it('keeps Stop callable while a Run request is pending', async () => {
   const openLogs = vi.fn();
   await act(async () => root.render(<IsosHome lang="en" onOpenGraph={() => undefined} onOpenLogs={openLogs} graphDirty={false} />));
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === text)!;
+  expect(container.textContent).toContain('Graph notice: Selected node type catalog is unavailable.');
   await act(async () => button('Run').click());
   expect(openLogs).toHaveBeenCalledOnce();
   expect((button('Stop') as HTMLButtonElement).disabled).toBe(false);

@@ -90,6 +90,11 @@ fn startup_control(name: &str) -> Option<Arc<StartupControl>> {
   startups().lock().ok()?.get(name).cloned()
 }
 
+pub(super) fn startup_cancelled(name: &str) -> bool {
+  INTERRUPTED.load(Ordering::SeqCst)
+    || startup_control(name).is_some_and(|control| control.cancel.load(Ordering::SeqCst))
+}
+
 fn startup_phase(name: &str, phase: impl Into<String>) {
   if let Some(control) = startup_control(name)
     && let Ok(mut current) = control.phase.lock()
@@ -643,10 +648,15 @@ fn read_run_graph(
   let source = fs::read_to_string(&graph_path)?;
   ensure!(is_current(&source), "saved graph is not a three-core graph");
   let revision = graph_contract::revision(source.as_bytes());
-  if let Some(expected) = expected {
-    ensure!(
-      expected == revision,
-      "saved graph revision changed; reload before run"
+  if expected.is_some_and(|expected| expected != revision) {
+    return Err(
+      graph_contract::Diagnostic {
+        path: "/revision".into(),
+        code: "revision_conflict",
+        message: "saved graph revision changed; reload before run".into(),
+        context: Default::default(),
+      }
+      .into(),
     );
   }
   let graph = graph_contract::parse(source.as_bytes())?.value;

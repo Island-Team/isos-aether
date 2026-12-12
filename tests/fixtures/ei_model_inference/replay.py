@@ -26,8 +26,7 @@ from ei.core.system.owner_service import (
   _post_owner,
 )
 from ei.lib.node import Runtime
-from ei.node.cognition.model.infer import ModelInference
-from ei.node.cognition.model.infer_types import NODE_TYPE
+from ei.node.cognition.model.infer import NODE_TYPE, ModelInference
 
 
 def red_image() -> str:

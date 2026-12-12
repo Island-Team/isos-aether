@@ -30,6 +30,8 @@ Apply requires the graph-pool file’s exact current revision.
 
 `<...>` marks a required value, `[...]` an optional argument and `...` repetition. Global `--profile <name>` selects a profile; `--deployment <name>` selects a deployment (default `default`, also set by `ISOS_DEPLOYMENT`). `packages` is an alias for `pkg`.
 
+Graph and deployment commands pass requests to Core and show the result. Workbench provides the interactive graph and configuration workflows. `pkg` also supports package authoring, local builds, and managed qualification.
+
 **Help and completion.** Use `isos --help` (also `-h`), `isos help [command]` or `isos <command> --help` for help. `isos --version`, `isos -v` and `isos -V` print the version. The hidden `isos --generate-completion <shell>` emits completion scripts for bash, elvish, fish, powershell or zsh; help, version and completion do not initialize a home.
 
 <a id="cli-runtime"></a>
@@ -48,7 +50,7 @@ Apply requires the graph-pool file’s exact current revision.
 | `isos start` | Ask the running manager to start enabled nodes and stay attached to the run. |
 | `isos restart` | Ask the manager to stop and start the deployment and attach to the new run. |
 | `isos status [--json]` | Show workspace status including manager identity and services. Use offline status when the manager is down. |
-| `isos deployment start` | Start the applied graph headlessly and return after the selected owners acknowledge Run. |
+| `isos launch` | Start the applied deployment and return after the selected owners acknowledge Run. `isos deployment start` is an alias. |
 | `isos deployment status` | Query the selected deployment through its manager. |
 | `isos deployment stop` | Stop the applied deployment through its owners. |
 | `isos stop [--code-stdin]` | Emergency workspace shutdown; optionally read the configured stop code from stdin. |
@@ -76,7 +78,7 @@ Apply requires the graph-pool file’s exact current revision.
 | `isos profile show <name>` | Show one profile’s home and store. |
 | `isos graph new <name> [--template TEMPLATE]` | Create a pool file under a new name. The default is `demo`. Run the command with `--help` for available templates. |
 | `isos graph check <name>` | Validate the saved graph and record its exact revision for this deployment. |
-| `isos graph apply <name>` | Apply the checked revision. Check again after editing the file. |
+| `isos apply <name>` | Apply the checked revision. Check again after editing the file. `isos graph apply <name>` is an alias. |
 | `isos config init [--template TEMPLATE] [--output <path>]` | Initialize a graph. The default is `demo`, and existing files are preserved. |
 | `isos config show` | Print the bound graph. |
 | `isos config validate <file>` | Check graph admission and print warnings. |
@@ -151,7 +153,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg bind-lineage --graph <file> --from-draft <draft> --uuid-store --center <source> [--revision <sha256> --draft-revision <sha256>]` | Preview a UUID graph upgrade from a separate draft. Supply both exact revisions to replace the saved graph. |
 | `isos pkg config check <pin> [<file>] [--graph-revision <sha256>]` | Check saved or draft values. An exact saved graph revision selects the package’s deployment scope. |
 | `isos pkg config history <pin>` | Print recent explicit Check outcomes as JSON for the exact named or UUID slot in this deployment. |
-| `isos pkg new <id> --interface <interface>` | Scaffold a package with an owner-specific SDK target. |
+| `isos pkg new <id> [--interface <interface>]` | Create an external service layout by default or generate the selected owner SDK sample. |
 | `isos pkg build --source <dir> --output <dir>` | Build targets and export a verified release layout. |
 | `isos proto generate --source <dir> [--export <symbol>] [--write-lock\|--check]` | Generate package schemas or review the Protobuf lock. |
 | `isos pkg prepare-checker-runtime [--python <path>] [--output <dir>]` | Prepare a package checker runtime from trusted local CPython 3.12 on glibc Linux. |
@@ -159,12 +161,15 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 | `isos pkg dep add <id-or-uuid> --version <version> --center <source>` | Record an exact signed dependency in the source manifest. |
 | `isos pkg bindings <descriptor> --output <dir> [--check]` | Generate or compare package-owned Rust, Python, and C++ bindings for a supported closed JSON record. |
 | `isos pkg requirements --graph <file>` | Refresh the requirements summary in the specified saved graph after editing package references. |
+| `isos --profile <name> pkg select <id@version>...` | Replace profile selections with verified named pins and their dependencies without a graph. |
+| `isos pkg install <id@version> --source <absolute-dir> --offline` | Build and install from local source and already verified dependencies with networking disabled. |
 | `isos pkg sync [--graph <file>] [--approve-download <digest>]... [--approve-plan <digest>]` | Prepare the graph’s exact pins. Omitting the file selects the deployment binding. |
-| `isos pkg add-path <checkout> --allow-source-build [--rebind-from <previous-absolute-path>]` | Build and register a private source slot, or explicitly move a lineaged checkout. |
+| `isos pkg add-path <checkout> [--rebind-from <previous-absolute-path>]` | Build and register a private source slot, or explicitly move a lineaged checkout. |
 | `isos pkg install [<id>] [install-options]` | Verify and install one selected package using the shared install options. |
 | `isos pkg install --graph <file> [--approve-download <digest>]... [--approve-plan <digest>]` | Use the same exact-pin preparation as pkg sync with this graph file. |
 | `isos pkg update` | Refresh the upgrade list for locally installed packages. |
 | `isos pkg upgrade [id] [--approve-download <digest>]` | Install releases selected from the last update through the package installer. Download approval requires an ID. |
+| `isos pkg init <pin> [--service <instance>] [--values <file>]` | Report local prerequisites and validate the configuration used to satisfy them. |
 | `isos pkg configure <pin> [--service <instance>]` | Edit TOML for one installed pin in this deployment and save against its original revision. |
 | `isos pkg config show <pin>` | Print the pin’s current package TOML. |
 | `isos pkg config validate <pin> <file>` | Check a TOML file against the installed descriptor. |
@@ -181,7 +186,7 @@ The installed package descriptor supplies the TOML fields. After saving, validat
 
 **Install options.** Single-package installers share `--version` (default `latest`), `--manifest`, `--asset`, `--allow-unapproved`, `--reinstall`, repeatable `--approve-download` and `--approve-plan`. Use digests from the actual preview.
 
-Use `pkg install` for graph preparation, local builds and signed Center installation. For a configured signed source, give `--center <source>` and an exact package pin. Graph preparation takes `--graph` and optional approval digests. A local build takes `--source` and requires `--allow-source-build`. Repair with `--reinstall` requires an exact release. The skill, backend and service installers reject graph preparation and local builds. See the [package operator guide][doc:packages] for pins, conflicts and approval rules.
+Use `pkg install` for graph preparation, local builds and signed Center installation. For a configured signed source, give `--center <source>` and an exact package pin. Graph preparation takes `--graph` and optional approval digests. An explicit `--source` checkout authorizes its build. Repair with `--reinstall` requires an exact release. The skill, backend and service installers reject graph preparation and local builds. See the [package operator guide][doc:packages] for pins, conflicts and approval rules.
 
 <a id="cli-extensions"></a>
 

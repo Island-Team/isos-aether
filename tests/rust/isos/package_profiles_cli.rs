@@ -136,15 +136,87 @@ fn package_free_graph_install_preserves_bytes_and_isolates_logs() {
   assert_eq!(fs::read(&file).unwrap(), before);
   let first_home = Path::new(first["home"].as_str().unwrap());
   let second_home = Path::new(second["home"].as_str().unwrap());
-  assert!(first_home.join("data/isos").exists());
-  assert!(!second_home.join("data/isos").exists());
+  assert!(first_home.join("data/isos/state/logging").exists());
+  assert!(!second_home.join("data/isos/state/logging").exists());
 }
 #[test]
-fn profiles_select_distinct_versions_and_uninstall_protects_references() {
+fn default_profiles_have_private_stores_and_select_without_binding_a_graph() {
   let temp = tempfile::tempdir().unwrap();
   let root = temp.path();
   let first = create(root, "one");
   let second = create(root, "two");
+  let home = Path::new(first["home"].as_str().unwrap());
+  let store = Path::new(first["store"].as_str().unwrap());
+  assert_eq!(store, home.join("data/isos/state/packages"));
+  assert_ne!(first["store"], second["store"]);
+  linked_package(root, "one", "1.0.0");
+  success(command(
+    root,
+    &["--profile", "one", "pkg", "select", "test/node@1.0.0"],
+  ));
+  let selection_path = home.join("config/package-selections.json");
+  let selection: Value = serde_json::from_slice(&fs::read(&selection_path).unwrap()).unwrap();
+  let schema: Value = serde_json::from_str(include_str!(
+    "../../../contract/foundation/schemas/package/profile-selections.v1.json"
+  ))
+  .unwrap();
+  assert!(
+    jsonschema::validator_for(&schema)
+      .unwrap()
+      .is_valid(&selection)
+  );
+  assert_eq!(selection, json!({"test/node":"1.0.0"}));
+  assert!(!home.join("config/deployments/default.graph.json").exists());
+  assert!(
+    !command(
+      root,
+      &["--profile", "two", "pkg", "select", "test/node@1.0.0"]
+    )
+    .status
+    .success()
+  );
+  assert!(
+    !command(
+      root,
+      &["--profile", "one", "pkg", "select", "test/node@2.0.0"]
+    )
+    .status
+    .success()
+  );
+  assert_eq!(
+    serde_json::from_slice::<Value>(&fs::read(selection_path).unwrap()).unwrap(),
+    selection
+  );
+  success(command(
+    root,
+    &["--profile", "one", "pkg", "select", "--clear"],
+  ));
+  let cleared: Value =
+    serde_json::from_slice(&fs::read(home.join("config/package-selections.json")).unwrap())
+      .unwrap();
+  assert_eq!(cleared, json!({}));
+}
+
+#[test]
+fn profiles_select_distinct_versions_and_uninstall_protects_references() {
+  let temp = tempfile::tempdir().unwrap();
+  let root = temp.path();
+  let shared = root.join("shared-store");
+  let create_shared = |name| -> Value {
+    serde_json::from_slice(&success(command(
+      root,
+      &[
+        "profile",
+        "create",
+        name,
+        "--store",
+        shared.to_str().unwrap(),
+      ],
+    )))
+    .unwrap()
+  };
+  let first = create_shared("one");
+  let second = create_shared("two");
   for (profile, version) in [("one", "1.0.0"), ("two", "2.0.0")] {
     linked_package(root, profile, version);
     let file = graph(root, Some(version));
@@ -206,7 +278,18 @@ fn profiles_select_distinct_versions_and_uninstall_protects_references() {
 fn named_profile_uninstall_respects_unregistered_default_home_run() {
   let temp = tempfile::tempdir().unwrap();
   let root = temp.path();
-  let profile = create(root, "empty");
+  let store = root.join("xdg-data/island/isos/state/packages");
+  let profile: Value = serde_json::from_slice(&success(command(
+    root,
+    &[
+      "profile",
+      "create",
+      "empty",
+      "--store",
+      store.to_str().unwrap(),
+    ],
+  )))
+  .unwrap();
   linked_package(root, "empty", "1.0.0");
   let legacy_runtime = root.join("xdg-runtime/isos");
   fs::create_dir_all(&legacy_runtime).unwrap();

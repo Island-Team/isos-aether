@@ -12,16 +12,15 @@ import hashlib
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError, HttpLimits
-from ei.node.cognition.model.infer_client import (
+from ei.node.cognition.model.infer.client import (
   LlamaClient,
   LlamaClientError,
   OpenAIClient,
 )
-from ei.node.cognition.model.infer_types import DirectMediaSettings, InferenceSettings
 from ei.node.cognition.model.model import (
   ImagePart,
   InferenceControl,
@@ -29,6 +28,9 @@ from ei.node.cognition.model.model import (
   LargeInferenceRequest,
   compact_json,
 )
+
+if TYPE_CHECKING:
+  from ei.node.cognition.model.infer import InferenceSettings
 
 
 class InferenceAdmissionError(ValueError):
@@ -50,6 +52,8 @@ class InferenceNode:
     max_text_bytes: int | None = None,
     token_limits: tuple[int, int] | None = None,
   ) -> None:
+    from ei.node.cognition.model.infer import DirectMediaSettings, InferenceSettings
+
     settings_type = DirectMediaSettings if direct_media else InferenceSettings
     self.settings = (
       settings

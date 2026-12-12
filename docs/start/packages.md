@@ -18,7 +18,7 @@ Authors use the **SDK** to declare package contributions such as nodes, datatype
 | Center source ID, such as `lab` | A locally configured Center with a trusted signing key and an allowed set of package namespaces. A mirror carries the origin’s signed snapshot. |
 | Node type, datatype, and node path | The type declares an owner (`isos`, `ei`, or `eos`) and its interface. A datatype identifies the payload. A node path selects an instance in the graph, such as `eos/primary/hardware/base/mobile-base`. |
 | Service, resource, and node-set IDs | Package-local names for managed entrypoints, declared resources, and reusable groups of nodes. A package-relative path selects a file inside the archive. |
-| Home, profile, and deployment | The home holds local state. A profile selects a home and package pins from a shared store. A deployment binds a saved graph and its local package configuration. |
+| Home, profile, and deployment | The home holds local state. A profile selects a home and exact pins from its package store. A deployment binds a saved graph and its local package configuration. |
 
 </details>
 
@@ -57,7 +57,7 @@ The manager resolves exact package dependencies and rejects cycles and version c
 
 ## Launch profiles
 
-A launch profile selects at most one version per package ID from a shared store. Use separate profiles for graphs requiring different versions. Profiles isolate configuration, deployment state, logs and sockets; package releases remain side by side in the store. Concurrent profiles need distinct HTTP/UI ports in their owner configuration; profile selection does not allocate public ports. The [graph contract][doc:sdk.node.requirements] owns saved requirements and product bounds.
+A launch profile selects at most one version per package ID. Use a separate profile for each graph. New profiles default to physically separate homes for configuration, deployment state, packages, logs, and sockets. Concurrent profiles need distinct HTTP/UI ports in their owner configuration; profile selection does not allocate public ports. The [graph contract][doc:sdk.node.requirements] owns saved requirements and product bounds.
 
 For a graph bound to UUID storage, run `isos --profile NAME pkg sync --graph FILE` to record its exact UUIDs, versions and receipt digests in the profile. This step also applies when a named slot previously used the same ID and version. Changing the selected archive requires a stopped profile and a new Apply. Use separate profiles when different Centers supply the same ID and version under different UUIDs.
 
@@ -72,11 +72,13 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 isos --profile demo config validate /absolute/demo.nodes.json
 ```
 
-Named profile homes default to `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`. Custom home and store paths must be absolute. The default shared store retains the installed-user package location. Profile creation records graph requirements and binds a graph without downloading packages, applying or starting it. The graph is copied to `<profile-home>/config/graph-pool/profile.nodes.json` and bound to deployment `default`; use that saved pool file and its SHA-256 revision for Apply. `profile show NAME` reports the home and store paths. `--profile NAME` selects the home before configuration or child launch; do not combine it with explicit `ISOS_HOME`. Without `--profile`, existing home selection continues to apply.
+Named profile homes default to `${XDG_DATA_HOME:-~/.local/share}/island/isos/profiles/<name>`. Custom home and store paths must be absolute. New profiles store packages at `<profile-home>/data/isos/state/packages/`. Pass `--store` to share a store explicitly. Existing profiles keep their registered store paths. With `--graph`, profile creation records requirements and binds the graph without downloading, applying, or starting it. The graph is copied to `<profile-home>/config/graph-pool/profile.nodes.json` and bound to deployment `default`; use that saved pool file and its SHA-256 revision for Apply. `profile show NAME` reports the home and store paths. `--profile NAME` selects the home before configuration or child launch; do not combine it with explicit `ISOS_HOME`. Without `--profile`, existing home selection continues to apply.
 
 Installation checks the running IsOS version against graph requirements and verifies each package's declared compatibility. `-v`, `-V` and `--version` report the product version; help and version exit without initializing a home. A profile selects packages for the current product binary; use explicit [product upgrades](#updates-upgrades-and-removal) when another compatible IsOS binary is needed.
 
-After installation, configure packages, validate, Apply the saved revision and Run through first use. All applied deployments in a profile must agree on package versions. Change selections only while stopped and Apply again before Run. Only the selected package version is available to profile catalogs and execution. `pkg list` remains a shared-store inventory and can show additional installed versions; visibility there does not select them. Failed installation preserves prior selections, although completed independent downloads may remain cached.
+After installation, configure packages, validate, Apply the saved revision and Run through first use. All applied deployments in a profile must agree on package versions. Change selections only while stopped and Apply again before Run. Only the selected package version is available to profile catalogs and execution. `pkg list` inventories the current profile store and can show additional installed versions; visibility there does not select them. Failed installation preserves prior selections, although completed independent downloads may remain cached.
+
+**Standalone package environment.** Omit `--graph` to create a package-only profile. After installation, run `isos --profile NAME pkg select ID@VERSION [ID@VERSION ...]`. It replaces the selection with those installed named slots and their verified local dependencies without requiring a graph. Use `pkg select --clear` to release all selections while stopped. Use `pkg sync` for graph-bound UUID selections. The profile’s `config/package-selections.json` stores the runtime list. The [selection schema](../../contract/foundation/schemas/package/profile-selections.v1.json) lives with the shared contracts.
 
 <a id="discover-and-inspect"></a>
 
@@ -228,7 +230,7 @@ For development, link an explicit manifest and payload directory or install from
 
 ```sh
 isos pkg link vendor/camera RELEASE /absolute/payload --manifest /absolute/release.json
-isos pkg add-path ./package-checkout --allow-source-build
+isos pkg add-path ./package-checkout
 ```
 
 A link records accepted metadata and a payload fingerprint; changing linked bytes requires explicit relink.
@@ -237,7 +239,16 @@ Linking requires a verified manifest. If you omit `--manifest`, the payload dire
 
 Source installation uses the current checkout on disk, including uncommitted edits and directories without Git. Commit identity does not gate development builds. Only explicit source installation builds current disk content and verifies the resulting payload; a failed build preserves the earlier candidate and rejects the operation. Catalog packages never silently switch to a source checkout.
 
-`pkg add-path` resolves the checkout path, runs the explicitly approved source build, and registers the verified package in its development `source` slot. Supply `--id namespace/name` to reject mismatched build output. Repeat the command to prepare changed source. For an exact numeric slot use `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build`.
+`pkg add-path` resolves the checkout path, runs the explicitly approved source build, and registers the verified package in its development `source` slot. Supply `--id namespace/name` to reject mismatched build output. Repeat the command to prepare changed source. For an exact numeric slot use `pkg install --source /absolute/package-checkout --version '<exact-version>'`.
+
+**Offline source install.** Use `--offline` with `--source` after preparing the local build dependencies. Linux `unshare` must support user and network namespaces. The builder runs inside a separate network namespace. All exact package dependencies must already be verified in the selected store. The install never looks up catalogs or downloads dependencies. It writes to the chosen profile, which can bind a graph or use an explicit `pkg select` list.
+
+```sh
+isos profile create mujoco-demo --graph /absolute/demo-mujoco.nodes.json
+isos --profile mujoco-demo pkg install island/mujoco-sim@source \
+  --source /absolute/isos-mujoco-sim --offline
+isos --profile mujoco-demo pkg list --json
+```
 
 **Source selection.** `pkg list` shows a package origin label (`release`, `source`, or `link`) alongside its actual version. For development, use `"version":"source"` in each package reference and the graph requirements summary after registering its checkout with the explicit source-install command above. Install with `--version source` to populate the `source` slot. The build manifest retains its numeric version, while graph references and `pkg configure` select the installed slot by `@source`. Missing bindings reject preparation; they never fall back to a catalog release.
 
@@ -280,14 +291,14 @@ To upgrade an already bound UUID graph, install the intended release and edit th
 
 Sync reads the graph without changing its bytes or pins. It verifies installed releases and installs missing exact versions; it never resolves `latest` or upgrades a pin. Missing catalog packages use the existing exact-asset preview and digest approval, including repeatable `--approve-download '<approval-digest>'` arguments for noninteractive approval of multiple exact assets.
 
-An explicit successful `pkg install --source /absolute/package-checkout --version '<exact-version>' --allow-source-build` records a package-level source binding in local `config/package-sources.json`. This remembers authorization to build that checkout for the package ID, including missing versions selected by later graphs. Sync uses that binding only for missing pins and reuses verified installed source files without rebuilding; it never infers a checkout from another version’s receipt or discovers nearby directories. Existing source installations need one explicit source reinstall to register their binding. The selected checkout builds its current disk content and must produce the requested exact version; a failed bound source build preserves the previous candidate and rejects synchronization without falling back to the catalog. Already installed approved catalog pins retain their verified bytes and do not switch to source. Sync needs no additional source-build flag after registration.
+An explicit successful `pkg install --source /absolute/package-checkout --version '<exact-version>'` records a package-level source binding in local `config/package-sources.json`. This remembers authorization to build that checkout for the package ID, including missing versions selected by later graphs. Sync uses that binding only for missing pins and reuses verified installed source files without rebuilding; it never infers a checkout from another version’s receipt or discovers nearby directories. Existing source installations need one explicit source reinstall to register their binding. The selected checkout builds its current disk content and must produce the requested exact version; a failed bound source build preserves the previous candidate and rejects synchronization without falling back to the catalog. Already installed approved catalog pins retain their verified bytes and do not switch to source. Sync needs no additional source-build flag after registration.
 
 The local binding file maps package IDs to absolute checkout directories in `sources`. Its optional `lineages` object maps the same IDs to their verified UUIDs. An absent file means no bindings. The file is limited to 256 source entries and 1 MiB. IsOS checks checkout existence and build identity for selected sources. A missing checkout for an unrelated package does not block Sync. A multi-package Sync publishes verified releases one at a time and retains completed independent installations if a later package fails.
 
 For a package with a verified UUID, the initial registration binds its ID, UUID and checkout. Subsequent builds of that ID must retain the UUID. A different ID cannot register the same UUID in the same source registry. An existing verified `source` receipt preserves this protection for a binding recorded before the registry included UUIDs. To move the checkout for the same logical package, add the new path with `--rebind-from` and the previous absolute path as recorded by IsOS. The old checkout can already be gone. Use a distinct ID and UUID for an independent fork.
 
 ```sh
-isos pkg add-path /absolute/new-checkout --allow-source-build \
+isos pkg add-path /absolute/new-checkout \
   --rebind-from /absolute/previous-checkout
 ```
 
@@ -314,6 +325,8 @@ isos pkg config import vendor/camera@RELEASE /absolute/local.toml \
 ```
 
 For packages that also need downloads or a local environment, the SDK describes a [planned initialization command][doc:sdk.package.initialization]. The current CLI uses the package’s documented prerequisites and any setup helper offered by `configure`.
+
+Use `isos --profile NAME pkg init ID@RELEASE --service SERVICE` to inspect local prerequisites, including their configuration fields and service environment mappings. If paths are missing, init prompts you to set them in the editor. In scripts, pass a complete TOML file with `--values FILE`. Init validates the selected service’s required paths before saving. See [package initialization][doc:sdk.package.initialization].
 
 A rejected edit leaves the saved configuration intact. An unchanged save does not create a revision. `configure --service '<service-instance>'` can offer that service's verified setup helper; the helper's declaration and admission are specified by the SDK. Changed configuration requires a new Apply before Run.
 
@@ -370,10 +383,10 @@ Product updates are separate: `isos update` checks the unified product's publish
 ## Create a package scaffold
 
 ```sh
-isos pkg new vendor/counter
+isos pkg new vendor/camera
 ```
 
-The default command creates `counter/` in the current directory with `isos-package.toml`, an EI Python worker, and its qualification probe. Use `--interface isos_node_v1` for an EOS C++ software node and `--with-check` to add a package configuration template and checker. The [package scaffold guide][doc:sdk.package.scaffolds] shows the complete layout and generated configuration. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
+The default command creates `camera/` with an external service launch declaration and demo configuration. Supply the executable at `bin/service`. The [scaffold guide][doc:sdk.package.scaffolds] provides Python and Rust examples and shows how to build, apply, and run the service. Use `--interface ei.owner.stage.v1` or `--interface isos_node_v1` for an owner SDK sample.
 
 ## Failure and recovery
 
@@ -424,7 +437,6 @@ Use `isos pkg --help` and `isos pkg COMMAND --help` for exact arguments. See [pr
 [doc:design.isos.pkg]: <../specs/core/isos/packages.md>
 [doc:isos.first-deployment]: <../start.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <../start.md>
-[doc:packages.qualification-and-publication]: <../api/package/qualification.md#doc-packages-qualification-and-publication>
 [doc:packages:zh]: <../../docs_cn/start/packages_cn.md>
 [doc:release]: <../release.md>
 [doc:sdk.node.requirements]: <../api/node/saved-instances.md#doc-sdk-node-requirements>

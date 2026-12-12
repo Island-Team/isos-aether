@@ -452,7 +452,7 @@ def test_clarification_after_action_retains_receipt_and_isolates_next_goal(tmp_p
   ],
 )
 def test_wait_protocol_rejects_missing_invalid_or_mixed_delay(patch):
-  from ei.node.cognition.context.robot_task import parse_decision
+  from ei.node.cognition.context.robot_event.task import parse_decision
 
   value = {**decision("r", "s", kind="wait"), "wait_seconds": 0.05, **patch}
   with pytest.raises(ValueError):

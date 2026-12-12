@@ -1,6 +1,6 @@
 //! Exact-version inspection of saved deployment graph bytes.
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -113,6 +113,31 @@ pub fn instances(graph: &Value) -> Vec<GraphInstance<'_>> {
     }
   }
   result
+}
+
+/// Project the configured nodes of a named group for library inspection.
+pub(crate) fn nodes_in_group(graph: &Value, group: &str) -> Result<Vec<Value>> {
+  let cores = graph["cores"]
+    .as_object()
+    .context("node graph lacks cores")?;
+  let mut found = Vec::new();
+  for (core_id, core) in cores {
+    for (layer_id, layer) in core["layers"].as_object().into_iter().flatten() {
+      let Some(nodes) = layer["groups"][group]["nodes"].as_object() else {
+        continue;
+      };
+      for (node_id, node) in nodes {
+        found.push(json!({
+          "id": node_id,
+          "path": format!("cores/{core_id}/layers/{layer_id}/groups/{group}/nodes/{node_id}"),
+          "core": core_id,
+          "enabled": node["enabled"].as_bool().unwrap_or(true),
+          "node": node,
+        }));
+      }
+    }
+  }
+  Ok(found)
 }
 
 pub fn revision(bytes: &[u8]) -> String {

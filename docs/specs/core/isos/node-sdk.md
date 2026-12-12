@@ -47,7 +47,7 @@ Declare a versioned datatype and encoded byte limit for each port. `Setup::input
 
 ## Add a repository built-in
 
-Place the node leaf beneath `crates/isos-builtin-nodes/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Helpers use `<node>_<module>.rs`, `<group>/<group>.rs`, or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
+Place the node leaf beneath `crates/isos-builtin-nodes/` in its declared layer and group. Deterministic build discovery generates module wiring and the registry. Put complex node implementation modules under `<node>/`. Shared modules use `<group>/<group>.rs` or `<layer>/<layer>.rs`. Handwritten roots include the corresponding generated module list. A renderer with new behavior also needs a built Workbench component.
 
 <a id="verify-and-deliver"></a>
 

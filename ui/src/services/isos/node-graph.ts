@@ -7,7 +7,7 @@ import type {
   GraphCatalogSnapshot as ClientCatalogSnapshot,
   NodeTypeCatalog as ClientNodeTypeCatalog,
   NodeTypeDefinition as ClientNodeTypeDefinition,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 
 import type {
   NodeExtension,
@@ -67,7 +67,7 @@ import type {
   UuidGraphPackageLineageBinding,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 export type {
   NodeExtension,
   ServiceDefinition,
@@ -124,7 +124,7 @@ export type {
   PackageConfigValidation,
   OwnerServiceHealth,
   SystemHealth,
-} from '../../../../contract/isos/client/isos.v0.1.6';
+} from '../../../../contract/isos/client/isos.v0.1.7';
 /** The endpoint metadata published by the owner catalog alongside the base client model. */
 export type NodeEndpointDefinition = {
   name: string;
@@ -279,7 +279,7 @@ export function nodeGraphHasEditableShape(graph: unknown): graph is NodeGraph {
   return true;
 }
 
-/** Fail closed when the server or local catalog cannot establish the current graph. */
+/** Describe graph format and catalog diagnostics for the client. */
 export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: NodeTypeDefinition[] | null): string | null {
   if (document.read_only) return document.diagnostics?.map((issue) => issue.message).join('; ') || 'IsOS opened this graph read-only.';
   if (!nodeGraphHasEditableShape(document.graph)) return 'This graph structure cannot be edited by this IsosUI build.';
@@ -288,16 +288,21 @@ export function nodeGraphReadOnlyReason(document: NodeGraphDocument, types: Node
   if (document.graph.version === '0.2.1' && !document.graph.robots && Object.keys(document.graph.cores).sort().join(',') !== 'ei,eos,isos') return 'Graph 0.2.1 requires the isos, ei, and eos cores.';
   if (!types) return 'Node type catalog is unavailable.';
   const known = new Set(types.map(catalogTypeKey));
+  const issues: string[] = [];
   for (const [coreId, core] of Object.entries(document.graph.cores)) {
     for (const [layerId, layer] of Object.entries(core.layers)) {
       for (const [groupId, group] of Object.entries(layer.groups)) {
         for (const [nodeId, node] of Object.entries(group.nodes)) {
-          if (!known.has(catalogTypeKey({ core: coreId.split('/')[0], layer: layerId, group: groupId, id: node.node_type, package: node.package }))) return `Unsupported node type ${node.node_type} at ${coreId}/${layerId}/${groupId}/${nodeId}.`;
+          if (known.has(catalogTypeKey({ core: coreId.split('/')[0], layer: layerId, group: groupId, id: node.node_type, package: node.package }))) continue;
+          const path = `${coreId}/${layerId}/${groupId}/${nodeId}`;
+          issues.push(node.package
+            ? `Node type ${node.node_type} at ${path} requires a catalog declaration from ${node.package.id}@${node.package.version} in this profile.`
+            : `Unsupported node type ${node.node_type} at ${path}.`);
         }
       }
     }
   }
-  return null;
+  return issues.length ? issues.join('\n') : null;
 }
 
 /** Exact instance pins are the only package requirement the editor interprets. */
@@ -373,7 +378,7 @@ export function graphCatalogReadOnlyReason(snapshot: GraphCatalogSnapshot): stri
 }
 export function getNodeTypes(): Promise<NodeTypeCatalog> { return request('/catalog/node-types'); }
 export function getSelectedNodeTypes(): Promise<{ graph_revision: string; catalog: NodeTypeCatalog }> { return request('/catalog/node-types/selected'); }
-/** One bounded retry handles Apply between graph and catalog reads; mismatch never becomes editable. */
+/** One bounded retry handles Apply between graph and catalog reads without returning a mismatched selected catalog. */
 export async function getGraphCatalogSnapshot(): Promise<GraphCatalogSnapshot> {
   const [global, initialGraph, initialSelected] = await Promise.all([
     getNodeTypes().catch(() => null), getNodeGraph(),

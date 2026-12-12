@@ -49,7 +49,7 @@ def _absolute(path: Path) -> Path:
 
 
 LAUNCH_COMMANDS = frozenset(
-    {"", "web", "tui", "open", "run", "serve", "start", "daemon"}
+    {"", "web", "tui", "open", "run", "serve", "start", "launch", "daemon"}
 )
 
 

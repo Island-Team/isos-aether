@@ -23,8 +23,21 @@ Brief schema: `context_snapshot@v0.2`, `primitive_proposal@v0.2`, `selected_miss
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
+## Configuration reference
+
+**`ei.mission.decision.planner@v0.2`**
+
+<!-- ei-node:ei.mission.decision.planner@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.mission.decision.planner@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-mission.decision:zh]: <../../../../../docs_cn/specs/node/ei/mission/decision_cn.md>
 [doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

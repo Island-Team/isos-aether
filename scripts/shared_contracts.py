@@ -27,6 +27,7 @@ def checkout_eos_schemas(root: Path) -> Path | None:
 
 CLIENT_SCHEMA_FILES = {
     "client-models.v0.1.6.json",
+    "client-models.v0.1.7.json",
     "packages-models.v0.1.5.json",
     "monitor-models.v0.2.0.json",
 }

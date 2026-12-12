@@ -6,7 +6,7 @@ The IsOS manager serves HTTP and WebSocket clients and coordinates private excha
 
 <a id="interface-modules"></a>
 
-The manager resolves catalog entries and package pins while preparing a graph, then applies the saved revision and coordinates owners during the run.
+The manager takes verified Build outputs into the remaining initialization steps of the [deployment lifecycle][doc:project.deployment-lifecycle]. Apply resolves catalog entries and package pins against the saved graph revision. Launch starts the selected owners and services. Once the run is ready, the manager coordinates owners, exposes monitoring and status, and handles Stop.
 
 **Graph and catalog.** The [catalog](#doc-interfaces-server-isos-catalog-http-api) resolves node declarations. The [graph API](#doc-interfaces-server-isos-graph-api-v1) checks and applies a saved revision.
 
@@ -21,6 +21,8 @@ The manager resolves catalog entries and package pins while preparing a graph, t
 In managed owner interfaces, `run_id` carries the [manager-issued deployment ID][doc:design.isos.runtime.deployment-id]. The active revision identifies the exact graph digest bound to that deployment.
 
 ## Local HTTP routes
+
+The CLI sends the optional `X-Isos-Deployment` request header on Apply and Launch requests to guard against another deployment using the configured loopback port. If the header differs from the deployment served by the manager, the API returns HTTP 409 with `deployment_mismatch`. The usual Host and Origin checks still apply.
 
 <a id="http_catalog"></a><a id="http_catalog--catalog-http-api"></a><a id="doc-interfaces-server-isos-catalog-http-api"></a>
 
@@ -47,7 +49,7 @@ Requests use `schema_version:"0.1.0"` where a body is required. Malformed schema
 
 For a package camera, node-options also offers `adapter.settings.service_instance` and `adapter.settings.device_id` from that exact verified package's camera node-set profiles. A service is available only when its configuration for the selected deployment and its local prerequisites validate; this is not a live process-health claim. Unavailable choices distinguish `package_service_config_invalid`, `package_service_requirement_missing`, `package_service_requirement_invalid`, and `package_service_undeclared`. Reasons identify declared configuration fields without exposing private paths or values. Choosing a service clears the previous device choice; choosing a device applies its declared frame and adapter profile while retaining the selected package pin, including `source`. A newly added camera has no implicit device. A selected value absent from the verified package remains visible as unavailable; Apply and Run reject an undeclared camera source.
 
-Owner choice groups retain `node_path`, `setting`, the draft's `selected` value, and bounded `options` with availability and reason fields. Catalog sidecar selection verifies each exact package pin once per request and skips EOS or EI option previews when that owner supplies no selector in the draft. Required owner previews still validate the current draft. IsOS checks owner scope and group identity before returning them. The workbench ties the response to the current draft; a failed owner request leaves the selector unavailable. Draft type catalogs and options use the same selected local EOS/EI setup adapters, even when a persistent owner still runs an older admitted generation. Apply repeats validation with the live owner because a preview can become stale; a rejected Apply cannot start that draft.
+Owner choice groups retain `node_path`, `setting`, the draft's `selected` value, and bounded `options` with availability and reason fields. Catalog sidecar selection verifies each exact package pin once per request and skips EOS or EI option previews when that owner supplies no selector in the draft. Required owner previews still validate the current draft. IsOS checks owner scope and group identity before returning them. The workbench ties the response to the current draft; a failed owner request leaves the selector unavailable. Draft type catalogs and options use the same selected local EOS/EI setup adapters, even when a persistent owner still runs an older admitted generation. Apply repeats validation because a preview can become stale. It uses the persistent owner when available and the configured setup adapter for an EOS instance that has no socket yet. A rejected Apply cannot start that draft.
 
 Graph `0.2.1` adapter nodes receive an `adapter.type` choice group filtered by their exact package pin and device kind. Both compiled families and verified loadable families are selectable; unavailable implementations remain visible with a reason. Package camera service/device choices still require valid service configuration and local prerequisites. Package verification and service prerequisite checks are reused across camera nodes within one request; the next request checks them again.
 
@@ -315,7 +317,7 @@ Workbench can open legacy pool files for inspection. Editing and Apply require a
 
 `POST /api/isos/v1/graph/validate` accepts `{schema_version, graph}` and returns `{valid, diagnostics}`. `PUT /api/isos/v1/graph` accepts `{schema_version, pool_name, revision}` and returns the applied `{revision, graph, pool_name, warnings}`. The revision must equal the named pool file's exact-byte digest. IsOS verifies the node paths, registered owner types, static links, package pins, and owner projections, publishes a generation, and binds the deployment to that pool file. A missing file returns 404; a stale revision returns 409.
 
-After saving `demo` in the graph pool, Apply uses its returned revision. The digest below is illustrative; the caller copies the actual value from the pool GET response.
+Workbench Apply and `isos apply <name>` use this same request when the local HTTP API is running. The CLI sends the revision recorded by `isos graph check <name>`. Workbench uses the saved revision returned by the graph pool. The illustrative payload below selects `demo`.
 
 ```json
 {
@@ -549,6 +551,8 @@ IsOS probes at most every 200 ms and sends a new event only when either projecti
 <a id="http_runtime--post-apiisosv1runtimecontrol"></a>
 
 ### POST /api/isos/v1/runtime/control
+
+Workbench **Run** and `isos launch` use this route for the Launch step, with `operation:"run"` and the exact saved graph revision. The manager repeats the applied binding and revision checks before starting owners.
 
 Request `{"schema_version":"0.1.0","operation":"stop","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. `operation` is `run`, `start`, `stop`, `stop_dispatcher`, or `restart`; `revision` is an optional exact saved-byte SHA-256 fence for whole-deployment operations. For `stop_dispatcher`, `revision`, `eos_instance`, and `dispatcher` are required. `eos_instance` is the saved EOS instance ID; `dispatcher` is the dispatcher node ID within that instance, without a path prefix. For example, `{"schema_version":"0.1.0","operation":"stop_dispatcher","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","eos_instance":"primary","dispatcher":"control"}` stops that Dispatcher's admission and bound hardware parts. The two dispatcher fields are invalid for other operations. Successful `data` is the manager's operation result. A stale revision returns 409; owner failure or uncertain stop returns a structured fault and never claims success. This route cannot bypass EOS actuator admission.
 
@@ -910,7 +914,7 @@ Dependency order and readiness/stop conditions remain in the runtime plan and ow
 
 The implemented external owner setup exchange uses **schema 3**. IsOS selects the configured owner executable; a client cannot supply a path. Input is bounded to 1 MiB, output to 4 MiB, and the deadline is 10 seconds. `identity`, `catalog`, and `options` are read-only; `options` returns contextual selector choices from the owner projection; `validate` rechecks the draft before Apply; `render` previews bounded generated files. IsOS rejects wrong core, incompatible identity, malformed or oversized reply, escaping path, and timeout before publication. This external wire is independent of the IsOS-owned HTTP `"0.1.0"` schema.
 
-After launch, each EI or EOS service listens on its private Unix socket under the IsOS runtime directory. IsOS calls `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` over HTTP/1.1 on those sockets. The transport request uses `schema_version:1`; the owner translates it to this schema 3 setup operation and returns a schema 3 reply. The request includes only that owner's graph projection, verified package store receipts, endpoints, and revision. A missing owner socket fails the operation; IsOS never selects another owner. Standalone offline setup checks still invoke the selected adapter directly.
+After launch, each EI or EOS service listens on its private Unix socket under the IsOS runtime directory. IsOS calls `POST /v1/identity`, `/v1/catalog`, `/v1/options`, `/v1/validate`, and `/v1/render` over HTTP/1.1 on those sockets. The transport request uses `schema_version:1`; the owner translates it to this schema 3 setup operation and returns a schema 3 reply. The request includes only that owner's graph projection, verified package store receipts, endpoints, and revision. Standalone setup checks invoke the selected adapter directly. If the manager is running and an EOS instance has no socket yet, its setup checks use the configured EOS adapter with that instance’s projection. An existing socket with a failed exchange returns an error.
 
 The service health route is `GET /v1/health`; it reports schema 1, the selected core identity, current lifecycle state, and available run/revision identity. Idle is only one possible state. Current owners implement run-fenced Run, Stop, status, and their documented input/result routes. Apply publication remains IsOS-owned; EI `/v1/apply` returns HTTP 501 rather than publishing a graph. Exact lifecycle and health replies are defined in the EI and EOS server modules.
 
@@ -1126,7 +1130,7 @@ The local CLI and Web workbench use this JSON route with the normal loopback Hos
 | `payload` | JSON value / registered type | Registered typed value for pub, call and action_send. Omit or send null for other operations. |
 | `id`, `deadline_ms` | string, integer ms | Endpoint operations require a correlation ID. Calls also require a deadline from 1 to 60000 ms. |
 
-Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons.
+Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons. An EOS service whose result type is `command_receipt@v0.2` uses the call ID as `result.event_id`.
 
 List returns `nodes` with canonical `node`, `node_type`, `owner` and `owner_state`, plus saved `revision`, `run_id` and `active_revision`. Info adds the full authored `instance` and registered `definition`, including ports and settings defaults; `connections` lists incoming and outgoing graph edges. `data_types` groups the used input/output port bindings by exact datatype ID, with the complete registered `descriptor` and separate `provenance` (`origin` is `canonical` or `package`, with the package pin when present). Missing definitions report `available:false`; descriptor bounds are declarations, not owner-reported effective runtime overrides. Owner state reports process availability, not per-node health. A saved revision differing from the active revision remains visible for inspection; echo/pub reject that mismatch.
 
@@ -1159,6 +1163,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/packages.md>
+[doc:project.deployment-lifecycle]: <../../../README.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <../node/foundation.md>
 [doc:sdk.infra]: <../node/infra.md>
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>

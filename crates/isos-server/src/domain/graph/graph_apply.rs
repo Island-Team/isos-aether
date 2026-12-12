@@ -9,13 +9,14 @@ use crate::{
   domain::packages,
   runtime::process,
 };
+use anyhow::Context;
 use serde_json::{Value, json};
 use std::{
   collections::BTreeMap,
   fs,
   io::Read,
   os::unix::fs::{MetadataExt, OpenOptionsExt},
-  path::PathBuf,
+  path::{Path, PathBuf},
 };
 
 pub struct Proposal {
@@ -768,6 +769,85 @@ pub fn pool_proposal(
     revision: saved.revision,
     warnings: Vec::new(),
   })
+}
+
+/// Validate an operator-supplied graph using the same admission as saved graphs.
+pub(crate) fn validate_source_file(
+  paths: &Paths,
+  deployment: &str,
+  file: &Path,
+) -> anyhow::Result<Prepared> {
+  let graph = process::normalize_source(&fs::read_to_string(file)?)?;
+  let bytes = serde_json::to_vec_pretty(&graph)?;
+  let proposal = Proposal {
+    revision: graph_contract::revision(&bytes),
+    graph,
+    bytes,
+    warnings: Vec::new(),
+  };
+  Ok(prepare(paths, deployment, &proposal)?)
+}
+
+/// Resolve a filesystem path to a named graph in the local pool.
+pub(crate) fn pool_name_for_file(paths: &Paths, file: &Path) -> anyhow::Result<String> {
+  let pool = fs::canonicalize(paths.config.join("graph-pool"))?;
+  let selected = fs::canonicalize(file)?;
+  anyhow::ensure!(
+    selected.parent() == Some(pool.as_path()),
+    "Apply file must be in the graph pool"
+  );
+  let filename = selected
+    .file_name()
+    .and_then(|value| value.to_str())
+    .context("invalid graph pool filename")?;
+  let pool_name = filename
+    .strip_suffix(".nodes.json")
+    .context("Apply requires a .nodes.json pool file")?;
+  process::validate_deployment_name(pool_name)?;
+  Ok(pool_name.to_owned())
+}
+
+fn checked_graph_receipt(
+  paths: &Paths,
+  deployment: &str,
+  pool_name: &str,
+) -> Result<PathBuf, ApplyError> {
+  process::validate_deployment_name(deployment).map_err(ApplyError::Filesystem)?;
+  process::validate_deployment_name(pool_name).map_err(ApplyError::Filesystem)?;
+  Ok(
+    paths
+      .data
+      .join("state/checked-graphs")
+      .join(deployment)
+      .join(pool_name),
+  )
+}
+
+/// Check a saved graph and record its exact revision for this deployment.
+pub(crate) fn check_pool(
+  paths: &Paths,
+  deployment: &str,
+  pool_name: &str,
+) -> Result<Proposal, ApplyError> {
+  let receipt = checked_graph_receipt(paths, deployment, pool_name)?;
+  let mut proposal = pool_proposal(paths, pool_name, None)?;
+  proposal.warnings = prepare(paths, deployment, &proposal)
+    .map_err(ApplyError::Diagnostic)?
+    .warnings;
+  config::atomic_write(&receipt, proposal.revision.as_bytes()).map_err(ApplyError::Filesystem)?;
+  Ok(proposal)
+}
+
+/// Read the revision recorded by Check for this deployment and pool file.
+pub(crate) fn checked_revision(
+  paths: &Paths,
+  deployment: &str,
+  pool_name: &str,
+) -> Result<String, ApplyError> {
+  let receipt = checked_graph_receipt(paths, deployment, pool_name)?;
+  fs::read_to_string(receipt)
+    .with_context(|| format!("no readable check for graph {pool_name} in deployment {deployment}"))
+    .map_err(ApplyError::Filesystem)
 }
 
 /// Apply the exact bytes of a named pool file and make it the deployment's binding.

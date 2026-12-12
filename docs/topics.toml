@@ -562,6 +562,10 @@ en = "docs/start/debug.md"
 zh = "docs_cn/start/debug_cn.md"
 parent = "isos.first-use"
 
+[topics."project.deployment-lifecycle"]
+page = "project"
+anchor = "doc-project-deployment-lifecycle"
+
 [topics."sdk.choose-an-implementation"]
 page = "sdk"
 anchor = "doc-sdk-choose-an-implementation"
@@ -961,6 +965,18 @@ anchor = "doc-types-hardware-imageframev02"
 [topics."types.scene.eos-physical-scene-data"]
 page = "types.scene"
 anchor = "doc-types-scene-eos-physical-scene-data"
+
+[topics."system.overview.builder"]
+page = "system.overview"
+anchor = "doc-system-overview-builder"
+
+[topics."system.overview.applier"]
+page = "system.overview"
+anchor = "doc-system-overview-applier"
+
+[topics."system.overview.launcher"]
+page = "system.overview"
+anchor = "doc-system-overview-launcher"
 
 [topics."system.overview.unified-extensions"]
 page = "system.overview"

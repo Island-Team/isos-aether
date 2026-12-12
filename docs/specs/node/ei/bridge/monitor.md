@@ -32,7 +32,30 @@ Turns health updates into read-only status.
 
 Brief schema: `health_update@v0.2` currently require a JSON object only, `json_v1` / `application/json`, at most 65,536 bytes.
 
+## Configuration reference
+
+**`ei.bridge.monitor.arm_status@v0.2`**
+
+<!-- ei-node:ei.bridge.monitor.arm_status@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.monitor.arm_status@v0.2:settings:end -->
+
+**`ei.bridge.monitor.health@v0.2`**
+
+<!-- ei-node:ei.bridge.monitor.health@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.monitor.health@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.monitor:zh]: <../../../../../docs_cn/specs/node/ei/bridge/monitor_cn.md>
 [doc:nodes.ei.bridge]: <../bridge.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

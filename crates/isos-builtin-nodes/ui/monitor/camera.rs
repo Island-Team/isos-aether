@@ -1,4 +1,7 @@
 //! Read-only frame consumer. Owner supervision retains subscription fencing.
+#[path = "camera/bindings.rs"]
+pub mod bindings;
+
 use isos_node_interface::{
   CompiledNode, Datatype, DeliveryMode, Node, Payload, PortContract, PortOptions, Result, Runtime,
   Setup,

@@ -570,7 +570,14 @@ fn invoke_managed(
   request: &Value,
   environment: Option<&std::collections::BTreeMap<String, String>>,
 ) -> Result<Value> {
-  let reply = if paths.socket().exists() {
+  // A pool draft can select an EOS instance whose persistent owner has
+  // not started. Its bounded setup adapter checks the same owner projection.
+  let unopened_eos_instance = role.starts_with("eos-")
+    && matches!(
+      fs::symlink_metadata(super::owner_services::socket(paths, role)),
+      Err(error) if error.kind() == std::io::ErrorKind::NotFound
+    );
+  let reply = if paths.socket().exists() && !unopened_eos_instance {
     let reply = super::owner_services::setup(paths, role, request)?;
     validate_reply(request, &reply)?;
     reply
@@ -1414,6 +1421,17 @@ mod tests {
       })).unwrap(),
       receipt: serde_json::from_value(json!({"schema_version":2,"id":"vendor/extensions","version":"1.0.0"})).unwrap(),
     }
+  }
+
+  #[test]
+  fn graph_identity_uses_setup_adapter_for_unopened_eos_instance() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = paths(temp.path());
+    paths.prepare().unwrap();
+    fs::write(paths.socket(), b"manager selected").unwrap();
+    let identity =
+      identity_for_graph(&paths, "eos", &json!({"eos_instances":{"primary":{}}})).unwrap();
+    assert_eq!(identity["core"], "eos");
   }
 
   #[test]

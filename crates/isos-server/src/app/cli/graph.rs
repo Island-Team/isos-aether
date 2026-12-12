@@ -1,16 +1,15 @@
 //! Named graph operations over saved pool files.
 use crate::{
-  app::config::{self, Paths},
-  domain::{
-    graph::{graph_apply, graph_contract, starter},
-    packages,
-  },
+  app::{config::Paths, server},
+  domain::graph::{graph_apply, starter},
   runtime::process::validate_deployment_name,
 };
 use anyhow::{Context, Result};
 use clap::Subcommand;
+use reqwest::Method;
+use serde_json::json;
+use std::{io::ErrorKind, net::TcpStream, os::unix::net::UnixStream};
 use super::invocation;
-use std::fs;
 
 #[derive(Subcommand)]
 pub(crate) enum GraphCommand {
@@ -35,39 +34,23 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
   };
   validate_deployment_name(name)?;
   let pool = paths.graph_pool_path(name);
-  let receipt = paths
-    .data
-    .join("state/checked-graphs")
-    .join(deployment)
-    .join(name);
   let check = invocation(deployment, &["graph", "check", name])?;
   let (action, revision, tip) = match &command {
     GraphCommand::New { template, .. } => {
-      let draft = match template.as_str() {
-        "mock" => starter::mock_draft(deployment)?,
-        "demo-mujoco" => starter::mujoco_draft(paths, deployment)?,
-        _ => starter::draft(paths, deployment)?,
-      };
-      let bytes = serde_json::to_vec_pretty(&graph_contract::to_flat(&draft)?)?;
-      packages::graphs::import(paths, name, &bytes)
+      let revision = starter::create_named_draft(paths, deployment, name, template)
         .with_context(|| format!("create graph {}", pool.display()))?;
-      ("saved", graph_contract::revision(&bytes), check)
+      ("saved", revision, check)
     }
     GraphCommand::Check { .. } => {
-      let proposal = graph_apply::pool_proposal(paths, name, None)
-        .map_err(|error| anyhow::anyhow!("{error}"))
-        .with_context(|| format!("read graph {}", pool.display()))?;
-      let prepared = graph_apply::prepare(paths, deployment, &proposal).inspect_err(|error| {
-        if error.code == "package_missing_file"
+      let proposal = graph_apply::check_pool(paths, deployment, name).inspect_err(|error| {
+        if matches!(error, graph_apply::ApplyError::Diagnostic(diagnostic) if diagnostic.code == "package_missing_file")
           && let Some(file) = pool.to_str()
           && let Ok(command) = invocation(deployment, &["pkg", "install", "--graph", file])
         {
           eprintln!("Prepare the graph’s required packages with {command}");
         }
       })?;
-      let revision = proposal.revision;
-      config::atomic_write(&receipt, revision.as_bytes())?;
-      for warning in prepared.warnings {
+      for warning in proposal.warnings {
         eprintln!(
           "warning: {}: {}: {}",
           warning.path, warning.code, warning.message
@@ -75,18 +58,21 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
       }
       (
         "checked",
-        revision,
-        invocation(deployment, &["graph", "apply", name])?,
+        proposal.revision,
+        invocation(deployment, &["apply", name])?,
       )
     }
     GraphCommand::Apply { .. } => {
-      let revision = apply_checked(paths, deployment, name, &receipt, &check)
-        .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))?;
-      (
-        "applied",
-        revision,
-        invocation(deployment, &["deployment", "start"])?,
-      )
+      let revision = graph_apply::checked_revision(paths, deployment, name)
+        .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
+        .map_err(anyhow::Error::from)
+        .and_then(|revision| apply_revision(paths, deployment, name, &revision))
+        .with_context(|| {
+          format!(
+            "apply checked graph {name} in deployment {deployment}; recheck changes with {check}"
+          )
+        })?;
+      ("applied", revision, invocation(deployment, &["launch"])?)
     }
   };
   println!(
@@ -98,35 +84,64 @@ pub(crate) fn run(paths: &Paths, deployment: &str, command: GraphCommand) -> Res
     match action {
       "saved" => "Check this graph",
       "checked" => "Apply the checked revision",
-      _ => "Start this deployment",
+      _ => "Launch this deployment",
     }
   );
   Ok(())
 }
 
-fn apply_checked(
+pub(super) fn apply_revision(
   paths: &Paths,
   deployment: &str,
   name: &str,
-  receipt: &std::path::Path,
-  check: &str,
+  revision: &str,
 ) -> Result<String> {
-  let revision = fs::read_to_string(receipt).with_context(|| {
-        format!(
-          "no readable check for graph {name} in deployment {deployment}; check the saved revision with {check}"
-        )
-      })?;
-  graph_apply::apply_pool(paths, deployment, name, &revision)
-    .map_err(|error| anyhow::anyhow!("{error}"))
-    .with_context(|| {
-      format!("apply checked graph {name} in deployment {deployment}; recheck changes with {check}")
-    })?;
-  Ok(revision)
+  if has_local_api(paths)? {
+    let applied = crate::app::foreground::lifecycle_request(
+      paths,
+      deployment,
+      Method::PUT,
+      "/graph",
+      &json!({"schema_version":"0.1.0","pool_name":name,"revision":revision}),
+    )?;
+    anyhow::ensure!(
+      applied["revision"] == revision,
+      "Apply returned an unexpected revision"
+    );
+    return Ok(revision.to_owned());
+  }
+  graph_apply::apply_pool(paths, deployment, name, revision)
+    .map(|proposal| proposal.revision)
+    .inspect_err(|_| super::commands::log_apply_failure(paths, deployment))
+    .map_err(Into::into)
+}
+
+fn has_local_api(paths: &Paths) -> Result<bool> {
+  match UnixStream::connect(paths.socket()) {
+    Ok(_) => {}
+    Err(error)
+      if matches!(
+        error.kind(),
+        ErrorKind::NotFound | ErrorKind::ConnectionRefused
+      ) =>
+    {
+      return Ok(false);
+    }
+    Err(error) => return Err(error).context("connect to selected IsOS manager"),
+  }
+  // The standalone Unix-socket daemon has no HTTP listener.
+  match TcpStream::connect(("127.0.0.1", server::local_port()?)) {
+    Ok(_) => Ok(true),
+    Err(error) if error.kind() == ErrorKind::ConnectionRefused => Ok(false),
+    Err(error) => Err(error).context("connect to selected IsOS HTTP server"),
+  }
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::app::config;
+  use std::fs;
   #[test]
   fn temporary_demo_has_only_the_software_activation_edge() {
     let temp = tempfile::tempdir().unwrap();

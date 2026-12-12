@@ -508,7 +508,7 @@ isos-node-interface = {{ path = {sdk:?} }}
   fs::create_dir_all(fixture.checkout.join("src/bin")).unwrap();
   fs::write(
     fixture.checkout.join("src/bin/isos-check.rs"),
-    include_str!("../../../crates/isos-server/src/app/cli/authoring/check.rs.in"),
+    include_str!("../../../crates/isos-server/src/app/cli/package/authoring/check.rs.in"),
   )
   .unwrap();
   fs::copy(

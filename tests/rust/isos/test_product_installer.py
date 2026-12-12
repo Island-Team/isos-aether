@@ -684,6 +684,53 @@ esac
     self.assertTrue((self.checkout / "data/isos/dev-build-ready").is_file())
     self.assertFalse((self.checkout / "config/isos/launch.toml").exists())
 
+  def test_dev_build_component_selection(self) -> None:
+    shutil.copy2(ROOT / "install_dev.sh", self.checkout / "install_dev.sh")
+    trace = self.root / "dev-commands"
+    fake_bin = self.root / "fake-bin"
+    ei_python = self.checkout / "ei/.venv/bin/python"
+    ei_python.parent.mkdir(parents=True)
+    npm_typescript = self.checkout / "ui/node_modules/typescript/package.json"
+    npm_typescript.parent.mkdir(parents=True)
+    npm_typescript.touch()
+    target = self.checkout / "target/debug"
+    for name in ("libisland_foundation.so", "libisland_node_sdk.so"):
+      (target / name).write_bytes(b"native library")
+    for name in ("cargo", "node", "npm", "uv", "protoc", "python"):
+      executable = ei_python if name == "python" else fake_bin / name
+      executable.write_text(
+        f'#!/bin/sh\nprintf \'%s\\n\' "{name} $*" >> "$TEST_DEV_TRACE"\n'
+      )
+      executable.chmod(0o755)
+
+    cases = (
+      (("--ui",), ("npm ci --engine-strict", "npm run build:local", "npm run build:tui"),
+       ("cargo build", "uv sync")),
+      (("--rust",), ("cargo build --locked --workspace",), ("npm run", "uv sync")),
+      (("--python",), ("cargo build --locked -p island-foundation -p island-node-sdk", "uv sync"),
+       ("node ", "npm ")),
+      (("--build-only",), ("cargo build --locked --workspace", "npm run build:local", "generate_eos_proto.py"),
+       ("npm ci", "uv sync")),
+    )
+    for flags, expected, excluded in cases:
+      with self.subTest(flags=flags):
+        trace.unlink(missing_ok=True)
+        result = subprocess.run(
+          ["bash", str(self.checkout / "install_dev.sh"), *flags],
+          cwd=self.root, env={**self.env, "TEST_DEV_TRACE": str(trace)},
+          check=False, text=True, capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        commands = trace.read_text()
+        for command in expected:
+          self.assertIn(command, commands)
+        for command in excluded:
+          self.assertNotIn(command, commands)
+        self.assertEqual(
+          (self.checkout / "data/isos/dev-build-ready").is_file(),
+          flags == ("--build-only",),
+        )
+
   def test_build_finds_cargo_in_home_when_path_omits_it(self) -> None:
     home = self.root / "home"
     cargo = home / ".cargo/bin/cargo"

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://island.team/isos/contracts/package/profile-selections.v1.json",
+  "title": "IsOS profile package selections",
+  "description": "Exact package slots selected by one profile, stored in config/package-selections.json in that profile home.",
+  "oneOf": [
+    {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/namedVersion" }
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "packages": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/uuidSlot" }
+        }
+      },
+      "required": ["schema_version", "packages"],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "id": { "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+    "namedVersion": { "type": "string", "pattern": "^(source|[0-9][A-Za-z0-9.+-]*)$" },
+    "uuidSlot": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string", "pattern": "^[0-9][A-Za-z0-9.+-]*$" },
+        "uuid": { "type": "string", "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$" },
+        "receipt_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      },
+      "required": ["version", "uuid", "receipt_sha256"],
+      "additionalProperties": false
+    }
+  }
+}

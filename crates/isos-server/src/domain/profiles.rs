@@ -1,4 +1,4 @@
-//! Local launch homes and exact package selections over a shared verified store.
+//! Local launch homes, package storage, and exact package selections.
 
 use crate::{
   app::config::{self, Paths},
@@ -182,14 +182,17 @@ pub fn create(
   )?;
   ensure!(!registry.exists(), "profile already exists: {name}");
   let root = data_root()?;
+  let home = path
+    .map(Path::to_path_buf)
+    .unwrap_or_else(|| root.join("profiles").join(name));
+  let store = match store {
+    Some(path) => path.to_owned(),
+    None => Paths::from_home(&home)?.data.join("state/packages"),
+  };
   let mut profile = Profile {
     name: name.to_owned(),
-    home: path
-      .map(Path::to_path_buf)
-      .unwrap_or_else(|| root.join("profiles").join(name)),
-    store: store
-      .map(Path::to_path_buf)
-      .unwrap_or_else(|| root.join("state/packages")),
+    home,
+    store,
   };
   ensure!(
     profile.home.is_absolute() && profile.store.is_absolute(),
@@ -504,6 +507,30 @@ pub fn commit(paths: &Paths, graph: &serde_json::Value) -> Result<()> {
         .collect(),
     )
   };
+  replace_selections(paths, desired)
+}
+
+pub(crate) fn select_installed(paths: &Paths, pins: Vec<packages::PackagePin>) -> Result<()> {
+  ensure!(
+    metadata(paths)?.is_some(),
+    "package selection requires --profile"
+  );
+  let _manager_lock = crate::runtime::lock::Lock::take(paths)?;
+  let _lock = StoreLock::take(paths)?;
+  let selected = packages::resolve_installed_packages(pins, |pin| {
+    packages::verify(paths, &pin.id, &pin.version)
+  })?;
+  check_active_packages(paths, &selected)?;
+  let desired = ProfileSelections::Named(
+    selected
+      .into_iter()
+      .map(|(pin, _)| (pin.id, pin.version))
+      .collect(),
+  );
+  replace_selections(paths, desired)
+}
+
+fn replace_selections(paths: &Paths, desired: ProfileSelections) -> Result<()> {
   if load_selections(paths)?.as_ref() == Some(&desired) {
     return Ok(());
   }

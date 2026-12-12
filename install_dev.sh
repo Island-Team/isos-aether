@@ -1,51 +1,104 @@
 #!/usr/bin/env bash
-# Build this checkout for local development without installing a product release.
+# Prepare this checkout for local development without installing a product release.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  cat <<'HELP'
+Usage: ./install_dev.sh [--ui] [--rust] [--python] [--build-only]
+
+  --ui          Build the local Web and TUI bundles.
+  --rust        Build the Rust workspace.
+  --python      Prepare EI and build its native library dependencies and bindings.
+  --build-only  Reuse the prepared npm and EI environments without npm ci or uv sync.
+  -h, --help    Show this help.
+
+Without a component flag, build all components. Combine flags to select several.
+Rust uses the npm TypeScript dependency to generate its client contracts.
+HELP
+}
+
+BUILD_UI=0
+BUILD_RUST=0
+BUILD_PYTHON=0
+BUILD_ONLY=0
+for argument in "$@"; do
+  case "$argument" in
+    --ui) BUILD_UI=1 ;;
+    --rust) BUILD_RUST=1 ;;
+    --python) BUILD_PYTHON=1 ;;
+    --build-only) BUILD_ONLY=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'install_dev: unknown option: %s\n' "$argument" >&2; usage >&2; exit 2 ;;
+  esac
+done
+if (( ! (BUILD_UI || BUILD_RUST || BUILD_PYTHON) )); then
+  BUILD_UI=1
+  BUILD_RUST=1
+  BUILD_PYTHON=1
+fi
+
 # Source-checkout overrides are fallback values; explicit process exports win.
 if [[ -f "$ROOT/Cargo.toml" && -f "$ROOT/.env" ]]; then
   ISOS_DOTENV_EXPORTS="$(python3 "$ROOT/scripts/load_env.py" "$ROOT/.env")"
   eval "$ISOS_DOTENV_EXPORTS"
   unset ISOS_DOTENV_EXPORTS
 fi
-if [[ "${1:-}" == --help && $# -eq 1 ]]; then
-  echo 'usage: ./install_dev.sh'
-  exit 0
+
+require_tool() {
+  command -v "$1" >/dev/null || { printf 'install_dev: %s is required\n' "$1" >&2; exit 127; }
+}
+
+if (( BUILD_RUST || BUILD_PYTHON )); then
+  CARGO_BIN="$(command -v cargo || true)"
+  if [[ -z "$CARGO_BIN" ]]; then
+    CARGO_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
+  fi
+  [[ -x "$CARGO_BIN" ]] || { echo 'install_dev: cargo is required' >&2; exit 127; }
 fi
-if (( $# )); then
-  echo 'usage: ./install_dev.sh' >&2
-  exit 2
+if (( BUILD_RUST || BUILD_UI )); then
+  require_tool node
 fi
-CARGO_BIN="$(command -v cargo || true)"
-if [[ -z "$CARGO_BIN" ]]; then
-  CARGO_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
+if (( BUILD_UI || (BUILD_RUST && ! BUILD_ONLY) )); then
+  require_tool npm
 fi
-[[ -x "$CARGO_BIN" ]] || { echo 'install_dev: cargo is required' >&2; exit 127; }
-command -v uv >/dev/null || { echo 'install_dev: uv is required' >&2; exit 127; }
-command -v node >/dev/null || { echo 'install_dev: node is required' >&2; exit 127; }
-command -v npm >/dev/null || { echo 'install_dev: npm is required' >&2; exit 127; }
-command -v protoc >/dev/null || { echo 'install_dev: system protoc is required to build North HTTP OpenAPI' >&2; exit 127; }
-TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
-[[ "$TARGET_DIR" == /* ]] || TARGET_DIR="$ROOT/$TARGET_DIR"
-UI_TOOL_VERSIONS="$(cd "$ROOT/ui" && node --version && npm --version)"
-UI_LOCK_HASH="$(
-  { sha256sum < "$ROOT/ui/package-lock.json"; printf '%s\n' "$UI_TOOL_VERSIONS"; } |
-    sha256sum | cut -d' ' -f1
-)"
-if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$UI_LOCK_HASH" ]]; then
-  ( cd "$ROOT/ui" && npm ci --engine-strict )
-  printf '%s\n' "$UI_LOCK_HASH" > "$ROOT/ui/node_modules/.isos-lock-hash"
+if (( BUILD_PYTHON )); then
+  require_tool protoc
+  if (( BUILD_ONLY )); then
+    [[ -x "$ROOT/ei/.venv/bin/python" ]] || {
+      echo 'install_dev: --build-only requires the EI environment. Run ./install_dev.sh --python first.' >&2
+      exit 1
+    }
+  else
+    require_tool uv
+  fi
 fi
-node "$ROOT/scripts/generate_client_contracts.mjs"
-if python3 "$ROOT/scripts/rust_build_cache.py" dev check; then
-  printf 'Rust source unchanged; reusing local workspace build.\n'
-else
-  ( cd "$ROOT" && "$CARGO_BIN" build --locked --workspace --manifest-path "$ROOT/Cargo.toml" )
-  python3 "$ROOT/scripts/rust_build_cache.py" dev write
-fi
-# Stage the explicitly selected native build for editable Python imports, including
-# custom CARGO_TARGET_DIR layouts. Atomic replacement preserves running mappings.
-python3 - "$TARGET_DIR/debug" "$ROOT/crates/island-foundation/python/isos_foundation/_native" <<'PYTHON'
+
+prepare_npm() {
+  if (( BUILD_ONLY )); then
+    [[ -f "$ROOT/ui/node_modules/typescript/package.json" ]] || {
+      echo 'install_dev: --build-only requires npm dependencies. Run npm ci --prefix ui --engine-strict first.' >&2
+      exit 1
+    }
+    return
+  fi
+  local tool_versions lock_hash
+  tool_versions="$(cd "$ROOT/ui" && node --version && npm --version)"
+  lock_hash="$(
+    { sha256sum < "$ROOT/ui/package-lock.json"; printf '%s\n' "$tool_versions"; } |
+      sha256sum | cut -d' ' -f1
+  )"
+  if [[ ! -d "$ROOT/ui/node_modules" || ! -f "$ROOT/ui/node_modules/.isos-lock-hash" || "$(cat "$ROOT/ui/node_modules/.isos-lock-hash")" != "$lock_hash" ]]; then
+    ( cd "$ROOT/ui" && npm ci --engine-strict )
+    printf '%s\n' "$lock_hash" > "$ROOT/ui/node_modules/.isos-lock-hash"
+  fi
+}
+
+stage_python_libraries() {
+  local target_dir="${CARGO_TARGET_DIR:-$ROOT/target}"
+  [[ "$target_dir" == /* ]] || target_dir="$ROOT/$target_dir"
+  # Atomically update the editable package without disrupting loaded libraries.
+  python3 - "$target_dir/debug" "$ROOT/crates/island-foundation/python/isos_foundation/_native" <<'PYTHON'
 import os
 import pathlib
 import shutil
@@ -69,20 +122,53 @@ for artifact, installed_name in (
     finally:
         temporary.unlink(missing_ok=True)
 PYTHON
-( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras --no-install-project )
-"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"
-( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
-# Prepare ignored EOS schema resources explicitly during Build, never at Run.
-"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"
-"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_north_http_openapi.py"
-"$ROOT/ei/.venv/bin/python" "$ROOT/scripts/check_contract_catalog.py" >/dev/null
-if python3 "$ROOT/scripts/ui_build_cache.py" dev check; then
-  printf 'UI source unchanged; reusing local Web and TUI builds.\n'
-else
-  ( cd "$ROOT/ui" && npm run build:local && npm run build:tui )
-  python3 "$ROOT/scripts/ui_build_cache.py" dev write
+}
+
+if (( BUILD_RUST || BUILD_UI )); then
+  prepare_npm
+  node "$ROOT/scripts/generate_client_contracts.mjs"
 fi
-# Mark a prepared checkout without changing any operator settings.
-mkdir -p "$ROOT/data/isos"
-touch "$ROOT/data/isos/dev-build-ready"
-printf 'Development build ready. Run ./isos; restart an existing manager to use rebuilt binaries.\n'
+if (( BUILD_RUST )); then
+  if python3 "$ROOT/scripts/rust_build_cache.py" dev check; then
+    printf 'Rust source unchanged; reusing local workspace build.\n'
+  else
+    ( cd "$ROOT" && "$CARGO_BIN" build --locked --workspace )
+    python3 "$ROOT/scripts/rust_build_cache.py" dev write
+  fi
+fi
+if (( BUILD_PYTHON )); then
+  if (( ! BUILD_RUST )); then
+    ( cd "$ROOT" && "$CARGO_BIN" build --locked -p island-foundation -p island-node-sdk )
+  fi
+  stage_python_libraries
+  if (( ! BUILD_ONLY )); then
+    ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras --no-install-project )
+  fi
+  "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/ei/generate_eos_proto.py"
+  if (( ! BUILD_ONLY )); then
+    ( cd "$ROOT/ei" && uv sync --python "${EI_PYTHON_VERSION:-3.12}" --all-extras )
+  fi
+  # Prepare ignored EOS schema resources explicitly during Build.
+  "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_eos_contracts.py"
+  "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/generate_north_http_openapi.py"
+fi
+if (( BUILD_PYTHON && (BUILD_RUST || BUILD_UI) )); then
+  "$ROOT/ei/.venv/bin/python" "$ROOT/scripts/check_contract_catalog.py" >/dev/null
+fi
+if (( BUILD_UI )); then
+  if python3 "$ROOT/scripts/ui_build_cache.py" dev check; then
+    printf 'UI source unchanged; reusing local Web and TUI builds.\n'
+  else
+    ( cd "$ROOT/ui" && npm run build:local && npm run build:tui )
+    python3 "$ROOT/scripts/ui_build_cache.py" dev write
+  fi
+fi
+
+if (( BUILD_RUST && BUILD_PYTHON && BUILD_UI )); then
+  # Mark a prepared checkout without changing any operator settings.
+  mkdir -p "$ROOT/data/isos"
+  touch "$ROOT/data/isos/dev-build-ready"
+  printf 'Development build ready. Run ./isos; restart an existing manager to use rebuilt binaries.\n'
+else
+  printf 'Selected development components built.\n'
+fi

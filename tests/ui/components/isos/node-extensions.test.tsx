@@ -82,6 +82,36 @@ it('supports object array settings without accepting primitive elements', () => 
   expect(() => parseSetting('[1]', 'object_array')).toThrow();
 });
 
+it('shows catalog item limits and rejects an out-of-bounds collection edit', async () => {
+  const change = vi.fn();
+  const container = await mount(<SettingEditor name="skills" dataType="object_array" required={false} value={[{ id: 'initial' }]} minItems={1} maxItems={2} itemsSchema={{ type: 'object', required: ['id'] }} onChange={change} />);
+  expect(container.textContent).toContain('1…2 items');
+  expect(container.textContent).toContain('Item constraints');
+  expect(container.querySelector('pre')?.textContent).toContain('"id"');
+  const textarea = container.querySelector('textarea')!;
+  await edit(textarea, '[]');
+  expect(change).not.toHaveBeenCalled();
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain('1…2 items');
+  await edit(textarea, '[{"id":"one"},{"id":"two"}]');
+  expect(change).toHaveBeenCalledWith([{ id: 'one' }, { id: 'two' }]);
+});
+
+it('preserves an inherited default on blur and clears optional booleans without authoring false', async () => {
+  const change = vi.fn();
+  const container = await mount(<>
+    <SettingEditor name="capacity" dataType="positive_integer" required={false} value={8} defaultValue={8} onChange={change} />
+    <SettingEditor name="enabled" dataType="boolean" required={false} value={true} onChange={change} />
+  </>);
+  await act(async () => container.querySelector('input')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+  expect(change).not.toHaveBeenCalled();
+  await act(async () => {
+    const select = container.querySelector('select')!;
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(change).toHaveBeenCalledExactlyOnceWith(undefined);
+});
+
 it('rejects reserved version downgrades and bounded declaration violations', () => {
   const descriptor = type([extension('isos.node.presentation', { settings: { prompt: { widget: 'text' } } })]);
   descriptor.extensions![0].version = '2';

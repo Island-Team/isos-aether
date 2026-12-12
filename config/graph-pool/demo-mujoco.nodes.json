@@ -234,7 +234,7 @@
         "body_velocity"
       ],
       "debug_endpoints": [
-        "command"
+        "twist"
       ],
       "description": "PandaOmron base with leased body-frame twist control",
       "frame_id": "base_link",

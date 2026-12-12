@@ -6,7 +6,7 @@ IsOS 根据精确的已安装字节及其验证收据准入软件包。读取方
 
 <a id="verification"></a><a id="verification--已验证软件包准入"></a><a id="doc-sdk-package-verified-package-admission"></a>
 
-在保存图中引用已安装的精确 `{id,version}`。若链接载荷的字节变化，显式重新链接。若源码检出发生变化，在 Apply 前运行 `pkg install --source <绝对源码路径> --allow-source-build` 或显式刷新源码。开发构建可以使用当前未提交的文件，构建失败时保留上一次接受的安装。参见[安装操作][doc:packages]与[管理器准入流程][doc:design.isos.pkg]。
+在保存图中引用已安装的精确 `{id,version}`。若链接载荷的字节变化，显式重新链接。若源码检出发生变化，在 Apply 前运行 `pkg install --source <绝对源码路径>` 或显式刷新源码。开发构建可以使用当前未提交的文件，构建失败时保留上一次接受的安装。参见[安装操作][doc:packages]与[管理器准入流程][doc:design.isos.pkg]。
 
 | 失败 | 结果 | 状态影响 |
 | --- | --- | --- |

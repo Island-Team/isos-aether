@@ -1,5 +1,5 @@
-import type { VisionBinding as BaseVisionBinding, ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.6';
-export type { ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.6';
+import type { VisionBinding as BaseVisionBinding, ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.7';
+export type { ImageFrame, GraphVisionFrame, BinaryVisionFrame } from '../../../../contract/isos/client/isos.v0.1.7';
 import type { FreeCameraCapability } from '../../../../contract/isos/client/monitor.v0.2.0';
 export interface VisionBinding extends BaseVisionBinding { control?: FreeCameraCapability }
 export interface VisionBindings { run_id: string; revision: string; bindings: VisionBinding[] }

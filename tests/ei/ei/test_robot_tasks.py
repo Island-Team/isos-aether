@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from ei.node.bridge.command.dispatch_event import CommandDispatch
 from ei.node.cognition.context.robot_event import RobotContext
-from ei.node.cognition.context.robot_task import (
+from ei.node.cognition.context.robot_event.task import (
   EvidenceCheck,
   changed_evidence,
   checks_match,
@@ -475,7 +475,7 @@ def test_task_uses_one_openai_compatible_http_request_for_goal_and_observation(m
 def test_owner_input_preserves_queue_rejection_reason_for_the_webpage():
   from types import SimpleNamespace
 
-  from ei.node.bridge.command.robot_owner import robot_input
+  from ei.node.bridge.command.robot.owner import robot_input
 
   chain = Chain()
   try:

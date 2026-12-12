@@ -47,7 +47,7 @@ cargo run -p isos-node-interface --example isos_single_file -- export data/test/
 
 ## 添加仓库内置节点
 
-将节点叶文件放在 `crates/isos-builtin-nodes/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。辅助模块使用 `<node>_<module>.rs`、`<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
+将节点叶文件放在 `crates/isos-builtin-nodes/` 下声明的层及组中。确定性的构建发现生成模块接线和注册表。复杂节点的实现模块放在 `<node>/` 目录中。共享模块使用 `<group>/<group>.rs` 或 `<layer>/<layer>.rs`。手写根模块包含对应的生成模块列表。新增渲染行为还需要构建相应的工作台组件。
 
 <a id="verify-and-deliver"></a>
 

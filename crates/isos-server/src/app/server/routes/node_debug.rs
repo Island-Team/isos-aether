@@ -668,14 +668,39 @@ fn dispatch(
         "service returned a nonterminal status",
       ));
     }
-    if status == Some("succeeded") || (terminal && !reply["result"].is_null()) {
+    let mut result = reply["result"].clone();
+    if status == Some("succeeded") || (terminal && !result.is_null()) {
       let output = port_descriptor(
         definition,
         "outputs",
         endpoint["output"].as_str().unwrap_or_default(),
       )?;
-      check_value(datatype(&catalog, output)?, &reply["result"], true)?;
-    } else if !reply["result"].is_null() {
+      if definition["core"] == "eos" && output["data_type"] == "command_receipt@v0.2" {
+        // The private EOS exchange uses command_id. The public payload uses event_id.
+        let receipt = result.as_object_mut().ok_or_else(|| {
+          err(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "invalid EOS command receipt",
+          )
+        })?;
+        let identity = receipt
+          .remove("command_id")
+          .filter(|id| id.as_str() == request.id.as_deref() && id.is_string())
+          .ok_or_else(|| {
+            err(
+              StatusCode::SERVICE_UNAVAILABLE,
+              "EOS command receipt ID mismatch",
+            )
+          })?;
+        if receipt.insert("event_id".into(), identity).is_some() {
+          return Err(err(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ambiguous EOS command receipt ID",
+          ));
+        }
+      }
+      check_value(datatype(&catalog, output)?, &result, true)?;
+    } else if !result.is_null() {
       return Err(err(
         StatusCode::SERVICE_UNAVAILABLE,
         "unfinished endpoint returned a result",
@@ -689,7 +714,7 @@ fn dispatch(
       )?;
       check_value(datatype(&catalog, feedback)?, value, true)?;
     }
-    reply = json!({"schema_version":1,"run_id":run,"revision":revision,"id":request.id,"status":status,"result":reply["result"],"feedback":reply["feedback"]});
+    reply = json!({"schema_version":1,"run_id":run,"revision":revision,"id":request.id,"status":status,"result":result,"feedback":reply["feedback"]});
   } else if request.op == "pub" {
     // Acknowledge input acceptance without exposing a potentially large batch
     // of downstream publications or private worker fields.

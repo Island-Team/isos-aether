@@ -8,12 +8,11 @@ import hashlib
 import threading
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jsonschema.exceptions import ValidationError as SchemaError
-from pydantic import Field
 
-from ei.lib.node import Node, Reject, Setup, node, shared_payload
+from ei.lib.node import Node, Publisher, Reject
 from ei.node.bridge.command.robot_context import (
   action_feedback,
   action_object,
@@ -25,77 +24,22 @@ from ei.node.bridge.command.robot_identity import (
   request_id,
   stop_command_id,
 )
-from ei.node.cognition.model.infer_runtime import InferenceNode
-from ei.node.cognition.model.infer_types import DirectMediaSettings
+from ei.node.cognition.model.infer.runtime import InferenceNode
+
+if TYPE_CHECKING:
+  from ei.node.bridge.command.robot import RobotSettings  # noqa: F401
 
 
-class RobotSettings(DirectMediaSettings):
-  enable_thinking: bool = Field(
-    default=False,
-    description="Direct mode (false, default) disables thinking; Thinking mode (true) enables provider reasoning.",
-  )
-  max_sessions: int = Field(default=256, ge=1, le=4096)
-  max_iterations: int = Field(default=8, ge=1, le=100)
-  observation_timeout_seconds: float = Field(default=5.0, ge=0.1, le=60)
-  max_snapshot_age_ms: int = Field(default=5000, ge=1, le=60000)
-
-
-def _contract(name: str) -> dict[str, str]:
-  return {"owner": "ei", "id": name + "-local", "version": "1"}
-
-
-@node(
-  "ei.bridge.command.robot@v0.2",
-  documentation="ei/bridge/command.md",
-  stop_timeout="stop_timeout_seconds",
-)
-class RobotControl(Node[RobotSettings]):
-  """One finite session; EOS remains the authority for every actuator command."""
+class RobotRuntime(Node["RobotSettings"]):
+  result: Publisher
 
   _read_receipt: Callable[[], dict[str, Any] | None]
   _owner_node_path: str
 
-  def setup(self, setup: Setup) -> None:
-    for name, identifier, handler in (
-      ("goal", "text_message@v0.1", self.on_goal),
-      ("snapshot", "robot_snapshot@v0.1", self.on_snapshot),
-      ("image", "image_frame@v0.2", self.on_image),
-      ("start", "model_control@v0.2", self.on_session_start),
-      ("stop", "model_control@v0.2", self.on_session_stop),
-    ):
-      contract = _contract(name)
-      data_class = "event"
-      if name == "snapshot":
-        contract = {"owner": "eos", "id": identifier, "version": "0.1"}
-        data_class = "observation"
-      elif name == "image":
-        contract = {"owner": "eos", "id": identifier, "version": "0.2"}
-        data_class = "image"
-      elif name == "goal":
-        contract = {"owner": "shared", "id": "text_message", "version": "0.1"}
-      setup.input(
-        name,
-        shared_payload(identifier),
-        handler,
-        required=False,
-        cardinality="one",
-        data_class=data_class,
-        transport="unix_socket"
-        if name in {"goal", "snapshot", "image"}
-        else "in_process",
-        contract=contract,
-      )
-    setup.ingress("goal", "isos.ui.text.input@v0.2", "text")
-    setup.ingress("snapshot", "eos.interface.egress.status_snapshot@v0.2", "snapshot")
-    setup.ingress("image", "eos.interface.egress.image_snapshot@v0.2", "frame")
-    self.result = setup.output(
-      "result", shared_payload("model_result@v0.2"), contract=_contract("result")
-    )
-
   def _bind_owner(
     self, owner: Any, runtime: Any, instance: dict[str, Any], node_path: str
   ) -> None:
-    from ei.node.bridge.command.robot_owner import bind_robot
+    from ei.node.bridge.command.robot.owner import bind_robot
 
     bind_robot(owner, runtime, instance, node_path)
 

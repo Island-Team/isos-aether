@@ -54,14 +54,14 @@ The tables come from the registered declarations. Every type uses the output por
 
 <!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
 
-| Setting | Type | Default | Required | Numeric bounds |
+| Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
-| `max_input_age_ms` | integer | `5000` | false | 1..60000 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
 | `frame_id` | string | — | false | — |
-| `deadline_ms` | integer | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer | `65536` | false | 1..65536 |
-| `max_rate_hz` | number | `20` | false | 1e-06..100 |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
 | `max_records` | integer | `32` | false | 1..256 |
 
 <!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
@@ -70,14 +70,14 @@ The tables come from the registered declarations. Every type uses the output por
 
 <!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
 
-| Setting | Type | Default | Required | Numeric bounds |
+| Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
-| `max_input_age_ms` | integer | `5000` | false | 1..60000 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
 | `frame_id` | string | — | false | — |
-| `deadline_ms` | integer | `1000` | false | 1..30000 |
-| `max_output_bytes` | integer | `65536` | false | 1..65536 |
-| `max_rate_hz` | number | `20` | false | 1e-06..100 |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
 | `max_records` | integer | `32` | false | 1..256 |
 
 <!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
@@ -86,4 +86,5 @@ The tables come from the registered declarations. Every type uses the output por
 [doc:node.ei-cognition.policy]: <../cognition/policy.md>
 [doc:node.ei-mission.memory:zh]: <../../../../../docs_cn/specs/node/ei/mission/memory_cn.md>
 [doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

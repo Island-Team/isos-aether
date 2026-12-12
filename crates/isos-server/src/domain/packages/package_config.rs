@@ -115,64 +115,91 @@ pub fn external_inputs(
 ) -> Result<Vec<ExternalInput>> {
   let mut inputs = Vec::new();
   for requirement in &service.requirements {
-    let (table, rest) = if let Some(rest) = requirement.path.strip_prefix("${config.host.") {
-      (saved.values.get("host"), rest)
-    } else if let Some(rest) = requirement.path.strip_prefix("${config.service.") {
-      (
-        saved
-          .values
-          .get("services")
-          .and_then(|services| services.get(instance)),
-        rest,
-      )
-    } else {
-      anyhow::bail!("invalid service requirement template")
-    };
-    let (field, suffix) = rest
-      .split_once('}')
-      .context("unclosed service requirement template")?;
-    ensure!(
-      !field.is_empty() && !suffix.contains("${"),
-      "invalid service requirement template"
+    inputs.push(
+      external_input(requirement, saved, instance)
+        .with_context(|| format!("{instance}: {} ({})", requirement.path, requirement.kind))?,
     );
-    let base = table
-      .and_then(|value| value.get(field))
-      .and_then(toml::Value::as_str)
-      .filter(|value| !value.is_empty())
-      .context("required local path is missing")?;
-    let combined = format!("{base}{suffix}");
-    ensure!(
-      Path::new(&combined).is_absolute(),
-      "service requirement path is not absolute"
-    );
-    let canonical = Path::new(&combined)
-      .canonicalize()
-      .context("service requirement path is missing")?;
-    let metadata = fs::metadata(&canonical)?;
-    ensure!(
-      if requirement.kind == "file" {
-        metadata.is_file()
-      } else {
-        metadata.is_dir()
-      },
-      "service requirement has wrong path kind"
-    );
-    let sha256 = if metadata.is_file() {
-      ensure!(
-        metadata.len() <= 1_073_741_824,
-        "service requirement file is too large"
-      );
-      digest(&fs::read(&canonical)?)
-    } else {
-      digest(canonical.as_os_str().as_encoded_bytes())
-    };
-    inputs.push(ExternalInput {
-      path: canonical.to_string_lossy().into_owned(),
-      sha256,
-    });
   }
   inputs.sort_by(|a, b| a.path.cmp(&b.path));
   Ok(inputs)
+}
+
+fn external_input(
+  requirement: &crate::domain::registry::release::ServiceRequirement,
+  saved: &Saved,
+  instance: &str,
+) -> Result<ExternalInput> {
+  let (canonical, metadata) = external_input_path(requirement, saved, instance)?;
+  let sha256 = if metadata.is_file() {
+    digest(&fs::read(&canonical)?)
+  } else {
+    digest(canonical.as_os_str().as_encoded_bytes())
+  };
+  Ok(ExternalInput {
+    path: canonical.to_string_lossy().into_owned(),
+    sha256,
+  })
+}
+pub(crate) fn check_external_input(
+  requirement: &crate::domain::registry::release::ServiceRequirement,
+  saved: &Saved,
+  instance: &str,
+) -> Result<()> {
+  external_input_path(requirement, saved, instance).map(drop)
+}
+
+fn external_input_path(
+  requirement: &crate::domain::registry::release::ServiceRequirement,
+  saved: &Saved,
+  instance: &str,
+) -> Result<(PathBuf, fs::Metadata)> {
+  let (table, rest) = if let Some(rest) = requirement.path.strip_prefix("${config.host.") {
+    (saved.values.get("host"), rest)
+  } else if let Some(rest) = requirement.path.strip_prefix("${config.service.") {
+    (
+      saved
+        .values
+        .get("services")
+        .and_then(|services| services.get(instance)),
+      rest,
+    )
+  } else {
+    anyhow::bail!("invalid service requirement template")
+  };
+  let (field, suffix) = rest
+    .split_once('}')
+    .context("unclosed service requirement template")?;
+  ensure!(
+    !field.is_empty() && !suffix.contains("${"),
+    "invalid service requirement template"
+  );
+  let base = table
+    .and_then(|value| value.get(field))
+    .and_then(toml::Value::as_str)
+    .filter(|value| !value.is_empty())
+    .context("required local path is missing")?;
+  let combined = format!("{base}{suffix}");
+  ensure!(
+    Path::new(&combined).is_absolute(),
+    "service requirement path is not absolute"
+  );
+  let canonical = Path::new(&combined)
+    .canonicalize()
+    .context("service requirement path is missing")?;
+  let metadata = fs::metadata(&canonical)?;
+  ensure!(
+    if requirement.kind == "file" {
+      metadata.is_file()
+    } else {
+      metadata.is_dir()
+    },
+    "service requirement has wrong path kind"
+  );
+  ensure!(
+    !metadata.is_file() || metadata.len() <= 1_073_741_824,
+    "service requirement file is too large"
+  );
+  Ok((canonical, metadata))
 }
 
 fn digest(bytes: &[u8]) -> String {
@@ -801,7 +828,11 @@ pub fn show(paths: &Paths, deployment: &str, id: &str, version: &str) -> Result<
   show_verified(paths, deployment, &config_package(paths, id, version)?)
 }
 
-fn config_package(paths: &Paths, id: &str, version: &str) -> Result<super::VerifiedPackage> {
+pub(crate) fn config_package(
+  paths: &Paths,
+  id: &str,
+  version: &str,
+) -> Result<super::VerifiedPackage> {
   if super::lineage::validate_uuid(id).is_ok() {
     return super::identity_store::verify(paths, id, version);
   }
@@ -1143,15 +1174,78 @@ pub fn save(
   expected_revision: &str,
   source: &str,
 ) -> Result<Saved> {
+  save_with(
+    paths,
+    deployment,
+    id,
+    version,
+    expected_revision,
+    source,
+    |_, _| Ok(()),
+  )
+}
+
+pub(crate) fn initialize(
+  paths: &Paths,
+  saved: &Saved,
+  service: Option<&str>,
+  source: &str,
+) -> Result<Saved> {
+  let address = saved.package_uuid.as_deref().unwrap_or(&saved.id);
+  save_with(
+    paths,
+    &saved.deployment,
+    address,
+    &saved.version,
+    &saved.revision,
+    source,
+    |package, draft| {
+      let services: Vec<_> = package
+        .release
+        .node_contributions
+        .iter()
+        .flat_map(|nodes| &nodes.runtime_services)
+        .filter(|item| service.is_none_or(|selected| selected == item.config_service_type))
+        .collect();
+      ensure!(
+        service.is_none() || !services.is_empty(),
+        "package service is not declared"
+      );
+      let instances: Vec<_> = services
+        .iter()
+        .map(|item| item.config_service_type.clone())
+        .collect();
+      validate(&draft.descriptor, source, &instances)?;
+      for item in services {
+        for requirement in &item.requirements {
+          check_external_input(requirement, draft, &item.config_service_type)
+            .with_context(|| format!("{}: {}", item.config_service_type, requirement.path))?;
+        }
+      }
+      Ok(())
+    },
+  )
+}
+
+fn save_with(
+  paths: &Paths,
+  deployment: &str,
+  id: &str,
+  version: &str,
+  expected_revision: &str,
+  source: &str,
+  check: impl FnOnce(&super::VerifiedPackage, &Saved) -> Result<()>,
+) -> Result<Saved> {
   let _manager = crate::runtime::lock::Lock::take(paths)?;
   let _store = crate::domain::profiles::StoreLock::take(paths)?;
   let package = config_package(paths, id, version)?;
-  let current = show_verified(paths, deployment, &package)?;
+  let mut current = show_verified(paths, deployment, &package)?;
   ensure!(
     expected_revision == current.revision,
     "package config revision mismatch"
   );
-  validate_draft(&current.descriptor, source, &current.id)?;
+  current.values = draft_values(&current.descriptor, source, &current.id)?;
+  check(&package, &current)?;
   if current.toml == source {
     return Ok(current);
   }

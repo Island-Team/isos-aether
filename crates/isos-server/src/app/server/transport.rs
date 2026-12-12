@@ -3,6 +3,7 @@
 use super::*;
 
 pub(crate) const DEFAULT_HTTP_PORT: u16 = 17000;
+pub(crate) const DEPLOYMENT_HEADER: &str = "x-isos-deployment";
 
 pub fn local_port() -> Result<u16> {
   let port = std::env::var("ISOS_HTTP_PORT")
@@ -39,7 +40,7 @@ pub fn ui_url_for(locale: &str) -> Result<String> {
 const HOSTED_ORIGINS: [&str; 2] = ["https://www.os-island.com", "https://os-island.com"];
 
 pub(super) fn authorized(
-  _state: &App,
+  state: &App,
   headers: &HeaderMap,
 ) -> std::result::Result<(), (StatusCode, Json<Value>)> {
   if headers
@@ -51,6 +52,17 @@ pub(super) fn authorized(
     return Err(err(
       StatusCode::FORBIDDEN,
       "cross-site request requires Origin",
+    ));
+  }
+  if headers
+    .get(DEPLOYMENT_HEADER)
+    .is_some_and(|value| value != state.deployment.as_str())
+  {
+    return Err(fail(
+      StatusCode::CONFLICT,
+      "deployment_mismatch",
+      "the selected IsOS server serves a different deployment",
+      Value::Null,
     ));
   }
   Ok(())

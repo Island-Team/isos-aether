@@ -10,7 +10,7 @@ An EI command bridge submits an admitted model answer through EOS. The translato
 
 This implemented EI-owned software node translates strict model output into one explicitly configured primitive proposal. It belongs at `ei/bridge/command/<id>`. It performs no network I/O, capability discovery, planning or actuator submission. EOS Dispatcher admission remains mandatory for movement; there is currently no executable built-in translator-to-gateway route.
 
-The declaration is [`translator.py`](../../../../../ei/node/bridge/command/translator.py); its settings and deterministic translation behavior live beside it in `translator_types.py` and `translator_runtime.py`.
+The declaration is [`translator/__init__.py`](../../../../../ei/node/bridge/command/translator/__init__.py) and includes the node settings. `translator/runtime.py` owns deterministic translation.
 
 ### Ports, carrier and availability
 
@@ -39,7 +39,7 @@ The translator's `request` input arms one current inference request and starts a
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:settings:start -->
 
-| Setting | Type | Default | Required | Numeric bounds |
+| Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
 | `target` | string | — | true | — |
 | `primitive` | string | — | true | — |
@@ -50,7 +50,7 @@ The translator's `request` input arms one current inference request and starts a
 | `deadline_ms` | integer | `60000` | false | 1..300000 |
 | `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
 | `max_requests` | integer | `256` | false | 1..4096 |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:settings:end -->
 
@@ -127,11 +127,59 @@ With `target_control=false` (default), the bridge admits direct typed commands. 
 
 The additional `motion` input uses the shared text carrier for sequenced context-generated execution steps. It admits only steps for the armed target and current goal, rejects reordered or repeated identities, and requires an empty step payload. The bridge translates the armed model target and matching measured snapshot into a raw command, then validates it against the current capability schema and prerequisites before publication. Model `text` cannot use this path to bypass target admission. EOS receives the existing typed hardware command envelope and retains final admission authority. Goal replacement clears unsent steps; an already admitted command still settles. Stop closes both target and step admission.
 
+## Configuration reference
+
+**`ei.bridge.command.dispatch_event@v0.2`**
+
+<!-- ei-node:ei.bridge.command.dispatch_event@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `target_control` | boolean | `false` | false | — |
+| `derive_command_lease` | boolean | `false` | false | — |
+| `allow_wait` | boolean | `false` | false | — |
+| `max_snapshot_age_ms` | integer | `60000` | false | 1..60000 |
+| `max_lease_ms` | integer | `1000` | false | 1..60000 |
+| `max_feedback_bytes` | integer | `8192` | false | 512..16000 |
+| `retained_commands` | integer | `256` | false | 1..4096 |
+
+<!-- ei-node:ei.bridge.command.dispatch_event@v0.2:settings:end -->
+
+**`ei.bridge.command.robot@v0.2`**
+
+<!-- ei-node:ei.bridge.command.robot@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `max_sessions` | integer | `256` | false | 1..4096 |
+| `max_iterations` | integer | `8` | false | 1..100 |
+| `observation_timeout_seconds` | number | `5.0` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.command.robot@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:nodes.ei.bridge]: <../bridge.md>
 [doc:nodes.ei.bridge.command:zh]: <../../../../../docs_cn/specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../cognition/model.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>
 <!-- doc-links:end -->

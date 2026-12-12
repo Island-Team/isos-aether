@@ -205,6 +205,7 @@ function main() {
   if (!check) mkdirSync(outputRoot, { recursive: true });
   const contracts = [
     ['isos', 'client-models', '0.1.6'],
+    ['isos', 'client-models', '0.1.7'],
     ['packages', 'packages-models', '0.1.5', 'Package installation plans and provenance'],
     ['monitor', 'monitor-models', '0.2.0', 'Monitor camera control and inference contracts'],
   ];

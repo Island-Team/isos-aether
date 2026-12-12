@@ -23,7 +23,7 @@ from ei.node.bridge.command.robot_context import (
 )
 from ei.node.bridge.command.robot_identity import motion_id
 from ei.node.bridge.command.robot_identity import request_id as control_request_id
-from ei.node.cognition.context.robot_task import (
+from ei.node.cognition.context.robot_event.task import (
   COMMAND_TASK_RULES,
   TASK_RULES,
   TaskAction,

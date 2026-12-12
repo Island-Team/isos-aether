@@ -69,7 +69,7 @@ ei/.venv/bin/python -m pytest -q \
 
 ## 观测—行动任务模式
 
-`task_control:false` 保留现有会话协议。显式开启 `task_control:true` 后，节点增加有界普通目标 FIFO、参数追问和任务轮次。默认 `task_verify_effects:false` 时，一个用户目标可以跨多轮模型决策，每轮选择一个命令、等待、追问或结束。匹配的成功适配器回执仅结算该命令，不结束整个目标，也不判断物理成功。显式 `task_verify_effects:true` 保留先前顺序计划的效果验证路径。两者均要求 `target_control:false`，调用准确的原生设备操作，不使用仿真专属目标步进。`robot_task.py` 拥有节点任务策略与解析，`robot_task_runtime.py` 组合已有 MissionSession、模型与 Bridge 接口。Mission Core 保存不透明 Plan／Turn，不解析命令或选择硬件。
+`task_control:false` 保留现有会话协议。显式开启 `task_control:true` 后，节点增加有界普通目标 FIFO、参数追问和任务轮次。默认 `task_verify_effects:false` 时，一个用户目标可以跨多轮模型决策，每轮选择一个命令、等待、追问或结束。匹配的成功适配器回执仅结算该命令，不结束整个目标，也不判断物理成功。显式 `task_verify_effects:true` 保留先前顺序计划的效果验证路径。两者均要求 `target_control:false`，调用准确的原生设备操作，不使用仿真专属目标步进。`robot_event/task.py` 拥有节点任务策略与解析，`robot_event/task_runtime.py` 组合已有 MissionSession、模型与 Bridge 接口。Mission Core 保存不透明 Plan／Turn，不解析命令或选择硬件。
 
 **图连线：** 保留 goal、snapshot、可选 image、receipt 和 Bridge feedback。模型 `text` 接 Context `answer`，模型 `result` 接 Context `model_result`；Context `arm` 接 Bridge `context`，Context `decision` 接 Bridge `text`，移除模型 text 直接到 Bridge text 的连线。Context `text` 仍送模型，`intent`、`snapshot` 保持原目标；`cancel` 连接 Bridge Stop，`model_cancel` 连接模型 cancel，因为 Dispatcher Stop 与推理取消使用不同请求身份。模型配置 `input_protocol:"model_input/1"`，OpenAI 兼容节点已要求该模式。每轮绑定准确图片生产者、采样信息和摘要，或明确的 null 图片引用；不连可选 image 时可运行纯文字／设备状态任务。这不增加 EOS 路由或执行授权。
 
@@ -125,6 +125,37 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
 
+## 配置参考
+
+**`ei.cognition.context.robot_event@v0.2`**
+
+<!-- ei-node:ei.cognition.context.robot_event@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `task_control` | boolean | `false` | false | — |
+| `task_verify_effects` | boolean | `false` | false | — |
+| `task_queue_capacity` | integer | `8` | false | 1..64 |
+| `task_queue_bytes` | integer | `65536` | false | 16384..1048576 |
+| `task_max_clarifications` | integer | `3` | false | 1..8 |
+| `task_clarification_seconds` | number | `120` | false | 1..600 |
+| `task_verification_seconds` | number | `5` | false | 0.1..60 |
+| `target_control` | boolean | `false` | false | — |
+| `request_interval_seconds` | number | — | false | — |
+| `derive_command_lease` | boolean | `false` | false | — |
+| `max_iterations` | integer | `8` | false | 1..100 |
+| `max_sessions` | integer | `256` | false | 1..4096 |
+| `observation_timeout_seconds` | number | `5.0` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_text_bytes` | integer | `16000` | false | 1024..16000 |
+| `feedback_timeout_seconds` | number | `90.0` | false | 0.1..600 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.context.robot_event@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench_cn.md>
 [doc:node.ei-cognition.context.robot:en]: <../../../../../../docs/specs/node/ei/cognition/context/robot.md>
@@ -132,6 +163,7 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 [doc:nodes.ei.cognition.context]: <../context_cn.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.foundation]: <../../../../../api/node/foundation_cn.md>
 [doc:types.cognition]: <../../../../../api/type/cognition_cn.md>

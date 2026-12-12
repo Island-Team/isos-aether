@@ -8,7 +8,7 @@ import pkgutil
 import re
 from collections.abc import Iterable, Mapping
 from functools import lru_cache
-from types import MappingProxyType
+from types import MappingProxyType, ModuleType
 from typing import Any, cast
 
 from ei.lib.node.datatype import DataTypeRegistry, canonical_descriptors
@@ -58,19 +58,33 @@ def collect(items: Iterable[NodeDefinition]) -> Mapping[str, NodeDefinition]:
   return MappingProxyType(dict(sorted(result.items())))
 
 
+def _public_modules(package: ModuleType) -> list[pkgutil.ModuleInfo]:
+  return sorted(
+    (
+      entry
+      for entry in pkgutil.iter_modules(package.__path__, package.__name__ + ".")
+      if not entry.name.rsplit(".", 1)[-1].startswith("_")
+    ),
+    key=lambda entry: entry.name,
+  )
+
+
 @lru_cache(maxsize=1)
 def definitions() -> Mapping[str, NodeDefinition]:
   from ei.lib.node import module_nodes
 
-  package = importlib.import_module("ei.node")
+  packages = [importlib.import_module("ei.node")]
+  # Descend through layers and groups. At node depth, the declaration can be
+  # a file or a package initializer. Implementations inside it are private.
+  for _ in range(2):
+    packages = [
+      importlib.import_module(entry.name)
+      for package in packages
+      for entry in _public_modules(package)
+      if entry.ispkg
+    ]
   descriptors = []
-  modules = sorted(
-    pkgutil.walk_packages(package.__path__, package.__name__ + "."),
-    key=lambda item: item.name,
-  )
-  for entry in modules:
-    if entry.ispkg or entry.name.rsplit(".", 1)[-1].startswith("_"):
-      continue
+  for entry in (entry for group in packages for entry in _public_modules(group)):
     module = importlib.import_module(entry.name)
     for spec in module_nodes(module):
       identity = spec.id.removeprefix("ei.").split("@", 1)[0]

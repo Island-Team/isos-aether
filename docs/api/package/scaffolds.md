@@ -2,53 +2,143 @@
 
 [中文][doc:sdk.package.scaffolds:zh] | [API][doc:interfaces] > Package scaffolds
 
-The SDK scaffold gives an author the files required to build a first package. Running `isos pkg new` creates an editable `isos-package.toml`, starter source, and a qualification probe for the selected owner interface.
+Run `isos pkg new` to create an external service directory with a source manifest, a launch declaration, and example configuration.
 
 ## Create a package
 
-Run `isos pkg new` from the directory where you want the package folder. By default, the last part of the package ID names a new folder inside the terminal's current directory. For example, `vendor/counter` creates `./counter/`. Use `--output PATH` to select another fresh directory. Relative paths resolve from the terminal's current directory. The parent must exist.
+Run `isos pkg new` from the directory where you want the package folder. By default, the last part of the package ID names a new folder inside the terminal's current directory. For example, `vendor/camera` creates `./camera/`. Use `--output PATH` to select another fresh directory. Relative paths resolve from the terminal's current directory. The parent must exist.
 
 ```sh
-isos pkg new vendor/counter
-isos pkg new vendor/counter --output ./counter-dev
+isos pkg new vendor/camera
+isos pkg new vendor/camera --output ./camera-dev
 ```
 
-### Files created by default
+### Default external service layout
 
-The default interface is `ei.owner.stage.v1`. Source and installed products use the same scaffold and package build interface.
+`launch.json` declares a managed external service for the EOS camera device node. It passes the private socket path as the first argument and exports the configured device ID as `CAMERA_DEVICE_ID`. The development values are in `config/package.toml` under `[services.camera]`. Add your executable at `bin/service`.
 
 ```text
-counter/
+camera/
 ├── .gitignore
+├── bin/
+├── config/
+│   ├── descriptor.json
+│   └── package.toml
 ├── isos-package.toml
-├── qualification/
-│   └── ei-worker.json
-└── worker.py
+└── launch.json
 ```
 
-The builder reads `isos-package.toml`, and `worker.py` supplies an EI SDK echo node. Every scaffold writes the following `.gitignore`.
+### Builder, applier, and launcher
 
-```gitignore
-/target/
-/dist/
-/build/contracts/
-/__pycache__/
+| Role | Interface and responsibility |
+| --- | --- |
+| [Builder][doc:system.overview.builder] | Produce the executable at `bin/service`, then run `isos pkg build --source . --output dist`. The builder reads `isos-package.toml` and packages the executable, configuration, and service declaration into `payload.tar.gz` and `release.json`. |
+| [Applier][doc:system.overview.applier] | Install the archive and save the deployment configuration with `isos pkg configure vendor/camera@0.2.0`. Select the exact pin on the EOS camera node and its compatible service adapter. Set `service_instance` to `camera` and match the graph device ID to the configured value. Run `isos graph check <name>` and `isos apply <name>` to validate and record the service selection. |
+| [Launcher][doc:system.overview.launcher] | After Apply, `isos run` starts the verified service and checks health before EOS admits the route. The manager owns the executable, arguments, and socket handoff for this run and supervises the child through Stop. |
+
+### Python and Rust service examples
+
+Choose one example as a starting point. Both demonstrate the readiness exchange for the packaged service. Implement the camera operations from the [EOS service interface][doc:interfaces.server.eos.eos-package-node-contributions] before selecting the service for a live camera route.
+
+**Python.** Save this as `bin/service` and run `chmod +x bin/service`. The target host needs Python 3.
+
+```python
+#!/usr/bin/env python3
+import json
+import os
+import socket
+import struct
+import sys
+
+device = os.environ["CAMERA_DEVICE_ID"]
+generation = os.environ["ISOS_PACKAGE_GENERATION"]
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+    listener.bind(sys.argv[1])
+    listener.listen()
+    while True:
+        connection, _ = listener.accept()
+        with connection, connection.makefile("rb") as request_stream:
+            connection.settimeout(2)
+            try:
+                size, payload_size = struct.unpack("<II", request_stream.read(8))
+                if not 1 <= size <= 65536 or payload_size:
+                    continue
+                request = json.loads(request_stream.read(size))
+                accepted = (
+                    request.get("version") == "2.0.0"
+                    and request.get("op") == "health"
+                    and request.get("node") == device
+                    and request.get("generation_id") == generation
+                )
+                reply = json.dumps({
+                    "version": "2.0.0", "id": request["id"], "ok": accepted,
+                    "accepted": accepted, "generation_id": generation,
+                    "features": ["strict-socket-v1"],
+                }).encode()
+                connection.sendall(struct.pack("<II", len(reply), 0) + reply)
+            except (OSError, ValueError, TypeError, AttributeError, KeyError, struct.error):
+                continue
 ```
 
-`qualification/ei-worker.json` declares the node, ports, input, expected output, and input that must be rejected.
+**Rust.** Save this as `src/main.rs` in a Rust binary crate using edition 2024 and the `serde_json` dependency. Build with Cargo and copy the release executable to `bin/service`.
 
-```json
-{
-  "schema_version": 1,
-  "cases": [{"expected_output": {"text": "hello"}, "input": {"text": "hello"}, "input_port": "text", "invalid_input": {"text": 7}, "node_type": "ei.cognition.pkg_vendor_counter.echo@v0.2", "output_port": "result"}]
+```rust
+use serde_json::{Value, json};
+use std::{
+    env,
+    io::{Read, Write},
+    os::unix::net::{UnixListener, UnixStream},
+    time::Duration,
+};
+
+fn reply(mut stream: UnixStream, device: &str, generation: &str) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    let mut header = [0u8; 8];
+    stream.read_exact(&mut header)?;
+    let size = u32::from_le_bytes(header[..4].try_into().unwrap());
+    if !(1..=65536).contains(&size) || header[4..] != [0; 4] {
+        return Ok(());
+    }
+    let mut metadata = vec![0; size as usize];
+    stream.read_exact(&mut metadata)?;
+    let request: Value = serde_json::from_slice(&metadata)?;
+    let accepted = request["version"] == "2.0.0"
+        && request["op"] == "health"
+        && request["node"] == device
+        && request["generation_id"] == generation;
+    let body = serde_json::to_vec(&json!({
+        "version": "2.0.0", "id": request["id"], "ok": accepted,
+        "accepted": accepted, "generation_id": generation,
+        "features": ["strict-socket-v1"],
+    }))?;
+    stream.write_all(&(body.len() as u32).to_le_bytes())?;
+    stream.write_all(&[0; 4])?;
+    stream.write_all(&body)
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let device = env::var("CAMERA_DEVICE_ID")?;
+    let generation = env::var("ISOS_PACKAGE_GENERATION")?;
+    let socket = env::args_os().nth(1).ok_or("expected a socket path")?;
+    let listener = UnixListener::bind(socket)?;
+    for stream in listener.incoming() {
+        if let Err(error) = stream.and_then(|stream| reply(stream, &device, &generation)) {
+            eprintln!("{error}");
+        }
+    }
+    Ok(())
 }
 ```
 
-Use `--interface isos_node_v1` for an EOS C++ software node, `--with-check` for package configuration, and `--with-proto` to add `proto/types.proto`. Package Build writes `release.json` and the package archive.
+### Optional owner SDK samples
+
+Use `--interface ei.owner.stage.v1` for the Python EI echo worker or `--interface isos_node_v1` for the C++ EOS counter. These explicit samples include implementation source and qualification probes. With either interface, use `--with-check` to add a checker or `--with-proto` to generate the sample Protobuf declaration.
 
 ## Package source entry
 
-The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. The default EI example below uses an example UUID. Keep the unique value generated for your package.
+The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. The explicit EI worker example below uses an example UUID. Keep the unique value generated for your package.
 
 ```toml
 package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
@@ -125,7 +215,7 @@ The builder retains the exact source bytes and writes the generated node and dat
 Pass `--with-proto` to scaffold an EI worker or EOS C++ node with one plain `proto/types.proto`, one implementation, and a qualification probe. The scaffold binds the sample type at each port. Edit the payload in Protobuf and review the generated contract before building.
 
 ```sh
-isos pkg new example/counter --with-proto
+isos pkg new example/counter --interface ei.owner.stage.v1 --with-proto
 cd counter
 ```
 
@@ -161,7 +251,7 @@ Pass `--with-check` to create an editable configuration form, a TOML template, a
 isos pkg new vendor/camera --interface isos_node_v1 --with-check
 isos pkg build --source camera --output camera/dist
 isos pkg verify camera/dist/release.json camera/dist/payload.tar.gz
-isos pkg add-path "$PWD/camera" --allow-source-build
+isos pkg add-path "$PWD/camera"
 isos pkg config check vendor/camera@source
 ```
 
@@ -201,7 +291,7 @@ cd camera
 isos pkg prepare-checker-runtime
 isos pkg build --source . --output dist
 isos pkg verify dist/release.json dist/payload.tar.gz
-isos pkg add-path . --allow-source-build
+isos pkg add-path .
 isos pkg config check vendor/camera@source
 ```
 
@@ -277,7 +367,7 @@ An alias from signed package name history can locate an attested exact release d
 
 ## Scaffold an EI worker
 
-Use `isos pkg new vendor/echo` to scaffold a Python worker. Build uses the product's EI SDK or an explicitly selected compatible interpreter from a development environment. See the [EI authoring guide][doc:sdk.ei.authoring] for export and port declarations.
+Use `isos pkg new vendor/echo --interface ei.owner.stage.v1` to scaffold a Python worker. Build uses the product's EI SDK or an explicitly selected compatible interpreter from a development environment. See the [EI authoring guide][doc:sdk.ei.authoring] for export and port declarations.
 
 ## Scaffold a C++ EOS software node
 
@@ -287,7 +377,7 @@ The C++ scaffold includes the [native v1 headers and facade][doc:sdk.native], a 
 isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
-isos pkg add-path ./counter --allow-source-build
+isos pkg add-path ./counter
 ```
 
 The C++ scaffold creates this tree. Its source entry uses `nodes = [{ interface = "isos_node_v1", target = "eos-node" }]`, matching the target in `CMakeLists.txt`.
@@ -328,6 +418,7 @@ The named CMake SDK target compiles the declaration into an inventory executable
 
 <!-- doc-links:start -->
 [doc:interfaces]: <../../api.md>
+[doc:interfaces.server.eos.eos-package-node-contributions]: <../server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
 [doc:packages]: <../../start/packages.md>
 [doc:sdk.ei.authoring]: <../../specs/core/ei/node-sdk.md>
 [doc:sdk.native]: <../node/native.md>
@@ -335,4 +426,7 @@ The named CMake SDK target compiles the declaration into an inventory executable
 [doc:sdk.package.package-release-contract]: <manifest.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.qualification]: <qualification.md>
 [doc:sdk.package.scaffolds:zh]: <../../../docs_cn/api/package/scaffolds_cn.md>
+[doc:system.overview.applier]: <../../architecture.md#doc-system-overview-applier>
+[doc:system.overview.builder]: <../../architecture.md#doc-system-overview-builder>
+[doc:system.overview.launcher]: <../../architecture.md#doc-system-overview-launcher>
 <!-- doc-links:end -->

@@ -9,12 +9,19 @@ use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
 #[test]
-fn default_python_scaffold_needs_no_home_or_sdk_path() {
+fn explicit_python_scaffold_needs_no_home_or_sdk_path() {
   let fixture = tempfile::tempdir().unwrap();
   let home = fixture.path().join("home");
   let checkout = fixture.path().join("echo");
   let result = Command::new(env!("CARGO_BIN_EXE_isos"))
-    .args(["pkg", "new", "test/echo", "--output"])
+    .args([
+      "pkg",
+      "new",
+      "test/echo",
+      "--interface",
+      "ei.owner.stage.v1",
+      "--output",
+    ])
     .arg(&checkout)
     .current_dir(fixture.path())
     .env_clear()
@@ -275,6 +282,8 @@ fn plain_package_ports_select_payloads_and_run_from_the_verified_archive() {
     "pkg",
     "new",
     "test/proto-worker",
+    "--interface",
+    "ei.owner.stage.v1",
     "--with-proto",
     "--sdk-source",
     &python,
