@@ -77,9 +77,9 @@ ISOS_MODE=product ./isos web
 
 Installed launchers inherit the process environment and do not discover a working-directory `.env`. An explicit `ISOS_MODE` takes precedence over `[launch] mode` in the selected IsOS TOML. In a source checkout, `ISOS_CONFIG` can select that file. `isos init --mode` updates that field while preserving other settings and comments. No separate launch file is used.
 
-**Choose an installation.** Use the [manager defaults][doc:design.isos.runtime.config-layout] to write only the intended `[install]` overrides in `data/isos/config/isos.toml`. The installer stages the product and preserves the checkout’s launch mode.
+**Choose an installation.** Use the [manager defaults][doc:design.isos.runtime.config-layout] to write only the intended `[install]` overrides in `data/isos/config/isos.toml`. The installer stages the product and preserves the checkout’s launch mode. For the installation path, `--prefix` takes precedence over `ISOS_INSTALL_ROOT`, then `install.prefix`. Product updates accept `ISOS_RELEASE_REPOSITORY` and `ISOS_RELEASE_CHANNEL` as overrides.
 
-**Choose the client.** Use the [client defaults][doc:design.isos.ui.webui.defaults] to write `[ui]` and `[connection]` overrides in the active configuration directory. Installed clients fall back to `share/isos/config/ui.toml`. An absolute `ISOSUI_CONFIG` selects a different file for clients. The Web client reads its API origin from `/isosui-runtime.json`, including a changed `ISOS_HTTP_PORT`.
+**Choose the client.** Use the [client defaults][doc:design.isos.ui.webui.defaults] to write `[ui]` and `[connection]` overrides in the active configuration directory. Installed clients fall back to `share/isos/config/ui.toml`. An absolute `ISOSUI_CONFIG` selects the file for clients. If it is unset, clients can read `[ui]` and `[connection]` from the shared file selected by `ISOS_CONFIG`. The Web client reads its API origin from `/isosui-runtime.json`, including a changed `ISOS_HTTP_PORT`.
 
 <a id="configuration"></a><a id="doc-isos-cli-settings"></a>
 

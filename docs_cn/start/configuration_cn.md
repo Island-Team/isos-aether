@@ -77,9 +77,9 @@ ISOS_MODE=product ./isos web
 
 安装启动器继承进程环境，不发现工作目录中的 `.env`。显式 `ISOS_MODE` 优先于所选 IsOS TOML 中的 `[launch] mode`。从源码运行时，可用 `ISOS_CONFIG` 选择此文件。`isos init --mode` 仅更新该字段，保留其他设置与注释，不使用独立启动文件。
 
-**选择安装位置。** 参照[管理器默认配置][doc:design.isos.runtime.config-layout]，仅在 `data/isos/config/isos.toml` 中写入所需的 `[install]` 覆盖项。安装器暂存产品并保留源码检出的启动模式。
+**选择安装位置。** 参照[管理器默认配置][doc:design.isos.runtime.config-layout]，仅在 `data/isos/config/isos.toml` 中写入所需的 `[install]` 覆盖项。安装器暂存产品并保留源码检出的启动模式。安装路径依次采用 `--prefix`、`ISOS_INSTALL_ROOT` 和 `install.prefix`。更新产品时可通过 `ISOS_RELEASE_REPOSITORY` 和 `ISOS_RELEASE_CHANNEL` 覆盖对应设置。
 
-**选择客户端。** 参照[客户端默认配置][doc:design.isos.ui.webui.defaults]，在当前配置目录写入所需的 `[ui]` 和 `[connection]` 覆盖项。安装版客户端回退到 `share/isos/config/ui.toml`。可通过绝对路径 `ISOSUI_CONFIG` 为客户端选择其他文件。Web 客户端从 `/isosui-runtime.json` 读取 API 地址，包括变更后的 `ISOS_HTTP_PORT`。
+**选择客户端。** 参照[客户端默认配置][doc:design.isos.ui.webui.defaults]，在当前配置目录写入所需的 `[ui]` 和 `[connection]` 覆盖项。安装版客户端回退到 `share/isos/config/ui.toml`。用绝对路径 `ISOSUI_CONFIG` 为客户端选择文件。若未设置，客户端可从 `ISOS_CONFIG` 选中的共享文件读取 `[ui]` 和 `[connection]`。Web 客户端从 `/isosui-runtime.json` 读取 API 地址，包括变更后的 `ISOS_HTTP_PORT`。
 
 <a id="configuration"></a><a id="doc-isos-cli-settings"></a>
 
