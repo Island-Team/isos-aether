@@ -18,13 +18,16 @@ Working Todo、Attention 和会话 Working Memory 同样只在 Core 内实现。
 
 **[Mission 决策节点][doc:node.ei-mission.decision]。** 定义规划器输入并说明当前可用性。
 
+**[直接调用记忆][doc:node.ei-mission.memory]**。
+
 <!-- doc-links:start -->
 [doc:design.ei.mission.decision]: <../../core/ei/decision_cn.md>
 [doc:design.ei.mission.memory]: <../../core/ei/memory_cn.md>
 [doc:design.ei.mission.missions]: <../../core/ei/mission-queue_cn.md>
 [doc:node.ei-mission.decision]: <mission/decision_cn.md>
+[doc:node.ei-mission.memory]: <mission/memory_cn.md>
 [doc:node.ei-mission.queue]: <mission/queue_cn.md>
 [doc:nodes.ei.mission:en]: <../../../../docs/specs/node/ei/mission.md>
-[doc:sdk.ei.library.direct-call-memory]: <../../core/ei/library_cn.md#doc-sdk-ei-library-direct-call-memory>
+[doc:sdk.ei.library.direct-call-memory]: <mission/memory_cn.md#doc-sdk-ei-library-direct-call-memory>
 [doc:system.overview]: <../../../architecture_cn.md>
 <!-- doc-links:end -->

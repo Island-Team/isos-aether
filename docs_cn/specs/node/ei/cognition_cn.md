@@ -8,7 +8,13 @@ Cognition 节点将目标和机器人观测转为模型请求和推理结果。�
 
 **[模型][doc:nodes.ei.cognition.model]。** 执行推理并保留结果供读取。
 
+**[直接调用策略][doc:node.ei-cognition.policy]**。
+
+**[直接调用预测器][doc:node.ei-cognition.world]**。
+
 <!-- doc-links:start -->
+[doc:node.ei-cognition.policy]: <cognition/policy_cn.md>
+[doc:node.ei-cognition.world]: <cognition/world_cn.md>
 [doc:node.ei-cognition:en]: <../../../../docs/specs/node/ei/cognition.md>
 [doc:nodes.ei.cognition.context]: <cognition/context_cn.md>
 [doc:nodes.ei.cognition.model]: <cognition/model_cn.md>

@@ -57,12 +57,19 @@
 <a id="载体与默认配置"></a>
 **载体与默认配置：** 机械臂命令和观测端口采用 `in_process` 和注册的 JSON 载荷。`command` 为命令类，`observation` 为观测类。观察器不声明设置或独立采样频率：它读取机械臂采样器。未知设置拒绝。配置位置限制最大 3.14 rad；瞬时位置 mock 不承诺速度或轨迹。观测 schema 与非 ready 状态省略规则见[机械臂监控状态][doc:types.hardware.armmonitorstatev02]。
 
+## 直接调用的 Mock 相机
+
+`eos.hardware.mock.camera@v0.2` 每次接受直接调用时生成固定的 2×2 RGB8 夹具图像。输入 `sample` 携带 `sample_request@v0.2`，输出 `frame` 携带 `image_frame@v0.2`。调用方必须设置 `frame_id`，长度为 1–128 字符，只允许 ASCII 字母、数字、下划线、连字符或点。该设置无默认值。请求必须匹配此坐标系，单调时钟上的源时间必须严格递增，样本最多早于当前时间一秒。该节点无周期定时器。
+
+该节点使用 Rust 直接调用宿主。图部署拒绝此类型，诊断为 `isolated_node_graph_runtime_unavailable`。停止会关闭本地输入。[直接调用的时序与生命周期][doc:sdk.eos.library.isolated-eos-node-library]
+
 <!-- doc-links:start -->
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:interfaces.server.eos.eos-mock-arm-observation]: <../../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-mock-arm-observation>
 [doc:node.eos-hardware.mock:en]: <../../../../../docs/specs/node/eos/hardware/mock.md>
 [doc:nodes.eos.hardware]: <../hardware_cn.md>
 [doc:nodes.eos.hardware.hardware-status-pool]: <status_cn.md#doc-nodes-eos-hardware-hardware-status-pool>
+[doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-armmonitorstatev02>
 [doc:types.hardware.jointpositioncommandv02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointpositioncommandv02>
 <!-- doc-links:end -->

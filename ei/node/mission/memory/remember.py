@@ -38,7 +38,7 @@ class RememberHandler(MemoryHandler):
 @node(
   "ei.mission.memory.remember@v0.2",
   settings=MemorySettings,
-  documentation="../core/ei/library.md",
+  documentation="ei/mission/memory.md",
   graph_error="isolated_node_only",
   availability="ready_for_direct_invocation",
   package_required=False,

@@ -603,15 +603,15 @@ page = "sdk.ei.library"
 anchor = "doc-sdk-ei-library-isolated-ei-cognition-nodes"
 
 [topics."sdk.ei.library.direct-call-policies"]
-page = "sdk.ei.library"
+page = "node.ei-cognition.policy"
 anchor = "doc-sdk-ei-library-direct-call-policies"
 
 [topics."sdk.ei.library.direct-call-prediction"]
-page = "sdk.ei.library"
+page = "node.ei-cognition.world"
 anchor = "doc-sdk-ei-library-direct-call-prediction"
 
 [topics."sdk.ei.library.direct-call-memory"]
-page = "sdk.ei.library"
+page = "node.ei-mission.memory"
 anchor = "doc-sdk-ei-library-direct-call-memory"
 
 [topics."sdk.ei.library.foundation"]
@@ -1412,3 +1412,58 @@ anchor = "doc-sdk-ei-library-settings"
 [topics."sdk.eos.library.resource-map"]
 page = "sdk.eos.library"
 anchor = "doc-sdk-eos-library-resource-map"
+
+[pages."node.ei-cognition.policy"]
+en = "docs/specs/node/ei/cognition/policy.md"
+zh = "docs_cn/specs/node/ei/cognition/policy_cn.md"
+parent = "node.ei-cognition"
+
+[pages."node.ei-cognition.world"]
+en = "docs/specs/node/ei/cognition/world.md"
+zh = "docs_cn/specs/node/ei/cognition/world_cn.md"
+parent = "node.ei-cognition"
+
+[pages."node.ei-mission.memory"]
+en = "docs/specs/node/ei/mission/memory.md"
+zh = "docs_cn/specs/node/ei/mission/memory_cn.md"
+parent = "nodes.ei.mission"
+
+[pages."nodes.eos.perception"]
+en = "docs/specs/node/eos/perception.md"
+zh = "docs_cn/specs/node/eos/perception_cn.md"
+parent = "system.overview"
+
+[pages."node.eos-perception.physical"]
+en = "docs/specs/node/eos/perception/physical.md"
+zh = "docs_cn/specs/node/eos/perception/physical_cn.md"
+parent = "nodes.eos.perception"
+
+[pages."nodes.eos.safety"]
+en = "docs/specs/node/eos/safety.md"
+zh = "docs_cn/specs/node/eos/safety_cn.md"
+parent = "system.overview"
+
+[pages."node.eos-safety.device"]
+en = "docs/specs/node/eos/safety/device.md"
+zh = "docs_cn/specs/node/eos/safety/device_cn.md"
+parent = "nodes.eos.safety"
+
+[pages."nodes.eos.evidence"]
+en = "docs/specs/node/eos/evidence.md"
+zh = "docs_cn/specs/node/eos/evidence_cn.md"
+parent = "system.overview"
+
+[pages."node.eos-evidence.episode"]
+en = "docs/specs/node/eos/evidence/episode.md"
+zh = "docs_cn/specs/node/eos/evidence/episode_cn.md"
+parent = "nodes.eos.evidence"
+
+[pages."nodes.eos.dataset"]
+en = "docs/specs/node/eos/dataset.md"
+zh = "docs_cn/specs/node/eos/dataset_cn.md"
+parent = "system.overview"
+
+[pages."node.eos-dataset.export"]
+en = "docs/specs/node/eos/dataset/export.md"
+zh = "docs_cn/specs/node/eos/dataset/export_cn.md"
+parent = "nodes.eos.dataset"

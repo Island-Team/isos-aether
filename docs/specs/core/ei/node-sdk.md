@@ -266,12 +266,12 @@ Construction must release acquired resources if it raises before returning. A re
 | ei.cognition.model.infer@v0.2 | cognition/model | available |
 | ei.cognition.model.llama@v0.2 | cognition/model | available |
 | ei.cognition.model.openai@v0.2 | cognition/model | available |
-| [ei.cognition.policy.system1_native@v0.2](library.md) | cognition/policy | isolated_node_only |
+| [ei.cognition.policy.system1_native@v0.2](../../node/ei/cognition/policy.md) | cognition/policy | isolated_node_only |
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
-| ei.cognition.world.predictor@v0.2 | cognition/world | isolated_node_only |
+| [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world.md) | cognition/world | isolated_node_only |
 | [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision.md) | mission/decision | missing_model_package |
-| ei.mission.memory.recall@v0.2 | mission/memory | isolated_node_only |
+| [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory.md) | mission/memory | isolated_node_only |
 | ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue.md) | mission/queue | available |
 

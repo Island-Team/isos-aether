@@ -268,12 +268,12 @@ SDK 编译器从 `@node`、Pydantic 模型和 `Setup` 声明生成节点 IDL 元
 | ei.cognition.model.infer@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.llama@v0.2 | cognition/model | 可用 |
 | ei.cognition.model.openai@v0.2 | cognition/model | 可用 |
-| [ei.cognition.policy.system1_native@v0.2](library_cn.md) | cognition/policy | isolated_node_only |
+| [ei.cognition.policy.system1_native@v0.2](../../node/ei/cognition/policy_cn.md) | cognition/policy | isolated_node_only |
 | ei.cognition.policy.system1_python@v0.2 | cognition/policy | isolated_node_only |
 | ei.cognition.policy.vla@v0.2 | cognition/policy | isolated_node_only |
-| ei.cognition.world.predictor@v0.2 | cognition/world | isolated_node_only |
+| [ei.cognition.world.predictor@v0.2](../../node/ei/cognition/world_cn.md) | cognition/world | isolated_node_only |
 | [ei.mission.decision.planner@v0.2](../../node/ei/mission/decision_cn.md) | mission/decision | missing_model_package |
-| ei.mission.memory.recall@v0.2 | mission/memory | isolated_node_only |
+| [ei.mission.memory.recall@v0.2](../../node/ei/mission/memory_cn.md) | mission/memory | isolated_node_only |
 | ei.mission.memory.remember@v0.2 | mission/memory | isolated_node_only |
 | [ei.mission.queue.priority@v0.2](../../node/ei/mission/queue_cn.md) | mission/queue | 可用 |
 
