@@ -12,24 +12,24 @@ Use the verified simulator package for the exact hardware selected by the graph.
 
 ```mermaid
 flowchart LR
-    Hardware[Robot status] --> Ingest[Pool ingest writers]
-    Ingest --> Status[Status pools and combined snapshot]
-    Status --> Context[EI robot context]
-    Goal[UI typed goal] -->|text_message| Context
-    Agent[Agent cameras] --> ImageIngest[Vision ingest writers]
-    ImageIngest --> Vision[Vision pools: selected view]
+    Hardware[Robot status] --> Ingest[Pool ingest]
+    Ingest --> Status[Status snapshot]
+    Status --> Context[EI context]
+    Goal[UI goal] -->|text_message| Context
+    Agent[Agent cameras] --> ImageIngest[Vision ingest]
+    ImageIngest --> Vision[Selected view]
     Vision --> Context
-    Context -->|text_message| Llama[Llama inference]
+    Context -->|text_message| Llama[Llama]
     Context -->|image_frame| Llama
-    Context -->|snapshot and context text| Bridge[EI command bridge]
+    Context -->|snapshot and context text| Bridge[Command bridge]
     Llama -->|text_message| Bridge
-    Bridge -->|robot_command: EI to EOS| Ingress[EOS command ingress]
+    Bridge -->|robot_command: EI to EOS| Ingress[EOS ingress]
     Ingress -->|robot_command: graph carrier| Dispatcher[Dispatcher]
-    Dispatcher -->|admitted part commands| Actuators[Available robot controls]
+    Dispatcher -->|admitted part commands| Actuators[Robot controls]
     Dispatcher -. command_receipt: EOS to EI .-> Context
     Bridge -. text_message: stateful feedback .-> Context
-    Free[Free camera] --> View[EOS vision interface]
-    View --> UI[UI Vision canvas]
+    Free[Free camera] --> View[EOS vision]
+    View --> UI[Vision canvas]
 ```
 
 Context, llama inference, EI command translation and EOS ingress are separate SDK nodes. Context text and model answers share `text_message@v0.1` and the same port contract/class; matching text ports can be connected without role-specific type aliases. A receiving node validates its expected content. Images retain their separate typed ports. The bridge emits `robot_command@v0.2` over the qualified EI→EOS carrier. EOS ingress validates its configured Dispatcher identity and publishes the command through its explicit graph output. Dispatcher consumes that graph input, performs owner admission, and releases only the selected part’s exact hardware command payload. Receipts return directly from Dispatcher to EI context over a separate qualified cross-core graph edge. No ingress service call submits commands to Dispatcher. Only actual owner admission produces a command receipt; publication does not prove that hardware executed it.

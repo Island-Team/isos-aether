@@ -24,14 +24,14 @@ EI 命令桥通过 EOS 提交已准入的模型答案。转换器先将模型结
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:ports:end -->
 
-[上下文编译器][doc:nodes.ei.cognition.context] 将请求同时发送给此转换器和[模型推理][doc:nodes.ei.cognition.model]：
-
 ```mermaid
 flowchart LR
     C[上下文编译器] -->|request| T[转换器]
     C -->|request| M[模型推理]
     M -->|result| T
 ```
+
+[上下文编译器][doc:nodes.ei.cognition.context] 将请求同时发给转换器和[模型推理][doc:nodes.ei.cognition.model]。模型推理将结果送回转换器。
 
 转换器的 `request` 输入设置唯一当前推理请求，并启动本地单调时钟期限。`running` 快照不产生输出，包括请求分发尚未设置当前请求时。其他结果必须匹配当前请求、运行标识和应用修订。只有显式输入驱动发布，无计时器或固定输出频率。就绪表示本地准入开放。
 

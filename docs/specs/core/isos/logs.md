@@ -18,7 +18,33 @@ Built-in and package nodes emit developer diagnostics alongside owner-observed l
 
 ## Session and run selection
 
-IsOS selects one concrete diagnostic directory for a manager launch and passes it, the producer stem and resolved policy to EI/EOS and their workers. Default replacement writes `isos.*`, `ei.*`, and `eos-<instance>.*` directly under `data/log/`. With `logging.replace = false`, it creates `data/log/<UTC-launch-time>/` and atomically publishes a relative `data/log/latest` symlink. Writers use the concrete directory, never the symlink. Configuration and bounds belong to [first use][doc:isos.first-use]; shared policy belongs to the [foundation][doc:sdk.foundation].
+IsOS selects one concrete diagnostic directory for a manager launch and passes it, the producer stem and resolved policy to EI/EOS and their workers. Default replacement writes `isos.*`, `ei.*`, and `eos-<instance>.*` directly under `data/log/`. With `logging.replace = false`, it creates `data/log/<UTC-launch-time>/` and atomically publishes a relative `data/log/latest` symlink. Writers use the concrete directory, never the symlink. The [configuration guide][doc:start.cli.configuration] explains override selection.
+
+**Manager defaults.** IsOS reads `[logging]` from `isos.toml`. `level` sets the severity floor, `detail` selects the event detail preset, and `flow_interval_ms` controls standard per-stream sampling. The archive count and total byte budget govern archived launches. `max_bytes` and `backups` govern per-source rotation.
+
+```toml
+[logging]
+default_source = "all"
+level = "info"
+detail = "standard"
+flow_interval_ms = 1000
+replace = true
+keep_launches = 20
+max_total_bytes = 1073741824
+max_bytes = 8388608
+backups = 5
+```
+
+| `[logging]` setting | Bounds and meaning |
+| --- | --- |
+| `level`, `detail`, `flow_interval_ms` | Severity/detail and per-stream interval follow the [shared policy][doc:sdk.foundation]. |
+| `replace` | Boolean; flat replacement or timestamped launch folders. |
+| `max_bytes`, `backups` | Per-file rotation trigger, 65536–100000000 bytes; 1–10 rotated files. |
+| `keep_launches` | 1–1000 archived launches, including the current folder when archived. |
+| `max_total_bytes` | 65536–1099511627776 bytes across managed archives; the active launch is never pruned. |
+| `default_source` | CLI source selection, not a writer filter. |
+
+The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_FLOW_INTERVAL_MS`, `ISOS_LOG_REPLACE`, `ISOS_LOG_MAX_BYTES`, `ISOS_LOG_BACKUPS`, `ISOS_LOG_KEEP_LAUNCHES`, `ISOS_LOG_MAX_TOTAL_BYTES` and `ISOS_LOG_DEFAULT_SOURCE`. IsOS passes concrete `ISOS_LOG_DIR` and producer stems to children. An explicitly injected absolute `ISOS_LOG_DIR` selects an existing caller-managed session and does not initiate replacement or another archive. Stored text has no color codes; `isos logs` colors severity on terminals, respecting `NO_COLOR`.
 
 Replacement happens once at a new manager launch, after the previous run is absent or confirmed stopped and no surviving owner can still write. Manager reattachment and uncertain Stop retain the current directory and history. A lifetime launch lock excludes competing managers. Read-only CLI/API requests never replace logs or create launch folders. Archive retention removes old recognized diagnostic-only launch folders by count and size; it never prunes the active launch or unrelated files. Per-file rotation also bounds an eight-hour active run. Standalone owner tools append to `data/log/` or their explicit log root; they do not clear another owner's logs or independently allocate a platform launch.
 
@@ -57,8 +83,8 @@ Log history is diagnostic evidence, not authoritative health or Stop proof. The 
 [doc:ei.tests.fixtures.jsonl-events]: <../../../../tests/ei/fixtures/jsonl_events/README.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos.md>
-[doc:isos.first-use]: <../../../start.md>
 [doc:sdk.foundation]: <../../../api/node/foundation.md>
+[doc:start.cli.configuration]: <../../../start/configuration.md>
 [doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README.md>
 [doc:ui.tests.fixtures.log-cursors]: <../../../../tests/ui/fixtures/log_cursors/README.md>
 [doc:versions]: <../../../changelog.md>

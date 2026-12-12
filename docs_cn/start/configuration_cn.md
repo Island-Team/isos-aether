@@ -53,7 +53,6 @@ kill -TERM "$MANAGER_PID"
 | 组件 | 默认环回地址 | 配置位置 |
 | --- | --- | --- |
 | IsOS HTTP API 和随附 Web 工作台 | `127.0.0.1:17000` | `isos.toml` 的 `[server].http_port`，或 `ISOS_HTTP_PORT` |
-| 独立 EI API | `127.0.0.1:17001` | `ei.toml` 的 `[server].port` |
 | 外部 EOS gRPC | `127.0.0.1:17002` | EOS 的 `grpc_port` 和所选 EI 配置的 gateway `grpc_port` |
 
 TUI 连接 IsOS。受管理的 EI 和 EOS 使用本地 Unix 套接字。软件演示只需要 IsOS 的 TCP 监听器。模型工作流可连接独立模型服务，端点值由该工作流配置。实时 UI 开发需要单独的热重载端口，例如 `ISOSUI_PORT=17003 isos serve --ui-live`。
@@ -78,31 +77,9 @@ ISOS_MODE=product ./isos web
 
 安装启动器继承进程环境，不发现工作目录中的 `.env`。显式 `ISOS_MODE` 优先于所选 IsOS TOML 中的 `[launch] mode`。从源码运行时，可用 `ISOS_CONFIG` 选择此文件。`isos init --mode` 仅更新该字段，保留其他设置与注释，不使用独立启动文件。
 
-**选择安装位置。** 参照 [IsOS 配置参考](../../config/isos.toml)，在工作区的 `data/isos/config/isos.toml` 中写入所需的 `[install]` 覆盖值。仅添加要覆盖的值。安装脚本暂存产品，不改变源码工作区的启动模式。
+**选择安装位置。** 参照[管理器默认配置][doc:design.isos.runtime.config-layout]，仅在 `data/isos/config/isos.toml` 中写入所需的 `[install]` 覆盖项。安装器暂存产品并保留源码检出的启动模式。安装路径依次采用 `--prefix`、`ISOS_INSTALL_ROOT` 和 `install.prefix`。更新产品时可通过 `ISOS_RELEASE_REPOSITORY` 和 `ISOS_RELEASE_CHANNEL` 覆盖对应设置。
 
-```toml
-# data/isos/config/isos.toml
-[install]
-prefix = "~/.local/isos" # --prefix 优先于 ISOS_INSTALL_ROOT，再读取此值
-release_repository = "Island-Team/isos-aether" # ISOS_RELEASE_REPOSITORY 可覆盖
-channel = "stable" # ISOS_RELEASE_CHANNEL 可覆盖
-# ISOS_INSTALL_CONFIG 选择其他 update/upgrade TOML 文件。
-```
-
-**选择客户端。** 参照 [UI 配置参考](../../config/ui.toml)，在当前配置目录中写入所需的 `[ui]` 与 `[connection]` 覆盖值。安装客户端从当前配置目录读取设置，缺少文件时使用 `share/isos/config/ui.toml`。`ISOS_CONFIG` 选择共享的绝对路径覆盖；`ISOSUI_CONFIG` 可为客户端设置选择另一文件。
-
-```toml
-# config/ui.toml
-[ui]
-default_interface = "web" # 客户端偏好：web 或 tui
-locale = "en" # en 或 cn
-
-[connection]
-startup_timeout_ms = 30000 # CLI 启动等待；1000–60000 毫秒
-poll_interval_ms = 2000 # TUI 刷新；500–10000 毫秒
-```
-
-IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/isosui-runtime.json` 提供 Web API 地址，包括变化后的 `ISOS_HTTP_PORT`。
+**选择客户端。** 参照[客户端默认配置][doc:design.isos.ui.webui.defaults]，在当前配置目录写入所需的 `[ui]` 和 `[connection]` 覆盖项。安装版客户端回退到 `share/isos/config/ui.toml`。用绝对路径 `ISOSUI_CONFIG` 为客户端选择文件。若未设置，客户端可从 `ISOS_CONFIG` 选中的共享文件读取 `[ui]` 和 `[connection]`。Web 客户端从 `/isosui-runtime.json` 读取 API 地址，包括变更后的 `ISOS_HTTP_PORT`。
 
 <a id="configuration"></a><a id="doc-isos-cli-settings"></a>
 
@@ -112,11 +89,11 @@ IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/i
 
 | 文件 | 所有者与用途 |
 | --- | --- |
-| [isos.toml](../../config/isos.toml) | 管理器、安装／更新与启动选择 |
-| [ui.toml](../../config/ui.toml) | Web/TUI 偏好与连接设置 |
-| [ei.toml](../../config/ei.toml) | EI 操作设置、模型绑定与模式 |
-| [prompt.toml](../../config/prompt.toml) | 作者定义的提示模板与预算 |
-| [eos.toml](../../config/eos.toml) | EI/SDK 客户端使用的 EOS 契约／资源根；执行器设置仍归已验证图／软件包 |
+| [isos.toml][doc:design.isos.runtime.config-layout] | 管理器、安装／更新与启动选择 |
+| [ui.toml][doc:design.isos.ui.webui.defaults] | Web/TUI 偏好与连接设置 |
+| [ei.toml][doc:sdk.ei.library.settings] | EI 操作设置、模型绑定与模式 |
+| [prompt.toml][doc:design.ei.cognition.context] | 作者定义的提示模板与预算 |
+| [eos.toml][doc:sdk.eos.library.resource-map] | EI/SDK 客户端使用的 EOS 契约／资源根；执行器设置仍归已验证图／软件包 |
 
 构建清单保留在所属包，版本元数据位于 `contract/version-support.toml`。
 
@@ -132,25 +109,9 @@ IsOS 验证设置，在 `/api/isos/v1/system/ui-config` 提供非秘密值。`/i
 # 仅此有意覆盖生效，其余设置全部使用内置值。
 [logging]
 replace = false # Keep one folder per manager launch.
-level = "info"
-detail = "standard"
-flow_interval_ms = 1000
 ```
 
-完整设置列表、单位、边界及示例归参考文件。重新注释或移除覆盖即可恢复默认值；不要把全部记录的默认值复制到 `.env` 或私有 TOML。
-
-**日志目录与保留。** 默认 `logging.replace = true` 将生产者文件对直接写入 `data/log/`。禁用替换时创建 `data/log/<UTC-launch-time>/`，并将 `data/log/latest` 指向该文件夹。新管理器启动统一协调一次；owner 重新附着、活动或未知运行以及普通 CLI 读取保持已选目录。独立 owner 工具安全追加。按实例运行的 EOS owner 使用 `eos-<instance>.log`，独立 EOS 使用 `eos.log`，EI 使用 `ei.log`。持久命令日志和回执不属于诊断日志，不受替换策略影响。
-
-| `[logging]` 设置 | 默认值 | 边界与含义 |
-| --- | --- | --- |
-| `level`、`detail`、`flow_interval_ms` | `info`、`standard`、`1000` | 严重性、细节及逐流间隔遵循[共享策略][doc:sdk.foundation]。 |
-| `replace` | `true` | 布尔值，选择扁平替换或按启动时间分目录。 |
-| `max_bytes`、`backups` | `8388608`、`5` | 单文件轮转阈值 65536–100000000 字节；保留 1–10 个轮转文件。 |
-| `keep_launches` | `20` | 保留 1–1000 次归档启动，包含当前归档文件夹。 |
-| `max_total_bytes` | `1073741824` | 受管归档总量 65536–1099511627776 字节；不清理当前启动。 |
-| `default_source` | `all` | CLI 来源选择，不是写入过滤。 |
-
-对应环境覆盖为 `ISOS_LOG_LEVEL`、`ISOS_LOG_DETAIL`、`ISOS_LOG_FLOW_INTERVAL_MS`、`ISOS_LOG_REPLACE`、`ISOS_LOG_MAX_BYTES`、`ISOS_LOG_BACKUPS`、`ISOS_LOG_KEEP_LAUNCHES`、`ISOS_LOG_MAX_TOTAL_BYTES` 和 `ISOS_LOG_DEFAULT_SOURCE`。IsOS 向子进程传递具体 `ISOS_LOG_DIR` 和生产者文件名。显式注入的绝对 `ISOS_LOG_DIR` 选择调用者管理的现有会话，不触发替换或另建归档。存储文本不含颜色控制码；`isos logs` 在终端为严重性着色并遵循 `NO_COLOR`。
+移除覆盖即可恢复默认值。完整日志配置、边界与保留策略见[日志设计][doc:design.isos.logger]。
 
 **分开归属方配置。** 在当前配置目录内，EI 设置位于 `ei.toml`，可编辑图位于 `graph-pool/`，部署绑定位于 `deployments/`。原先位于 `deployments/<name>.nodes.json` 的图文件会保留在原处。若要使用这些文件，先按当前格式准备图，保存到图库，再按其精确修订执行 Apply。EOS 设置来自图节点，Apply 渲染已验证投影，`eos.toml` 声明资源而不覆盖节点或 Dispatcher 策略。Apply 验证 EI 程序／设置字节，并仅提供隔离投影。
 
@@ -159,7 +120,7 @@ flow_interval_ms = 1000
 ```sh
 # 运行前替换这些路径；同一管理器全程使用相同环境。
 export ISOS_CONFIG=/absolute/path/to/isos.toml
-export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
+export ISOSUI_CONFIG=/absolute/path/to/ui.toml
 # 可选：两个 EI 程序共用的解释器。
 # export EI_PYTHON=/absolute/path/to/python
 ```
@@ -229,14 +190,19 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../contributing_cn.md#doc-contributing-evidence-retention>
+[doc:design.ei.cognition.context]: <../specs/core/ei/context_cn.md>
 [doc:design.eos.providers]: <../specs/core/eos/providers_cn.md>
+[doc:design.isos.logger]: <../specs/core/isos/logs_cn.md>
+[doc:design.isos.runtime.config-layout]: <../specs/core/isos/deployment_cn.md#doc-design-isos-runtime-config-layout>
+[doc:design.isos.ui.webui.defaults]: <../specs/core/isos/workbench_cn.md#doc-design-isos-ui-defaults>
 [doc:ei.first-use]: <ei_cn.md>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../specs/node/eos/inference_cn.md>
 [doc:packages.profiles]: <packages_cn.md#doc-packages-profiles>
 [doc:release]: <../release_cn.md>
+[doc:sdk.ei.library.settings]: <../specs/core/ei/library_cn.md#doc-sdk-ei-library-settings>
+[doc:sdk.eos.library.resource-map]: <../specs/core/eos/library_cn.md#doc-sdk-eos-library-resource-map>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk_cn.md>
-[doc:sdk.foundation]: <../api/node/foundation_cn.md>
 [doc:start.cli.configuration:en]: <../../docs/start/configuration.md>
 <!-- doc-links:end -->

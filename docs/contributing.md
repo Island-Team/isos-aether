@@ -20,7 +20,9 @@ Update a public contract, its implementation, callers, examples and both documen
 
 **Start at the root README:** The repository root README is the sole top-level reading entry; English and Chinese are language versions of that entry. The documentation map in Architecture groups guides by reader task. Lead readers from concepts into operating, design, interface, SDK and CLI detail. Give every detailed page a primary reading parent, opening context and links to deeper material; explain the subject and choices before presenting overview links. Use the immediate parent in the breadcrumb and link to immediate children from the overview that introduces them. Keep cross-branch links in prose when readers need an exact contract, procedure, or troubleshooting step.
 
-**First use of names:** Introduce each project-specific name or namespace where it first appears on a page. Give its full name, abbreviation, and role where applicable. Link the owning reference for details and explain diagram labels before the diagram.
+**First use of names:** Introduce each project-specific name or namespace where it first appears on a page. Give its full name, abbreviation, and role where applicable. Link the owning reference for details and explain diagram labels in the prose below the diagram.
+
+**Mermaid layout.** Keep each block label to a brief name and put the diagram introduction and details immediately below it. Use `flowchart LR` for compact diagrams, including short flows with a few branches. Use a top-down layout for larger graphs where horizontal layout makes the relationships hard to read.
 
 **Stable topic references:** `docs/topics.toml` centrally maintains page and topic identities, English/Chinese destinations and primary reading parents. Use references such as `[CLI guide][doc:isos.cli]` in prose; the formatter generates ordinary relative Markdown definitions in marked blocks that work on GitHub. Do not hand-edit generated blocks. Register both language targets and a parent before adding a topic, then link it from its parent overview; every primary reading path ultimately leads to the root README. When a path or section changes, edit its language destination once in the registry and regenerate references, keeping its topic ID stable. Preserve existing anchors and add stable explicit anchors where needed. Source files, assets and external URLs retain ordinary links; generated navigation and node tables retain their own generation mechanisms.
 
@@ -136,7 +138,15 @@ For a task benchmark, use `python scripts/task_cost_report.py <evidence.json>` t
 
 Run focused checks first, then broader checks justified by the changed behavior. Save exact commands, selected source/binary/package identities, environment and complete output under ignored `data/test/<run-id>/`. Record a concise outcome in the owning guide or review description. Record only the boundary outcome, material limits and a reproducible command. Keep full logs, temporary suite counts and source/asset hashes in ignored evidence. Use “debug” for actual logging levels or commands, not as a label for ordinary operation; describe checks by what they establish. Distinguish existing failures, unrun gates and new regressions; a past passing count is not qualification of the current source.
 
-Use one entry point from the repository root. Repeat the scope flag to combine checks; omit it to run all scopes. Preview commands with --list. Add --format to format selected docs, EI or Rust files before checking.
+Use `scripts/format.py` from the repository root to format Python, Rust, UI and JavaScript, C/C++, CMake, and documentation with each area's configured tools. The full run needs the prepared EI environment, Rust toolchain, UI development dependencies from `npm ci --prefix ui`, `clang-format` and `cmake-format` (from `cmakelang`). Add `--check` to verify formatting and generated documentation without rewriting files. For a smaller change, select `--scope docs`, `ei`, `rust`, `python`, `ui` or `native`. File lists for separately selected Python, web and native sources come from the Git index. Stage new files in those areas before formatting. Reviewed contract files and the EI copy of the published native ABI header retain their exact bytes.
+
+```sh
+ei/.venv/bin/python scripts/format.py
+ei/.venv/bin/python scripts/format.py --check
+ei/.venv/bin/python scripts/format.py --scope docs --check
+```
+
+Run verification with `scripts/check.py` from the repository root. Repeat the scope flag to combine checks; omit it to run all scopes. Preview commands with --list. Add --format to format selected docs, EI or Rust files before checking.
 
 ```sh
 python3 scripts/check.py --scope docs

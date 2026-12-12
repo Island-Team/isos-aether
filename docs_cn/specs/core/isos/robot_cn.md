@@ -12,24 +12,24 @@
 
 ```mermaid
 flowchart LR
-    Hardware[Robot status] --> Ingest[Pool ingest writers]
-    Ingest --> Status[Status pools and combined snapshot]
-    Status --> Context[EI robot context]
-    Goal[UI typed goal] -->|text_message| Context
-    Agent[Agent cameras] --> ImageIngest[Vision ingest writers]
-    ImageIngest --> Vision[Vision pools: selected view]
+    Hardware[机器人状态] --> Ingest[数据接入]
+    Ingest --> Status[状态快照]
+    Status --> Context[EI 上下文]
+    Goal[界面目标] -->|text_message| Context
+    Agent[推理相机] --> ImageIngest[图像接入]
+    ImageIngest --> Vision[所选视图]
     Vision --> Context
-    Context -->|text_message| Llama[Llama inference]
+    Context -->|text_message| Llama[Llama]
     Context -->|image_frame| Llama
-    Context -->|snapshot and context text| Bridge[EI command bridge]
+    Context -->|snapshot and context text| Bridge[命令桥]
     Llama -->|text_message| Bridge
-    Bridge -->|robot_command: EI to EOS| Ingress[EOS command ingress]
+    Bridge -->|robot_command: EI to EOS| Ingress[EOS 接入]
     Ingress -->|robot_command: graph carrier| Dispatcher[Dispatcher]
-    Dispatcher -->|admitted part commands| Actuators[Available robot controls]
+    Dispatcher -->|admitted part commands| Actuators[机器人控制]
     Dispatcher -. command_receipt: EOS to EI .-> Context
     Bridge -. text_message: stateful feedback .-> Context
-    Free[Free camera] --> View[EOS vision interface]
-    View --> UI[UI Vision canvas]
+    Free[自由相机] --> View[EOS 视觉接口]
+    View --> UI[视觉画布]
 ```
 
 上下文、llama 推理、EI 命令翻译和 EOS 入口分别由独立 SDK 节点承担。上下文文本与模型答案共享 `text_message@v0.1`、相同端口契约及类别；匹配文本端口可以连接，不按语义角色拆分类型，由接收节点检查内容。图像保留独立类型端口。桥通过经过准入的 EI→EOS 载体输出 `robot_command@v0.2`。EOS 入口验证配置的 Dispatcher 身份，再通过显式图输出发布命令。Dispatcher 消费该图输入，执行归属方准入，仅向所选部件释放准确的硬件命令载荷。回执通过独立且经过准入的跨核心图边从 Dispatcher 直接返回 EI 上下文。入口不通过服务调用提交 Dispatcher 命令。只有实际归属方准入才生成命令回执；发布不证明硬件已执行。

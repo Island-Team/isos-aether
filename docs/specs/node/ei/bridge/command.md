@@ -24,14 +24,14 @@ The declaration is [`translator.py`](../../../../../ei/node/bridge/command/trans
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:ports:end -->
 
-The [context compiler][doc:nodes.ei.cognition.context] fans its request out to this translator and [model inference][doc:nodes.ei.cognition.model]:
-
 ```mermaid
 flowchart LR
     C[Context compiler] -->|request| T[Translator]
     C -->|request| M[Model inference]
     M -->|result| T
 ```
+
+The [context compiler][doc:nodes.ei.cognition.context] fans its request out to the translator and [model inference][doc:nodes.ei.cognition.model]. Inference sends its result to the translator.
 
 The translator's `request` input arms one current inference request and starts a local monotonic deadline. A `running` snapshot emits nothing, including during request fanout before arming. Other results require the armed request, current run and applied revision. Explicit inputs drive publication; there is no timer or fixed output rate. Readiness means local admission is open.
 

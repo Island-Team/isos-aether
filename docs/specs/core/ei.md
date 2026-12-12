@@ -33,24 +33,26 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 
 ## Target demo fragment
 
-**Planned.** For the first benchmark milestone (M1), System 2 uses the general model to choose the next action. System 1 carries out the selected action through the existing bounded executor. Context owns the session and may change its semantic content internally. New arm/result bindings remain target work until implemented and admitted. The diagram uses four contract labels: hardware capability and availability (C1), model request and result (C2), arm, decision and feedback (C3), and command, receipt and Stop (C4).
-
 ```mermaid
 flowchart TB
-  Goal[Operator goal] --> Context[context.robot: one session]
-  Snapshot[EOS C1 snapshot and selected image] --> Context
-  Context -->|C2 request and bound image| Model[model.llama: System 2 reasoning]
-  Context -->|C3 arm| Bridge[bridge.command.dispatch: validate decision]
+  Goal[Goal] --> Context[Context]
+  Snapshot[EOS snapshot] --> Context
+  Context -->|C2 request and bound image| Model[Model]
+  Context -->|C3 arm| Bridge[Command bridge]
   Context -->|Current snapshot| Bridge
   Model -->|C3 decision text| Bridge
   Model -->|C2 result and terminal status| Context
   Bridge -->|C3 feedback| Context
-  Context -->|Qualified target| Execute[Existing bounded executor: System 1]
+  Context -->|Qualified target| Execute[Executor]
   Execute -->|C4 internal step| Bridge
-  Bridge -->|C4 robot_command| EOS[EOS ingress and Dispatcher]
-  EOS -->|C4 actual receipt| Context
-  EOS -->|C4 same actual receipt| Bridge
+  Bridge -->|C4 robot_command| EOS[EOS]
+  EOS -->|C4 receipt| Context
+  EOS -->|C4 receipt| Bridge
 ```
+
+**Planned.** For the first benchmark milestone (M1), System 2 uses the general model to choose the next action. System 1 carries out the selected action through the existing bounded executor. Context owns the session and may change its semantic content internally. New arm/result bindings remain target work until implemented and admitted. The diagram uses four contract labels: hardware capability and availability (C1), model request and result (C2), arm, decision and feedback (C3), and command, receipt and Stop (C4).
+
+`context.robot` holds one session and combines the operator goal with the C1 snapshot and selected image. `model.llama` performs System 2 reasoning. `bridge.command.dispatch` validates the decision and forwards the command to EOS ingress and the Dispatcher. EOS returns the same actual receipt to both context and the command bridge.
 
 The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
 

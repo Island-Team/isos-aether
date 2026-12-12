@@ -91,7 +91,7 @@ isos deployment stop
 
 ## 可选设置
 
-IsOS 使用随附默认值即可启动。[IsOS 设置](../config/isos.toml)、[EI 设置](../config/ei.toml)、[EOS 资源](../config/eos.toml)和 [UI 设置](../config/ui.toml)中的注释说明了可覆盖的值以及相对路径的基准。将所需 TOML 复制到本地文件，然后使用其中注明的选择器。源码开发可通过被忽略的可选 `.env` 指定配置文件并覆盖支持的设置。已导出的环境变量优先于 `.env`，所选 TOML 中的值覆盖随附默认值。API 与随附 Web 工作台共用 `127.0.0.1:17000`。参见[默认端口与覆盖][doc:isos.cli.default-ports]和[环境变量示例](../.env.example)。
+IsOS 使用随附默认值启动。各文件的用途与覆盖选择器见[配置指南][doc:start.cli.configuration]。在源码检出中，已导出的设置优先于可选且被忽略的 `.env`，其次为所选 TOML 和随附默认值。API 与随附 Workbench 共用 `127.0.0.1:17000`。支持的变量见[环境变量示例](../.env.example)。
 
 <a id="深入使用-isos"></a>
 
@@ -211,7 +211,6 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos_cn.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/commands_cn.md#doc-isos-cli>
-[doc:isos.cli.default-ports]: <start/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/configuration_cn.md#doc-isos-cli-settings>
 [doc:isos.commands]: <#命令行>
 [doc:isos.development]: <#从源码构建>
@@ -224,6 +223,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 [doc:project]: <../README_cn.md>
 [doc:sdk.foundation]: <api/node/foundation_cn.md>
 [doc:sdk.package]: <api_cn.md#doc-api-packages>
+[doc:start.cli.configuration]: <start/configuration_cn.md>
 [doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
 [doc:start.gui]: <#图形界面>
 [doc:start.tui]: <#终端界面>

@@ -17,31 +17,43 @@ isos pkg new vendor/counter --output ./counter-dev
 
 默认接口为 `ei.owner.stage.v1`。源码版与安装版使用同一个脚手架和软件包构建接口。
 
-| 路径 | 用途 |
-| --- | --- |
-| `isos-package.toml` | SDK 构建器读取的软件包源码入口。 |
-| `worker.py` | EI Python SDK 的起始工作进程。 |
-| `qualification/ei-worker.json` | EI 工作进程探测用例。 |
-| `.gitignore` | 忽略本地构建产物与 Python 字节码。 |
+```text
+counter/
+├── .gitignore
+├── isos-package.toml
+├── qualification/
+│   └── ei-worker.json
+└── worker.py
+```
 
-使用 `--interface isos_node_v1` 创建 EOS 软件插件。使用 `--with-check` 添加配置文件及一次性检查器。Build 写出 `release.json` 和归档。
+构建器读取 `isos-package.toml`，`worker.py` 提供 EI SDK 回显节点。所有脚手架都生成以下 `.gitignore`。
+
+```gitignore
+/target/
+/dist/
+/build/contracts/
+/__pycache__/
+```
+
+`qualification/ei-worker.json` 声明节点和端口、输入、预期输出及应被拒绝的输入。
+
+```json
+{
+  "schema_version": 1,
+  "cases": [{"expected_output": {"text": "hello"}, "input": {"text": "hello"}, "input_port": "text", "invalid_input": {"text": 7}, "node_type": "ei.cognition.pkg_vendor_counter.echo@v0.2", "output_port": "result"}]
+}
+```
+
+使用 `--interface isos_node_v1` 选择 EOS C++ 软件节点，使用 `--with-check` 添加软件包配置，使用 `--with-proto` 添加 `proto/types.proto`。构建阶段才生成 `release.json` 和软件包归档。
 
 ## 软件包源码入口
 
-[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。每个脚手架均获得独立的 UUID，请保留命令写入的值。
+[TOML v1 源码入口模式](../../../contract/foundation/schemas/package/package-source-toml.v1.json)定义从 `isos-package.toml` 解析出的值。顶层 `format_version` 标识源码契约，独立于软件包版本。下方默认 EI 示例中的 UUID 仅供说明，请保留命令为你的软件包生成的唯一值。
 
 ```toml
+package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
+nodes = [{ interface = "ei.owner.stage.v1", target = "worker" }]
 format_version = 1
-
-[package]
-id = "vendor/counter"
-version = "0.2.0"
-uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15"
-kind = "component"
-
-[[nodes]]
-interface = "ei.owner.stage.v1"
-target = "worker"
 ```
 
 ### 软件包身份
@@ -153,7 +165,33 @@ isos pkg add-path "$PWD/camera" --allow-source-build
 isos pkg config check vendor/camera@source
 ```
 
-在 `config/descriptor.json` 中定义表单，在 `config/package.toml` 中填写初始值。构建器使用已声明的默认值填充 TOML 中已有节内缺失的字段，显式值优先。脚手架示例接受 1280 像素，并拒绝虽在范围内但不能被 32 整除的 1000 像素。Rust 和 C++ 版本在构建主机上编译自包含的原生可执行文件。生成的 Python 检查器使用随包提供的 SDK 辅助函数。[EI 编写指南][doc:sdk.ei.authoring]说明如何在构建时通过随包 SDK 或显式解释器导出节点声明。
+对于软件包 `vendor/camera`，`--with-check` 生成以下 `config/package.toml`。Python 版本添加 `check.py`，C++ 版本添加 `check.cpp`。
+
+```toml
+[package]
+id = "vendor/camera"
+
+[host]
+width = 1280
+```
+
+同一命令还生成以下 `config/descriptor.json`，其中定义表单的双语标签、必填字段以及整数宽度的取值范围和默认值。
+
+```json
+{
+  "contract": "isos.package-config@v1",
+  "schema_version": "0.1.0",
+  "sections": [{"description": {"cn": "软件包", "en": "Package"}, "fields": [{"description": {"cn": "软件包", "en": "Package"}, "label": {"cn": "软件包", "en": "Package"}, "name": "id", "required": true, "type": "string"}], "id": "package", "label": {"cn": "软件包", "en": "Package"}}, {"description": {"cn": "本地设置", "en": "Host settings"}, "fields": [{"default": 1280, "description": {"cn": "宽度须为 32 的倍数。", "en": "Width must be divisible by 32."}, "label": {"cn": "宽度（像素）", "en": "Width (px)"}, "max": 2048, "min": 64, "name": "width", "required": true, "type": "integer"}], "id": "host", "label": {"cn": "本地设置", "en": "Host settings"}}]
+}
+```
+
+生成的 `isos-package.toml` 使用以下顶层配置。C++ 版本将内部 `checker` 表改为 `{ language = "cpp", target = "check.cpp" }`。Python 的 `checker-runtime/` 由后续准备命令生成。
+
+```toml
+package_config = { descriptor = "config/descriptor.json", template = "config/package.toml", checker = { language = "python", target = "check.py", runtime = "checker-runtime" } }
+```
+
+构建器为 TOML 中已有节内缺失的字段填入已声明的默认值，显式值优先。示例检查器接受 1280 像素，并拒绝虽在声明范围内但无法被 32 整除的 1000 像素。
 
 **准备 Python 检查器运行时。** 在使用 glibc 的 Linux 上，从脚手架检出目录运行此命令，使用可信的本地 CPython 3.12。准备过程会运行所选解释器，将解释器二进制文件、ELF 加载器和所需共享库复制到新目录，并将纯 Python 标准库写入不压缩的 ZIP。此过程可离线执行。
 
@@ -250,6 +288,40 @@ isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build
+```
+
+C++ 脚手架生成以下目录。源码入口的 `nodes` 为 `[{ interface = "isos_node_v1", target = "eos-node" }]`，与 `CMakeLists.txt` 声明的目标一致。
+
+```text
+counter/
+├── .gitignore
+├── CMakeLists.txt
+├── isos-package.toml
+├── node.cpp
+├── qualification/
+│   └── eos-software.json
+└── sdk/
+    ├── IsosNode.cmake
+    ├── isos_node_json.hpp
+    ├── isos_node_v1.h
+    ├── isos_node_v1.hpp
+    └── isos_package_check.hpp
+```
+
+```cmake
+cmake_minimum_required(VERSION 3.18)
+project(isos_cpp_node LANGUAGES CXX)
+include(sdk/IsosNode.cmake)
+isos_add_eos_node(eos-node node.cpp)
+```
+
+`qualification/eos-software.json` 声明节点和端口、输入、预期输出及应被拒绝的输入。
+
+```json
+{
+  "schema_version": 1,
+  "cases": [{"expected_output": {"value": 1}, "input": {"value": 0}, "input_port": "sample", "invalid_input": {"value": -1}, "node_type": "eos.software.pkg-vendor-counter.count@v0.2", "output_port": "count"}]
+}
 ```
 
 指定的 CMake SDK 目标将声明编译为清单导出程序与原生插件。构建器将插件放入 `lib/<target>.so`，并根据清单与实际构建字节生成节点声明、精确 ABI 和库摘要。构建期清单程序不进入安装归档。用 `isos_add_eos_node(target source)` 及相应的 `nodes` 条目添加 C++ 目标。目标名称在同一个软件包内须唯一。

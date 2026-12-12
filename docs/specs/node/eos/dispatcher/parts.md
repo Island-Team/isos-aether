@@ -33,8 +33,6 @@ Stop closes this node's Dispatcher admission and stops its owned hardware using 
 
 The `request` and `receipt` ports carry `robot_command@v0.2` and `command_receipt@v0.2` with the same `event_id`. The private Dispatcher journal retains the exact supplied ID.
 
-One Dispatcher serves several hardware parts of one robot. Each selected part has an input and output with the same name, for example `base`, `arm_left`, `arm_right`, `torso`, `head`, and `gripper`. These are illustrative part port names, not a fixed port set. One robot may have multiple Dispatchers; a hardware part has one Dispatcher owner.
-
 ```mermaid
 flowchart LR
     I[Interface] --> D[Dispatcher]
@@ -42,6 +40,8 @@ flowchart LR
     S --> D
     D --> H[Hardware]
 ```
+
+One Dispatcher serves several hardware parts of one robot. Each selected part has an input and output with the same name, for example `base`, `arm_left`, `arm_right`, `torso`, `head`, and `gripper`. These are illustrative part port names, not a fixed port set. One robot may have multiple Dispatchers; a hardware part has one Dispatcher owner.
 
 A live graph command input on Dispatcher accepts an EOS interface or skill source. Every live command-class hardware input, including an input named `mode`, must use the exact Dispatcher output bound to that hardware node and input. Matching a payload type or declaring a package route does not grant actuator admission. Declaration-only library ports provide no executable command route.
 

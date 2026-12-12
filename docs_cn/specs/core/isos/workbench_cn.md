@@ -146,7 +146,23 @@ Web 客户端把自身拥有的全部偏好收在一条记录 `isosui:preference
 
 **终端入口。** 「设置」页提供 TUI 入口。该入口上线前，它会提示终端工作台正在开发中；`isos tui` 仍是启动终端客户端的当前方式。
 
-**范围。** 本页只管理客户端偏好。`ui.default_interface`、语言与时序等由服务端拥有的 UI 设置仍保存在 `config/isosui.toml` 与 `/api/isos/v1/system/ui-config`，本页不会改写它们。
+<a id="doc-design-isos-ui-defaults"></a>
+
+### 客户端默认配置
+
+IsOS 解析 UI 设置时使用以下默认值。默认界面可选 `web` 或 `tui`，语言可选 `en` 或 `cn`。CLI 启动等待时间允许 1000–60000 毫秒，TUI 刷新间隔允许 500–10000 毫秒。
+
+```toml
+[ui]
+default_interface = "web"
+locale = "en"
+
+[connection]
+startup_timeout_ms = 30000
+poll_interval_ms = 2000
+```
+
+在当前配置目录的 `ui.toml` 中写入覆盖项，也可用 `ISOSUI_CONFIG` 选择绝对路径文件。IsOS 通过 `/api/isos/v1/system/ui-config` 提供非秘密客户端设置。Workbench 的设置页面将偏好存于浏览器。
 
 ## 卡片输入
 

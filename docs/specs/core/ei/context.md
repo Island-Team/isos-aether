@@ -12,20 +12,44 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 Every call contains a lane-specific `system` message followed by one `user` message. Static instructions never contain live values. Mission state, perception, results, recall, and other changing values are all in the final user message.
 
-The built-in model preset declares a `context_window_tokens` default of 262144 for each model binding. `prompt.toml` uses a smaller 32768-token dynamic-message budget, leaving ample room for static instructions and generation. The local estimator is deterministic rather than tokenizer-specific. Assembly first replaces lower-retention populated sections with explicit omission markers, then removes lower-retention fallbacks, and finally preserves bounded head and tail fragments. Context growth therefore compresses; it does not stop the runtime or require a second model call to recover.
+The shipped [prompt.toml](../../../../config/prompt.toml) defines the static instructions and section formats. Its dynamic budget leaves room in the [model preset’s context window][doc:sdk.ei.library.settings] for those instructions and generation.
+
+```toml
+version = "4"
+token_budget = 32768
+```
 
 ```mermaid
 flowchart LR
-  admitted["Admitted observations"] --> snapshot["Bounded ContextSnapshot"]
-  decision["Mission + Plan + execution events"] --> lane["Agent lane assembly"]
+  admitted["Observations"] --> snapshot["Snapshot"]
+  decision["Mission state"] --> lane["Agent lane"]
   snapshot --> lane
-  static["Lane-specific static system sections"] --> request["system then dynamic user"]
+  static["System sections"] --> request["Request"]
   lane --> request
 ```
+
+The deterministic local estimator first replaces lower-retention populated sections with omission markers, then removes lower-retention fallbacks, and finally retains bounded head and tail fragments. This compresses growing context within the same model call.
+
+Admitted observations enter a bounded `ContextSnapshot`. Each agent lane assembles it with the current Mission, Plan and execution events. The request puts the lane-specific static `system` sections before the dynamic `user` content.
 
 ## Shared dynamic context
 
 Shared context may include environment, discovered hardware identifiers, skills, primitives, mode, backend status, perception, pending Missions, faults, and the newest hearing. Higher retention priority survives budget pressure longer. Empty, omitted, malformed, stale, and unavailable values are labelled rather than invented.
+
+The shared dynamic sections have the following shipped retention priorities. Each section in the TOML also supplies its format and empty-state text.
+
+| Section | Priority |
+| --- | ---: |
+| `environment` | 100 |
+| `hardware` | 200 |
+| `skills` | 300 |
+| `primitives` | 400 |
+| `mode` | 500 |
+| `backend` | 550 |
+| `perception` | 900 |
+| `missions` | 950 |
+| `fault` | 1000 |
+| `hearing` | 1200 |
 
 Hearing is separate from high-rate body, vision, and object state. It is labelled as untrusted transcription and has strong retention, but frequency ordering decides its position like every other section. Semantic body facts are model-visible: for example `posture=lie` tells the planner to stand before navigation, while device availability, held-object identity, faults, and emergency state remain actionable. Coordinates, angles, joint arrays, force samples, and other measurements without model-facing frames or thresholds stay in typed snapshots for typed consumers.
 
@@ -151,4 +175,5 @@ The opt-in robot task consumer uses lossless compact model records and a dedicat
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

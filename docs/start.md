@@ -91,7 +91,7 @@ Use the [deployment ID][doc:design.isos.runtime.deployment-id] in `run_id` to id
 
 ## Optional settings
 
-IsOS starts with its bundled defaults. The comments in [IsOS settings](../config/isos.toml), [EI settings](../config/ei.toml), [EOS resources](../config/eos.toml) and [UI settings](../config/ui.toml) document the available overrides and their path bases. Copy the relevant TOML to a local file and use the selector named in its comments. For source development, the optional ignored `.env` can set selectors and override supported settings. Exported variables take precedence over `.env`. Selected TOML values override bundled defaults. The API and bundled workbench share `127.0.0.1:17000`. See [default ports and overrides][doc:isos.cli.default-ports] and [the environment example](../.env.example) for supported variable names.
+IsOS starts with the bundled defaults. See the [configuration guide][doc:start.cli.configuration] for each file’s purpose and override selectors. In a source checkout, exported settings take precedence over the optional ignored `.env`, followed by selected TOML values and bundled defaults. The API and bundled Workbench share `127.0.0.1:17000`. See the [environment example](../.env.example) for supported variables.
 
 <a id="more-ways-to-use-isos"></a>
 
@@ -211,7 +211,6 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:interfaces.server.isos.dependent-stop-contract]: <api/server/isos.md#doc-interfaces-server-isos-dependent-stop-contract>
 [doc:interfaces.server.isos.logcursors]: <api/server/isos.md#doc-interfaces-server-isos-logcursors>
 [doc:isos.cli]: <start/commands.md#doc-isos-cli>
-[doc:isos.cli.default-ports]: <start/configuration.md#doc-isos-cli-default-ports>
 [doc:isos.cli.settings]: <start/configuration.md#doc-isos-cli-settings>
 [doc:isos.first-use.debug-graph-nodes]: <start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
@@ -220,5 +219,6 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:project]: <../README.md>
 [doc:sdk.foundation]: <api/node/foundation.md>
 [doc:sdk.package]: <api.md#doc-api-packages>
+[doc:start.cli.configuration]: <start/configuration.md>
 [doc:start.graph-pool]: <../config/graph-pool/README.md>
 <!-- doc-links:end -->

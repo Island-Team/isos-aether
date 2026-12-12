@@ -18,7 +18,33 @@
 
 ## 会话与运行选择
 
-IsOS 为一次管理器启动选择唯一的具体诊断目录，并将目录、生产者文件名及已解析策略传递给 EI/EOS 及其工作进程。默认替换模式将 `isos.*`、`ei.*` 和 `eos-<instance>.*` 直接写入 `data/log/`。`logging.replace = false` 时创建 `data/log/<UTC-launch-time>/`，并原子发布相对符号链接 `data/log/latest`。写入器使用具体目录，不经符号链接写入。配置及边界归[首次使用][doc:isos.first-use]，共享策略归[基础库][doc:sdk.foundation]。
+IsOS 为一次管理器启动选择唯一的具体诊断目录，并将目录、生产者文件名及已解析策略传递给 EI/EOS 及其工作进程。默认替换模式将 `isos.*`、`ei.*` 和 `eos-<instance>.*` 直接写入 `data/log/`。`logging.replace = false` 时创建 `data/log/<UTC-launch-time>/`，并原子发布相对符号链接 `data/log/latest`。写入器使用具体目录，不经符号链接写入。覆盖文件的选择方式见[配置指南][doc:start.cli.configuration]。
+
+**管理器默认配置。** IsOS 从 `isos.toml` 读取 `[logging]`。`level` 设置最低严重级别，`detail` 选择事件详情级别，`flow_interval_ms` 控制标准模式下每个流的采样间隔。归档数量和总字节预算适用于已归档的启动记录。`max_bytes` 和 `backups` 控制每个来源的文件轮换。
+
+```toml
+[logging]
+default_source = "all"
+level = "info"
+detail = "standard"
+flow_interval_ms = 1000
+replace = true
+keep_launches = 20
+max_total_bytes = 1073741824
+max_bytes = 8388608
+backups = 5
+```
+
+| `[logging]` 设置 | 边界与含义 |
+| --- | --- |
+| `level`、`detail`、`flow_interval_ms` | 严重性、细节及逐流间隔遵循[共享策略][doc:sdk.foundation]。 |
+| `replace` | 布尔值，选择扁平替换或按启动时间分目录。 |
+| `max_bytes`、`backups` | 单文件轮转阈值 65536–100000000 字节；保留 1–10 个轮转文件。 |
+| `keep_launches` | 保留 1–1000 次归档启动，包含当前归档文件夹。 |
+| `max_total_bytes` | 受管归档总量 65536–1099511627776 字节；不清理当前启动。 |
+| `default_source` | CLI 来源选择，不是写入过滤。 |
+
+对应环境覆盖为 `ISOS_LOG_LEVEL`、`ISOS_LOG_DETAIL`、`ISOS_LOG_FLOW_INTERVAL_MS`、`ISOS_LOG_REPLACE`、`ISOS_LOG_MAX_BYTES`、`ISOS_LOG_BACKUPS`、`ISOS_LOG_KEEP_LAUNCHES`、`ISOS_LOG_MAX_TOTAL_BYTES` 和 `ISOS_LOG_DEFAULT_SOURCE`。IsOS 向子进程传递具体 `ISOS_LOG_DIR` 和生产者文件名。显式注入的绝对 `ISOS_LOG_DIR` 选择调用者管理的现有会话，不触发替换或另建归档。存储文本不含颜色控制码；`isos logs` 在终端为严重性着色并遵循 `NO_COLOR`。
 
 仅在前次运行不存在或已确认停止、且没有存活 owner 仍可写入时，新管理器启动才执行一次替换。管理器重新附着及不确定 Stop 保留当前目录和历史。贯穿进程生命周期的启动锁排除竞争管理器。只读 CLI/API 请求不会替换日志或创建启动文件夹。归档按数量及大小移除旧的、仅含已识别诊断文件的启动文件夹；不清理当前启动或无关文件。逐文件轮转也约束八小时连续运行的大小。独立 owner 工具追加到 `data/log/` 或显式日志根目录，不清除其他 owner 的日志，也不独立分配平台启动会话。
 
@@ -57,8 +83,8 @@ owner 记忆、命令日志、回执和录制保留原有归属。管理器目�
 [doc:ei.tests.fixtures.jsonl-events]: <../../../../tests/ei/fixtures/jsonl_events/README_cn.md>
 [doc:interfaces.server.eos.pool-origin]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-pool-origin>
 [doc:interfaces.server.isos]: <../../../api/server/isos_cn.md>
-[doc:isos.first-use]: <../../../start_cn.md>
 [doc:sdk.foundation]: <../../../api/node/foundation_cn.md>
+[doc:start.cli.configuration]: <../../../start/configuration_cn.md>
 [doc:tests.fixtures.jsonl-events]: <../../../../tests/fixtures/jsonl_events/README_cn.md>
 [doc:ui.tests.fixtures.log-cursors]: <../../../../tests/ui/fixtures/log_cursors/README_cn.md>
 [doc:versions]: <../../../changelog_cn.md>

@@ -10,18 +10,19 @@ The IsOS CLI controls the selected deployment through its manager. This referenc
 
 Use the first deployment sequence for execution and `isos --help` / `<subcommand> --help` for exact options. Commands address the selected home and manager.
 
-Apply requires the graph-pool file’s exact current revision. The diagram shows which commands leave the manager running and which shut it down.
-
 ```mermaid
 stateDiagram-v2
-  [*] --> Idle: serve / manager ready
-  Idle --> Running: run / start deployment workers
-  Running --> Idle: deployment stop / retain owner services
-  Idle --> Shutdown: isos stop / emergency path
-  Running --> Shutdown: isos stop / emergency path
+  direction LR
+  [*] --> Idle: serve
+  Idle --> Running: run
+  Running --> Idle: deployment stop
+  Idle --> Shutdown: isos stop
+  Running --> Shutdown: isos stop
 ```
 
-`serve` does not start deployment workers; `isos stop` is the separate emergency shutdown path.
+Apply requires the graph-pool file’s exact current revision.
+
+`serve` starts the manager and leaves deployment workers idle. `run` starts the deployment workers. `deployment stop` stops them and retains owner services. `isos stop` is the separate emergency shutdown path.
 
 <a id="complete-command-index"></a>
 

@@ -18,18 +18,20 @@ The subsystem preserves five invariants.
 
 ```mermaid
 flowchart LR
-  ingress["Mission queue"] --> serial["Serial DecisionPlanner"]
-  ingress --> coord["Optional coordinator"]
-  context["Context, recall, observations"] --> serial
-  controller["Fast controller"] --> serial
-  reasoner["Slow reasoner"] -->|"semantic edits only"| serial
+  ingress["Mission queue"] --> serial["Planner"]
+  ingress --> coord["Coordinator"]
+  context["Context"] --> serial
+  controller["Controller"] --> serial
+  reasoner["Reasoner"] -->|"semantic edits only"| serial
   serial --> execution["ActionExecutor"]
   coord --> execution
   execution --> link["Link / EOS"]
   link --> results["Result observations"]
   results --> context
-  serial --> memory["Working + episodic PlanRecord"]
+  serial --> memory["Memory"]
 ```
+
+The serial `DecisionPlanner` consumes context, recalled plans and observations, then writes `PlanRecord` to working and episodic memory. The fast controller and slow reasoner feed the planner. The optional coordinator shares `ActionExecutor` with the planner.
 
 Decision does not own mission admission, perception retention, backend transport, or memory storage engines. It consumes their contracts through `MissionQueue`, `Admission`, `ContextBuilder`, `ActionExecutor`, `PrimitiveRegistry`, `DecisionModel`, and the memory-store interfaces.
 
@@ -89,16 +91,19 @@ The parser rejects duplicate keys, malformed quoting, multiple terminal forms, e
 
 ```mermaid
 stateDiagram-v2
+  direction LR
   [*] --> Execute
-  Execute --> Planning: controller emits reason
-  Planning --> Planning: controller executes independent current barrier
-  Planning --> Execute: reasoner edits commit
-  Planning --> Execute: reasoner invalid / failed / stale
-  Execute --> Execute: barrier settles or reply is corrected
+  Execute --> Planning: reason
+  Planning --> Planning: independent barrier
+  Planning --> Execute: commit
+  Planning --> Execute: discard
+  Execute --> Execute: settle or correct
   Execute --> Finished: valid final
-  Execute --> Failed: terminal policy failure
+  Execute --> Failed: policy failure
   Execute --> Aborted: shutdown or preemption
 ```
+
+A controller `reason` reply starts planning while the controller can execute an independent current barrier. Committed edits and invalid, failed or stale reasoner replies all return to execution. Execution continues after a barrier settles or a reply is corrected. A terminal policy failure ends the mission.
 
 The reasoner may use only its configured `low`, `medium`, or `high` mode supported by its distinct binding. Unsupported binding capabilities fail composition or the Mission rather than silently changing cognition policy.
 
@@ -161,6 +166,61 @@ Coordination currently does not persist live board, auction, or lease state for 
 
 ## Configuration and observability
 
+The `ei.toml` reader supplies these defaults to callers that compose the decision services explicitly. Managed graph nodes resolve their own settings from the applied graph. Zero disables the mission step limit, model token budget, or ordinary call cooldown for their respective fields.
+
+```toml
+[decision]
+max_steps = 0
+max_invalid_replies = 3
+model_retry_initial_s = 1.0
+model_retry_max_s = 30.0
+temperature = 0.2
+step_timeout_s = 30.0
+mission_capacity = 8
+mission_preload = false
+load_mission_templates = false
+recall_limit = 3
+mission_token_budget = 0
+min_call_interval_s = 0.0
+
+[decision.controller]
+model = "gemma4-fast"
+max_tokens = 128
+reasoning_effort = "none"
+
+[decision.reasoner]
+model = "gemma4-reasoning"
+max_tokens = 8192
+reasoning_effort = "high"
+
+[decision.priority]
+w_urgency = 1.0
+w_value = 1.0
+w_cost = 0.001
+w_age = 0.25
+age_tau_s = 300.0
+default_cost_s = 60.0
+operator_urgency = 0.8
+operator_value = 0.8
+preempt_margin = 0.5
+max_preemptions = 2
+
+[decision.proposer]
+enabled = true
+idle_reflect_interval_s = 30.0
+min_proposal_interval_s = 5.0
+max_self_pending = 4
+proposal_token_budget = 0
+proposal_max_tokens = 256
+
+[decision.coordination]
+enabled = false
+epsilon = 0.25
+congestion = 0.1
+board_capacity = 8
+rediscovery_interval_s = 30.0
+```
+
 `ModelIOStore` retains the latest exchange globally and per agent plus the latest primitive activity per agent. Streaming updates bump its version but one `(agent_id, mission_id, exchange_id)` counts once. Agent status is `thinking`, `working`, `error`, or `idle`. This is an observational projection, not durable execution state.
 
 ## Coordinated execution
@@ -181,18 +241,18 @@ Coordination currently does not persist live board, auction, or lease state for 
 
 <a id="complete-process"></a>
 
-**Complete process:**
-
 ```mermaid
 flowchart TD
-  mq["MissionQueue.wait_pending"] --> run["mark running"]
-  run --> writer["ProfileWriter: order to validated DAG"]
-  writer --> board["bounded TaskBoard"] --> ready["dependency-ready steps"]
-  discovery["EOS discovery"] --> bidders["device bidders"] --> auction
-  ready --> auction["epsilon-raising auction"] --> lease["optional zone lease"]
-  lease --> queue["one FIFO per bidder"] --> execution["ActionExecutor.execute"]
-  execution --> result["result observation and settlement"] --> ready
+  mq["Mission queue"] --> run["Running"]
+  run --> writer["Profile writer"]
+  writer --> board["Task board"] --> ready["Ready steps"]
+  discovery["EOS discovery"] --> bidders["Bidders"] --> auction
+  ready --> auction["Auction"] --> lease["Zone lease"]
+  lease --> queue["Bidder queue"] --> execution["Executor"]
+  execution --> result["Settlement"] --> ready
 ```
+
+`MissionQueue.wait_pending` hands off missions to `ProfileWriter`, which turns each order into a validated DAG held in the bounded `TaskBoard`. Device discovery supplies bidders to the epsilon-raising auction.
 
 Intake pops pending missions, marks each running, and constructs profiles concurrently. Writer failure fails the mission. Board overflow fails it with `coordination board full`. Root steps begin `READY`; other steps wait until all `after` dependencies are `DONE`.
 

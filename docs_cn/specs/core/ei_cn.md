@@ -33,24 +33,26 @@
 
 ## 目标 demo 片段
 
-**计划。** 首个基准测试里程碑（M1）中，System 2 使用通用模型选择下一动作。System 1 通过现有有界执行器执行所选动作。Context 拥有 session，可在内部改变语义内容。新增 arm/result 绑定在实现和准入前仍属目标工作。下图使用四个契约标签：硬件能力与可用性（C1）、模型请求与结果（C2）、arm、决策与反馈（C3），以及命令、回执与 Stop（C4）。
-
 ```mermaid
 flowchart TB
-  Goal[操作员目标] --> Context[context.robot: 一个 session]
-  Snapshot[EOS C1 快照与选定图像] --> Context
-  Context -->|C2 请求与绑定图像| Model[model.llama: System 2 推理]
-  Context -->|C3 arm| Bridge[bridge.command.dispatch: 验证决策]
+  Goal[目标] --> Context[上下文]
+  Snapshot[EOS 快照] --> Context
+  Context -->|C2 请求与绑定图像| Model[模型]
+  Context -->|C3 arm| Bridge[命令桥接]
   Context -->|当前 snapshot| Bridge
   Model -->|C3 决策文本| Bridge
   Model -->|C2 result 与终态| Context
   Bridge -->|C3 feedback| Context
-  Context -->|合格 target| Execute[现有有界执行器: System 1]
+  Context -->|合格 target| Execute[执行器]
   Execute -->|C4 内部 step| Bridge
-  Bridge -->|C4 robot_command| EOS[EOS ingress 与 Dispatcher]
-  EOS -->|C4 实际回执| Context
-  EOS -->|C4 同一实际回执| Bridge
+  Bridge -->|C4 robot_command| EOS[EOS]
+  EOS -->|C4 回执| Context
+  EOS -->|C4 回执| Bridge
 ```
+
+**计划。** 首个基准测试里程碑（M1）中，System 2 使用通用模型选择下一动作。System 1 通过现有有界执行器执行所选动作。Context 拥有 session，可在内部改变语义内容。新增 arm/result 绑定在实现和准入前仍属目标工作。下图使用四个契约标签：硬件能力与可用性（C1）、模型请求与结果（C2）、arm、决策与反馈（C3），以及命令、回执与 Stop（C4）。
+
+`context.robot` 持有一个会话，并汇总操作员目标、C1 快照和选定图像。`model.llama` 执行 System 2 推理。`bridge.command.dispatch` 验证决策并将命令送往 EOS 入口和 Dispatcher。EOS 将同一实际回执返回上下文和命令桥接。
 
 执行器是 context 拥有的实现 helper，不是额外图节点；直接命令模式跳过 helper。Bridge 仅从声明的 context 路径接受内部 step，模型文本不能冒充。返回边经过准入的有状态 context 边界。
 

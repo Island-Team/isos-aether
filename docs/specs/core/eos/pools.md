@@ -10,15 +10,15 @@ An EOS pool retains immutable samples and grants readers bounded access for one 
 
 ## Hardware-independent ingest
 
-The registered `eos.pool.ingest.writer@v0.2` provides graph-facing typed ingestion, retaining this pool broker as the storage implementation. An ingest instance receives data through graph input connections. It has no adapter family, device ID, hardware path setting, private endpoint, joint list or mock-arm-specific parser. Hardware-layer nodes continue to own sampling and domain payload production. This separates hardware capture, sample ingestion and snapshot access without making reads trigger hardware polling.
-
 ```mermaid
 flowchart LR
-  H[Hardware observation output] --> I[Typed ingest node]
-  I --> P[Run-scoped pool resource]
-  P --> R[Snapshot / resource consumer]
+  H[Observations] --> I[Typed ingest]
+  I --> P[Pool]
+  P --> R[Snapshot reader]
   P --> E[Typed export]
 ```
+
+The registered `eos.pool.ingest.writer@v0.2` provides graph-facing typed ingestion, retaining this pool broker as the storage implementation. An ingest instance receives data through graph input connections. It has no adapter family, device ID, hardware path setting, private endpoint, joint list or mock-arm-specific parser. Hardware-layer nodes continue to own sampling and domain payload production. This separates hardware capture, sample ingestion and snapshot access without making reads trigger hardware polling.
 
 One generic writer serves status, vision, point-cloud and custom pools. Pool kind controls domain admission; the exact connected registered output determines payload identity. For status, accept admitted hardware-layer observation/state outputs rather than requiring `arm_monitor_state@v0.2`. Unknown, command and opaque payloads reject. Never erase type identity into an unvalidated arbitrary JSON object.
 

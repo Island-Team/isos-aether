@@ -12,20 +12,44 @@ Cognition 将已准入的观测、Mission 状态和保留的证据组合为各�
 
 每次调用包含一个 lane 专属的 `system` 消息和随后一个 `user` 消息。静态指令不包含实时值；Mission 状态、感知、结果、召回和其他变化值全部位于末尾的 user 消息中。
 
-内置模型预设为每个模型绑定声明默认值为 262144 的 `context_window_tokens`。`prompt.toml` 使用较小的 32768 token 动态消息预算，为静态指令和生成保留充足空间。本地估算器是确定性的，不依赖特定 tokenizer。组装时先把低保留优先级的有数据区段替换为明确的省略标记，再移除低优先级回退文本，最后保留有界的头尾片段。因此上下文增长会自动压缩，不会停止运行时，也不依赖另一次模型调用来恢复。
+随附的 [prompt.toml](../../../../config/prompt.toml) 定义静态指令和区段格式。动态预算在[模型预设的上下文窗口][doc:sdk.ei.library.settings]中为静态指令和生成预留空间。
+
+```toml
+version = "4"
+token_budget = 32768
+```
 
 ```mermaid
 flowchart LR
-  admitted["已准入观测"] --> snapshot["有界 ContextSnapshot"]
-  decision["Mission + Plan + 执行事件"] --> lane["Agent lane 组装"]
+  admitted["观测"] --> snapshot["快照"]
+  decision["任务状态"] --> lane["代理通道"]
   snapshot --> lane
-  static["Lane 专属静态 system 区段"] --> request["system 后接动态 user"]
+  static["系统区段"] --> request["请求"]
   lane --> request
 ```
+
+确定性的本地估算器先将低保留优先级且含数据的区段替换为省略标记，再移除低优先级回退文本，最后保留有界的首尾片段。上下文可在同一次模型调用中压缩。
+
+已准入观测进入有界 `ContextSnapshot`。各代理通道将快照与当前 Mission、Plan 和执行事件组装，生成先放通道专属静态 `system` 区段、再放动态 `user` 内容的请求。
 
 ## 共享动态上下文
 
 共享上下文可包含环境、已发现硬件标识、技能、原语、模式、后端状态、感知、待处理 Mission、故障和最新听觉。保留优先级越高，预算紧张时保留越久。空、省略、异常、过期和不可用值均明确标记，不会被臆造。
+
+以下是共享动态区段随附的保留优先级。TOML 还为每个区段提供格式和空状态文本。
+
+| 区段 | 优先级 |
+| --- | ---: |
+| `environment` | 100 |
+| `hardware` | 200 |
+| `skills` | 300 |
+| `primitives` | 400 |
+| `mode` | 500 |
+| `backend` | 550 |
+| `perception` | 900 |
+| `missions` | 950 |
+| `fault` | 1000 |
+| `hearing` | 1200 |
 
 听觉与高频 body、视觉和对象状态分离。它仍标注为不可信转写并具有较高保留优先级，但其位置与其他区段一样由变化频率决定。模型可见所有可执行的语义 body 事实：例如 `posture=lie` 告诉 planner 必须先站立再导航，设备可用性、持有对象标识、故障和紧急状态同样保留。缺少模型可见坐标系或阈值的坐标、角度、关节数组、力采样等测量值保留在类型化快照中，供类型化消费者使用。
 
@@ -151,4 +175,5 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:sdk.ei.library.settings]: <library_cn.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

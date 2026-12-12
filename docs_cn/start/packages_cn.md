@@ -35,17 +35,19 @@ IsOS 软件包管理器为图准备可用的精确发行版。先使用 `vendor/
 
 ## 验证与选择
 
-管理器选择版本及主机兼容资产，检查元数据、声明长度和 SHA-256 摘要，拒绝不安全归档路径和链接，验证贡献与资源，并在发布存储项和回执前暂存结果。失败会拒绝发布，不会安装部分字节。即使版本已验证，缺少归属方、ABI、能力、资源或路线仍可能使其无法用于选中图。
-
 ```mermaid
 flowchart LR
-  D[发现或选择源码] --> V[验证精确版本与载荷]
-  V --> S[发布本地存储和回执]
-  S --> G[在图中选择精确引用]
-  G --> A[验证归属方并Apply修订]
-  A --> R[重新检查输入并Run]
-  R --> T[检查与Stop]
+  D[选择来源] --> V[验证]
+  V --> S[安装]
+  S --> G[选择精确引用]
+  G --> A[Apply]
+  A --> R[Run]
+  R --> T[Stop]
 ```
+
+从发现结果或源码检出选择精确发行版，再在图中选择已安装的精确引用。发出 Stop 前可检查运行中的部署。
+
+管理器选择版本及主机兼容资产，检查元数据、声明长度和 SHA-256 摘要，拒绝不安全归档路径和链接，验证贡献与资源，并在发布存储项和回执前暂存结果。失败会拒绝发布，不会安装部分字节。即使版本已验证，缺少归属方、ABI、能力、资源或路线仍可能使其无法用于选中图。
 
 Apply 检查精确引用、注册类型位置、设置、资源身份与归属方路线声明，并记录选中软件包配置和外部依赖的指纹。Run 与 Restart 在启动验证过的入口前重新检查输入。新版本并排安装，不自动修改图引用或现有工作进程。卸载保护 profile 选择、已应用部署图文件和活动运行中的精确引用。任意未应用图池草稿不在扫描范围内；将其需求登记到 profile 可保留所需版本。
 
@@ -368,10 +370,10 @@ isos pkg remove vendor/camera RELEASE
 ## 创建软件包脚手架
 
 ```sh
-isos pkg new vendor/camera --interface isos_node_v1
+isos pkg new vendor/counter
 ```
 
-CLI 创建包含 `isos-package.toml` 入口与起始文件的软件包目录。[软件包脚手架指南][doc:sdk.package.scaffolds]说明源码格式和构建目标。参阅[开发与发布软件包][doc:packages.qualification-and-publication]验收并发布归档。
+默认命令在当前目录下创建 `counter/`，其中包含 `isos-package.toml`、EI Python 工作进程及其资格检查用例。使用 `--interface isos_node_v1` 创建 EOS C++ 软件节点，使用 `--with-check` 添加软件包配置模板及检查器。[软件包脚手架指南][doc:sdk.package.scaffolds]提供完整目录及生成的配置示例。[开发与发布软件包][doc:packages.qualification-and-publication]说明如何验证和发布归档。
 
 ## 故障与恢复
 

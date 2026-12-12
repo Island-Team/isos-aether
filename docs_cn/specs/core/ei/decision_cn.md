@@ -18,18 +18,20 @@ Decision 将已准入的 `MissionRecord` 转为可编辑的语义 Plan、已验�
 
 ```mermaid
 flowchart LR
-  ingress["Mission 队列"] --> serial["串行 DecisionPlanner"]
-  ingress --> coord["可选协调器"]
-  context["上下文、召回、观测"] --> serial
-  controller["快速控制器"] --> serial
-  reasoner["慢速推理器"] -->|"仅语义编辑"| serial
+  ingress["Mission 队列"] --> serial["规划器"]
+  ingress --> coord["协调器"]
+  context["上下文"] --> serial
+  controller["控制器"] --> serial
+  reasoner["推理器"] -->|"仅语义编辑"| serial
   serial --> execution["ActionExecutor"]
   coord --> execution
   execution --> link["Link / EOS"]
   link --> results["结果观测"]
   results --> context
-  serial --> memory["工作态 + 情景态 PlanRecord"]
+  serial --> memory["记忆"]
 ```
+
+串行 `DecisionPlanner` 使用上下文、召回计划和观测，并将 `PlanRecord` 写入工作记忆和情景记忆。快速控制器和慢速推理器为规划器提供输入。可选协调器与规划器共用 `ActionExecutor`。
 
 决策子系统不拥有 Mission 准入、感知保留、后端传输或记忆存储引擎。它通过 `MissionQueue`、`Admission`、`ContextBuilder`、`ActionExecutor`、`PrimitiveRegistry`、`DecisionModel` 和记忆存储接口消费这些契约。
 
@@ -89,16 +91,24 @@ camera.capture@robot-a/camera-0 mode=rgb intent="collect verification evidence"
 
 ```mermaid
 stateDiagram-v2
+  direction LR
+  state "执行" as Execute
+  state "规划" as Planning
+  state "完成" as Finished
+  state "失败" as Failed
+  state "中止" as Aborted
   [*] --> Execute
-  Execute --> Planning: 控制器输出 reason
-  Planning --> Planning: 控制器执行独立的当前屏障
-  Planning --> Execute: 推理器编辑提交
-  Planning --> Execute: 推理器无效 / 失败 / 陈旧
-  Execute --> Execute: 屏障稳定或回复被纠正
+  Execute --> Planning: reason
+  Planning --> Planning: 独立屏障
+  Planning --> Execute: 提交
+  Planning --> Execute: 舍弃
+  Execute --> Execute: 结算或纠正
   Execute --> Finished: 合法 final
-  Execute --> Failed: 终结策略失败
+  Execute --> Failed: 策略失败
   Execute --> Aborted: 关停或抢占
 ```
+
+控制器输出 `reason` 后开始规划，期间仍可执行独立的当前屏障。推理器编辑提交，或回复无效、失败、陈旧时，均回到执行。屏障结算或回复纠正后继续执行。终结策略失败时结束任务。
 
 推理器只能使用其独立绑定所支持并配置的 `low`、`medium` 或 `high` 模式。不支持的绑定能力会导致组合或 Mission 失败，而不会静默改变认知策略。
 
@@ -161,6 +171,61 @@ stateDiagram-v2
 
 ## 配置与可观测性
 
+`ei.toml` 读取器为显式组合决策服务的调用方提供以下默认值。托管图节点从已 Apply 的图中解析自身设置。相应字段设为零时，分别禁用任务步骤上限、模型 token 预算或普通调用冷却时间。
+
+```toml
+[decision]
+max_steps = 0
+max_invalid_replies = 3
+model_retry_initial_s = 1.0
+model_retry_max_s = 30.0
+temperature = 0.2
+step_timeout_s = 30.0
+mission_capacity = 8
+mission_preload = false
+load_mission_templates = false
+recall_limit = 3
+mission_token_budget = 0
+min_call_interval_s = 0.0
+
+[decision.controller]
+model = "gemma4-fast"
+max_tokens = 128
+reasoning_effort = "none"
+
+[decision.reasoner]
+model = "gemma4-reasoning"
+max_tokens = 8192
+reasoning_effort = "high"
+
+[decision.priority]
+w_urgency = 1.0
+w_value = 1.0
+w_cost = 0.001
+w_age = 0.25
+age_tau_s = 300.0
+default_cost_s = 60.0
+operator_urgency = 0.8
+operator_value = 0.8
+preempt_margin = 0.5
+max_preemptions = 2
+
+[decision.proposer]
+enabled = true
+idle_reflect_interval_s = 30.0
+min_proposal_interval_s = 5.0
+max_self_pending = 4
+proposal_token_budget = 0
+proposal_max_tokens = 256
+
+[decision.coordination]
+enabled = false
+epsilon = 0.25
+congestion = 0.1
+board_capacity = 8
+rediscovery_interval_s = 30.0
+```
+
 `ModelIOStore` 保留全局及每个 agent 的最新 exchange，以及每个 agent 最新原语活动。流式更新增加其 version，但同一个 `(agent_id, mission_id, exchange_id)` 只计数一次。Agent 状态为 `thinking`、`working`、`error` 或 `idle`。这是观测投影，不是持久执行状态。
 
 ## 协调执行
@@ -181,18 +246,18 @@ stateDiagram-v2
 
 <a id="完整流程"></a>
 
-**完整流程：**
-
 ```mermaid
 flowchart TD
-  mq["MissionQueue.wait_pending"] --> run["标记 running"]
-  run --> writer["ProfileWriter：order 到 validated DAG"]
-  writer --> board["有界 TaskBoard"] --> ready["依赖已完成步骤"]
-  discovery["EOS discovery"] --> bidders["设备 bidders"] --> auction
-  ready --> auction["epsilon-raising auction"] --> lease["可选 zone lease"]
-  lease --> queue["每 bidder 一个 FIFO"] --> execution["ActionExecutor.execute"]
-  execution --> result["结果观测与结算"] --> ready
+  mq["任务队列"] --> run["运行中"]
+  run --> writer["配置编写器"]
+  writer --> board["任务板"] --> ready["就绪步骤"]
+  discovery["EOS 发现"] --> bidders["竞标方"] --> auction
+  ready --> auction["竞价"] --> lease["区域租约"]
+  lease --> queue["竞标队列"] --> execution["执行器"]
+  execution --> result["结算"] --> ready
 ```
+
+`MissionQueue.wait_pending` 将任务交给 `ProfileWriter`，后者将指令转换为经验证的 DAG 并放入有界 `TaskBoard`。设备发现为逐步提高 epsilon 的竞价提供竞标方。
 
 Intake 取出 pending mission、标记 running，并发构建 profile。writer 失败即失败任务； board 满则以 `coordination board full` 失败。根步骤初始 `READY`，其余等待所有 `after` 依赖变为 `DONE`。
 

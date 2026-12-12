@@ -35,18 +35,18 @@ In the example graph, `isos/ui/button/trigger` is the instance path, and its `ac
 
 <a id="runtime"></a>
 
-EI consumes observations on configured routes and can send command requests back to EOS. EOS checks those requests through its Dispatcher before they reach a robot or simulator. The IsOS manager tracks the run and coordinates Stop. [System architecture][doc:system.overview]
-
 ```mermaid
 flowchart LR
-  G["Saved graph: nodes, ports, and connections"] -->|"Check and Apply"| M
-  M["IsOS manager"] -->|"Run and Stop"| EI["EI: context and decisions"]
-  M -->|"Run and Stop"| EOS["EOS: observations and Dispatcher"]
+  G["Saved graph"] -->|"Check and Apply"| M
+  M["IsOS manager"] -->|"Run and Stop"| EI["EI"]
+  M -->|"Run and Stop"| EOS["EOS"]
   H["Robot or simulator"] -->|"Samples"| EOS
   EOS -->|"Observations"| EI
   EI -->|"Command requests"| EOS
   EOS -->|"Admitted commands"| H
 ```
+
+EI consumes observations on configured routes and can send command requests back to EOS. EOS checks those requests through its Dispatcher before they reach a robot or simulator. The IsOS manager tracks the run and coordinates Stop. [System architecture][doc:system.overview]
 
 <a id="get-started"></a><a id="build-apply-and-launch"></a>
 

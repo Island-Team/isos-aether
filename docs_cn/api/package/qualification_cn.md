@@ -34,17 +34,19 @@ isos pkg release --checked /absolute/empty-check-directory
 
 ```mermaid
 flowchart TD
-    A["使用候选图离线运行 pkg check"] --> B["保留已检查的归档与证据"]
-    B --> C["pkg release --checked 重放暂存归档"]
-    C --> D{"Center 已有精确记录？"}
-    D -->|否| E["官方 Center 发布预检"]
-    E -->|就绪| F["准备或验证 GitHub 发行资产"]
-    E -->|拒绝或不可用| X["在写入 GitHub 前停止"]
+    A["离线检查"] --> B["保留证据"]
+    B --> C["重放暂存归档"]
+    C --> D{"有精确记录？"}
+    D -->|否| E["Center 预检"]
+    E -->|就绪| F["GitHub 资产"]
+    E -->|拒绝或不可用| X["停止"]
     D -->|是| F
-    F --> G["验证下载字节并重放归档"]
-    G --> H["需要时发布 GitHub 草稿"]
-    H --> I["缺少精确记录时向 Center 提交"]
+    F --> G["重放下载归档"]
+    G --> H["按需发布"]
+    H --> I["缺记录时提交"]
 ```
+
+`pkg check` 离线验证候选图并保留已验证的归档与证据。`pkg release --checked` 重放暂存归档，然后检查 Center 是否有精确记录。预检通过或确认已有精确记录后，命令准备或验证 GitHub 资产，验证并重放下载的归档，随后按需发布草稿，并在缺少精确记录时提交。
 
 带依赖的候选应在运行 Check 前将精确依赖归档安装到选中的软件包存储。使用签名 Center 时，先将精确的依赖闭包安装到 UUID 存储，并为 Check 添加 `--center SOURCE`，以解析该 Center 的名称及已验证历史名称。为检查发布保留检查目录及其中的 `isolated-store`。依赖凭据绑定的内容见[软件包契约][doc:sdk.package.verified-package-admission]。
 
@@ -96,18 +98,18 @@ IsOS 验证 Apply 与 Run，通过所选 EI 归属方会话验证输入和输出
 
 ## EOS 路由数据
 
-路由用例在同一个 EOS 实例中跟踪样本。重放将池游标和原始发布身份关联到同一次运行中的类型化输出。
-
 ```mermaid
 flowchart LR
-    subgraph EOS["同一个 EOS 实例与运行"]
-        Producer["观测生产方"] -->|有类型的样本| Pool["状态池或视觉池"]
-        Pool -->|更新的样本| Export["类型化池导出"]
-        Export -->|进程内事件| Software["原生软件节点"]
+    subgraph EOS["EOS 实例"]
+        Producer["生产方"] -->|有类型的样本| Pool["池"]
+        Pool -->|更新的样本| Export["池导出"]
+        Export -->|进程内事件| Software["软件节点"]
     end
-    Pool -->|游标和发布身份| Replay["资格验证重放"]
+    Pool -->|样本身份| Replay["重放"]
     Software -->|类型化输出| Replay
 ```
+
+路由用例在同一个 EOS 实例中跟踪样本。重放将池游标和原始发布身份关联到同一次运行中的类型化输出。
 
 验证路由数据投递时，只给 ABI v1 EOS 原生软件节点连接一个输入，并将资源绑定、调试输入和调试端点授权留空。资格验证图须只有一个 EOS 实例，由该实例承载生产节点、池、导出节点和软件节点。绑定导出节点的 `data` 资源时，使用 `selection: newer` 和 `access: copy`。
 

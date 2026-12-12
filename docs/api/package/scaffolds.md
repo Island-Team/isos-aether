@@ -17,31 +17,43 @@ isos pkg new vendor/counter --output ./counter-dev
 
 The default interface is `ei.owner.stage.v1`. Source and installed products use the same scaffold and package build interface.
 
-| Path | Purpose |
-| --- | --- |
-| `isos-package.toml` | The package source entry read by the SDK builder. |
-| `worker.py` | A starter worker using the EI Python SDK. |
-| `qualification/ei-worker.json` | Probe cases for the EI worker. |
-| `.gitignore` | Ignore rules for local build outputs and Python bytecode. |
+```text
+counter/
+├── .gitignore
+├── isos-package.toml
+├── qualification/
+│   └── ei-worker.json
+└── worker.py
+```
 
-Use `--interface isos_node_v1` for an EOS software plugin. Use `--with-check` to add configuration files and a one-shot checker. Build writes `release.json` and its archive.
+The builder reads `isos-package.toml`, and `worker.py` supplies an EI SDK echo node. Every scaffold writes the following `.gitignore`.
+
+```gitignore
+/target/
+/dist/
+/build/contracts/
+/__pycache__/
+```
+
+`qualification/ei-worker.json` declares the node, ports, input, expected output, and input that must be rejected.
+
+```json
+{
+  "schema_version": 1,
+  "cases": [{"expected_output": {"text": "hello"}, "input": {"text": "hello"}, "input_port": "text", "invalid_input": {"text": 7}, "node_type": "ei.cognition.pkg_vendor_counter.echo@v0.2", "output_port": "result"}]
+}
+```
+
+Use `--interface isos_node_v1` for an EOS C++ software node, `--with-check` for package configuration, and `--with-proto` to add `proto/types.proto`. Package Build writes `release.json` and the package archive.
 
 ## Package source entry
 
-The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. Each scaffold gets its own UUID. Keep the value the command writes.
+The [TOML v1 source entry schema](../../../contract/foundation/schemas/package/package-source-toml.v1.json) defines the values parsed from `isos-package.toml`. The top-level `format_version` identifies the source contract independently of the package version. The default EI example below uses an example UUID. Keep the unique value generated for your package.
 
 ```toml
+package = { id = "vendor/counter", version = "0.2.0", uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15", kind = "component" }
+nodes = [{ interface = "ei.owner.stage.v1", target = "worker" }]
 format_version = 1
-
-[package]
-id = "vendor/counter"
-version = "0.2.0"
-uuid = "a5e5e8df-cad6-486a-acfa-7dbf48105c15"
-kind = "component"
-
-[[nodes]]
-interface = "ei.owner.stage.v1"
-target = "worker"
 ```
 
 ### Package identity
@@ -153,7 +165,33 @@ isos pkg add-path "$PWD/camera" --allow-source-build
 isos pkg config check vendor/camera@source
 ```
 
-Edit `config/descriptor.json` for the shape of the form and `config/package.toml` for the initial values. The builder fills missing values from declared defaults in sections present in the TOML. Explicit values take precedence. The scaffold's example accepts 1280 pixels and rejects an in-range width of 1000 pixels. The Rust and C++ variants compile a self-contained native executable on the build host. The generated Python checker uses the bundled SDK helper. The [EI authoring guide][doc:sdk.ei.authoring] describes how the build exports node declarations with the bundled SDK or an explicit interpreter.
+For package `vendor/camera`, `--with-check` writes this `config/package.toml`. The Python scaffold adds `check.py`. The C++ scaffold adds `check.cpp`.
+
+```toml
+[package]
+id = "vendor/camera"
+
+[host]
+width = 1280
+```
+
+The command also writes this `config/descriptor.json`, which declares bilingual form labels, required fields, and the integer width bounds and default.
+
+```json
+{
+  "contract": "isos.package-config@v1",
+  "schema_version": "0.1.0",
+  "sections": [{"description": {"cn": "软件包", "en": "Package"}, "fields": [{"description": {"cn": "软件包", "en": "Package"}, "label": {"cn": "软件包", "en": "Package"}, "name": "id", "required": true, "type": "string"}], "id": "package", "label": {"cn": "软件包", "en": "Package"}}, {"description": {"cn": "本地设置", "en": "Host settings"}, "fields": [{"default": 1280, "description": {"cn": "宽度须为 32 的倍数。", "en": "Width must be divisible by 32."}, "label": {"cn": "宽度（像素）", "en": "Width (px)"}, "max": 2048, "min": 64, "name": "width", "required": true, "type": "integer"}], "id": "host", "label": {"cn": "本地设置", "en": "Host settings"}}]
+}
+```
+
+The generated `isos-package.toml` binds those paths with this top-level entry. For C++, its inline `checker` table is `{ language = "cpp", target = "check.cpp" }`. The runtime preparation command creates Python's `checker-runtime/` later.
+
+```toml
+package_config = { descriptor = "config/descriptor.json", template = "config/package.toml", checker = { language = "python", target = "check.py", runtime = "checker-runtime" } }
+```
+
+The builder fills missing fields in TOML sections that are present with the declared defaults. Explicit values take precedence. The sample checker accepts 1280 pixels and rejects the in-range value 1000 because it is indivisible by 32.
 
 **Prepare a Python checker runtime.** On Linux with glibc, run the command from the scaffold checkout using a trusted local CPython 3.12 installation. Preparation runs the selected interpreter and copies its binary, ELF loader, and required shared libraries into a new directory, with the pure Python standard library in an uncompressed ZIP. It works offline.
 
@@ -250,6 +288,40 @@ isos pkg new vendor/counter --interface isos_node_v1
 isos pkg build --source counter --output counter/dist
 isos pkg verify counter/dist/release.json counter/dist/payload.tar.gz
 isos pkg add-path ./counter --allow-source-build
+```
+
+The C++ scaffold creates this tree. Its source entry uses `nodes = [{ interface = "isos_node_v1", target = "eos-node" }]`, matching the target in `CMakeLists.txt`.
+
+```text
+counter/
+├── .gitignore
+├── CMakeLists.txt
+├── isos-package.toml
+├── node.cpp
+├── qualification/
+│   └── eos-software.json
+└── sdk/
+    ├── IsosNode.cmake
+    ├── isos_node_json.hpp
+    ├── isos_node_v1.h
+    ├── isos_node_v1.hpp
+    └── isos_package_check.hpp
+```
+
+```cmake
+cmake_minimum_required(VERSION 3.18)
+project(isos_cpp_node LANGUAGES CXX)
+include(sdk/IsosNode.cmake)
+isos_add_eos_node(eos-node node.cpp)
+```
+
+`qualification/eos-software.json` declares the node, ports, input, expected output, and input that must be rejected.
+
+```json
+{
+  "schema_version": 1,
+  "cases": [{"expected_output": {"value": 1}, "input": {"value": 0}, "input_port": "sample", "invalid_input": {"value": -1}, "node_type": "eos.software.pkg-vendor-counter.count@v0.2", "output_port": "count"}]
+}
 ```
 
 The named CMake SDK target compiles the declaration into an inventory executable and a native plugin. The builder places the plugin in `lib/<target>.so` and synthesizes its declaration, exact ABI and library digest from the inventory and built bytes. The build-time inventory executable stays outside the install archive. Add another C++ target with `isos_add_eos_node(target source)` and a matching `nodes` entry. Target names must remain unique across the package.

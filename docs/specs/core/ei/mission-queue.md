@@ -12,19 +12,21 @@ Mission tracks admitted work from queueing through execution. The queue orders p
 
 ## Architecture
 
-`core/mission/queue/queue.py` owns `MissionQueue`; `queue/__init__.py` explicitly exports the existing queue, store, document and mutation interfaces. Durable records and plans remain reusable owner/operator services in Core. `core/mission/decision/decision.py` owns the serial `decision_entry` loop; the separate priority graph node stays under `node/mission/queue/`.
-
 ```mermaid
 flowchart LR
-  proposer["decision proposer / internal source"] -->|"submit"| table
-  prop["decision proposer<br/>source=self.proposer"] -->|"submit origin=self<br/>gated by self_pending_count"| table
-  table["MissionQueue<br/>bounded pending table<br/>ordered by class, band, score, age"]
-  table -->|"wait_pending pops the head"| loop["decision_entry loop<br/>(serial execution)"]
-  loop -->|"mark_running"| planner["planner.run<br/>(one mission at a time)"]
-  planner -->|"check_preemption at each<br/>step boundary"| table
+  proposer["Internal source"] -->|"submit"| table
+  prop["Self-proposer"] -->|"submit self"| table
+  table["Mission queue"]
+  table -->|"pop head"| loop["Decision loop"]
+  loop -->|"mark_running"| planner["Planner"]
+  planner -->|"check preemption"| table
   loop -->|"resubmit / finish"| table
-  table -->|"add_listener + snapshot"| stream["bridge/operator /missions/stream WS"]
+  table -->|"add_listener + snapshot"| stream["Operator stream"]
 ```
+
+`core/mission/queue/queue.py` owns `MissionQueue`; `queue/__init__.py` explicitly exports the existing queue, store, document and mutation interfaces. Durable records and plans remain reusable owner/operator services in Core. `core/mission/decision/decision.py` owns the serial `decision_entry` loop; the separate priority graph node stays under `node/mission/queue/`.
+
+The bounded `MissionQueue` orders pending work by class, band, score and age. The proposer’s self-originated submissions use `source=self.proposer` and are gated by `self_pending_count`. `wait_pending` pops the head for the serial `decision_entry` loop. The planner executes one mission at a time, checking preemption at each step boundary. The operator publishes snapshots through the `/missions/stream` WebSocket.
 
 ## Built-in call boundary
 
@@ -42,20 +44,21 @@ See [EI SDK][doc:sdk.ei.library.missionqueue-missionstore] for signatures, param
 
 <a id="table-lifecycle"></a>
 
-**Table lifecycle:**
-
 ```mermaid
 stateDiagram-v2
+  direction LR
   [*] --> pending : submit admits
-  pending --> running : wait_pending hands off + mark_running
+  pending --> running : mark running
   running --> succeeded : finish SUCCEEDED
   running --> failed : finish FAILED
-  pending --> cancelled : cancel with matching revision
-  running --> pending : resubmit after step-boundary yield
+  pending --> cancelled : cancel
+  running --> pending : resubmit
   succeeded --> [*]
   failed --> [*]
   cancelled --> [*]
 ```
+
+`wait_pending` hands off the admitted entry, then `mark_running` records the transition. Cancellation requires the matching revision. A running mission yields at a step boundary before `resubmit` returns it to pending.
 
 There is no `preempted` or `aborted` mission state. `CANCELLED` is a durable terminal state used only for explicit cancellation while a mission is physically pending. Preemption is `running -> pending` through `resubmit`, and the aborted outcome lives on the **plan record**, not the mission record. On shutdown mid-mission, the current plan is saved `aborted` as a checkpoint and the mission returns to durable `PENDING`; a later launch resumes it only when mission preload is enabled. The plan is the mission's surviving execution artifact: the model edits pending semantic work, the runtime owns step status, and the table owns admission and ordering.
 

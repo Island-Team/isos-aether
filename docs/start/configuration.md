@@ -53,7 +53,6 @@ The installer builds Rust, EI's platform recipe and Web/TUI, stages the manager,
 | Component | Loopback default | Where to change it |
 | --- | --- | --- |
 | IsOS HTTP API and bundled Web workbench | `127.0.0.1:17000` | `[server].http_port` in `isos.toml`, or `ISOS_HTTP_PORT` |
-| Standalone EI API | `127.0.0.1:17001` | `[server].port` in `ei.toml` |
 | External EOS gRPC | `127.0.0.1:17002` | EOS `grpc_port` and the selected EI profile’s gateway `grpc_port` |
 
 The TUI connects to IsOS. Managed EI and EOS use local Unix sockets. The software demo needs only the IsOS TCP listener. Model-driven workflows may connect to a separate model service, using its configured endpoint. For live UI development, reserve a separate port for hot reload, for example `ISOSUI_PORT=17003 isos serve --ui-live`.
@@ -78,31 +77,9 @@ ISOS_MODE=product ./isos web
 
 Installed launchers inherit the process environment and do not discover a working-directory `.env`. An explicit `ISOS_MODE` takes precedence over `[launch] mode` in the selected IsOS TOML. In a source checkout, `ISOS_CONFIG` can select that file. `isos init --mode` updates that field while preserving other settings and comments. No separate launch file is used.
 
-**Choose an installation.** Use the [IsOS settings reference](../../config/isos.toml) to write any `[install]` overrides in your workspace's `data/isos/config/isos.toml`. Add only the values you intend to override. The installer stages a product without changing the checkout's launch mode.
+**Choose an installation.** Use the [manager defaults][doc:design.isos.runtime.config-layout] to write only the intended `[install]` overrides in `data/isos/config/isos.toml`. The installer stages the product and preserves the checkout’s launch mode. For the installation path, `--prefix` takes precedence over `ISOS_INSTALL_ROOT`, then `install.prefix`. Product updates accept `ISOS_RELEASE_REPOSITORY` and `ISOS_RELEASE_CHANNEL` as overrides.
 
-```toml
-# data/isos/config/isos.toml
-[install]
-prefix = "~/.local/isos" # --prefix overrides ISOS_INSTALL_ROOT, then this value
-release_repository = "Island-Team/isos-aether" # ISOS_RELEASE_REPOSITORY overrides this
-channel = "stable" # ISOS_RELEASE_CHANNEL overrides this
-# ISOS_INSTALL_CONFIG selects another update/upgrade TOML file.
-```
-
-**Choose the client.** Use the [UI settings reference](../../config/ui.toml) to write `[ui]` and `[connection]` overrides in the configuration root. Installed clients use the active configuration directory and fall back to `share/isos/config/ui.toml`. `ISOSUI_CONFIG` selects an absolute UI override; an explicitly supplied shared `ISOS_CONFIG` remains compatible.
-
-```toml
-# config/ui.toml
-[ui]
-default_interface = "web" # web or tui client preference
-locale = "en" # en or cn
-
-[connection]
-startup_timeout_ms = 30000 # CLI startup wait; 1000–60000 ms
-poll_interval_ms = 2000 # TUI refresh; 500–10000 ms
-```
-
-IsOS validates these settings and serves non-secret values at `/api/isos/v1/system/ui-config`. `/isosui-runtime.json` supplies the Web API origin, including a changed `ISOS_HTTP_PORT`.
+**Choose the client.** Use the [client defaults][doc:design.isos.ui.webui.defaults] to write `[ui]` and `[connection]` overrides in the active configuration directory. Installed clients fall back to `share/isos/config/ui.toml`. An absolute `ISOSUI_CONFIG` selects the file for clients. If it is unset, clients can read `[ui]` and `[connection]` from the shared file selected by `ISOS_CONFIG`. The Web client reads its API origin from `/isosui-runtime.json`, including a changed `ISOS_HTTP_PORT`.
 
 <a id="configuration"></a><a id="doc-isos-cli-settings"></a>
 
@@ -112,11 +89,11 @@ IsOS validates these settings and serves non-secret values at `/api/isos/v1/syst
 
 | File | Owner and purpose |
 | --- | --- |
-| [isos.toml](../../config/isos.toml) | Manager, installation/update and launch selection |
-| [ui.toml](../../config/ui.toml) | Web/TUI preferences and connection settings |
-| [ei.toml](../../config/ei.toml) | EI operational settings, model bindings and modes |
-| [prompt.toml](../../config/prompt.toml) | Authored prompt templates and budgets |
-| [eos.toml](../../config/eos.toml) | EOS contract/resource roots used by EI/SDK clients; actuator settings remain in verified graphs/packages |
+| [isos.toml][doc:design.isos.runtime.config-layout] | Manager, installation/update and launch selection |
+| [ui.toml][doc:design.isos.ui.webui.defaults] | Web/TUI preferences and connection settings |
+| [ei.toml][doc:sdk.ei.library.settings] | EI operational settings, model bindings and modes |
+| [prompt.toml][doc:design.ei.cognition.context] | Authored prompt templates and budgets |
+| [eos.toml][doc:sdk.eos.library.resource-map] | EOS contract/resource roots used by EI/SDK clients; actuator settings remain in verified graphs/packages |
 
 Build manifests remain with their packages; version metadata lives in `contract/version-support.toml`.
 
@@ -132,25 +109,9 @@ Retired local launch/install/UI files were archived before removal. Explicit `IS
 # Only this intentional override is active; all other settings remain built in.
 [logging]
 replace = false # Keep one folder per manager launch.
-level = "info"
-detail = "standard"
-flow_interval_ms = 1000
 ```
 
-The reference owns the full setting list, units, bounds and examples. Restore a default by commenting out or removing its override; do not copy all documented defaults into `.env` or a private TOML.
-
-**Log destinations and retention.** Default `logging.replace = true` writes producer file pairs directly in `data/log/`. Disabling replacement creates `data/log/<UTC-launch-time>/` and points `data/log/latest` to that folder. New manager launches coordinate this once; owner reattachment, active/unknown runs and ordinary CLI reads retain the selected directory. Standalone owner tools append safely. The owner diagnostic file is `eos-<instance>.log` for an instance-scoped EOS owner and `eos.log` for standalone EOS; EI uses `ei.log`. Durable command journals and receipts are not diagnostic logs and are never replaced by this policy.
-
-| `[logging]` setting | Default | Bounds and meaning |
-| --- | --- | --- |
-| `level`, `detail`, `flow_interval_ms` | `info`, `standard`, `1000` | Severity/detail and per-stream interval follow the [shared policy][doc:sdk.foundation]. |
-| `replace` | `true` | Boolean; flat replacement or timestamped launch folders. |
-| `max_bytes`, `backups` | `8388608`, `5` | Per-file rotation trigger, 65536–100000000 bytes; 1–10 rotated files. |
-| `keep_launches` | `20` | 1–1000 archived launches, including the current folder when archived. |
-| `max_total_bytes` | `1073741824` | 65536–1099511627776 bytes across managed archives; the active launch is never pruned. |
-| `default_source` | `all` | CLI source selection, not a writer filter. |
-
-The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_FLOW_INTERVAL_MS`, `ISOS_LOG_REPLACE`, `ISOS_LOG_MAX_BYTES`, `ISOS_LOG_BACKUPS`, `ISOS_LOG_KEEP_LAUNCHES`, `ISOS_LOG_MAX_TOTAL_BYTES` and `ISOS_LOG_DEFAULT_SOURCE`. IsOS passes concrete `ISOS_LOG_DIR` and producer stems to children. An explicitly injected absolute `ISOS_LOG_DIR` selects an existing caller-managed session and does not initiate replacement or another archive. Stored text has no color codes; `isos logs` colors severity on terminals, respecting `NO_COLOR`.
+Restore a default by removing its override. See the [log design][doc:design.isos.logger] for the full logging configuration, bounds and retention behavior.
 
 **Keep owner configuration separate.** Within the active configuration root, EI settings live in `ei.toml`, editable graphs live in `graph-pool/` and deployment bindings live in `deployments/`. Graphs at the former `deployments/<name>.nodes.json` path stay in place. To use a graph from that path, prepare it in the current format, save it in the pool and Apply its exact revision. EOS settings are graph nodes, rendered into a verified projection at Apply; `eos.toml` declares resources rather than overriding node or Dispatcher policy. Apply verifies EI program/settings bytes and gives EI its isolated projection.
 
@@ -159,7 +120,7 @@ The corresponding overrides are `ISOS_LOG_LEVEL`, `ISOS_LOG_DETAIL`, `ISOS_LOG_F
 ```sh
 # Replace these paths before running; keep the same environment for one manager.
 export ISOS_CONFIG=/absolute/path/to/isos.toml
-export ISOSUI_CONFIG=/absolute/path/to/isosui.toml
+export ISOSUI_CONFIG=/absolute/path/to/ui.toml
 # Optional: interpreter used by both EI programs.
 # export EI_PYTHON=/absolute/path/to/python
 ```
@@ -229,14 +190,19 @@ Folders are created only when needed. A directory named `cache` is always rebuil
 
 <!-- doc-links:start -->
 [doc:contributing.evidence-retention]: <../contributing.md#doc-contributing-evidence-retention>
+[doc:design.ei.cognition.context]: <../specs/core/ei/context.md>
 [doc:design.eos.providers]: <../specs/core/eos/providers.md>
+[doc:design.isos.logger]: <../specs/core/isos/logs.md>
+[doc:design.isos.runtime.config-layout]: <../specs/core/isos/deployment.md#doc-design-isos-runtime-config-layout>
+[doc:design.isos.ui.webui.defaults]: <../specs/core/isos/workbench.md#doc-design-isos-ui-defaults>
 [doc:ei.first-use]: <ei.md>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
 [doc:nodes.eos.inference]: <../specs/node/eos/inference.md>
 [doc:packages.profiles]: <packages.md#doc-packages-profiles>
 [doc:release]: <../release.md>
+[doc:sdk.ei.library.settings]: <../specs/core/ei/library.md#doc-sdk-ei-library-settings>
+[doc:sdk.eos.library.resource-map]: <../specs/core/eos/library.md#doc-sdk-eos-library-resource-map>
 [doc:sdk.eos.pools]: <../specs/core/eos/pool-sdk.md>
-[doc:sdk.foundation]: <../api/node/foundation.md>
 [doc:start.cli.configuration:zh]: <../../docs_cn/start/configuration_cn.md>
 <!-- doc-links:end -->

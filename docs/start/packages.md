@@ -35,17 +35,19 @@ See [create a package scaffold](#package-authoring) to begin authoring or the [c
 
 ## Verification and selection
 
-The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
-
 ```mermaid
 flowchart LR
-  D[Discover or select source] --> V[Verify exact release and payload]
-  V --> S[Publish local store and receipt]
-  S --> G[Select exact pin in graph]
-  G --> A[Validate owners and Apply revision]
-  A --> R[Recheck inputs and Run]
-  R --> T[Inspect and Stop]
+  D[Select source] --> V[Verify]
+  V --> S[Install]
+  S --> G[Select pin]
+  G --> A[Apply]
+  A --> R[Run]
+  R --> T[Stop]
 ```
+
+Select an exact release from discovery or a source checkout, then select the installed pin in the graph. Inspect the running deployment before issuing Stop.
+
+The manager selects a release and a host-compatible asset, checks metadata and declared sizes and SHA-256 digests, rejects unsafe archive paths and links, validates contributions and resources, and stages the result before publishing the store entry and receipt. A failure rejects publication rather than installing partial bytes. A verified release can still be unusable for a selected graph when its owner, ABI, capability, resource, or route is unavailable.
 
 Apply checks exact package pins, registered type placement, settings, resource identities, and owner route claims. It fingerprints selected package configuration and external requirements. Run and Restart recheck those inputs before launching verified entrypoints. New versions install side by side; graph pins and existing workers do not change automatically. Uninstall protects profile selections, applied deployment graph files and active uses of the exact pin. Arbitrary un-applied graph-pool drafts are not scanned; register their requirements in a profile to retain the release.
 
@@ -368,10 +370,10 @@ Product updates are separate: `isos update` checks the unified product's publish
 ## Create a package scaffold
 
 ```sh
-isos pkg new vendor/camera --interface isos_node_v1
+isos pkg new vendor/counter
 ```
 
-The CLI creates a package directory with an `isos-package.toml` entry and starter files. The [package scaffold guide][doc:sdk.package.scaffolds] covers the source format and build targets. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
+The default command creates `counter/` in the current directory with `isos-package.toml`, an EI Python worker, and its qualification probe. Use `--interface isos_node_v1` for an EOS C++ software node and `--with-check` to add a package configuration template and checker. The [package scaffold guide][doc:sdk.package.scaffolds] shows the complete layout and generated configuration. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
 
 ## Failure and recovery
 

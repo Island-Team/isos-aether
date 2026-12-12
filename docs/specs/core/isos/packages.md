@@ -18,23 +18,23 @@ The [system architecture][doc:system.overview.package-execution] shows how a ver
 
 ## Catalog to installed receipt
 
+```mermaid
+flowchart LR
+    A["Source index"] --> B["Verify index"]
+    B --> C["Save snapshot"]
+    C --> D["Plan dependencies"]
+    D --> E["Match approval"]
+    E --> F{"Verified slot?"}
+    F -->|Yes| G["Reuse receipt"]
+    F -->|No| H["Verify archive"]
+    H --> I["Publish slot"]
+    I --> J["Verify closure"]
+    G --> J
+```
+
 Source registration records trust settings. Refresh or offline import authenticates the snapshot against the configured origin and its revision floor. A mirror supplies the envelope through another transport while the origin still determines trust and cache identity. Refresh replaces the cache only after verification. Failed refresh leaves the last verified snapshot on disk, with its existing freshness limits.
 
 The planner resolves every exact dependency from the selected signed snapshot and orders dependencies before consumers. The approval digest binds the plan to the snapshot and selected releases. Execution rebuilds the plan with the current verified snapshot and compares the approval before acquisition. For each entry it rechecks reusable installed slots or passes the selected archive through the verifier.
-
-```mermaid
-flowchart TD
-    A["Origin, mirror, or offline index"] --> B["Verify signature, source, and revision"]
-    B --> C["Commit the verified source snapshot"]
-    C --> D["Resolve and order the exact dependency closure"]
-    D --> E["Rebuild the plan and match approval"]
-    E --> F{"Matching verified slot?"}
-    F -->|Yes| G["Reuse the installed receipt"]
-    F -->|No| H["Verify archive and stage the payload"]
-    H --> I["Publish the slot and receipt"]
-    I --> J["Verify the full closure before saving graph selection"]
-    G --> J
-```
 
 Named slots use the original manifest ID and version. UUID slots use UUID and version, retain the original manifest ID, and verify the established Center authority. Receipts bind checked release metadata, payload bytes and any signed acquisition evidence. Local source installation feeds its build output through archive verification. A local link records a payload fingerprint that must still match on use. The store uses locks and staged publication to protect installed slots. A failed multi-package sync preserves the previous profile selection and can retain verified downloads for retry.
 
@@ -64,20 +64,20 @@ Package configuration Check resolves the exact package and configuration scope, 
 
 ## Managed qualification replay
 
-Check and checked release exercise the actual owner APIs in an isolated installation. The manager selects replay lanes from the verified contribution declarations and the candidate graphs. Software probes share target selection and payload validation. The validator resolves port types from canonical SDK descriptors and verified contributions of the packages selected by the graph. The owner lane supplies the observations, admission decisions, and cleanup evidence specific to its route. See the [package SDK contract][doc:sdk.package.qualification] for probe formats and supported routes.
-
 ```mermaid
-flowchart TD
-    A["Verify the candidate archive, package selection, and graph"] --> B["Select replay lanes and Apply"]
-    B --> C{"Shared hardware and software graph?"}
-    C -->|Yes| D["Run once and exercise all selected lanes"]
-    C -->|No| E["Run and exercise each selected lane separately"]
-    D --> F["Confirm Stop for the run"]
+flowchart LR
+    A["Verify candidate"] --> B["Select lanes and Apply"]
+    B --> C{"Shared graph?"}
+    C -->|Yes| D["Shared run"]
+    C -->|No| E["Separate runs"]
+    D --> F["Confirm Stop"]
     E --> F
-    F --> G["Retain run, probe, and owner evidence"]
+    F --> G["Retain evidence"]
 ```
 
-Each run binds requests to the selected owner and run identity. Direct probes exercise typed values and rejection through the owner. Routed EOS probes correlate advancing retained source samples with the software output on the same run. The manager checks Stop and collects any lane-specific post-Stop evidence before accepting replay. The [operator guide][doc:packages.qualification-and-publication] covers how that result gates publication.
+Check and checked release exercise the actual owner APIs in an isolated installation. The manager selects replay lanes from the verified contribution declarations and the candidate graphs. Software probes share target selection and payload validation. The validator resolves port types from canonical SDK descriptors and verified contributions of the packages selected by the graph. The owner lane supplies the observations, admission decisions, and cleanup evidence specific to its route. See the [package SDK contract][doc:sdk.package.qualification] for probe formats and supported routes.
+
+When hardware and software share a graph, one run exercises all selected lanes. Otherwise, each lane runs separately. Each run binds requests to the selected owner and run identity. Direct probes exercise typed values and rejection through the owner. Routed EOS probes correlate advancing retained source samples with the software output on the same run. The manager checks Stop and collects any lane-specific post-Stop evidence before accepting replay. The [operator guide][doc:packages.qualification-and-publication] covers how that result gates publication.
 
 **Planned authoring coverage.** Extend the common source entry to describe build targets for supported hosts beyond the two guided presets. Authors should be able to keep their toolchain, declare the versioned interface in one entry, and use the same CLI to build, register and inspect the resulting package. Preserve the existing custom archive workflow for compatible packages.
 
