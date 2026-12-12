@@ -670,7 +670,7 @@ it('fences Graph Run when the workspace Stop arrives from another surface', asyn
 });
 
 
-it('loads the disk demo and layout and saves edits to their revision-fenced pool files', async () => {
+it('loads the disk demo and saves position changes against the layout revision', async () => {
   mocks.snapshot.mockResolvedValue(snapshot('b'.repeat(64)));
   mocks.wire.mockResolvedValue({ revision: 'b'.repeat(64), graph: demoGraph, read_only: false, diagnostics: [] });
   const actual = await vi.importActual<typeof import('@/services/isos/node-graph')>('@/services/isos/node-graph');
@@ -694,7 +694,7 @@ it('loads the disk demo and layout and saves edits to their revision-fenced pool
   await act(async () => node.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision: 'd'.repeat(64), version: document.graph.version }] });
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save file')!.click());
-  expect(mocks.putPool).toHaveBeenCalledWith('demo', 'd'.repeat(64), document.graph);
+  expect(mocks.putPool).not.toHaveBeenCalled();
   expect(mocks.putLayout).toHaveBeenCalledWith('demo', 'layout-disk', expect.objectContaining({ mirrors: { 'ei/cognition/context/robot': true } }));
   expect(mocks.newGraph).not.toHaveBeenCalled();
   expect(Object.entries(demoGraph.nodes).filter(([, node]) => node.node_type === 'isos.ui.monitor.camera@v0.2')).toHaveLength(1);
@@ -755,6 +755,60 @@ it('preserves a node moved while its file layout refresh is pending', async () =
   await act(async () => root.unmount());
 });
 
+
+it('keeps a named draft editable when the active graph has a catalog failure', async () => {
+  const revision = 'd'.repeat(64);
+  const active = snapshot('a'.repeat(64));
+  mocks.snapshot.mockResolvedValue({
+    ...active,
+    graph: { ...active.graph, pool_name: 'active', read_only: true, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Install the active package' }] },
+    selected: null,
+    reason: 'Selected node type catalog is unavailable.',
+  });
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'draft', revision, version: '0.2.1' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'draft', revision, graph });
+  mocks.status.mockResolvedValue({ ...status, state: 'stopped', run_id: null, active_revision: null });
+  const { container, root } = await mount();
+  await act(async () => window.dispatchEvent(new Event('isosui:packages-changed')));
+  expect(container.textContent).toContain('Editing: draft');
+  expect(container.textContent).not.toContain('Install the active package');
+  expect([...container.querySelectorAll('button')].find((item) => item.textContent === 'Apply graph')?.disabled).toBe(false);
+  await act(async () => root.unmount());
+});
+
+it('opens and saves a named layout while the package catalog is pending or unavailable', async () => {
+  const revision = 'd'.repeat(64);
+  const path = 'ei/bridge/monitor/external';
+  const draft = { ...graph, cores: { ...graph.cores, ei: { layers: { bridge: { groups: { monitor: { nodes: {
+    external: { id: 'external', label: 'External monitor', description: '', node_type: 'ei.bridge.monitor.external@v0.2', package: { id: 'vendor/camera', version: '1.0.0' } },
+  } } } } } } } };
+  let finishCatalog!: (snapshot: GraphCatalogSnapshot) => void;
+  mocks.snapshot.mockImplementation(() => new Promise((resolve) => { finishCatalog = resolve; }));
+  mocks.pool.mockResolvedValue({ graphs: [{ name: 'demo', revision, version: '0.2.1' }] });
+  mocks.poolEntry.mockResolvedValue({ name: 'demo', revision, graph: draft });
+  mocks.layout.mockResolvedValue({ revision: 'layout-r1', layout: { schema_version: '0.1.0', positions: { [path]: { x: 900, y: 500 } }, mirrors: {} } });
+  mocks.status.mockResolvedValue({ ...status, state: 'stopped', run_id: null, active_revision: null });
+  const { container, root } = await mount();
+  const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)!;
+  expect(button(`Select ${path}`).getAttribute('data-x')).toBe('900');
+  await act(async () => finishCatalog({
+    graph: { revision, graph: draft, pool_name: 'demo', read_only: true, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Install vendor/camera@1.0.0' }] },
+    selected: null, global: null, reason: 'Selected node type catalog is unavailable.',
+  }));
+  expect(container.textContent).toContain('Install vendor/camera@1.0.0');
+  expect(button('Apply graph').disabled).toBe(true);
+  expect(button('Save and Run').disabled).toBe(true);
+  expect(button('Check graph').disabled).toBe(false);
+  await act(async () => button(`Select ${path}`).click());
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true })));
+  await act(async () => button(`Select ${path}`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await act(async () => button('Save file').click());
+  expect(mocks.putLayout).toHaveBeenCalledWith('demo', 'layout-r1', expect.objectContaining({
+    positions: { [path]: { x: 1234, y: 567 } }, mirrors: { [path]: true },
+  }));
+  expect(mocks.putPool).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+});
 
 it('renders a package failure read-only and retries without overlap until recovery', async () => {
   vi.useFakeTimers();
