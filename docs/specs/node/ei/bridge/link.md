@@ -25,8 +25,21 @@ Brief schema: `health_update@v0.2`, `resource_bundle@v0.2` currently require a J
 
 Stop closes input. Direct-call validation belongs to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
+## Configuration reference
+
+**`ei.bridge.link.gateway@v0.2`**
+
+<!-- ei-node:ei.bridge.link.gateway@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.link.gateway@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.link:zh]: <../../../../../docs_cn/specs/node/ei/bridge/link_cn.md>
 [doc:nodes.ei.bridge]: <../bridge.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

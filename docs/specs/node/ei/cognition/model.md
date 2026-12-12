@@ -10,7 +10,7 @@ Choose the generic inference node for structured requests with retained result s
 
 This implemented EI-owned software node performs one bounded text or image-assisted completion through an independently running llama.cpp HTTP service. It belongs at `ei/cognition/model/<id>`. The backend owns weights and compute; the node owns request admission, local HTTP lifetime and retained results. No model download, process launch, planner, tools or actuator command is implicit.
 
-The declaration is [`infer.py`](../../../../../ei/node/cognition/model/infer.py), with node-specific settings and worker lifetime in `infer_types.py` and `infer_runtime.py` beside it.
+[`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py) declares the node and its settings. `infer/runtime.py` owns the worker lifetime.
 
 ### Ports and availability
 
@@ -26,7 +26,7 @@ The declaration is [`infer.py`](../../../../../ei/node/cognition/model/infer.py)
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:ports:end -->
 
-The node is executable through the run-fenced EI owner `POST /v1/node-input`. The [context compiler][doc:nodes.ei.cognition.context] supplies explicit requests, and completed results can feed the [Bridge command translator][doc:nodes.ei.bridge.command]. Arm the translator with the same compiler request; inference result snapshots alone cannot authorize a proposal. These routes provide bounded request/response composition; mission scheduling and automatic control iteration remain unavailable. Ports do not imply arbitrary registered graph routes. Every admitted input emits one result snapshot; completion is retained by a worker and becomes visible on the next poll. There is no timer, fixed publication rate or unsolicited worker-thread graph publication. Node readiness means local admission is open; it does not attest backend availability or modality support. An unavailable backend produces a failed result.
+The node is executable through the run-fenced EI owner `POST /v1/node-input`. The [context compiler][doc:nodes.ei.cognition.context] supplies explicit requests, and completed results can feed the [Bridge command translator][doc:nodes.ei.bridge.command]. Arm the translator with the same compiler request; inference result snapshots alone cannot authorize a proposal. These routes provide bounded request/response composition; mission scheduling and automatic control iteration remain unavailable. Ports do not imply arbitrary registered graph routes. Every admitted input emits one result snapshot. Terminal results are retained and published by the 10 Hz SDK timer. Node readiness means local admission is open; it does not attest backend availability or modality support. An unavailable backend produces a failed result.
 
 ### Settings
 
@@ -34,9 +34,9 @@ Unknown fields reject at setup and construction. Values are per instance; reques
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:settings:start -->
 
-| Setting | Type | Default | Required | Numeric bounds |
+| Setting | Type / unit | Default | Required | Limits |
 | --- | --- | --- | --- | --- |
-| `address` | string | `127.0.0.1` | false | — |
+| `address` | string | `"127.0.0.1"` | false | — |
 | `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
@@ -50,7 +50,7 @@ Unknown fields reject at setup and construction. Values are per instance; reques
 | `max_image_bytes` | integer | `262144` | false | 1..262144 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:settings:end -->
 
@@ -102,12 +102,106 @@ The llama-specific `ei.cognition.model.llama@v0.2` also publishes `result` and `
 
 Its `input_protocol` defaults to `model_input/1`; configuration validation rejects other modes, including `legacy`. This reserved C2 node exposes the shared text, image, cancel, result and info ports so a graph can be prepared. The provider transport is not implemented. Requests immediately produce `failed/backend_unavailable`; the node does not read credentials or make network requests. Do not use it for live inference. The existing llama and OpenAI-compatible nodes remain the supported inference choices.
 
+## Configuration reference
+
+**`ei.cognition.model.anthropic@v0.2`**
+
+<!-- ei-node:ei.cognition.model.anthropic@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"model_input/1"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `modalities` | string | `"text_image"` | false | — |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.anthropic@v0.2:settings:end -->
+
+**`ei.cognition.model.llama@v0.2`**
+
+<!-- ei-node:ei.cognition.model.llama@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"legacy"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.llama@v0.2:settings:end -->
+
+**`ei.cognition.model.openai@v0.2`**
+
+<!-- ei-node:ei.cognition.model.openai@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"model_input/1"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `scheme` | string | `"http"` | false | — |
+| `api_key_env` | string | — | false | — |
+| `modalities` | string | `"text_image"` | false | — |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-cognition]: <../cognition.md>
 [doc:nodes.ei.bridge.command]: <../bridge/command.md>
 [doc:nodes.ei.cognition.context]: <context.md>
 [doc:nodes.ei.cognition.model:zh]: <../../../../../docs_cn/specs/node/ei/cognition/model_cn.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

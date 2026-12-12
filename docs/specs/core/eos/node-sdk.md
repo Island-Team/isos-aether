@@ -182,7 +182,7 @@ A package-local datatype uses `Datatype::local`. A canonical reference uses `Dat
 
 The node build script deterministically discovers trusted source files at `crates/eos-builtin-nodes/<layer>/<group>/<node>.rs`. A public `compiled()` function returns the compiled SDK node; existing specialized owner/adapter declarations use `declaration()` and node-owned host requirements. The collector validates identity and placement against the source path. It never scans an arbitrary package directory at runtime. New ordinary SDK nodes require no second catalog tuple or central constructor match. A built-in entrypoint returns `Result<CompiledNode>` from `CompiledNode::compile::<N>()`; keep the standalone CLI and `export_native_v1!` symbol export in an independent native library, not in the built-in owner module.
 
-Layer helpers use `<layer>/<layer>.rs`, group helpers use `<group>/<group>.rs`, and node helpers use `<node>_<module>.rs`. Generated module wiring and registry collections are build outputs; do not edit them. Direct-only definitions remain unavailable to graph execution until their owner lifecycle and routes are qualified. Catalog presence does not prove readiness.
+Layer helpers use `<layer>/<layer>.rs`, group helpers use `<group>/<group>.rs`, and complex node implementation modules use `<node>/<module>.rs`. Generated module wiring and registry collections are build outputs; do not edit them. Direct-only definitions remain unavailable to graph execution until their owner lifecycle and routes are qualified. Catalog presence does not prove readiness.
 
 <a id="local-routing-and-owner-hosts"></a>
 

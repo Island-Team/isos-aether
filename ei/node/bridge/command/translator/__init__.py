@@ -2,12 +2,36 @@
 
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ei.lib.node import Node, NodeContext, Reject, Setup, node, shared_payload
-from ei.node.bridge.command.translator_runtime import ActionAdmissionError, ActionNode
-from ei.node.bridge.command.translator_types import NODE_TYPE, ActionSettings
+from ei.node.bridge.command.translator.runtime import (
+  ActionAdmissionError,
+  ActionNode,
+  validate_argument_schema,
+)
 from ei.node.cognition.model.model import InferenceRequest, InferenceResult
+
+NODE_TYPE = "ei.bridge.command.translator@v0.2"
+
+
+class ActionSettings(BaseModel):
+  model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+  target: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+  primitive: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+  version: str = Field(min_length=1, max_length=32)
+  backend: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+  device: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+  argument_schema: dict[str, Any]
+  deadline_ms: int = Field(default=60000, ge=1, le=300000)
+  proposal_ttl_ms: int = Field(default=1000, ge=1, le=30000)
+  max_requests: int = Field(default=256, ge=1, le=4096)
+
+  @field_validator("argument_schema")
+  @classmethod
+  def validate_schema(cls, value: dict[str, Any]) -> dict[str, Any]:
+    return validate_argument_schema(value)
 
 
 def _contract(name: str) -> dict[str, str]:

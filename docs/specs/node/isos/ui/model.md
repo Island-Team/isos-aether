@@ -12,6 +12,8 @@ For example, a model monitoring graph can connect the llama node’s `result` an
 
 The result contains the inference snapshot and generated text. Info contains the same request/run identity and available status, model, finish reason, token usage, elapsed milliseconds, error code and HTTP status, without generated text. Missing metrics remain absent; elapsed time uses EI's monotonic clock. Correlate the two inputs by request ID, run ID and revision.
 
+The node declares no settings. The registered `model_result@v0.2` payload bounds apply independently to both inputs.
+
 The [IsOS server contract][doc:interfaces.server.isos] owns the active-run projection and read admission. Stop fences subsequent reads and publications.
 
 <!-- doc-links:start -->

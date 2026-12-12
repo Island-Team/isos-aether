@@ -9,17 +9,62 @@ from datetime import timedelta
 from typing import Any
 
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
 from jsonschema.exceptions import ValidationError as SchemaValidationError
 
 from ei.lib.clock import SYSTEM_CLOCK, Clock
 from ei.lib.contracts import descriptor
 from ei.lib.node import Emit, NodeContext
-from ei.node.bridge.command.translator_types import ActionSettings
 from ei.node.cognition.model.model import (
   InferenceRequest,
   InferenceResult,
   compact_json,
 )
+
+
+def validate_argument_schema(value: dict[str, Any]) -> dict[str, Any]:
+  # A small non-referential subset avoids network resolution and regex work.
+  if len(compact_json(value)) > 8192:
+    raise ValueError("argument schema exceeds byte bound")
+  allowed = {
+    "type",
+    "properties",
+    "items",
+    "required",
+    "additionalProperties",
+    "minimum",
+    "maximum",
+    "enum",
+    "minItems",
+    "maxItems",
+    "minLength",
+    "maxLength",
+    "minProperties",
+    "maxProperties",
+    "description",
+    "title",
+  }
+
+  def visit(schema: dict[str, Any], depth: int) -> None:
+    if depth > 8 or not isinstance(schema, dict) or set(schema) - allowed:
+      raise ValueError("argument schema uses unsupported features")
+    if (
+      schema.get("type") == "object" and schema.get("additionalProperties") is not False
+    ):
+      raise ValueError("argument objects must reject unknown properties")
+    for child in schema.get("properties", {}).values():
+      visit(child, depth + 1)
+    if "items" in schema:
+      visit(schema["items"], depth + 1)
+
+  try:
+    Draft202012Validator.check_schema(value)
+  except SchemaError as exc:
+    raise ValueError("invalid argument schema") from exc
+  if value.get("type") != "object":
+    raise ValueError("arguments must have an object schema")
+  visit(value, 0)
+  return value
 
 
 class ActionAdmissionError(ValueError):
@@ -41,6 +86,8 @@ class ActionNode:
   def __init__(
     self, context: NodeContext, emit: Emit, clock: Clock = SYSTEM_CLOCK
   ) -> None:
+    from ei.node.bridge.command.translator import ActionSettings
+
     self.settings = ActionSettings.model_validate(context.instance.get("settings", {}))
     self._context, self._emit, self._clock = context, emit, clock
     self._lock = threading.RLock()

@@ -23,8 +23,21 @@ Mission 决策节点将选定任务交给规划器。内置规划器仅在模型
 
 Stop 关闭输入；直接调用契约见 [SDK][doc:sdk.ei.worker.direct-stage-calls]。
 
+## 配置参考
+
+**`ei.mission.decision.planner@v0.2`**
+
+<!-- ei-node:ei.mission.decision.planner@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.mission.decision.planner@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-mission.decision:en]: <../../../../../docs/specs/node/ei/mission/decision.md>
 [doc:nodes.ei.mission]: <../mission_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker_cn.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

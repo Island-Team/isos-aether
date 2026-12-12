@@ -81,9 +81,9 @@ def render_ports(spec: dict[str, Any], chinese: bool) -> str:
 
 def render_settings(spec: dict[str, Any], chinese: bool) -> str:
     headers = (
-        ["设置", "类型", "默认值", "必需", "数值边界"]
+        ["设置", "类型 / 单位", "默认值", "必需", "限制"]
         if chinese
-        else ["Setting", "Type", "Default", "Required", "Numeric bounds"]
+        else ["Setting", "Type / unit", "Default", "Required", "Limits"]
     )
     rows = []
     for field in spec["settings_fields"]:
@@ -92,13 +92,28 @@ def render_settings(spec: dict[str, Any], chinese: bool) -> str:
             if "min" in field or "max" in field
             else "—"
         )
+        name = field["name"]
+        data_type = field["data_type"]
+        if unit := field.get("unit"):
+            data_type = f"{data_type} / {unit}"
+        default = (
+            f"`{json.dumps(field['default'], ensure_ascii=False)}`"
+            if "default" in field
+            else "—"
+        )
+        if name == "execution":
+            label = (
+                "队列、发布及 Stop 限制"
+                if chinese
+                else "Queue, publication, and Stop limits"
+            )
+            bounds = f"[{label}][doc:sdk.ei.authoring.graph-connections-and-execution-settings]"
+            default = "见链接" if chinese else "See linked settings"
         rows.append(
             [
-                f"`{field['name']}`",
-                field["data_type"],
-                f"`{str(field['default']).lower() if isinstance(field.get('default'), bool) else field['default']}`"
-                if "default" in field
-                else "—",
+                f"`{name}`",
+                data_type,
+                default,
                 str(field.get("required", False)).lower(),
                 bounds,
             ]
@@ -358,6 +373,19 @@ def format_tree(
     return int(bool(errors) or (check and bool(pending)))
 
 
+def check_ei_settings_coverage(nodes: Any) -> None:
+    for node in nodes.values():
+        if not node.catalog()["settings_fields"]:
+            continue
+        english = (ROOT / "docs/specs/node" / node.documentation).resolve()
+        relative = english.relative_to(ROOT / "docs")
+        chinese = ROOT / "docs_cn" / relative.with_name(relative.stem + "_cn.md")
+        marker = f"<!-- ei-node:{node.id}:settings:start -->"
+        for path in (english, chinese):
+            if marker not in path.read_text(encoding="utf-8"):
+                raise ValueError(f"Missing settings table for {node.id} in {path}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -367,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
     # The repository workflow requires its registry even when no links changed.
     Registry.load(ROOT)
     nodes = importlib.import_module("ei.core.system.builtins").definitions()
+    check_ei_settings_coverage(nodes)
     names = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.md"],
         cwd=ROOT,

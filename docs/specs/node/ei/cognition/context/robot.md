@@ -69,7 +69,7 @@ ei/.venv/bin/python -m pytest -q \
 
 ## Observation–action task mode
 
-`task_control:false` preserves the existing session protocol. Opt-in `task_control:true` adds a bounded FIFO of ordinary goals, parameter clarification and task turns. With the default `task_verify_effects:false`, one user goal may span multiple model turns: one command, wait, clarification or model completion per turn. A matching successful adapter receipt settles that command; it does not end the goal or judge physical success. Explicit `task_verify_effects:true` retains the earlier sequential-plan effect-verification path. Both require `target_control:false`: these are exact native device operations, not simulator-specific target steps. The task policy and parser are node-owned in `robot_task.py`; `robot_task_runtime.py` composes the existing MissionSession, model and Bridge interfaces. Mission Core retains opaque Plan/Turn records; it does not parse commands or select hardware.
+`task_control:false` preserves the existing session protocol. Opt-in `task_control:true` adds a bounded FIFO of ordinary goals, parameter clarification and task turns. With the default `task_verify_effects:false`, one user goal may span multiple model turns: one command, wait, clarification or model completion per turn. A matching successful adapter receipt settles that command; it does not end the goal or judge physical success. Explicit `task_verify_effects:true` retains the earlier sequential-plan effect-verification path. Both require `target_control:false`: these are exact native device operations, not simulator-specific target steps. The task policy and parser are node-owned in `robot_event/task.py`; `robot_event/task_runtime.py` composes the existing MissionSession, model and Bridge interfaces. Mission Core retains opaque Plan/Turn records; it does not parse commands or select hardware.
 
 **Graph wiring:** Keep goal, snapshot, optional image, receipt and Bridge feedback bindings. Connect model `text` to context `answer`, and model `result` to context `model_result`. Connect context `arm` to Bridge `context` and context `decision` to Bridge `text`; remove the direct model-text-to-Bridge-text connection. Connect Context `request` to model `request` instead of Context `text` to model `text`; `intent` and `snapshot` retain their existing destinations. Connect `cancel` to Bridge Stop and `model_cancel` to model cancellation: Dispatcher Stop and inference cancellation have different request identities. Bind the model to `input_protocol:"model_input/1"`; the OpenAI-compatible node already requires it. Each request binds the exact image producer/sample/hash or an explicit null image reference. An absent optional image link permits text/state-only tasks. No new EOS route or actuator authority is introduced.
 
@@ -125,6 +125,37 @@ The external simulator integration graph retains its existing direct/target sess
 
 See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
 
+## Configuration reference
+
+**`ei.cognition.context.robot_event@v0.2`**
+
+<!-- ei-node:ei.cognition.context.robot_event@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `task_control` | boolean | `false` | false | — |
+| `task_verify_effects` | boolean | `false` | false | — |
+| `task_queue_capacity` | integer | `8` | false | 1..64 |
+| `task_queue_bytes` | integer | `65536` | false | 16384..1048576 |
+| `task_max_clarifications` | integer | `3` | false | 1..8 |
+| `task_clarification_seconds` | number | `120` | false | 1..600 |
+| `task_verification_seconds` | number | `5` | false | 0.1..60 |
+| `target_control` | boolean | `false` | false | — |
+| `request_interval_seconds` | number | — | false | — |
+| `derive_command_lease` | boolean | `false` | false | — |
+| `max_iterations` | integer | `8` | false | 1..100 |
+| `max_sessions` | integer | `256` | false | 1..4096 |
+| `observation_timeout_seconds` | number | `5.0` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_text_bytes` | integer | `16000` | false | 1024..16000 |
+| `feedback_timeout_seconds` | number | `90.0` | false | 0.1..600 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.context.robot_event@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:design.isos.ui.webui]: <../../../../core/isos/workbench.md>
 [doc:node.ei-cognition.context.robot:zh]: <../../../../../../docs_cn/specs/node/ei/cognition/context/robot_cn.md>
@@ -132,6 +163,7 @@ See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-exe
 [doc:nodes.ei.cognition.context]: <../context.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>
 [doc:sdk.foundation]: <../../../../../api/node/foundation.md>
 [doc:types.cognition]: <../../../../../api/type/cognition.md>

@@ -10,7 +10,7 @@
 
 这是已实现的 EI 软件节点，位置为 `ei/cognition/model/<id>`，通过独立运行的 llama.cpp HTTP 服务执行一次有界文本或图像辅助推理。后端拥有权重与计算资源；节点拥有请求准入、本地 HTTP 生命周期与保留结果。节点不隐式下载模型、启动后端、执行规划、调用工具或驱动执行器。
 
-声明位于 [`infer.py`](../../../../../ei/node/cognition/model/infer.py)，节点专属设置及工作线程生命周期由同目录的 `infer_types.py` 与 `infer_runtime.py` 拥有。
+声明位于 [`infer/__init__.py`](../../../../../ei/node/cognition/model/infer/__init__.py)，也在同一文件中声明节点设置。`infer/runtime.py` 管理工作线程生命周期。
 
 ### 端口与可用性
 
@@ -26,7 +26,7 @@
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:ports:end -->
 
-节点可通过带运行围栏的 EI owner `POST /v1/node-input` 执行。[上下文编译器][doc:nodes.ei.cognition.context] 提供显式请求，完成结果可连接 [Bridge 命令转换器][doc:nodes.ei.bridge.command]。转换器须接收同一编译器请求；只有推理结果快照不能授权提案。这些路由提供有界请求/响应组合，Mission 调度与自动控制迭代仍不可用。端口不表示任意注册路由。每次准入输入发布一个结果快照；工作线程保留完成结果，下一次轮询可见。无计时器、固定发布频率或工作线程主动图发布。就绪仅表示本地准入开放，不证明后端可用性或模态支持；后端不可用产生失败结果。
+节点可通过带运行围栏的 EI owner `POST /v1/node-input` 执行。[上下文编译器][doc:nodes.ei.cognition.context] 提供显式请求，完成结果可连接 [Bridge 命令转换器][doc:nodes.ei.bridge.command]。转换器须接收同一编译器请求；只有推理结果快照不能授权提案。这些路由提供有界请求/响应组合，Mission 调度与自动控制迭代仍不可用。端口不表示任意注册路由。每个准入输入发布一个结果快照。终态结果会保留，并由 10 Hz SDK 定时器发布。就绪仅表示本地准入开放，不证明后端可用性或模态支持；后端不可用产生失败结果。
 
 ### 设置
 
@@ -34,9 +34,9 @@
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:settings:start -->
 
-| 设置 | 类型 | 默认值 | 必需 | 数值边界 |
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
-| `address` | string | `127.0.0.1` | false | — |
+| `address` | string | `"127.0.0.1"` | false | — |
 | `port` | integer | `8080` | false | 1..65535 |
 | `model` | string | — | false | — |
 | `timeout_seconds` | number | `60.0` | false | 0.1..300 |
@@ -50,7 +50,7 @@
 | `max_image_bytes` | integer | `262144` | false | 1..262144 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.cognition.model.infer@v0.2:settings:end -->
 
@@ -102,12 +102,106 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 
 `input_protocol` 默认为 `model_input/1`，配置校验拒绝其他模式，包括 `legacy`。此预留 C2 节点提供通用的 text、image、cancel、result 和 info 端口，便于准备图。Anthropic 服务传输尚未实现。请求会立即返回 `failed/backend_unavailable`；节点不会读取凭据，也不会发起网络请求。请勿用于真实推理。目前可用的推理节点仍是 llama 和 OpenAI 兼容节点。
 
+## 配置参考
+
+**`ei.cognition.model.anthropic@v0.2`**
+
+<!-- ei-node:ei.cognition.model.anthropic@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"model_input/1"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `modalities` | string | `"text_image"` | false | — |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.anthropic@v0.2:settings:end -->
+
+**`ei.cognition.model.llama@v0.2`**
+
+<!-- ei-node:ei.cognition.model.llama@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"legacy"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.llama@v0.2:settings:end -->
+
+**`ei.cognition.model.openai@v0.2`**
+
+<!-- ei-node:ei.cognition.model.openai@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `input_protocol` | string | `"model_input/1"` | false | — |
+| `max_text_bytes` | integer | `16000` | false | 1..16000 |
+| `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
+| `context_window_tokens` | integer | `131072` | false | 2..131072 |
+| `image_token_reserve` | integer | `8192` | false | 1..262144 |
+| `scheme` | string | `"http"` | false | — |
+| `api_key_env` | string | — | false | — |
+| `modalities` | string | `"text_image"` | false | — |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.cognition.model.openai@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-cognition]: <../cognition_cn.md>
 [doc:nodes.ei.bridge.command]: <../bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <context_cn.md>
 [doc:nodes.ei.cognition.model:en]: <../../../../../docs/specs/node/ei/cognition/model.md>
 [doc:nodes.isos.ui.monitor]: <../../isos/ui/monitor_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 [doc:types.cognition.model-inference-values]: <../../../../api/type/cognition_cn.md#doc-types-cognition-model-inference-values>
 <!-- doc-links:end -->

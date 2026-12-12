@@ -23,8 +23,21 @@ Brief schema: `selected_mission@v0.2` currently requires only a JSON object, `js
 
 Stop clears its local queue and closes input. Direct-call inputs and validation belong to the [SDK][doc:sdk.ei.worker.direct-stage-calls].
 
+## Configuration reference
+
+**`ei.mission.queue.priority@v0.2`**
+
+<!-- ei-node:ei.mission.queue.priority@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.mission.queue.priority@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-mission.queue:zh]: <../../../../../docs_cn/specs/node/ei/mission/queue_cn.md>
 [doc:nodes.ei.mission]: <../mission.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.worker.direct-stage-calls]: <../../../core/ei/worker.md#doc-sdk-ei-worker-direct-stage-calls>
 <!-- doc-links:end -->

@@ -7,8 +7,9 @@ import threading
 from pathlib import Path
 
 import pytest
+
 from ei.node.bridge.command.robot import RobotSettings
-from ei.node.bridge.command.robot_media import read_frame
+from ei.node.bridge.command.robot.media import read_frame
 from ei.node.cognition.model.model import InferenceRequest
 
 JPEG = Path(__file__).parents[1] / "fixtures/media/camera-1280x720.jpg"
@@ -108,7 +109,7 @@ def test_private_robot_media_budget_preserves_existing_request_wire():
 def test_full_resolution_image_reaches_direct_model_http():
   from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-  from ei.node.cognition.model.infer_runtime import InferenceNode
+  from ei.node.cognition.model.infer.runtime import InferenceNode
 
   pixels = JPEG.read_bytes()
   received, finished = [], threading.Event()

@@ -9,11 +9,12 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from pydantic import ValidationError
+
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
-from ei.node.cognition.model.infer_runtime import InferenceNode
-from ei.node.cognition.model.infer_types import NODE_TYPE
-from pydantic import ValidationError
+from ei.node.cognition.model.infer import NODE_TYPE
+from ei.node.cognition.model.infer.runtime import InferenceNode
 
 
 @pytest.fixture
@@ -455,7 +456,7 @@ def test_demo_model_node_consumes_compiled_context_with_generic_settings():
   assert node["settings"]["port"] == 18011
   translator = graph["nodes"]["ei/bridge/command/translator"]
   assert translator["inputs"]["result"] == {"node": path, "output": "result"}
-  from ei.node.cognition.model.infer_types import InferenceSettings
+  from ei.node.cognition.model.infer import InferenceSettings
 
   InferenceSettings.model_validate(node["settings"])
 

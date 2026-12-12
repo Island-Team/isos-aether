@@ -209,7 +209,7 @@ with HttpCall(limits) as call:
 
 ## Shared model clients
 
-`ei.node.cognition.model.infer_client.LlamaClient` is the synchronous llama.cpp protocol adapter owned by the inference node; `LlamaClientError` is defined beside it. The generic asynchronous `VLMClient` remains in `ei.core.cognition.model.client`. Construct `LlamaClient` with explicit `endpoint`, optional `model`, `max_tokens`, `temperature` and `enable_thinking`, then call `complete(call, messages)` from an owned worker with an entered `HttpCall`. It returns `ModelResponse` with final content, exact model identity, finish reason and token usage. Without an alias it discovers exactly one loaded model; it rejects zero or ambiguous candidates. It never replaces final content with provider reasoning or executes tools. `LlamaClientError` reports bounded protocol error codes and optional backend HTTP status.
+`ei.node.cognition.model.infer.client.LlamaClient` is the synchronous llama.cpp protocol adapter owned by the inference node; `LlamaClientError` is defined beside it. The generic asynchronous `VLMClient` remains in `ei.core.cognition.model.client`. Construct `LlamaClient` with explicit `endpoint`, optional `model`, `max_tokens`, `temperature` and `enable_thinking`, then call `complete(call, messages)` from an owned worker with an entered `HttpCall`. It returns `ModelResponse` with final content, exact model identity, finish reason and token usage. Without an alias it discovers exactly one loaded model; it rejects zero or ambiguous candidates. It never replaces final content with provider reasoning or executes tools. `LlamaClientError` reports bounded protocol error codes and optional backend HTTP status.
 
 The asynchronous `VLMClient` retains its existing injected planner protocol and streaming support while using the same HTTP foundation. Its configuration now exposes `connect_timeout_seconds`, `max_request_bytes`, `max_response_bytes` and `max_line_bytes` alongside the existing request timeout. Cancellation interrupts and joins its local HTTP worker before returning. Node admission, request retention, polling and Stop stay in the inference node; generic HTTP transport belongs in `lib` and model semantics remain under Cognition/model.
 
@@ -271,7 +271,7 @@ The current CPU owner lane uses negotiated Linux Unix sockets and immutable shar
 | --- | --- | --- |
 | [`contract/`](../../../../contract) | Canonical shared public schemas, payload descriptors, ABI and transport definitions | Add reusable public payload definitions here; follow the owning [type][doc:types] and [node][doc:sdk.node] contracts rather than duplicating wire fields in Python guides. |
 | [`ei/lib/node/`](../../../../ei/lib/node) | Public source-level node authoring, typed codecs, bounded runtime and metadata export | Start with `Node`, `Setup`, `Payload`, `Settings`, `@node` and local `start`; package worker mode supports direct synchronous delivery. |
-| [`ei/node/`](../../../../ei/node) | Shipped graph declarations and node-owned behavior | Use `<layer>/<group>/<node>.py`, `<node>_<module>.py` helpers, and `<group>.py` / `<layer>.py` reuse; compose reusable Core services. |
+| [`ei/node/`](../../../../ei/node) | Shipped graph declarations and node-owned behavior | Use `<layer>/<group>/<node>.py` for simple nodes, `<node>/__init__.py` and sibling implementation modules for complex nodes, and `<group>.py` / `<layer>.py` reuse; compose reusable Core services. |
 | [`ei/lib/node/types.py`](../../../../ei/lib/node/types.py) | Public node definition, context and lifecycle values | `NodeDefinition`, `NodeContext` and lifecycle protocols support the compiled owner interface. |
 | [`ei/lib/contracts.py`](../../../../ei/lib/contracts.py) | Generic readers for canonical contract sources and payload descriptors | Read root `contract/` through one public reader; definitions remain in canonical resources. |
 | [`ei/lib/contract_integrity.py`](../../../../ei/lib/contract_integrity.py) | Reusable shared-resource integrity checks | Verify source resources without depending on EI domain DTOs. |
@@ -293,7 +293,7 @@ A complete authored EOS hardware→EI built-in context→model→Mission→Bridg
 
 ## Python entry points
 
-`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` owns the HTTP node; `infer_types.py` owns its settings, `infer_runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.bridge.command.translator`, `translator_types.py` and `translator_runtime.py` own declaration, settings and translation behavior. These graph-specific modules compose reusable Core clients and builders.
+`ei.node.cognition.context.part` and `.compiler` own their settings and direct `PartContextNode` / `ContextCompilerNode` adapters. `ei.node.cognition.model.infer` owns the HTTP node and its settings. `infer/runtime.py` owns admission and worker lifetime, and `model.py` shares inference request/control/result values within the group. `ei.node.bridge.command.translator` owns the declaration and settings. Its `runtime.py` module owns translation behavior. These graph-specific modules compose reusable Core clients and builders.
 
 | Module | Calls and responsibility |
 | --- | --- |
@@ -370,7 +370,7 @@ Document surface (all methods return isolated deep copies; callers never see liv
 
 The package re-exports the queue, store, and document types for consumers.
 
-`ei.core.mission.queue.queue` owns the implementation; `ei.core.mission.queue` keeps explicit exports. `ei.core.mission.decision.decision.decision_entry` owns the supervised serial loop, with pure plan editing/dependencies in `decision.plan` and model-facing rendering in `decision.context`. Context publication is `ei.core.cognition.context.runtime.context_entry`; persisted change-order counters live in `context.order`. These reusable owner/operator services remain in Core; synchronous inference protocol logic is node-owned in `ei.node.cognition.model.infer_client`.
+`ei.core.mission.queue.queue` owns the implementation; `ei.core.mission.queue` keeps explicit exports. `ei.core.mission.decision.decision.decision_entry` owns the supervised serial loop, with pure plan editing/dependencies in `decision.plan` and model-facing rendering in `decision.context`. Context publication is `ei.core.cognition.context.runtime.context_entry`; persisted change-order counters live in `context.order`. These reusable owner/operator services remain in Core; synchronous inference protocol logic is node-owned in `ei.node.cognition.model.infer.client`.
 
 Minimal call fragment — one operator admission and a hand-off:
 
@@ -547,6 +547,107 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 
 [Direct-call memory][doc:node.ei-mission.memory]
 
+## Configuration reference
+
+**`ei.cognition.policy.system1_native@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.system1_native@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.system1_native@v0.2:settings:end -->
+
+**`ei.cognition.policy.system1_python@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.system1_python@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.system1_python@v0.2:settings:end -->
+
+**`ei.cognition.policy.vla@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.vla@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.vla@v0.2:settings:end -->
+
+**`ei.cognition.world.predictor@v0.2`**
+
+<!-- ei-node:ei.cognition.world.predictor@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.world.predictor@v0.2:settings:end -->
+
+**`ei.mission.memory.recall@v0.2`**
+
+<!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `max_records` | integer | `32` | false | 1..256 |
+
+<!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
+
+**`ei.mission.memory.remember@v0.2`**
+
+<!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
+
+| Setting | Type / unit | Default | Required | Limits |
+| --- | --- | --- | --- | --- |
+| `execution` | object | See linked settings | false | [Queue, publication, and Stop limits][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `max_records` | integer | `32` | false | 1..256 |
+
+<!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.mission.decision]: <decision.md>
@@ -561,6 +662,7 @@ Built-ins now use unified descriptor discovery and lazy factories; reusable tran
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory.md>
 [doc:nodes.ei]: <../../../architecture.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library:zh]: <../../../../docs_cn/specs/core/ei/library_cn.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk.md>

@@ -207,7 +207,7 @@ with HttpCall(limits) as call:
 
 ## 共享模型客户端
 
-`ei.node.cognition.model.infer_client.LlamaClient` 是推理节点拥有的同步 llama.cpp 协议适配器，`LlamaClientError` 与其同置；通用异步 `VLMClient` 保留在 `ei.core.cognition.model.client`。构造 `LlamaClient` 时显式提供 `endpoint`、可选 `model`、`max_tokens`、`temperature`、`enable_thinking`，在受监督工作线程和已进入的 `HttpCall` 下调用 `complete(call, messages)`。返回包含最终内容、精确模型身份、结束原因和 token 用量的 `ModelResponse`。未指定别名时发现唯一已加载模型，没有或多个候选均拒绝。不以思考内容替代最终答案，也不执行工具。`LlamaClientError` 提供有界协议错误码及可选后端 HTTP 状态。
+`ei.node.cognition.model.infer.client.LlamaClient` 是推理节点拥有的同步 llama.cpp 协议适配器，`LlamaClientError` 与其同置；通用异步 `VLMClient` 保留在 `ei.core.cognition.model.client`。构造 `LlamaClient` 时显式提供 `endpoint`、可选 `model`、`max_tokens`、`temperature`、`enable_thinking`，在受监督工作线程和已进入的 `HttpCall` 下调用 `complete(call, messages)`。返回包含最终内容、精确模型身份、结束原因和 token 用量的 `ModelResponse`。未指定别名时发现唯一已加载模型，没有或多个候选均拒绝。不以思考内容替代最终答案，也不执行工具。`LlamaClientError` 提供有界协议错误码及可选后端 HTTP 状态。
 
 异步 `VLMClient` 保留现有规划器注入协议与流式支持，底层使用同一 HTTP 基础。配置在已有请求超时之外新增 `connect_timeout_seconds`、`max_request_bytes`、`max_response_bytes`、`max_line_bytes`。取消会中断并等待本地 HTTP 线程退出再返回。节点准入、请求保留、轮询和 Stop 仍归推理节点；通用 HTTP 属于 `lib`，模型语义属于 Cognition/model。
 
@@ -269,7 +269,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 | --- | --- | --- |
 | [`contract/`](../../../../contract) | 共享公共 schema、载荷描述符、ABI 和传输定义的唯一来源 | 可复用公共载荷定义放在这里；遵循所属[类型][doc:types]和[节点][doc:sdk.node]契约，不在 Python 指南重复线缆字段。 |
 | [`ei/lib/node/`](../../../../ei/lib/node) | 公共源码级节点编写、类型化编解码、有界运行时及元数据导出 | 从 `Node`、`Setup`、`Payload`、`Settings`、`@node` 和本地 `start` 开始；包 worker 模式支持直接同步交付。 |
-| [`ei/node/`](../../../../ei/node) | 随包图声明及节点专属行为 | 使用 `<layer>/<group>/<node>.py`、`<node>_<module>.py` 辅助文件及 `<group>.py` / `<layer>.py` 复用文件，组合可复用 Core 服务。 |
+| [`ei/node/`](../../../../ei/node) | 随包图声明及节点专属行为 | 使用 `<layer>/<group>/<node>.py`（简单节点）、`<node>/__init__.py` 及其同目录实现模块（复杂节点），并使用 `<group>.py` / `<layer>.py` 复用文件，组合可复用 Core 服务。 |
 | [`ei/lib/node/types.py`](../../../../ei/lib/node/types.py) | 公共节点定义、上下文和生命周期值 | `NodeDefinition`、`NodeContext` 及生命周期协议支持编译后的所有者接口。 |
 | [`ei/lib/contracts.py`](../../../../ei/lib/contracts.py) | 通用规范契约源及载荷描述符读取器 | 通过统一公共读取器访问根 `contract/`，定义仍归规范资源。 |
 | [`ei/lib/contract_integrity.py`](../../../../ei/lib/contract_integrity.py) | 可复用共享资源完整性校验 | 校验源资源，不依赖 EI 领域 DTO。 |
@@ -291,7 +291,7 @@ with bind_log_context(backend="local"), bind_correlation_id("health-check"):
 
 ## Python 调用入口
 
-`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 拥有 HTTP 节点，`infer_types.py` 拥有设置，`infer_runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.bridge.command.translator`、`translator_types.py` 和 `translator_runtime.py` 分别拥有声明、设置及转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
+`ei.node.cognition.context.part` 与 `.compiler` 拥有各自设置及直接调用适配器 `PartContextNode` / `ContextCompilerNode`。`ei.node.cognition.model.infer` 拥有 HTTP 节点，该文件也声明设置，`infer/runtime.py` 拥有准入及工作线程生命周期，`model.py` 在组内共享推理请求、控制与结果值。`ei.node.bridge.command.translator` 拥有节点声明和设置，其 `runtime.py` 模块拥有转换行为。这些图专属模块组合可复用 Core 客户端和构建器。
 
 | 模块 | 调用与职责 |
 | --- | --- |
@@ -320,7 +320,7 @@ EI 安全配置、锁存／重置状态与重置授权已移除。旧安全文�
 
 ## MissionQueue / MissionStore
 
-`ei.core.mission.queue.queue` 拥有实现，`ei.core.mission.queue` 保持显式导出。`ei.core.mission.decision.decision.decision_entry` 拥有受监督串行循环，纯计划编辑／依赖准入位于 `decision.plan`，面向模型的渲染位于 `decision.context`。上下文发布入口为 `ei.core.cognition.context.runtime.context_entry`，持久变化排序计数归 `context.order`。这些可复用所有者／操作员服务留在 Core；同步推理协议归节点的 `ei.node.cognition.model.infer_client`。
+`ei.core.mission.queue.queue` 拥有实现，`ei.core.mission.queue` 保持显式导出。`ei.core.mission.decision.decision.decision_entry` 拥有受监督串行循环，纯计划编辑／依赖准入位于 `decision.plan`，面向模型的渲染位于 `decision.context`。上下文发布入口为 `ei.core.cognition.context.runtime.context_entry`，持久变化排序计数归 `context.order`。这些可复用所有者／操作员服务留在 Core；同步推理协议归节点的 `ei.node.cognition.model.infer.client`。
 
 准入与生命周期：
 
@@ -535,6 +535,107 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 [直接调用记忆][doc:node.ei-mission.memory]
 
+## 配置参考
+
+**`ei.cognition.policy.system1_native@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.system1_native@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.system1_native@v0.2:settings:end -->
+
+**`ei.cognition.policy.system1_python@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.system1_python@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.system1_python@v0.2:settings:end -->
+
+**`ei.cognition.policy.vla@v0.2`**
+
+<!-- ei-node:ei.cognition.policy.vla@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `model_resource_id` | string | — | true | — |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.policy.vla@v0.2:settings:end -->
+
+**`ei.cognition.world.predictor@v0.2`**
+
+<!-- ei-node:ei.cognition.world.predictor@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `shadow_mode` | boolean | `true` | false | — |
+
+<!-- ei-node:ei.cognition.world.predictor@v0.2:settings:end -->
+
+**`ei.mission.memory.recall@v0.2`**
+
+<!-- ei-node:ei.mission.memory.recall@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `max_records` | integer | `32` | false | 1..256 |
+
+<!-- ei-node:ei.mission.memory.recall@v0.2:settings:end -->
+
+**`ei.mission.memory.remember@v0.2`**
+
+<!-- ei-node:ei.mission.memory.remember@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `max_input_age_ms` | integer / ms | `5000` | false | 1..60000 |
+| `frame_id` | string | — | false | — |
+| `deadline_ms` | integer / ms | `1000` | false | 1..30000 |
+| `max_output_bytes` | integer / byte | `65536` | false | 1..65536 |
+| `max_rate_hz` | number / Hz | `20` | false | 1e-06..100 |
+| `max_records` | integer | `32` | false | 1..256 |
+
+<!-- ei-node:ei.mission.memory.remember@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.mission.decision]: <decision_cn.md>
@@ -549,6 +650,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 [doc:node.ei-mission.memory]: <../../node/ei/mission/memory_cn.md>
 [doc:nodes.ei]: <../../../architecture_cn.md#doc-specs-nodes-ei>
 [doc:sdk.ei.authoring]: <node-sdk_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.ei.authoring.node-authoring]: <node-sdk_cn.md#doc-sdk-ei-authoring-node-authoring>
 [doc:sdk.ei.library:en]: <../../../../docs/specs/core/ei/library.md>
 [doc:sdk.eos.pools]: <../eos/pool-sdk_cn.md>

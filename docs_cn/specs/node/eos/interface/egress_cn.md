@@ -23,6 +23,8 @@
 
 `eos.interface.egress.status_snapshot@v0.2` 没有图输入，只有一个 `snapshot` 输出（`robot_snapshot@v0.1`，Unix socket 事件 observation）。将 1–16 个命名 `resources` 绑定到已注册状态池；资源名成为稳定成员 ID。Core 池存储组合最新已准入值；接口不采集、不推进仿真、不推理、不驱动执行器。既有 `pool.ingest.writer` 保持兼容；池直接绑定硬件输出就已执行数据摄入，无需额外图节点。
 
+**默认值。** `capabilities` 和 `warmup` 缺省为空对象，`capability_bindings` 可省略。
+
 `settings.capabilities` 是有界对象，描述已准入机器人控制、物理单位、坐标系、正方向及 Dispatcher 绑定。它只提供上下文，命令仍由 EOS Dispatcher 准入。应从所选已验证硬件/控制器契约填充，不能根据字段名猜测方向。`settings.min_members` 为非负整数，默认 1，不得超过资源数。缺失、不可用或过期成员被省略，并附逐成员诊断；其余成员仍可使用。零允许仅诊断快照。成员保留完整类型化源载荷与源时钟、游标、来源标识和接收年龄；接收年龄不能证明测量年龄。
 
 **生成能力绑定：** 可以设置 `settings.capability_bindings`，替代手写 `settings.capabilities`。它是逻辑控制 ID（1–128 个 UTF-8 字节，最多 32 项）到绑定的映射；省略时保留既有能力对象。每项必须提供选择同一 owner 现有 Dispatcher part 的 `dispatcher`、`part_port` 字符串，可选 `prerequisites`（默认空，最多 16 个不同资源名）；未知键拒绝。不要填写 `node`、`schema`、端点或权限，由 EOS 解析准确目标及注册的 [Proto 命令描述符][doc:sdk.eos.hardware.protobuf-commands]。不能与非空手写 `capabilities` 对象同时使用。解析后的能力描述上限为 16384 字节，同时受下文完整快照上限约束。

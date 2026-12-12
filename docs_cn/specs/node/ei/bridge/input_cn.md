@@ -35,9 +35,32 @@ EI 通过 Bridge 输入节点接收机械臂观测和操作员激活。各输入
 
 传入事件标识一次点击，载荷遵循[激活事件契约][doc:types.button-activation]。
 
+## 配置参考
+
+**`ei.bridge.input.arm_status@v0.2`**
+
+<!-- ei-node:ei.bridge.input.arm_status@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.input.arm_status@v0.2:settings:end -->
+
+**`ei.bridge.input.trigger@v0.2`**
+
+<!-- ei-node:ei.bridge.input.trigger@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.input.trigger@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.input:en]: <../../../../../docs/specs/node/ei/bridge/input.md>
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.button-activation]: <../../../../api/type/descriptors_cn.md#doc-types-button-activation>
 [doc:types.hardware.armmonitorstatev02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-armmonitorstatev02>
 <!-- doc-links:end -->

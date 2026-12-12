@@ -18,7 +18,7 @@ EI 在[共享启动策略][doc:design.isos.logger]选定的具体目录写入 `e
 
 ### 持久化所有者控制套接字
 
-实现归属为：`core/system/owner_service.py` 管理生命周期／状态，`owner_logs.py` 管理诊断，`owner_bridge.py` 管理独立数据监听器，`owner_transport.py` 管理私有 Unix HTTP 调用。激活／结果策略位于 `node/bridge/input/trigger_owner.py`，通过所有者状态及回调调用。这些源码边界保留下文线格式路由、诊断来源身份、运行围栏及 Stop 语义。
+实现归属为：`core/system/owner_service.py` 管理生命周期／状态，`owner_logs.py` 管理诊断，`owner_bridge.py` 管理独立数据监听器，`owner_transport.py` 管理私有 Unix HTTP 调用。激活／结果策略位于 `node/bridge/input/trigger/owner.py`，通过所有者状态及回调调用。这些源码边界保留下文线格式路由、诊断来源身份、运行围栏及 Stop 语义。
 
 `options` 返回空的 `setting_options` 列表，因为目前节点设置是静态的。`validate` 和 `render` 验证 EI 激活节点声明与解析后的端点输入。
 

@@ -10,6 +10,8 @@
 
 result 包含推理快照和生成文本。info 包含相同的请求与运行标识，以及可用的状态、模型、完成原因、令牌统计、耗时毫秒、错误码和 HTTP 状态，不包含生成文本。缺失指标保持缺失；耗时采用 EI 单调时钟。通过请求 ID、运行 ID 和 revision 关联两部分。
 
+此节点不声明设置。两个输入分别受已注册的 `model_result@v0.2` 载荷限制。
+
 活动运行的投影与读取准入见[IsOS 服务端契约][doc:interfaces.server.isos]。Stop 封锁后续读取与发布。
 
 <!-- doc-links:start -->

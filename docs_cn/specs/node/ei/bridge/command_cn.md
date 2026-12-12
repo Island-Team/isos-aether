@@ -10,7 +10,7 @@ EI 命令桥通过 EOS 提交已准入的模型答案。转换器先将模型结
 
 此已实现的 EI 软件节点将严格模型输出转换成一个显式配置的原语提案，位于 `ei/bridge/command/<id>`。节点不进行网络 I/O、能力发现、规划或执行器提交。运动仍须通过 EOS Dispatcher 准入；当前内置节点尚无可执行的 translator 到 gateway 路由。
 
-声明位于 [`translator.py`](../../../../../ei/node/bridge/command/translator.py)，设置及确定性转换行为归同目录的 `translator_types.py` 与 `translator_runtime.py`。
+声明位于 [`translator/__init__.py`](../../../../../ei/node/bridge/command/translator/__init__.py)，也在同一文件中声明节点设置。`translator/runtime.py` 拥有确定性转换行为。
 
 ### 端口、载体与可用性
 
@@ -39,7 +39,7 @@ flowchart LR
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:settings:start -->
 
-| 设置 | 类型 | 默认值 | 必需 | 数值边界 |
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
 | --- | --- | --- | --- | --- |
 | `target` | string | — | true | — |
 | `primitive` | string | — | true | — |
@@ -50,7 +50,7 @@ flowchart LR
 | `deadline_ms` | integer | `60000` | false | 1..300000 |
 | `proposal_ttl_ms` | integer | `1000` | false | 1..30000 |
 | `max_requests` | integer | `256` | false | 1..4096 |
-| `execution` | object | `{'queue_capacity': 64, 'queue_bytes': 4194304, 'publish_timeout_s': 5.0, 'task_limit': None, 'stop_timeout_s': None, 'inputs': {}}` | false | — |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
 
 <!-- ei-node:ei.bridge.command.translator@v0.2:settings:end -->
 
@@ -127,11 +127,59 @@ Stop 在节点锁下关闭准入并清除当前请求，无阻塞 I/O。Stop 后
 
 新增 `motion` 输入使用统一文本载体传递上下文生成的有序执行步进。仅接受当前已准备目标和当前操作目标对应的步进，拒绝乱序或重复身份，且步进载荷必须为空。桥接节点根据已准备的模型目标与匹配的测量快照生成原始命令，并在发布前按当前能力 schema 和前置条件校验。模型 `text` 不能借此绕过目标准入。EOS 接收既有类型化硬件命令信封并保留最终准入权。目标替换清除未发送步进；已准入命令仍须结算。Stop 同时关闭目标和步进准入。
 
+## 配置参考
+
+**`ei.bridge.command.dispatch_event@v0.2`**
+
+<!-- ei-node:ei.bridge.command.dispatch_event@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+| `target_control` | boolean | `false` | false | — |
+| `derive_command_lease` | boolean | `false` | false | — |
+| `allow_wait` | boolean | `false` | false | — |
+| `max_snapshot_age_ms` | integer | `60000` | false | 1..60000 |
+| `max_lease_ms` | integer | `1000` | false | 1..60000 |
+| `max_feedback_bytes` | integer | `8192` | false | 512..16000 |
+| `retained_commands` | integer | `256` | false | 1..4096 |
+
+<!-- ei-node:ei.bridge.command.dispatch_event@v0.2:settings:end -->
+
+**`ei.bridge.command.robot@v0.2`**
+
+<!-- ei-node:ei.bridge.command.robot@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `address` | string | `"127.0.0.1"` | false | — |
+| `port` | integer | `8080` | false | 1..65535 |
+| `model` | string | — | false | — |
+| `timeout_seconds` | number | `60.0` | false | 0.1..300 |
+| `max_tokens` | integer | `1024` | false | 1..8192 |
+| `temperature` | number | `0.3` | false | 0..2 |
+| `enable_thinking` | boolean | `false` | false | — |
+| `connect_timeout_seconds` | number | `2.0` | false | 0.1..30 |
+| `stop_timeout_seconds` | number | `3.0` | false | 0.1..30 |
+| `retained_results` | integer | `16` | false | 1..256 |
+| `max_request_bytes` | integer | `4194304` | false | 1024..8388608 |
+| `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
+| `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
+| `max_result_bytes` | integer | `65536` | false | 1024..65536 |
+| `max_sessions` | integer | `256` | false | 1..4096 |
+| `max_iterations` | integer | `8` | false | 1..100 |
+| `observation_timeout_seconds` | number | `5.0` | false | 0.1..60 |
+| `max_snapshot_age_ms` | integer | `5000` | false | 1..60000 |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.command.robot@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
 [doc:nodes.ei.bridge.command:en]: <../../../../../docs/specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../cognition/context_cn.md>
 [doc:nodes.ei.cognition.context.bounded-target-execution]: <../cognition/context/target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../cognition/model_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:types.cognition]: <../../../../api/type/cognition_cn.md>
 <!-- doc-links:end -->

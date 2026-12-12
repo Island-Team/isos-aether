@@ -45,6 +45,8 @@ flowchart LR
 
 Dispatcher 的实时图命令输入只接受 EOS 接口或技能来源。所有实时、数据类为命令的硬件输入（包括名为 `mode` 的输入）都必须使用精确绑定到该硬件节点及输入的 Dispatcher 输出。载荷类型相同或软件包声明路线并不授予执行器准入。仅声明的节点库端口不提供可执行命令路线。
 
+**设置。** `parts` 必填，可包含 1–256 个绑定。每项必须包含字符串 `port`、`hardware_node` 和 `hardware_input`。模式拒绝额外字段。
+
 命令入口通过显式进程内图边，把标准 `robot_command@v0.2` 信封发布至本节点的固定 `request` 输入。Dispatcher 检查信封目标是本节点，且目标部件匹配配置的 `parts` 绑定，再交给 owner 现有准入机制处理。入口不以服务调用方式调用 Dispatcher。独立的 `receipt: command_receipt@v0.2` Unix 输出将实际结果返回 EI 上下文；请求排队不表示已经运动。Stop 请求通过相同 `request` 输入，使用 `op: stop`。回执保留及运行与图版本围栏仍由 owner 负责。
 
 `request` 输入是可选的：仅通过 API 控制或使用现有类型化部件输入的图无需连接它。通过 `request` 提交命令时，图 `inputs` 可省略硬件特定部件输入。现有类型化部件输入仍支持合格的直接生产者。各硬件输入仍绑定其精确 Dispatcher 输出。`parts` 中不得使用保留名 `request` 与 `receipt`；重复部件名或硬件归属会拒绝验证。

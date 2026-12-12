@@ -32,7 +32,30 @@ EI Bridge 监控节点通过只读接口提供机械臂观测和健康状态。�
 
 简要模式：`health_update@v0.2` 当前只要求 JSON object，`json_v1` / `application/json`，上限 65,536 字节。
 
+## 配置参考
+
+**`ei.bridge.monitor.arm_status@v0.2`**
+
+<!-- ei-node:ei.bridge.monitor.arm_status@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.monitor.arm_status@v0.2:settings:end -->
+
+**`ei.bridge.monitor.health@v0.2`**
+
+<!-- ei-node:ei.bridge.monitor.health@v0.2:settings:start -->
+
+| 设置 | 类型 / 单位 | 默认值 | 必需 | 限制 |
+| --- | --- | --- | --- | --- |
+| `execution` | object | 见链接 | false | [队列、发布及 Stop 限制][doc:sdk.ei.authoring.graph-connections-and-execution-settings] |
+
+<!-- ei-node:ei.bridge.monitor.health@v0.2:settings:end -->
+
 <!-- doc-links:start -->
 [doc:node.ei-bridge.monitor:en]: <../../../../../docs/specs/node/ei/bridge/monitor.md>
 [doc:nodes.ei.bridge]: <../bridge_cn.md>
+[doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 <!-- doc-links:end -->

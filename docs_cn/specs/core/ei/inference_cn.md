@@ -8,9 +8,9 @@ Cognition 的 HTTP 推理节点调用外部 llama.cpp 服务。System 注册并�
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
-`node/cognition/model/infer.py` 声明图节点，`infer_types.py` 拥有设置，`model.py` 拥有组内共享的请求、控制与结果值，`node/cognition/model/infer_runtime.py` 拥有准入、保留结果和受监督工作线程生命周期，`node/cognition/model/infer_client.py` 拥有同步 llama.cpp 请求与响应协议，`core/cognition/model/client.py` 保留可复用异步 `VLMClient`，`lib/http.py` 拥有有界 HTTP I/O。System setup 发布可执行结构与设置，owner 工厂将快照接入带运行身份校验的 node-input 交换。推理节点与规划器异步 `VLMClient` 现在共享有界 HTTP 基础，取消会中断并等待本地线程退出。传输接口见[基础库 SDK][doc:sdk.ei.library.foundation]，描述符发现与延迟构造见[内置 SDK][doc:sdk.ei.authoring.compiled-definitions]。
+`node/cognition/model/infer/__init__.py` 声明图节点及其设置。`model.py` 拥有组内共享的请求、控制与结果值，`node/cognition/model/infer/runtime.py` 拥有准入、保留结果和受监督工作线程生命周期，`node/cognition/model/infer/client.py` 拥有同步 llama.cpp 请求与响应协议，`core/cognition/model/client.py` 保留可复用异步 `VLMClient`，`lib/http.py` 拥有有界 HTTP I/O。System setup 发布可执行结构与设置，owner 工厂将快照接入带运行身份校验的 node-input 交换。推理节点与规划器异步 `VLMClient` 现在共享有界 HTTP 基础，取消会中断并等待本地线程退出。传输接口见[基础库 SDK][doc:sdk.ei.library.foundation]，描述符发现与延迟构造见[内置 SDK][doc:sdk.ei.authoring.compiled-definitions]。
 
-准入在 HTTP 前校验完整请求，对规范 JSON 求摘要以检测保留 ID 冲突，保留结果记录并启动一个线程。线程存活时，另一个新请求以 busy 拒绝，没有等待队列。线程只在锁内更新保留结果，不进入 owner 图路由；request、poll、cancel 在 owner 线程复制和发布快照。因此单线程 owner 保持响应，也不会由后台线程向已停止图发布结果。不宣称自动结果推送或规划器路由。
+准入在 HTTP 前校验完整请求，对规范 JSON 求摘要以检测保留 ID 冲突，保留结果记录并启动一个线程。线程存活时，另一个新请求以 busy 拒绝，没有等待队列。工作线程在锁内保存结果。request、poll、cancel 输入在 owner 线程发布快照。10 Hz SDK 定时器通过声明的输出端口发布保留的终态结果。
 
 连接只使用 IP 字面量，最多等待 `connect_timeout_seconds`。单调时钟控制整个请求截止时间，watchdog 通过关闭 socket 的读写中断请求。即使 HTTP 的 connection-close 处理把 socket 交给响应读取器，节点仍保留该引用。Stop 使用相同中断路径，并在确认本地静默前等待线程退出。取消不能强制外部服务停止 GPU 计算。最先发生的取消或超时原因生效，迟到成功响应不能覆盖它。
 

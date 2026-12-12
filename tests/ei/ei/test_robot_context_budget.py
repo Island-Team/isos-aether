@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from ei.node.cognition.context.robot_task import parse_decision
+from ei.node.cognition.context.robot_event.task import parse_decision
 from ei.node.cognition.model.compact import parse, render
 from ei.node.cognition.model.llama import GraphInferenceSettings, LlamaInference
 from tests.ei.ei.test_explicit_robot_chain import runtime

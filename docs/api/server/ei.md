@@ -18,7 +18,7 @@ The owner records worker start, unexpected exit, and Stop in the same file. A lo
 
 ### Persistent owner control socket
 
-Implementation ownership is `core/system/owner_service.py` for lifecycle/state, `owner_logs.py` for diagnostics, `owner_bridge.py` for the separate data listener, and `owner_transport.py` for private Unix HTTP calls. Activation/receipt policy is `node/bridge/input/trigger_owner.py`, invoked with owner state and callbacks. These source boundaries preserve the wire routes, diagnostic source identity, run fencing and Stop semantics below.
+Implementation ownership is `core/system/owner_service.py` for lifecycle/state, `owner_logs.py` for diagnostics, `owner_bridge.py` for the separate data listener, and `owner_transport.py` for private Unix HTTP calls. Activation/receipt policy is `node/bridge/input/trigger/owner.py`, invoked with owner state and callbacks. These source boundaries preserve the wire routes, diagnostic source identity, run fencing and Stop semantics below.
 
 `options` returns an empty `setting_options` list while node settings are static. `validate` and `render` validate the EI activation declarations and resolved endpoint inputs.
 

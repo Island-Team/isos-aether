@@ -7,7 +7,7 @@ from typing import Any, cast
 from ei.core.system.owner_transport import _post_owner
 from ei.lib.node import Runtime
 from ei.node.bridge.command.robot import RobotControl
-from ei.node.bridge.command.robot_media import read_frame
+from ei.node.bridge.command.robot.media import read_frame
 
 _POOL_PENDING = frozenset(
   {"pool_snapshot_warming_up", "pool_Stale", "pool_Empty", "pool_NoNewSample"}

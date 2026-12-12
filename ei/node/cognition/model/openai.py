@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from ei.lib.node import node
-from ei.node.cognition.model.infer_client import OpenAIClient
+from ei.node.cognition.model.infer.client import OpenAIClient
 from ei.node.cognition.model.llama import GraphInference, GraphInferenceSettings
 
 

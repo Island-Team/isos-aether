@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import pytest
+
 from ei.core.system.builtins import claims, collect, create, definitions
 from ei.lib.node.types import NodeContext
 
@@ -61,17 +62,32 @@ def test_planner_and_isolated_availability_cannot_be_bypassed():
   ):
     definition = definitions()[identifier]
     with pytest.raises(ValueError, match=definition.graph_error):
-      create(definition, NodeContext({"settings": {}}, "run", "a" * 64), lambda _: None)
+      create(
+        definition,
+        NodeContext({"settings": {}}, "run", "a" * 64),
+        lambda _: None,
+      )
 
 
+@pytest.mark.parametrize("packaged", [False, True])
 def test_new_shipped_descriptor_drives_registry_catalog_validation_and_factory(
   tmp_path,
+  packaged,
 ):
   group = tmp_path / "cognition" / "context"
   group.mkdir(parents=True)
   (group.parent / "__init__.py").write_text("")
   (group / "__init__.py").write_text("")
-  (group / "extra.py").write_text("""from ei.lib.node import Node, Payload, Setup, node
+  source = group / "extra.py"
+  misplaced = group / "misplaced.py"
+  if packaged:
+    source = group / "extra" / "__init__.py"
+    source.parent.mkdir()
+    (source.parent / "unused.py").write_text(
+      "raise AssertionError('unexpected import')\n"
+    )
+    misplaced = group / "misplaced"
+  source.write_text("""from ei.lib.node import Node, Payload, Setup, node
 
 class Value(Payload):
   pass
@@ -92,7 +108,7 @@ ei.node.__path__ = [sys.argv[1]]
 from ei.core.system.builtins import definitions
 from ei.core.system.setup import _setup_reply, _validate_ei_graph
 assert "ei.core.system.node_runtime" not in sys.modules
-assert "ei.node.cognition.model.infer_runtime" not in sys.modules
+assert "ei.node.cognition.model.infer.runtime" not in sys.modules
 identifier = "ei.cognition.context.extra@v0.2"
 assert "ei.node.cognition.context.extra" not in sys.modules
 assert set(definitions()) == {identifier}
@@ -118,7 +134,7 @@ print("discovered and constructed")
     check=False,
   )
   assert result.returncode == 0, result.stderr
-  (group / "extra.py").rename(group / "misplaced.py")
+  (source.parent if packaged else source).rename(misplaced)
   rejected = subprocess.run(
     [sys.executable, "-c", script, str(tmp_path)],
     capture_output=True,
@@ -146,7 +162,10 @@ def test_conflicting_payload_and_missing_runtime_fail_explicitly():
   other = dataclasses.replace(
     definition,
     id="ei.cognition.model.other@v0.2",
-    catalog_factory=lambda identifier, *_: {**definition.catalog(), "id": identifier},
+    catalog_factory=lambda identifier, *_: {
+      **definition.catalog(),
+      "id": identifier,
+    },
     data_types=(data_type,),
   )
   with pytest.raises(ValueError, match="conflicting"):
