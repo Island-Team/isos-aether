@@ -513,28 +513,31 @@ fn service_problem(
   packages::package_config::external_inputs(service, &saved, instance)
     .err()
     .map(|error| {
-      let (code, message) = match error.to_string().as_str() {
-        "required local path is missing" => (
-          "package_service_requirement_missing",
-          "Configure the required package host or service paths",
-        ),
-        "service requirement path is missing" => (
-          "package_service_requirement_missing",
-          "A required package file or directory is missing",
-        ),
-        "service requirement has wrong path kind" => (
-          "package_service_requirement_invalid",
-          "A required package path has the wrong file or directory type",
-        ),
-        "service requirement path is not absolute" => (
-          "package_service_requirement_invalid",
-          "Required package paths must be absolute",
-        ),
-        _ => (
+      let (code, message) = error
+        .chain()
+        .find_map(|cause| match cause.to_string().as_str() {
+          "required local path is missing" => Some((
+            "package_service_requirement_missing",
+            "Configure the required package host or service paths",
+          )),
+          "service requirement path is missing" => Some((
+            "package_service_requirement_missing",
+            "A required package file or directory is missing",
+          )),
+          "service requirement has wrong path kind" => Some((
+            "package_service_requirement_invalid",
+            "A required package path has the wrong file or directory type",
+          )),
+          "service requirement path is not absolute" => Some((
+            "package_service_requirement_invalid",
+            "Required package paths must be absolute",
+          )),
+          _ => None,
+        })
+        .unwrap_or((
           "package_service_requirement_invalid",
           "Package service requirements could not be verified",
-        ),
-      };
+        ));
       let fields = requirement_fields(service);
       ServiceProblem {
         code,
