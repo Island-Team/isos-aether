@@ -134,6 +134,23 @@ describe('current graph reader', () => {
     expect(typed.service_inputs?.eos.carrier).toBe('tcp');
   });
 
+  it('reports each missing type and its exact package when pinned', () => {
+    const draft = structuredClone(graph);
+    const nodes = draft.cores.isos.layers.eos_dispatcher.groups.control.nodes;
+    nodes.command.node_type = 'isos.eos_dispatcher.control.missing@v0.2';
+    nodes.external = {
+      ...nodes.command,
+      id: 'external',
+      node_type: 'isos.eos_dispatcher.control.external@v0.2',
+      package: { id: 'vendor/external', version: 'source' },
+    };
+    const notice = nodeGraphReadOnlyReason({ revision: 'saved', graph: draft }, [knownType]);
+    expect(notice?.split('\n')).toEqual([
+      'Unsupported node type isos.eos_dispatcher.control.missing@v0.2 at isos/eos_dispatcher/control/command.',
+      'Node type isos.eos_dispatcher.control.external@v0.2 at isos/eos_dispatcher/control/external requires a catalog declaration from vendor/external@source in this profile.',
+    ]);
+  });
+
   it('blocks unknown versions, unknown types, and missing catalog without server guidance', () => {
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: { ...graph, version: '2.0.0' } }, [knownType])).toContain('Unsupported graph version');
     expect(nodeGraphReadOnlyReason({ revision: 'saved', graph: { ...graph, cores: { ...graph.cores, isos: { layers: { eos_dispatcher: { groups: { control: { nodes: { command: { ...graph.cores.isos.layers.eos_dispatcher.groups.control.nodes.command, node_type: 'isos.eos_dispatcher.control@v0.3' } } } } } } } } } }, [knownType])).toContain('Unsupported node type');

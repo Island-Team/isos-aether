@@ -38,7 +38,7 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
   const [packageView, setPackageView] = useState<typeof PACKAGE_VIEWS[number]>('discover');
   const [selectedConfig, setSelectedConfig] = useState('');
   const [required, setRequired] = useState<GraphPackageSlot[]>([]);
-  const [readOnlyReason, setReadOnlyReason] = useState<string | null>(null);
+  const [graphNotice, setGraphNotice] = useState<string | null>(null);
   const [bundlePath, setBundlePath] = useState('');
   const [manifestPath, setManifestPath] = useState('');
   const [packageId, setPackageId] = useState('');
@@ -87,9 +87,9 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
       const { graph } = snapshot;
       if (requestId !== refreshRequest.current) return;
       const shaped = nodeGraphHasEditableShape(graph.graph);
-      setRevision(graph.revision); setReadOnlyReason(graphCatalogReadOnlyReason(snapshot));
+      setRevision(graph.revision); setGraphNotice(graphCatalogReadOnlyReason(snapshot));
       setRequired(shaped ? graphPackageSlots(graph.graph) : []);
-    } catch (error) { if (requestId === refreshRequest.current) { setReadOnlyReason('Graph catalog could not be checked.'); publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error'); } }
+    } catch (error) { if (requestId === refreshRequest.current) { setGraphNotice('Graph catalog could not be checked.'); publishUiMessage(error instanceof Error ? error.message : copy.unavailable, 'error'); } }
   }, [copy.unavailable]);
   useEffect(() => {
     setLinkPreview(null);
@@ -146,7 +146,6 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
     if (operation === 'stop' && stopping) return;
     if (operation !== 'stop' && (busy || stopping)) return;
     if (operation === 'stop') onStopIntent?.(status?.run_id || null);
-    if (operation !== 'stop' && readOnlyReason) return;
     refreshRequest.current += 1;
     statusRequest.current += 1;
     healthRequest.current += 1;
@@ -249,13 +248,13 @@ export function IsosHome({ lang, onOpenGraph, graphDirty, onOpenLogs, onStopInte
   const configEntry = configurablePackages.find((entry) => installedPackageKey(entry) === selectedConfig);
   return <main className="isos-home">
     <header className="isos-home__heading"><div><p className="isos-eyebrow">IsOS</p><h1>{copy.title}</h1><p>{copy.subtitle}</p></div><div className="isos-home__actions"><button type="button" onClick={() => void refresh()} disabled={busy}>{copy.refresh}</button><button type="button" onClick={onOpenGraph}>{copy.graph}</button><button type="button" aria-expanded={onOpenLogs ? undefined : logsOpen} onClick={() => onOpenLogs ? onOpenLogs() : setLogsOpen((open) => !open)}>{copy.logs}</button></div></header>
-    {readOnlyReason && <p role="alert" className="isos-home__notice">{lang === 'cn' ? '只读节点图：' : 'Read-only graph: '}{readOnlyReason}</p>}
+    {graphNotice && <p role="alert" className="isos-home__notice">{lang === 'cn' ? '节点图提示：' : 'Graph notice: '}{graphNotice}</p>}
     <section className="isos-home__overview" aria-label={copy.state}><div><span>{copy.state}</span><strong>{status?.state || (status ? (status.processes.length ? 'running' : 'stopped') : '—')}</strong></div><div><span>{copy.saved}</span><code>{savedRevision || '—'}</code></div><div><span>{copy.active}</span><code>{status?.active_revision || '—'}</code></div></section>
     <section className="isos-home__owners" aria-label={lang === 'cn' ? '归属方服务状态' : 'Owner service status'}><h2>{lang === 'cn' ? '归属方服务' : 'Owner services'}</h2><div>{(['eos', 'ei'] as const).map((core) => { const owner = health?.owners.find((entry) => entry.core === core); const mismatch = !!owner?.run_id && !!status && (owner.run_id !== status.run_id || owner.revision !== status.active_revision); return <article key={core}><strong>{core.toUpperCase()}</strong><span role={healthUnavailable || owner?.state === 'failed' || owner?.state === 'degraded' || owner?.state === 'unavailable' || mismatch ? 'alert' : 'status'}>{owner?.state || (healthUnavailable ? (lang === 'cn' ? '不可用' : 'Unavailable') : (lang === 'cn' ? '检查中…' : 'Checking…'))}</span>{owner?.reason && <small>{owner.reason}</small>}{mismatch && <small role="alert">{lang === 'cn' ? '归属方运行身份与 IsOS 当前运行不一致' : 'Owner run identity differs from the selected IsOS run'}</small>}{owner?.run_id && <code>{owner.run_id}</code>}</article>; })}</div><p>{lang === 'cn' ? '服务健康状态仅表示归属方可访问；运行就绪和 Stop 确认以部署状态为准。' : 'Service health shows owner reachability. Deployment status determines run readiness and Stop confirmation.'}</p></section>
     {startup && <p role="status" className="isos-home__notice">{startup} · <button type="button" onClick={() => onOpenLogs ? onOpenLogs() : setLogsOpen(true)}>{copy.logs}</button></p>}
     {status?.active_revision && status.active_revision !== savedRevision && <p role="status" className="isos-home__notice">{copy.pending}</p>}
     {graphDirty && <p role="status" className="isos-home__notice">{copy.unsaved}</p>}
-    <section className="isos-home__controls" aria-label={copy.processes}><button type="button" onClick={() => void control('run')} disabled={!!readOnlyReason || busy || stopping || !revision || graphDirty}>{copy.run}</button><button type="button" onClick={() => void control('restart')} disabled={!!readOnlyReason || busy || stopping || !revision || graphDirty}>{copy.restart}</button><button type="button" onClick={() => void control('stop')} disabled={stopping}>{copy.stop}</button></section>
+    <section className="isos-home__controls" aria-label={copy.processes}><button type="button" onClick={() => void control('run')} disabled={busy || stopping || !revision || graphDirty}>{copy.run}</button><button type="button" onClick={() => void control('restart')} disabled={busy || stopping || !revision || graphDirty}>{copy.restart}</button><button type="button" onClick={() => void control('stop')} disabled={stopping}>{copy.stop}</button></section>
     <section className="isos-home__configuration" aria-label={copy.packageConfiguration}>
       <h2>{copy.packageConfiguration}</h2><p>{copy.configHelp}</p>
       {configurablePackages.length ? <>

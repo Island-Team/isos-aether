@@ -232,7 +232,7 @@ div.node-graph-setting > button { justify-self: start; }
 .node-graph-capabilities label { flex-direction: row; align-items: center; }
 .node-graph-capabilities input { width: auto; min-height: auto; }
 .node-graph-error { color: var(--error); }
-.node-graph-manager > .node-graph-error { margin: 3px 12px; font-size: .82rem; line-height: 1.35; overflow-wrap: anywhere; }
+.node-graph-manager > .node-graph-error { white-space: pre-line; margin: 3px 12px; font-size: .82rem; line-height: 1.35; overflow-wrap: anywhere; }
 .node-graph-remove { margin-top: 12px; align-self: flex-start; }
 .node-graph-side ul { margin: 0; padding-left: 18px; overflow-wrap: anywhere; font-size: .76rem; }
 .node-graph-side li { margin: 6px 0; }

@@ -329,27 +329,6 @@ fn record_graph_failure(app: &App, result: &ApiResult) {
     _ => return,
   };
   if let Ok(logs) = LogStore::new(&app.paths, &app.deployment) {
-    let diagnostic = if body["ok"] == false {
-      &body["error"]["details"]["diagnostics"][0]
-    } else {
-      &body["data"]["diagnostics"][0]
-    };
-    let mut fields = serde_json::Map::new();
-    if let Some(code) = diagnostic["code"].as_str().filter(|s| s.len() <= 256) {
-      fields.insert("diagnostic_code".into(), json!(code));
-    }
-    if let Some(path) = diagnostic["path"]
-      .as_str()
-      .filter(|s| s.len() <= 256 && !s.chars().any(char::is_control))
-    {
-      fields.insert("diagnostic_path".into(), json!(path));
-    }
-    if let Some(message) = diagnostic["message"]
-      .as_str()
-      .filter(|s| s.len() <= 512 && !s.chars().any(char::is_control))
-    {
-      fields.insert("diagnostic_message".into(), json!(message));
-    }
     let correlation = body["error"]["correlation_id"]
       .as_str()
       .filter(|s| {
@@ -363,18 +342,46 @@ fn record_graph_failure(app: &App, result: &ApiResult) {
     let manager_scope = logs
       .manager_scope_id()
       .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
-    let _ = logs.append_event_context(
-      "isos",
-      "error",
-      "deployment_preflight_failed",
-      "Deployment preflight failed before launch",
-      crate::runtime::logs::LogContext {
-        run_id: Some(&manager_scope),
-        correlation_id: correlation.as_deref(),
-        node_path: None,
-        fields: Value::Object(fields),
-      },
-    );
+    let diagnostics = if body["ok"] == false {
+      &body["error"]["details"]["diagnostics"]
+    } else {
+      &body["data"]["diagnostics"]
+    };
+    let empty = [Value::Null];
+    for diagnostic in diagnostics
+      .as_array()
+      .filter(|items| !items.is_empty())
+      .map_or(empty.as_slice(), Vec::as_slice)
+    {
+      let mut fields = serde_json::Map::new();
+      if let Some(code) = diagnostic["code"].as_str().filter(|s| s.len() <= 256) {
+        fields.insert("diagnostic_code".into(), json!(code));
+      }
+      if let Some(path) = diagnostic["path"]
+        .as_str()
+        .filter(|s| s.len() <= 256 && !s.chars().any(char::is_control))
+      {
+        fields.insert("diagnostic_path".into(), json!(path));
+      }
+      if let Some(message) = diagnostic["message"]
+        .as_str()
+        .filter(|s| s.len() <= 512 && !s.chars().any(char::is_control))
+      {
+        fields.insert("diagnostic_message".into(), json!(message));
+      }
+      let _ = logs.append_event_context(
+        "isos",
+        "error",
+        "deployment_preflight_failed",
+        "Deployment preflight failed before launch",
+        crate::runtime::logs::LogContext {
+          run_id: Some(&manager_scope),
+          correlation_id: correlation.as_deref(),
+          node_path: None,
+          fields: Value::Object(fields),
+        },
+      );
+    }
   }
 }
 fn record_package(
@@ -874,7 +881,8 @@ mod tests {
       deployment: "default".into(),
     };
     let result = Ok(Json(json!({"data":{"valid":false,"diagnostics":[
-        {"code":"unsupported_core","path":"/cores/evil","message":"unsupported core evil"}
+        {"code":"unsupported_core","path":"/cores/evil","message":"unsupported core evil"},
+        {"code":"invalid_graph","path":"/nodes","message":"invalid nodes"}
     ]}})));
     record_graph_failure(&app, &result);
     let lines = LogStore::new(&app.paths, "default")
@@ -882,6 +890,9 @@ mod tests {
       .read("isos", None, 10)
       .unwrap();
     let event = &lines["lines"][0];
+    let second = &lines["lines"][1];
+    assert_eq!(second["fields"]["diagnostic_path"], "/nodes");
+    assert_eq!(second["correlation_id"], event["correlation_id"]);
     assert_eq!(event["event_code"], "deployment_preflight_failed");
     assert_eq!(
       event["run_id"],
@@ -908,9 +919,9 @@ mod tests {
       .unwrap()
       .read("isos", None, 10)
       .unwrap();
-    assert_eq!(lines["lines"][1]["correlation_id"], "request-42");
+    assert_eq!(lines["lines"][2]["correlation_id"], "request-42");
     assert_eq!(
-      lines["lines"][1]["fields"]["diagnostic_message"],
+      lines["lines"][2]["fields"]["diagnostic_message"],
       "graph requires the ei core"
     );
     record_graph_failure(
@@ -924,10 +935,10 @@ mod tests {
       .read("isos", None, 10)
       .unwrap();
     assert_eq!(
-      lines["lines"][2]["event_code"],
+      lines["lines"][3]["event_code"],
       "deployment_preflight_failed"
     );
-    assert!(lines["lines"][2]["fields"]["diagnostic_path"].is_null());
+    assert!(lines["lines"][3]["fields"]["diagnostic_path"].is_null());
     record_graph_failure(
       &app,
       &Err(err(
@@ -943,7 +954,7 @@ mod tests {
         .as_array()
         .unwrap()
         .len(),
-      3
+      4
     );
   }
 
@@ -1788,6 +1799,44 @@ index_schema = 2
       serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
     assert_eq!(data["data"]["uuid_installed"], json!([]));
     assert_eq!(data["data"]["installed"].as_array().unwrap().len(), 1);
+  }
+
+  #[tokio::test]
+  #[ignore = "requires configured EI and EOS owner binaries"]
+  async fn discovery_includes_builtin_ei_types_with_no_applied_graph_or_packages() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths::from_home(temp.path()).unwrap();
+    paths.prepare().unwrap();
+    crate::domain::graph::starter::create_named_draft(
+      &paths,
+      "default",
+      "demo-mujoco",
+      "demo-mujoco",
+    )
+    .unwrap();
+    let app = Arc::new(App {
+      paths,
+      deployment: "default".into(),
+    });
+    let request = Request::builder()
+      .uri("/api/isos/v1/catalog/node-types")
+      .header(header::HOST, "127.0.0.1:17000")
+      .body(Body::empty())
+      .unwrap();
+    let response = router(app).oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body: Value =
+      serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap();
+    assert!(
+      body["data"]["types"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|definition| {
+          definition["id"] == "ei.bridge.command.dispatch_event@v0.2"
+            && definition["package"].is_null()
+        })
+    );
   }
 
   #[tokio::test]

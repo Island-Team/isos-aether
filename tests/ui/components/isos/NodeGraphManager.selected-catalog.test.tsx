@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { NodeChange } from 'reactflow';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import demoGraph from '../../../../config/graph-pool/demo-mujoco.nodes.json';
+import { getBrowserLogs } from '@/services/isos/browser-logs';
 import type { GraphCatalogSnapshot, NodeGraph, ProcessStatus } from '@/services/isos/node-graph';
 
 const mocks = vi.hoisted(() => ({ layout: vi.fn(), putLayout: vi.fn(), wire: vi.fn(), snapshot: vi.fn(), installed: vi.fn(), newGraph: vi.fn(), types: vi.fn(), pool: vi.fn(), poolEntry: vi.fn(), putPool: vi.fn(), validate: vi.fn(), apply: vi.fn(), stop: vi.fn(), control: vi.fn(), status: vi.fn(), readiness: vi.fn(), identity: vi.fn(), health: vi.fn(), sets: vi.fn(), options: vi.fn() }));
@@ -65,10 +66,10 @@ beforeEach(() => {
   vi.stubGlobal('prompt', vi.fn(() => 'new-graph'));
 });
 
-it('applies a saved Vision monitor before Save and Run starts vision', async () => {
+it('starts the applied Vision graph even if the catalog refresh fails', async () => {
   const revision = 'a'.repeat(64);
   const visionGraph = { ...graph, cores: { ei: { layers: {} }, 'eos/primary': { layers: {} }, isos: { layers: { ui: { groups: { monitor: { nodes: { preview: { id: 'preview', node_type: 'isos.ui.monitor.camera@v0.2', inputs: {} } } } } } } } } };
-  mocks.snapshot.mockResolvedValue({ graph: { revision, graph: visionGraph }, selected: { types: [{ id: 'isos.ui.monitor.camera@v0.2', core: 'isos', layer: 'ui', group: 'monitor', kind: 'software', lifecycle: 'internal' }] }, global: { types: [] }, reason: null });
+  mocks.snapshot.mockResolvedValueOnce({ graph: { revision, graph: visionGraph }, selected: { types: [{ id: 'isos.ui.monitor.camera@v0.2', core: 'isos', layer: 'ui', group: 'monitor', kind: 'software', lifecycle: 'internal' }] }, global: { types: [] }, reason: null }).mockRejectedValue(new Error('Catalog unavailable'));
   mocks.status.mockResolvedValueOnce({ ...status, state: 'stopped', run_id: null, active_revision: null }).mockResolvedValue(status);
   mocks.validate.mockResolvedValue({ valid: true, diagnostics: [], edges: [] });
   mocks.apply.mockResolvedValue({ revision, graph: visionGraph });
@@ -78,6 +79,7 @@ it('applies a saved Vision monitor before Save and Run starts vision', async () 
   await act(async () => [...container.querySelectorAll('button')].find((item) => item.textContent === 'Save and Run')!.click());
   expect(mocks.putPool).toHaveBeenCalledWith('new-graph', '', visionGraph);
   expect(mocks.apply).toHaveBeenCalledWith('new-graph', revision);
+  expect(mocks.snapshot).toHaveBeenCalledTimes(2);
   expect(mocks.control).toHaveBeenCalled();
   expect(container.querySelector('.node-graph-canvas')).toBeTruthy();
   expect(container.textContent).not.toContain('Node graph display failed');
@@ -334,7 +336,7 @@ it('keeps owner choices visible but disabled while a changed draft refreshes', a
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); rejectRefresh(new Error('owner unavailable')); });
   expect(container.querySelector('.node-graph-inspector')?.textContent).toContain('Choice refresh failed');
   expect(stale.disabled).toBe(true);
-  expect(container.querySelector<HTMLButtonElement>('.node-graph-primary-action')?.disabled).toBe(true);
+  expect(container.querySelector<HTMLButtonElement>('.node-graph-primary-action')?.disabled).toBe(false);
   await act(async () => root.unmount());
 });
 
@@ -536,7 +538,7 @@ it('retries Apply with the saved pool revision after Apply fails', async () => {
   await act(async () => root.unmount());
 });
 
-it('keeps a different pool draft read-only when an owner type is absent from the catalog', async () => {
+it('lets the operator edit and save a pool draft when a node type is absent from the catalog', async () => {
   const nodeType = 'ei.bridge.monitor.unknown@v0.2';
   const draft = { ...graph, cores: { ...graph.cores, ei: { layers: { bridge: { groups: { monitor: { nodes: { unknown: { id: 'unknown', node_type: nodeType } } } } } } } } };
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
@@ -548,7 +550,26 @@ it('keeps a different pool draft read-only when an owner type is absent from the
   await act(async () => { select.value = 'other'; select.dispatchEvent(new Event('change', { bubbles: true })); });
   await act(async () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Open file')!.click());
   expect(container.textContent).toContain(`Unsupported node type ${nodeType}`);
-  expect((([...container.querySelectorAll('button')].find((button) => button.textContent === 'Apply graph')) as HTMLButtonElement).disabled).toBe(true);
+  expect(getBrowserLogs()).toContainEqual(expect.objectContaining({
+    event_code: 'graph_catalog_notice',
+    message: `Unsupported node type ${nodeType} at ei/bridge/monitor/unknown.`,
+  }));
+  const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)!;
+  expect(button('Apply graph').disabled).toBe(false);
+  await act(async () => button('Select ei/bridge/monitor/unknown').click());
+  const raw = container.querySelector<HTMLTextAreaElement>('[aria-label="Complete node configuration JSON"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(raw, JSON.stringify({ id: 'unknown', node_type: nodeType, settings: { repaired: true } }));
+    raw.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => button('Apply complete node JSON').click());
+  await act(async () => button('Save file').click());
+  expect(mocks.putPool).toHaveBeenCalledWith('other', 'b'.repeat(64), expect.objectContaining({
+    cores: expect.objectContaining({ ei: { layers: { bridge: { groups: { monitor: { nodes: {
+      unknown: expect.objectContaining({ settings: { repaired: true } }),
+    } } } } } } }),
+  }));
+  expect(mocks.apply).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
 
@@ -627,7 +648,7 @@ it('keeps the last graph visible while an explicit snapshot reload is slow', asy
 it('leaves Stop enabled during a pending graph validation', async () => {
   mocks.status.mockResolvedValue(status);
   mocks.snapshot.mockResolvedValue(snapshot('a'.repeat(64)));
-  let finishValidation!: (value: { valid: boolean; diagnostics: [] }) => void;
+  let finishValidation!: (value: { valid: boolean; diagnostics: { path: string; code: string; message: string }[] }) => void;
   mocks.validate.mockImplementation(() => new Promise((resolve) => { finishValidation = resolve; }));
   mocks.stop.mockResolvedValue({ stopped: [], terminal: { run_id: 'run-a', outcome: 'confirmed', reason_code: null, processes: [] } });
   const { container, root } = await mount();
@@ -637,7 +658,12 @@ it('leaves Stop enabled during a pending graph validation', async () => {
   expect((button('Stop') as HTMLButtonElement).disabled).toBe(false);
   await act(async () => button('Stop').click());
   expect(mocks.stop).toHaveBeenCalledOnce();
-  await act(async () => finishValidation({ valid: true, diagnostics: [] }));
+  await act(async () => finishValidation({ valid: false, diagnostics: [
+    { path: '/nodes/a', code: 'invalid', message: 'Invalid setting' },
+    { path: '/nodes/b', code: 'invalid', message: 'Invalid port' },
+  ] }));
+  expect(getBrowserLogs().filter((line) => line.event_code === 'graph_validation_error').slice(-2).map((line) => line.message))
+    .toEqual(['/nodes/a: Invalid setting', '/nodes/b: Invalid port']);
   await act(async () => root.unmount());
 });
 
@@ -651,9 +677,9 @@ it('does not let an old refresh overwrite a newer package catalog fence', async 
   await act(async () => { const details = container.querySelector('details.node-graph-advanced')!; details.setAttribute('open', ''); details.dispatchEvent(new Event('toggle')); });
   await act(async () => [...container.querySelectorAll('button')].find((item) => item.textContent === 'Reload current file')!.click());
   await act(async () => window.dispatchEvent(new Event('isosui:packages-changed')));
-  expect(container.textContent).toMatch(/Saved graph revision changed; refresh before editing\.|Graph catalog could not be checked\./);
+  expect(container.textContent).toMatch(/Saved graph revision changed\.|Graph catalog could not be checked\./);
   await act(async () => finishOld(snapshot('c'.repeat(64))));
-  expect(container.textContent).toMatch(/Saved graph revision changed; refresh before editing\.|Graph catalog could not be checked\./);
+  expect(container.textContent).toMatch(/Saved graph revision changed\.|Graph catalog could not be checked\./);
   expect(container.textContent).not.toContain('cccccccc');
   await act(async () => root.unmount());
 });
@@ -826,8 +852,8 @@ it('opens and saves a named layout while the package catalog is pending or unava
     selected: null, global: null, reason: 'Selected node type catalog is unavailable.',
   }));
   expect(container.textContent).toContain('Install vendor/camera@1.0.0');
-  expect(button('Apply graph').disabled).toBe(true);
-  expect(button('Save and Run').disabled).toBe(true);
+  expect(button('Apply graph').disabled).toBe(false);
+  expect(button('Save and Run').disabled).toBe(false);
   expect(button('Check graph').disabled).toBe(false);
   await act(async () => button(`Select ${path}`).click());
   await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true })));
@@ -837,10 +863,16 @@ it('opens and saves a named layout while the package catalog is pending or unava
     positions: { [path]: { x: 1234, y: 567 } }, mirrors: { [path]: true },
   }));
   expect(mocks.putPool).not.toHaveBeenCalled();
+  mocks.validate.mockResolvedValue({ valid: false, diagnostics: [{ path: '/nodes', code: 'package_missing_file', message: 'Install the required package before Apply.' }] });
+  await act(async () => button('Save and Run').click());
+  expect(container.textContent).toContain('Install the required package before Apply.');
+  expect(mocks.putPool).not.toHaveBeenCalled();
+  expect(mocks.apply).not.toHaveBeenCalled();
+  expect(mocks.control).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
 
-it('renders a package failure read-only and retries without overlap until recovery', async () => {
+it('reports package failures without blocking draft actions and retries until recovery', async () => {
   vi.useFakeTimers();
   try {
     const revision = 'a'.repeat(64);
@@ -852,7 +884,7 @@ it('renders a package failure read-only and retries without overlap until recove
     expect(container.textContent).toContain('Reinstall or relink vendor/camera@source');
     expect(container.textContent).not.toContain('The saved graph cannot be opened.');
     const run = () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save and Run') as HTMLButtonElement;
-    expect(run().disabled).toBe(true);
+    expect(run().disabled).toBe(false);
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     expect(mocks.snapshot).toHaveBeenCalledTimes(1);
@@ -867,7 +899,7 @@ it('renders a package failure read-only and retries without overlap until recove
     mocks.snapshot.mockResolvedValue(snapshot(revision));
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     expect(mocks.snapshot).toHaveBeenCalledTimes(3);
-    expect(container.textContent).not.toContain('Read-only graph:');
+    expect(container.textContent).not.toContain('Graph notice:');
     expect(run().disabled).toBe(false);
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(mocks.snapshot).toHaveBeenCalledTimes(3);
@@ -942,7 +974,7 @@ it.each(['unavailable', 'transport'] as const)('recovers %s option failures with
     if (failure === 'unavailable') expect(container.textContent).toContain(`${path} · adapter.settings.service_instance = robocasa`);
     expect(container.textContent).toContain('Configured assets are unavailable.');
     const run = () => [...container.querySelectorAll('button')].find((button) => button.textContent === 'Save and Run') as HTMLButtonElement;
-    expect(run().disabled).toBe(true);
+    expect(run().disabled).toBe(false);
     const node = () => [...container.querySelectorAll('button')].find((button) => button.textContent === `Select ${path}`)!;
     await act(async () => node().dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
     expect(container.textContent).toContain('Unsaved changes');
@@ -954,7 +986,7 @@ it.each(['unavailable', 'transport'] as const)('recovers %s option failures with
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(mocks.options).toHaveBeenCalledTimes(2);
     expect((mocks.options.mock.calls[1][1] as AbortSignal).aborted).toBe(false);
-    expect(run().disabled).toBe(true);
+    expect(run().disabled).toBe(false);
     await act(async () => finish(repaired));
     expect(container.textContent).not.toContain('Catalog options for this draft are unavailable');
     expect(node().getAttribute('data-x')).toBe('1234');
@@ -1012,7 +1044,7 @@ it('retries an unavailable catalog once on visibility and focus recovery without
   mocks.snapshot.mockResolvedValue({ ...snapshot(revision), reason: 'Owner unavailable' });
   mocks.status.mockResolvedValue(status);
   const { container, root } = await mount();
-  expect(container.textContent).toContain('Read-only graph:');
+  expect(container.textContent).toContain('Graph notice:');
   let finish!: (value: GraphCatalogSnapshot) => void;
   mocks.snapshot.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
   const reads = mocks.snapshot.mock.calls.length;
@@ -1022,7 +1054,7 @@ it('retries an unavailable catalog once on visibility and focus recovery without
   });
   expect(mocks.snapshot).toHaveBeenCalledTimes(reads + 1);
   await act(async () => finish(snapshot(revision)));
-  expect(container.textContent).not.toContain('Read-only graph:');
+  expect(container.textContent).not.toContain('Graph notice:');
   await act(async () => window.dispatchEvent(new Event('focus')));
   expect(mocks.snapshot).toHaveBeenCalledTimes(reads + 1);
   await act(async () => root.unmount());

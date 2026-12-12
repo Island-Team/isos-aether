@@ -163,7 +163,18 @@ fn package_config_inventory(
       .find(|package| package.release.id == id && package.release.version == version)
       .ok_or_else(|| missing("package"))?;
     let saved = packages::package_config::selected_verified(paths, deployment, package, &instances)
-      .map_err(|_| missing("package_config"))?;
+      .map_err(|error| {
+        let mut diagnostic = failure(
+          "generated_missing_input",
+          "package_config",
+          "Check the selected package configuration and set its required fields before applying",
+        );
+        let field = error
+          .downcast_ref::<packages::package_config::DraftIssue>()
+          .map_or("", |issue| issue.path.as_str());
+        diagnostic.path = format!("/packages/{}{}", id.replace('/', "~1"), field);
+        diagnostic
+      })?;
     entries.push(check_config_inventory(package, &saved, instances)?);
   }
   Ok(entries)
