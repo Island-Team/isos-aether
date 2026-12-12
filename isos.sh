@@ -77,6 +77,10 @@ if (( ! QUIET_LAUNCH )); then
 fi
 log_launcher() {
   local selected_dir
+  local -a message_args=("$2")
+  if [[ "${3:-}" == stderr ]]; then
+    message_args=(--stdin --stdin-prefix "child_stderr ")
+  fi
   if (( ! QUIET_LAUNCH )); then
     if [[ "${3:-}" == bootstrap ]]; then
       selected_dir="$(python3 "$ROOT/scripts/log_directory.py" "${LOG_DIRECTORY_ARGS[@]}" --bootstrap="$LAUNCH_COMMAND" 2>/dev/null)" || return 0
@@ -85,17 +89,34 @@ log_launcher() {
     fi
     mkdir -p "$selected_dir" 2>/dev/null || return 0
     chmod 700 "$selected_dir" 2>/dev/null || return 0
-    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.2 "$2" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
+    python3 "$ROOT/scripts/jsonl_log.py" "$selected_dir/launcher.jsonl" "$1" isos.launcher@aether-v0.2.2 "${message_args[@]}" --fields "{\"launch_id\":\"$ISOS_LAUNCH_ID\"}" 2>/dev/null || return 0
   fi
   return 0
 }
 log_launcher info "launcher_starting command=${LAUNCH_COMMAND:-default}" bootstrap
 trap 'status=$?; trap - ERR; log_launcher error "launcher_failed status=$status"; exit "$status"' ERR
 relay_stderr() {
-  while IFS= read -r line; do
-    log_launcher error "child_stderr $line"
-    printf '%s\n' "$line" >&2
-  done
+  local log_fd log_pid
+  exec {log_fd}> >(log_launcher error "" stderr >/dev/null)
+  log_pid=$!
+  # Copy raw stderr to the terminal without waiting on individual log writes.
+  tee --output-error=warn-nopipe "/dev/fd/$log_fd" >&2 || true
+  exec {log_fd}>&-
+  wait "$log_pid" || true
+}
+
+run_native() {
+  if (( QUIET_LAUNCH )); then
+    exec "$@"
+  fi
+  local relay_fd relay_pid status=0
+  exec {relay_fd}> >(relay_stderr)
+  relay_pid=$!
+  "$@" 2>&"$relay_fd" {relay_fd}>&- || status=$?
+  exec {relay_fd}>&-
+  # Drain stderr before returning control to the caller.
+  wait "$relay_pid" || true
+  return "$status"
 }
 
 case "$MODE" in
@@ -110,11 +131,8 @@ case "$MODE" in
     fi
     export ISOSUI_TUI_ENTRY="${ISOSUI_TUI_ENTRY:-$ROOT/ui/dist/tui/index.js}"
     log_launcher info "launcher_exec mode=dev binary=$BIN" bootstrap
-    if (( STOP_REQUEST )); then
-      exec "$BIN" "$@"
-    fi
-    exec 2> >(relay_stderr)
-    exec "$BIN" "$@"
+    run_native "$BIN" "$@"
+    exit $?
     ;;
   product) export ISOS_MODE=product ;;
   *) echo 'IsOS mode must be dev or product' >&2; exit 2 ;;
@@ -142,8 +160,4 @@ if (( ! PROFILE_REQUEST )) && [[ "${ISLAND_MODE:-}" != system && -z "${ISOS_HOME
   export ISOS_SOURCE_ROOT="$ROOT"
 fi
 log_launcher info "launcher_exec binary=$LAUNCHER" bootstrap
-if (( STOP_REQUEST )); then
-  exec "$LAUNCHER" "$@"
-fi
-exec 2> >(relay_stderr)
-exec "$LAUNCHER" "$@"
+run_native "$LAUNCHER" "$@"
