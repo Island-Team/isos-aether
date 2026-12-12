@@ -13,7 +13,7 @@
 操作员通过 CLI、TUI 或工作台选择图。IsOS 管理器验证包、Apply 保存的修订，并为 EI 和 EOS 准备只读配置。运行时，EOS 向 EI 提供观测和回执，EI 向 EOS 提交命令请求，EOS 经 Dispatcher 准入后才向设备释放命令。
 
 ```mermaid
-flowchart TD
+flowchart LR
     Operator["操作员"] --> Manager["IsOS 管理器"]
     Manager -->|应用配置| EI["EI"]
     Manager -->|应用配置| EOS["EOS"]

@@ -161,6 +161,61 @@ stateDiagram-v2
 
 ## 配置与可观测性
 
+`ei.toml` 读取器为显式组合决策服务的调用方提供以下默认值。托管图节点从已 Apply 的图中解析自身设置。相应字段设为零时，分别禁用任务步骤上限、模型 token 预算或普通调用冷却时间。
+
+```toml
+[decision]
+max_steps = 0
+max_invalid_replies = 3
+model_retry_initial_s = 1.0
+model_retry_max_s = 30.0
+temperature = 0.2
+step_timeout_s = 30.0
+mission_capacity = 8
+mission_preload = false
+load_mission_templates = false
+recall_limit = 3
+mission_token_budget = 0
+min_call_interval_s = 0.0
+
+[decision.controller]
+model = "gemma4-fast"
+max_tokens = 128
+reasoning_effort = "none"
+
+[decision.reasoner]
+model = "gemma4-reasoning"
+max_tokens = 8192
+reasoning_effort = "high"
+
+[decision.priority]
+w_urgency = 1.0
+w_value = 1.0
+w_cost = 0.001
+w_age = 0.25
+age_tau_s = 300.0
+default_cost_s = 60.0
+operator_urgency = 0.8
+operator_value = 0.8
+preempt_margin = 0.5
+max_preemptions = 2
+
+[decision.proposer]
+enabled = true
+idle_reflect_interval_s = 30.0
+min_proposal_interval_s = 5.0
+max_self_pending = 4
+proposal_token_budget = 0
+proposal_max_tokens = 256
+
+[decision.coordination]
+enabled = false
+epsilon = 0.25
+congestion = 0.1
+board_capacity = 8
+rediscovery_interval_s = 30.0
+```
+
 `ModelIOStore` 保留全局及每个 agent 的最新 exchange，以及每个 agent 最新原语活动。流式更新增加其 version，但同一个 `(agent_id, mission_id, exchange_id)` 只计数一次。Agent 状态为 `thinking`、`working`、`error` 或 `idle`。这是观测投影，不是持久执行状态。
 
 ## 协调执行

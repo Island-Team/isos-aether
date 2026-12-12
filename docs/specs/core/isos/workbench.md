@@ -144,7 +144,23 @@ The Web client keeps every preference it owns in one record, `isosui:preferences
 
 **Terminal entry.** The Settings page exposes the TUI entry. Until that route ships, the entry reports that the terminal workbench is under development, and `isos tui` remains the current way to start the terminal client.
 
-**Scope.** The page manages client preferences only. Server-owned UI settings such as `ui.default_interface`, the locale and the poll intervals remain in `config/isosui.toml` and `/api/isos/v1/system/ui-config`; the page never rewrites them.
+<a id="doc-design-isos-ui-defaults"></a>
+
+### Client defaults
+
+IsOS resolves the following defaults from its UI settings. Use `web` or `tui` for the default interface and `en` or `cn` for the locale. The CLI startup wait accepts 1000–60000 ms, and the TUI refresh interval accepts 500–10000 ms.
+
+```toml
+[ui]
+default_interface = "web"
+locale = "en"
+
+[connection]
+startup_timeout_ms = 30000
+poll_interval_ms = 2000
+```
+
+Set overrides in the active configuration directory’s `ui.toml` or select an absolute file with `ISOSUI_CONFIG`. IsOS serves non-secret client settings at `/api/isos/v1/system/ui-config`. The Workbench Settings page stores browser preferences and leaves this file alone.
 
 ## Card inputs
 

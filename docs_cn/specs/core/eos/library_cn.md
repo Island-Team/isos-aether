@@ -4,6 +4,16 @@
 
 应用程序调用方可通过 EOS 直接调用库运行隔离的节点处理器。调用方提供运行上下文，处理器依据直接调用契约验证输入。
 
+<a id="doc-sdk-eos-library-resource-map"></a>
+
+## 共享资源映射
+
+EI 与 SDK 客户端从 `eos.toml` 读取以下生效的映射。路径相对于 EI 前缀。读取器拒绝缺失的根目录和重复的逻辑资源路径。源码 EI 为规范根目录纳入已准备的 EOS 模式。硬件、提供方和 Dispatcher 设置来自已保存的图和已验证的软件包。
+
+```toml
+share = ["../contract"]
+```
+
 <a id="isolated_library_cn"></a><a id="isolated_library_cn--eos-隔离节点库"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
 ## EOS 隔离节点库

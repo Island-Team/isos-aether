@@ -34,6 +34,42 @@ Build 生成可复用的产物与目录。Apply 发布部署选中的精确输�
 
 安装方式下，`<release>` 默认为 `~/.local/isos/current` 选中的发行版。源码检出的 `<data-root>` 为 `data/isos/`，用户安装的 `<data-root>` 为 `${XDG_DATA_HOME:-~/.local/share}/island/isos`。二者默认使用 `<data-root>/config/`。具名 profile 各自保存图、软件包配置与生成状态，并可共享已验证的软件包存储。覆盖方式与系统安装路径见[启动与数据目录][doc:start.cli.configuration]和[具名 profile][doc:packages.profiles]。
 
+#### 管理器默认配置
+
+管理器的 API 和随附 Workbench 共用回环端口 17000。省略 `server.ui_port` 即可共用同一监听地址。默认部署名为 `default`。Stop 超时和 EOS 宽限期的单位均为毫秒。超时允许 5000–120000 毫秒，EOS 宽限期允许 1000 毫秒至超时减去 3000 毫秒。
+
+```toml
+[server]
+http_port = 17000
+
+[deployment]
+name = "default"
+stop_timeout_ms = 30000
+eos_stop_grace_ms = 20000
+```
+
+**源码构建路径。** 在源码检出中，`[paths]` 的相对路径以 `crates/isos-server/` 为基准。使用自定义 Cargo 目标目录时，省略 `aether_bin_dir`，由 IsOS 在管理器旁查找归属方二进制文件。安装版启动器提供随附二进制文件和资源的路径。仅在显式用 `isos serve --ui-live` 开发时设置 `ui_repo`。
+
+```toml
+[paths]
+aether_bin_dir = "../../target/debug"
+ei_bin_dir = "../../ei/bin"
+ei_defaults_dir = "../../config"
+ei_factory_defaults_dir = "../../config"
+ui_dist = "../../ui/dist/local"
+```
+
+**安装与启动。** 安装器和产品更新命令使用以下 `[install]` 默认值。省略 `[launch].mode` 时，源码启动器在源码构建就绪后选择 `dev`，否则选择 `product`。
+
+```toml
+[install]
+prefix = "~/.local/isos"
+release_repository = "Island-Team/isos-aether"
+channel = "stable"
+```
+
+**可选本地输入。** `[package_host_inputs]` 默认为空。它将大写环境变量标识符映射到绝对主机路径，供声明这些输入的已验证软件包使用。省略 `[contracts].root` 时，共享契约缓存位于 `<data-root>/cache/contracts`；显式设置时须使用绝对路径。`[logging]` 见[日志设计][doc:design.isos.logger]；文件选择和覆盖优先级见[配置指南][doc:start.cli.configuration]。
+
 **Apply 产物。** IsOS 发布新代次的文件，再在 `selection.json` 中为该图修订记录所选代次。这些私有文件由管理器管理。启用 EI 与具名 EOS 实例的部署包含以下主要路径。
 
 ```text
@@ -191,6 +227,7 @@ Owner 健康探测并发执行，结果保持稳定的 owner 顺序，每次探�
 [doc:design.ei.runtime.sdk]: <../ei/node-host_cn.md>
 [doc:design.eos.sdk]: <../eos/node-host_cn.md>
 [doc:design.isos]: <../isos_cn.md>
+[doc:design.isos.logger]: <logs_cn.md>
 [doc:design.isos.runtime:en]: <../../../../docs/specs/core/isos/deployment.md>
 [doc:design.isos.sdk]: <node-host_cn.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-eos-package-node-contributions>

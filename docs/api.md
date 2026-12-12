@@ -13,7 +13,7 @@ The IsOS API describes how callers declare, deploy, and interact with graph comp
 A saved graph contains node instances. Each instance selects a node type, which declares its execution core and its input and output ports. Each port references the exact datatype of the payload it accepts or emits.
 
 ```mermaid
-flowchart TD
+flowchart LR
     BuiltIns["Built-in SDK declarations"] -->|discovered by the core| Catalog["Selected node catalog"]
     Package["External package release"] -->|verified contributions by exact pin| Catalog
     Catalog -->|provides| NodeType["Node type"]

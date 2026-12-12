@@ -368,10 +368,10 @@ Product updates are separate: `isos update` checks the unified product's publish
 ## Create a package scaffold
 
 ```sh
-isos pkg new vendor/camera --interface isos_node_v1
+isos pkg new vendor/counter
 ```
 
-The CLI creates a package directory with an `isos-package.toml` entry and starter files. The [package scaffold guide][doc:sdk.package.scaffolds] covers the source format and build targets. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
+The default command creates `counter/` in the current directory with `isos-package.toml`, an EI Python worker, and its qualification probe. Use `--interface isos_node_v1` for an EOS C++ software node and `--with-check` to add a package configuration template and checker. The [package scaffold guide][doc:sdk.package.scaffolds] shows the complete layout and generated configuration. Follow [develop and release a package][doc:packages.qualification-and-publication] to qualify and publish the archive.
 
 ## Failure and recovery
 

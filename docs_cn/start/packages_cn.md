@@ -368,10 +368,10 @@ isos pkg remove vendor/camera RELEASE
 ## 创建软件包脚手架
 
 ```sh
-isos pkg new vendor/camera --interface isos_node_v1
+isos pkg new vendor/counter
 ```
 
-CLI 创建包含 `isos-package.toml` 入口与起始文件的软件包目录。[软件包脚手架指南][doc:sdk.package.scaffolds]说明源码格式和构建目标。参阅[开发与发布软件包][doc:packages.qualification-and-publication]验收并发布归档。
+默认命令在当前目录下创建 `counter/`，其中包含 `isos-package.toml`、EI Python 工作进程及其资格检查用例。使用 `--interface isos_node_v1` 创建 EOS C++ 软件节点，使用 `--with-check` 添加软件包配置模板及检查器。[软件包脚手架指南][doc:sdk.package.scaffolds]提供完整目录及生成的配置示例。[开发与发布软件包][doc:packages.qualification-and-publication]说明如何验证和发布归档。
 
 ## 故障与恢复
 

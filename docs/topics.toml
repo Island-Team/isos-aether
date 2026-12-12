@@ -1400,3 +1400,15 @@ anchor = "doc-documentation-map"
 [topics."design"]
 page = "system.overview"
 anchor = "doc-runtime-specifications"
+
+[topics."design.isos.ui.webui.defaults"]
+page = "design.isos.ui.webui"
+anchor = "doc-design-isos-ui-defaults"
+
+[topics."sdk.ei.library.settings"]
+page = "sdk.ei.library"
+anchor = "doc-sdk-ei-library-settings"
+
+[topics."sdk.eos.library.resource-map"]
+page = "sdk.eos.library"
+anchor = "doc-sdk-eos-library-resource-map"

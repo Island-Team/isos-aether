@@ -4,6 +4,16 @@
 
 Application callers use the EOS direct-call library to run isolated node handlers. The caller supplies the run context, and the handler validates inputs against its direct-call contract.
 
+<a id="doc-sdk-eos-library-resource-map"></a>
+
+## Shared resource map
+
+EI and SDK clients read the following active map from `eos.toml`. Each path is relative to the EI prefix. The reader rejects missing roots and duplicate logical resource paths. Source EI includes prepared EOS schemas for the canonical root. The saved graph and verified packages supply hardware, provider and Dispatcher settings.
+
+```toml
+share = ["../contract"]
+```
+
 <a id="isolated_library"></a><a id="isolated_library--isolated-eos-node-library"></a><a id="doc-sdk-eos-library-isolated-eos-node-library"></a>
 
 ## Isolated EOS node library

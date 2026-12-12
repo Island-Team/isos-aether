@@ -67,7 +67,7 @@ Package configuration Check resolves the exact package and configuration scope, 
 Check and checked release exercise the actual owner APIs in an isolated installation. The manager selects replay lanes from the verified contribution declarations and the candidate graphs. Software probes share target selection and payload validation. The validator resolves port types from canonical SDK descriptors and verified contributions of the packages selected by the graph. The owner lane supplies the observations, admission decisions, and cleanup evidence specific to its route. See the [package SDK contract][doc:sdk.package.qualification] for probe formats and supported routes.
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["Verify the candidate archive, package selection, and graph"] --> B["Select replay lanes and Apply"]
     B --> C{"Shared hardware and software graph?"}
     C -->|Yes| D["Run once and exercise all selected lanes"]

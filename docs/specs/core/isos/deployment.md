@@ -34,6 +34,42 @@ The three cores share the node profile schema. A profile describes one saved nod
 
 The default installed `<release>` is the release selected by `~/.local/isos/current`. `<data-root>` is `data/isos/` in a source checkout and `${XDG_DATA_HOME:-~/.local/share}/island/isos` for an installed user. Both use `<data-root>/config/` by default. Named profiles keep their own saved graphs, package configuration, and generated state, and can share the verified store. See [launch and data roots][doc:start.cli.configuration] and [named profiles][doc:packages.profiles] for overrides and system paths.
 
+#### Manager defaults
+
+The manager uses loopback port 17000 for both its API and the bundled Workbench. Omit `server.ui_port` to share the listener. The default deployment is named `default`. The Stop timeout and EOS grace period are in milliseconds. The timeout accepts 5000–120000 ms, and EOS grace accepts 1000 ms through the timeout minus 3000 ms.
+
+```toml
+[server]
+http_port = 17000
+
+[deployment]
+name = "default"
+stop_timeout_ms = 30000
+eos_stop_grace_ms = 20000
+```
+
+**Source build paths.** Relative `[paths]` entries resolve from `crates/isos-server/` in a source checkout. Leave `aether_bin_dir` unset when using a custom Cargo target so IsOS finds the owner binaries beside the manager. The installed launchers supply paths to the bundled binaries and resources. Set `ui_repo` only for explicit `isos serve --ui-live` development.
+
+```toml
+[paths]
+aether_bin_dir = "../../target/debug"
+ei_bin_dir = "../../ei/bin"
+ei_defaults_dir = "../../config"
+ei_factory_defaults_dir = "../../config"
+ui_dist = "../../ui/dist/local"
+```
+
+**Installation and launch.** The installer and product update commands use these `[install]` defaults. If `[launch].mode` is absent, the source launcher chooses `dev` after a prepared source build and `product` otherwise.
+
+```toml
+[install]
+prefix = "~/.local/isos"
+release_repository = "Island-Team/isos-aether"
+channel = "stable"
+```
+
+**Optional local inputs.** `[package_host_inputs]` starts empty. It maps uppercase environment identifiers to absolute host paths for verified packages that declare those inputs. If `[contracts].root` is omitted, the shared contract cache lives at `<data-root>/cache/contracts`. An explicit root must be absolute. The [logging design][doc:design.isos.logger] owns `[logging]`, and the [configuration guide][doc:start.cli.configuration] explains file selection and override precedence.
+
 **Apply output.** IsOS publishes the files for the new generation, then records the generation selected for that graph revision in `selection.json`. The manager owns these private files. A deployment with EI and a named EOS instance uses the following paths.
 
 ```text
@@ -191,6 +227,7 @@ Owner health probes run concurrently in stable owner order with bounded per-prob
 [doc:design.ei.runtime.sdk]: <../ei/node-host.md>
 [doc:design.eos.sdk]: <../eos/node-host.md>
 [doc:design.isos]: <../isos.md>
+[doc:design.isos.logger]: <logs.md>
 [doc:design.isos.runtime:zh]: <../../../../docs_cn/specs/core/isos/deployment_cn.md>
 [doc:design.isos.sdk]: <node-host.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>

@@ -12,6 +12,137 @@ For node composition, file placement and registration, follow the [authoring coo
 
 Node authors can also import the existing HTTP, clock and diagnostic helpers from `ei.lib.node.services`: `HttpCall`, `HttpLimits`, `HttpResponse`, `HttpError`, `Clock`, `SYSTEM_CLOCK`, `utc_timestamp`, scoped correlation helpers and logging functions. These are direct aliases of the owning leaf modules below, with the same limits and resource ownership. They introduce no second transport or logging implementation. `Node.clock` and `Node.logger` provide injected local time and a node logger after runtime initialization; the application still configures log sinks once. See the single-file SDK for bounded `spawn` and Stop; each task must cancel and close its owned `HttpCall`.
 
+<a id="doc-sdk-ei-library-settings"></a>
+
+## Explicit EI configuration
+
+The `ei.toml` reader resolves the following product presets for explicit Python callers. Loading them opens no listeners and starts no pipeline. Managed EI uses the verified deployment projection and its selected graph nodes. Separate module and mode TOML files override the corresponding values in the main file. See the [decision design][doc:design.ei.mission.decision] for the `[decision]` table.
+
+```toml
+default = "live"
+
+[launch]
+backend = true
+memory = false
+
+[server]
+host = "127.0.0.1"
+port = 17001
+status_frequency_hz = 2.0
+
+[perception]
+capacity = 64
+history_per_kind = 8
+
+[memory]
+vector_recall = true
+docs_corpus = "."
+
+[monitor]
+heartbeat_interval_s = 5.0
+failure_threshold = 3
+stall_timeout_s = 150.0
+
+[logging]
+level = "INFO"
+detail = "standard"
+flow_interval_ms = 1000
+max_bytes = 8388608
+backups = 5
+dedup = true
+dedup_window_s = 30.0
+dedup_capacity = 4096
+
+[logging.console]
+enabled = true
+```
+
+**Diagnostics.** Omitting `logging.console.level` inherits `logging.level`. Managed owner diagnostics receive their policy from IsOS.
+
+**Model bindings.** The preset selects two local model lanes. An empty `api_key_env` supplies no credential. To enable credentials, set it to the name of a variable and put the secret in that variable.
+
+```toml
+[model]
+name = "gemma4-fast"
+
+[models]
+
+[models.gemma4-fast]
+endpoint = "http://127.0.0.1:18011/v1"
+model = "Gemma4-26B"
+api_key_env = ""
+timeout_seconds = 120.0
+connect_timeout_seconds = 2.0
+max_request_bytes = 16777216
+max_response_bytes = 16777216
+max_line_bytes = 1048576
+context_window_tokens = 262144
+max_tokens = 512
+send_max_tokens = true
+send_temperature = true
+reasoning_effort = "none"
+reasoning_options = ["none"]
+
+[models.gemma4-reasoning]
+endpoint = "http://127.0.0.1:18011/v1"
+model = "Gemma4-26B"
+api_key_env = ""
+timeout_seconds = 120.0
+connect_timeout_seconds = 2.0
+max_request_bytes = 16777216
+max_response_bytes = 16777216
+max_line_bytes = 1048576
+context_window_tokens = 262144
+max_tokens = 8192
+send_max_tokens = true
+send_temperature = true
+reasoning_effort = "high"
+reasoning_options = ["high"]
+```
+
+**External EOS profiles.** These presets describe explicitly selected gRPC endpoints and stable aliases for library callers. The live profile synthesizes the alias `default` from its gateway when the backend list is empty. The fleet profile uses the two listed endpoints. Managed EOS uses an owner Unix socket.
+
+```toml
+[modes]
+
+[modes.live]
+backends = []
+
+[modes.live.gateway]
+transport = "tcp"
+host = "127.0.0.1"
+grpc_port = 17002
+
+[modes.live.admission]
+parts_poll_frequency_hz = 10.0
+
+[modes.live.primitives]
+expose_operator = false
+
+[modes.fleet]
+
+[modes.fleet.gateway]
+transport = "tcp"
+host = "127.0.0.1"
+grpc_port = 17002
+
+[modes.fleet.admission]
+parts_poll_frequency_hz = 10.0
+
+[modes.fleet.primitives]
+expose_operator = false
+
+[[modes.fleet.backends]]
+id = "robot-1"
+gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17013 }
+name = "robot 1"
+
+[[modes.fleet.backends]]
+id = "robot-2"
+gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17023 }
+name = "robot 2"
+```
+
 <a id="foundation-choose-a-foundation"></a><a id="choose-a-foundation"></a>
 
 ## Choose a foundation
@@ -611,6 +742,7 @@ Invocation and timing follow the [common direct-call rules](#invocation-carrier-
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
+[doc:design.ei.mission.decision]: <decision.md>
 [doc:design.ei.mission.memory.design]: <memory.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <bridge.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>

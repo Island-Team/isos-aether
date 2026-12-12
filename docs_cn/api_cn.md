@@ -13,7 +13,7 @@ IsOS API 说明调用方如何声明、部署和使用图组件。
 保存图包含节点实例。每个实例选择一个节点类型，由该类型声明执行核心以及输入和输出端口。每个端口引用其接收或发出载荷的精确数据类型。
 
 ```mermaid
-flowchart TD
+flowchart LR
     BuiltIns["内置 SDK 声明"] -->|由核心发现| Catalog["选定节点目录"]
     Package["外部软件包发行版"] -->|按精确锁定验证贡献| Catalog
     Catalog -->|提供| NodeType["节点类型"]

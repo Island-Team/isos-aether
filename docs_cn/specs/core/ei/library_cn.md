@@ -12,7 +12,136 @@
 
 节点作者也可从 `ei.lib.node.services` 导入现有 HTTP、时钟和诊断工具：`HttpCall`、`HttpLimits`、`HttpResponse`、`HttpError`、`Clock`、`SYSTEM_CLOCK`、`utc_timestamp`、作用域关联工具及日志函数。它们直接别名引用下方所属叶模块，限制与资源所有权保持相同，不引入第二套传输或日志实现。运行时初始化后，`Node.clock`、`Node.logger` 提供注入的本地时间及节点 logger；应用仍只初始化一次日志输出。有关有界 `spawn` 与 Stop，见单文件 SDK；每个任务必须取消并关闭自有 `HttpCall`。
 
-<a id="foundation-选择基础模块"></a><a id="选择基础模块"></a>
+<a id="foundation-选择基础模块"></a><a id="选择基础模块"></a><a id="doc-sdk-ei-library-settings"></a>
+
+## 显式 EI 配置
+
+`ei.toml` 读取器为显式 Python 调用方解析以下产品预设。读取过程不会打开监听地址或启动流水线。托管 EI 使用已验证的部署投影及其选定的图节点。独立的模块和模式 TOML 文件覆盖主文件中对应的值。`[decision]` 表见[决策设计][doc:design.ei.mission.decision]。
+
+```toml
+default = "live"
+
+[launch]
+backend = true
+memory = false
+
+[server]
+host = "127.0.0.1"
+port = 17001
+status_frequency_hz = 2.0
+
+[perception]
+capacity = 64
+history_per_kind = 8
+
+[memory]
+vector_recall = true
+docs_corpus = "."
+
+[monitor]
+heartbeat_interval_s = 5.0
+failure_threshold = 3
+stall_timeout_s = 150.0
+
+[logging]
+level = "INFO"
+detail = "standard"
+flow_interval_ms = 1000
+max_bytes = 8388608
+backups = 5
+dedup = true
+dedup_window_s = 30.0
+dedup_capacity = 4096
+
+[logging.console]
+enabled = true
+```
+
+**诊断。** 省略 `logging.console.level` 时继承 `logging.level`。托管归属方从 IsOS 接收诊断策略。
+
+**模型绑定。** 预设提供两个本地模型通道。`api_key_env` 为空时不提供凭证。需要凭证时将其设为环境变量名，再将密钥写入该变量。
+
+```toml
+[model]
+name = "gemma4-fast"
+
+[models]
+
+[models.gemma4-fast]
+endpoint = "http://127.0.0.1:18011/v1"
+model = "Gemma4-26B"
+api_key_env = ""
+timeout_seconds = 120.0
+connect_timeout_seconds = 2.0
+max_request_bytes = 16777216
+max_response_bytes = 16777216
+max_line_bytes = 1048576
+context_window_tokens = 262144
+max_tokens = 512
+send_max_tokens = true
+send_temperature = true
+reasoning_effort = "none"
+reasoning_options = ["none"]
+
+[models.gemma4-reasoning]
+endpoint = "http://127.0.0.1:18011/v1"
+model = "Gemma4-26B"
+api_key_env = ""
+timeout_seconds = 120.0
+connect_timeout_seconds = 2.0
+max_request_bytes = 16777216
+max_response_bytes = 16777216
+max_line_bytes = 1048576
+context_window_tokens = 262144
+max_tokens = 8192
+send_max_tokens = true
+send_temperature = true
+reasoning_effort = "high"
+reasoning_options = ["high"]
+```
+
+**外部 EOS 配置。** 这些预设为库调用方描述显式选择的 gRPC 端点与稳定别名。live 的后端列表为空时从其 gateway 生成 `default` 别名，fleet 使用列出的两个端点。托管 EOS 使用归属方 Unix 套接字。
+
+```toml
+[modes]
+
+[modes.live]
+backends = []
+
+[modes.live.gateway]
+transport = "tcp"
+host = "127.0.0.1"
+grpc_port = 17002
+
+[modes.live.admission]
+parts_poll_frequency_hz = 10.0
+
+[modes.live.primitives]
+expose_operator = false
+
+[modes.fleet]
+
+[modes.fleet.gateway]
+transport = "tcp"
+host = "127.0.0.1"
+grpc_port = 17002
+
+[modes.fleet.admission]
+parts_poll_frequency_hz = 10.0
+
+[modes.fleet.primitives]
+expose_operator = false
+
+[[modes.fleet.backends]]
+id = "robot-1"
+gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17013 }
+name = "robot 1"
+
+[[modes.fleet.backends]]
+id = "robot-2"
+gateway = { transport = "tcp", host = "127.0.0.1", grpc_port = 17023 }
+name = "robot 2"
+```
 
 ## 选择基础模块
 
@@ -601,6 +730,7 @@ EI 注册六个可直接调用的 `@v0.2` 策略/世界与 Mission 记忆节点�
 
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
+[doc:design.ei.mission.decision]: <decision_cn.md>
 [doc:design.ei.mission.memory.design]: <memory_cn.md#doc-design-ei-mission-memory-design>
 [doc:design.ei.mission.missions]: <mission-queue_cn.md>
 [doc:design.ei.runtime.bridge.cpu-owner-data-lane]: <bridge_cn.md#doc-design-ei-runtime-bridge-cpu-owner-data-lane>
