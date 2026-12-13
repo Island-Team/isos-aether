@@ -1716,6 +1716,15 @@ fn install_source_archive(
   } else {
     None
   };
+  if matches!(authorization, sync::Authorization::Refresh) {
+    ensure!(
+      existing
+        .as_ref()
+        .and_then(|receipt| receipt.source_kind.as_deref())
+        == Some("local_source"),
+      "installed source slot changed during rebuild"
+    );
+  }
   fs::create_dir_all(target.parent().unwrap())?;
   let temporary = tempfile::Builder::new()
     .prefix(".source-stage-")
@@ -3988,7 +3997,7 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
     let graph = serde_json::json!({"cores":{"ei":{"layers":{"process":{"groups":{"custom":{"nodes":{"one":{"package":{"id":"test/verified","version":"source"}}}}}}}}}});
     assert_eq!(collect_pins(&graph).unwrap()[0].version, "source");
     fs::write(source.join("payload.bin"), b"edited uncommitted bytes").unwrap();
-    install_source(&paths, &source, Some("test/verified"), Some("source"), None).unwrap();
+    sync::refresh_source_slots(&paths).unwrap();
     assert_eq!(
       fs::read(installed.join("payload.bin")).unwrap(),
       b"edited uncommitted bytes"
@@ -4017,7 +4026,7 @@ manifest['assets'][0]['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest
     );
     fs::remove_file(blocked_write).unwrap();
     fs::write(&script, b"#!/bin/sh\nexit 7\n").unwrap();
-    assert!(install_source(&paths, &source, Some("test/verified"), Some("source"), None).is_err());
+    assert!(sync::refresh_source_slots(&paths).is_err());
     assert_eq!(
       fs::read(installed.join("payload.bin")).unwrap(),
       b"edited uncommitted bytes"

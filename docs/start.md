@@ -66,16 +66,19 @@ Use a complete checkout with Rust Cargo, system `python3.12` and `protoc`, uv, N
 ./isos --version
 ```
 
-By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prepares the EI Python environment, and leaves the deployment ready for you to configure. Use the steps below to Apply and Launch a graph.
+By default, `install_dev.sh` builds the Rust workspace and the Web and TUI, prepares the EI Python environment, and rebuilds installed `@source` packages from the selected home’s registered checkouts. Use the steps below to Apply and Launch a graph.
 
 | Option | Effect |
 | --- | --- |
 | `--ui` | Build the Web and TUI clients. |
 | `--rust` | Compile the Rust workspace, including embedded client contracts. |
 | `--python` | Prepare the EI environment and build its native libraries. |
+| `--packages` | Rebuild installed `@source` packages using an existing local IsOS build. |
 | `--build-only` | Build with prepared npm and uv dependencies. Combine with component options to rebuild selected components. |
 
 Combine component options to select several components. A successful all-component build marks the checkout ready for local development. Run `./install_dev.sh --help` to list the options.
+
+Use `ISOS_PROFILE=NAME ./install_dev.sh --packages` to rebuild packages for a named profile. Register a checkout explicitly before using this workflow and complete Stop before replacing package bytes. After rebuilding, Check and Apply the saved graph again. [Package source installation][doc:packages]
 
 <a id="first-use"></a><a id="doc-isos-first-deployment"></a><a id="run-the-software-demo"></a>
 

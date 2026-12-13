@@ -217,6 +217,8 @@ pub(crate) enum PackageCommand {
     #[command(subcommand)]
     command: PackageIdentityCommand,
   },
+  /// Rebuild the installed @source slots from registered local checkouts.
+  RebuildSources,
   /// Build a private checkout and register its development source slot.
   AddPath {
     path: PathBuf,

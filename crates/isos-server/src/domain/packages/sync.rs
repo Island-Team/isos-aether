@@ -48,6 +48,7 @@ fn sources(paths: &Paths) -> Result<Sources> {
 pub(super) enum Authorization<'a> {
   Explicit { rebind_from: Option<&'a Path> },
   Registered,
+  Refresh,
 }
 
 pub(super) fn ensure_registered_source(paths: &Paths, id: &str, source: &Path) -> Result<()> {
@@ -121,7 +122,7 @@ pub(super) fn prepare_source_binding(
       .and_then(|receipt| receipt.source_checkout.as_deref())
   });
   match authorization {
-    Authorization::Registered => ensure!(
+    Authorization::Registered | Authorization::Refresh => ensure!(
       registered == Some(source),
       "registered source for {id} changed; prepare a new install plan"
     ),
@@ -211,6 +212,33 @@ fn graph_packages(
   }
   crate::domain::profiles::commit(paths, graph)?;
   Ok(pins)
+}
+
+/// Rebuild installed development slots using only the selected home's registered checkouts.
+pub fn refresh_source_slots(paths: &Paths) -> Result<()> {
+  for (id, source) in sources(paths)?.sources {
+    let slot = package_path(paths, &id, "source")?;
+    if !slot.try_exists()?
+      || read_receipt(paths, &id, "source")?.source_kind.as_deref() != Some("local_source")
+    {
+      continue;
+    }
+    ensure_registered_source(paths, &id, &source)?;
+    crate::domain::profiles::ensure_source_refresh_safe(paths, &id, "source")
+      .with_context(|| format!("rebuild {id}@source"))?;
+    println!("Rebuilding {id}@source");
+    install_source_candidate(
+      paths,
+      &source,
+      Some(&id),
+      Some("source"),
+      Authorization::Refresh,
+      false,
+      |_| Ok(()),
+    )
+    .with_context(|| format!("rebuild {id}@source"))?;
+  }
+  Ok(())
 }
 
 /// Return an explicitly registered local build source without executing it.

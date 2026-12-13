@@ -444,6 +444,7 @@ pub(crate) fn run(paths: &config::Paths, deployment: &str, cmd: PackageCommand) 
         draft_revision.as_deref(),
       )?;
     }
+    PackageCommand::RebuildSources => packages::sync::refresh_source_slots(paths)?,
     PackageCommand::Requirements { graph } => save_graph_requirements(paths, &graph)?,
     PackageCommand::Select { pins, clear: _ } => {
       let pins = pins
