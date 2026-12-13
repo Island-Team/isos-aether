@@ -562,11 +562,11 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 ### GET /api/isos/v1/runtime/logs
 
-通过 `source`、`cursor`、`limit`、`level` 和可选当前运行 `view` 查询有界脱敏 JSONL。请求示例：`GET /api/isos/v1/runtime/logs?source=all&limit=100&level=info`；`data` 含 `lines`、`next_cursor` 和 `rotated`。EOS 和 EI 来源从 IsOS 的持久所有者日志池读取，因此新连接的 UI 可分页读取保留的启动与运行记录。每次至多 200 条与 64 KiB；轮转游标明确报告。当前运行锚点及间隙诊断见[日志游标](isos_cn.md#manager_log_cursors)。
+通过 `source`、`cursor`、`limit`、`level` 和可选当前运行 `view` 查询有界脱敏 JSONL。请求示例：`GET /api/isos/v1/runtime/logs?source=all&limit=100&level=info`；`data` 含 `lines`、`next_cursor` 和 `rotated`。IsOS 从所选日志目录中的生产者文件读取 EOS 和 EI 记录。每次至多 200 条与 64 KiB；轮转游标明确报告。当前运行锚点及间隙诊断见[日志游标](isos_cn.md#manager_log_cursors)。
 
 <a id="doc-interfaces-server-isos-managerlogcursors"></a><a id="manager_log_cursors"></a><a id="manager_log_cursors--当前运行日志游标"></a><a id="doc-interfaces-server-isos-logcursors"></a><a id="log_cursors"></a><a id="log_cursors--当前运行日志导航p07-ui-契约"></a><a id="log_cursors--选择与顺序"></a><a id="log_cursors--行错误与上限"></a>
 
-日志 API 读取 IsOS 的管理器 JSONL 及有界的 EOS、EI 所有者日志池，并按时间合并被接受的记录。EOS 和 EI 通过私有套接字提供筛选后的所有者日志页；IsOS 保存选定记录后供 UI 读取。后续游标对客户端不透明，并由 IsOS 签名。它绑定来源过滤、运行身份、文件身份和偏移；伪造令牌会被拒绝。运行变化或文件替换会产生缺口诊断，并从安全边界继续。日志只是观察结果，不是工作进程健康的证明；健康状态应读取部署状态。
+日志 API 直接读取管理器和所有者的 JSONL，并按时间合并通过校验的记录。HTTP 和 WebSocket 使用相同文件。IsOS 不维护重复的所有者日志池。后续游标对客户端不透明，并由 IsOS 签名。它绑定来源过滤、运行身份、文件身份和偏移；伪造令牌会被拒绝。运行变化或文件替换会产生缺口诊断，并从安全边界继续。日志只是观察结果，不是工作进程健康的证明；健康状态应读取部署状态。
 
 **操作进度：** `operation_progress` 事件在工作待完成时描述所选目录检查、节点选项解析、所属进程配置就绪检查、图准备和部署启动。IsOS 发出 INFO `started`，待完成期间每两秒发出仅进入 JSONL 的 flow `waiting` 观察（受配置的细节和采样策略约束），随后发出 INFO `completed` 或 WARN `failed`。可读日志只保留一次开始和终态，不重复写入等待行。可读消息说明阶段和已用时间。只有对应阶段的边界确认成功后才记录完成；错误或取消不能产生成功完成记录。等待只表示操作尚未完成，不表示其依赖健康；目录或就绪检查完成也不代表部署就绪；已完成的就绪检查仍可报告所属进程未就绪。记录不包含凭据或私有路径。
 
@@ -580,7 +580,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 
 **Run 耗时：** IsOS 将已完成测量的阶段作为 INFO `deployment_run_stage` 事件写入部署管理器日志。`fields.stage` 是无单位字符串，取值为 `graph_preparation`、`launch_selection`、`package_services` 或所属进程键（`ei`、`eos`、`eos-<instance-id>`）；`fields.elapsed_ms` 是非负整数，表示通过管理器单调时钟测得的毫秒耗时。必需布尔值 `fields.ok` 表示该测量阶段是否成功。这些字段仅用于诊断，不是就绪或 Stop 证明；缺少某阶段记录不能证明该阶段已完成。`graph_preparation` 包括图验证、渲染及生成记录检查；`launch_selection` 包括最终软件包选择及启动请求准备；`package_services` 包括所选软件包服务启动；所属进程键测量对应所属进程的 Run 交互。比较这些记录可定位缓慢 Run 的耗时来源。
 
-在空闲的 `manager_session` 日志视图中，即使保留的 EOS、EI 日志池记录的 `run_id` 与当前管理器会话 ID 不同，IsOS 仍将它们返回。IsOS 自己的记录继续受当前管理器会话约束。选定部署运行后，`deployment_run` 视图只包含三个来源中精确匹配该运行 ID 的记录。来源或级别筛选均在各自范围内生效；旧所有者记录或可见日志行都不授予运行控制权。
+在空闲的 `manager_session` 日志视图中，即使保留的 EOS、EI 文件记录的 `run_id` 与当前管理器会话 ID 不同，IsOS 仍将它们返回。IsOS 自己的记录继续受当前管理器会话约束。选定部署运行后，`deployment_run` 视图只包含三个来源中精确匹配该运行 ID 的记录。来源或级别筛选均在各自范围内生效；旧所有者记录或可见日志行都不授予运行控制权。
 
 进程状态为 `starting` 时，存在回执则当前日志视图使用回执的运行范围，否则选择当前 `manager_session`。Restart 期间旧回执可保持选中直到 Stop 确认；写入候选的待定回执后改为新的诊断范围。这些启动记录仅用于观察：部署就绪前，运行时 `run_id` 仍为 null。日志范围变化时重置游标；启动之外仍沿用末次准入运行的历史选择。`GET /api/isos/v1/runtime/logs?view=current` 在任何运行准入前选择 `manager_session`，此后选择 `deployment_run`。末次准入运行在 Stop 和管理器重启后仍保持选中，直到另一运行准入。管理器锚点选择保留的首条启动前软件包或 Apply 故障；仅验证产生的故障不合格。部署锚点按 IsOS 接收序号跨来源选择保留的首条就绪或故障事件。待定锚点的 `event` 为 null，可用进度记录仍可出现在 `lines` 中；不可用锚点报告 `log_anchor_unavailable`。找到锚点后，详情筛选不改变它，`lines` 位于它之后。筛选后空页若推进游标且没有诊断，只表示没有匹配详情，并非记录丢失。
 
@@ -591,7 +591,7 @@ IsOS 最多每 200 毫秒探测一次，只有任一投影变化时才发送新�
 | `node_path` | 规范保存图节点 JSON Pointer／— | 可选精确筛选，最多 512 UTF-8 字节；请求前拒绝错误或成员指针。拒绝时在 `/query/node_path` 返回 HTTP 400 `log_node_path_invalid`。 |
 | `correlation_id` | ASCII ID／— | 可选身份筛选，1–64 个字母、数字、`_` 或 `-`。规范 foundation ID 匹配自身与完整段后代；旧 ID 仍精确匹配。不是自由文本搜索。拒绝时在 `/query/correlation_id` 返回 HTTP 400 `log_correlation_id_invalid`。 |
 | `limit` | 整数／事件 | 默认 100，范围 1–200；请求前限制 UI 输入。 |
-| `cursor`、`next_cursor` | 不透明 ASCII 字符串／位置 | 输入游标最多 512 字节；保持相同查询并原样传回返回值。不解析，也不跨运行保存；筛选变化时重置。复用筛选不匹配的游标时返回 HTTP 400 `log_cursor_filter_mismatch`，路径为 `/query/cursor`；损坏或伪造的游标在同一路径返回 `log_cursor_invalid`。固定诊断不回显令牌或筛选值。 |
+| `cursor`、`next_cursor` | 不透明 ASCII 字符串／位置 | 输入游标最多 4096 字节；保持相同查询并原样传回返回值。不解析，也不跨运行保存；筛选变化时重置。复用筛选不匹配的游标时返回 HTTP 400 `log_cursor_filter_mismatch`，路径为 `/query/cursor`；损坏或伪造的游标在同一路径返回 `log_cursor_invalid`。固定诊断不回显令牌或筛选值。 |
 | `scope` | 对象 `{kind,run_id,active_revision}`／— | 必需；`kind` 为 `manager_session` 或 `deployment_run`，ID 为 1–64 ASCII 字节，活动修订为摘要或 null。身份选择日志历史，不代表实时健康。 |
 | `process-status.run_id`、`run_id_state` | 字符串或 null；枚举／运行身份 | `run_id_state` 为 `none`、`known` 或 `unavailable`；仅 known 有 1–64 ASCII 字节的末次准入运行 ID。none 允许管理器范围；unavailable 阻止当前运行声明。 |
 | `anchor` | 对象 `{kind,state,event}`／— | 必需；待定／不可用的 event 为 null，找到时是完整脱敏日志事件。固定显示于全部筛选器上方。 |

@@ -195,6 +195,139 @@ fn clear_logs(root: &Path) -> Result<()> {
   Ok(())
 }
 
+pub(super) fn clear_legacy_pool(state: &Path) -> Result<()> {
+  let pool = state.join("owner-pool");
+  if !pool.try_exists()? {
+    return Ok(());
+  }
+  inspect_directory(&pool)?;
+  clear_logs(&pool)?;
+  for entry in fs::read_dir(&pool)? {
+    let entry = entry?;
+    let name = entry.file_name();
+    if !name.to_str().is_some_and(|name| {
+      name.strip_suffix(".cursor").is_some_and(valid_source)
+        || name.strip_suffix(".lock").is_some_and(log_file)
+    }) {
+      continue;
+    }
+    let meta = fs::symlink_metadata(entry.path())?;
+    ensure!(
+      meta.is_file() && meta.nlink() == 1 && meta.uid() == unsafe { libc::geteuid() },
+      "unsafe legacy log state"
+    );
+    fs::remove_file(entry.path())?;
+  }
+  if fs::read_dir(&pool)?.next().is_none() {
+    fs::remove_dir(pool)?;
+  }
+  Ok(())
+}
+
+/// Stop fences retired workers before maintenance. Preserve setup records in
+/// each producer pair and use the producer's locks to exclude idle-owner writes.
+pub(super) fn replace_runtime(
+  root: &Path,
+  policy: &island_foundation::logging::LogPolicy,
+) -> Result<()> {
+  use island_foundation::logging::{render_readable, should_write_readable, with_log_lock};
+  use std::collections::BTreeMap;
+  let mut groups = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+  for entry in fs::read_dir(root)? {
+    let entry = entry?;
+    let name = entry.file_name();
+    let Some((stem, suffix)) = name.to_str().and_then(|name| name.split_once('.')) else {
+      continue;
+    };
+    if !log_file(&name.to_string_lossy())
+      || !(matches!(stem, "isos" | "ei" | "eos") || stem.starts_with("eos-"))
+    {
+      continue;
+    }
+    if let Some(backup) = suffix
+      .strip_prefix("jsonl")
+      .or_else(|| suffix.strip_prefix("log"))
+    {
+      groups.entry(stem.into()).or_default().insert(backup.into());
+    }
+  }
+  for (stem, files) in groups {
+    with_log_lock(&root.join(format!("{stem}.jsonl")), || {
+      with_log_lock(&root.join(format!("{stem}.log")), || {
+        for backup in &files {
+          let path = root.join(format!("{stem}.jsonl{backup}"));
+          let text = root.join(format!("{stem}.log{backup}"));
+          let input = match OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(&path)
+          {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+              write_replaced_log(&text, &[])?;
+              continue;
+            }
+            Err(error) => return Err(error),
+          };
+          let meta = input.metadata()?;
+          if !meta.is_file()
+            || meta.nlink() != 1
+            || meta.uid() != unsafe { libc::geteuid() }
+            || meta.len() > 100_000_000
+          {
+            return Err(std::io::Error::other("unsafe diagnostic replacement input"));
+          }
+          let mut jsonl = Vec::new();
+          let mut readable = String::new();
+          for line in BufReader::new(input).split(b'\n') {
+            let line = line?;
+            let Ok(event) = serde_json::from_slice::<Value>(&line) else {
+              continue;
+            };
+            if event["run_id"]
+              .as_str()
+              .is_some_and(|id| id.starts_with('r'))
+            {
+              continue;
+            }
+            jsonl.extend_from_slice(&line);
+            jsonl.push(b'\n');
+            if should_write_readable(&event, policy)
+              && let Ok(line) = render_readable(&event)
+            {
+              readable.push_str(&line);
+              readable.push('\n');
+            }
+          }
+          if jsonl.len() as u64 != meta.len() {
+            write_replaced_log(&path, &jsonl)?;
+          }
+          write_replaced_log(&text, readable.as_bytes())?;
+        }
+        Ok(())
+      })
+    })?;
+  }
+  Ok(())
+}
+
+fn write_replaced_log(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+  match fs::symlink_metadata(path) {
+    Ok(meta)
+      if !meta.is_file() || meta.nlink() != 1 || meta.uid() != unsafe { libc::geteuid() } =>
+    {
+      return Err(std::io::Error::other(
+        "unsafe diagnostic replacement target",
+      ));
+    }
+    Ok(_) => {}
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound && bytes.is_empty() => return Ok(()),
+    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+    Err(error) => return Err(error),
+  }
+  crate::app::config::atomic_write(path, bytes).map_err(std::io::Error::other)
+}
+
 fn latest(base: &Path, name: Option<&str>) -> Result<()> {
   let link = base.join("latest");
   if let Ok(metadata) = fs::symlink_metadata(&link) {
@@ -349,8 +482,8 @@ pub(super) struct LaunchSettings {
 }
 
 impl LaunchSettings {
-  pub(super) fn new_session(&self) -> bool {
-    self.explicit.is_none()
+  pub(super) fn replaces(&self) -> bool {
+    self.explicit.is_none() && self.replace
   }
 }
 
@@ -580,27 +713,46 @@ mod lifecycle_tests {
   }
 
   #[test]
-  fn new_producer_files_restart_owner_byte_cursors_without_erasing_collected_history() {
+  fn replaces_runtime_records_and_backups_but_retains_manager_initialization() {
     let temp = tempfile::tempdir().unwrap();
-    let paths = Paths {
-      config: temp.path().join("config"),
-      data: temp.path().join("data/isos"),
-      runtime: temp.path().join("run"),
-      qualification_projection: None,
-    };
-    let store = LogStore::new(&paths, "default").unwrap();
-    let pool = store.state_root().join("owner-pool");
-    crate::app::config::atomic_write(&pool.join("eos-primary.cursor"), b"12345").unwrap();
-    fs::write(pool.join("eos.jsonl"), "prior collected history").unwrap();
-    LogStore::begin_launch(&paths, "default").unwrap();
-    assert_eq!(
-      fs::read_to_string(pool.join("eos-primary.cursor")).unwrap(),
-      "0"
-    );
-    assert_eq!(
-      fs::read_to_string(pool.join("eos.jsonl")).unwrap(),
-      "prior collected history"
-    );
+    let root = temp.path();
+    directory(root).unwrap();
+    let policy = island_foundation::logging::LogPolicy::default();
+    for stem in ["isos", "ei", "eos-primary"] {
+      let core = stem.split('-').next().unwrap();
+      let init = json!({"timestamp":"2026-11-09T09:00:00Z","level":"info",
+        "source":format!("{core}.setup@aether-v0.2.2"),"message":"server initialization",
+        "event_code":"setup_started","run_id":"mcurrent"});
+      let runtime = json!({"run_id":"rprevious","message":"old runtime"});
+      fs::write(
+        root.join(format!("{stem}.jsonl")),
+        format!("{init}\n{runtime}\n"),
+      )
+      .unwrap();
+      fs::write(root.join(format!("{stem}.jsonl.1")), format!("{runtime}\n")).unwrap();
+      fs::write(root.join(format!("{stem}.log.2")), "old runtime").unwrap();
+      fs::write(root.join(format!("{stem}.log")), "old runtime").unwrap();
+    }
+    replace_runtime(root, &policy).unwrap();
+    for stem in ["isos", "ei", "eos-primary"] {
+      for ext in ["jsonl", "log"] {
+        let text = fs::read_to_string(root.join(format!("{stem}.{ext}"))).unwrap();
+        assert!(text.contains("server initialization"));
+        assert!(!text.contains("old runtime"));
+      }
+      assert_eq!(
+        fs::metadata(root.join(format!("{stem}.jsonl.1")))
+          .unwrap()
+          .len(),
+        0
+      );
+      assert_eq!(
+        fs::metadata(root.join(format!("{stem}.log.2")))
+          .unwrap()
+          .len(),
+        0
+      );
+    }
   }
 
   #[test]

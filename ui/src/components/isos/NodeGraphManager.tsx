@@ -20,7 +20,6 @@ import { browserLog } from '@/services/isos/browser-logs';
 import { publishUiMessage, type UiMessageLevel } from '@/services/isos/ui-messages';
 import { newEventId } from '@/services/isos/event-identity';
 import { getButtonActivationResult, sendButtonActivation, type ButtonActivationResult } from '@/services/isos/node-events';
-import { IsosApiError } from '@/services/isos/api-client';
 import { draftValidationStamp, validationDisplayIsCurrent, validationResponseIsCurrent, type DraftValidationStamp } from './draft-validation';
 import { CatalogSelector, settingOptionGroup, unavailableSelections } from './CatalogSelector';
 import { CatalogBrowser, packageAccent, packagePin } from './CatalogBrowser';
@@ -36,6 +35,7 @@ import { pickCardFields } from './card-settings';
 import { RobotCommand } from './RobotCommand';
 import { robotSessionTarget } from './robot-session';
 import { PartBindingEditor } from './PartBindingEditor';
+import { IsosApiError } from '@/services/isos/transport';
 import './node-graph-manager.scss';
 
 interface Props { lang: Language; visible?: boolean; onDirtyChange?: (dirty: boolean) => void; onMonitorGraphChange?: (document: { graph: NodeGraph; revision: string } | null) => void; onNoticesChange?: (notices: { text: string; level: UiMessageLevel }[]) => void; onOpenPanel?: (name: 'logs') => void; onOpenPage?: (name: 'ei' | 'eos') => void; onStopIntent?: (runId: string | null) => void; onStopOutcome?: (feedback: { text: string; alert: boolean }, terminalRun?: string | null) => void }
@@ -661,6 +661,12 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onMonito
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [frontNode, setFrontNode] = useState<string | null>(null);
   const setMessage = (text: string, error = false): void => { publishUiMessage(text, error ? 'error' : 'info'); };
+  const showApplyError = (error: unknown): void => {
+    const recorded = error instanceof IsosApiError
+      && error.code === 'generated_missing_input' && !!error.correlationId
+      && error.correlationId !== 'correlation_unavailable';
+    publishUiMessage(error instanceof Error ? error.message : String(error), 'error', !recorded);
+  };
   const [optionSnapshot, setOptionSnapshot] = useState<OptionSnapshot | null>(null);
   const [optionErrorDraft, setOptionErrorDraft] = useState('');
   const [optionErrorReason, setOptionErrorReason] = useState('');
@@ -1326,7 +1332,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onMonito
     setMessage(newerDraft ? (lang === 'cn' ? '已保存先前版本，新的修改仍未保存。' : 'Earlier draft saved; newer edits remain unsaved.') : copy.saved);
     return newerDraft ? null : document.revision;
   };
-  const apply = async (): Promise<void> => { if (!graph || readOnly || busy || edgeInputInvalid) return; setBusy(true); try { await saveSnapshot(graph); } catch (error) { setMessage(error instanceof Error ? error.message : String(error), true); } finally { setBusy(false); } };
+  const apply = async (): Promise<void> => { if (!graph || readOnly || busy || edgeInputInvalid) return; setBusy(true); try { await saveSnapshot(graph); } catch (error) { showApplyError(error); } finally { setBusy(false); } };
   const running = hasActiveDeployment(processStatus);
   const primaryLabel = lang === 'cn' ? (dirty || layoutDirty ? (running ? '保存并重启' : '保存并运行') : (running ? '重启' : '保存并运行')) : (dirty || layoutDirty ? (running ? 'Save and Restart' : 'Save and Run') : (running ? 'Restart' : 'Save and Run'));
   const runPrimary = async (): Promise<void> => {
@@ -1351,7 +1357,7 @@ export function NodeGraphManager({ lang, visible = true, onDirtyChange, onMonito
       if (stopAtStart !== deploymentStopEpoch()) return;
       setProcessStatus(status);
       setMessage(processRunFeedback(status, operation, lang));
-    } catch (error) { if (stopAtStart === deploymentStopEpoch()) setMessage(error instanceof Error ? error.message : String(error), true); }
+    } catch (error) { if (stopAtStart === deploymentStopEpoch()) showApplyError(error); }
     finally { setRunPending(null); setBusy(false); }
   };
   const stop = async (): Promise<void> => {

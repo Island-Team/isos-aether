@@ -14,3 +14,14 @@ it('does not turn embedded terminal control characters into colors', () => {
 it('uses the requested severity colors without changing stored text', () => {
   expect(['error', 'warn', 'info', 'debug'].map(logLevelColor)).toEqual(['red', 'yellow', 'green', 'blue']);
 });
+
+it('shows the failing package field and the server diagnostic', () => {
+  const path = '/packages/island~1mujoco-sim/host/python_interpreter';
+  const line = readableLogLine({
+    timestamp: 'time', level: 'error', source: 'isos.runtime.isos.event@aether-v0.2.2',
+    message: 'Deployment preflight failed before launch',
+    fields: { diagnostic_path: path, diagnostic_message: 'The required local input is missing' },
+  });
+  expect(line).toContain(`${path}: The required local input is missing`);
+  expect(line).toContain('isos.runtime.isos.event');
+});

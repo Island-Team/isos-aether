@@ -824,7 +824,6 @@ fn locked_append(path: &Path, line: &[u8], config: WriteConfig) -> io::Result<()
 /// Append exact bytes under an interprocess lock. The caller owns event
 /// validation; size, rotation and file containment remain enforced here.
 pub fn append_bytes(path: &Path, line: &[u8], config: WriteConfig) -> io::Result<()> {
-  use std::os::fd::AsRawFd;
   config.validate()?;
   if path
     .file_name()
@@ -843,6 +842,12 @@ pub fn append_bytes(path: &Path, line: &[u8], config: WriteConfig) -> io::Result
       "log record exceeds 64 KiB",
     ));
   }
+  with_log_lock(path, || locked_append(path, line, config))
+}
+
+/// Run log maintenance under the same interprocess lock as a producer append.
+pub fn with_log_lock<T>(path: &Path, operation: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
+  use std::os::fd::AsRawFd;
   parent(path)?;
   let lock = open_private(&path.with_extension(format!(
     "{}.lock",
@@ -869,7 +874,7 @@ pub fn append_bytes(path: &Path, line: &[u8], config: WriteConfig) -> io::Result
     std::thread::sleep(std::time::Duration::from_millis(1));
   }
   let _lock = FileLock(lock);
-  locked_append(path, line, config)
+  operation()
 }
 
 /// Append a normalized record using explicit severity, detail and sampling.

@@ -694,7 +694,7 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
     (scope.kind === 'manager_session' &&
       (line.core === 'eos' || line.core === 'ei') && line.source.startsWith(`${line.core}.`))
   ))) return false;
-  if (typeof page.next_cursor !== 'string' || page.next_cursor.length > 512 || !/^[\x21-\x7E]*$/.test(page.next_cursor) || typeof page.rotated !== 'boolean') return false;
+  if (typeof page.next_cursor !== 'string' || page.next_cursor.length > 4096 || !/^[\x21-\x7E]*$/.test(page.next_cursor) || typeof page.rotated !== 'boolean') return false;
   const codes = ['log_run_changed', 'log_cursor_expired', 'log_collector_gap', 'log_anchor_unavailable'];
   return page.diagnostics.every((item: unknown) => isObject(item) && codes.includes(String(item.code)) && (item.count === null || (Number.isSafeInteger(item.count) && Number(item.count) >= 0)));
 }

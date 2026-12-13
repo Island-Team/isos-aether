@@ -76,7 +76,6 @@ pub struct LogContext<'a> {
 pub struct LogStore {
   root: PathBuf,
   state: PathBuf,
-  data: PathBuf,
   deployment: String,
   runtime: PathBuf,
   max_bytes: u64,
@@ -200,55 +199,6 @@ fn readable_line(value: &Value) -> Result<String> {
   island_foundation::logging::render_readable(value).map_err(anyhow::Error::msg)
 }
 
-fn owner_pool_line(
-  core: &str,
-  record: &Value,
-  run_id: impl FnOnce() -> String,
-) -> Result<Option<Vec<u8>>> {
-  let source = record["source"]
-    .as_str()
-    .context("owner log source missing")?;
-  ensure!(
-    source
-      .strip_prefix(core)
-      .is_some_and(|suffix| suffix.starts_with('.'))
-      && source.ends_with("@aether-v0.2.2"),
-    "owner log source mismatch"
-  );
-  ensure!(
-    core_files::has_event_code(record),
-    "invalid owner log event code"
-  );
-  ensure!(
-    matches!(record["level"].as_str(), Some("info" | "warn" | "error")),
-    "invalid owner log level"
-  );
-  let timestamp = record["timestamp"]
-    .as_str()
-    .context("owner log timestamp missing")?;
-  chrono::DateTime::parse_from_rfc3339(timestamp)?;
-  ensure!(
-    record["message"]
-      .as_str()
-      .is_some_and(|message| message.len() <= 4096),
-    "invalid owner log message"
-  );
-  if matches!(
-    record["fields"]["log_kind"].as_str(),
-    Some("flow" | "detail")
-  ) {
-    return Ok(None);
-  }
-  let mut value = record.clone();
-  if value["run_id"].is_null() {
-    value["run_id"] = json!(run_id());
-  }
-  let mut line = serde_json::to_vec(&value)?;
-  line.push(b'\n');
-  ensure!(line.len() <= 8192, "owner log entry exceeds bound");
-  Ok(Some(line))
-}
-
 impl LogStore {
   pub fn new(paths: &Paths, deployment: &str) -> Result<Self> {
     Self::try_new(paths, deployment, true).inspect_err(|_| saturating_increment(&WRITE_FAILED))
@@ -302,15 +252,6 @@ impl LogStore {
     if initialize {
       layout::directory(&root)?;
       layout::directory(&state)?;
-      layout::directory(&state.join("owner-pool"))?;
-      for core in ["eos", "ei"] {
-        let file = OpenOptions::new()
-          .create(true)
-          .append(true)
-          .mode(0o600)
-          .open(state.join("owner-pool").join(format!("{core}.jsonl")))?;
-        file.set_permissions(fs::Permissions::from_mode(0o600))?;
-      }
       let file = OpenOptions::new()
         .create(true)
         .append(true)
@@ -321,7 +262,6 @@ impl LogStore {
     let store = Self {
       root: root.clone(),
       state,
-      data: paths.data.clone(),
       deployment: deployment.to_owned(),
       runtime: paths.runtime.clone(),
       max_bytes,
@@ -353,6 +293,7 @@ impl LogStore {
     &self.root
   }
 
+  #[cfg(test)]
   pub fn state_root(&self) -> &Path {
     &self.state
   }
@@ -377,11 +318,11 @@ impl LogStore {
       layout::adopt_bootstrap(paths, &store)?;
       return Ok(store);
     }
-    if paths
+    let has_receipt = paths
       .runtime
       .join(format!("{deployment}.owner-run.json"))
-      .exists()
-    {
+      .exists();
+    if has_receipt {
       let run_id = store.current_run_id();
       if !run_id.starts_with('r')
         || dependent_stop::recover(paths, deployment, &run_id).outcome != "confirmed"
@@ -389,8 +330,10 @@ impl LogStore {
         return Ok(store);
       }
     }
+    let replace = settings.replaces();
     match store.run_identity() {
       (None, "none") => {}
+      (None, "unavailable") if replace && !has_receipt => {}
       (Some(run_id), "known")
         if dependent_stop::recover(paths, deployment, &run_id).outcome == "confirmed" =>
       {
@@ -398,7 +341,6 @@ impl LogStore {
       }
       _ => return Ok(store),
     }
-    let fresh_producers = settings.new_session();
     layout::begin(
       paths,
       deployment,
@@ -409,56 +351,20 @@ impl LogStore {
       },
       &store.policy,
     )?;
-    if fresh_producers {
-      store.reset_owner_cursors()?;
-    }
+    layout::clear_legacy_pool(&store.state)?;
     let store = Self::new(paths, deployment)?;
+    if replace {
+      cursor::initialize(&store, true)?;
+    }
     store.begin_manager_session()?;
     Ok(store)
   }
 
-  fn reset_owner_cursors(&self) -> Result<()> {
-    for entry in fs::read_dir(self.state.join("owner-pool"))? {
-      let entry = entry?;
-      let name = entry.file_name().to_string_lossy().into_owned();
-      let Some(core) = name.strip_suffix(".cursor") else {
-        continue;
-      };
-      ensure!(valid_source(core), "invalid owner source cursor identity");
-      let metadata = fs::symlink_metadata(entry.path())?;
-      ensure!(
-        metadata.is_file() && metadata.nlink() == 1 && metadata.uid() == unsafe { libc::geteuid() },
-        "unsafe owner source cursor"
-      );
-      crate::app::config::atomic_write(&entry.path(), b"0")?;
-    }
-    Ok(())
-  }
-
-  /// Keep selected owner records in IsOS storage for UI reconnection.
-  pub fn append_owner_pool(&self, core: &str, records: &[Value]) -> Result<()> {
-    ensure!(matches!(core, "eos" | "ei"), "invalid owner log core");
-    let path = self.state.join("owner-pool").join(format!("{core}.jsonl"));
-    let mut mismatches = 0;
-    let run_id = std::cell::OnceCell::new();
-    {
-      let _guard = self.lock.lock().unwrap();
-      for record in records {
-        match owner_pool_line(core, record, || {
-          run_id.get_or_init(|| self.current_run_id()).clone()
-        }) {
-          Ok(Some(line)) => self.append_file(&path, &line)?,
-          Ok(None) => {}
-          Err(_) => mismatches += 1,
-        }
-      }
-    }
-    if mismatches != 0 {
-      let _ = self.append_diagnostic(
-        "warn",
-        "owner_log_records_skipped",
-        &format!("Skipped {mismatches} invalid {core} owner log records"),
-      );
+  pub(crate) fn replace_runtime_logs(paths: &Paths, deployment: &str) -> Result<()> {
+    if layout::settings()?.replaces() {
+      let store = Self::new(paths, deployment)?;
+      let _guard = store.lock.lock().unwrap();
+      layout::replace_runtime(&store.root, &store.policy)?;
     }
     Ok(())
   }
@@ -553,6 +459,7 @@ impl LogStore {
     Ok(self.root.join("isos.jsonl"))
   }
 
+  #[cfg(test)]
   fn append_file(&self, path: &Path, line: &[u8]) -> Result<()> {
     island_foundation::logging::append_bytes(
       path,

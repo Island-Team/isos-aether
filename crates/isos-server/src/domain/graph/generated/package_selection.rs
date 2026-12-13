@@ -139,6 +139,25 @@ fn package_service_selections(graph: &Value) -> Result<PackageSelections, Diagno
   Ok(selections)
 }
 
+fn config_input_error(id: &str, path: &str, message: &'static str) -> Diagnostic {
+  let mut diagnostic = failure("generated_missing_input", "package_config", message);
+  diagnostic.path = format!(
+    "/packages/{}{path}",
+    id.replace('~', "~0").replace('/', "~1")
+  );
+  diagnostic
+}
+
+fn config_reference_path(reference: &str, service: &str) -> Option<String> {
+  if let Some(field) = reference.strip_prefix("config.host.") {
+    Some(format!("/host/{field}"))
+  } else {
+    reference
+      .strip_prefix("config.service.")
+      .map(|field| format!("/services/{service}/{field}"))
+  }
+}
+
 fn package_config_inventory(
   paths: &Paths,
   deployment: &str,
@@ -164,16 +183,14 @@ fn package_config_inventory(
       .ok_or_else(|| missing("package"))?;
     let saved = packages::package_config::selected_verified(paths, deployment, package, &instances)
       .map_err(|error| {
-        let mut diagnostic = failure(
-          "generated_missing_input",
-          "package_config",
-          "Check the selected package configuration and set its required fields before applying",
-        );
         let field = error
           .downcast_ref::<packages::package_config::DraftIssue>()
           .map_or("", |issue| issue.path.as_str());
-        diagnostic.path = format!("/packages/{}{}", id.replace('/', "~1"), field);
-        diagnostic
+        config_input_error(
+          &id,
+          field,
+          "Check the selected package configuration and set its required fields before applying",
+        )
       })?;
     entries.push(check_config_inventory(package, &saved, instances)?);
   }
@@ -215,46 +232,73 @@ fn build_package_config_entry(
     .map_or(&[][..], |contributions| {
       contributions.runtime_services.as_slice()
     });
-  if instances.iter().any(|instance| {
-    !services
-      .iter()
-      .any(|service| &service.config_service_type == instance)
-  }) {
-    return Err(missing("package_config"));
-  }
   let mut external_inputs = Vec::new();
   for instance in &instances {
+    let service_path = format!("/services/{instance}");
+    let error = |path: &str, message| config_input_error(&saved.id, path, message);
     let service = services
       .iter()
       .find(|service| &service.config_service_type == instance)
-      .ok_or_else(|| missing("package_config"))?;
+      .ok_or_else(|| {
+        error(
+          &service_path,
+          "The package does not declare this runtime service",
+        )
+      })?;
     external_inputs.extend(
-      packages::package_config::external_inputs(service, saved, instance)
-        .map_err(|_| missing("package_config"))?,
+      packages::package_config::external_inputs(service, saved, instance).map_err(|_| {
+        let path = service
+          .requirements
+          .iter()
+          .find(|requirement| {
+            packages::package_config::check_external_input(requirement, saved, instance).is_err()
+          })
+          .and_then(|requirement| {
+            requirement
+              .path
+              .strip_prefix("${")
+              .and_then(|token| token.strip_suffix('}'))
+          })
+          .and_then(|token| config_reference_path(token, instance))
+          .unwrap_or_else(|| service_path.clone());
+        error(
+          &path,
+          "The required local input is missing, inaccessible, or has the wrong type",
+        )
+      })?,
     );
     for resource in &service.resources {
+      let resource_path = format!("{service_path}/{}", resource.setting);
       let selected = saved
         .values
         .get("services")
         .and_then(|services| services.get(instance))
         .and_then(|section| section.get(&resource.setting))
         .and_then(toml::Value::as_str)
-        .ok_or_else(|| missing("package_config"))?;
+        .ok_or_else(|| error(&resource_path, "Select a resource for this service field"))?;
       crate::domain::launch::service_resource_path(
         &package.root,
         &package.release,
         resource,
         selected,
       )
-      .map_err(|_| missing("package"))?;
+      .map_err(|_| {
+        error(
+          &resource_path,
+          "The selected resource is unavailable in the verified package",
+        )
+      })?;
     }
     for variable in &service.environment {
       let mut rest = variable.value.as_str();
       while let Some(start) = rest.find("${") {
         let following = &rest[start + 2..];
-        let end = following
-          .find('}')
-          .ok_or_else(|| missing("package_config"))?;
+        let end = following.find('}').ok_or_else(|| {
+          error(
+            &service_path,
+            "The service environment has an invalid configuration reference",
+          )
+        })?;
         let token = &following[..end];
         let configured = if let Some(field) = token.strip_prefix("config.host.") {
           saved.values.get("host").and_then(|host| host.get(field))
@@ -267,7 +311,10 @@ fn build_package_config_entry(
         } else if matches!(token, "generation_id" | "selected_nodes.settings_json") {
           None
         } else {
-          return Err(missing("package_config"));
+          return Err(error(
+            &service_path,
+            "The service environment has an unsupported configuration reference",
+          ));
         };
         if !matches!(token, "generation_id" | "selected_nodes.settings_json")
           && !configured.is_some_and(|value| match value {
@@ -276,7 +323,11 @@ fn build_package_config_entry(
             _ => false,
           })
         {
-          return Err(missing("package_config"));
+          let path = config_reference_path(token, instance).unwrap_or_else(|| service_path.clone());
+          return Err(error(
+            &path,
+            "Set the value required by the service environment before applying",
+          ));
         }
         rest = &following[end + 1..];
       }

@@ -25,13 +25,13 @@ export function dismissUiMessage(id: number): void {
 }
 
 /** Show a brief notice and retain its text in the browser section of Logs. */
-export function publishUiMessage(text: string, level: UiMessageLevel = 'info'): number | null {
+export function publishUiMessage(text: string, level: UiMessageLevel = 'info', persist = true): number | null {
   const trimmed = text.trim().slice(0, 2000);
   if (!trimmed) return null;
   const existing = messages.find((message) => message.text === trimmed && message.level === level);
   if (existing) return existing.id;
   const id = ++nextId;
-  browserLog(level, trimmed);
+  if (persist) browserLog(level, trimmed);
   if (messages.length === 5) dismissUiMessage(messages[0].id);
   messages = [...messages, { id, text: trimmed, level }].slice(-5);
   emit();
