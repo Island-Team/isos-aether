@@ -9,10 +9,37 @@ const monitorProps = { preferences: defaultPreferences(), onChange: () => undefi
 const graph = { version: '0.2.1', robot: { id: 'robot', name: 'Robot' }, cores: { isos: { layers: { ui: { groups: { monitor: { nodes: { front: { id: 'front', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Front', description: '' }, rear: { id: 'rear', node_type: 'isos.ui.monitor.camera@v0.2', label: 'Rear', description: '' } } } } } } } } } as NodeGraph;
 
 describe('graph-driven Vision page', () => {
-  it('shows session controls for the explicit context controller on the Vision page', () => {
+  it('shows the chat composer and deployment Stop with a bound text sender', () => {
     const explicit = structuredClone(graph);
-    explicit.cores.isos.layers.ui.groups.text = { nodes: { goal: { id: 'goal', node_type: 'isos.ui.text.input@v0.2', label: 'Goal', description: '' } } };
-    explicit.cores.ei = { layers: { cognition: { groups: { context: { nodes: { robot: { id: 'robot', node_type: 'ei.cognition.context.robot_event@v0.2', label: 'Context', description: '', inputs: { goal: { node: 'isos/ui/text/goal', output: 'text' } } } } } } } } };
+    explicit.cores.isos.layers.ui.groups.text = {
+      nodes: {
+        sender: {
+          id: 'sender',
+          node_type: 'isos.ui.text.speak_text@v0.2',
+          label: 'Sender',
+          description: '',
+        },
+      },
+    };
+    explicit.cores.ei = {
+      layers: {
+        cognition: {
+          groups: {
+            context: {
+              nodes: {
+                environment: {
+                  id: 'environment',
+                  node_type: 'ei.cognition.context.environment@v0.2',
+                  label: 'Context',
+                  description: '',
+                  inputs: { hear_text: { node: 'isos/ui/text/sender', output: 'text' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
     const html = renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={explicit} revision="" status={null} visible={false} />);
     expect(html).toContain('>Send</button>');
     expect(html).not.toContain('>Start</button>');

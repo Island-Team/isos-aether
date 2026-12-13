@@ -1,6 +1,6 @@
 """Real CLI → IsOS → EI/EOS mock-runtime node-debug acceptance.
 
-Build `cargo build --locked -p island-foundation -p isos-server -p eos-runtime`, then run this file with
+Build `cargo build --locked -p island-foundation -p isos-server -p island-node-sdk -p eos-owner`, then run this file with
 ei/.venv/bin/python. No live hardware or model service is used.
 """
 
@@ -18,6 +18,8 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from mock_product_lifecycle import add_ui_text_profile, UI_TEXT_NODE
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -31,7 +33,10 @@ def ei_fixture(home):
     """Run the real owner with a test declaration discovered only in this isolated source tree."""
     source = home / "source"
     ei = source / "ei"
-    shutil.copytree(ROOT / "ei", ei, ignore=shutil.ignore_patterns(".venv", "__pycache__", "tests"))
+    shutil.copytree(
+        ROOT / "ei", ei, ignore=shutil.ignore_patterns(".venv", "__pycache__", "tests")
+    )
+    shutil.copyfile(ROOT / "Cargo.toml", source / "Cargo.toml")
     for directory in ("contract", "config"):
         (source / directory).symlink_to(ROOT / directory, target_is_directory=True)
     shutil.copyfile(Path(__file__).parent / "fixtures/endpoint_probe.py",
@@ -83,6 +88,7 @@ class NodeDebugCli(unittest.TestCase):
             command("init", "--mode", "dev")
             graph_path = home / "config/graph-pool/demo.nodes.json"
             graph = json.loads(graph_path.read_text())
+            add_ui_text_profile(graph)
             # Exercise the admitted rate-bearing binding form through all three owners.
             for path in ("ei/bridge/output/forwarder", "eos/primary/interface/ingress/trigger"):
                 binding = graph["nodes"][path]["inputs"]["activation"]
@@ -117,6 +123,19 @@ class NodeDebugCli(unittest.TestCase):
                 self.assertTrue(any(n["node"] == "ei/bridge/input/debug" for n in json.loads(command("node", "list", "--owner", "ei", "--json").stdout)["nodes"]))
                 info = json.loads(command("node", "info", "ei/bridge/input/debug", "--json").stdout)
                 self.assertEqual(info["instance"]["debug_inputs"], ["activation"])
+                self.assertEqual(info["node_type_path"], info["node"])
+                self.assertEqual(info["definition_id"], info["instance"]["node_type"])
+                self.assertEqual(info["definition"]["inputs"][0]["port_type"], "sub")
+                self.assertEqual(info["definition"]["outputs"][0]["port_type"], "pub")
+                shared = json.loads(command("node", "info", probe, "--json").stdout)
+                for side in ("inputs", "outputs"):
+                    endpoint = shared["definition"][side][0]
+                    self.assertEqual(endpoint["port_type"], "action")
+                    self.assertEqual(endpoint["port_types"], ["action", "service"])
+                rendered = command("node", "info", probe).stdout
+                self.assertIn(f"Node type   {probe}", rendered)
+                self.assertIn(f"Definition  {shared['definition_id']}", rendered)
+                self.assertIn("action/service", rendered)
                 used = {item["id"]: item for item in info["data_types"]}
                 activation = used["button_activation@v0.2"]
                 self.assertTrue(activation["available"])
@@ -129,14 +148,31 @@ class NodeDebugCli(unittest.TestCase):
                 self.assertEqual(sample["data_type"], "button_activation@v0.2")
                 status = json.loads(command("status", "--json").stdout)
                 text_event = {
-                    "schema_version": 2, "run_id": status["run_id"], "active_revision": revision,
-                    "node": "isos/ui/text/goal", "op": "goal",
-                    "event_id": "id1_0123456789abcdef0123456789abcdef", "text": "fixture goal",
+                    "schema_version": 1,
+                    "run_id": status["run_id"],
+                    "active_revision": revision,
+                    "node": UI_TEXT_NODE,
+                    "event_id": "id1_0123456789abcdef0123456789abcdef",
+                    "text": "fixture goal",
                 }
-                old_text = {key: value for key, value in text_event.items() if key != "event_id"}
-                old_text.update(schema_version=1, request_id="old-ui")
-                self.assertEqual(api("nodes/robot", old_text)[0], 400)
-                self.assertEqual(api("nodes/robot", dict(text_event, run_id="stale"))[0], 409)
+                old_text = {
+                    key: value for key, value in text_event.items() if key != "event_id"
+                }
+                old_text.update(schema_version=2, request_id="old-ui")
+                self.assertEqual(api("nodes/text", old_text)[0], 400)
+                self.assertEqual(
+                    api("nodes/text", dict(text_event, run_id="stale"))[0], 409
+                )
+                self.assertEqual(
+                    api("nodes/text", dict(text_event, op="start"))[0], 400
+                )
+                for _ in range(2):
+                    code, reply = api("nodes/text", text_event)
+                    self.assertEqual(code, 200, reply)
+                    self.assertEqual(reply["data"]["event_id"], text_event["event_id"])
+                self.assertEqual(
+                    api("nodes/text", dict(text_event, text="changed"))[0], 409
+                )
                 probe_input = '{"event_id":"probe-1","kind":"activate"}'
                 service = json.loads(command("node","call",probe,"reply","--id","ei-call","--file","-",
                                              input=probe_input).stdout)
@@ -242,7 +278,7 @@ class NodeDebugCli(unittest.TestCase):
                 code, rejected = api("nodes/events", event)
                 self.assertEqual(code, 409, rejected)
                 self.assertEqual(rejected["error"]["code"], "run_fence_stale")
-                self.assertEqual(api("nodes/robot", text_event)[0], 409)
+                self.assertEqual(api("nodes/text", text_event)[0], 409)
             finally:
                 if echo is not None and echo.poll() is None:
                     echo.kill()

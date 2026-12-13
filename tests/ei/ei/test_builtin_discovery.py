@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 import pytest
-
 from ei.core.system.builtins import claims, collect, create, definitions
 from ei.lib.node.types import NodeContext
 

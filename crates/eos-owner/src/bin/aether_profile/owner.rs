@@ -433,6 +433,16 @@ impl EiLink {
     self.source_identity.as_deref().unwrap_or(&self.source)
   }
 }
+impl State {
+  fn immediate_ei_links(&self) -> impl Iterator<Item = &EiLink> {
+    // The export pump delivers combined status from the run's canonical cache.
+    // An observe/input reply must not independently replay it to listeners.
+    self
+      .ei_links
+      .iter()
+      .filter(|link| link.output != "snapshot" || !self.export_nodes.contains(&link.source))
+  }
+}
 #[derive(Clone)]
 struct InputLink {
   source: String,
@@ -4279,8 +4289,7 @@ fn lifecycle(
         return json!({"schema_version":1,"core":"eos","ok":false,"error":"native_output_payload_invalid"});
       }
       for link in state
-        .ei_links
-        .iter()
+        .immediate_ei_links()
         .filter(|link| link.source == source && link.output == port)
       {
         let Some(socket) = state.ei_socket.as_deref() else {
@@ -5093,7 +5102,7 @@ fn defer_inference_input(
     revision: revision.into(),
     native_outputs: state.native_outputs.clone(),
     native_output_limits: state.native_output_limits.clone(),
-    ei_links: state.ei_links.clone(),
+    ei_links: state.immediate_ei_links().cloned().collect(),
     ei_socket: state.ei_socket.clone(),
     reply: Err("input_failed".into()),
   };
@@ -5692,6 +5701,26 @@ mod tests {
     .unwrap();
   }
 
+  #[test]
+  fn snapshot_delivery_uses_only_the_export_pump() {
+    let source = "eos/interface/egress/status";
+    let link = |source: &str, output: &str, target: &str| EiLink {
+      source: source.into(),
+      source_identity: None,
+      output: output.into(),
+      target: target.into(),
+      input: output.into(),
+    };
+    let state = State {
+      export_nodes: BTreeSet::from([source.into()]),
+      ei_links: vec![
+        link(source, "snapshot", "ei/cognition/context/observations"),
+        link(source, "snapshot", "ei/bridge/command/execute"),
+      ],
+      ..State::default()
+    };
+    assert_eq!(state.immediate_ei_links().count(), 0);
+  }
   #[test]
   fn automatic_pool_export_reaches_ei_with_run_fence_over_real_sockets() {
     let directory = tempfile::tempdir().unwrap();
@@ -7218,9 +7247,94 @@ mod tests {
     );
   }
   #[test]
+  fn execute_reads_dispatcher_outcome_without_a_reverse_link() {
+    let directory = tempfile::tempdir().unwrap();
+    let socket = directory.path().join("worker.sock");
+    let listener = UnixListener::bind(&socket).unwrap();
+    let source = "ei/bridge/command/execute";
+    let ingress = "eos/interface/ingress/command";
+    let dispatcher = "eos/dispatcher/parts/control";
+    let worker = std::thread::spawn(move || {
+      for _ in 0..2 {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut command = [0u8; 7];
+        stream.read_exact(&mut command).unwrap();
+        assert_eq!(&command, b"status\n");
+        stream
+          .write_all(br#"{"ok":true,"run_id":"run_1","state":"ready"}"#)
+          .unwrap();
+      }
+      let (stream, _) = listener.accept().unwrap();
+      let input: Value = serde_json::from_reader(&stream).unwrap();
+      assert_eq!(input["source_node"], source);
+      assert_eq!(input["node"], ingress);
+      serde_json::to_writer(
+        &stream,
+        &json!({"ok":true,"outputs":[{
+          "node":dispatcher,"receipt_port":"receipt","dispatcher_intent":input["payload"]
+        }]}),
+      )
+      .unwrap();
+    });
+    let revision = "a".repeat(64);
+    let mut state = State {
+      child: Some(Command::new("sleep").arg("10").spawn().unwrap()),
+      native: true,
+      worker_socket: socket,
+      run_id: "run_1".into(),
+      revision: revision.clone(),
+      native_inputs: vec![InputLink {
+        source: source.into(),
+        output: "command".into(),
+        target: ingress.into(),
+        input: "command".into(),
+        data_type: eos_builtin_nodes::contracts::COMMAND_TYPE.into(),
+      }],
+      native_outputs: BTreeMap::from([(
+        (dispatcher.into(), "receipt".into()),
+        RECEIPT_TYPE.into(),
+      )]),
+      sdk_dispatcher_grants: BTreeMap::from([(
+        dispatcher.into(),
+        DispatcherGrant {
+          dispatcher: dispatcher.into(),
+          receipt: "receipt".into(),
+        },
+      )]),
+      ..State::default()
+    };
+    let registry = NodeTypeRegistry::builtin();
+    let observe = json!({"schema_version":1,"core":"eos","op":"observe",
+      "run_id":"run_1","revision":revision,"node":dispatcher});
+    let read =
+      |state: &mut State| lifecycle("observe", &observe, &registry, state, directory.path());
+    assert_eq!(read(&mut state)["error"], "observer_not_declared");
+    // No hardware grant. A submitted intent must produce an actual rejection.
+    let command = json!({"schema_version":1,"core":"eos","op":"input",
+    "run_id":"run_1","revision":revision,"node":ingress,"port":"command",
+    "source_node":source,"source_port":"command","payload":{
+      "op":"command","event_id":"move-1","dispatcher":dispatcher,"part_port":"torso",
+      "node":"eos/hardware/robot/torso","port":"command","payload":{"lift":0.1}
+    }});
+    let reply = lifecycle("input", &command, &registry, &mut state, directory.path());
+    assert_eq!(reply["ok"], true, "{reply}");
+    worker.join().unwrap();
+    let observed = read(&mut state);
+    state.child.as_mut().unwrap().kill().unwrap();
+    state.child.as_mut().unwrap().wait().unwrap();
+    assert_eq!(observed["outputs"], reply["outputs"]);
+    assert_eq!(
+      observed["outputs"],
+      json!([{"node":dispatcher,"output":{"port":"receipt","payload":{
+        "event_id":"move-1","dispatcher":dispatcher,"ok":false,"outcome":"rejected",
+        "error":"command_port_not_declared"
+      }}}])
+    );
+  }
+  #[test]
   fn cached_sdk_stop_receipt_survives_source_loss_but_retains_generation_fence() {
     let directory = tempfile::tempdir().unwrap();
-    let path = "eos/interface/ingress/command";
+    let path = "eos/dispatcher/parts/control";
     let revision = "a".repeat(64);
     let output = json!({"node":path,"output":{"port":"receipt","payload":{"event_id":"stop-1","ok":true,"outcome":"stopped","dispatcher":"eos/dispatcher/parts/control","error":null}}});
     let mut state = State {

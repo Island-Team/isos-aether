@@ -22,8 +22,8 @@ from ei.node.cognition.context.context import (
   COMPILER,
   PART,
   _fresh,
-  _legacy_port,
   _newer,
+  _port_contract,
   rejection,
 )
 
@@ -46,14 +46,14 @@ class PartContext(Node[PartSettings]):
       "status",
       shared_payload("part_status@v0.1"),
       self.on_status,
-      contract=_legacy_port("status"),
+      contract=_port_contract("status"),
       data_class="evidence",
     )
     self.section = setup.output(
       "section",
       shared_payload("context_section@v0.1"),
       data_class="evidence",
-      contract=_legacy_port("section"),
+      contract=_port_contract("section"),
     )
     setup.route("section", COMPILER, "section")
 

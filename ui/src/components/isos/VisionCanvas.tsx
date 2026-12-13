@@ -8,7 +8,19 @@ export function clampCanvasBox(box: CanvasBox): CanvasBox {
   const height = Math.min(1, Math.max(0.15, box.height));
   return { width, height, x: Math.min(1 - width, Math.max(0, box.x)), y: Math.min(1 - height, Math.max(0, box.y)) };
 }
-export function VisionCanvas({ lang, views, storageKey, children, overlays, onStop }: { lang: Language; views: { path: string; label: string; content: React.ReactNode }[]; storageKey: string; children?: React.ReactNode; overlays?: React.ReactNode; onStop?: () => Promise<void> }): React.ReactElement {
+export function VisionCanvas({
+  lang,
+  views,
+  storageKey,
+  overlays,
+  onStop,
+}: {
+  lang: Language;
+  views: { path: string; label: string; content: React.ReactNode }[];
+  storageKey: string;
+  overlays?: React.ReactNode;
+  onStop?: () => Promise<void>;
+}): React.ReactElement {
   const shell = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [boxes, setBoxes] = useState<Record<string, CanvasBox>>({});
@@ -59,10 +71,12 @@ export function VisionCanvas({ lang, views, storageKey, children, overlays, onSt
     catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
     finally { setStopping(false); }
   };
-  return <main ref={shell} className={`isos-vision-page${fill ? ' isos-vision-page--fill' : ''}`} aria-label={lang === 'cn' ? '监控' : 'Monitor'}>
-    <div className="isos-vision-page__toolbar"><button type="button" aria-pressed={fill} onClick={() => setFill(!fill)}>{lang === 'cn' ? '填满窗口' : 'Fill window'}</button><button type="button" onClick={() => void fullscreen()}>{lang === 'cn' ? '全屏' : 'Fullscreen'}</button><button type="button" disabled={stopping} onClick={() => void stop()}>{lang === 'cn' ? '停止部署' : 'Stop deployment'}</button>{error && <small role="alert">{error}</small>}</div>
-    <div ref={canvas} className="isos-vision-page__canvas">{views.map((view, index) => { const box = boxFor(view.path, index); return <div key={view.path} className="isos-vision-page__view" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }}>
+  return (
+    <main ref={shell} className={`isos-vision-page${fill ? ' isos-vision-page--fill' : ''}`} aria-label={lang === 'cn' ? '监控' : 'Monitor'}>
+      <div className="isos-vision-page__toolbar"><button type="button" aria-pressed={fill} onClick={() => setFill(!fill)}>{lang === 'cn' ? '填满窗口' : 'Fill window'}</button><button type="button" onClick={() => void fullscreen()}>{lang === 'cn' ? '全屏' : 'Fullscreen'}</button><button type="button" disabled={stopping} onClick={() => void stop()}>{lang === 'cn' ? '停止部署' : 'Stop deployment'}</button>{error && <small role="alert">{error}</small>}</div>
+      <div ref={canvas} className="isos-vision-page__canvas">{views.map((view, index) => { const box = boxFor(view.path, index); return <div key={view.path} className="isos-vision-page__view" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }}>
       {view.content}{views.length > 1 && <><button className="isos-vision-page__move" type="button" aria-label={`${lang === 'cn' ? '移动' : 'Move'} ${view.label}`} onPointerDown={(event) => drag(event, view.path, box, false)} onKeyDown={(event) => { const directions: Record<string, [number, number]> = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }; const delta = directions[event.key]; if (delta) { event.preventDefault(); setBoxes((previous) => ({ ...previous, [view.path]: clampCanvasBox({ ...box, x: box.x + delta[0], y: box.y + delta[1] }) })); } }}>⠿</button><button className="isos-vision-page__resize" type="button" aria-label={`${lang === 'cn' ? '调整尺寸' : 'Resize'} ${view.label}`} onPointerDown={(event) => drag(event, view.path, box, true)} onKeyDown={(event) => { const signs: Record<string, [number, number]> = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }; const delta = signs[event.key]; if (delta) { event.preventDefault(); setBoxes((previous) => ({ ...previous, [view.path]: clampCanvasBox({ ...box, width: Math.min(1 - box.x, box.width + delta[0]), height: Math.min(1 - box.y, box.height + delta[1]) }) })); } }}>◢</button></>}
-    </div>; })}{overlays}</div>{children && <aside className="isos-vision-page__command">{children}</aside>}
-  </main>;
+    </div>; })}{overlays}</div>
+    </main>
+  );
 }

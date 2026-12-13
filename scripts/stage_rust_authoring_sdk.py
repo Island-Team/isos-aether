@@ -22,7 +22,7 @@ SDK_FILES = (
     "tests/rust/node-sdk/owners.rs",
     "contract/foundation/fixtures/conformance.json",
     "contract/foundation/fixtures/datatype-registry-v1.fixture.json",
-    "contract/foundation/schemas/graph/node-type.v2.schema.json",
+    "contract/foundation/schemas/graph/node-type.v3.schema.json",
     "contract/foundation/transport/fixtures/frame_invalid.json",
     "contract/foundation/transport/fixtures/frame_valid.json",
     "contract/foundation/transport/fixtures/invalid.json",

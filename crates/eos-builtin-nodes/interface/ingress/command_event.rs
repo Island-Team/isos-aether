@@ -71,7 +71,7 @@ pub fn declaration() -> Value {
 pub fn routes() -> Vec<Value> {
   let contract = json!({"owner":"eos","id":COMMAND_TYPE,"version":"0.2"});
   vec![
-    json!({"source_type":"ei.bridge.command.dispatch_event@v0.2","output":"command","target_type":TYPE_ID,"input":"command","transport":"unix_socket","delivery_mode":"event","data_type":COMMAND_TYPE,"contract":contract}),
+    json!({"source_type":"ei.bridge.command.execute@v0.2","output":"command","target_type":TYPE_ID,"input":"command","transport":"unix_socket","delivery_mode":"event","data_type":COMMAND_TYPE,"contract":contract}),
     json!({"source_type":TYPE_ID,"output":"command","target_type":crate::dispatcher::parts::control_event::TYPE_ID,"input":"request","transport":"in_process","delivery_mode":"event","data_type":COMMAND_TYPE,"contract":contract}),
   ]
 }

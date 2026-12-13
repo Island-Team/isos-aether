@@ -14,7 +14,6 @@ from ei.node.cognition.model.llama import GraphInference, GraphInferenceSettings
 
 
 class OpenAISettings(GraphInferenceSettings):
-  input_protocol: Literal["legacy", "model_input/1"] = "model_input/1"
   scheme: Literal["http", "https"] = "http"
   api_key_env: str | None = Field(
     default=None, pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$"
@@ -23,8 +22,6 @@ class OpenAISettings(GraphInferenceSettings):
 
   @model_validator(mode="after")
   def validate_provider(self) -> OpenAISettings:
-    if self.input_protocol != "model_input/1":
-      raise ValueError("OpenAI-compatible inference requires model_input/1")
     if self.enable_thinking:
       raise ValueError(
         "OpenAI-compatible inference does not send llama thinking options"

@@ -112,11 +112,12 @@ The resolved control carries the exact datatype/version, registered schema and b
 
 For a service-backed native v2 device using this carrier, an observation output bound to a status pool is sampled at the instance's declared `observation.max_rate_hz`, capped by the host's 1000 Hz limit. This keeps actuator-backed observations advancing without a separate EI polling or action branch; the adapter still owns measurement validity and source clock.
 
-**Results and Stop.** A successful adapter delivery receipt is separate from measured effect. The Context node's default command mode reports matching successful receipts as accepted without verifying effects, and permits empty completion-check declarations. Its explicit effect-verification mode binds the descriptor's checks to admitted arguments and requires newer measured evidence; empty checks do not qualify that mode. The model can return `checks:[]` for these controls. Legacy task predicates remain supported only for legacy controls. Stop continues to require owner and adapter evidence; neither cancellation nor a transport timeout proves physical standstill. An unknown result is never automatically replayed. The new carrier adds no long-operation progress protocol, navigation qualification or emergency-stop recovery permission. Those require their owning lifecycle contracts; recovery still requires the operator's explicit confirmation.
+**Results and Stop.** An adapter receipt confirms delivery. [Bridge Execute][doc:nodes.ei.bridge.command] verifies effects by default. Adapter completion checks bind the admitted arguments to fresh measurements. The model can supply `checks:[]` when those checks are declared. An uncertain command is never replayed. Physical Stop requires owner and adapter evidence. A cancelled request or timeout cannot establish standstill. Operator confirmation is required for emergency-stop recovery.
 
 <!-- doc-links:start -->
 [doc:design.eos]: <../eos.md>
 [doc:interfaces.server.eos.eos-package-node-contributions]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-package-node-contributions>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
 [doc:nodes.eos.interface.statussnapshot-combined-robot-status]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-statussnapshot-combined-robot-status>
 [doc:sdk.eos.hardware:zh]: <../../../../docs_cn/specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>

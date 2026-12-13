@@ -32,7 +32,7 @@ Attach `(island.node.v1.payload)` to each exported message. Ordinary nested mess
 | `max_payload_bytes` | Required positive encoded JSON byte bound; commands permit 1–16384 bytes. This does not enlarge owner envelope or snapshot limits. |
 | `capability` | Optional logical command name, 1–128 ASCII letters, digits, dots, underscores or hyphens when present. Absence exports an ordinary datatype. |
 | `stop_semantics`, `completion_semantics` | Required nonempty descriptions for commands, each at most 1024 UTF-8 bytes. Descriptions never substitute for implemented Stop or measured evidence. |
-| `completion_checks` | Optional array of at most eight adapter-owned equality checks. Each has `member_id` (1–128 UTF-8 bytes), `pointer` (RFC6901 object-field path, at most 256 bytes), and `argument` (a required top-level scalar argument). The expected value is that argument's admitted value. Metadata fields `sample`, `sequence` and `timestamp` cannot prove effects. Apply requires a matching scalar observation and admitted prerequisite resource. Empty checks do not qualify automatic effect verification; the Context node's default command mode may submit the command and leaves physical effects unverified. |
+| `completion_checks` | Optional array of at most eight adapter-owned equality checks. Each has `member_id` (1–128 UTF-8 bytes), `pointer` (RFC6901 object-field path, at most 256 bytes), and `argument` (a required top-level scalar argument). The expected value is that argument's admitted value. Metadata fields `sample`, `sequence` and `timestamp` cannot prove effects. Apply requires a matching scalar observation and admitted prerequisite resource. Empty checks do not qualify automatic effect verification; [Execute][doc:nodes.ei.bridge.command] requires explicit configuration to accept unverified effects. |
 
 Attach `(island.node.v1.rules)` to fields. All records are closed: undeclared keys reject. `required:true` requires key presence; omission otherwise preserves absence, without inserting Protobuf default values. `json_name`, including Protobuf's default lowerCamelCase spelling, is the exact JSON key.
 
@@ -72,6 +72,7 @@ Shared EOS action, body and world schemas use the separate [shared EOS source pr
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

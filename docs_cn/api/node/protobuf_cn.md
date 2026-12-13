@@ -32,7 +32,7 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 | `max_payload_bytes` | 必填的正 JSON 编码字节上限；命令为 1–16384 字节，不会扩大 owner 信封或快照上限。 |
 | `capability` | 可选逻辑命令名；存在时为 1–128 个 ASCII 字母、数字、点、下划线或连字符。省略时导出普通数据类型。 |
 | `stop_semantics`、`completion_semantics` | 命令必须提供的非空说明，各最多 1024 个 UTF-8 字节；文字不能替代 Stop 实现或实测证据。 |
-| `completion_checks` | 可选、最多八项适配器拥有的相等检查。每项包含 `member_id`（1–128 个 UTF-8 字节）、`pointer`（RFC6901 对象字段路径，最多 256 字节）和 `argument`（必填的顶层标量参数）。预期值取该参数的已准入值。`sample`、`sequence`、`timestamp` 元数据不能证明效果。Apply 要求匹配的标量观测及已准入的前置资源；空检查不能使自动效果验证合格；Context 默认命令模式仍可提交，物理效果保持未验证。 |
+| `completion_checks` | 可选、最多八项适配器拥有的相等检查。每项包含 `member_id`（1–128 个 UTF-8 字节）、`pointer`（RFC6901 对象字段路径，最多 256 字节）和 `argument`（必填的顶层标量参数）。预期值取该参数的已准入值。`sample`、`sequence`、`timestamp` 元数据不能证明效果。Apply 要求匹配的标量观测及已准入的前置资源；空检查不能使自动效果验证合格；[Execute][doc:nodes.ei.bridge.command] 仅在显式配置时允许未验证效果。 |
 
 在字段上声明 `(island.node.v1.rules)`。所有对象均封闭，未知字段拒绝。`required:true` 要求键存在；否则省略时保留缺失，不注入 Protobuf 默认值。`json_name`（包括 Protobuf 默认的 lowerCamelCase 拼写）就是实际 JSON 键。
 
@@ -72,6 +72,7 @@ ei/.venv/bin/python -m ei.lib.node.proto \
 
 <!-- doc-links:start -->
 [doc:examples.eos-capability]: <../../../examples/eos-capability/README_cn.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:sdk.eos.contract-source-map]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-contract-source-map>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../specs/core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

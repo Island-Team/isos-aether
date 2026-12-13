@@ -60,10 +60,77 @@ pub fn declared_operations(definition: &Value) -> Vec<Value> {
   operations
 }
 
+// Match a named port in its own direction. A service response and an action
+// result can share a port. Endpoint order never determines the primary type.
+fn port_types(endpoints: &Value, direction: &str, name: &str) -> &'static [&'static str] {
+  let mut service = false;
+  let mut action = false;
+  for endpoint in endpoints.as_array().into_iter().flatten() {
+    let linked = if direction == "inputs" {
+      endpoint["input"] == name
+    } else {
+      endpoint["output"] == name || endpoint["feedback"] == name
+    };
+    if linked {
+      service |= endpoint["role"] == "service";
+      action |= endpoint["role"] == "action";
+    }
+  }
+  match (action, service) {
+    (true, true) => &["action", "service"],
+    (true, false) => &["action"],
+    (false, true) => &["service"],
+    _ if direction == "inputs" => &["sub"],
+    _ => &["pub"],
+  }
+}
+
+/// Add communication types to a validated definition for inspection. Apply
+/// this to a copy of an installed declaration, never its signed identity.
+pub fn project_port_types(definition: &mut Value) {
+  let endpoints = definition["endpoints"].clone();
+  for direction in ["inputs", "outputs"] {
+    let Some(ports) = definition.get_mut(direction).and_then(Value::as_array_mut) else {
+      continue;
+    };
+    for port in ports {
+      let Some(name) = port["name"].as_str() else {
+        continue;
+      };
+      let types = port_types(&endpoints, direction, name);
+      port["port_type"] = json!(types[0]);
+      if types.len() > 1 {
+        port["port_types"] = json!(types);
+      }
+    }
+  }
+}
+
+fn validate_port_types(definition: &Value) -> Result<()> {
+  for direction in ["inputs", "outputs"] {
+    for port in definition[direction].as_array().into_iter().flatten() {
+      if port.get("port_type").is_none() && port.get("port_types").is_none() {
+        continue;
+      }
+      let name = port["name"].as_str().unwrap_or_default();
+      let types = port_types(&definition["endpoints"], direction, name);
+      if port["port_type"] != types[0]
+        || port.get("port_types") != (types.len() > 1).then(|| json!(types)).as_ref()
+      {
+        return Err(SdkError(format!(
+          "inconsistent port type for {direction}.{name}: expected {}",
+          types.join(", ")
+        )));
+      }
+    }
+  }
+  Ok(())
+}
+
 /// Validate the declaration against existing ports and interaction roles on any owner.
 pub fn validate_endpoints(definition: &Value) -> Result<()> {
   let Some(raw) = definition.get("endpoints") else {
-    return Ok(());
+    return validate_port_types(definition);
   };
   let descriptors: Vec<EndpointDescriptor> = serde_json::from_value(raw.clone())?;
   if descriptors.len() > 64 {
@@ -75,10 +142,15 @@ pub fn validate_endpoints(definition: &Value) -> Result<()> {
       && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
   };
   let mut names = std::collections::BTreeSet::new();
+  // Older declarations authorize the endpoint role through the node list.
+  // New declarations may omit that list when all bound ports are typed.
+  let legacy = definition["interaction_roles"].as_array();
   let exists = |direction: &str, name: &str| {
-    definition[direction]
-      .as_array()
-      .is_some_and(|ports| ports.iter().any(|p| p["name"] == name))
+    definition[direction].as_array().is_some_and(|ports| {
+      ports
+        .iter()
+        .any(|p| p["name"] == name && (legacy.is_some() || p.get("port_type").is_some()))
+    })
   };
   for endpoint in descriptors {
     if !valid_name(&endpoint.name)
@@ -89,9 +161,7 @@ pub fn validate_endpoints(definition: &Value) -> Result<()> {
         .as_ref()
         .is_some_and(|name| !valid_name(name))
       || !names.insert(endpoint.name.clone())
-      || !definition["interaction_roles"]
-        .as_array()
-        .is_some_and(|roles| roles.contains(&json!(endpoint.role)))
+      || legacy.is_some_and(|roles| !roles.contains(&json!(endpoint.role)))
       || !exists("inputs", &endpoint.input)
       || !exists("outputs", &endpoint.output)
       || endpoint
@@ -105,7 +175,7 @@ pub fn validate_endpoints(definition: &Value) -> Result<()> {
       )));
     }
   }
-  Ok(())
+  validate_port_types(definition)
 }
 struct Feedback {
   validator: Arc<jsonschema::Validator>,

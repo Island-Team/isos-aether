@@ -55,7 +55,7 @@
 
 **节点开发：** 每个节点的接口和简单算法放在同一个声明文件中。复杂的节点专用实现模块放在 `<node_name>/` 下。可复用机制留在所属 SDK、Core 或组中。复用 SDK 的声明、编解码器、注册和生命周期机制。简单节点若需要超过两个手写实现文件、重复基础设施代码或 Core 特例，先识别缺失通用机制，通过聚焦前置改动补齐。Schema、生成产物、文档和必要边界测试不计入这个设计信号，不能为了文件数压缩无关逻辑。任务通过声明输入、输出和生命周期契约协作，使用小型同位置测试或契约 fake 独立开发；真实边界交付和 Stop 检查仍需执行。Core 保持可复用，节点特有策略留在节点旁。公开接口与文档遵守同一归属边界。
 
-**配置来源归属：** 操作默认值归类型化实现与具名所有者预设。`config/isos.toml` 和 `config/ei.toml` 保存注释式操作默认值、单位、边界及示例参考；注释不提供运行时值。`config/prompt.toml` 拥有生效提示数据；`config/eos.toml` 是唯一共享资源映射。不要保留第二份生效默认文件，也不要求复制示例。只有有意取消注释的设置覆盖内置值；源码开发的可选覆盖可用被忽略的 `.env`。提示模板和资源声明仍是作者定义的生效数据。私有路径、端点和凭据不进入源码；工厂资源不链接到私有覆盖。构建指纹排除设置说明，保留实现／数据输入。安装测试须证明注释参考无需激活即可使用，且私有覆盖被排除。参见[配置设置][doc:isos.first-use]。
+**配置来源归属：** 操作默认值归类型化实现与具名所有者预设。`config/isos.toml` 和 `config/ei.toml` 保存注释式操作默认值、单位、边界及示例参考；注释不提供运行时值。`config/prompt.md` 拥有生效提示数据；`config/eos.toml` 是唯一共享资源映射。不要保留第二份生效默认文件，也不要求复制示例。只有有意取消注释的设置覆盖内置值；源码开发的可选覆盖可用被忽略的 `.env`。提示模板和资源声明仍是作者定义的生效数据。私有路径、端点和凭据不进入源码；工厂资源不链接到私有覆盖。构建指纹排除设置说明，保留实现／数据输入。安装测试须证明注释参考无需激活即可使用，且私有覆盖被排除。参见[配置设置][doc:isos.first-use]。
 
 **显式配置：** 声明节点设置、默认值、单位、限制和覆盖来源，或链接归属依赖的权威契约。执行前解析运行配置；节点不能自行补充端点、隐藏环境覆盖或未声明策略。版本化协议及安全不变量与可配置设置保持区分。记录节点使用的非 SDK Core 服务，并让其支持能力和配置来源可供检查，同时脱敏机密信息。检查结果必须区分编写值、声明默认值和归属方报告的有效状态。载荷注册遵守[数据类型注册契约][doc:sdk.node.unified-datatype-registration]，不新增节点私有目录。
 
@@ -159,7 +159,7 @@ python3 scripts/check.py --scope docs --format
 python3 scripts/check.py --scope all --list
 ```
 
-**单请求任务通道验证：** `ei/.venv/bin/python -m pytest -q tests/ei/ei/test_robot_tasks.py` 用确定性桩覆盖严格回答、关联追问、FIFO 准入、整份计划拒绝、已有 SDK Bridge／事件回执、新鲜证据、失败／未知命令及 Stop。`cd ui && npm test -- --run ../tests/ui/components/isos/RobotCommand.test.tsx` 检查网页目标／回答区分与重试身份。这些检查在桩／UI 边界通过，不授予完整 Apply、远程模型或实机资格。
+**System 2 验证。** 运行 `python3 scripts/check.py --suite robot-motion`，用模拟回复验证示例 DAG、模型结果分发、Mission 历史、命令单次执行和 Stop。测试不启动 MuJoCo。
 
 构建本地 Web UI、IsOS 和 EOS 程序后，在仓库根目录运行首次部署回放。测试通过浏览器启动替身两次打开默认工作台，检查返回的页面，并验证 EI 和 EOS 均保持离线。另一个临时主目录用于验证模拟部署的修订拒绝、后台启动、重复启动与 Stop 回执。本分支已验证仅启动管理器、浏览器地址、手动启动所属服务及模拟部署。本地证据位于 `data/test/isos-server-launch/`。
 
@@ -271,8 +271,8 @@ cargo test --locked -p eos-profile
 
 ```sh
 ei/.venv/bin/python -m pytest -q \
-  tests/ei/ei/test_proto_capabilities.py tests/ei/ei/test_robot_tasks.py \
-  tests/ei/ei/test_robot_control.py tests/ei/ei/test_explicit_robot_chain.py
+  tests/ei/ei/test_proto_capabilities.py tests/ei/ei/test_system2.py \
+  tests/ei/ei/test_bridge_execute.py tests/ei/ei/test_mission_history.py
 cargo test -p island-node-sdk -p eos-profile
 cargo test -p eos-owner --lib profile::owner
 cargo test -p eos-runtime --test dispatcher_worker

@@ -39,6 +39,16 @@ class Port:
   hidden: bool = False
   feedback: bool = False
   owner_delivery: bool = False
+  endpoint_roles: tuple[str, ...] = ()
+
+  @property
+  def port_type(self) -> str:
+    if self.endpoint_roles:
+      return self.endpoint_roles[0]
+    return "sub" if self.handler is not None else "pub"
+
+  def bind_endpoint(self, role: str) -> Port:
+    return replace(self, endpoint_roles=tuple(sorted({*self.endpoint_roles, role})))
 
   @property
   def shared_codec(self) -> Codec:
@@ -50,6 +60,12 @@ class Port:
     descriptor = self.shared_codec.descriptor
     return {
       "name": self.name,
+      "port_type": self.port_type,
+      **(
+        {"port_types": list(self.endpoint_roles)}
+        if len(self.endpoint_roles) > 1
+        else {}
+      ),
       "description": self.description or descriptor["purpose"],
       "data_type": descriptor["id"],
       "transport": self.transport,
@@ -101,6 +117,8 @@ class Setup:
         or not all(isinstance(v, str) and v for v in contract.values())
       ):
         raise ValueError("SDK port contract requires nonblank owner, id and version")
+    if {"endpoint_roles", "port_type", "port_types"} & options.keys():
+      raise ValueError("port types derive from direction and declared endpoints")
     port = Port(name, codec, contract=copy.deepcopy(contract), **options)
     if any(
       type(value) is not bool for value in (port.required, port.owner_only, port.hidden)
@@ -171,6 +189,8 @@ class Setup:
 
     if name in self.outputs:
       raise ValueError("duplicate SDK output")
+    if "handler" in options:
+      raise ValueError("SDK output cannot declare an input handler")
     options.setdefault("required", False)
     options.setdefault("cardinality", "many")
     self.outputs[name] = self._port(name, model, **options)
@@ -210,6 +230,10 @@ class Setup:
     }
     if feedback is not None:
       descriptor["feedback"] = feedback
+    self.inputs[input] = self.inputs[input].bind_endpoint(role)
+    self.outputs[output] = self.outputs[output].bind_endpoint(role)
+    if feedback is not None:
+      self.outputs[feedback] = self.outputs[feedback].bind_endpoint(role)
     self.endpoints[name] = descriptor
 
   def timer(self, name: str, *, hz: float, callback: Any) -> None:
@@ -349,12 +373,6 @@ class CompiledNode:
         {k: v for k, v in endpoint.items() if k != "handler"}
         for endpoint in endpoints.values()
       ]
-      roles = {endpoint["role"] for endpoint in endpoints.values()}
-      if catalog["inputs"]:
-        roles.add("subscriber")
-      if catalog["outputs"]:
-        roles.add("publisher")
-      catalog["interaction_roles"] = sorted(roles)
     catalog["capabilities"].extend(
       "owner_bridge_output_v1:" + p.name
       for p in self.outputs.values()
@@ -377,6 +395,10 @@ class CompiledNode:
     if self.implementation == "built_in":
       catalog["implementation"] = {"kind": "built_in"}
       catalog.pop("service_inputs")
+    catalog["capabilities"].extend(
+      f"owner_dependency_v1:{name}"
+      for name in getattr(self.cls, "owner_dependencies", ())
+    )
     if self.availability is not None:
       catalog["availability"] = self.availability
     if self.package_required is not None:

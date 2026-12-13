@@ -51,6 +51,7 @@ _PRIVATE_PATTERNS = (
     "config/isos/custom/*",
     "config/custom/*",
     "config/ei/custom/*",
+    "config/ei/prompt.md",
     "config/.graph-migration.lock",
     "config/.graph-binding-recovery.lock",
     "ei/captures/*",

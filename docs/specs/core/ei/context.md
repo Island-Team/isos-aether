@@ -6,18 +6,34 @@ Cognition combines admitted observations, Mission state, and retained evidence i
 
 **Runtime scope.** This page describes reusable domain mechanisms. The current graph owner and its explicit node composition are described in [runtime supervision][doc:design.ei.runtime.runtime]; the retired standalone Agent no longer starts these services automatically.
 
+## Environment configuration
+
+The [Observations and Environment nodes][doc:nodes.ei.cognition.context] use the graph’s authored pool sources. The EI owner binds the Run-local `system2_state_v1` store to a single Environment instance through the configured upstream links. History and execution status are read during assembly. Model results travel to Mission and Bridge, with no return edge to either Context node.
+
+Node inspection reports `owner_dependency_v1:system2_state_v1` for consumers of this state. This dependency grants no execution authority. Each Environment reserves one explicit request until inference completes. The store retains up to 16 user messages (first 512 characters each), the latest two sets of request evidence for single use by Execute, and the latest history and execution status. Stop clears the store.
+
+Edit [prompt.md](../../../../config/prompt.md) in the selected EI configuration directory. Apply captures its exact UTF-8 bytes (up to 1 MiB). At Run initialization the EI owner reads the applied file once, validates it and shares an immutable Environment template across built-ins. Invalid or missing blocks prevent startup. Apply and launch again to use changes.
+
+The `Environment` section defines the System 2 model input. For explicit text requests the first system message combines `Task`, `Verify` and `Limits` in document order. With no pending text, `Observe` asks for a short description without commands. The `history` record includes available conversation history and execution status.
+
+The `Messages` list orders the remaining records. Keep the stable capabilities first and the high-rate observations last. The middle two entries can trade places. Each key appears exactly once. The owner supplies complete records as literal values, so text inside a record cannot add another template slot.
+
+```markdown
+### Messages
+
+- {capabilities}
+- {goal}
+- {history}
+- {observations}
+```
+
 ## Message shape and budgets
 
 `core/cognition/context/runtime.py` owns the supervised `context_entry` publication loop. `builder.py` owns reusable context assembly; `order.py` owns `ChangeOrder`, which persists section-change counters separately from rendered text. The package `__init__.py` explicitly exports the established `ContextBuilder` and `context_entry` services. Graph part/compiler declarations and their adapters remain under `node/cognition/context/`.
 
-Every call contains a lane-specific `system` message followed by one `user` message. Static instructions never contain live values. Mission state, perception, results, recall, and other changing values are all in the final user message.
+Each reusable Agent lane call contains a lane-specific `system` message followed by one `user` message. Static instructions never contain live values. Mission state, perception, results, recall, and other changing values are all in the final user message.
 
-The shipped [prompt.toml](../../../../config/prompt.toml) defines the static instructions and section formats. Its dynamic budget leaves room in the [model preset’s context window][doc:sdk.ei.library.settings] for those instructions and generation.
-
-```toml
-version = "4"
-token_budget = 32768
-```
+The Markdown header sets version `4` and a dynamic budget of 32,768 tokens for these lanes. It leaves room in the [model preset’s context window][doc:sdk.ei.library.settings] for static instructions and generation. Under each lane heading, use `### static name priority` for instructions in document order, then `### dynamic kind priority` for a template containing one `{data}` slot and a blockquote with its empty value. The shared `context` section contains only dynamic entries.
 
 ```mermaid
 flowchart LR
@@ -36,7 +52,7 @@ Admitted observations enter a bounded `ContextSnapshot`. Each agent lane assembl
 
 Shared context may include environment, discovered hardware identifiers, skills, primitives, mode, backend status, perception, pending Missions, faults, and the newest hearing. Higher retention priority survives budget pressure longer. Empty, omitted, malformed, stale, and unavailable values are labelled rather than invented.
 
-The shared dynamic sections have the following shipped retention priorities. Each section in the TOML also supplies its format and empty-state text.
+The shared dynamic sections have the following shipped retention priorities. Each section in the Markdown file also supplies its format and empty-state text.
 
 | Section | Priority |
 | --- | ---: |
@@ -159,21 +175,10 @@ There is no fixed Mission history or Plan-step count limit. When Mission-owned t
 
 [Node design][doc:nodes.ei.cognition.context] describes the registered node behavior.
 
-## Direct robot control projection
-
-The [explicit robot context node][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02] owns a separate consumer projection from the Mission language renderer above. Direct hardware control needs actual joint/pose/channel values together with units, frames and positive directions, so this consumer keeps exact typed snapshot members. Known pose and joint types receive deterministic semantic summaries; unknown types remain labelled typed source values. It never derives an object-held assertion from gripper position.
-
-Its request keeps instructions and admitted capability definitions first, retained operator intent next, and available control IDs, live evidence, bounded last-action receipts and goal command counts, request identity and the bounded image last. Source clocks remain separate from pool residence age. Availability affects the volatile suffix; it does not reorder the stable capability prefix. The context node publishes the selected image separately before its text prompt; the llama node copies it before inference and holds no pool borrow during model computation. Per-control prerequisite checks and owner admission remain separate from rendering. This consumer does not replace Mission context, a belief builder or an independent success evaluator.
-
-Large object/detection summaries report an exact omitted count rather than creating retrieval handles.
-
-The opt-in robot task consumer uses lossless compact model records and a dedicated large request carrier. Its model-token admission is separate from transport bytes; complete capabilities, necessary observations and baseline evidence remain available. See the owning robot context interface for protocol, graph migration and failure behavior.
-
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei.md>
 [doc:design.ei.cognition.context:zh]: <../../../../docs_cn/specs/core/ei/context_cn.md>
 [doc:design.ei.runtime.runtime]: <supervision.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
-[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 [doc:sdk.ei.library.settings]: <library.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->

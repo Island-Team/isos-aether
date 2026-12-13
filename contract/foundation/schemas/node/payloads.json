@@ -114,6 +114,7 @@
     "semantic_action.v0.1.schema.json",
     "stop_latch.v0.2.schema.json",
     "stop_request.v0.2.schema.json",
+    "string.v0.1.schema.json",
     "tactile_sample.v0.2.schema.json",
     "text_message.v0.1.schema.json",
     "torso_orientation_command.v0.1.schema.json",
@@ -1317,6 +1318,22 @@
         "id": "ei.stage.status@v0.1",
         "schema": {
           "$ref": "ei.stage.status.v0.1.schema.json"
+        }
+      }
+    },
+    {
+      "group": "ei",
+      "owner": "ei",
+      "preserve_local_refs": false,
+      "descriptor": {
+        "id": "string@v0.1",
+        "version": "0.1",
+        "codec": "json_v1",
+        "media_type": "application/json",
+        "max_payload_bytes": 65536,
+        "purpose": "A bounded Unicode string encoded as a JSON scalar.",
+        "schema": {
+          "$ref": "string.v0.1.schema.json"
         }
       }
     },

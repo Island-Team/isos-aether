@@ -1,5 +1,5 @@
 # EI configuration. Comments document the built-in settings. The shipped
-# prompt.toml and eos.toml contain active template and resource definitions.
+# prompt.md and eos.toml contain active template and resource definitions.
 # Managed EI reads the deployment projection verified at Apply. Configure its
 # selected program and node settings through the saved graph and manager.
 # The settings below are retained for configuration readers and explicit

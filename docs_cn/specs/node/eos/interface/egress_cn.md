@@ -49,13 +49,15 @@
 
 完整 JSON 输出（含能力和诊断）上限为 32768 字节。每个资源使用 latest 选择和 copy 访问，且必须绑定单样本上限不超过 32768 字节的状态池。每个绑定至少预留 262144 复制字节，用于组合 JSON 工作区和短暂源读取；默认配额也可使用。超限快照返回 `pool_snapshot_size_exceeded`。不可变媒体放在独立图像池中；用 `eos.interface.egress.image_snapshot@v0.2` 通过独立准入的二进制媒体通道将图像传给 EI。Stop 同样阻止仅诊断读取和晚到发布。状态输出不能授予执行器权限。
 
-显式 EOS→EI 路由为 `snapshot` → `ei.bridge.command.robot@v0.2.snapshot`。所有者私有 `POST /v1/observe` 对已准入接口节点返回 `outputs[].output.payload`；`latest_output` 读取已发布的 `snapshot`。二者要求当前 run/revision 并保持既有所有者准入。预热读取不会触发硬件采集。
+**System 2。** 将同一个 `snapshot` 输出绑定到 `ei.cognition.context.observations@v0.2` 与 `ei.bridge.command.execute@v0.2` 的 `snapshot` 输入。Observations 将快照转发给 Environment，Execute 从同一来源检查最新观测。资源就绪时，池发布并缓存首个获准快照。新观测、可用性变化或诊断变化会生成新快照。重复读取相同证据不会再次发布。交付使用最新一代值，慢速消费者可能略过中间状态。
+
+**检查。** 所有者私有 `POST /v1/observe` 对已准入接口节点返回 `outputs[].output.payload`；`latest_output` 读取已发布的 `snapshot`。二者要求当前 run/revision 并保持既有所有者准入。预热读取不会触发硬件采集。
 
 <a id="image_snapshot--缓存图像桥接"></a>
 
 ## image_snapshot — 缓存图像桥接
 
-`eos.interface.egress.image_snapshot@v0.2` 只有一个 `frame` 输出（`image_frame@v0.2`，Unix socket 事件，image 类），没有图输入或设置，要求 `data` 资源绑定到视觉池。通用池宿主读取 latest/newer 缓存并保留完整图像载荷；读取此接口不会触发硬件采集或推进仿真。两个快照接口都声明 Unix socket 桥和到 EI 通用机器人节点的显式路由。既有 `eos.pool.vision.export@v0.2.data` 保持本地进程内契约。跨 EI 图像绑定使用独立准入的二进制媒体通道，只允许 latest/newer；超限图像返回拒绝而不静默丢弃。Stop 和新鲜度遵循池契约。
+`eos.interface.egress.image_snapshot@v0.2` 只有一个 `frame` 输出（`image_frame@v0.2`，Unix socket 事件，image 类），没有图输入或设置，要求 `data` 资源绑定到视觉池。通用池宿主读取 latest/newer 缓存并保留完整图像载荷；读取此接口不会触发硬件采集或推进仿真。在 System 2 中，将 `frame` 连接到 Observations 节点的可选 `image` 输入，再将该节点的 `image` 输出连接到 Environment。既有 `eos.pool.vision.export@v0.2.data` 保持本地进程内契约。跨 EI 图像绑定使用独立准入的二进制媒体通道，只允许 latest/newer；超限图像返回拒绝而不静默丢弃。Stop 和新鲜度遵循池契约。
 
 模型相机媒体复用 UI 媒体通道有界二进制 `vision_subscribe` 帧格式。对于 `image_snapshot`，票据的两个路径都是接口节点自身，源端口为 `frame`；EOS 校验活动运行及已准入接口。原生 worker 按资源的新鲜度与复制额度读取绑定的 vision pool，并在发送 JPEG 字节前释放不可变资源。EI 读取一帧后关闭订阅，再执行推理。相机分辨率与 JPEG 质量保持原样。32768 字节语义／状态导出上限不适用于此二进制图像通道；pool 样本上限、源输出上限和模型节点的图像／请求限制仍然生效。图像绑定不会持续向 EI 推送 base64 JSON。
 

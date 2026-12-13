@@ -289,7 +289,7 @@ Web 编辑器从图库打开一个命名文件，并合并经修订检查的归�
   "layout": {
     "schema_version": "0.1.0",
     "positions": {
-      "ei/cognition/context/robot": {
+      "ei/cognition/context/environment": {
         "x": 1750,
         "y": 420
       }
@@ -1018,7 +1018,9 @@ IsosUI 通过 `POST /api/isos/v1/nodes/events` 将注册按钮节点的一次通
 
 活动运行使用旧版保存修订时，接口返回 `graph_fence_stale`（409）。IsosUI 保持监视为空，直到旧运行停止或恢复并运行已保存的图。
 
-`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
+`GET /api/isos/v1/monitor/text` 返回 `{run_id,revision,monitors}`。每个已准入的 [文本监控节点][doc:node.isos-ui.text] 对应 `{monitor_path,source_path,messages}`，`monitor_path` 指向 `hear_text` 节点，`source_path` 指向 EI 对话桥。图中 `speak_text → text` 只传递字符串。轮询响应中的 `messages` 为 `text_message@v0.1` 数组，包含来源和消息 ID，便于客户端去重。归属方不可用或回复过期时为 `null`。运行不可用或修订过期时拒绝读取。
+
+`GET /api/isos/v1/monitor/models` 返回活动运行中所选 IsOS 模型监视节点的快照。传输节点直接接收模型的 `info`，并从同一模型直接或经一个 [Parse 桥][doc:nodes.ei.bridge.command] 接收 `result`。返回的 `source_path` 始终指向原始模型。归属方回复不可用时保留该节点条目，`result` 为 `null`，`info` 为 `{"status":"unavailable","error_code":"model_monitor_unavailable"}`。同一响应继续返回其他正常监视节点的结果。
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
@@ -1082,27 +1084,24 @@ target = "127.0.0.1:18003"
 
 服务定义不提供软件包特定解析器，也不绕过图节点的通用软件包贡献路径。
 
-<a id="robot-input"></a><a id="doc-interfaces-server-isos-robot-input"></a>
+<a id="text-input"></a><a id="doc-interfaces-server-isos-text-input"></a>
 
-## POST /api/isos/v1/nodes/robot
+## POST /api/isos/v1/nodes/text
 
-通过已认证的本地 UI 提交操作员文本及显式机器人会话操作。请求上限为 65,536 字节。[客户端类型](../../../contract/isos/client/robot.v0.2.ts)声明 `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`。`op` 支持 `goal`、`start`、`stop` 与 `status`。`event_id` 使用 Foundation 身份格式，成功时由 IsOS 在响应中回显。仅 `goal` 携带 `text`，字段须符合[文本节点限制][doc:nodes.isos.ui.input]。重试同一目标时复用原有身份及文本。
+通过 [UI 发送节点][doc:node.isos-ui.text] 提交操作员文本。[客户端类型](../../../contract/isos/client/text-input.v0.1.ts) 指定当前 Run、已应用修订和发送节点。IsOS 要求发送节点的 `text` 输出唯一连接到 [Environment][doc:nodes.ei.cognition.context] 的 `hear_text`。EI 收到原始字符串，来源和事件标识由投递信封携带。重试时复用相同事件标识与原文。
 
-对 `goal`，`node` 指向选中的 IsOS 文本源，必须存在唯一的 `text → controller.goal` 图绑定（支持直接来源、来源列表和含速率的包装）。IsOS 在投递前分配来源元数据，通过注册的 Rust 输入节点构造并保留载荷。其他操作的 `node` 指向已准入的 `ei.cognition.context.robot_event@v0.2` 控制器或旧版 `ei.bridge.command.robot@v0.2`；目标不唯一时拒绝。Start 和 Stop 传递含请求 ID 的 `model_control@v0.2`，status 只读。EI 接收私有 `robot-input` 或 `robot-status` 操作。显式上下文控制器构建上下文并管理会话；图将 llama 文本经 EI 命令桥传给 EOS 入口及 Dispatcher。IsOS 不调用推理或提交硬件命令。正常 IsOS data 信封中的响应为 EI 回复，包含 `ok:true`、`run_id`、`revision` 和 `status` 中的会话状态；`status.session_active` 表示控制器是否持有活动处理会话。Workbench 在目标接收后据此判断是否发送 Start。接收确认不能证明目标完成。 显式开启单请求任务模式时，普通目标文字排队独立工作，文本节点还承载明确关联的追问回复；子协议和任务状态由 Context 节点定义。EI 输入拒绝返回 HTTP 422 和 `error.code:"robot_input_rejected"`；可选 `error.details.reason` 为最多 512 字符的节点拒绝原因，例如队列已满或追问已过期。网页展示该原因，不自动重放被拒绝的修改请求。
+接收成功只确认已投递给 EI。模型完成、文本回复和命令执行是独立事件。Run 或修订过期返回 409。EI 拒绝时返回 422 和 `text_input_rejected`。
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 1,
   "run_id": "run-42",
   "active_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-  "node": "isos/ui/text/command",
-  "op": "goal",
+  "node": "isos/ui/text/speak_text",
   "event_id": "id1_0123456789abcdef0123456789abcdef",
-  "text": "将可用夹爪向上移动一小段距离。"
+  "text": "What can you see?"
 }
 ```
-
-无效 JSON 或字段返回 400，超大请求返回 413，过期运行/图身份或冲突消息归属返回 409，未声明路由或 EI 拒绝返回 422，传输不可用或响应身份不符返回 503。沿用本机 Host、Origin 和认证检查。status 可以读取降级的当前运行，不能启动执行。会话 Stop 取消 EI 会话，完整物理停止结果仍由部署 Stop 负责。
 
 <a id="vision-camera-control"></a><a id="doc-interfaces-server-isos-post-apiisosv1visioncontrol"></a>
 
@@ -1134,7 +1133,7 @@ Monitor 的虚拟相机控制使用现有认证。请求包含当前 `run_id`、
 
 端点操作使用活动运行及修订围栏。port 选择已准入的端点；call 与 action_send 的 payload 是该端点声明的请求类型。回复含 id、status、result 以及可用反馈。info 的 debug_capabilities 按操作报告端点可用性和原因。EOS 服务的结果类型为 `command_receipt@v0.2` 时，调用 ID 作为 `result.event_id` 返回。
 
-list 返回 nodes（规范 node、node_type、owner、owner_state）及保存 revision、run_id、active_revision。info 增加完整实例 instance 和注册 definition，包含端口和设置默认值；connections 列出输入及输出图边。data_types 按准确数据类型 ID 汇总输入输出端口绑定，提供完整注册 descriptor 与独立 provenance（origin 为 canonical 或 package，包来源附固定包信息）。缺失定义报告 available:false；描述符上限属于声明，不代表归属方报告的运行时有效覆盖。owner_state 表示进程可用性，不代表每个节点的健康。检查时可见保存版本与活动版本的差异；echo/pub 拒绝该差异。
+list 和 info 都返回 `node_type_path`（斜线路径）和 `definition_id`（版本化定义）。目录与 info 的定义均提供[端口类型][doc:sdk.node.node-ports]。list 返回 nodes（规范 node、node_type、owner、owner_state）及保存 revision、run_id、active_revision。info 增加完整实例 instance 和注册 definition，包含端口和设置默认值；connections 列出输入及输出图边。data_types 按准确数据类型 ID 汇总输入输出端口绑定，提供完整注册 descriptor 与独立 provenance（origin 为 canonical 或 package，包来源附固定包信息）。缺失定义报告 available:false；描述符上限属于声明，不代表归属方报告的运行时有效覆盖。owner_state 表示进程可用性，不代表每个节点的健康。检查时可见保存版本与活动版本的差异；echo/pub 拒绝该差异。
 
 echo 返回 sample（无更新保留数据时为 null）、dropped、node、port、node_type、data_type、run_id、revision、origin:"debug" 以及 IsOS received_at（UTC 接收时间，不是测量时间）。样本包含 sequence 和 output:{port,payload}。EI 还提供宿主 published_monotonic_ns；原始源时钟保留在类型化载荷中。CLI 将 list/info 回复限制为 4 MiB，将 echo/pub 回复限制为 256 KiB。EI 和原生 EOS 仅保留最新值；dropped 计算非零游标之后被覆盖的发布数，首次读取为零。EOS mock 无法精确计数时可返回 null。媒体和超过 64 KiB 的值以 {summary:true,encoded_bytes} 表示。echo 不触发新的硬件采集。EOS 缓存沿用 60 秒最大保留年龄。
 
@@ -1164,8 +1163,10 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:interfaces.server.isos.dependent-stop-contract]: <#依赖停止契约>
 [doc:interfaces.server.isos:en]: <../../../docs/api/server/isos.md>
 [doc:isos.first-use]: <../../start_cn.md>
+[doc:node.isos-ui.text]: <../../specs/node/isos/ui/text_cn.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context_cn.md>
 [doc:nodes.isos]: <../../architecture_cn.md#doc-specs-nodes-isos>
-[doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>
 [doc:packages]: <../../start/packages_cn.md>
 [doc:project.deployment-lifecycle]: <../../../README_cn.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <../node/foundation_cn.md>
@@ -1173,6 +1174,7 @@ pub 要求已应用的[调试输入允许列表][doc:sdk.node.debug-input-admiss
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk_cn.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk_cn.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection_cn.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.node-ports]: <../node/declaration_cn.md#doc-sdk-node-node-ports>
 [doc:sdk.node.requirements]: <../node/saved-instances_cn.md#doc-sdk-node-requirements>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances_cn.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration_cn.md#doc-sdk-node-settings-and-selectors>

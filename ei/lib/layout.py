@@ -102,7 +102,7 @@ class Layout:
     if component == "ei" and not self.uses_default_etc:
       if any(
         (self.etc / name).is_file()
-        for name in ("ei.toml", "prompt.toml", "eos.toml", "isos.toml", "ui.toml")
+        for name in ("ei.toml", "prompt.md", "eos.toml", "isos.toml", "ui.toml")
       ):
         return self.etc
       return self.etc / _component(component)

@@ -61,7 +61,7 @@ describe('file-style libraries', () => {
     let selectedPin = ''; let selectedType = ''; let refreshed = 0;
     const view = mount(<PackageLibrary installed={installed} types={[first, second]} selectedPin="" selectedType="" lang="en" onSelectPackage={(pin) => { selectedPin = pin; return true; }} onSelectType={(key) => { selectedType = key; }} onRefresh={() => { refreshed += 1; }} />);
     expect(view.host.querySelectorAll('.node-package-library__entry')).toHaveLength(3);
-    expect(view.host.textContent).toContain('This package contributes no node types.');
+    expect(view.host.textContent).toContain('This package contributes no definitions.');
     act(() => (view.host.querySelectorAll('.node-package-library__entry')[1].querySelector(':scope > summary') as HTMLElement).click());
     expect(selectedPin).toBe('vendor/driver@0.2.2');
     act(() => (view.host.querySelectorAll('.node-package-library__entry')[1].querySelector('button.node-library-type') as HTMLButtonElement).click());

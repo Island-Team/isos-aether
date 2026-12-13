@@ -1,7 +1,16 @@
 import type { LogLine } from './node-graph';
 
-function visible(value: string): string {
-  return value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/[\u0000-\u001f\u007f]/g, (character) => character === '\n' ? '\\n' : character === '\t' ? '\\t' : `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`);
+export function visible(value: string): string {
+  return value
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, (character) =>
+      character === '\n'
+        ? '\\n'
+        : character === '\t'
+          ? '\\t'
+          : `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    );
 }
 
 /** Presentation changes neither the canonical source nor the structured record. */

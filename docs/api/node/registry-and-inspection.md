@@ -49,6 +49,8 @@ With the manager serving the mock control graph, inspect the same EI input from 
 isos node info ei/bridge/input/trigger --json
 ```
 
+**Identity and ports.** `node_type_path` gives the Workbench node type, here `ei/bridge/input/trigger`. `definition_id` gives its versioned definition. Inspect the [port types][doc:sdk.node.node-ports] on `definition.inputs` and `definition.outputs`.
+
 - **Authored configuration.** `node` and `instance` identify the saved entry. `connections` lists its incoming and outgoing references. `revision` identifies the saved graph.
 - **Selected declaration.** `definition` is the registered type matching that instance and its package selection. `data_types` gives the payload descriptors and provenance for the bound ports. Use these fields for declared types, codecs and byte bounds.
 - **Observed state.** Compare `revision` with `active_revision` and check `run_id` to identify the running graph. `owner_state` describes the owner process. `debug_capabilities` reports operation availability and reasons under the current run, graph opt-ins and owner admission.
@@ -84,6 +86,7 @@ Only software nodes outside the Dispatcher layer may admit debug input; hardware
 [doc:sdk.native]: <native.md>
 [doc:sdk.node.graph-edges]: <data-and-connections.md#doc-sdk-node-graph-edges>
 [doc:sdk.node.node-data-types]: <../type/descriptors.md#doc-sdk-node-node-data-types>
+[doc:sdk.node.node-ports]: <declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.node.registry-and-inspection:zh]: <../../../docs_cn/api/node/registry-and-inspection_cn.md>
 [doc:sdk.node.type]: <declaration.md#doc-sdk-node-type>
 [doc:sdk.node.unified-datatype-registration]: <../type/descriptors.md#doc-sdk-node-unified-datatype-registration>

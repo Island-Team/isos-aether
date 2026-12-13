@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from scripts.ei import check_northbound_schemas as northbound
 
 

@@ -2,7 +2,7 @@
 
 [English][doc:sdk.node.saved-instances:en] | [API][doc:interfaces] > 保存的节点实例
 
-保存的节点实例选择一个已注册的节点类型，并在图中记录实例配置。保存图也记录部署准入所用的软件包选择和要求。
+工作台将保存的斜线路径显示为**节点类型**，将带版本的点分标识显示为**定义**。图格式 `0.2.1` 仍使用 `node_type` 字段保存定义 ID。已有图和连接可直接使用。保存图也记录部署准入所用的软件包选择和要求。
 
 <a id="instance"></a><a id="instance--保存的节点实例"></a><a id="doc-sdk-node-saved-node-instance"></a>
 
@@ -12,7 +12,7 @@
 
 | 字段 | 含义 |
 | --- | --- |
-| `nodes` 映射键、`node_type` | 规范实例路径和注册的包装类型。 |
+| `nodes` 映射键、`node_type` | 节点类型路径和注册的定义 ID。 |
 | `label`、`description` | 展示文本。`label` 须为非空白字符串；`description` 可省略或为空字符串。 |
 | `settings` | 仅包含所选类型声明的设置。 |
 | `hardware_id` | 软件包服务型 EOS 硬件节点可选的机器人内引用。保存的节点仍保留其图路径。见[硬件绑定][doc:sdk.eos.hardware]。 |

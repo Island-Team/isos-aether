@@ -58,6 +58,8 @@ fn isos_owner_keeps_declared_identity_and_uses_shared_validated_lifecycle() {
   assert_eq!(metadata["core"], "isos");
   assert_eq!(metadata["kind"], "ui");
   assert_eq!(metadata["inputs"][0]["delivery_mode"], "stream");
+  assert_eq!(metadata["inputs"][0]["port_type"], "sub");
+  assert_eq!(metadata["outputs"][0]["port_type"], "pub");
   assert_eq!(
     metadata["inputs"][0]["description"],
     "Admitted sample stream"
@@ -163,4 +165,68 @@ fn port_annotations_require_a_declared_endpoint() {
   assert!(setup
     .output_delivery("absent", DeliveryMode::Event)
     .is_err());
+}
+
+#[test]
+fn port_types_follow_explicit_endpoint_links_without_changing_operations() {
+  let mut node = json!({
+    "interaction_roles":["action","service"],
+    "inputs":[{"name":"request"},{"name":"feedback"},{"name":"ordinary"}],
+    "outputs":[{"name":"reply"},{"name":"feedback"},{"name":"ordinary"},{"name":"ack"}],
+    "endpoints":[
+      {"name":"check","role":"service","input":"request","output":"reply"},
+      {"name":"execute","role":"action","input":"request","output":"reply","feedback":"feedback"},
+      {"name":"query","role":"service","input":"request","output":"ack"}
+    ]
+  });
+  validate_endpoints(&node).unwrap();
+  let operations = declared_operations(&node);
+  project_port_types(&mut node);
+  validate_endpoints(&node).unwrap();
+  assert_eq!(declared_operations(&node), operations);
+  for direction in ["inputs", "outputs"] {
+    assert_eq!(node[direction][0]["port_type"], "action");
+    assert_eq!(
+      node[direction][0]["port_types"],
+      json!(["action", "service"])
+    );
+    assert!(node[direction][1].get("port_types").is_none());
+  }
+  assert_eq!(node["inputs"][1]["port_type"], "sub");
+  assert_eq!(node["inputs"][2]["port_type"], "sub");
+  assert_eq!(node["outputs"][1]["port_type"], "action");
+  assert_eq!(node["outputs"][2]["port_type"], "pub");
+  assert_eq!(node["outputs"][3]["port_type"], "service");
+  let mut typed = node.clone();
+  typed.as_object_mut().unwrap().remove("interaction_roles");
+  validate_endpoints(&typed).unwrap();
+  typed["outputs"][1]
+    .as_object_mut()
+    .unwrap()
+    .remove("port_type");
+  assert!(validate_endpoints(&typed).is_err());
+  let mut reversed = node.clone();
+  reversed["endpoints"].as_array_mut().unwrap().reverse();
+  project_port_types(&mut reversed);
+  assert_eq!(reversed["inputs"], node["inputs"]);
+  assert_eq!(reversed["outputs"], node["outputs"]);
+  for (path, invalid) in [
+    ("/inputs/0/port_types", json!(["service", "action"])),
+    ("/inputs/0/port_type", json!("service")),
+    ("/outputs/1/port_type", json!("pub")),
+    ("/outputs/2/port_type", json!("action")),
+    ("/inputs/1/port_type", json!("pub")),
+  ] {
+    let mut rejected = node.clone();
+    *rejected.pointer_mut(path).unwrap() = invalid;
+    assert!(validate_endpoints(&rejected).is_err());
+  }
+  node["inputs"][0]
+    .as_object_mut()
+    .unwrap()
+    .remove("port_types");
+  assert!(validate_endpoints(&node).is_err());
+  assert!(
+    validate_endpoints(&json!({"inputs":[{"name":"service","port_type":"service"}]})).is_err()
+  );
 }

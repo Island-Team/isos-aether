@@ -24,36 +24,101 @@ const status: ProcessStatus = { schema_version: '1.0.0', state: 'running', run_i
 class Socket { static all: Socket[] = []; onopen: (() => void) | null = null; onmessage: ((event: { data: ArrayBuffer }) => void) | null = null; onclose: (() => void) | null = null; onerror: (() => void) | null = null; sent: string[] = []; closed = false; constructor(public url: string) { Socket.all.push(this); } send(value: string) { this.sent.push(value); } close() { this.closed = true; } }
 let container: HTMLDivElement; let root: ReturnType<typeof createRoot>;
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('WebSocket', Socket); vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ schema_version: '0.1.0', ok: true, data: { run_id: 'run-1', revision, bindings: [binding] }, error: null }) }))); vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:front'), revokeObjectURL: vi.fn() })); Socket.all = []; container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container); });
-afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-it('sends and starts the saved goal during a data-admitted degraded run', async () => {
-  const commandGraph = {
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+it('sends text once during a data-admitted degraded run', async () => {
+  const chatGraph = {
     ...graph,
     cores: {
-      isos: { layers: { ui: { groups: { text: { nodes: { goal: { id: 'goal', node_type: 'isos.ui.text.input@v0.2', label: 'Goal', description: '' } } } } } } },
-      ei: { layers: { cognition: { groups: { context: { nodes: { robot: { id: 'robot', node_type: 'ei.cognition.context.robot_event@v0.2', label: 'Context', description: '', inputs: { goal: { node: 'isos/ui/text/goal', output: 'text' } } } } } } } } },
+      isos: {
+        layers: {
+          ui: {
+            groups: {
+              text: {
+                nodes: {
+                  sender: {
+                    id: 'sender',
+                    node_type: 'isos.ui.text.speak_text@v0.2',
+                    label: 'Sender',
+                    description: '',
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      ei: {
+        layers: {
+          cognition: {
+            groups: {
+              context: {
+                nodes: {
+                  environment: {
+                    id: 'environment',
+                    node_type: 'ei.cognition.context.environment@v0.2',
+                    label: 'Context',
+                    description: '',
+                    inputs: { hear_text: { node: 'isos/ui/text/sender', output: 'text' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     },
   };
-  const fetchRobot = vi.fn(async (_url: string, init: RequestInit) => {
+  const submitText = vi.fn(async (_url: string, init: RequestInit) => {
     const input = JSON.parse(String(init.body));
-    return { ok: true, json: async () => ({ schema_version: '0.1.0', ok: true, error: null,
-      data: { run_id: input.run_id, revision: input.active_revision, event_id: input.event_id, status: { session_active: input.op === 'start' } },
-    }) };
+    return {
+      ok: true,
+      json: async () => ({
+        schema_version: '0.1.0',
+        ok: true,
+        error: null,
+        data: { run_id: input.run_id, revision: input.active_revision, event_id: input.event_id },
+      }),
+    };
   });
-  vi.stubGlobal('fetch', fetchRobot);
+  vi.stubGlobal('fetch', submitText);
   const admitted: ProcessStatus = { ...status, state: 'degraded', data_admission_open: true };
-  await act(async () => root.render(<GraphVision {...monitorProps} lang="en" graph={commandGraph} revision={revision} status={admitted} visible />));
+  await act(async () =>
+    root.render(
+      <GraphVision
+        {...monitorProps}
+        lang="en"
+        graph={chatGraph}
+        revision={revision}
+        status={admitted}
+        visible
+      />,
+    ),
+  );
   const field = container.querySelector('textarea')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Inspect');
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  const send = container.querySelector<HTMLButtonElement>('.robot-command button')!;
+  const send = container.querySelector<HTMLButtonElement>('.monitor-chat form button')!;
   expect(send.disabled).toBe(false);
   await act(async () => send.click());
-  const actions = fetchRobot.mock.calls.map(([, init]) => JSON.parse(String(init.body))).filter(input => input.op !== 'status');
-  expect(actions.map(input => [input.op, input.node])).toEqual([['goal','isos/ui/text/goal'], ['start','ei/cognition/context/robot']]);
-  expect(actions[1].event_id).toBe(actions[0].event_id);
-  expect(container.textContent).toContain('Accepted');
+  expect(submitText).toHaveBeenCalledTimes(1);
+  const [url, init] = submitText.mock.calls[0];
+  expect(url).toMatch(/\/nodes\/text$/);
+  expect(JSON.parse(String(init.body))).toEqual({
+    schema_version: 1,
+    node: 'isos/ui/text/sender',
+    text: 'Inspect',
+    event_id: expect.any(String),
+    run_id: 'run-1',
+    active_revision: revision,
+  });
+  expect(container.querySelector('li.is-outgoing')?.textContent).toContain('Inspect');
 });
 
 it('subscribes by monitor and clears matching frames on Stop', async () => {

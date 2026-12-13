@@ -10,7 +10,7 @@ use crate::{valid_segment, NodeKind, NodeProfile, PackageRef, ProfileError};
 
 static TYPE_IDL: LazyLock<jsonschema::Validator> = LazyLock::new(|| {
   let source: serde_json::Value = serde_json::from_str(include_str!(
-    "../../../contract/foundation/schemas/graph/node-type.v2.schema.json"
+    "../../../contract/foundation/schemas/graph/node-type.v3.schema.json"
   ))
   .expect("embedded node type IDL is JSON");
   jsonschema::validator_for(&source).expect("embedded node type IDL is valid")
@@ -143,6 +143,10 @@ pub enum PortCardinality {
 #[serde(deny_unknown_fields)]
 pub struct Port {
   pub name: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub port_type: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub port_types: Option<Vec<String>>,
   pub data_type: PortDataType,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub contract: Option<PortContractRef>,
@@ -2062,6 +2066,7 @@ mod sync_routes_tests {
     node.capabilities = vec!["eos_sdk_sync_v1".into()];
     node.bridge = None;
     node.inputs = node.outputs.clone();
+    node.inputs[0].port_type = Some("sub".into());
     node.inputs[0].name = "reading".into();
     node.outputs[0].name = "value".into();
     node.implementation = Some(ImplementationDescriptor {

@@ -69,7 +69,9 @@ def test_shared_frame_golden_corpus(filename: str, valid: bool) -> None:
 
   from isos_foundation.transport import recv_frame
 
-  cases = json.loads((ROOT / "contract/foundation/transport/fixtures" / filename).read_text())
+  cases = json.loads(
+    (ROOT / "contract/foundation/transport/fixtures" / filename).read_text()
+  )
   for case in cases:
     sender, receiver = socket.socketpair()
     try:

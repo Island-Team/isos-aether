@@ -14,10 +14,14 @@ from ei.lib.clock import SYSTEM_CLOCK
 from ei.lib.http import HttpCall, HttpError
 from ei.lib.node import NodeContext, Reject, Runtime, compile_node
 from ei.node.cognition.model.anthropic import AnthropicSettings
-from ei.node.cognition.model.llama import GraphInference, LlamaInference
-from ei.node.cognition.model.openai import OpenAIInference
+from ei.node.cognition.model.llama import (
+  GraphInference,
+  GraphInferenceSettings,
+  LlamaInference,
+)
+from ei.node.cognition.model.openai import OpenAIInference, OpenAISettings
 
-SOURCE = "ei/cognition/context/robot"
+SOURCE = "ei/cognition/context/environment"
 
 
 def test_anthropic_settings_default_to_c2_and_accept_explicit_c2():
@@ -29,9 +33,12 @@ def test_anthropic_settings_default_to_c2_and_accept_explicit_c2():
 
 
 @pytest.mark.parametrize("protocol", ["legacy", "unsupported", None])
-def test_anthropic_settings_reject_protocols_outside_c2(protocol):
+@pytest.mark.parametrize(
+  "settings", [GraphInferenceSettings, OpenAISettings, AnthropicSettings]
+)
+def test_models_reject_protocols_outside_c2(settings, protocol):
   with pytest.raises(ValueError):
-    AnthropicSettings.model_validate({"input_protocol": protocol})
+    settings.model_validate({"input_protocol": protocol})
 
 
 def frame(sequence):
@@ -363,7 +370,8 @@ def test_stop_fences_late_response(inference):
     ("openai", {"modalities": "text"}, 1, "text-only inference"),
     ("openai", {"modalities": "text"}, 0, None),
     ("openai", {}, 1, None),
-    ("llama", {}, 2, None),
+    ("llama", {}, 2, "single declared image producer"),
+    ("llama", {}, 1, None),
   ],
 )
 def test_graph_setup_checks_image_binding(provider, settings, source_count, error):

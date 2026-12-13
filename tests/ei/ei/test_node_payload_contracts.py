@@ -6,8 +6,6 @@ import copy
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
-
 from ei.core.system.builtins import claims
 from ei.lib.contracts import (
   MANIFEST,
@@ -17,6 +15,7 @@ from ei.lib.contracts import (
   resolve_catalog,
   source_paths,
 )
+from ei.lib.node import shared_payload
 from ei.node.cognition.model.model import (
   MAX_REQUEST_BYTES,
   MAX_RESULT_BYTES,
@@ -25,6 +24,7 @@ from ei.node.cognition.model.model import (
   InferenceResult,
 )
 from ei.node.node import DATA_TYPES
+from jsonschema import Draft202012Validator
 
 
 def _fixture() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
@@ -112,7 +112,6 @@ def test_ei_consumers_use_exact_canonical_payload_descriptors() -> None:
     descriptor("image_frame@v0.2"),
     descriptor("robot_snapshot@v0.1"),
     descriptor("robot_command@v0.2"),
-    descriptor("command_receipt@v0.2"),
   ]
   # Generated node declarations can discover shared types in a different order.
   # Their identities and complete canonical descriptors must remain exact.
@@ -238,3 +237,14 @@ def test_reference_dag_expansion_is_bounded_by_nodes_and_bytes(
   document["properties"]["escape"] = {"$ref": f"#/$defs/n{levels}"}
   with pytest.raises(ValueError, match="expansion budget exceeded"):
     resolve_catalog(manifest, documents)
+
+
+def test_string_payload_is_a_bounded_json_scalar():
+  codec = shared_payload("string@v0.1")
+  assert codec.encode("  你好！\n") == "  你好！\n"
+  assert codec.validate("x" * 16384) == "x" * 16384
+  for invalid in ({"text": "message"}, None, 42, "", "x" * 16385, "🦾" * 16384):
+    with pytest.raises(ValueError):
+      codec.validate(invalid)
+  with pytest.raises(TypeError):
+    shared_payload("text_message@v0.1").validate("hello")

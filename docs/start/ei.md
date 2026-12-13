@@ -8,7 +8,7 @@ EI owns cognition and execution state. In a managed deployment, IsOS starts EI w
 
 ## Managed Agent startup
 
-[Install a verified release][doc:isos.production] to use its bundled EI runtime, or build from source for development. Configure the model, Robot Context and Bridge nodes in the graph; inspect the effective node settings. Check, Apply and Run through IsOS following first deployment. Use the software demo for a first run. For hardware workflows, configure the external EOS endpoint in the selected profile.
+[Install a verified release][doc:isos.production] to use its bundled EI runtime, or build from source for development. Configure the graph’s model, Context and Bridge nodes and inspect their effective settings. Check, Apply and Run through IsOS following first deployment. Use the software demo for a first run. For hardware workflows, configure the external EOS endpoint in the selected profile.
 
 The bundled EI runtime reads its factory settings from the shared `share/isos/config/` directory. Install the complete verified bundle so this directory includes `ei.toml` and the EOS resource map `eos.toml`.
 
@@ -16,11 +16,11 @@ The standalone Agent pipeline, disconnected northbound API and ready-empty launc
 
 Use IsOS status and logs to inspect the exact Run and graph revision. Stop through `isos deployment stop` and wait for owner confirmation and direct-child exit. Configuration preparation and reader inspection remain available through `ei-config` and `ei --capabilities`; neither grants actuator authority. Keep credentials in private configuration and out of graph diagnostics.
 
-**Web task channel.** Enable task mode and wire the [robot Context interface][doc:nodes.ei.cognition.context], then Check, Apply, and start a deployment Run. Enter a goal and select **Send**. The text panel starts an idle session or queues the goal in the active session. When the model asks for clarification, choose an answer or a new goal in the text panel and use **Send** again.
+**Web task channel.** Select the current `demo-mujoco`, configure the simulator service and model, then Check, Apply and Launch. [Observations][doc:nodes.ei.cognition.context] reads pool updates automatically. Environment can send read-only observations before the first message. After editing `prompt.md`, Apply and launch a new Run.
 
-A blocked execution or Stop closes admission until a new deployment Run. An explicit input-budget preparation rejection allows a later goal. The status view distinguishes planning, execution, effect verification, and unsupported tasks. See [Web interaction][doc:design.isos.ui.webui] and the [external simulator integration graph][doc:start.graph-pool].
+Open [Monitor][doc:design.isos.ui.webui]. Chat discovers the two [text nodes][doc:node.isos-ui.text]. Send a message and answer any clarification in the same field. No session Start is needed. [Speak][doc:node.ei-bridge.output] displays the model’s words and [Mission][doc:node.ei-mission.decision] keeps the conversation history. [Parse and Execute][doc:nodes.ei.bridge.command] check plans separately. Only plans tied to explicit requests can reach command admission. A chat reply alone cannot confirm movement. See the [simulator graph][doc:start.graph-pool].
 
-**Task context budget:** Connect Context `request` to model `request`, select an explicit model alias and `model_input/1`. Task input has no independent token cap: input plus reserved output must fit the 128K-token client window, preserving complete capabilities and necessary observations. There is no extra per-task transmission-byte cap; shared carrier/SDK bounds remain. Existing graphs need Check, Apply and a new Run. See the [model node][doc:nodes.ei.cognition.model] for exact settings, counting-service requirements and diagnostics, and robot Context for compact text and continuous tasks.
+**Task context budget:** Connect Environment `request` to model `request`, select an explicit model alias and `model_input/1`. Task input has no independent token cap: input plus reserved output must fit the 128K-token client window, preserving complete capabilities and necessary observations. There is no extra per-task transmission-byte cap; shared carrier/SDK bounds remain. Existing graphs need Check, Apply and a new Run. See the [model node][doc:nodes.ei.cognition.model] for exact settings, counting-service requirements and diagnostics.
 
 <a id="ei-command-reference"></a>
 
@@ -103,6 +103,9 @@ The [robot graph design][doc:design.isos.robot] explains how to connect context,
 [doc:interfaces.server.ei.model-inference-owner-exchange]: <../api/server/ei.md#doc-interfaces-server-ei-model-inference-owner-exchange>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
+[doc:node.ei-bridge.output]: <../specs/node/ei/bridge/output.md>
+[doc:node.ei-mission.decision]: <../specs/node/ei/mission/decision.md>
+[doc:node.isos-ui.text]: <../specs/node/isos/ui/text.md>
 [doc:nodes.ei.bridge.command]: <../specs/node/ei/bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../specs/node/ei/cognition/context.md>
 [doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model.md>

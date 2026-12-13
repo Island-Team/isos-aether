@@ -7,7 +7,8 @@ use serde_json::Value;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Host {
   Button,
-  Text,
+  SpeakText,
+  HearText,
   Camera,
   CameraControl,
   Model,

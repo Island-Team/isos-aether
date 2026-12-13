@@ -22,8 +22,8 @@ from ei.lib.node import (
 from ei.node.cognition.context.context import (
   COMPILER,
   _fresh,
-  _legacy_port,
   _newer,
+  _port_contract,
   rejection,
 )
 from ei.node.cognition.model.model import (
@@ -63,7 +63,7 @@ class ContextCompiler(Node[CompilerSettings]):
       "section",
       shared_payload("context_section@v0.1"),
       self.on_section,
-      contract=_legacy_port("section"),
+      contract=_port_contract("section"),
       required=False,
       cardinality="many",
       data_class="evidence",
@@ -72,18 +72,20 @@ class ContextCompiler(Node[CompilerSettings]):
       "goal",
       shared_payload("text_message@v0.1"),
       self.on_goal,
-      contract=_legacy_port("goal"),
+      contract=_port_contract("goal"),
       required=False,
     )
     setup.input(
       "compile",
       shared_payload("model_control@v0.2"),
       self.on_compile,
-      contract=_legacy_port("compile"),
+      contract=_port_contract("compile"),
       required=False,
     )
     self.request = setup.output(
-      "request", shared_payload("model_request@v0.2"), contract=_legacy_port("request")
+      "request",
+      shared_payload("model_request@v0.2"),
+      contract=_port_contract("request"),
     )
     setup.route("request", "ei.cognition.model.infer@v0.2", "request")
 

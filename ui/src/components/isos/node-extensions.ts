@@ -63,7 +63,7 @@ export function nodeExtensionError(type: NodeTypeDefinition, settings?: Record<s
 
 
 /** Choose a renderer only for the exact server-owned Workbench declaration. */
-export function workbenchComponent(type?: NodeTypeDefinition): 'button' | 'text_input' | undefined {
+export function workbenchComponent(type?: NodeTypeDefinition): 'button' | undefined {
   if (type?.core !== 'isos' || type.layer !== 'ui' || type.package
       || type.implementation?.kind !== 'built_in' || type.implementation.interface !== 'isos.ui.node.v1'
       || type.implementation.version !== '1') return;
@@ -74,5 +74,4 @@ export function workbenchComponent(type?: NodeTypeDefinition): 'button' | 'text_
       || !object(extension.config) || !keys(extension.config, ['component', 'event'])) return;
   const { component, event } = extension.config;
   if (component === 'button' && event === 'activate') return component;
-  if (component === 'text_input' && event === 'submit') return component;
 }

@@ -10,13 +10,14 @@ from pathlib import Path
 import pytest
 from ei.core.system import owner_service
 from ei.core.system.setup import SetupDiagnostic, _validate_local_routes
-from ei.lib.node import Node, Payload, Runtime, compile_node, node
+from ei.lib.node import Node, Payload, Runtime, compile_node, node, shared_payload
 
 
 def test_shared_publication_admission_fixture():
   fixture = json.loads(
     (
-      Path(__file__).parents[3] / "contract/foundation/fixtures/publication-router-v1.fixture.json"
+      Path(__file__).parents[3]
+      / "contract/foundation/fixtures/publication-router-v1.fixture.json"
     ).read_text()
   )
   catalog = fixture["catalog"]
@@ -485,3 +486,45 @@ def test_builtin_sdk_owner_output_delivers_actual_unix_input_and_run_fence(
     eos.shutdown()
     eos.server_close()
     thread.join()
+
+
+def test_owner_routes_plain_text_without_wrapping_the_payload(tmp_path, monkeypatch):
+  received = []
+  ready = threading.Event()
+  string = shared_payload("string@v0.1")
+
+  @node("ei.bridge.publication.speaker@v0.2")
+  class Speaker(Node):
+    def setup(self, setup):
+      self.output = setup.output("text", string)
+
+  @node("ei.bridge.publication.listener@v0.2")
+  class Listener(Node):
+    def setup(self, setup):
+      setup.input("text", string, self.receive)
+
+    def receive(self, payload):
+      received.append(payload)
+      ready.set()
+
+  path = "ei/bridge/publication/source"
+  server = _owner(
+    tmp_path,
+    monkeypatch,
+    [Speaker, Listener],
+    {
+      "source": {"node_type": compile_node(Speaker).id},
+      "sink": {
+        "node_type": compile_node(Listener).id,
+        "inputs": {"text": {"node": path, "output": "text"}},
+      },
+    },
+  )
+  try:
+    server.custom_nodes[path].node.output.publish("  你好！\n")
+    assert ready.wait(2)
+    assert received == ["  你好！\n"]
+  finally:
+    server.fence_sdk_emissions()
+    assert server.stop_nodes() == []
+    server.server_close()

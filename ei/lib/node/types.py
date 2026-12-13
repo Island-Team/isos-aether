@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel
@@ -12,6 +13,7 @@ from ei.lib.node.models import ExecutionSettings
 
 if TYPE_CHECKING:
   from ei.lib.node.diagnostics import NodeLogSink
+  from ei.lib.prompt import EnvironmentPrompt
 
 Emit = Callable[[dict[str, Any]], None]
 
@@ -28,6 +30,17 @@ class NodeContext:
   run_id: str
   revision: str
   diagnostics: NodeLogSink | None = None
+  environment_prompt: EnvironmentPrompt | None = None
+
+  @cached_property
+  def environment(self) -> EnvironmentPrompt:
+    """Managed Runs inject the applied template. Direct hosts use the factory file."""
+    if self.environment_prompt is not None:
+      return self.environment_prompt
+    from ei.lib.config import load_environment_prompt
+    from ei.lib.layout import Layout
+
+    return load_environment_prompt(Layout.resolve(environ={}).ei_defaults)
 
 
 @dataclass(frozen=True)

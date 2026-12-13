@@ -6,9 +6,9 @@ IsOS 管理器在保存的图通过 Check 和 Apply 后启动 EI Agent。Run 期
 
 ## 当前执行链
 
-Robot Context 聚合已准入观测并持有目标和有限任务回合，经模型节点生成决策，再通过 Robot Bridge 与 EOS Dispatcher 下发。匹配回执返回任务控制器；启用效果验证时，再等待合格的新观测。每个节点的端口、设置与 Stop 由其节点接口定义。
+在 [MuJoCo 图][doc:design.isos.robot] 中，Observations 读取指定数据池，Environment 将操作员文本排队并组装最新模型输入。模型将同一结果发布给 Mission 和 Bridge。Mission 记录回复和拟执行命令。Bridge 解析结果、发布文本并在通过 EOS Dispatcher 提交命令前校验计划。
 
-Cognition 负责模型与上下文，Mission 提供任务记录与可复用领域算法，Bridge 负责外部交换，System 负责组合与进程监督。Robot Context 当前仍承载排队、规划回合和效果验收的具体编排。保留的 Mission 队列、规划、记忆和操作服务是可复用库，owner 不会自动启动旧决策循环或记忆后台任务。尚不可用的 Mission planner 节点不会成为隐式后备执行器。
+owner 按图中连线绑定 Run 内状态。各节点负责自己的端口、设置和 Stop 行为。Mission 队列、规划和记忆库只由显式配置的消费者调用。
 
 ## Run、准入与 Stop
 
@@ -18,7 +18,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 任务失败与恢复
 
-当前 Robot Context 仍区分规划、执行、验证、完成、失败和取消。模型预算准备错误不会永久关闭任务入口；其他失败仍可能触发 `task_blocked`。删除旧编排没有改变该策略，也没有增加结果未知时自动重放。完整的下发确定性分类、恢复范围与任务状态机仍需在节点和共享契约处实现。
+模型请求失败不能授权执行。[Execute][doc:nodes.ei.bridge.command] 只使用一次请求证据，读取匹配的 Dispatcher 结果，启用验证时检查新测量。提交结果不确定时本次 Run 禁止继续发命令。重试同一聊天事件不会重放命令。
 
 ## 时钟、诊断与存储
 
@@ -26,7 +26,7 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 
 ## 验证
 
-从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_robot_tasks.py tests/ei/ei/test_robot_commands.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
+从仓库根目录运行 `ei/.venv/bin/python -m pytest tests/ei/ei/test_launch_routing.py tests/ei/ei/test_owner_transport.py tests/ei/ei/test_owner_bridge.py tests/ei/ei/test_system2.py tests/ei/ei/test_bridge_execute.py`。覆盖旧入口拒绝、owner 数据准入、节点任务和 Stop。局部测试不构成 MuJoCo 现场复测或发布资格证明。
 
 **整合验证。** 从仓库根目录运行 `ei/.venv/bin/python scripts/check.py --scope ei --output data/test/ei-graph-pr650/ei-checks`。2026-12-10，该命令通过格式、Ruff、Pyright、全部九项导入契约及 1,577 项测试，另有六项跳过。`cargo test -p island-foundation --locked` 通过 62 项测试，`cargo clippy -p island-foundation --all-targets --locked` 通过。证据保留在被忽略的 `data/test/ei-graph-pr650/` 目录。
 
@@ -37,4 +37,6 @@ owner 的输入、跨 owner 数据和调试入口检查当前运行身份与生�
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.runtime.runtime:en]: <../../../../docs/specs/core/ei/supervision.md>
+[doc:design.isos.robot]: <../isos/robot_cn.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
 <!-- doc-links:end -->

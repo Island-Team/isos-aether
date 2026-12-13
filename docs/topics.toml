@@ -912,9 +912,9 @@ anchor = "doc-interfaces-server-isos-post-apiisosv1visioncontrol"
 page = "interfaces.server.isos"
 anchor = "doc-interfaces-server-isos-node-events"
 
-[topics."interfaces.server.isos.robot-input"]
+[topics."interfaces.server.isos.text-input"]
 page = "interfaces.server.isos"
-anchor = "doc-interfaces-server-isos-robot-input"
+anchor = "doc-interfaces-server-isos-text-input"
 
 [topics."interfaces.server.isos.post-apiisosv1nodesdebug"]
 page = "interfaces.server.isos"
@@ -1043,18 +1043,6 @@ anchor = "doc-design-ei-runtime-runtime-local-clock-foundation"
 [topics."design.eos.runtime.eos-runtime-foundation"]
 page = "design.eos.runtime"
 anchor = "doc-design-eos-runtime-eos-runtime-foundation"
-
-[topics."nodes.ei.bridge.command.eibridgecommandrobotv02"]
-page = "nodes.ei.bridge.command"
-anchor = "doc-nodes-ei-bridge-command-eibridgecommandrobotv02"
-
-[topics."nodes.ei.cognition.context.eicognitioncontextrobotv02"]
-page = "node.ei-cognition.context.robot"
-anchor = "doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"
-
-[topics."nodes.ei.cognition.context.bounded-target-execution"]
-page = "node.ei-cognition.context.robot"
-anchor = "doc-nodes-ei-cognition-context-bounded-target-execution"
 
 [topics."nodes.eos.dispatcher.dispatcherparts-group"]
 page = "node.eos-dispatcher.parts"
@@ -1278,11 +1266,6 @@ en = "docs/specs/node/isos/ui/model.md"
 zh = "docs_cn/specs/node/isos/ui/model_cn.md"
 parent = "node.isos-ui"
 
-[pages."node.ei-cognition.context.robot"]
-en = "docs/specs/node/ei/cognition/context/robot.md"
-zh = "docs_cn/specs/node/ei/cognition/context/robot_cn.md"
-parent = "nodes.ei.cognition.context"
-
 [pages."node.ei-cognition"]
 en = "docs/specs/node/ei/cognition.md"
 zh = "docs_cn/specs/node/ei/cognition_cn.md"
@@ -1463,10 +1446,6 @@ anchor = "doc-node-eos-pool-status"
 [topics."node.eos-pool.point-cloud"]
 page = "nodes.eos.pool"
 anchor = "doc-node-eos-pool-point-cloud"
-
-[topics."node.ei-cognition.context.target"]
-page = "node.ei-cognition.context.robot"
-anchor = "doc-node-ei-cognition-context-target"
 
 [topics."node.eos-inference.language"]
 page = "nodes.eos.inference"

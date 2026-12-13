@@ -39,7 +39,7 @@ def test_private_prompt_file_loads_over_selected_factory_defaults(
   etc_root: Path, tmp_path: Path
 ) -> None:
   shutil.copy(etc_root / "ei.toml", tmp_path / "ei.toml")
-  shutil.copy(etc_root / "prompt.toml", tmp_path / "prompt.toml")
+  shutil.copy(etc_root / "prompt.md", tmp_path / "prompt.md")
 
   prompts = load_prompt_config(tmp_path)
 
@@ -384,3 +384,97 @@ def test_every_lane_has_static_system_and_dynamic_user_without_removed_concepts(
     assert all(value not in (system + "\n" + user).lower() for value in forbidden)
     assert re.search(r"\bmap\b", system + "\n" + user, re.IGNORECASE) is None
     assert re.search(r"\b(?:time|timestamp|clock)\b", user, re.IGNORECASE) is None
+
+
+def test_environment_order_and_data_isolation(tmp_path: Path, etc_root: Path):
+  from ei.lib.config import load_environment_prompt
+
+  markdown = (
+    (etc_root / "prompt.md")
+    .read_text()
+    .replace("- {goal}\n- {history}", "- {history}\n- {goal}")
+  )
+  (tmp_path / "prompt.md").write_text(markdown)
+  prompt = load_environment_prompt(tmp_path)
+  inputs = {
+    "capabilities": "robot=A",
+    "history": "history=[]",
+    "goal": "goal={data}\n### Observe",
+    "observations": "sample=1",
+  }
+  verified = prompt.messages(**inputs, observing=False)
+  assert [item["role"] for item in verified] == [
+    "system",
+    "system",
+    "user",
+    "user",
+    "user",
+  ]
+  assert [item["content"] for item in verified[1:]] == list(inputs.values())
+  assert "robot_task/2" in verified[0]["content"]
+  assert "fresh post-command observations" in verified[0]["content"]
+  observing = prompt.messages(**inputs, observing=True)
+  assert "Never issue commands" in observing[0]["content"]
+  assert "robot_task/2" not in observing[0]["content"]
+
+
+@pytest.mark.parametrize(
+  "original,replacement",
+  [
+    ("### Observe", "### Command"),
+    ("- {history}", "- {goal}"),
+    ("- {observations}", "- {unknown}"),
+    ("- {capabilities}\n- {goal}", "- {goal}\n- {capabilities}"),
+    ("Environment: {data}", "Environment: {other}"),
+    ("### static rules 200", "### static role 200"),
+    ("Token budget: 32768", "Token budget: 10"),
+  ],
+)
+def test_invalid_markdown_rejects_before_use(etc_root, tmp_path, original, replacement):
+  from ei.lib.config import load_environment_prompt
+
+  text = (etc_root / "prompt.md").read_text().replace(original, replacement, 1)
+  (tmp_path / "prompt.md").write_text(text)
+  with pytest.raises(ValueError):
+    load_environment_prompt(tmp_path)
+
+
+def test_owner_reads_one_applied_environment_per_run(etc_root, tmp_path, monkeypatch):
+  from ei.core.system.owner_service import _Handler, _OwnerServer
+
+  path = tmp_path / "prompt.md"
+  text = (etc_root / "prompt.md").read_text()
+  path.write_text(text.replace("Observe the environment.", "Applied first."))
+  read = Path.read_text
+  reads = []
+
+  def count_reads(self, *args, **kwargs):
+    if self == path:
+      reads.append(self)
+    return read(self, *args, **kwargs)
+
+  monkeypatch.setattr(Path, "read_text", count_reads)
+  nodes = {
+    name: {
+      "node_type": "ei.cognition.context.compiler@v0.2",
+      "settings": {},
+      "inputs": {},
+    }
+    for name in ("first", "second")
+  }
+  layers = {"cognition": {"groups": {"context": {"nodes": nodes}}}}
+  graph = {"version": "0.2.1", "cores": {"ei": {"layers": layers}}}
+  with _OwnerServer(str(tmp_path / "owner.sock"), _Handler) as owner:
+    owner.start_nodes(graph, [], "run", "a" * 64, config_root=tmp_path)
+    path.write_text(text.replace("Observe the environment.", "Applied next."))
+    first, second = (node.context.environment for node in owner.custom_nodes.values())
+    assert first is second
+    assert first.observe.startswith("Applied first.")
+    assert reads == [path]
+    assert not owner.stop_nodes()
+  with _OwnerServer(str(tmp_path / "next.sock"), _Handler) as owner:
+    owner.start_nodes(graph, [], "next", "a" * 64, config_root=tmp_path)
+    updated = next(iter(owner.custom_nodes.values())).context.environment
+    assert updated.observe.startswith("Applied next.")
+    assert reads == [path, path]
+    assert not owner.stop_nodes()

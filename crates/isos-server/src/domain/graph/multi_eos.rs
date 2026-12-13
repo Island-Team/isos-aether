@@ -1931,7 +1931,7 @@ mod tests {
   }
 
   #[test]
-  fn dispatcher_request_and_receipt_keep_static_contracts_and_qualified_routes() {
+  fn dispatcher_request_and_receipt_keep_static_contracts_without_reverse_link() {
     let mut saved = graph();
     let dispatcher = "eos/left/dispatcher/parts/control";
     let ingress = "eos/left/interface/test/command";
@@ -1941,27 +1941,21 @@ mod tests {
       .remove("eos/left/skill/demo/joint_position");
     saved["nodes"][ingress] = json!({"node_type":"eos.interface.test.command@v0.2"});
     saved["nodes"][dispatcher]["inputs"] = json!({"request":{"node":ingress,"output":"command"}});
-    saved["nodes"]["ei/cognition/context/robot"] = json!({"node_type":"ei.cognition.context.robot_event@v0.2","inputs":{"receipt":{"node":dispatcher,"output":"receipt"}}});
     let request = json!({"name":"request","data_type":"robot_command@v0.2","data_class":"event","transport":"in_process","delivery_mode":"event","contract":{"owner":"eos","id":"robot_command@v0.2","version":"0.2"}});
     let receipt = json!({"name":"receipt","data_type":"command_receipt@v0.2","data_class":"event","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.2","version":"0.2"}});
     let mut catalog = command_catalog("interface");
     let mut command = request.clone();
     command["name"] = json!("command");
     catalog["types"][1]["outputs"] = json!([command]);
-    catalog["types"].as_array_mut().unwrap().extend([
-      json!({"id":"eos.dispatcher.parts.control_event@v0.2","inputs":[request],"outputs":[receipt.clone()]}),
-      json!({"id":"ei.cognition.context.robot_event@v0.2","inputs":[receipt]})
-    ]);
-    catalog["port_routes"] = json!([{"source_type":"eos.dispatcher.parts.control_event@v0.2","output":"receipt","target_type":"ei.cognition.context.robot_event@v0.2","input":"receipt","data_type":"command_receipt@v0.2","transport":"unix_socket","delivery_mode":"event","contract":{"owner":"eos","id":"command_receipt@v0.2","version":"0.2"}}]);
+    catalog["types"].as_array_mut().unwrap().push(
+      json!({"id":"eos.dispatcher.parts.control_event@v0.2","inputs":[request],"outputs":[receipt]})
+    );
     let edges = admit_multi_edges(&saved, &catalog).unwrap();
-    assert_eq!(edges.len(), 3);
+    assert_eq!(edges.len(), 2);
+    assert!(edges.iter().all(|edge| edge.output != "receipt"));
     assert_eq!(
-      edges
-        .iter()
-        .find(|edge| edge.output == "receipt")
-        .unwrap()
-        .route_class,
-      "owner_bridge"
+      selected_port(&saved, dispatcher, "receipt", "outputs", &catalog).unwrap()["data_type"],
+      "command_receipt@v0.2"
     );
     assert_eq!(
       selected_port(&saved, dispatcher, "request", "inputs", &catalog).unwrap()["data_type"],
@@ -1972,12 +1966,6 @@ mod tests {
     assert_eq!(
       admit_multi_edges(&saved, &invalid).unwrap_err().code,
       "edge_contract_mismatch"
-    );
-    invalid = catalog.clone();
-    invalid["port_routes"] = json!([]);
-    assert_eq!(
-      admit_multi_edges(&saved, &invalid).unwrap_err().code,
-      "edge_route_unavailable"
     );
     for reserved in ["request", "receipt"] {
       let mut invalid = saved.clone();

@@ -698,7 +698,7 @@ fn prepare_run_graph(
   graph_path: &Path,
   revision: &str,
   control: Option<&Arc<StartupControl>>,
-) -> Result<()> {
+) -> Result<Option<PathBuf>> {
   ensure!(
     !control.is_some_and(|control| control.cancel.load(Ordering::SeqCst)),
     "deployment startup cancelled"
@@ -710,7 +710,7 @@ fn prepare_run_graph(
   );
   // prepare_run validates the saved graph and compares its rendered snapshot.
   // Repeating graph Apply preparation here doubles owner and package reads.
-  core_setup::prepare_run(paths, name, revision)?;
+  let generation = core_setup::prepare_run(paths, name, revision)?;
   ensure!(
     paths.node_graph_path(name) == graph_path,
     "saved graph binding changed; reload before run"
@@ -719,7 +719,7 @@ fn prepare_run_graph(
     starter::revision(graph_path)? == revision,
     "saved graph revision changed during core setup"
   );
-  Ok(())
+  Ok(generation)
 }
 
 fn owner_stop_terminal(receipt: &Value, complete: bool) -> Value {
@@ -1110,7 +1110,7 @@ pub(crate) fn run(
     prepared.is_ok(),
   );
   progress.finish(prepared.is_ok());
-  prepared?;
+  let generation = prepared?;
   if selected(paths, name)?.is_some() {
     ensure!(restart, "deployment is already running; use Restart");
     startup_phase(name, "stopping_previous_run");
@@ -1225,8 +1225,11 @@ pub(crate) fn run(
         cross_owner_edges(&graph, "ei", "eos")
       });
     }
-    let request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
+    let mut request = json!({"core":if eos_instance.is_some() {"eos"} else {&core},"op":"run","run_id":run_id,"session_id":session_id,"revision":revision,"graph":projection,"endpoints":endpoints,"packages":packages,"launch":{"sha256":digest,"args":[],"env":{}}});
     let environment = if core == "ei" {
+      if let Some(root) = &generation {
+        request["launch"]["env"]["EI_ETC"] = json!(root.join("ei"));
+      }
       Some(crate::domain::graph::generated::ei_launch_env(&graph)?)
     } else {
       None

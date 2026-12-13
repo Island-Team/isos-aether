@@ -8,6 +8,8 @@
 
 结构化请求与保留的结果快照使用通用推理节点。图文本和可选图像使用 llama.cpp 或兼容 OpenAI 的节点。预留的 Anthropic 声明尚无实时推理实现。
 
+**连续观测。** Llama 和 OpenAI 兼容节点的可选输入 `observation` 与 `request` 一样使用进程内 `model_input@v0.1` 事件，要求 `model_input/1` 和明确的模型别名。忙时只保留最新一份已绑定图像的观测。任务请求优先占用等待槽，空闲后才开始推理。Stop 丢弃等待槽。
+
 ## ei.cognition.model.infer@v0.2
 
 这是已实现的 EI 软件节点，位置为 `ei/cognition/model/<id>`，通过独立运行的 llama.cpp HTTP 服务执行一次有界文本或图像辅助推理。后端拥有权重与计算资源；节点拥有请求准入、本地 HTTP 生命周期与保留结果。节点不隐式下载模型、启动后端、执行规划、调用工具或驱动执行器。
@@ -76,11 +78,11 @@ HTTP 使用 `POST /v1/chat/completions`、`stream:false`、内联消息内容和
 
 ## `ei.cognition.model.llama@v0.2`
 
-此 SDK 节点专门调用 llama.cpp，在 `text` 输出最终答案。输入 `text` 和输出均使用相同的 `text_message@v0.1`；普通字符串作为用户消息，上下文节点的 JSON 字符串则提供有序 `messages`。可选 `image` 使用独立 `image_frame@v0.2` 并附加到最后一条用户消息。legacy 模式下，上下文 JSON 请求设置 `use_image:false` 时，即使节点已有缓存帧，也只发送文本。`cancel` 接受 `model_control@v0.2`，关闭当前 Run 的本地推理。节点不解释机器人命令，也不提交动作。
+Llama 使用 `model_input/1` 调用 llama.cpp。`text` 输入接收 `text_message@v0.1` 中的序列化请求。`request` 和 `observation` 直接接收结构化值。可选的 `image` 携带对应图像。完成时在 `result` 发布完整结果，在 `info` 发布元数据，在 `text` 发布最终回答。MuJoCo 图将 `result` 同时连接到 Mission 和 Bridge Parse。
 
-端点、模型别名、思考模式、采样、连接/请求/Stop 超时、结果保留和媒体预算沿用上述推理设置，但默认 `enable_thinking=false`、`max_image_bytes=2097152`（1–4194304）、`max_request_bytes=4194304`（1024–8388608）。新增 `max_text_bytes=16000`（1–16000 编码字节）和 `poll_interval_seconds=0.05`（0.01–1）。所有设置及 SDK 队列限制均显示在节点面板。每次一条请求；未完成、超限或失败的推理输出失败文本，不输出可执行命令；不发布推理过程。
+端点、模型别名、思考模式、采样、连接/请求/Stop 超时、结果保留和媒体预算沿用上述推理设置，但默认 `enable_thinking=false`、`max_image_bytes=2097152`（1–4194304）、`max_request_bytes=4194304`（1024–8388608）。新增 `max_text_bytes=16000`（1–16000 编码字节）和 `poll_interval_seconds=0.05`（0.01–1）。所有设置及 SDK 队列限制均显示在节点面板。
 
-**大容量请求与 token 准入。** 可选 `request` 输入直接接收[大容量模型输入][doc:types.cognition]，本地协议为 `{owner:"ei",id:"model-input",version:"1"}`。须配置 `input_protocol:"model_input/1"` 和明确模型别名。它与文字请求共用忙碌、重复身份、图片绑定、取消和 Stop 准入，但不经过小型文字信封。每个生产者连接一条请求路径，避免重复输出。接收适配器仍执行共享载荷／SDK 和 HTTP 边界（`max_request_bytes`）；Context 不再额外设置独立的 2 MiB 任务限制。`max_text_bytes` 限制生成文字及旧文字路径，不约束此输入。
+**请求准入。** 通过 `{owner:"ei",id:"model-input",version:"1"}` 连接[模型输入][doc:types.cognition]，显式配置模型别名。请求共用标识、媒体和取消检查。每个请求只走一个输入。HTTP 请求须符合 `max_request_bytes`，生成文本须符合 `max_text_bytes`。
 
 不再设置独立输入 token 上限。`context_window_tokens` 默认且最多为 131,072 tokens（128K，可向下配置至 2），表示获准的客户端窗口上限，不是后端实测值。输出预留大于或等于窗口时，配置直接拒绝。Check 前须删除此前的 `input_token_budget` 设置，并替换旧的 262,144-token 窗口覆盖值。推理前使用同一服务、模型及选项的 `/apply-template` 和 `/tokenize`，统计模板处理后的文字 token，不统计传输 JSON 转义。计数接口缺失或返回无效结果时，在生成前拒绝；走此端口的 OpenAI 兼容服务也须提供这些 llama 兼容接口，Anthropic 占位节点仍不可用。不回退到字符估算。输入加上 `max_tokens` 输出预留不得超过窗口；默认 `max_tokens:1024` 时，可用输入额度为 130,048 tokens。图片按显式 `image_token_reserve` 每张预留，默认 8,192（1–262,144），加在实测文字 token 上；这不是精确视觉 token 计数，须针对所选模型验证。发布答案前再次检查后端报告的输入用量。不自动截断能力或观测。
 
@@ -90,15 +92,15 @@ HTTP 使用 `POST /v1/chat/completions`、`stream:false`、内联消息内容和
 
 OpenAI 兼容节点使用相同的 `text`、`image`、`cancel`、`result` 和 `info` 端口。它调用 `/v1/chat/completions`，省略 llama 的思考扩展字段。可配置 IP 地址（或 localhost）、端口、HTTP／HTTPS、模型别名、可选凭据环境变量引用 `api_key_env` 和模态 `modalities`（`text` 或 `text_image`）。Bearer 凭据要求 HTTPS 或本机回环 HTTP。Stop 关闭本地推理 I/O。
 
-两个节点都支持 `input_protocol: "model_input/1"`。OpenAI 兼容节点只使用这一模式，llama 节点默认使用现有演示的 `legacy` 模式。C2 模式下，文本信封 ID 须与请求 ID 一致。非空图像引用须匹配唯一声明的图像生产者、帧采样元数据和解码后 JPEG 的 SHA-256。文本准入时冻结匹配的图像字节。空引用发送纯文本。绑定无效会在 HTTP 调用前被拒绝。只有身份匹配且正常完成的回答才进入文本输出。图验证会拒绝 C2 节点绑定多个图像来源，也会拒绝纯文本节点连接图像。若已完成回答的 UTF-8 字节数超过 `max_text_bytes`，两个监控输出均报告 `failed`，错误码为 `response_too_large`。此时 C2 不会在 `text` 端口发布回答。
+两个节点都使用 `model_input/1`。文本信封标识必须匹配请求标识。引用图像时，声明的来源、帧元数据和解码后 JPEG 的 SHA-256 必须匹配。节点在后台处理前冻结图像字节。引用为空时不发送图像。无效绑定在 HTTP 调用前拒绝。纯文本配置拒绝图像连线。回答超限时，两个监视输出均报告 `failed` 和 `response_too_large`，不发布文本。
 
-C2 模式下，`cancel` 只作用于匹配的待处理请求。后台发送前取消时，`result` 和 `info` 发布 `cancelled`，且不会发起 HTTP 调用。推理期间取消会终止本地 I/O 并屏蔽迟到回复。其他 ID 会被拒绝，工作线程释放后可以处理新请求。llama 的 legacy 模式保留整个 Run 的取消行为。
+匹配的 `cancel` 中止本地推理，阻止迟到的回复，在 `result` 和 `info` 发布 `cancelled`。在分派前取消不会发起 HTTP 请求。其他请求标识被拒绝。工作线程释放后可执行下一请求。
 
 ### 监视发布
 
 新增 `info` 输出使用 `model_result@v0.2`，省略生成的 `text`。请求标识、状态、模型、完成原因、令牌统计、本地单调时钟耗时和失败详情与相应的 `result` 一致。不可用字段保持缺失。10 Hz SDK 定时器发布保留的终态，无须 poll 输入；HTTP 工作线程本身不发布。显式 poll 和 cancel 保持原有快照行为。[模型监视器][doc:nodes.isos.ui.monitor] 通过显式 EI 输出转发节点消费这两个端口。
 
-llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契约的 `result` 和 `info`，并保留用于命令转换的原有 `text` 输出。协作完成循环在推理开始、完成和状态变化时发布；相同的重复轮询不再发布。Cancel 报告取消监视快照并关闭本地推理 I/O。监视转发节点支持这两种推理节点。
+示例中，Parse 向监视载体原样转发模型的 `result`，模型直接发送 `info`。
 
 ## `ei.cognition.model.anthropic@v0.2`
 
@@ -156,7 +158,7 @@ llama 专用节点 `ei.cognition.model.llama@v0.2` 同样发布遵循上述契�
 | `max_image_bytes` | integer | `2097152` | false | 1..4194304 |
 | `max_response_bytes` | integer | `1048576` | false | 1024..8388608 |
 | `max_result_bytes` | integer | `65536` | false | 1024..65536 |
-| `input_protocol` | string | `"legacy"` | false | — |
+| `input_protocol` | string | `"model_input/1"` | false | — |
 | `max_text_bytes` | integer | `16000` | false | 1..16000 |
 | `poll_interval_seconds` | number | `0.05` | false | 0.01..1 |
 | `context_window_tokens` | integer | `131072` | false | 2..131072 |

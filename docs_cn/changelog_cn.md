@@ -14,6 +14,8 @@
 
 ## 2026-12-13
 
+**System 2 迁移。** [MuJoCo 图][doc:design.isos.robot] 分开观测、上下文组装、推理、历史、文本回复与命令执行。按[图库指南][doc:start.graph-pool] 更新已有会话图。提示配置迁至 `prompt.md`。客户端使用[文本接口][doc:interfaces.server.isos.text-input] 与独立的监控聊天节点。编辑器展示订阅、发布、动作和服务端口。
+
 **EOS 推理。** 移除了 EOS 语言节点及其专用载荷。视觉与音频服务节点继续由 EOS 运行。视觉语言推理使用 [EI 模型节点][doc:nodes.ei.cognition.model]。
 
 ## 2026-12-12
@@ -44,7 +46,7 @@ IsOS API 和随附工作台默认共用环回端口 `17000`。独立 EI 监听 `
 
 ## 2026-12-08
 
-机器人任务模式跨观测—行动轮次保留同一用户目标：每轮模型决策一个命令，匹配回执及新快照进入下一轮，支持有界等待、追问和模型结束，组合目标不再要求用户分开发送。默认不验证物理效果及整体目标成功，保留显式效果验证。参数校验、Dispatcher 准入、未知结果围栏、不重放及终态 Stop 保留。见[机器人上下文][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]。
+机器人任务模式跨观测—行动轮次保留同一用户目标：每轮模型决策一个命令，匹配回执及新快照进入下一轮，支持有界等待、追问和模型结束，组合目标不再要求用户分开发送。默认不验证物理效果及整体目标成功，保留显式效果验证。参数校验、Dispatcher 准入、未知结果围栏、不重放及终态 Stop 保留。见[当前图][doc:design.isos.robot]。
 
 共享 EOS action、body 和 world payload Schema 改由 Proto 类型字段与结构化约束生成，删除 40 份内嵌手写 JSON Schema 字符串，规范化 Schema 身份与校验规则保持不变。生成的 payload JSON 及清单已从 Git 移除，在 Build 阶段显式生成，安装包仍携带这些资源；缺失或被修改的生成资源会阻止源码打包，也会阻止 `--no-build` 安装。生成产物字节及聚合契约摘要发生变化，因此 EI 与 EOS 需使用匹配构建。见[共享契约验证][doc:contracts.unified-contract-validation]。
 
@@ -257,12 +259,12 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:eos.first-use]: <start/eos_cn.md>
 [doc:interfaces.server.isos.get-apiisosv1graph-poolnamelayout]: <api/server/isos_cn.md#doc-interfaces-server-isos-get-apiisosv1graph-poolnamelayout>
 [doc:interfaces.server.isos.local-core-log-contract]: <api/server/isos_cn.md#doc-interfaces-server-isos-local-core-log-contract>
+[doc:interfaces.server.isos.text-input]: <api/server/isos_cn.md#doc-interfaces-server-isos-text-input>
 [doc:interfaces.servers.versions-and-compatibility]: <api_cn.md#doc-interfaces-servers-versions-and-compatibility>
 [doc:isos.cli.default-ports]: <start/configuration_cn.md#doc-isos-cli-default-ports>
 [doc:isos.first-deployment]: <start_cn.md#doc-isos-first-deployment>
 [doc:isos.first-use]: <start_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
-[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 [doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.eos]: <architecture_cn.md#doc-specs-nodes-eos>
 [doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
@@ -286,6 +288,7 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:sdk.package.package-release-contract]: <api/package/manifest_cn.md#doc-sdk-package-package-release-contract>
 [doc:sdk.package.scaffolds]: <api/package/scaffolds_cn.md>
 [doc:start.cli.configuration]: <start/configuration_cn.md>
+[doc:start.graph-pool]: <../config/graph-pool/README_cn.md>
 [doc:system.overview]: <architecture_cn.md>
 [doc:versions.current-version-identities]: <../README_cn.md#doc-versions-current-version-identities>
 [doc:versions:en]: <../docs/changelog.md>

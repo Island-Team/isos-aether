@@ -15,7 +15,7 @@ The IsOS UI node profile selects a registered type and settings through the stan
 | Component | Event | Owning server path |
 | --- | --- | --- |
 | `button` | `activate` | [Button activation][doc:interfaces.server.isos.node-events] |
-| `text_input` | `submit` | [Input submission][doc:interfaces.server.isos.robot-input] |
+| `text_speak` | `submit` | [Input submission][doc:interfaces.server.isos.text-input] |
 
 The browser renders the component and submits a typed request. The Rust node constructs the publication using the admitted event. For cross-owner delivery, IsOS uses the exact applied route and the receiving owner's admission. The browser cannot supply a custom route or grant.
 
@@ -103,7 +103,7 @@ The current IsOS route checks input and run/revision fences, then returns 503 be
 [doc:develop.node-execution]: <../../../develop/node-execution.md>
 [doc:interfaces.server.isos.node-events]: <../../../api/server/isos.md#doc-interfaces-server-isos-node-events>
 [doc:interfaces.server.isos.presentation-http-route]: <../../../api/server/isos.md#doc-interfaces-server-isos-presentation-http-route>
-[doc:interfaces.server.isos.robot-input]: <../../../api/server/isos.md#doc-interfaces-server-isos-robot-input>
+[doc:interfaces.server.isos.text-input]: <../../../api/server/isos.md#doc-interfaces-server-isos-text-input>
 [doc:sdk.isos:zh]: <../../../../docs_cn/specs/core/isos/node-sdk_cn.md>
 [doc:sdk.node.node-data-types]: <../../../api/type/descriptors.md#doc-sdk-node-node-data-types>
 <!-- doc-links:end -->

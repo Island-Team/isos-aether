@@ -338,7 +338,12 @@ def format_tree(
     )
     # Standalone planning documents maintain their own layout and outbound links.
     plans = {root / name for name in ("roadmap.md", "roadmap_cn.md", "type.md")}
-    files = [path for path in files if path not in plans]
+    # Prompt whitespace is part of the runtime input, including compact examples.
+    files = [
+        path
+        for path in files
+        if path not in plans and path != root / "config/prompt.md"
+    ]
     registry = Registry.load(root) if (root / "docs/topics.toml").is_file() else None
     for path in files:
         tree = next((tree for tree in trees if path.is_relative_to(tree)), None)

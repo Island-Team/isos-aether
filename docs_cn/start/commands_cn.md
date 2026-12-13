@@ -90,7 +90,7 @@ Apply 要求图池文件当前字节的精确修订。
 | `isos demo result <event-id>` | 查询该事件的结果。 |
 | `isos demo monitor` | 读取当前模拟机械臂观测。 |
 | `isos node list [--owner isos\|ei\|eos] [--json]` | 列出节点，可按所有者筛选。 |
-| `isos node info <node> [--json]` | 检查已保存的实例、声明的端口及可用的运行时信息。[读懂节点检查结果][doc:sdk.node.inspection] |
+| `isos node info <node> [--json]` | 按斜线路径检查节点类型、定义、各端口类型和运行时信息。[读懂节点检查结果][doc:sdk.node.inspection] |
 | `isos node echo <node> <port> [--once \| --count <n>] [--timeout <seconds>] [--rate <hz>]` | 读取被动输出快照；快捷命令选项相同。数量须为正；超时默认 30 秒（1–3600），频率默认 5 Hz（1–20）。 |
 | `isos echo <node> <port> [options]` | node echo 的快捷入口，复用相同读取路径与选项。 |
 | `isos node pub <node> <port> --file <json-file-or->` | 发布一条已准入的调试输入；- 表示标准输入。限制与授权见下方调试指南。 |

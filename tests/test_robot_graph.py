@@ -81,44 +81,71 @@ def fragment() -> dict:
 
 
 class RobotGraphTest(unittest.TestCase):
+    def test_system2_rejects_empty_model(self):
+        with self.assertRaisesRegex(ValueError, "model alias"):
+            compose(fragment(), system2_model=" ")
+
+    def test_system2_composition_preserves_selected_service_and_model(self):
+        other = json.loads(json.dumps(fragment()).replace("eos/primary/", "eos/other/"))
+        nodes = compose(other, system2_model="local-model", model_port=1234)["nodes"]
+        self.assertEqual(
+            nodes["ei/cognition/model/llama"]["settings"],
+            {"input_protocol": "model_input/1", "model": "local-model", "port": 1234},
+        )
+        self.assertNotIn("eos/primary/", json.dumps(nodes))
+        self.assertEqual(
+            nodes["isos/ui/text/hear_text"]["inputs"]["text"]["node"],
+            "ei/bridge/output/speak",
+        )
+        self.assertEqual(
+            nodes["ei/mission/decision/system2"]["inputs"]["result"]["output"], "result"
+        )
+        self.assertNotIn("answer", nodes["ei/cognition/context/environment"]["inputs"])
+
     def test_target_wiring_and_demo_profiles_preserve_all_dispatcher_routes(self):
-        generated = compose(fragment())["nodes"]
+        generated = compose(fragment(), system2_model="test")["nodes"]
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
                 / "config/graph-pool/demo-mujoco.nodes.json"
             ).read_text()
         )["nodes"]
-        context, bridge = "ei/cognition/context/robot", "ei/bridge/command/dispatch"
+        from graphlib import TopologicalSorter
+
+        context = "ei/cognition/context/environment"
         model = "ei/cognition/model/llama"
-        for nodes, target_control in ((generated, True), (demo, False)):
-            self.assertIs(nodes[context]["settings"]["target_control"], target_control)
-            self.assertIs(nodes[bridge]["settings"]["target_control"], target_control)
-            self.assertEqual(nodes[bridge]["settings"]["retained_commands"], 4096)
+        parser = "ei/bridge/command/parse"
+        mission = "ei/mission/decision/system2"
+        self.assertEqual(
+            set(demo[context]["inputs"]), {"snapshot", "image", "hear_text"}
+        )
+        for nodes in (demo, generated):
+            dependencies = {
+                path: {link["node"] for link in node.get("inputs", {}).values()}
+                for path, node in nodes.items()
+            }
             self.assertEqual(
-                nodes[context]["inputs"]["feedback"],
-                {"node": bridge, "output": "feedback"},
+                set(TopologicalSorter(dependencies).static_order()), set(nodes)
             )
-        self.assertEqual(
-            generated[bridge]["inputs"]["motion"], {"node": context, "output": "motion"}
-        )
-        self.assertEqual(
-            demo[bridge]["inputs"]["intent"], {"node": context, "output": "intent"}
-        )
-        self.assertEqual(
-            demo[bridge]["inputs"]["text"],
-            {"node": context, "output": "decision"},
-        )
-        self.assertEqual(
-            demo[bridge]["inputs"]["context"], {"node": context, "output": "arm"}
-        )
-        self.assertEqual(
-            demo[model]["inputs"]["request"], {"node": context, "output": "request"}
-        )
-        self.assertEqual(
-            demo[context]["inputs"]["model_result"],
-            {"node": model, "output": "result"},
-        )
+            self.assertEqual(
+                {p for p, sources in dependencies.items() if context in sources},
+                {model},
+            )
+            self.assertEqual(
+                {
+                    p
+                    for p, n in nodes.items()
+                    if {"node": model, "output": "result"}
+                    in n.get("inputs", {}).values()
+                },
+                {mission, parser},
+            )
+            self.assertEqual(dependencies["ei/mission/decision/history"], {mission})
+            self.assertEqual(dependencies["ei/bridge/output/speak"], {parser})
+            self.assertEqual(
+                dependencies["eos/primary/interface/ingress/command"],
+                {"ei/bridge/command/execute"},
+            )
         snapshot = demo["eos/primary/interface/egress/status"]
         members = snapshot["resources"]
         self.assertEqual(
@@ -205,8 +232,8 @@ class RobotGraphTest(unittest.TestCase):
         control["motion"] = {"kind": "torso_relative"}
         self.assertNotIn("motion", motion_capabilities(source)["controls"][0])
 
-    def test_model_monitor_uses_only_two_llama_outputs_and_preserves_command_text(self):
-        graph = compose(fragment())
+    def test_model_monitor_receives_result_from_parse_and_info_from_llama(self):
+        graph = compose(fragment(), system2_model="test")
         nodes = graph["nodes"]
         transfer = nodes["ei/bridge/output/model_monitor"]
         self.assertEqual(set(transfer["inputs"]), {"result", "info"})
@@ -214,23 +241,20 @@ class RobotGraphTest(unittest.TestCase):
             link = transfer["inputs"][port]
             self.assertEqual(link["output"], port)
             self.assertEqual(
-                nodes[link["node"]]["node_type"], "ei.cognition.model.llama@v0.2"
+                link["node"],
+                "ei/cognition/model/llama"
+                if port == "info"
+                else "ei/bridge/command/parse",
             )
             self.assertEqual(
                 nodes["isos/ui/model/monitor"]["inputs"][port],
                 {"node": "ei/bridge/output/model_monitor", "output": port},
             )
-        dispatch = next(
-            node
-            for node in nodes.values()
-            if node["node_type"] == "ei.bridge.command.dispatch_event@v0.2"
-        )
-        self.assertEqual(dispatch["inputs"]["text"]["output"], "text")
 
     def test_routes_only_free_view_to_ui_and_retains_each_agent_vision_pool(self):
         source = fragment()
         before = copy.deepcopy(source)
-        graph = compose(source, model_camera="camera/right")
+        graph = compose(source, system2_model="test", model_camera="camera/right")
         pools = graph["eos_instances"]["primary"]["pools"]
         images = {
             name: pool for name, pool in pools.items() if pool["kind"] == "vision"
@@ -297,7 +321,7 @@ class RobotGraphTest(unittest.TestCase):
         )
 
     def test_free_camera_control_has_explicit_source_carrier_and_camera_edges(self):
-        generated = compose(fragment())["nodes"]
+        generated = compose(fragment(), system2_model="test")["nodes"]
         demo = json.loads(
             (
                 Path(__file__).resolve().parents[1]
@@ -335,7 +359,7 @@ class RobotGraphTest(unittest.TestCase):
             )
 
     def test_each_pool_uses_existing_exact_type_ingest_without_changing_limits(self):
-        graph = compose(fragment())
+        graph = compose(fragment(), system2_model="test")
         pools = graph["eos_instances"]["primary"]["pools"]
         for name, pool in pools.items():
             self.assertEqual(pool["source_node"], f"eos/primary/pool/ingest/{name}")
@@ -353,7 +377,7 @@ class RobotGraphTest(unittest.TestCase):
 
     def test_preserves_operator_settings_and_sizes_pools_from_admitted_node_bound(self):
         source = fragment()
-        graph = compose(source)
+        graph = compose(source, system2_model="test")
         for path, node in source["nodes"].items():
             if "/camera/" in path:
                 self.assertEqual(graph["nodes"][path]["settings"], node["settings"])
@@ -361,29 +385,38 @@ class RobotGraphTest(unittest.TestCase):
         self.assertEqual(pool["max_sample_bytes"], 1024 * 1024)
         self.assertEqual(pool["capacity_bytes"], 2 * 1024 * 1024)
         self.assertNotIn("pool_budget_bytes", graph["eos_instances"]["primary"])
-        self.assertEqual(graph["nodes"]["ei/cognition/model/llama"]["settings"], {})
-        overrides = compose(source, model_port=18011, pool_budget_bytes=2 * 1024**3)
         self.assertEqual(
-            overrides["nodes"]["ei/cognition/model/llama"]["settings"], {"port": 18011}
+            graph["nodes"]["ei/cognition/model/llama"]["settings"],
+            {"model": "test", "input_protocol": "model_input/1"},
+        )
+        overrides = compose(
+            source,
+            system2_model="test",
+            model_port=18011,
+            pool_budget_bytes=2 * 1024**3,
+        )
+        self.assertEqual(
+            overrides["nodes"]["ei/cognition/model/llama"]["settings"],
+            {"model": "test", "input_protocol": "model_input/1", "port": 18011},
         )
         self.assertEqual(
             overrides["eos_instances"]["primary"]["pool_budget_bytes"], 2 * 1024**3
         )
 
     def test_explicit_inference_bridge_and_admission_use_authored_edges(self):
-        graph = compose(fragment())
+        graph = compose(fragment(), system2_model="test")
         nodes = graph["nodes"]
-        context = "ei/cognition/context/robot"
+        context = "ei/cognition/context/environment"
         llama = "ei/cognition/model/llama"
-        bridge = "ei/bridge/command/dispatch"
+        bridge = "ei/bridge/command/execute"
         ingress = "eos/primary/interface/ingress/command"
         dispatcher = "eos/primary/dispatcher/parts/control"
-        self.assertNotIn("ei/bridge/command/robot", nodes)
         self.assertEqual(
-            nodes[llama]["inputs"]["text"], {"node": context, "output": "text"}
+            nodes[llama]["inputs"]["request"], {"node": context, "output": "request"}
         )
         self.assertEqual(
-            nodes[bridge]["inputs"]["text"], {"node": llama, "output": "text"}
+            nodes[bridge]["inputs"]["result"],
+            {"node": "ei/bridge/command/parse", "output": "decision"},
         )
         self.assertEqual(
             nodes[ingress]["inputs"]["command"], {"node": bridge, "output": "command"}
@@ -393,8 +426,8 @@ class RobotGraphTest(unittest.TestCase):
             {"node": ingress, "output": "command"},
         )
         self.assertEqual(
-            nodes[context]["inputs"]["receipt"],
-            {"node": dispatcher, "output": "receipt"},
+            nodes[context]["inputs"]["snapshot"],
+            {"node": "ei/cognition/context/observations", "output": "snapshot"},
         )
         self.assertEqual(
             nodes["eos/primary/hardware/torso/lift"]["inputs"]["command"],
@@ -403,29 +436,29 @@ class RobotGraphTest(unittest.TestCase):
         source = fragment()
         source["capabilities"]["controls"] = []
         with self.assertRaisesRegex(ValueError, "one discovered Dispatcher"):
-            compose(source)
+            compose(source, system2_model="test")
 
     def test_rejects_absent_or_wrong_discovered_dispatcher(self):
         source = fragment()
         source["nodes"].pop("eos/primary/dispatcher/parts/control")
         with self.assertRaisesRegex(ValueError, "Dispatcher must exist"):
-            compose(source)
+            compose(source, system2_model="test")
         source = fragment()
         source["nodes"]["eos/primary/dispatcher/parts/control"]["node_type"] = (
             "eos.pool.ingest.writer@v0.2"
         )
         with self.assertRaisesRegex(ValueError, "Dispatcher must exist"):
-            compose(source)
+            compose(source, system2_model="test")
 
     def test_rejects_ambiguous_camera_roles_and_never_falls_back_to_wrong_view(self):
         source = fragment()
         with self.assertRaisesRegex(ValueError, "agent camera"):
-            compose(source, model_camera="camera/free")
+            compose(source, system2_model="test", model_camera="camera/free")
         with self.assertRaisesRegex(ValueError, "agent camera"):
-            compose(source, model_camera="missing")
+            compose(source, system2_model="test", model_camera="missing")
         source["members"][-1].pop("view_role")
         with self.assertRaisesRegex(ValueError, "view_role"):
-            compose(source)
+            compose(source, system2_model="test")
         source = fragment()
         source["members"] = [
             member
@@ -433,13 +466,13 @@ class RobotGraphTest(unittest.TestCase):
             if member.get("view_role") != "spectator"
         ]
         with self.assertRaisesRegex(ValueError, "free spectator"):
-            compose(source)
+            compose(source, system2_model="test")
         source = fragment()
         source["nodes"]["eos/primary/hardware/camera/left"]["observation"][
             "max_payload_bytes"
         ] = 0
         with self.assertRaisesRegex(ValueError, "payload bound"):
-            compose(source)
+            compose(source, system2_model="test")
 
 
 if __name__ == "__main__":

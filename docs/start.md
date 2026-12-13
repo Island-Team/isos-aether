@@ -132,6 +132,8 @@ The Workbench is the browser client for preparing, running and observing an IsOS
 
 Open Monitor after Run to view the active deployment’s logs. When the graph provides camera or model outputs, select the configured camera or inspect the model output in Monitor. Use the deployment Stop control when finished. Panel and virtual camera controls are covered in the [Workbench guide][doc:design.isos.ui.webui].
 
+In `demo-mujoco`, Monitor automatically combines the [two text nodes][doc:node.isos-ui.text] into Chat. Press Enter to send a message to Environment or Shift+Enter for a new line. Model replies arrive through the speech bridge. With one direction connected, Monitor shows only that direction.
+
 <a id="doc-start-cli"></a><a id="isos-cli-guide"></a>
 
 ## CLI
@@ -208,7 +210,7 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 
 ### Runtime controls
 
-**Navigate.** Press `1`–`4` for Home, EOS, EI, and Logs, or `f` to refresh.
+**Navigate.** Press `1`–`5` for Home, EOS, EI, Logs and the read-only text monitor, or `f` to refresh.
 
 **Run and Stop.** Press `r` twice to Run or `s` twice to Stop. Press `x` to cancel confirmation.
 
@@ -230,6 +232,7 @@ The terminal client displays deployment and owner status. Run `isos tui` to open
 [doc:isos.cli.settings]: <start/configuration.md#doc-isos-cli-settings>
 [doc:isos.first-use.debug-graph-nodes]: <start/debug.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:zh]: <../docs_cn/start_cn.md>
+[doc:node.isos-ui.text]: <specs/node/isos/ui/text.md>
 [doc:packages]: <start/packages.md>
 [doc:packages.configure-and-compose]: <start/packages.md#doc-packages-configure-and-compose>
 [doc:project]: <../README.md>

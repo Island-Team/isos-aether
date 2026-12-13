@@ -15,8 +15,8 @@
 #include <variant>
 #include <vector>
 
-#include "isos_node_v1.h"
 #include "isos_node_json.hpp"
+#include "isos_node_v1.h"
 
 namespace isos::eos {
 
@@ -50,26 +50,28 @@ inline std::string encode_json(bool value) { return value ? "true" : "false"; }
 inline std::string encode_json(const std::string& value) { return quote(value); }
 
 inline std::string encode_json(const JsonNumber& number) {
-  return std::visit([](auto value) {
-    constexpr bool floating_point = std::is_same_v<decltype(value), double>;
-    if constexpr (floating_point) {
-      if (!std::isfinite(value)) {
-        throw std::invalid_argument("a JSON number must be finite");
-      }
-    }
-    char bytes[32];
-    const auto [end, error] = std::to_chars(bytes, bytes + sizeof(bytes), value);
-    if (error != std::errc{}) {
-      throw std::invalid_argument("could not encode JSON number");
-    }
-    std::string result(bytes, end);
-    if constexpr (floating_point) {
-      if (result.find_first_of(".eE") == std::string::npos) {
-        result += ".0";
-      }
-    }
-    return result;
-  }, number);
+  return std::visit(
+      [](auto value) {
+        constexpr bool floating_point = std::is_same_v<decltype(value), double>;
+        if constexpr (floating_point) {
+          if (!std::isfinite(value)) {
+            throw std::invalid_argument("a JSON number must be finite");
+          }
+        }
+        char bytes[32];
+        const auto [end, error] = std::to_chars(bytes, bytes + sizeof(bytes), value);
+        if (error != std::errc{}) {
+          throw std::invalid_argument("could not encode JSON number");
+        }
+        std::string result(bytes, end);
+        if constexpr (floating_point) {
+          if (result.find_first_of(".eE") == std::string::npos) {
+            result += ".0";
+          }
+        }
+        return result;
+      },
+      number);
 }
 
 template <class Value>
@@ -141,6 +143,7 @@ struct Datatype {
 };
 
 enum class DataClass { Event, Image, Observation };
+enum class PortDirection { Input, Output };
 
 struct Port {
   std::string_view name;
@@ -148,7 +151,17 @@ struct Port {
   std::string_view description;
   DataClass data_class = DataClass::Event;
 
-  std::string metadata() const {
+  std::optional<PortDirection> direction = std::nullopt;
+
+  std::string metadata(std::optional<PortDirection> placement = std::nullopt) const {
+    if (placement && direction && placement != direction) {
+      throw std::runtime_error("port declaration conflicts with its direction");
+    }
+    const auto role = placement ? placement : direction;
+    std::string port_type;
+    if (role) {
+      port_type = *role == PortDirection::Input ? R"(,"port_type":"sub")" : R"(,"port_type":"pub")";
+    }
     std::string_view class_name = "event";
     switch (data_class) {
       case DataClass::Event:
@@ -160,7 +173,8 @@ struct Port {
         class_name = "observation";
         break;
     }
-    return "{\"name\":" + detail::quote(name) + ",\"data_type\":" + detail::quote(datatype.id) +
+    return "{\"name\":" + detail::quote(name) + port_type +
+           ",\"data_type\":" + detail::quote(datatype.id) +
            ",\"description\":" + detail::quote(description.empty() ? name : description) +
            ",\"required\":true,\"cardinality\":\"one\",\"transport\":\"in_process\"" +
            ",\"data_class\":" + detail::quote(class_name) +
@@ -175,7 +189,9 @@ struct Input {
   std::string_view name;
   std::string_view description = {};
   DataClass data_class = DataClass::Event;
-  Port declaration() const { return {name, Payload::datatype, description, data_class}; }
+  Port declaration() const {
+    return {name, Payload::datatype, description, data_class, PortDirection::Input};
+  }
 
   // Decode a generated payload into owned values. The owner continues to
   // validate delivery and the exact descriptor's schema constraints.
@@ -198,8 +214,8 @@ struct Input {
       if (key == "payload") return !payload && (payload = reader.value()).has_value();
       return reader.value().has_value();
     });
-    if (!valid || !reader.finished() || (!port && !target_port) ||
-        (port && *port != name) || (target_port && *target_port != name) || !payload ||
+    if (!valid || !reader.finished() || (!port && !target_port) || (port && *port != name) ||
+        (target_port && *target_port != name) || !payload ||
         envelope.size() - payload->size() > max_metadata_bytes) {
       return std::nullopt;
     }
@@ -212,7 +228,9 @@ struct Output {
   std::string_view name;
   std::string_view description = {};
   DataClass data_class = DataClass::Event;
-  Port declaration() const { return {name, Payload::datatype, description, data_class}; }
+  Port declaration() const {
+    return {name, Payload::datatype, description, data_class, PortDirection::Output};
+  }
 };
 
 class Host {
@@ -260,7 +278,7 @@ class SoftwareNode {
 
 namespace detail {
 
-inline std::string ports(const std::vector<Port>& ports,
+inline std::string ports(const std::vector<Port>& ports, PortDirection direction,
                          std::map<std::string_view, std::string>& datatypes) {
   std::string result = "[";
   for (const auto& port : ports) {
@@ -274,7 +292,7 @@ inline std::string ports(const std::vector<Port>& ports,
     if (result.size() > 1) {
       result += ',';
     }
-    result += port.metadata();
+    result += port.metadata(direction);
   }
   return result + ']';
 }
@@ -284,8 +302,8 @@ int inventory() {
   try {
     const Declaration node = Node::declaration();
     std::map<std::string_view, std::string> datatypes;
-    const auto inputs = ports(node.inputs, datatypes);
-    const auto outputs = ports(node.outputs, datatypes);
+    const auto inputs = ports(node.inputs, PortDirection::Input, datatypes);
+    const auto outputs = ports(node.outputs, PortDirection::Output, datatypes);
     const auto id = "eos." + std::string(node.layer) + '.' + std::string(node.group) + '.' +
                     std::string(node.name) + "@v0.2";
     std::cout << "{\"format\":\"eos.sdk.inventory.v1\",\"nodes\":[{\"node_type\":{\"id\":"

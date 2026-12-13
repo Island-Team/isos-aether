@@ -13,32 +13,35 @@ Use the verified simulator package for the exact hardware selected by the graph.
 ```mermaid
 flowchart LR
     Hardware[Robot status] --> Ingest[Pool ingest]
-    Ingest --> Status[Status snapshot]
-    Status --> Context[EI context]
-    Goal[UI goal] -->|text_message| Context
     Agent[Agent cameras] --> ImageIngest[Vision ingest]
-    ImageIngest --> Vision[Selected view]
-    Vision --> Context
-    Context -->|text_message| Llama[Llama]
-    Context -->|image_frame| Llama
-    Context -->|snapshot and context text| Bridge[Command bridge]
-    Llama -->|text_message| Bridge
-    Bridge -->|robot_command: EI to EOS| Ingress[EOS ingress]
-    Ingress -->|robot_command: graph carrier| Dispatcher[Dispatcher]
-    Dispatcher -->|admitted part commands| Actuators[Robot controls]
-    Dispatcher -. command_receipt: EOS to EI .-> Context
-    Bridge -. text_message: stateful feedback .-> Context
+    Status[Status pool] --> Observations
+    Vision[Vision pool] --> Observations
+    Observations -->|snapshot and optional image| Environment
+    Sender[UI speak_text] -->|hear_text| Environment
+    Environment -->|request or observation and image| Llama
+    Llama -->|result| System2[System 2]
+    System2 -->|state| History
+    Llama -->|result| Parse
+    Parse -->|result| Speak
+    Speak -->|speak_text| Listener[UI hear_text]
+    Parse -->|result| Monitor[Model monitor]
+    Llama -->|info| Monitor
+    Parse -->|decision| Execute
+    Status -->|snapshot| Execute
+    Execute -->|command| Ingress[EOS ingress]
+    Ingress --> Dispatcher
+    Dispatcher --> Actuators[Robot controls]
     Free[Free camera] --> View[EOS vision]
     View --> UI[Vision canvas]
 ```
 
-Context, llama inference, EI command translation and EOS ingress are separate SDK nodes. Context text and model answers share `text_message@v0.1` and the same port contract/class; matching text ports can be connected without role-specific type aliases. A receiving node validates its expected content. Images retain their separate typed ports. The bridge emits `robot_command@v0.2` over the qualified EI→EOS carrier. EOS ingress validates its configured Dispatcher identity and publishes the command through its explicit graph output. Dispatcher consumes that graph input, performs owner admission, and releases only the selected part’s exact hardware command payload. Receipts return directly from Dispatcher to EI context over a separate qualified cross-core graph edge. No ingress service call submits commands to Dispatcher. Only actual owner admission produces a command receipt; publication does not prove that hardware executed it.
+Ingest ends the capture chain. Status and vision pools start the read chain. [Observations and Environment][doc:nodes.ei.cognition.context] separate pool access from prompt assembly. Monitor discovers the two [text nodes][doc:node.isos-ui.text] as one chat panel. [Mission][doc:node.ei-mission.decision] records model replies and proposed commands. Parse forwards results to [Speak and the model monitor][doc:node.ei-bridge.output] and sends plans to [Execute][doc:nodes.ei.bridge.command].
 
-The saved graph connects `ingress.command` to `Dispatcher.request`, and `Dispatcher.receipt` to `context.receipt`. The envelope retains command identity, selected control and Stop intent until Dispatcher admission; it is not added to the hardware movement payload. The four discovered part outputs connect to their corresponding hardware `command` inputs. Their selected hardware declarations determine the exact payload types; absent parts add no dummy edge.
+The graph connects `ingress.command` to `Dispatcher.request`. Execute reads receipts through the EOS owner for the same Dispatcher. The command envelope preserves identity and the selected control until admission. Only the typed movement payload reaches each bound hardware input.
 
 Each hardware status source and agent camera has an explicit existing `eos.pool.ingest.writer@v0.2` node. Its `data` input derives the producer descriptor, and the destination pool binds the same-typed `data` output. This output identifies publication into the resource; no downstream forwarding process is required. Source timestamps, receive age and exact payloads survive ingestion. Collection, freshness, budgets and Stop fences remain existing pool mechanisms; robot-specific logic does not move into Core.
 
-The context controller owns finite iteration and fresh post-command observations. Bridge completion/rejection feedback enters an SDK stateful-feedback input that only latches state; publication from that callback is forbidden. A separately owned context task consumes it. Ordinary immediate publication cycles still reject. The model does not drive a high-frequency joint servo: it chooses bounded actions while the hardware controller maintains simulation cadence. The old encapsulated `ei.bridge.command.robot@v0.2` remains compatible for existing authored graphs but is absent from this demo.
+The Run-local `system2_state_v1` store scopes conversation history, execution status and frozen request evidence to one Environment instance. These records do not create graph edges back to Context. Hardware controllers maintain simulation cadence.
 
 ## Robot discovery and control meaning
 
@@ -64,17 +67,17 @@ Order each model request for reusable prefixes:
 
 1. Stable system policy, response shape and control instructions.
 2. Stable admitted hardware capabilities, frames, units, axis signs and schemas, sorted by control ID.
-3. The retained operator goal; preserve its original attribution until replaced or cancelled.
+3. Operator goal and history in the order selected in `prompt.md`.
 4. Changing snapshot identity, available state, diagnostics and previous command outcome.
 5. Selected image content, subject to existing image/request budgets.
 
 Run IDs, request IDs, sample timestamps and iteration counters belong in the changing portion. Do not put them before otherwise reusable control instructions. Hardware/controller generation changes intentionally invalidate the capability prefix. Deterministic ordering improves eligibility for prefix caching; actual cache hits, latency and model-server cache policy require measurement. A second model is unnecessary for turning numeric state into text.
 
-A request freezes its goal, capabilities and observation evidence. A new goal invalidates work that has not been released to hardware; already admitted work must settle or be explicitly stopped. Drop EOS image handles after preparing bounded inference content, so long inference cannot pin a pool indefinitely. The image may come from a distinct capture instant; preserve its own provenance rather than claiming alignment with every status member.
+Environment queues text in arrival order. Each explicit request freezes its goal, capabilities and observation evidence. Drop EOS image handles after preparing bounded inference content, so long inference cannot pin a pool indefinitely. The image may come from a distinct capture instant; preserve its own provenance rather than claiming alignment with every status member.
 
 ## Execution and failure
 
-Start is explicit. Run a finite session with bounded iterations, bounded model latency and bounded per-command duration. A model response may select only an admitted control and valid payload, or elect to stop. Correlate request and command identities; reject malformed, unknown, stale or conflicting responses. Re-read a fresh status cursor after every command before the next inference. Inference completion and hardware command acceptance are not equivalent to achieved task success.
+Observation begins at Launch. Read-only observations cannot authorize movement. Execute requires a matching explicit request, checks the complete plan against frozen evidence and checks live state before each command. It rejects a plan while busy or blocked. A Dispatcher receipt establishes the command outcome. Verifying the intended effect requires separate observations.
 
 Stop cancels pending inference and prevents new submissions. Hardware motion must neutralize or expire under its admitted bounded controller contract; deployment Stop remains the authoritative complete physical-stop operation. A lost command reply is an uncertain outcome, not permission to replay a movement. An optional sensor missing at discovery should not disable unrelated parts. A shared hardware service fault may still invalidate all dependent parts under current owner health rules; partial snapshots do not weaken EOS global health admission.
 
@@ -97,4 +100,9 @@ A pool is not inherently faster than a common node. A cached latest read can avo
 [doc:design.isos.robot:zh]: <../../../../docs_cn/specs/core/isos/robot_cn.md>
 [doc:design.isos.ui.webui]: <workbench.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug.md#doc-isos-first-use-debug-graph-nodes>
+[doc:node.ei-bridge.output]: <../../node/ei/bridge/output.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision.md>
+[doc:node.isos-ui.text]: <../../node/isos/ui/text.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command.md>
+[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context.md>
 <!-- doc-links:end -->

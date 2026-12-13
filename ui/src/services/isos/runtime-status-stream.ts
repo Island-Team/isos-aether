@@ -1,5 +1,5 @@
-import type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.7';
-export type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.7';
+import type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.8';
+export type { RuntimeStatusSnapshot } from '../../../../contract/isos/client/isos.v0.1.8';
 import type { ProcessStatus, SystemHealth } from './node-graph';
 import { isosSocketUrl } from './transport';
 import { resolveIsosApiOrigin } from './api-client';

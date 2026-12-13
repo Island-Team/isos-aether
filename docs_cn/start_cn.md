@@ -132,6 +132,8 @@ Workbench 是用于准备、运行和观察 IsOS 部署的浏览器客户端。�
 
 Run 后打开 Monitor，查看当前部署的日志。如果图提供相机或模型输出，可在 Monitor 中选择已配置的相机或查看模型输出。结束时使用部署的 Stop 控件。面板和虚拟相机操作见[工作台指南][doc:design.isos.ui.webui]。
 
+在 `demo-mujoco` 中，Monitor 自动将[两个文本节点][doc:node.isos-ui.text]组合为对话面板。按 Enter 将消息发送至 Environment，按 Shift+Enter 换行。模型回复经文本桥送达。只连接一个方向时，面板只显示对应功能。
+
 <a id="doc-start-cli"></a><a id="isos-命令行指南"></a>
 
 ## 命令行
@@ -208,7 +210,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 
 ### 运行与监控按键
 
-**导航。** 按 `1`–`4` 切换 Home、EOS、EI 和日志，按 `f` 刷新。
+**导航。** 按 `1`–`5` 切换 Home、EOS、EI、日志和只读文本监控，按 `f` 刷新。
 
 **Run 和 Stop。** 连续按两次 `r` 运行，按两次 `s` 停止。按 `x` 取消确认。
 
@@ -234,6 +236,7 @@ Check 成功后，按主目录、部署和图记录已保存文件的完整摘�
 [doc:isos.first-use.debug-graph-nodes]: <start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
 [doc:isos.first-use:en]: <../docs/start.md>
 [doc:isos.production]: <#安装发行版>
+[doc:node.isos-ui.text]: <specs/node/isos/ui/text_cn.md>
 [doc:packages]: <start/packages_cn.md>
 [doc:packages.configure-and-compose]: <start/packages_cn.md#doc-packages-configure-and-compose>
 [doc:project]: <../README_cn.md>

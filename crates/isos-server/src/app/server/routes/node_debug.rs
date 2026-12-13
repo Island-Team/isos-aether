@@ -439,7 +439,7 @@ fn dispatch(
         }
       });
       entries.push(
-        json!({"node":path,"node_type":instance["node_type"],"owner":key,"owner_state":state}),
+        json!({"node":path,"node_type":instance["node_type"],"node_type_path":path,"definition_id":instance["node_type"],"owner":key,"owner_state":state}),
       );
     }
     return ok(
@@ -501,6 +501,9 @@ fn dispatch(
       .find(|binding| binding.contains_node(path))
       .map(|binding| binding.inspection());
     let mut data = json!({"debug_capabilities":ops,"node":path,"owner":key,"owner_state":state,"revision":saved.revision,"run_id":status["run_id"],"active_revision":status["active_revision"],"instance":instance,"definition":definition,"connections":connections(nodes,path),"data_types":used_data_types(definition,&catalog)});
+    data["node_type_path"] = json!(path);
+    data["definition_id"] = definition["id"].clone();
+    island_node_sdk::project_port_types(&mut data["definition"]);
     if let Some(binding) = hardware_binding {
       data["hardware_binding"] = binding;
     }

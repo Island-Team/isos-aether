@@ -1838,8 +1838,7 @@ index_schema = 2
         .unwrap()
         .iter()
         .any(|definition| {
-          definition["id"] == "ei.bridge.command.dispatch_event@v0.2"
-            && definition["package"].is_null()
+          definition["id"] == "ei.bridge.command.execute@v0.2" && definition["package"].is_null()
         })
     );
   }

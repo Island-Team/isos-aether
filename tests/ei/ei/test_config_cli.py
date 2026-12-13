@@ -11,12 +11,11 @@ from typing import Any, cast
 
 import grpc
 import pytest
-from grpc_health.v1 import health, health_pb2, health_pb2_grpc
-
 from ei.config_cli import main
 from ei.core.bridge.eos import EosClient
 from ei.lib.config import GatewayConfig, load_mode_config, resolve_etc_root
 from ei.reader_features import product_version
+from grpc_health.v1 import health, health_pb2, health_pb2_grpc
 
 
 def test_ei_etc_and_explicit_root(monkeypatch, tmp_path: Path) -> None:
@@ -168,8 +167,8 @@ def test_setup_identity_reports_product_and_contract_versions(
       "supported_graph_versions": ["0.2.1"],
       "supported_node_type_versions": ["0.2"],
       "supported_node_types": [
-        "ei.bridge.command.dispatch_event@v0.2",
-        "ei.bridge.command.robot@v0.2",
+        "ei.bridge.command.execute@v0.2",
+        "ei.bridge.command.parse@v0.2",
         "ei.bridge.command.translator@v0.2",
         "ei.bridge.input.arm_status@v0.2",
         "ei.bridge.input.trigger@v0.2",
@@ -178,14 +177,18 @@ def test_setup_identity_reports_product_and_contract_versions(
         "ei.bridge.monitor.health@v0.2",
         "ei.bridge.output.forwarder@v0.2",
         "ei.bridge.output.model_monitor@v0.2",
+        "ei.bridge.output.speak@v0.2",
         "ei.cognition.context.compiler@v0.2",
+        "ei.cognition.context.environment@v0.2",
+        "ei.cognition.context.observations@v0.2",
         "ei.cognition.context.part@v0.2",
-        "ei.cognition.context.robot_event@v0.2",
         "ei.cognition.model.anthropic@v0.2",
         "ei.cognition.model.infer@v0.2",
         "ei.cognition.model.llama@v0.2",
         "ei.cognition.model.openai@v0.2",
+        "ei.mission.decision.history@v0.2",
         "ei.mission.decision.planner@v0.2",
+        "ei.mission.decision.system2@v0.2",
         "ei.mission.queue.priority@v0.2",
       ],
       "features": [

@@ -42,7 +42,7 @@ flowchart TB
   Ingress --> Dispatcher[Dispatcher]
   Dispatcher -->|Exact typed command| Adapter[Adapter input]
   Adapter --> Hardware
-  Dispatcher -->|C4 receipt to context and bridge| EI
+  Dispatcher -->|Retained outcome| Receipt[EOS owner]
 ```
 
 **Planned.** For the first benchmark milestone (M1), a verified adapter describes its actual capabilities; the snapshot combines that profile with current typed evidence and owner readiness. Embodied Intelligence (EI) consumes those observations and sends requests through the existing Dispatcher path. The diagram uses C1 for the hardware capability and availability contract and C4 for the command, receipt and Stop contract.

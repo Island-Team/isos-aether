@@ -177,6 +177,7 @@ def compose(
     *,
     model_camera: str | None = None,
     model_port: int | None = None,
+    system2_model: str,
     pool_budget_bytes: int | None = None,
 ) -> dict[str, Any]:
     nodes = copy.deepcopy(fragment["nodes"])
@@ -243,11 +244,8 @@ def compose(
     instance = prefix.split("/")[1]
     snapshot = prefix + "/interface/egress/status"
     image = prefix + "/interface/egress/model_image"
-    context = "ei/cognition/context/robot"
     llama = "ei/cognition/model/llama"
-    bridge = "ei/bridge/command/dispatch"
     ingress = prefix + "/interface/ingress/command"
-    goal = "isos/ui/text/command"
     dispatchers = {
         control["dispatcher"]
         for control in fragment["capabilities"].get("controls", [])
@@ -307,57 +305,28 @@ def compose(
         "node_type": "eos.interface.egress.image_snapshot@v0.2",
         "resources": {"data": image_resources[selected["id"]]},
     }
-    nodes[goal] = {"node_type": "isos.ui.text.input@v0.2", "label": "Robot goal"}
-    nodes[context] = {
-        "node_type": "ei.cognition.context.robot_event@v0.2",
-        "label": "Robot context and session",
-        "settings": {"target_control": True},
-        "inputs": {
-            "goal": {"node": goal, "output": "text"},
-            "snapshot": {"node": snapshot, "output": "snapshot"},
-            "image": {"node": image, "output": "frame"},
-            "receipt": {"node": dispatcher, "output": "receipt"},
-            "feedback": {"node": bridge, "output": "feedback"},
-        },
+    # Use the reviewed demo for the software loop only. Never import its
+    # hardware, package bindings, service settings, endpoint or model.
+    template = (
+        Path(__file__).resolve().parents[1] / "config/graph-pool/demo-mujoco.nodes.json"
+    )
+    software = json.loads(template.read_text())["nodes"]
+    observations = "ei/cognition/context/observations"
+    bridge = "ei/bridge/command/execute"
+    for path, node in software.items():
+        if path.startswith(("ei/", "isos/ui/text/", "isos/ui/model/")):
+            nodes[path] = node
+    nodes[observations]["inputs"]["snapshot"]["node"] = snapshot
+    nodes[observations]["inputs"]["image"]["node"] = image
+    nodes[bridge]["inputs"]["snapshot"]["node"] = snapshot
+    if not system2_model.strip():
+        raise ValueError("System 2 requires a model alias")
+    settings = nodes[llama]["settings"] = {
+        "input_protocol": "model_input/1",
+        "model": system2_model,
     }
-    nodes[llama] = {
-        "node_type": "ei.cognition.model.llama@v0.2",
-        "label": "Llama inference",
-        "settings": {} if model_port is None else {"port": model_port},
-        "inputs": {
-            "text": {"node": context, "output": "text"},
-            "image": {"node": context, "output": "image"},
-            "cancel": {"node": context, "output": "cancel"},
-        },
-    }
-    transfer = "ei/bridge/output/model_monitor"
-    nodes[transfer] = {
-        "node_type": "ei.bridge.output.model_monitor@v0.2",
-        "label": "Inference monitor transfer",
-        "inputs": {
-            port: {"node": llama, "output": port} for port in ("result", "info")
-        },
-    }
-    nodes["isos/ui/model/monitor"] = {
-        "node_type": "isos.ui.model.monitor@v0.2",
-        "label": "Model output",
-        "inputs": {
-            port: {"node": transfer, "output": port} for port in ("result", "info")
-        },
-    }
-    nodes[bridge] = {
-        "node_type": "ei.bridge.command.dispatch_event@v0.2",
-        "label": "Text to typed robot command",
-        "settings": {"target_control": True, "retained_commands": 4096},
-        "inputs": {
-            "text": {"node": llama, "output": "text"},
-            "context": {"node": context, "output": "text"},
-            "intent": {"node": context, "output": "intent"},
-            "snapshot": {"node": context, "output": "snapshot"},
-            "stop": {"node": context, "output": "cancel"},
-            "motion": {"node": context, "output": "motion"},
-        },
-    }
+    if model_port is not None:
+        settings["port"] = model_port
     nodes[ingress] = {
         "node_type": "eos.interface.ingress.command_event@v0.2",
         "label": "Dispatcher command ingress",
@@ -434,6 +403,11 @@ def main() -> None:
         type=int,
         help="Explicit EOS budget override; otherwise use the owner default",
     )
+    parser.add_argument(
+        "--system2-model",
+        required=True,
+        help="Set the exact model alias for System 2 inference",
+    )
     args = parser.parse_args()
     if args.model_port is not None and not 1 <= args.model_port <= 65535:
         parser.error("model port must be 1–65535")
@@ -443,6 +417,7 @@ def main() -> None:
         json.loads(args.fragment.read_text()),
         model_camera=args.model_camera,
         model_port=args.model_port,
+        system2_model=args.system2_model,
         pool_budget_bytes=args.pool_budget_bytes,
     )
     args.output.write_text(json.dumps(graph, indent=2, allow_nan=False) + "\n")

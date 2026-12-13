@@ -31,30 +31,9 @@
 - **[EI worker 接口][doc:sdk.ei.worker]。** 软件包 worker、激活节点与直接阶段调用。
 - **[EI 库][doc:sdk.ei.library]。** 可复用服务与节点直接调用接口。
 
-## 目标 demo 片段
+## MuJoCo 图
 
-```mermaid
-flowchart TB
-  Goal[目标] --> Context[上下文]
-  Snapshot[EOS 快照] --> Context
-  Context -->|C2 请求与绑定图像| Model[模型]
-  Context -->|C3 arm| Bridge[命令桥接]
-  Context -->|当前 snapshot| Bridge
-  Model -->|C3 决策文本| Bridge
-  Model -->|C2 result 与终态| Context
-  Bridge -->|C3 feedback| Context
-  Context -->|合格 target| Execute[执行器]
-  Execute -->|C4 内部 step| Bridge
-  Bridge -->|C4 robot_command| EOS[EOS]
-  EOS -->|C4 回执| Context
-  EOS -->|C4 回执| Bridge
-```
-
-**计划。** 首个基准测试里程碑（M1）中，System 2 使用通用模型选择下一动作。System 1 通过现有有界执行器执行所选动作。Context 拥有 session，可在内部改变语义内容。新增 arm/result 绑定在实现和准入前仍属目标工作。下图使用四个契约标签：硬件能力与可用性（C1）、模型请求与结果（C2）、arm、决策与反馈（C3），以及命令、回执与 Stop（C4）。
-
-`context.robot` 持有一个会话，并汇总操作员目标、C1 快照和选定图像。`model.llama` 执行 System 2 推理。`bridge.command.dispatch` 验证决策并将命令送往 EOS 入口和 Dispatcher。EOS 将同一实际回执返回上下文和命令桥接。
-
-执行器是 context 拥有的实现 helper，不是额外图节点；直接命令模式跳过 helper。Bridge 仅从声明的 context 路径接受内部 step，模型文本不能冒充。返回边经过准入的有状态 context 边界。
+[Observations 与 Environment][doc:nodes.ei.cognition.context] 根据池数据和操作员文本组装模型输入。模型的同一份结果交给两个消费者。[Mission][doc:node.ei-mission.decision] 记录回复、历史和当前命令。[Bridge][doc:nodes.ei.bridge.command] 解析结果，分别处理文本输出和命令执行。EOS 边界见[图与数据流][doc:design.isos.robot]。
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context_cn.md>
@@ -66,7 +45,11 @@ flowchart TB
 [doc:design.ei.runtime.runtime]: <ei/supervision_cn.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host_cn.md>
 [doc:design.ei:en]: <../../../docs/specs/core/ei.md>
+[doc:design.isos.robot]: <isos/robot_cn.md>
 [doc:ei.first-use]: <../../start/ei_cn.md>
+[doc:node.ei-mission.decision]: <../node/ei/mission/decision_cn.md>
+[doc:nodes.ei.bridge.command]: <../node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../node/ei/cognition/context_cn.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk_cn.md>
 [doc:sdk.ei.library]: <ei/library_cn.md>
 [doc:sdk.ei.worker]: <ei/worker_cn.md>

@@ -9,12 +9,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from pydantic import ValidationError
-
 from ei.core.system.owner_service import _Handler, _OwnerServer
 from ei.core.system.setup import SetupDiagnostic, _setup_reply, _validate_ei_graph
 from ei.node.cognition.model.infer import NODE_TYPE
 from ei.node.cognition.model.infer.runtime import InferenceNode
+from pydantic import ValidationError
 
 
 @pytest.fixture
@@ -688,20 +687,28 @@ def test_llama_monitor_ports_reach_carrier_and_preserve_text(backend, mode, expe
           "source_id": "ui",
           "source_time": "2026-11-23T00:00:00Z",
           "sequence": 1,
-          "text": "hello",
+          "text": json.dumps(
+            {
+              "protocol": "model_input/1",
+              "request_id": "q",
+              "image_ref": None,
+              "messages": [{"role": "user", "content": "hello"}],
+            }
+          ),
         },
       }
     )
     deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
       pair = carrier.node.snapshot()
-      if pair.get("info", {}).get("status") == expected and any(
-        item["port"] == "text" for item in outputs
+      if pair.get("info", {}).get("status") == expected and (
+        expected == "failed" or any(item["port"] == "text" for item in outputs)
       ):
         break
       time.sleep(0.01)
     else:
       pytest.fail("llama did not publish terminal monitor pair and text")
+    assert any(item["port"] == "text" for item in outputs) == (expected == "completed")
     assert pair["result"]["request_id"] == pair["info"]["request_id"] == "q"
     assert "text" not in pair["info"]
     assert pair["info"]["elapsed_ms"] >= 0

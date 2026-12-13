@@ -289,7 +289,7 @@ The layout contains required `schema_version:"0.1.0"`, `positions` and `mirrors`
   "layout": {
     "schema_version": "0.1.0",
     "positions": {
-      "ei/cognition/context/robot": {
+      "ei/cognition/context/environment": {
         "x": 1750,
         "y": 420
       }
@@ -1016,7 +1016,9 @@ Invalid submission fields return `400 node_event_invalid`, an oversized body `41
 
 When the active run uses an older saved revision, the endpoint returns `graph_fence_stale` (409). IsosUI keeps the monitor empty until that run is stopped or recovered and the saved graph is run.
 
-`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
+`GET /api/isos/v1/monitor/text` returns `{run_id,revision,monitors}`. Each admitted [text monitor][doc:node.isos-ui.text] contributes `{monitor_path,source_path,messages}`. `monitor_path` identifies the `hear_text` node and `source_path` identifies the EI speech bridge. The graph edge `speak_text → text` carries a plain string. Polling returns a `text_message@v0.1` array with source and message IDs for deduplication. An unavailable or stale owner reply yields `messages:null`. An unavailable run or stale graph revision rejects the read.
+
+`GET /api/isos/v1/monitor/models` returns snapshots for the selected IsOS model monitors in the active run. The transfer takes `info` directly from the model. It accepts `result` from the same model directly or through one [Parse bridge][doc:nodes.ei.bridge.command] relay. The reported `source_path` identifies the original model. A monitor with an unavailable owner reply retains its entry with `result: null` and `info: {"status":"unavailable","error_code":"model_monitor_unavailable"}`. Other monitor results remain available in the same response.
 
 <a id="doc-interfaces-server-isos-vision-bindings-and-websocket-frames"></a>
 
@@ -1080,27 +1082,24 @@ target = "127.0.0.1:18003"
 
 A service definition does not provide a package-specific parser or bypass the generic package contribution path for graph nodes.
 
-<a id="robot-input"></a><a id="doc-interfaces-server-isos-robot-input"></a>
+<a id="text-input"></a><a id="doc-interfaces-server-isos-text-input"></a>
 
-## POST /api/isos/v1/nodes/robot
+## POST /api/isos/v1/nodes/text
 
-The local UI sends retained operator text and robot-session controls through IsOS to EI. Requests are bounded to 65,536 bytes. The [client type](../../../contract/isos/client/robot.v0.2.ts) defines `{schema_version:2,run_id,active_revision,node,op,event_id,text?}`. Operations are `goal`, `start`, `stop` and `status`. IsOS echoes the Foundation `event_id` on success. Include `text` for `goal` and follow the [text node bounds][doc:nodes.isos.ui.input]. Reuse the same identity and text to retry an existing submission.
+Send operator text through the [UI publisher][doc:node.isos-ui.text]. The [client type](../../../contract/isos/client/text-input.v0.1.ts) identifies the active Run, applied revision and sender. IsOS requires exactly one authored connection from the sender’s `text` output to [Environment][doc:nodes.ei.cognition.context] on `hear_text`. EI receives the original string with source and event IDs in the delivery envelope. Reuse the same event ID and identical text for retries.
 
-For `goal`, `node` identifies the selected IsOS text source, with exactly one authored `text → controller.goal` binding (direct, source-list, and rate-wrapped bindings are supported). IsOS assigns source metadata, calls the registered Rust input node, and retains the attributed payload before delivery. For the other operations, `node` identifies an admitted `ei.cognition.context.robot_event@v0.2` controller or a legacy `ei.bridge.command.robot@v0.2` instance. Ambiguous goal targets are rejected. Start and Stop carry `model_control@v0.2` with the request ID; status is read-only. EI receives the private `robot-input` or `robot-status` operation. The explicit context controller assembles context and manages the session; the graph routes llama text through an EI command bridge to EOS ingress and Dispatcher. IsOS does not call inference or dispatch hardware commands. The response is the EI reply inside the normal IsOS data envelope, with `ok:true`, `run_id`, `revision`, and session state in `status`. `status.session_active` reports whether the controller owns an open processing session. Workbench uses it after goal acceptance to decide whether to issue Start. Acknowledgement does not prove goal completion. In opt-in single-request task mode, ordinary goal text queues independent work and the text node also carries explicitly correlated clarification replies. The Context node owns that subprotocol and its task status. A rejected EI input returns HTTP 422 with `error.code:"robot_input_rejected"`; optional `error.details.reason` is a string of at most 512 characters describing the node rejection, such as queue capacity or a stale clarification. The webpage displays this reason and never automatically replays a rejected mutation.
+Acceptance confirms delivery to EI. Model completion, speech and execution are separate events. A stale Run or revision returns 409. EI rejection returns 422 with `text_input_rejected`.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 1,
   "run_id": "run-42",
   "active_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-  "node": "isos/ui/text/command",
-  "op": "goal",
+  "node": "isos/ui/text/speak_text",
   "event_id": "id1_0123456789abcdef0123456789abcdef",
-  "text": "Move the available gripper a small distance upward."
+  "text": "What can you see?"
 }
 ```
-
-Invalid JSON or fields return 400, an oversized request returns 413, stale run/graph identity or conflicting message attribution returns 409, an undeclared route or EI rejection returns 422, and unavailable transport or a mismatched reply fence returns 503. Existing local Host, Origin and authentication checks apply. Status reads may inspect a degraded active run; they never start execution. Session Stop cancels that EI session; deployment Stop retains responsibility for the complete physical Stop result.
 
 <a id="vision-camera-control"></a><a id="doc-interfaces-server-isos-post-apiisosv1visioncontrol"></a>
 
@@ -1132,7 +1131,7 @@ The local CLI and Web workbench use this JSON route with the normal loopback Hos
 
 Endpoint operations require the active run and revision fences. The port selects the admitted endpoint. For call and action_send, payload uses its registered input type. Replies include id, status, result and any available feedback. Inspect debug_capabilities in the info reply for operation-specific availability and reasons. An EOS service whose result type is `command_receipt@v0.2` uses the call ID as `result.event_id`.
 
-List returns `nodes` with canonical `node`, `node_type`, `owner` and `owner_state`, plus saved `revision`, `run_id` and `active_revision`. Info adds the full authored `instance` and registered `definition`, including ports and settings defaults; `connections` lists incoming and outgoing graph edges. `data_types` groups the used input/output port bindings by exact datatype ID, with the complete registered `descriptor` and separate `provenance` (`origin` is `canonical` or `package`, with the package pin when present). Missing definitions report `available:false`; descriptor bounds are declarations, not owner-reported effective runtime overrides. Owner state reports process availability, not per-node health. A saved revision differing from the active revision remains visible for inspection; echo/pub reject that mismatch.
+List and info expose `node_type_path` (slash path) and `definition_id` (versioned definition). Catalog and info definitions expose the same [port types][doc:sdk.node.node-ports]. List returns `nodes` with canonical `node`, `node_type`, `owner` and `owner_state`, plus saved `revision`, `run_id` and `active_revision`. Info adds the full authored `instance` and registered `definition`, including ports and settings defaults; `connections` lists incoming and outgoing graph edges. `data_types` groups the used input/output port bindings by exact datatype ID, with the complete registered `descriptor` and separate `provenance` (`origin` is `canonical` or `package`, with the package pin when present). Missing definitions report `available:false`; descriptor bounds are declarations, not owner-reported effective runtime overrides. Owner state reports process availability, not per-node health. A saved revision differing from the active revision remains visible for inspection; echo/pub reject that mismatch.
 
 Echo returns `sample` (null when no newer retained publication exists), `dropped`, `node`, `port`, `node_type`, `data_type`, `run_id`, `revision`, `origin:"debug"` and IsOS `received_at` (UTC reception time, not measurement time). A sample contains `sequence` and `output:{port,payload}`. EI also supplies host `published_monotonic_ns`; original source clocks remain in the typed payload. The CLI bounds list/info replies to 4 MiB and echo/pub replies to 256 KiB. EI and native EOS retain latest data only; `dropped` counts overwritten publications since a nonzero supplied cursor, and is zero on the initial read. EOS mock snapshots may report null when exact loss is unavailable. Media and values larger than 64 KiB are represented by `{summary:true,encoded_bytes}`. Echo never captures a new hardware observation. EOS cached data is subject to its existing 60-second maximum retention age.
 
@@ -1160,8 +1159,10 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:interfaces.server.eos.typed-browser-request]: <eos.md#doc-interfaces-server-eos-typed-browser-request>
 [doc:interfaces.server.isos:zh]: <../../../docs_cn/api/server/isos_cn.md>
 [doc:isos.first-use]: <../../start.md>
+[doc:node.isos-ui.text]: <../../specs/node/isos/ui/text.md>
+[doc:nodes.ei.bridge.command]: <../../specs/node/ei/bridge/command.md>
+[doc:nodes.ei.cognition.context]: <../../specs/node/ei/cognition/context.md>
 [doc:nodes.isos]: <../../architecture.md#doc-specs-nodes-isos>
-[doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button.md>
 [doc:packages]: <../../start/packages.md>
 [doc:project.deployment-lifecycle]: <../../../README.md#doc-project-deployment-lifecycle>
 [doc:sdk.foundation]: <../node/foundation.md>
@@ -1169,6 +1170,7 @@ Malformed requests return 400; oversized requests/payloads return 413; absent no
 [doc:sdk.isos]: <../../specs/core/isos/node-sdk.md>
 [doc:sdk.isos.generic-output-data-selection]: <../../specs/core/isos/node-sdk.md#doc-sdk-isos-generic-output-data-selection>
 [doc:sdk.node.debug-input-admission]: <../node/registry-and-inspection.md#doc-sdk-node-debug-input-admission>
+[doc:sdk.node.node-ports]: <../node/declaration.md#doc-sdk-node-node-ports>
 [doc:sdk.node.requirements]: <../node/saved-instances.md#doc-sdk-node-requirements>
 [doc:sdk.node.saved-node-instance]: <../node/saved-instances.md#doc-sdk-node-saved-node-instance>
 [doc:sdk.node.settings-and-selectors]: <../node/declaration.md#doc-sdk-node-settings-and-selectors>

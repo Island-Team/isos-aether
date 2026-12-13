@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from ei.core.system.owner_service import (
   _Handler,
   _OwnerServer,

@@ -24,7 +24,7 @@ NOTES = ROOT / "config"
 
 def test_clean_configuration_root_uses_self_contained_factory_defaults(tmp_path):
   assert not any(path.is_symlink() for path in FACTORY.rglob("*"))
-  assert (FACTORY / "prompt.toml").is_file()
+  assert (FACTORY / "prompt.md").is_file()
   config = load_launch_config(str(tmp_path), defaults=FACTORY)
   assert config.mode == "live"
   assert config.gateway.host == "127.0.0.1"
@@ -42,7 +42,7 @@ def test_commented_settings_need_no_active_toml_values(tmp_path):
   empty_factory.mkdir()
   local.mkdir()
   (empty_factory / "ei.toml").write_bytes((FACTORY / "ei.toml").read_bytes())
-  (empty_factory / "prompt.toml").write_bytes((FACTORY / "prompt.toml").read_bytes())
+  (empty_factory / "prompt.md").write_bytes((FACTORY / "prompt.md").read_bytes())
   for mode in ("live", "fleet"):
     assert load_launch_config(str(local), mode, defaults=empty_factory) == (
       load_launch_config(str(local), mode, defaults=FACTORY)
@@ -203,15 +203,21 @@ def test_note_files_parse_as_empty_and_cannot_supply_runtime_configuration(tmp_p
     load_mode_config(tmp_path, "unconfigured", defaults=FACTORY)
 
 
-def test_private_prompt_overlay_uses_selected_factory_and_replaces_arrays(tmp_path):
+def test_private_prompt_document_replaces_factory_and_toml_arrays_replace_defaults(
+  tmp_path,
+):
   local = tmp_path / "local"
   factory = tmp_path / "factory"
   local.mkdir()
   factory.mkdir()
   (factory / "ei.toml").write_text((FACTORY / "ei.toml").read_text())
-  (factory / "prompt.toml").write_text((FACTORY / "prompt.toml").read_text())
+  (factory / "prompt.md").write_text((FACTORY / "prompt.md").read_text())
   baseline = load_prompt_config(local, defaults=factory)
-  (local / "prompts.toml").write_text("token_budget=16384\n")
+  (local / "prompt.md").write_text(
+    (factory / "prompt.md")
+    .read_text()
+    .replace("Token budget: 32768", "Token budget: 16384")
+  )
   selected = load_prompt_config(local, defaults=factory)
   assert selected.token_budget == 16384
   assert selected.planner == baseline.planner
@@ -305,7 +311,7 @@ def test_legacy_factory_module_does_not_override_combined_private_values(tmp_pat
   factory.mkdir()
   local.mkdir()
   (factory / "ei.toml").write_text((FACTORY / "ei.toml").read_text())
-  (factory / "prompt.toml").write_text((FACTORY / "prompt.toml").read_text())
+  (factory / "prompt.md").write_text((FACTORY / "prompt.md").read_text())
   (factory / "models.toml").write_text(
     '[models.gemma4-fast]\nendpoint="http://127.0.0.1:16011/v1"\n'
   )
@@ -317,9 +323,7 @@ def test_legacy_factory_module_does_not_override_combined_private_values(tmp_pat
   )
 
 
-@pytest.mark.parametrize(
-  "name", ["ei.toml", "models.toml", "modes.toml", "prompts.toml", "prompt.toml"]
-)
+@pytest.mark.parametrize("name", ["ei.toml", "models.toml", "modes.toml", "prompt.md"])
 def test_existing_non_file_configuration_source_rejects(tmp_path, name):
   (tmp_path / name).mkdir()
   loader = {
@@ -328,8 +332,7 @@ def test_existing_non_file_configuration_source_rejects(tmp_path, name):
       str(tmp_path), "gemma4-fast", defaults=FACTORY
     ),
     "modes.toml": lambda: load_mode_config(tmp_path, defaults=FACTORY),
-    "prompts.toml": lambda: load_prompt_config(tmp_path, defaults=FACTORY),
-    "prompt.toml": lambda: load_prompt_config(tmp_path, defaults=FACTORY),
+    "prompt.md": lambda: load_prompt_config(tmp_path, defaults=FACTORY),
   }[name]
   with pytest.raises(ConfigError, match="regular file"):
     loader()
@@ -349,25 +352,12 @@ def test_special_config_file_rejects_without_reading_or_blocking(tmp_path):
     load_launch_config(str(tmp_path), defaults=FACTORY)
 
 
-def test_combined_prompt_overrides_and_legacy_precedence(tmp_path):
+def test_toml_prompt_overlays_do_not_replace_markdown(tmp_path):
   baseline = load_prompt_config(tmp_path, defaults=FACTORY)
   (tmp_path / "ei.toml").write_text("[prompts]\ntoken_budget=16384\n")
-  combined = load_prompt_config(tmp_path, defaults=FACTORY)
-  assert combined.token_budget == 16384
-  assert combined.planner == baseline.planner
   (tmp_path / "prompts.toml").write_text("token_budget=8192\n")
-  assert load_prompt_config(tmp_path, defaults=FACTORY).token_budget == 8192
-  (tmp_path / "prompts.toml").unlink()
-  (tmp_path / "ei.toml").write_text("[prompts]\ncontext=[]\n")
-  replaced = load_prompt_config(tmp_path, defaults=FACTORY)
-  assert replaced.context == []
-  assert replaced.planner == baseline.planner
-  (tmp_path / "ei.toml").write_text("prompts=[]\n")
-  with pytest.raises(ConfigError, match=r"\[prompts\] must be a table"):
+  (tmp_path / "prompt.toml").write_text("token_budget=4096\n")
+  assert load_prompt_config(tmp_path, defaults=FACTORY) == baseline
+  (tmp_path / "prompt.md").write_text("invalid")
+  with pytest.raises(ConfigError, match="invalid prompt.md"):
     load_prompt_config(tmp_path, defaults=FACTORY)
-
-
-def test_canonical_prompt_file_overrides_legacy_same_source(tmp_path):
-  (tmp_path / "prompts.toml").write_text("token_budget=8192\n")
-  (tmp_path / "prompt.toml").write_text("token_budget=16384\n")
-  assert load_prompt_config(tmp_path, defaults=FACTORY).token_budget == 16384

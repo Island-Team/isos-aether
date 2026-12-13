@@ -372,7 +372,7 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
       self.output_condition.notify_all()
     output = value.get("port")
     data = value.get("payload", value.get("data"))
-    if not isinstance(output, str) or not isinstance(data, dict):
+    if not isinstance(output, str) or not isinstance(data, (dict, str)):
       return
     self.node_depth.value = depth + 1
     try:
@@ -383,6 +383,12 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           connections.deliver(path, output, data)
         except ValueError as error:
           delivery_error = error
+      # The local SDK admits canonical scalar ports. Legacy and EOS carriers
+      # still require object envelopes and get no additional routes here.
+      if isinstance(data, str):
+        if delivery_error is not None:
+          raise delivery_error
+        return
       for target, input_name, output_name in self.node_edges.get(path, []):
         if output == output_name:
           try:
@@ -455,11 +461,16 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     revision: str,
     cross_edges: list[dict[str, Any]] | None = None,
     registry: dict[str, dict[str, Any]] | None = None,
+    config_root: Path | None = None,
   ) -> None:
+    from ei.lib.config import load_environment_prompt
     from ei.lib.node.connections import Connection, Connections
     from ei.lib.node.runtime import Reject, Runtime
     from ei.lib.node.types import NodeContext
 
+    environment = (
+      load_environment_prompt(config_root) if config_root is not None else None
+    )
     if registry is None:
       registry = load_registry(packages)
     builtin_definitions = definitions()
@@ -544,7 +555,9 @@ class _OwnerServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
           if built_in:
             self.custom_nodes[path] = create(
               builtin_definitions[instance["node_type"]],
-              NodeContext(configured_instance, run_id, revision, diagnostics),
+              NodeContext(
+                configured_instance, run_id, revision, diagnostics, environment
+              ),
               lambda value, path=path: sdk_emit(path, value),
               autostart=False,
             )
@@ -915,8 +928,8 @@ class _Handler(socketserver.StreamRequestHandler):
       "/v1/debug-read",
       "/v1/debug-pub",
       "/v1/model-monitor",
-      "/v1/robot-input",
-      "/v1/robot-status",
+      "/v1/text-monitor",
+      "/v1/text-input",
     }:
       return self._reply(404, {"error": "not_found"})
     try:
@@ -1001,10 +1014,14 @@ class _Handler(socketserver.StreamRequestHandler):
       return self._activate(request)
     if op == "result":
       return self._result(request)
-    if op in {"robot-input", "robot-status"}:
-      from ei.node.bridge.command.robot.owner import robot_input
+    if op == "text-input":
+      from ei.node.cognition.context.environment import text_input
 
-      return robot_input(request, self.server, status=op == "robot-status")
+      return text_input(request, self.server)
+    if op == "text-monitor":
+      from ei.node.bridge.output.speak import owner_snapshot as text_snapshot
+
+      return text_snapshot(request, self.server)
     if op == "model-monitor":
       from ei.node.bridge.output.model_monitor import owner_snapshot
 
@@ -1196,7 +1213,13 @@ class _Handler(socketserver.StreamRequestHandler):
             pass
         server.start_bridge()
         server.start_nodes(
-          request["graph"], request["packages"], run_id, revision, cross_edges, registry
+          request["graph"],
+          request["packages"],
+          run_id,
+          revision,
+          cross_edges,
+          registry,
+          config_root=Path(env["EI_ETC"]) if "EI_ETC" in env else None,
         )
       except Exception:  # noqa: BLE001 -- author lifecycle callbacks can raise any Exception
         server.fence_sdk_emissions((run_id, revision))

@@ -31,30 +31,9 @@ The [architecture][doc:system.overview.ei] defines system boundaries, [first use
 - **[EI worker interfaces][doc:sdk.ei.worker].** Package workers, activation nodes, and direct stage calls.
 - **[EI libraries][doc:sdk.ei.library].** Reusable services and direct-call node interfaces.
 
-## Target demo fragment
+## MuJoCo graph
 
-```mermaid
-flowchart TB
-  Goal[Goal] --> Context[Context]
-  Snapshot[EOS snapshot] --> Context
-  Context -->|C2 request and bound image| Model[Model]
-  Context -->|C3 arm| Bridge[Command bridge]
-  Context -->|Current snapshot| Bridge
-  Model -->|C3 decision text| Bridge
-  Model -->|C2 result and terminal status| Context
-  Bridge -->|C3 feedback| Context
-  Context -->|Qualified target| Execute[Executor]
-  Execute -->|C4 internal step| Bridge
-  Bridge -->|C4 robot_command| EOS[EOS]
-  EOS -->|C4 receipt| Context
-  EOS -->|C4 receipt| Bridge
-```
-
-**Planned.** For the first benchmark milestone (M1), System 2 uses the general model to choose the next action. System 1 carries out the selected action through the existing bounded executor. Context owns the session and may change its semantic content internally. New arm/result bindings remain target work until implemented and admitted. The diagram uses four contract labels: hardware capability and availability (C1), model request and result (C2), arm, decision and feedback (C3), and command, receipt and Stop (C4).
-
-`context.robot` holds one session and combines the operator goal with the C1 snapshot and selected image. `model.llama` performs System 2 reasoning. `bridge.command.dispatch` validates the decision and forwards the command to EOS ingress and the Dispatcher. EOS returns the same actual receipt to both context and the command bridge.
-
-The executor is a context-owned implementation helper, not an additional graph node. Direct-command mode skips that helper. The bridge accepts internal steps only from the declared context path; model text cannot impersonate it. Return edges use the admitted stateful context boundary.
+[Observations and Environment][doc:nodes.ei.cognition.context] assemble the model input from the pools and operator text. One model result reaches two consumers. [Mission][doc:node.ei-mission.decision] records the reply, history and current commands. [Bridge][doc:nodes.ei.bridge.command] parses the result and handles speech and execution independently. See the [graph and data flow][doc:design.isos.robot] for the EOS boundary.
 
 <!-- doc-links:start -->
 [doc:design.ei.cognition.context]: <ei/context.md>
@@ -66,7 +45,11 @@ The executor is a context-owned implementation helper, not an additional graph n
 [doc:design.ei.runtime.runtime]: <ei/supervision.md>
 [doc:design.ei.runtime.sdk]: <ei/node-host.md>
 [doc:design.ei:zh]: <../../../docs_cn/specs/core/ei_cn.md>
+[doc:design.isos.robot]: <isos/robot.md>
 [doc:ei.first-use]: <../../start/ei.md>
+[doc:node.ei-mission.decision]: <../node/ei/mission/decision.md>
+[doc:nodes.ei.bridge.command]: <../node/ei/bridge/command.md>
+[doc:nodes.ei.cognition.context]: <../node/ei/cognition/context.md>
 [doc:sdk.ei.authoring]: <ei/node-sdk.md>
 [doc:sdk.ei.library]: <ei/library.md>
 [doc:sdk.ei.worker]: <ei/worker.md>

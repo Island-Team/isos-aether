@@ -34,9 +34,7 @@ class JsonValue {
   JsonValue() = default;
   JsonValue(const JsonValue&) = default;
   JsonValue& operator=(const JsonValue&) = default;
-  JsonValue(JsonValue&& other) noexcept : bytes_(std::move(other.bytes_)) {
-    other.bytes_.clear();
-  }
+  JsonValue(JsonValue&& other) noexcept : bytes_(std::move(other.bytes_)) { other.bytes_.clear(); }
   JsonValue& operator=(JsonValue&& other) noexcept {
     if (this != &other) {
       bytes_ = std::move(other.bytes_);

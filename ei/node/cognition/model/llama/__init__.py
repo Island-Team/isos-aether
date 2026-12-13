@@ -13,7 +13,7 @@ from ei.node.cognition.model.llama.runtime import GraphRuntime, GraphSettings
 
 
 class GraphInferenceSettings(DirectMediaSettings):
-  input_protocol: Literal["legacy", "model_input/1"] = "legacy"
+  input_protocol: Literal["model_input/1"] = "model_input/1"
   enable_thinking: bool = False
   max_text_bytes: int = Field(default=16000, ge=1, le=16000)
   poll_interval_seconds: float = Field(default=0.05, ge=0.01, le=1)
@@ -53,6 +53,14 @@ class GraphInference(GraphRuntime[GraphSettings]):
       contract={"owner": "ei", "id": "model-input", "version": "1"},
     )
     setup.input(
+      "observation",
+      shared_payload("model_input@v0.1"),
+      self.on_observation,
+      required=False,
+      cardinality="one",
+      contract={"owner": "ei", "id": "model-input", "version": "1"},
+    )
+    setup.input(
       "cancel",
       shared_payload("model_control@v0.2"),
       self.on_cancel,
@@ -83,3 +91,6 @@ class GraphInference(GraphRuntime[GraphSettings]):
 )
 class LlamaInference(GraphInference[GraphInferenceSettings]):
   """Existing llama.cpp graph binding."""
+
+  system2_parent = "request"
+  owner_dependencies = ("system2_state_v1",)

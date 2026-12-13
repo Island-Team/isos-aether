@@ -19,7 +19,7 @@ use std::{
 use serde_json::{json, Value};
 use base64::Engine;
 use eos_profile::{DataTypeDescriptor, NodeTypeRegistry};
-use crate::pool_runtime::{OutputPools, ResourceRead};
+use crate::pool_runtime::{OutputPools, ResourceRead, SnapshotStamp};
 use crate::pool::SharedSample;
 use crate::node_diagnostics::{FlushOnExit, NodeDiagnostics};
 use std::sync::{
@@ -545,13 +545,18 @@ impl Drop for SdkNode {
     }
   }
 }
+struct SnapshotExport {
+  settings: Value,
+  published: Option<SnapshotStamp>,
+}
+
 enum GraphImplementation {
   Sdk(Box<SdkNode>),
   Media(native_media::Lane),
   Native(NativeNode),
   PoolExport {
     stopped: bool,
-    snapshot: Option<Value>,
+    snapshot: Option<SnapshotExport>,
     output_port: &'static str,
   },
   PoolIngest {
@@ -928,7 +933,10 @@ impl NativeGraph {
           },
           snapshot: (definition["node"]["node_type"]
             == "eos.interface.egress.status_snapshot@v0.2")
-            .then(|| definition["node"]["settings"].clone()),
+            .then(|| SnapshotExport {
+              settings: definition["node"]["settings"].clone(),
+              published: None,
+            }),
         })
       } else if definition["builtin"] == "inference" {
         (|| -> Result<GraphImplementation, Box<dyn Error>> {
@@ -1695,6 +1703,25 @@ impl NativeGraph {
     }
     self.pools.latest(node, port, Duration::from_secs(60)).ok()
   }
+  fn latest_after(&self, node: &str, port: &str, after: u64) -> Option<Value> {
+    let mut sample = self.latest_output(node, port)?;
+    if sample["sequence"].as_u64()? <= after {
+      return None;
+    }
+    if let Some(GraphImplementation::PoolExport {
+      snapshot: Some(export),
+      ..
+    }) = self.indices.get(node).map(|index| &self.nodes[*index].node)
+    {
+      // Preserve the exact published vector, even if a faster producer has
+      // already advanced behind a rate-limited resource binding.
+      export
+        .published
+        .as_ref()?
+        .refresh_ages(&mut sample["output"]["payload"], Instant::now())?;
+    }
+    Some(sample)
+  }
   fn health(&self) -> i32 {
     if !self.capture_failed
       && self.failed_sources.is_empty()
@@ -1968,13 +1995,17 @@ impl NativeGraph {
         continue;
       }
       let mut resource_read = None;
+      let mut snapshot_stamp = None;
       let delivered = if let GraphImplementation::PoolExport {
-        snapshot: Some(settings),
+        snapshot: Some(export),
         ..
       } = &self.nodes[index].node
       {
-        match self.pools.status_snapshot(&source, settings) {
-          Ok(snapshot) => json!({"combined_snapshot":snapshot}),
+        match self.pools.status_snapshot(&source, &export.settings) {
+          Ok((snapshot, stamp)) => {
+            snapshot_stamp = Some(stamp);
+            json!({"combined_snapshot":snapshot})
+          }
           Err(error) => {
             inference_error = Some(Box::new(ResourceFailure(error)) as Box<dyn Error>);
             continue;
@@ -2227,17 +2258,36 @@ impl NativeGraph {
             self.output_limits[&(source.clone(), port.to_owned())],
           )?;
         }
+        // Several resource notifications or explicit reads can describe the same
+        // vector. Preserve the cached generation even as receive ages advance.
+        let snapshot = match &mut self.nodes[index].node {
+          GraphImplementation::PoolExport {
+            snapshot: Some(export),
+            ..
+          } => Some(export),
+          _ => None,
+        };
+        let unchanged = snapshot.as_ref().is_some_and(|export| {
+          !self.failed_sources.contains(&source)
+            && export
+              .published
+              .as_ref()
+              .is_some_and(|stamp| stamp.id == payload["snapshot_id"])
+        });
+        if unchanged && !(direct && deliveries == 1) {
+          continue;
+        }
         self.failed_sources.remove(&source);
         self.sequence = self.sequence.wrapping_add(1);
-        let source_sequence = if matches!(
-          self.nodes[index].node,
-          GraphImplementation::PoolIngest { .. }
-        ) {
+        let source_sequence = if ingest {
           source_sequence.unwrap_or(self.sequence)
         } else {
           self.sequence
         };
-        let (shared, publication) = if let Some(sample) = export_sample.as_ref() {
+        let (shared, publication) = if unchanged {
+          // A direct observation still returns current ages to the caller.
+          (None, Ok(()))
+        } else if let Some(sample) = export_sample.as_ref() {
           self.pools.publish_forwarded(&source, port, sample, false)
         } else if let Some(sample) = inherited_sample.as_ref().filter(|_| ingest) {
           self.pools.publish_forwarded(&source, port, sample, false)
@@ -2248,11 +2298,13 @@ impl NativeGraph {
         };
         if let Err(error) = publication {
           inference_error = Some(Box::new(ResourceFailure(error)) as Box<dyn Error>);
+        } else if let Some(export) = snapshot.filter(|_| !unchanged) {
+          export.published = snapshot_stamp.take();
         }
         for edge in self
           .edges
           .iter_mut()
-          .filter(|edge| edge.source == source && edge.output == port)
+          .filter(|edge| !unchanged && edge.source == source && edge.output == port)
         {
           if !edge.admit(Instant::now()) {
             continue;
@@ -2664,9 +2716,7 @@ pub fn serve_graph(
                 if graph.failed_sources.contains(node) {
                   json!({"ok":false,"error":"source_failed"})
                 } else {
-                  let sample = graph
-                    .latest_output(node, port)
-                    .filter(|sample| sample["sequence"].as_u64().is_some_and(|seq| seq > after));
+                  let sample = graph.latest_after(node, port, after);
                   json!({"ok":true,"run_id":run_id,"revision":revision,"sample":sample})
                 }
               }
@@ -3769,11 +3819,36 @@ int retained_emit(void) {{
       json!({"op":"pool_publish","admission_token":"c".repeat(64),"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":7}}),
     );
     assert_eq!(published["ok"], true);
+    let latest = |after: u64| {
+      exchange(json!({"op":"latest_output","node":reader,"port":"snapshot","after_sequence":after}))
+    };
+    // Discovery is driven by ingest without waiting for an observe/start event.
+    let initial = latest(0);
+    let first = initial["sample"]["sequence"].as_u64().unwrap();
+    let identity = &initial["sample"]["output"]["payload"]["snapshot_id"];
+    assert!(identity.is_string());
     let ready = exchange(json!({"op":"observe","node":reader}));
     assert_eq!(ready["ok"], true);
     assert_eq!(
       ready["outputs"][0]["output"]["payload"]["members"][0]["payload"],
       json!({"value":7})
+    );
+    assert_eq!(
+      &ready["outputs"][0]["output"]["payload"]["snapshot_id"],
+      identity
+    );
+    assert!(latest(first)["sample"].is_null());
+    assert_eq!(latest(0)["sample"]["sequence"], first);
+    // Even identical sensor values carry fresh evidence when the cursor advances.
+    let next = exchange(
+      json!({"op":"pool_publish","admission_token":"c".repeat(64),"source_node":"eos/hardware/custom/source","source_port":"status","payload":{"value":7}}),
+    );
+    assert_eq!(next["ok"], true);
+    let changed = latest(first);
+    assert!(changed["sample"]["sequence"].as_u64().unwrap() > first);
+    assert_ne!(
+      &changed["sample"]["output"]["payload"]["snapshot_id"],
+      identity
     );
     let mut stop = UnixStream::connect(&socket).unwrap();
     stop.write_all(b"stop\n").unwrap();
@@ -3836,6 +3911,23 @@ int retained_emit(void) {{
     assert_eq!(
       snapshot["output"]["payload"]["members"][0]["type_id"],
       "vendor.fixture.state@v0.2"
+    );
+    // A rate-limited export remains readable if the upstream source advances
+    // ahead of its next scheduled delivery. Do not mix a new measurement into
+    // the already published identity.
+    graph
+      .pools
+      .publish(
+        "eos/pool/ingest/second",
+        "data",
+        100,
+        &json!({"payload":{"value":8}}),
+      )
+      .unwrap();
+    let cached = graph.latest_after(reader, "snapshot", 0).unwrap();
+    assert_eq!(
+      cached["output"]["payload"]["members"][0]["payload"],
+      json!({"value":7})
     );
     assert!(graph.stop());
     assert!(graph

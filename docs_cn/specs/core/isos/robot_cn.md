@@ -12,33 +12,36 @@
 
 ```mermaid
 flowchart LR
-    Hardware[机器人状态] --> Ingest[数据接入]
-    Ingest --> Status[状态快照]
-    Status --> Context[EI 上下文]
-    Goal[界面目标] -->|text_message| Context
-    Agent[推理相机] --> ImageIngest[图像接入]
-    ImageIngest --> Vision[所选视图]
-    Vision --> Context
-    Context -->|text_message| Llama[Llama]
-    Context -->|image_frame| Llama
-    Context -->|snapshot and context text| Bridge[命令桥]
-    Llama -->|text_message| Bridge
-    Bridge -->|robot_command: EI to EOS| Ingress[EOS 接入]
-    Ingress -->|robot_command: graph carrier| Dispatcher[Dispatcher]
-    Dispatcher -->|admitted part commands| Actuators[机器人控制]
-    Dispatcher -. command_receipt: EOS to EI .-> Context
-    Bridge -. text_message: stateful feedback .-> Context
+    Hardware[机器人状态] --> Ingest[状态接入]
+    Agent[智能体相机] --> ImageIngest[图像接入]
+    Status[状态池] --> Observations
+    Vision[图像池] --> Observations
+    Observations -->|快照与可选图像| Environment
+    Sender[UI speak_text] -->|hear_text| Environment
+    Environment -->|请求或观测及图像| Llama
+    Llama -->|result| System2[System 2]
+    System2 -->|state| History
+    Llama -->|result| Parse
+    Parse -->|result| Speak
+    Speak -->|speak_text| Listener[UI hear_text]
+    Parse -->|result| Monitor[模型监控]
+    Llama -->|info| Monitor
+    Parse -->|decision| Execute
+    Status -->|snapshot| Execute
+    Execute -->|command| Ingress[EOS 入口]
+    Ingress --> Dispatcher
+    Dispatcher --> Actuators[机器人控制]
     Free[自由相机] --> View[EOS 视觉接口]
     View --> UI[视觉画布]
 ```
 
-上下文、llama 推理、EI 命令翻译和 EOS 入口分别由独立 SDK 节点承担。上下文文本与模型答案共享 `text_message@v0.1`、相同端口契约及类别；匹配文本端口可以连接，不按语义角色拆分类型，由接收节点检查内容。图像保留独立类型端口。桥通过经过准入的 EI→EOS 载体输出 `robot_command@v0.2`。EOS 入口验证配置的 Dispatcher 身份，再通过显式图输出发布命令。Dispatcher 消费该图输入，执行归属方准入，仅向所选部件释放准确的硬件命令载荷。回执通过独立且经过准入的跨核心图边从 Dispatcher 直接返回 EI 上下文。入口不通过服务调用提交 Dispatcher 命令。只有实际归属方准入才生成命令回执；发布不证明硬件已执行。
+接入节点结束采集链，状态与图像池是读取链的起点。[Observations 和 Environment][doc:nodes.ei.cognition.context] 分别负责池访问与提示词组装。监控将两个[文本节点][doc:node.isos-ui.text]组合成对话面板。[Mission][doc:node.ei-mission.decision] 记录模型回复和提议的命令。Parse 把结果转给 [Speak 和模型监控][doc:node.ei-bridge.output]，把计划交给 [Execute][doc:nodes.ei.bridge.command]。
 
-保存图将 `ingress.command` 连接到 `Dispatcher.request`，将 `Dispatcher.receipt` 连接到 `context.receipt`。命令封套保留命令身份、所选控制和 Stop 意图直至 Dispatcher 准入，不将这些字段混入硬件动作载荷。四个已发现部件输出分别连接对应硬件的 `command` 输入，准确载荷类型由所选硬件声明决定；缺少部件不会添加虚假边。
+图将 `ingress.command` 连接到 `Dispatcher.request`。Execute 经 EOS owner 读取同一 Dispatcher 的回执。命令封套保留命令身份和所选控制直至准入，各硬件输入只接收对应的类型化动作载荷。
 
 每个硬件状态源及智能体相机都经过现有 `eos.pool.ingest.writer@v0.2` 显式节点。其 `data` 输入派生生产者描述符，目标池绑定相同类型的 `data` 输出。该输出标识向资源发布，不要求额外下游转发进程。写入保留源时间、接收年龄及精确载荷。组合、新鲜度、预算与 Stop 栅栏继续使用现有池机制；机器人业务逻辑不进入 Core。
 
-上下文控制器负责有限迭代和命令后新观测。桥的完成／拒绝反馈进入 SDK 有状态反馈输入，回调只能保存状态，禁止立即发布，由独立上下文任务消费。普通立即发布环仍拒绝。模型选择有界动作，不承担高频关节伺服；硬件控制器保持仿真频率。原封装节点 `ei.bridge.command.robot@v0.2` 为已有作者图保留兼容性，当前演示不再使用它。
+Run 内的 `system2_state_v1` 存储按 Environment 实例隔离对话历史、执行状态及冻结的请求证据。这些记录不会建立返回 Context 的图连线。硬件控制器维持仿真频率。
 
 ## 机器人发现与控制含义
 
@@ -64,17 +67,17 @@ flowchart LR
 
 1. 稳定系统策略、响应形状及控制说明。
 2. 按控制 ID 排序的稳定硬件能力、坐标系、单位、轴方向及模式。
-3. 保留的操作员目标，直到替换或取消，保留原始来源。
+3. 按 `prompt.md` 设定的顺序排列操作员目标和历史。
 4. 变化的快照身份、状态、诊断及上一命令结果。
 5. 满足图像和请求预算的选定图像。
 
 运行 ID、请求 ID、时间戳和迭代计数放在变化部分，避免破坏稳定前缀。硬件/控制器代次变化应使能力前缀失效。确定性顺序提高前缀缓存命中条件，真实命中率、时延和服务缓存策略仍需测量。无需另一个模型解释数字。
 
-请求冻结目标、能力和观测证据。新目标使未释放至硬件的工作失效，已准入动作必须结算或显式停止。准备推理内容后释放 EOS 图像句柄，避免推理长期占用池。图像保留独立来源，不虚称与所有状态同步。
+Environment 按到达顺序排队处理文本，每个显式请求冻结目标、能力和观测证据。准备推理内容后释放 EOS 图像句柄，避免推理长期占用池。图像保留独立来源，不虚称与所有状态同步。
 
 ## 执行及故障
 
-显式 Start 才开始会话，限制迭代次数、模型耗时及单次命令持续时间。模型只能选择已准入控制及有效参数，也可停止。关联请求与命令身份，拒绝无效、未知、过期或冲突响应。每次动作后重新读取新游标才推理下一步。推理完成和硬件接收确认均不代表任务成功。
+Launch 自动启动观测。只读观测无法授权动作。Execute 要求显式请求与结果匹配，先按冻结证据校验完整计划，再在每条命令前检查实时状态。执行忙碌或阻塞时会拒绝计划。Dispatcher 回执说明命令结果，验证预期效果还需单独观测。
 
 Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契约中和或到期。部署 Stop 是完整物理停止的权威操作。命令回复丢失意味着结果不确定，不能自动重放。发现阶段缺少可选传感器不应使无关部件失效，但共享服务故障仍可能按现有全局健康策略使所有依赖失效；部分状态快照不能削弱 EOS 准入。
 
@@ -97,4 +100,9 @@ Stop 取消推理并阻止新提交，硬件动作必须按已准入控制器契
 [doc:design.isos.robot:en]: <../../../../docs/specs/core/isos/robot.md>
 [doc:design.isos.ui.webui]: <workbench_cn.md>
 [doc:isos.first-use.debug-graph-nodes]: <../../../start/debug_cn.md#doc-isos-first-use-debug-graph-nodes>
+[doc:node.ei-bridge.output]: <../../node/ei/bridge/output_cn.md>
+[doc:node.ei-mission.decision]: <../../node/ei/mission/decision_cn.md>
+[doc:node.isos-ui.text]: <../../node/isos/ui/text_cn.md>
+[doc:nodes.ei.bridge.command]: <../../node/ei/bridge/command_cn.md>
+[doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
 <!-- doc-links:end -->

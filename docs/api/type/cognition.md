@@ -6,6 +6,8 @@ EI cognition nodes share payload contracts for attributed text, part status, mod
 
 The canonical schemas and payload descriptors live in root [`contract/foundation/schemas/node/`](../../../contract/foundation/schemas/node), including [`payloads.json`](../../../contract/foundation/schemas/node/payloads.json). Python consumers under the owning `ei/core/{cognition,mission,bridge}/` modules implement private validation and DTOs; they do not replace the shared schema authority.
 
+**Plain text.** [`string@v0.1`](../../../contract/foundation/schemas/node/string.v0.1.schema.json) carries a single JSON string, for example `"Hello"`. The value has 1–16,384 Unicode code points. Its `json_v1` / `application/json` encoding, including quotes and escapes, is at most 65,536 UTF-8 bytes. Transport attribution stays outside this value.
+
 <a id="doc-types-cognition-context-and-semantic-action-values"></a>
 
 ## Context and semantic action values

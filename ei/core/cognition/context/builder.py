@@ -237,10 +237,7 @@ class ContextBuilder:
     preamble = ""
     sections: list[_Section] = []
     excluded = exclude_kinds or set()
-    ordered = sorted(
-      enumerate(self._prompts.context), key=lambda item: (item[1].priority, item[0])
-    )
-    for _, cfg in ordered:
+    for cfg in self._prompts.context:
       if not cfg.enabled or cfg.kind in excluded:
         continue
       if cfg.kind == "mode" and self._mode_state is not None:

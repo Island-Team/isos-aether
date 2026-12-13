@@ -119,59 +119,278 @@
 .node-graph-quick-add__list button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-top: 1px solid var(--border); border-radius: 0; text-align: left; }
 .node-graph-quick-add__list button:hover, .node-graph-quick-add__list button:focus-visible { background: var(--bg-secondary); }
 .node-graph-quick-add__list small { max-width: 100%; color: var(--text-secondary); font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.node-graph-empty { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(90%, 360px); text-align: center; color: var(--text-secondary); }
-.node-graph-card { --node-group: var(--node-group-light); position: relative; min-width: 240px; max-width: 300px; padding: 10px; color: var(--text); background: var(--bg-elevated); border: 1px solid var(--node-group); border-top: 5px solid var(--node-layer); border-radius: 8px; box-shadow: var(--shadow-lg); }
-.node-graph-card--publisher { border-left: 5px solid #087f8c; }
-.node-graph-card--subscriber { border-right: 5px solid #8a5bb6; }
-.node-graph-card--service { border-bottom: 5px double #b06d17; }
-.node-graph-card--action { border-bottom: 5px solid #b84343; }
-.node-graph-card--service.node-graph-card--action { border-bottom-style: dashed; }
-.node-graph-card__role-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.node-graph-card__role { padding: 2px 6px; border-radius: 4px; background: var(--role-color); color: #fff; font-size: .68rem; font-weight: 800; }
-.node-graph-card__role--publisher { --role-color: #08717d; }
-.node-graph-card__role--subscriber { --role-color: #7445a1; }
-.node-graph-card__role--service { --role-color: #85500c; }
-.node-graph-card__role--action { --role-color: #a63333; }
-.node-graph-card__endpoint-list { display: grid; gap: 4px; list-style: none; margin: 6px 0; padding: 0; }
-.node-graph-card__endpoint { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px; border: 1px solid var(--border); border-inline-start: 4px solid var(--role-color); border-radius: 4px; font-size: .72rem; }
-.node-graph-card__endpoint code, .node-graph-card__endpoint-warning code { overflow-wrap: anywhere; }
-.node-graph-card__endpoint-warning { margin: 5px 0; color: var(--error); font-size: .74rem; }
-.node-graph-card--service .node-graph-card__heading { padding: 3px 5px; border-radius: 4px; background: color-mix(in srgb, #a56412 13%, var(--bg-elevated)); }
-.node-graph-card--action > strong { padding-left: 7px; border-left: 3px solid #b84343; }
-[data-theme='dark'] .node-graph-card { --node-group: var(--node-group-dark); }
+.node-graph-empty {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 360px);
+  text-align: center;
+  color: var(--text-secondary);
+}
+// The card surface is painted in sections so a notch reveals the actual canvas.
+.node-graph-card {
+  --node-group: var(--node-group-light);
+  --card-rule: var(--node-group);
+  --card-stroke: 1px;
+  position: relative;
+  min-width: 240px;
+  max-width: 300px;
+  color: var(--text);
+  border-radius: 8px;
+  filter: drop-shadow(0 3px 5px #0002);
+}
+.node-graph-card__body,
+.node-graph-card__endpoint,
+.node-graph-card__no-ports,
+.node-graph-card__ports::after {
+  background: var(--bg-elevated);
+  border-inline: var(--card-stroke) solid var(--card-rule);
+}
+.node-graph-card__body {
+  padding: 9px 10px;
+  border-top: 5px solid var(--node-layer);
+  border-radius: 8px 8px 0 0;
+  > strong {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+.node-graph-card__path {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+.node-graph-identity {
+  display: grid;
+  gap: 3px;
+  margin-block: 8px;
+}
+.node-graph-identity dt {
+  font-weight: 700;
+}
+.node-graph-identity dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.node-graph-card__endpoint-warning {
+  margin: 5px 0;
+  color: var(--error);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .node-graph-card {
+  --node-group: var(--node-group-dark);
+}
 .node-graph-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .node-graph-card:hover, .node-graph-card:focus-within { z-index: 5; }
 .node-graph-card--error { outline: 3px solid var(--error); outline-offset: 2px; }
-.node-graph-card--selected { box-shadow: 0 0 0 3px var(--primary), var(--shadow-lg); }
+.node-graph-card--selected {
+  --card-rule: var(--primary);
+  --card-stroke: 2px;
+}
+.node-graph-card--selected .node-graph-card__body {
+  border-top-color: var(--primary);
+}
 .node-graph-card__heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .node-graph-card__heading > span { color: var(--text-secondary); font-size: .68rem; font-weight: 800; }
 .node-graph-card__heading > small { color: var(--node-group); font-weight: 800; }
 .node-graph-card__badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-.node-graph-card__badges span { padding: 1px 5px; border: 1px solid var(--border); border-radius: 4px; color: var(--text-secondary); font-size: .62rem; overflow-wrap: anywhere; }
-.node-graph-card > strong { display: block; }
-.node-graph-card > small { color: var(--text-secondary); font-size: .7rem; }
-.node-graph-card > strong { margin-top: 4px; }
+.node-graph-card__badges span {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  overflow-wrap: anywhere;
+}
 .node-graph-card__lane { display: block; margin-top: 6px; color: var(--primary); font-size: .7rem; font-weight: 800; }
 .node-graph-card__command-route { display: block; margin: 5px 0; padding: 3px 6px; border-left: 3px solid #087f8c; background: color-mix(in srgb, #087f8c 10%, transparent); color: var(--text-primary); font-size: .68rem; font-weight: 700; }
-.node-graph-card__command-route--eos { border-left-color: #b84343; background: color-mix(in srgb, #b84343 10%, transparent); }
-.node-graph-card__ports { display: flex; justify-content: space-between; gap: 20px; margin-top: 10px; }
-.node-graph-card__ports > div { flex: 1 1 0; min-width: 0; }
-.node-graph-card__no-ports { color: #9bb4c5; font-size: 0.75rem; font-style: italic; }
-.node-graph-card__port { position: relative; min-height: 32px; padding: 3px 0 3px 18px; font-size: .75rem; overflow-wrap: anywhere; }
-.node-graph-card__port span, .node-graph-card__port small { display: block; }
-.node-graph-card__port small { color: var(--text-secondary); font-size: .64rem; }
-.node-graph-card__port--output { padding: 3px 10px 3px 0; text-align: right; }
-.node-graph-card__port { --port: #64748b; }
-.node-graph-card .react-flow__handle { width: 12px; height: 12px; background: var(--port); border: 2px solid var(--bg-elevated); }
-.node-graph-card__port:not(.node-graph-card__port--output) > .react-flow__handle-left { left: 0; }
-.node-graph-card__port--output > .react-flow__handle-right { right: -26px; }
-.node-graph-port-transport--unix_socket .react-flow__handle { border-radius: 2px; }
-.node-graph-port-transport--none .react-flow__handle { border-radius: 50%; border-style: dashed; }
-.node-graph-port-transport--websocket .react-flow__handle { border-radius: 2px; transform: translateY(-50%) rotate(45deg); }
-.node-graph-port-transport--ros2 .react-flow__handle { border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-.node-graph-port-transport--http .react-flow__handle { border-radius: 2px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.node-graph-port-delivery--stream .react-flow__handle { outline: 2px solid var(--port); outline-offset: 2px; }
-.node-graph-port-delivery--event .react-flow__handle { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--port); }
+.node-graph-card__command-route--eos {
+  border-left-color: #b84343;
+  background: color-mix(in srgb, #b84343 10%, transparent);
+}
+.node-graph-card__ports::after,
+.node-graph-card__no-ports {
+  display: block;
+  min-height: 9px;
+  border-bottom: var(--card-stroke) solid var(--card-rule);
+  border-radius: 0 0 8px 8px;
+}
+.node-graph-card__ports::after {
+  content: '';
+}
+.node-graph-card__no-ports {
+  padding: 0 10px 10px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+.node-graph-card__endpoint {
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--node-group) 10%, var(--bg-elevated));
+}
+.node-graph-card__pair {
+  display: flex;
+}
+.node-graph-card--mirrored .node-graph-card__pair {
+  flex-direction: row-reverse;
+}
+.node-graph-card__side {
+  --side: left;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  &[data-side='right'] {
+    --side: right;
+    text-align: right;
+  }
+  &::after {
+    content: '';
+    flex: 1;
+  }
+}
+.node-graph-card__side::after,
+.node-graph-card__port::before {
+  background: linear-gradient(
+    to var(--side),
+    var(--bg-elevated) calc(100% - var(--card-stroke)),
+    var(--card-rule) 0
+  );
+}
+.node-graph-card__port {
+  --port: #64748b;
+  position: relative;
+  padding: 5px 18px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  span,
+  code,
+  small {
+    display: block;
+  }
+  span {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--node-group);
+  }
+  small {
+    color: var(--text-secondary);
+    font-size: 0.64rem;
+  }
+  &[data-shape='notch']::before {
+    mask-image: radial-gradient(circle at var(--side) center, transparent 8px, black 8.5px);
+  }
+  .react-flow__handle {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    background: var(--port);
+    &:hover,
+    &.connecting,
+    &.valid {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  }
+  .react-flow__handle-left {
+    left: -11px;
+  }
+  .react-flow__handle-right {
+    right: -11px;
+  }
+  // The wire ends at the inside rim. The pseudo-element extends the drag target over the opening.
+  &[data-shape='notch'] {
+    .react-flow__handle {
+      width: 8px;
+      background: transparent;
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        box-sizing: border-box;
+        width: 22px;
+        height: 22px;
+        border: 3px solid var(--port);
+        border-radius: 50%;
+        mask-image: linear-gradient(to var(--side), black 50%, transparent 50%);
+      }
+    }
+    .react-flow__handle-left {
+      left: 8px;
+      &::before {
+        left: -19px;
+      }
+    }
+    .react-flow__handle-right {
+      right: 8px;
+      &::before {
+        right: -19px;
+      }
+    }
+  }
+  &[data-endpoint] {
+    min-height: 50px;
+    &::before {
+      background: var(--bg-elevated);
+      border-inline: var(--card-stroke) solid var(--card-rule);
+    }
+    .react-flow__handle {
+      height: 48px;
+      border-radius: 5px;
+      &::before {
+        width: 22px;
+        height: 48px;
+        border: none;
+        border-radius: 0;
+        mask-image: none;
+      }
+    }
+    .node-graph-card__socket {
+      position: absolute;
+      inset-block-start: 0;
+      width: 22px;
+      height: 48px;
+      pointer-events: none;
+    }
+    .react-flow__handle-left .node-graph-card__socket {
+      left: -19px;
+    }
+    .react-flow__handle-right .node-graph-card__socket {
+      right: -19px;
+      transform: scaleX(-1);
+    }
+    .node-graph-card__response {
+      margin-top: 3px;
+      code {
+        display: inline;
+        color: var(--text);
+      }
+    }
+  }
+  &[data-endpoint='service']::before {
+    mask:
+      linear-gradient(black, black) var(--side) center / 8px 16px no-repeat,
+      linear-gradient(black, black);
+    mask-composite: exclude;
+  }
+  &.node-graph-port-delivery--declaration .react-flow__handle {
+    outline: 1px dashed var(--text);
+    outline-offset: 1px;
+  }
+}
 .node-graph-keyboard-control { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
 .react-flow__edge[class*='node-graph-edge-frequency--'] .react-flow__edge-path { stroke: var(--wire); stroke-width: 2.5; }
 .react-flow__edge.node-graph-edge-frequency--unknown .react-flow__edge-path { stroke-dasharray: 6 5; }
@@ -185,13 +404,10 @@
 // Show the wire label only after its edge is selected; details remain in the inspector.
 .node-graph-canvas .react-flow__edge-textwrapper { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity $duration-fast ease, visibility $duration-fast ease; }
 .node-graph-canvas .react-flow__edge.selected .react-flow__edge-textwrapper { opacity: 1; visibility: visible; }
-.node-graph-canvas .react-flow__edge:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.node-graph-card--mirrored .node-graph-card__ports { flex-direction: row-reverse; }
-.node-graph-card--mirrored .node-graph-card__port { text-align: right; }
-.node-graph-card--mirrored .node-graph-card__port:not(.node-graph-card__port--output) { padding: 3px 18px 3px 0; }
-.node-graph-card--mirrored .node-graph-card__port--output { padding: 3px 0 3px 10px; text-align: left; }
-.node-graph-card--mirrored .node-graph-card__port:not(.node-graph-card__port--output) > .react-flow__handle-right { right: 0; }
-.node-graph-card--mirrored .node-graph-card__port--output > .react-flow__handle-left { left: -26px; }
+.node-graph-canvas .react-flow__edge:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 .node-graph-view { position: relative; }
 .node-graph-view__menu { position: absolute; z-index: 30; top: 100%; left: 0; display: grid !important; min-width: 180px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elevated); box-shadow: var(--shadow-lg); }
 .node-graph-view__menu button { width: 100%; text-align: left; }

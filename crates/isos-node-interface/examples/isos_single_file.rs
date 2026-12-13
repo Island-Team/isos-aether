@@ -14,7 +14,7 @@ struct Scale {
 impl Node for Scale {
   type Settings = Config;
   fn metadata() -> Value {
-    json!({"id":"isos.ui.example.scale@v0.2","core":"isos","layer":"ui","group":"example","interaction_roles":["publisher","subscriber","service","action"],"description":"Scale a bounded numeric control sample"})
+    json!({"id":"isos.ui.example.scale@v0.2","core":"isos","layer":"ui","group":"example","description":"Scale a bounded numeric control sample"})
   }
   fn declare(setup: &mut Setup) -> Result<()> {
     setup.input::<Sample>("sample")?;

@@ -158,8 +158,17 @@ describe('catalog hierarchy', () => {
     expect(html).toContain('<summary>isos</summary>');
     expect(html).toContain('<summary>eos_hardware</summary>');
     expect(html).toContain('<summary>base</summary>');
-    expect(html).toContain('Search node types');
-    expect(renderToStaticMarkup(<CatalogBrowser types={[base]} value={catalogTypeKey(base)} lang="cn" onChange={() => undefined} />)).toContain('类型描述');
+    expect(html).toContain('Search definitions');
+    expect(
+      renderToStaticMarkup(
+        <CatalogBrowser
+          types={[base]}
+          value={catalogTypeKey(base)}
+          lang="cn"
+          onChange={() => undefined}
+        />,
+      ),
+    ).toContain('定义说明');
   });
   it('distinguishes equal node types from different exact packages', () => {
     const first = { ...base, package: { id: 'one/robot', version: '0.2.1' } };

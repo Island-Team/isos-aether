@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from ei.node.bridge.command.robot_context import action_object
+from ei.node.cognition.model.compact import action_object
 from ei.node.cognition.model.infer import DirectMediaSettings
 from ei.node.cognition.model.model import ImagePart, LargeInferenceRequest, StrictValue
 

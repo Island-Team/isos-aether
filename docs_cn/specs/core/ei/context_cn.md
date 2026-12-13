@@ -6,18 +6,34 @@ Cognition 将已准入的观测、Mission 状态和保留的证据组合为各�
 
 **运行范围。** 本页描述可复用领域机制。当前图 owner 及其显式节点组合见[运行时监督][doc:design.ei.runtime.runtime]；已退役的独立 Agent 不再自动启动这些服务。
 
+## Environment 配置
+
+[Observations 和 Environment 节点][doc:nodes.ei.cognition.context] 使用图中指定的池来源。EI owner 沿已配置的上游连线将本次 Run 的 `system2_state_v1` 存储绑定到单个 Environment 实例。组装时读取历史与执行状态。模型结果交给 Mission 和 Bridge，无需返回两个 Context 节点的连线。
+
+节点检查中的 `owner_dependency_v1:system2_state_v1` 标明共享状态依赖，不授予执行权限。每个 Environment 同时只允许一个显式请求占用模型，直到推理完成。存储最多保留 16 条用户文本（每条前 512 个字符）、最近两份可供 Execute 一次性读取的请求证据，以及最新历史和执行状态。Stop 清空这些数据。
+
+在选定的 EI 配置目录编辑 [prompt.md](../../../../config/prompt.md)。Apply 保存文件的原始 UTF-8 字节（最多 1 MiB）。每次 Run 初始化时，EI owner 仅读取一次已应用的文件，校验后将不可变的 Environment 模板共享给内置节点。区块无效或缺失会阻止启动。修改后重新 Apply 并启动才会生效。
+
+`Environment` 区段定义 System 2 模型输入。显式文本请求的第一条系统消息按文档顺序组合 `Task`、`Verify` 和 `Limits`。没有待处理文本时，`Observe` 要求仅做简短描述，不发出命令。`history` 同时包含可用的对话历史和执行状态。
+
+`Messages` 列表决定后续记录的顺序。稳定的能力信息放在首位，高频观测放在末尾，中间两项可以互换。每个键必须且只能出现一次。owner 按原样传入完整记录，记录内的文本无法添加模板槽位。
+
+```markdown
+### Messages
+
+- {capabilities}
+- {goal}
+- {history}
+- {observations}
+```
+
 ## 消息形状与预算
 
 `core/cognition/context/runtime.py` 拥有受监督的 `context_entry` 发布循环；`builder.py` 拥有可复用上下文组装，`order.py` 的 `ChangeOrder` 将区段变化计数与渲染文本分开持久化。包的 `__init__.py` 显式导出现有 `ContextBuilder` 与 `context_entry` 服务。图中的部件／编译器声明及适配器仍归 `node/cognition/context/`。
 
-每次调用包含一个 lane 专属的 `system` 消息和随后一个 `user` 消息。静态指令不包含实时值；Mission 状态、感知、结果、召回和其他变化值全部位于末尾的 user 消息中。
+可复用 Agent 通道的每次调用包含一个 lane 专属的 `system` 消息和随后一个 `user` 消息。静态指令不包含实时值；Mission 状态、感知、结果、召回和其他变化值全部位于末尾的 user 消息中。
 
-随附的 [prompt.toml](../../../../config/prompt.toml) 定义静态指令和区段格式。动态预算在[模型预设的上下文窗口][doc:sdk.ei.library.settings]中为静态指令和生成预留空间。
-
-```toml
-version = "4"
-token_budget = 32768
-```
+Markdown 文件头指定版本 `4`，为这些通道设置 32,768 个 token 的动态预算，在[模型预设的上下文窗口][doc:sdk.ei.library.settings]中为静态指令和生成预留空间。各通道标题下，先用 `### static name priority` 按文档顺序编写指令，再用 `### dynamic kind priority` 定义含一个 `{data}` 槽位的模板，并以引用块提供空值。共享的 `context` 区段仅包含动态条目。
 
 ```mermaid
 flowchart LR
@@ -36,7 +52,7 @@ flowchart LR
 
 共享上下文可包含环境、已发现硬件标识、技能、原语、模式、后端状态、感知、待处理 Mission、故障和最新听觉。保留优先级越高，预算紧张时保留越久。空、省略、异常、过期和不可用值均明确标记，不会被臆造。
 
-以下是共享动态区段随附的保留优先级。TOML 还为每个区段提供格式和空状态文本。
+以下是共享动态区段随附的保留优先级。Markdown 文件还为每个区段提供格式和空状态文本。
 
 | 区段 | 优先级 |
 | --- | ---: |
@@ -159,21 +175,10 @@ Mission 历史及 Plan 步数没有固定上限。Mission 所属文本达到动�
 
 [节点设计][doc:nodes.ei.cognition.context]描述已注册节点的行为。
 
-## 机器人直接控制投影
-
-[显式机器人上下文节点][doc:nodes.ei.cognition.context.eicognitioncontextrobotv02] 拥有独立于上述 Mission 语言渲染器的消费投影。硬件直接控制需要真实关节／位姿／通道值，以及单位、坐标系和正方向，因此保留精确类型快照成员。已知位姿和关节类型生成确定性语义摘要，未知类型保持为带标签的类型化来源值；绝不根据夹爪位置推断持物。
-
-请求顺序为固定指令与已准入能力定义、保留操作员意图，最后是可用控制 ID、实时证据、有界的上一动作回执及目标命令计数、请求身份及有界图像。测量时钟与池驻留时长分开保留。可用性仅影响易变后缀，不重排稳定能力前缀。上下文节点先通过独立端口发布所选图像，再发布文本提示；llama 节点在推理前复制图像，模型计算期间不持有池借用。每个控制的前提检查和 owner 准入独立于渲染；此消费者不替代 Mission 上下文、信念构建器或独立成功评估器。
-
-大型物体或检测摘要报告精确省略数量，不生成检索句柄。
-
-显式机器人任务消费者使用无损紧凑模型记录和独立大容量请求载荷。模型 token 准入独立于传输字节；完整能力、必要观测及基线证据继续保留。协议、图迁移和失败行为见所属机器人上下文接口。
-
 <!-- doc-links:start -->
 [doc:design.ei]: <../ei_cn.md>
 [doc:design.ei.cognition.context:en]: <../../../../docs/specs/core/ei/context.md>
 [doc:design.ei.runtime.runtime]: <supervision_cn.md>
 [doc:nodes.ei.cognition.context]: <../../node/ei/cognition/context_cn.md>
-[doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <../../node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
 [doc:sdk.ei.library.settings]: <library_cn.md#doc-sdk-ei-library-settings>
 <!-- doc-links:end -->
