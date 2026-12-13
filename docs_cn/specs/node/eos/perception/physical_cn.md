@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-perception"></a>
+
 # 物理特征
 
-[English][doc:node.eos-perception.physical:en] | [EOS 感知][doc:nodes.eos.perception] > 物理特征
+[English][doc:node.eos-perception.physical:en] | [系统架构][doc:system.overview] > 物理特征
+
+**节点声明** [`features`](../../../../../crates/eos-builtin-nodes/perception/physical/features.rs)
 
 从调用方提供的关节样本推导物理事件。
 
@@ -45,7 +49,7 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-perception.physical:en]: <../../../../../docs/specs/node/eos/perception/physical.md>
-[doc:nodes.eos.perception]: <../perception_cn.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture_cn.md>
 [doc:types.hardware.jointstatev02]: <../../../../api/type/hardware/manipulator_cn.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

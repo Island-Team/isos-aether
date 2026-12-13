@@ -691,6 +691,10 @@ export function isCurrentLogPage(page: unknown): page is CurrentLogPage {
   if (anchor.state !== 'found' && anchor.event !== null) return false;
   if (!page.lines.every((line: unknown) => isLogLine(line) && (
     line.run_id === scope.run_id ||
+    (line.fields?.log_scope === 'manager_initialization' &&
+      (line.run_id == null || /^m[A-Za-z0-9_-]{1,63}$/.test(line.run_id)) &&
+      (line.core === 'isos' || line.core === 'ei' || line.core === 'eos') &&
+      line.source.startsWith(`${line.core}.`)) ||
     (scope.kind === 'manager_session' &&
       (line.core === 'eos' || line.core === 'ei') && line.source.startsWith(`${line.core}.`))
   ))) return false;

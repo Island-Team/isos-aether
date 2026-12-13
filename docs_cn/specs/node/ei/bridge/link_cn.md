@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-bridge.link:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > EI 网关链路
 
+**节点声明** [`gateway`](../../../../../ei/node/bridge/link/gateway.py)
+
 网关链路允许显式调用方通过 EI 本地 Bridge 接口交换 EOS 记录。调用方负责提供待传输的记录。
 
 <a id="bridge_link_cn"></a><a id="bridge_link_cn--bridge--link"></a><a id="bridge--link"></a><a id="bridge_link_cn--gateway"></a><a id="gateway"></a><a id="bridge_link_cn--eibridgelinkgatewayv02"></a><a id="eibridgelinkgatewayv02"></a>

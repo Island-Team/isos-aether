@@ -4,6 +4,8 @@
 
 [中文][doc:nodes.ei.cognition.context:zh] | [EI cognition nodes][doc:node.ei-cognition] > Build inference requests from robot state and goals
 
+**Node declarations** [`part`](../../../../../ei/node/cognition/context/part.py), [`compiler`](../../../../../ei/node/cognition/context/compiler.py)
+
 The part and compiler nodes combine per-part status and an operator goal into one inference request. The compile input triggers the request. For a graph with a combined robot snapshot, the robot context node instead drives its own session from that snapshot and the goal.
 
 The [Cognition types][doc:types.cognition] define the complete shared payloads. Part and compiler ports use `in_process` / `event` with `json_v1` / `application/json`. Shared text and part payloads have a 65,536-byte ceiling.

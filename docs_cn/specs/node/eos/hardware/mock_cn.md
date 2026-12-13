@@ -2,6 +2,8 @@
 
 [English][doc:node.eos-hardware.mock:en] | [控制与观测模拟机械臂][doc:nodes.eos.hardware] > Mock 硬件节点
 
+**节点声明** [`arm`](../../../../../crates/eos-builtin-nodes/hardware/mock/arm.rs)、[`arm_observer`](../../../../../crates/eos-builtin-nodes/hardware/mock/arm_observer.rs)、[`camera`](../../../../../crates/eos-builtin-nodes/hardware/mock/camera.rs)
+
 模拟机械臂提供独立的控制和观测路径。机械臂接收关节目标，观测节点读取独立的机械臂采样器。
 
 <a id="hardware_mock_cn"></a><a id="hardware_mock_cn--hardwaremock-分组"></a><a id="hardwaremock-分组"></a><a id="doc-nodes-eos-hardware-hardwaremock-group"></a><a id="hardware_mock_cn--arm"></a><a id="arm"></a><a id="hardware_mock_cn--eos-模拟机械臂硬件边界"></a><a id="模拟机械臂硬件边界"></a><a id="doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary"></a>

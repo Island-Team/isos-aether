@@ -9,6 +9,21 @@ from typing import Any
 
 from jsonschema.exceptions import ValidationError
 
+_BASE_TRANSLATION_METRES = 0.25
+_ARM_TRANSLATION_METRES = 0.1
+_ARM_ROTATION_RADIANS = 0.5
+_VECTOR_LIMITS = {
+  "base_relative": (("translation_m", _BASE_TRANSLATION_METRES),),
+  "arm_relative": (
+    ("translation_m", _ARM_TRANSLATION_METRES),
+    ("rotation_vector_rad", _ARM_ROTATION_RADIANS),
+  ),
+}
+
+
+class MotionFeedbackUnavailable(ValueError):
+  """A matching physical sample may arrive before the observation deadline."""
+
 
 def _number(value: Any) -> float:
   if (
@@ -63,7 +78,10 @@ def _profile(control: dict[str, Any]) -> dict[str, Any]:
 
 def target_schema(control: dict[str, Any]) -> dict[str, Any]:
   """Return the finite target schema for an explicitly qualified control."""
-  profile = _profile(control)
+  return _target_schema(_profile(control))
+
+
+def _target_schema(profile: dict[str, Any]) -> dict[str, Any]:
   props: dict[str, Any] = {
     "timeout_seconds": {"type": "number", "minimum": 0.2, "maximum": 20}
   }
@@ -86,11 +104,14 @@ def target_schema(control: dict[str, Any]) -> dict[str, Any]:
     }
   if kind == "base_relative":
     props.update(
-      translation_m=vector(2, 0.25),
+      translation_m=vector(2, _BASE_TRANSLATION_METRES),
       yaw_rad={"type": "number", "minimum": -0.5, "maximum": 0.5},
     )
   elif kind == "arm_relative":
-    props.update(translation_m=vector(3, 0.1), rotation_vector_rad=vector(3, 0.5))
+    props.update(
+      translation_m=vector(3, _ARM_TRANSLATION_METRES),
+      rotation_vector_rad=vector(3, _ARM_ROTATION_RADIANS),
+    )
   elif kind == "torso_relative":
     props["delta_m"] = {"type": "number", "minimum": -0.05, "maximum": 0.05}
   else:
@@ -163,18 +184,14 @@ class MotionPlan:
     self.control = copy.deepcopy(control)
     self.profile = _profile(control)
     try:
-      validate_control(target_schema(control), payload)
+      validate_control(_target_schema(self.profile), payload)
     except ValidationError as exc:
       raise ValueError("invalid motion target") from exc
     # JSON Schema considers NaN numeric on some validators; reject it independently.
     json.dumps(payload, allow_nan=False)
     self.payload = copy.deepcopy(payload)
     self.kind = self.profile["kind"]
-    limits = {
-      "base_relative": (("translation_m", 0.25),),
-      "arm_relative": (("translation_m", 0.1), ("rotation_vector_rad", 0.5)),
-    }
-    for field, limit in limits.get(self.kind, ()):
+    for field, limit in _VECTOR_LIMITS.get(self.kind, ()):
       if (
         math.sqrt(sum(_number(value) ** 2 for value in payload[field])) > limit + 1e-12
       ):
@@ -222,11 +239,13 @@ class MotionPlan:
     if source not in self.control.get("prerequisites", []):
       raise ValueError("motion measurement must be a control prerequisite")
     matches = [m for m in snapshot.get("members", []) if m.get("id") == source]
+    if not matches:
+      raise MotionFeedbackUnavailable("motion measurement unavailable")
     if len(matches) != 1:
-      raise ValueError("motion measurement unavailable or ambiguous")
+      raise ValueError("motion measurement ambiguous")
     member = matches[0]
     if _number(member.get("received_age_ms")) > 5000:
-      raise ValueError("motion measurement expired")
+      raise MotionFeedbackUnavailable("motion measurement expired")
     expected = (
       "pose_state@v0.2"
       if self.kind in {"base_relative", "arm_relative"}

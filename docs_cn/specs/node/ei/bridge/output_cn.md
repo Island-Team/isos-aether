@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-bridge.output:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > EI Bridge 输出
 
+**节点声明** [`forwarder`](../../../../../ei/node/bridge/output/forwarder.py)、[`model_monitor`](../../../../../ei/node/bridge/output/model_monitor.py)
+
 Bridge 输出节点面向两个目的地。转发器将已准入的激活送往 EOS，模型监控输出为 IsOS 监控器保留模型数据。
 
 <a id="bridge_output_cn"></a><a id="bridge_output_cn--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output_cn--forwarder"></a><a id="forwarder"></a><a id="bridge_output_cn--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a>

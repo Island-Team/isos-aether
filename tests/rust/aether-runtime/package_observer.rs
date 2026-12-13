@@ -9,7 +9,7 @@ use std::{
   path::Path,
   process::Command,
   thread,
-  time::Duration,
+  time::{Duration, Instant},
 };
 use eos_profile::NodeTypeRegistry;
 use serde_json::{json, Value};
@@ -659,7 +659,7 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   let service = UnixListener::bind(&service_socket).unwrap();
   let health_generation = generation.clone();
   let service_thread = thread::spawn(move || {
-    for index in 0..3 {
+    for index in 0..4 {
       let (mut client, _) = service.accept().unwrap();
       let mut header = [0u8; 8];
       client.read_exact(&mut header).unwrap();
@@ -670,10 +670,18 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
       let request: Value = serde_json::from_slice(&body).unwrap();
       assert_eq!(request["node"], "cam-0");
       assert_eq!(request["generation_id"], health_generation);
-      let reply = serde_json::to_vec(&json!({"version":"2.0.0","id":request["id"],
-        "ok":true,"accepted":true,"generation_id":if index == 0 { "stale" } else { &health_generation },
-        "features":["strict-socket-v1"]}))
-      .unwrap();
+      if index == 3 {
+        thread::sleep(Duration::from_millis(650));
+      }
+      let reply = if index == 1 {
+        json!({"version":"2.0.0","id":request["id"],"ok":false,
+          "error":{"code":"device_unavailable"}})
+      } else {
+        json!({"version":"2.0.0","id":request["id"],"ok":true,"accepted":true,
+          "generation_id":if index == 0 { "stale" } else { &health_generation },
+          "features":["strict-socket-v1"]})
+      };
+      let reply = serde_json::to_vec(&reply).unwrap();
       header[..4].copy_from_slice(&(reply.len() as u32).to_le_bytes());
       client.write_all(&header).unwrap();
       client.write_all(&reply).unwrap();
@@ -691,7 +699,10 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
     "run_id":"run_3","revision":revision,"graph":graph,"packages":packages,"endpoints":endpoints,
     "launch":{"sha256":digest(Path::new(env!("CARGO_BIN_EXE_aether-runtime"))),"args":[],"env":{}}}),
   );
-  assert_eq!(stale_health["error"], "service_not_ready", "{stale_health}");
+  assert_eq!(
+    stale_health["error"], "service_generation_mismatch",
+    "{stale_health}"
+  );
   let run = exchange(
     &owner_socket,
     "run",
@@ -737,13 +748,24 @@ const isos_node_api_v1 *isos_node_v1(void){return &api;}
   );
   service_thread.join().unwrap();
   fs::remove_file(&service_socket).unwrap();
-  let failed = exchange(
-    &owner_socket,
-    "status",
-    json!({"schema_version":1,"core":"eos","op":"status",
-    "run_id":"run_3","revision":revision}),
-  );
-  assert_eq!(failed["state"], "failed", "{failed}");
+  let deadline = Instant::now() + Duration::from_secs(4);
+  loop {
+    let status = exchange(
+      &owner_socket,
+      "status",
+      json!({"schema_version":1,"core":"eos","op":"status",
+      "run_id":"run_3","revision":revision}),
+    );
+    if status["state"] == "failed" {
+      break;
+    }
+    assert_eq!(status["state"], "ready", "{status}");
+    assert!(
+      Instant::now() < deadline,
+      "service loss did not reach failed status"
+    );
+    thread::sleep(Duration::from_millis(50));
+  }
   let mut health_socket = UnixStream::connect(&owner_socket).unwrap();
   health_socket
     .write_all(b"GET /v1/health HTTP/1.1\r\nHost: owner\r\n\r\n")

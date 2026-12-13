@@ -40,6 +40,15 @@ Linux 上，每个分发子进程通过 `/proc/self/exe` 执行当前 EOS owner 
 
 [冻结用例](../../../../tests/fixtures/r03_admission_revision/cases.json)覆盖受管理修订来源、缺失及过期修订、调用方授权、精确 binding、类型化限制、假时钟健康与截止时间、阻塞队列复查、重复 ID、日志故障、重启、并发 Stop 和旧绕过路径。单元测试使用假时钟及单次调用适配器；集成测试使用真实 Rust listener、私有 socket 和桩适配器。物理控制器去重与所选服务子进程停止／回收时序须单独完成所有者资格验证，不能从这些 mock 推断。
 
+**按准入结果恢复**
+
+| 条件 | 保护目标 | 恢复 |
+| --- | --- | --- |
+| 释放前绑定、版本、权限或载荷检查失败 | 合法命令必须发给当前运行所选的适配器，并遵循其单位和契约。 | 拒绝单条命令。重新检查图绑定或提交修正后的请求。 |
+| 必需的健康状态或实测反馈暂不可用 | 相对命令需要当前有效的起始状态。 | 拒绝该命令且不释放。取得有效的新探测结果后，节点可恢复。 |
+| 释放结果或持久化结果不确定 | 再次发送命令可能重复已经发生的运动。 | 抑制运动，直到显式 Stop 恢复提供证明。通过保留的日志流水关联命令和运行。 |
+| Stop 与释放并发 | 延迟的适配器写入可能在 Stop 后引发动作。 | 关闭 Dispatcher 准入并在适配器写入边界锁存。释放跨越该边界，因此两处检查都需要保留。 |
+
 <a id="eos-本地日志"></a><a id="doc-design-eos-dispatcher-eos-local-logs"></a>
 
 ## EOS 本地日志
@@ -85,7 +94,7 @@ Gate 消费者先在不修改可见帧槽的情况下准备帧。最终期限与
 [doc:design.eos.runtime.eos-runtime-foundation]: <hardware-runtime_cn.md#doc-design-eos-runtime-eos-runtime-foundation>
 [doc:design.isos.logger]: <../isos/logs_cn.md>
 [doc:eos.first-use.inspect-observation-delivery]: <../../../start/eos_cn.md#doc-eos-first-use-inspect-observation-delivery>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>
 <!-- doc-links:end -->

@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-bridge.input:en] | [接收与转发 EI 观测和事件][doc:nodes.ei.bridge] > EI Bridge 输入
 
+**节点声明** [`arm_status`](../../../../../ei/node/bridge/input/arm_status.py)、[`trigger`](../../../../../ei/node/bridge/input/trigger/__init__.py)
+
 EI 通过 Bridge 输入节点接收机械臂观测和操作员激活。各输入节点在其声明的路由上准入对应事件或观测。
 
 <a id="bridge_input_cn"></a><a id="bridge_input_cn--bridge--input"></a><a id="bridge--input"></a><a id="bridge_input_cn--arm-status"></a><a id="arm-status"></a><a id="bridge_input_cn--eibridgeinputarmstatusv02"></a><a id="eibridgeinputarm_statusv02"></a>

@@ -312,7 +312,7 @@ A registered `object_array` setting declares an `items_schema` and entry bounds.
 [doc:interfaces.server.eos]: <../../../api/server/eos.md>
 [doc:interfaces.server.eos.eos-demo-arm-activation]: <../../../api/server/eos.md#doc-interfaces-server-eos-eos-demo-arm-activation>
 [doc:nodes.eos]: <../../../architecture.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

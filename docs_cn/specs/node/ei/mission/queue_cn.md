@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-mission.queue:en] | [按优先级选择待处理任务][doc:nodes.ei.mission] > Mission 队列节点
 
+**节点声明** [`priority`](../../../../../ei/node/mission/queue/priority.py)
+
 EI 使用 Mission 队列选择待处理任务。优先级节点为本地图执行该选择。
 
 <a id="mission_queue_cn"></a><a id="mission_queue_cn--cognition--missions"></a><a id="mission--queue"></a><a id="mission_queue_cn--queue"></a><a id="queue"></a><a id="mission_queue_cn--eimissionqueuepriorityv02"></a><a id="eimissionqueuepriorityv02"></a>

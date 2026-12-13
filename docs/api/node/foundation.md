@@ -69,6 +69,8 @@ On Linux, monotonic readings use `CLOCK_MONOTONIC` with domain `steady_boot` and
 
 Existing observation source timestamps are preserved. Lifecycle timeouts always remain on host monotonic time, including while simulation is paused, reset or running faster than real time. Python's clock facade uses the native clock contract rather than an independent fallback implementation.
 
+**Periodic package work.** Run the loop in the package that owns the work. Use host monotonic readings for deadlines and exit the loop on Stop. The SDK supplies clock readings, while the caller owns scheduling and cancellation. Keep simulator observations in their source time domain. [Rust clock implementation](../../../crates/island-foundation/src/time.rs)
+
 ## Simulator clock alignment
 
 The aligner estimates simulation time from authoritative simulator samples. It does not step physics, change the simulator rate, rewrite source timestamps or set the host clock. This library interface is available for owner composition; it does not add a graph clock node or automatically wire a clock source into the current demo. A simulator producer must still declare and implement its owner-approved time exchange.

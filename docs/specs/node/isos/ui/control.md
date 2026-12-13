@@ -2,6 +2,8 @@
 
 [中文][doc:node.isos-ui.control:zh] | [IsOS UI nodes][doc:node.isos-ui] > Camera control node
 
+**Node declarations** [`camera`](../../../../../crates/isos-builtin-nodes/ui/control/camera.rs)
+
 <a id="camera-control-source"></a><a id="doc-nodes-isos-ui-monitor-camera-control-source"></a>
 
 The Workbench Monitor publishes free-camera intent through `isos.ui.control.camera@v0.2`. The node has no settings. Its single optional `control` output uses the IsOS-owned version `0.1` contract to send `camera_control@v0.1` JSON events over `unix_socket`. The canonical schema defines acquire, absolute pose, and release events.

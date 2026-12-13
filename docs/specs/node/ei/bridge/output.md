@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-bridge.output:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge outputs
 
+**Node declarations** [`forwarder`](../../../../../ei/node/bridge/output/forwarder.py), [`model_monitor`](../../../../../ei/node/bridge/output/model_monitor.py)
+
 Bridge outputs serve two destinations. The forwarder delivers admitted activations to EOS, and the model monitor output retains model data for the IsOS monitor.
 
 <a id="bridge_output"></a><a id="bridge_output--cognition--intent"></a><a id="bridge--output"></a><a id="bridge_output--forwarder"></a><a id="forwarder"></a><a id="bridge_output--eibridgeoutputforwarderv02"></a><a id="eibridgeoutputforwarderv02"></a>

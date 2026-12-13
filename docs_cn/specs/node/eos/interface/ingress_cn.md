@@ -2,6 +2,8 @@
 
 [English][doc:node.eos-interface.ingress:en] | [接收命令并导出 EOS 观测][doc:nodes.eos.interface] > EOS 入口节点
 
+**节点声明** [`trigger`](../../../../../crates/eos-builtin-nodes/interface/ingress/trigger.rs)、[`command_event`](../../../../../crates/eos-builtin-nodes/interface/ingress/command_event.rs)、[`camera_control`](../../../../../crates/eos-builtin-nodes/interface/ingress/camera_control.rs)
+
 EOS 通过输入节点接收激活、类型化命令和虚拟相机控制。各节点在对应输入声明的路由上准入事件。
 
 <a id="interface_ingress_cn"></a><a id="interface_ingress_cn--interfaceingress-分组"></a><a id="interfaceingress-分组"></a><a id="interface_ingress_cn--trigger"></a><a id="trigger"></a><a id="interface_ingress_cn--eosinterfaceingresstriggerv02"></a><a id="eosinterfaceingresstriggerv02"></a>

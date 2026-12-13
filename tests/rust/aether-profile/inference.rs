@@ -2,7 +2,7 @@ use eos_profile::{Lifecycle, NodeKind, NodeTypeRegistry, Profile};
 use serde_json::json;
 
 #[test]
-fn inference_catalog_and_factory_share_eight_types_and_strict_data_contracts() {
+fn inference_catalog_and_factory_share_seven_service_types_and_strict_data_contracts() {
   let registry = NodeTypeRegistry::builtin();
   for definition in eos_builtin_nodes::inference::definitions() {
     let registered = registry.get(definition.type_id).unwrap();
@@ -14,7 +14,26 @@ fn inference_catalog_and_factory_share_eight_types_and_strict_data_contracts() {
     );
     assert!(registry.validate_data_payload(&definition.request_type(),&json!({"sample":{"source_time_ns":1,"clock":"system","sequence":0,"frame_id":"sensor"},"request_id":"r","request":{"unknown":true}})).is_err());
   }
-  assert_eq!(eos_builtin_nodes::inference::definitions().count(), 8);
+  assert_eq!(eos_builtin_nodes::inference::definitions().count(), 7);
+}
+
+#[test]
+fn retired_language_type_and_payloads_are_unavailable() {
+  let registry = NodeTypeRegistry::builtin();
+  let vlm = "eos.inference.language.vlm@v0.2";
+  assert!(registry.get(vlm).is_none());
+  assert!(eos_builtin_nodes::inference::definition(vlm).is_none());
+  assert!(registry.data_type("inference_vlm_request@v0.2").is_none());
+  assert!(registry.data_type("inference_vlm_result@v0.2").is_none());
+
+  let graph = json!({"version":"0.2.1","robot":{"id":"r","name":"Robot"},"cores":{"eos":{"layers":{
+    "inference":{"groups":{"language":{"nodes":{
+      "vlm":{"id":"vlm","node_type":vlm,"label":"VLM","settings":{"provider_id":"local"}}
+    }}}}
+  }}}});
+  let error = Profile::from_json_with_registry(&graph.to_string(), &registry)
+    .expect_err("a saved EOS language node must fail validation");
+  assert!(error.to_string().contains(vlm), "{error}");
 }
 
 #[test]

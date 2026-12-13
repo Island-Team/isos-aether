@@ -1,12 +1,18 @@
+<a id="doc-nodes-eos-safety"></a>
+
 # Device guard and emergency Stop
 
-[中文][doc:node.eos-safety.device:zh] | [EOS device safety][doc:nodes.eos.safety] > Device guard and emergency Stop
+[中文][doc:node.eos-safety.device:zh] | [System architecture][doc:system.overview] > Device guard and emergency Stop
+
+**Node declarations** [`guard`](../../../../../crates/eos-builtin-nodes/safety/device/guard.rs), [`estop`](../../../../../crates/eos-builtin-nodes/safety/device/estop.rs)
 
 Check measured joint state and delegate Stop to an injected service.
 
 These nodes execute on demand through the Rust library and declare no periodic rate. Graph setup rejects these types with `isolated_node_graph_runtime_unavailable`. [Direct-call carrier, timing and Stop][doc:sdk.eos.library.isolated-eos-node-library]
 
 The guard requires string `frame_id` and maps `state` (`joint_state@v0.2`) to `status` (`device_status@v0.2`). The emergency Stop node has no settings and maps `stop` (`stop_request@v0.2`) to `latch` (`stop_latch@v0.2`).
+
+The guard accepts samples whose frame matches `frame_id` and whose `monotonic` source timestamp strictly advances. The guard and emergency Stop reject timestamps in the future or more than one second old. Emergency Stop also requires the request to match the active run. After the first successful latch, the node rejects further requests. [Direct-call validation](../../../../../crates/eos-builtin-nodes/direct.rs)
 
 <a id="direct-only-device-safety"></a>
 
@@ -81,6 +87,6 @@ A valid JSON payload:
 
 <!-- doc-links:start -->
 [doc:node.eos-safety.device:zh]: <../../../../../docs_cn/specs/node/eos/safety/device_cn.md>
-[doc:nodes.eos.safety]: <../safety.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture.md>
 <!-- doc-links:end -->

@@ -2,6 +2,8 @@
 
 [中文][doc:node.eos-interface.ingress:zh] | [Receive commands and export EOS observations][doc:nodes.eos.interface] > EOS ingress nodes
 
+**Node declarations** [`trigger`](../../../../../crates/eos-builtin-nodes/interface/ingress/trigger.rs), [`command_event`](../../../../../crates/eos-builtin-nodes/interface/ingress/command_event.rs), [`camera_control`](../../../../../crates/eos-builtin-nodes/interface/ingress/camera_control.rs)
+
 EOS receives activations, typed commands, and virtual-camera control through ingress nodes. Each node admits its event on the route declared for that input.
 
 <a id="interface_ingress"></a><a id="interface_ingress--interfaceingress-group"></a><a id="interfaceingress-group"></a><a id="interface_ingress--trigger"></a><a id="trigger"></a><a id="interface_ingress--eosinterfaceingresstriggerv02"></a><a id="eosinterfaceingresstriggerv02"></a>

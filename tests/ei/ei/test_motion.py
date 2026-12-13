@@ -2,9 +2,14 @@
 
 import copy
 import math
+import threading
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
+
 from ei.node.bridge.command.motion import MotionPlan, model_control, target_schema
+from ei.node.cognition.context.robot_event.motion import execute_target
 
 
 def fixture(kind="base_relative"):
@@ -53,6 +58,57 @@ def fixture(kind="base_relative"):
       target["action"] = "close"
       profile.update(open_positions=[0], closed_positions=[0.04])
   return control, target, snapshot
+
+
+@pytest.mark.parametrize("clock_changed", [False, True])
+def test_target_waits_for_newer_feedback_after_a_completed_step(clock_changed):
+  control, target, initial = fixture()
+  initial.update(capabilities={"controls": [control]}, snapshot_id="initial")
+  goal = {"message_id": "goal", "source_id": "operator"}
+  missing = {**initial, "members": []}
+  delayed = copy.deepcopy(initial)
+  delayed["members"][0]["payload"]["sample"]["source_time_ns"] = 49
+  final = copy.deepcopy(initial)
+  final["members"][0]["payload"]["sample"].update(
+    source_time_ns=51, clock="new-clock" if clock_changed else "simulation"
+  )
+  final["members"][0]["payload"]["position_m"] = [0.1, 0, 0]
+  host = SimpleNamespace(
+    _goal=goal,
+    _guard=threading.Lock(),
+    _cancel=threading.Event(),
+    _state={},
+    _goal_submitted_commands=0,
+    _goal_completed_commands=0,
+    settings=SimpleNamespace(poll_interval_seconds=0, observation_timeout_seconds=1),
+    _fresh_snapshot=Mock(side_effect=[missing, delayed, final]),
+    model_snapshot=Mock(),
+    motion=Mock(),
+    logger=Mock(),
+  )
+
+  def complete_step(value):
+    host._result = {
+      "event_id": value["message_id"],
+      "ok": True,
+      "outcome": "completed",
+    }
+
+  host.motion.publish.side_effect = complete_step
+  action = {"request_id": "target", "control_id": "part", "payload": target}
+  session = {"id": "session", "iteration": 1}
+  if clock_changed:
+    with pytest.raises(ValueError, match="clock changed"):
+      execute_target(host, goal, initial, action, session, threading.Event())
+    assert host._state["motion"]["outcome"] == "failed"
+    assert host.logger.warning.call_args.kwargs["phase"] == "observation"
+  else:
+    execute_target(host, goal, initial, action, session, threading.Event())
+    assert host._state["motion"]["outcome"] == "reached"
+    host.logger.warning.assert_not_called()
+  assert host._fresh_snapshot.call_count == 3
+  assert host._goal_completed_commands == 1
+  host.motion.publish.assert_called_once()
 
 
 @pytest.mark.parametrize(

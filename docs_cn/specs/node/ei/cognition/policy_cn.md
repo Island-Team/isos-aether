@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-cognition.policy:en] | [认知节点][doc:node.ei-cognition] > 直接调用策略
 
+**节点声明** [`vla`](../../../../../ei/node/cognition/policy/vla.py)
+
 <a id="direct-policy"></a><a id="直接调用策略"></a><a id="doc-sdk-ei-library-direct-call-policies"></a>
 
 这些直接调用节点没有图路线。`ei-config catalog` 描述它们，但图校验以 `isolated_node_only` 拒绝实例。它们不调用执行器。

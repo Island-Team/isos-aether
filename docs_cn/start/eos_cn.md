@@ -131,7 +131,7 @@ IsOS 负责图准入和 Apply。EOS 准入已声明的相机帧 → `eos.interfa
 [doc:interfaces.servers]: <../api_cn.md#doc-api-servers>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
-[doc:nodes.eos.dispatcher]: <../specs/node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardwaremock-group]: <../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-hardwaremock-group>
 [doc:nodes.eos.interface]: <../specs/node/eos/interface_cn.md>

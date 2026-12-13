@@ -196,7 +196,7 @@
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher_cn.md>
 [doc:interfaces]: <../../api_cn.md>
 [doc:interfaces.server.eos]: <../server/eos_cn.md>
-[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters_cn.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk_cn.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.foundation]: <../node/foundation_cn.md>

@@ -2,7 +2,7 @@
 
 import json
 
-CONTRACT_DIGEST = "185fc44931b7809a72c24decaee2fd757f56a0ed3880954dcadf8bb5e9d2de8a"
+CONTRACT_DIGEST = "48ce69d7fe513bbdda38027d5626c3bbd6ed0bcdcb9293a0b348762d7d382f50"
 MAGIC = b"AIB1"
 HEADER_FORMAT = "!4sBBHIIQ"
 MEMORY = ["inline", "cpu_shm"]

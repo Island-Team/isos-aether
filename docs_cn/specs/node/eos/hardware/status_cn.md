@@ -2,6 +2,8 @@
 
 [English][doc:node.eos-hardware.status:en] | [控制与观测模拟机械臂][doc:nodes.eos.hardware] > 硬件状态节点
 
+**节点声明** [`pool`](../../../../../crates/eos-builtin-nodes/hardware/status/pool.rs)
+
 硬件状态节点读取已准入资源保留的观测。该资源必须属于同一 EOS 实例和当前运行。
 
 <a id="hardware_status_cn"></a><a id="硬件状态池"></a><a id="doc-nodes-eos-hardware-hardware-status-pool"></a><a id="eoshardwarestatuspoolv02"></a>

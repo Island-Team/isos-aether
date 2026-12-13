@@ -129,7 +129,7 @@ Continue with [EOS source][doc:eos].
 [doc:interfaces.servers]: <../api.md#doc-api-servers>
 [doc:isos.first-use]: <../start.md>
 [doc:isos.production]: <../start.md#doc-isos-production>
-[doc:nodes.eos.dispatcher]: <../specs/node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.hardware.hardwaremock-group]: <../specs/node/eos/hardware/mock.md#doc-nodes-eos-hardware-hardwaremock-group>
 [doc:nodes.eos.interface]: <../specs/node/eos/interface.md>

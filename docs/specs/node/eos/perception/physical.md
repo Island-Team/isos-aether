@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-perception"></a>
+
 # Physical features
 
-[中文][doc:node.eos-perception.physical:zh] | [EOS perception][doc:nodes.eos.perception] > Physical features
+[中文][doc:node.eos-perception.physical:zh] | [System architecture][doc:system.overview] > Physical features
+
+**Node declarations** [`features`](../../../../../crates/eos-builtin-nodes/perception/physical/features.rs)
 
 Derive physical events from caller-supplied joint samples.
 
@@ -45,7 +49,7 @@ The input `joint_state@v0.2` structure and example are defined in [shared manipu
 
 <!-- doc-links:start -->
 [doc:node.eos-perception.physical:zh]: <../../../../../docs_cn/specs/node/eos/perception/physical_cn.md>
-[doc:nodes.eos.perception]: <../perception.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture.md>
 [doc:types.hardware.jointstatev02]: <../../../../api/type/hardware/manipulator.md#doc-types-hardware-jointstatev02>
 <!-- doc-links:end -->

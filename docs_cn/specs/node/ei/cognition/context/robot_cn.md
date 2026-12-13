@@ -2,6 +2,8 @@
 
 [English][doc:node.ei-cognition.context.robot:en] | [根据机器人状态与目标构建推理请求][doc:nodes.ei.cognition.context] > 机器人上下文节点
 
+**节点声明** [`robot_event`](../../../../../../ei/node/cognition/context/robot_event/__init__.py)
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
 基于事件的机器人图使用 `ei.cognition.context.robot_event@v0.2` 将命令与回执关联。节点接收 `eos.dispatcher.parts.control_event@v0.2` 发来的 `command_receipt@v0.2`，按 `event_id` 匹配成功、失败和不确定结果。其余端口、设置和 Stop 行为与原控制器相同。
@@ -97,7 +99,7 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 | `task_clarification_seconds` | `120` | 每问题 1–600 秒，使用本地单调时间。 |
 | `task_verification_seconds` | `5` | 回执后效果验证 0.1–60 秒；仅在 `task_verify_effects:true` 时使用。 |
 
-已有 `max_iterations` 限制单任务模型轮数，`max_sessions` 同时限制保留的输入身份。输入摘要保留到新 Run；相同重放无操作，同身份不同内容拒绝。队列达到数量／字节限制时拒绝，不淘汰旧任务。最多执行一个任务，新目标不使活动任务失效。用户 Start 首次会话；模型结束、效果验证计划完成或判定不支持时可自动选择下一等待任务。失败、缺少必要准入输入、模型失败、未知结果和 Stop 均阻止推进，不自动重发物理命令。队列及最近八条任务记录仅在进程内保留，不跨 Run 恢复。
+已有 `max_iterations` 限制单任务模型轮数，`max_sessions` 同时限制保留的输入身份。输入摘要保留到新 Run；相同重放无操作，同身份不同内容拒绝。队列达到数量／字节限制时拒绝，不淘汰旧任务。最多执行一个任务，新目标不使活动任务失效。首次会话需要 Start，Workbench 在目标接收后自动发送 Start；模型结束、效果验证计划完成或判定不支持时可自动选择下一等待任务。失败、缺少必要准入输入、模型失败、未知结果和 Stop 均阻止推进，不自动重发物理命令。队列及最近八条任务记录仅在进程内保留，不跨 Run 恢复。
 
 **当前生命周期限制：** 任务正在规划、执行或验证时，只要准入开放，普通新目标会进入等待队列，不替换当前任务，也不需要再按 Start。等待队列清空后任务循环退出，因此后续才到达的目标需要再次 Start。除不支持结果外，除明确的输入字节／token 准备拒绝外，当前被捕获的任务执行错误都会设置 `task_blocked`，包括尚未释放执行器命令前的计划校验失败；这会在本轮 Run 的剩余时间内关闭新目标和 Start 准入。当前没有独立的取消当前任务、暂停／恢复或重新使能操作。操作者 Stop 会关闭 Dispatcher 路径，在本轮 Run 内不可恢复。[网页控件][doc:design.isos.ui.webui] 映射这些 owner 状态。
 
@@ -121,9 +123,42 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 
 **任务验证：** 在 `ei/` 运行 `.venv/bin/python -m pytest -q tests/ei/test_robot_commands.py tests/ei/test_robot_tasks.py tests/ei/test_proto_capabilities.py tests/ei/test_robot_context_budget.py`。SDK／模拟测试覆盖组合目标多轮推进、原生操作观测、有界等待及 Stop 中断、真实回执／payload 反馈、无需动作的模型结束、缺少新观测、参数拒绝、回执丢失／未知、投递失败且不伪造回执，以及保留的显式效果验证路径。测试不访问设备；完整真实模型及实体设备验收仍待执行。
 
-<a id="doc-nodes-ei-cognition-context-bounded-target-execution"></a>
+<a id="doc-node-ei-cognition-context-target"></a><a id="doc-nodes-ei-cognition-context-bounded-target-execution"></a>
 
-目标模式、步进、容差与停止条件见[有界目标执行][doc:nodes.ei.cognition.context.bounded-target-execution]。
+## 有界目标执行
+
+RoboCasa 演示默认使用 `target_control = false`，每次模型回答选择一条类型化命令。在上下文节点和命令桥同时启用 `target_control` 时，模型可选择有界的相对目标。将上下文 `motion` 输出连接至命令桥的 `motion` 输入。上下文节点读取新鲜的实测反馈，依次发送标准硬件动作，再请求下一次模型回答。
+
+具备运动坐标系与转换能力元数据的控制项可用于目标模式。EI 使用该元数据确定物理增益，命令继续遵循现有 EOS 硬件与 Dispatcher 契约。
+
+底盘目标使用二维 `translation_m` 和 `yaw_rad`；机械臂使用三维 `translation_m` 和三维 `rotation_vector_rad`；躯干使用 `delta_m`；夹爪使用 `action`。底盘平移使用起始局部朝向；机械臂平移和轴角旋转使用公开的测量位姿坐标系，不接受绝对位姿。能力运动元数据定义支持的坐标系及换算。运动目标包含上限为 0.5 的归一化 `effort`，以及不超过 20 秒的有限 `timeout_seconds`；夹爪目标同样需要超时。Effort 约束控制输入，不保证米每秒速度。目标准入归命令桥所有，参见[命令桥][doc:nodes.ei.bridge.command]。
+
+目标载荷 schema 拒绝额外字段，数值必须有限。目标模式适用以下限制；分量容差要求每个列出的分量均满足条件。
+
+| 目标 | 接受的位移 | 测量完成容差 |
+| --- | --- | --- |
+| 底盘 | 平移向量模长 ≤0.25 m；`abs(yaw_rad)` ≤0.5 rad | 平面位置各分量误差 ≤5 mm；偏航误差 ≤0.02 rad |
+| 机械臂 | 平移向量模长 ≤0.1 m；旋转向量模长 ≤0.5 rad | 位置各分量误差 ≤3 mm；旋转误差各分量 ≤0.02 rad |
+| 躯干 | `abs(delta_m)` ≤0.05 m | 关节位置误差 ≤2 mm |
+| 夹爪 | `action` 为 `open` 或 `close`，使用声明的端点通道 | 各声明通道误差 ≤2 mm；不证明抓取成功 |
+
+运动 `effort` 范围为 0.05 至配置的 `max_effort`，后者不能超过 0.5。所有目标必须包含 0.2 至 20 秒的 `timeout_seconds`；执行还受 400 步上限约束。超时按实际经过时间计算，包括命令派发与观测。能力 `motion.step_seconds` 必须为 0.01 至 0.1 秒。执行器仅支持显式合格的适配器：每条命令推进一个环境步，随后重置输入；原生持续速度配置尚未通过此执行器资格验证。
+
+目标循环读取测量状态、计算剩余误差，并按配置的 `step_seconds`向命令桥请求一个有界步进。每步仍必须经过 EOS Dispatcher 准入，并收到匹配回执后才能继续；必须使用新鲜测量。`status.motion` 显示目标进度，后续模型上下文包含最终执行证据。到达局部运动目标不等于完成操作者任务。超时、执行失败或结果不确定会结束会话且不重放。此功能只提供有界局部目标控制，不建立全局规划、可达性或碰撞检查保证。每条已准入命令推进一个控制步。两条命令之间，仿真器也可以使用本地时钟推进。
+
+目标替换会丢弃尚未发送的目标步进；已准入的一步先结算，再处理新目标。会话原有迭代预算继续生效。执行目标期间模型不选择下一动作。Stop 仍必须通过新 Run 才能恢复。
+
+**源码** [目标校验](../../../../../../ei/node/bridge/command/motion.py)；[步进与完成](../../../../../../ei/node/cognition/context/robot_event/motion.py)
+
+**检查与恢复**
+
+| 检查 | 目的与处理 |
+| --- | --- |
+| 控制元数据受支持、目标数值有限且在限值内 | 目标需要已知坐标系、单位和有界转换。目标无效时，在发出第一步前拒绝。操作者可以提交修正后的目标。模型侧 Schema 与运行时校验共用限值。Schema 的分量限制描述合法 JSON 输入，运行时还检查向量范数，因为各分量均合规时，合成位移仍可能超限。 |
+| 步进完成后取得新的实测反馈 | 延迟或缺失的观测无法说明机器人当前位置。在观测期限和目标期限中较早的时间前，等待同一时钟下时间戳递增的样本。等待期间不发出后续步进。时钟、坐标系或控制定义变化时结束目标，因为此前的测量已无法用于判断进度。 |
+| EOS 回执匹配及总时间与步数预算 | 匹配的回执确定前一条命令的结果，目标是否到达由测量判断。回执缺失或结果不确定时结束目标且不重放。时间与步数上限约束未收敛的闭环。显式 Stop 会关闭本次运行中的会话。 |
+
+目标中断时记录 `motion_target_interrupted`，包括目标与步进请求 ID、控制 ID、阶段、结果、已完成步数、反馈状态与等待次数、超时设置和异常类型。结合 `status.motion` 和对应回执排查原因，无需把目标或观测载荷复制到日志中。
 
 ## 配置参考
 
@@ -161,7 +196,6 @@ actions=[{control_id="<已声明控制>",payload={pose={pose="down"}},checks=[]}
 [doc:node.ei-cognition.context.robot:en]: <../../../../../../docs/specs/node/ei/cognition/context/robot.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command_cn.md>
 [doc:nodes.ei.cognition.context]: <../context_cn.md>
-[doc:nodes.ei.cognition.context.bounded-target-execution]: <target_cn.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model_cn.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk_cn.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters_cn.md#doc-sdk-eos-hardware-protobuf-commands>

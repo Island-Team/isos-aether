@@ -170,7 +170,9 @@ isos --profile demo pkg install --graph /absolute/demo.nodes.json
 
 ## 推理示例
 
-对于已配置相机的图，添加已声明的[推理节点][doc:nodes.eos.inference]，绑定到兼容的相机输出或[池资源][doc:sdk.eos.pools]。参照[提供方配置][doc:design.eos.providers]创建本地文件，并在启动管理器前设置 `EOS_PROVIDERS_CONFIG`。将端点与凭据保存在本地设置中。检查并 Apply 保存图，再 Run 并检查相机和提供方的健康状态。更改提供方配置后重新 Apply。
+对于已配置相机的图，添加[EOS 视觉服务节点][doc:node.eos-inference.vision]，绑定到兼容的相机输出或[池资源][doc:sdk.eos.pools]。参照[提供方配置][doc:design.eos.providers]创建本地文件，并在启动管理器前设置 `EOS_PROVIDERS_CONFIG`。将端点与凭据保存在本地设置中。检查并 Apply 保存图，再 Run 并检查相机和提供方的健康状态。更改提供方配置后重新 Apply。
+
+如需视觉语言补全，请配置外部模型服务并选择 [EI 模型节点][doc:nodes.ei.cognition.model]。
 
 ## 可变数据目录
 
@@ -198,7 +200,8 @@ IsOS、EOS 和 EI 各自拥有独立的可变数据目录。源码和便携安�
 [doc:ei.first-use]: <ei_cn.md>
 [doc:isos.first-use]: <../start_cn.md>
 [doc:isos.production]: <../start_cn.md#doc-isos-production>
-[doc:nodes.eos.inference]: <../specs/node/eos/inference_cn.md>
+[doc:node.eos-inference.vision]: <../specs/node/eos/inference/vision_cn.md>
+[doc:nodes.ei.cognition.model]: <../specs/node/ei/cognition/model_cn.md>
 [doc:packages.profiles]: <packages_cn.md#doc-packages-profiles>
 [doc:release]: <../release_cn.md>
 [doc:sdk.ei.library.settings]: <../specs/core/ei/library_cn.md#doc-sdk-ei-library-settings>

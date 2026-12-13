@@ -2,6 +2,8 @@
 
 [English][doc:node.isos-ui.model:en] | [IsOS UI 节点][doc:node.isos-ui] > 模型监控节点
 
+**节点声明** [`monitor`](../../../../../crates/isos-builtin-nodes/ui/model/monitor.rs)
+
 <a id="isos-模型监视器"></a>
 
 只读节点 `isos.ui.model.monitor@v0.2` 在 `isos/ui/model/<id>` 显示保留的模型输出。必选的 `result` 和 `info` 输入以 Unix 套接字事件承载 `model_result@v0.2`。将两个输入连接到同一个 `ei.bridge.output.model_monitor@v0.2` 转发节点的对应输出。转发节点从同一个 `ei.cognition.model.infer@v0.2` 或 `ei.cognition.model.llama@v0.2` 实例接收对应输出。监控节点仅授予读取权限。 该节点无设置，按事件更新，无周期采样。

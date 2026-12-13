@@ -141,7 +141,6 @@ fn stale_types_and_wrong_placement_are_rejected() {
       "eos.inference.audio.asr@v0.2",
       "eos.inference.audio.tts@v0.2",
       "eos.inference.audio.vad@v0.2",
-      "eos.inference.language.vlm@v0.2",
       "eos.inference.vision.faces@v0.2",
       "eos.inference.vision.humans@v0.2",
       "eos.inference.vision.objects@v0.2",

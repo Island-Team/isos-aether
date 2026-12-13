@@ -1,12 +1,18 @@
+<a id="doc-nodes-eos-safety"></a>
+
 # 设备守护与紧急停止
 
-[English][doc:node.eos-safety.device:en] | [EOS 设备安全][doc:nodes.eos.safety] > 设备守护与紧急停止
+[English][doc:node.eos-safety.device:en] | [系统架构][doc:system.overview] > 设备守护与紧急停止
+
+**节点声明** [`guard`](../../../../../crates/eos-builtin-nodes/safety/device/guard.rs)、[`estop`](../../../../../crates/eos-builtin-nodes/safety/device/estop.rs)
 
 检查实测关节状态，并委托注入的服务执行停止。
 
 这些节点仅通过 Rust 库按调用执行，无周期定时器。图部署拒绝此类节点，诊断为 `isolated_node_graph_runtime_unavailable`。 [直接调用的载体、时间校验和 Stop][doc:sdk.eos.library.isolated-eos-node-library]
 
 守护节点需要字符串 `frame_id`，输入 `state`（`joint_state@v0.2`），输出 `status`（`device_status@v0.2`）。紧急停止节点无设置，输入 `stop`（`stop_request@v0.2`），输出 `latch`（`stop_latch@v0.2`）。
+
+守护节点要求样本坐标系与 `frame_id` 一致，且 `monotonic` 来源时间戳严格递增。守护节点和紧急停止节点均拒绝未来时间戳及超过一秒的时间戳。紧急停止还要求请求匹配当前运行；首次成功锁存后，节点拒绝后续请求。[直接调用校验](../../../../../crates/eos-builtin-nodes/direct.rs)
 
 <a id="direct-only-device-safety"></a>
 
@@ -81,6 +87,6 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-safety.device:en]: <../../../../../docs/specs/node/eos/safety/device.md>
-[doc:nodes.eos.safety]: <../safety_cn.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture_cn.md>
 <!-- doc-links:end -->

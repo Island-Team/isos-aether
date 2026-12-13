@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from ei.core.system.owner_transport import _post_owner
-from ei.lib.node import Runtime
+from ei.lib.node import Runtime, input_sources
 from ei.node.bridge.command.robot import RobotControl
 from ei.node.bridge.command.robot.media import read_frame
 
@@ -207,11 +207,11 @@ def bind_robot(
 
     cast(RobotControl, robot)._read_receipt = read_receipt
 
-  goal_link = instance.get("inputs", {}).get("goal")
-  if not isinstance(goal_link, dict) or not isinstance(goal_link.get("node"), str):
+  goal_links = input_sources(instance.get("inputs", {}).get("goal"))
+  if len(goal_links) != 1:
     raise TypeError("robot requires an authored goal source")
   cast(RobotControl, robot)._owner_node_path = node_path
-  cast(RobotControl, robot).bind(read, command, image, stop, goal_link["node"])
+  cast(RobotControl, robot).bind(read, command, image, stop, goal_links[0]["node"])
   for input_name in ("snapshot", "image", "receipt"):
     link = instance.get("inputs", {}).get(input_name)
     if (

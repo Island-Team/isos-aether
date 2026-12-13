@@ -4,6 +4,8 @@
 
 [中文][doc:nodes.isos.ui.monitor:zh] | [IsOS UI nodes][doc:node.isos-ui] > Monitor cameras and model results in IsOS
 
+**Node declarations** [`camera`](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
+
 Use camera and model monitors to display outputs from an applied graph. The camera control source publishes view changes when the selected virtual camera has been admitted for control.
 
 <a id="isos-monitor-camera"></a>

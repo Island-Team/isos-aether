@@ -4,6 +4,8 @@
 
 [English][doc:nodes.isos.ui.input:en] | [IsOS UI 节点][doc:node.isos-ui] > 提交操作员激活事件和文本目标
 
+**节点声明** [`trigger`](../../../../../crates/isos-builtin-nodes/ui/button/trigger.rs)
+
 操作员可通过按钮发布一次激活，或通过文本源提交目标。每个事件都对应一次特定运行和保存的图修订。
 
 <a id="isos-ui-按钮分组"></a>

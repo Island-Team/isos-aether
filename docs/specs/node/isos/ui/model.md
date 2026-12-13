@@ -2,6 +2,8 @@
 
 [中文][doc:node.isos-ui.model:zh] | [IsOS UI nodes][doc:node.isos-ui] > Model monitor node
 
+**Node declarations** [`monitor`](../../../../../crates/isos-builtin-nodes/ui/model/monitor.rs)
+
 <a id="isos-model-monitor"></a>
 
 The read-only node `isos.ui.model.monitor@v0.2` displays retained model output at `isos/ui/model/<id>`. Its required `result` and `info` inputs carry `model_result@v0.2` as Unix socket events. Connect both inputs to matching outputs of the same `ei.bridge.output.model_monitor@v0.2` transfer. That transfer receives the corresponding outputs from one `ei.cognition.model.infer@v0.2` or `ei.cognition.model.llama@v0.2` instance. The monitor grants only read access.

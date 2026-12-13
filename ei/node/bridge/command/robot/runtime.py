@@ -95,7 +95,7 @@ class RobotRuntime(Node["RobotSettings"]):
 
   def status(self) -> dict[str, Any]:
     with self._guard:
-      return copy.deepcopy(self._state)
+      return {**copy.deepcopy(self._state), "session_active": self._session is not None}
 
   def _inference_result(self, value: dict[str, Any]) -> None:
     with self._guard:

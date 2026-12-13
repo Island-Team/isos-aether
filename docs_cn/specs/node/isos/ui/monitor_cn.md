@@ -4,6 +4,8 @@
 
 [English][doc:nodes.isos.ui.monitor:en] | [IsOS UI 节点][doc:node.isos-ui] > 在 IsOS 中监看相机画面与模型结果
 
+**节点声明** [`camera`](../../../../../crates/isos-builtin-nodes/ui/monitor/camera.rs)
+
 相机和模型监控节点显示已应用图的输出。选定的虚拟相机通过控制准入后，相机控制源才发布视角变化。
 
 <a id="isos-monitor-相机"></a>

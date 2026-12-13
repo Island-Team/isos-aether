@@ -316,7 +316,7 @@ EOS 可用 `NodeDataEnvelope<T>` 包装进程内硬件值。信封包含 `source
 [doc:interfaces.server.eos]: <../../../api/server/eos_cn.md>
 [doc:interfaces.server.eos.startup-and-local-control-fields]: <../../../api/server/eos_cn.md#doc-interfaces-server-eos-startup-and-local-control-fields>
 [doc:nodes.eos]: <../../../architecture_cn.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../../node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.eos.interface.eosinterfaceegresscameraflowv02]: <../../node/eos/interface/egress_cn.md#doc-nodes-eos-interface-eosinterfaceegresscameraflowv02>

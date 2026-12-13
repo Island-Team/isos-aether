@@ -1,6 +1,10 @@
+<a id="doc-nodes-eos-dataset"></a>
+
 # 数据集清单导出器
 
-[English][doc:node.eos-dataset.export:en] | [EOS 数据集][doc:nodes.eos.dataset] > 数据集清单导出器
+[English][doc:node.eos-dataset.export:en] | [系统架构][doc:system.overview] > 数据集清单导出器
+
+**节点声明** [`manifest`](../../../../../crates/eos-builtin-nodes/dataset/export/manifest.rs)
 
 根据授权的 Episode 引用生成清单。
 
@@ -63,6 +67,6 @@
 
 <!-- doc-links:start -->
 [doc:node.eos-dataset.export:en]: <../../../../../docs/specs/node/eos/dataset/export.md>
-[doc:nodes.eos.dataset]: <../dataset_cn.md>
 [doc:sdk.eos.library.isolated-eos-node-library]: <../../../core/eos/library_cn.md#doc-sdk-eos-library-isolated-eos-node-library>
+[doc:system.overview]: <../../../../architecture_cn.md>
 <!-- doc-links:end -->

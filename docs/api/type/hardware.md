@@ -196,7 +196,7 @@ The [canonical schema](../../../contract/foundation/schemas/node/command_receipt
 [doc:design.eos.dispatcher]: <../../specs/core/eos/dispatcher.md>
 [doc:interfaces]: <../../api.md>
 [doc:interfaces.server.eos]: <../server/eos.md>
-[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher.md>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts.md#doc-nodes-eos-dispatcher>
 [doc:sdk.eos.hardware]: <../../specs/core/eos/adapters.md>
 [doc:sdk.eos.native-callbacks-and-worker-interface]: <../../specs/core/eos/node-sdk.md#doc-sdk-eos-native-callbacks-and-worker-interface>
 [doc:sdk.foundation]: <../node/foundation.md>

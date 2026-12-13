@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-cognition.context.robot:zh] | [Build inference requests from robot state and goals][doc:nodes.ei.cognition.context] > Robot context node
 
+**Node declarations** [`robot_event`](../../../../../../ei/node/cognition/context/robot_event/__init__.py)
+
 <a id="doc-nodes-ei-cognition-context-eicognitioncontextrobotv02"></a>
 
 The event-based robot graph uses `ei.cognition.context.robot_event@v0.2` to correlate a command with its receipt. The node accepts `command_receipt@v0.2` from `eos.dispatcher.parts.control_event@v0.2` and matches successful, failed, and uncertain outcomes by `event_id`.
@@ -97,7 +99,7 @@ The example requires that exact control/payload to be advertised. Quotes and new
 | `task_clarification_seconds` | `120` | 1–600 seconds per question, local monotonic time. |
 | `task_verification_seconds` | `5` | 0.1–60 seconds of post-receipt effect verification; used only with `task_verify_effects:true`. |
 
-Existing `max_iterations` bounds model turns per task; `max_sessions` also bounds retained input identities. Input digests remain reserved until a new Run; identical replay is a no-op and conflicting identity reuse rejects. The queue rejects on count/byte exhaustion without eviction. At most one task executes. New goals do not invalidate the active task. A user must Start the first session; model completion, verified-plan completion or an unsupported task permits automatic selection of the next waiting goal. Failure, missing required admission inputs, model failure, uncertainty and Stop inhibit progression; there is no automatic physical-command replay. Queues and the eight-entry recent task history are process-local and do not survive a Run.
+Existing `max_iterations` bounds model turns per task; `max_sessions` also bounds retained input identities. Input digests remain reserved until a new Run; identical replay is a no-op and conflicting identity reuse rejects. The queue rejects on count/byte exhaustion without eviction. At most one task executes. New goals do not invalidate the active task. The first session requires Start, which Workbench sends after accepting the goal; model completion, verified-plan completion or an unsupported task permits automatic selection of the next waiting goal. Failure, missing required admission inputs, model failure, uncertainty and Stop inhibit progression; there is no automatic physical-command replay. Queues and the eight-entry recent task history are process-local and do not survive a Run.
 
 **Current lifecycle limits:** While a task is planning, executing or verifying, an ordinary new goal is admitted to the waiting queue when admission is open; it does not replace the active task or require another Start. The task loop returns when that queue becomes empty, so a later goal needs Start again. Except for unsupported results and explicit input byte/token preparation refusals, handled task-execution errors set `task_blocked`, including a plan rejected before any actuator command; this closes new goal and Start admission for the remainder of the Run. There is no separate cancel-current-task, pause/resume or re-arm operation. Operator Stop closes the Dispatcher path and is terminal within the Run. The [Web controls][doc:design.isos.ui.webui] project these owner states.
 
@@ -121,9 +123,42 @@ The external simulator integration graph retains its existing direct/target sess
 
 **Task verification:** From `ei/`, run `.venv/bin/python -m pytest -q tests/ei/test_robot_commands.py tests/ei/test_robot_tasks.py tests/ei/test_proto_capabilities.py tests/ei/test_robot_context_budget.py`. SDK/mock tests cover a multi-round compound goal, native operation observations, bounded waiting and Stop interruption, actual receipt/payload feedback, model completion without movement, missing new observations, schema rejection, lost/unknown receipts, delivery failure without fabricated receipts, and the retained opt-in effect-verification path. These tests perform no device I/O; complete live-model and physical-device qualification remains pending.
 
-<a id="doc-nodes-ei-cognition-context-bounded-target-execution"></a>
+<a id="doc-node-ei-cognition-context-target"></a><a id="doc-nodes-ei-cognition-context-bounded-target-execution"></a>
 
-See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-execution] for target mode, step limits, tolerances, and stopping conditions.
+## Bounded target execution
+
+In the RoboCasa demo, the default `target_control = false` gives the model one typed command per answer. Enable `target_control` in both the context node and the command bridge to let the model select a bounded relative target. Connect context `motion` output to bridge `motion` input. The context node tracks fresh measured feedback and sends standard hardware steps in sequence before it requests another model answer.
+
+Controls are eligible when their capability metadata declares the motion frames and conversions. EI relies on that metadata for physical gains. Commands continue through the existing EOS hardware and Dispatcher contracts.
+
+Base targets use `translation_m` (two components) and `yaw_rad`; arm targets use `translation_m` (three components) and `rotation_vector_rad` (three components); torso uses `delta_m`; gripper uses `action`. Base translation uses the initial local heading. Arm translation and axis-angle rotation use the advertised measured pose frame; absolute poses are not accepted. Motion metadata supplies the supported frames and conversions. Movement targets include normalized `effort` capped at 0.5 and a finite `timeout_seconds` of at most 20 seconds; gripper targets also have a timeout. Effort bounds controller input and does not guarantee a speed in metres per second. The command bridge owns target admission; see [command bridge][doc:nodes.ei.bridge.command].
+
+The target payload schema rejects extra fields and requires finite values. The following limits apply in target mode; component tolerances require every listed component to pass.
+
+| Target | Accepted displacement | Measured completion tolerance |
+| --- | --- | --- |
+| Base | Translation vector norm ≤0.25 m; `abs(yaw_rad)` ≤0.5 rad | Each planar position error ≤5 mm; yaw error ≤0.02 rad |
+| Arm | Translation vector norm ≤0.1 m; rotation-vector norm ≤0.5 rad | Each position error ≤3 mm; each rotation-error component ≤0.02 rad |
+| Torso | `abs(delta_m)` ≤0.05 m | Joint position error ≤2 mm |
+| Gripper | `action` is `open` or `close`, using declared endpoint channels | Each declared channel error ≤2 mm; does not prove grasp |
+
+Movement `effort` is 0.05 through the profile's `max_effort`, which cannot exceed 0.5. Every target requires `timeout_seconds` from 0.2 through 20 seconds. The timeout uses wall-clock time, including dispatch and observation. Execution also stops at 400 steps. Capability `motion.step_seconds` must be 0.01 through 0.1 seconds. Only explicitly qualified adapters that apply one environment step per command and reset the input afterward are supported; native persistent velocity profiles are not qualified for this executor.
+
+The target loop reads measured state, computes remaining error and requests one bounded step from the command bridge at the configured `step_seconds`. Each step still requires EOS Dispatcher admission and a matching receipt before proceeding. Fresh measurements are mandatory. `status.motion` exposes target progress, and the following model context includes final execution evidence. Target completion means the measured local motion target was reached, not that the operator task succeeded. Timeout, failed or uncertain execution ends the session without replay. This is bounded local target control; global planning, reachability and collision checking are not established by it. Each admitted command advances one control step. A simulator can also advance between commands on its local clock.
+
+A goal replacement drops unsent target steps; an already admitted step settles before the next goal proceeds. The existing session iteration budget remains in force. The model does not select a new action during target execution. Stop remains final until a new Run.
+
+**Source** [target validation](../../../../../../ei/node/bridge/command/motion.py), [stepping and completion](../../../../../../ei/node/cognition/context/robot_event/motion.py)
+
+**Checks and recovery**
+
+| Check | Purpose and response |
+| --- | --- |
+| Supported control metadata, finite target values and target bounds | A target needs a known coordinate frame, units and a bounded conversion. Reject an invalid target before issuing its first step. An operator can submit a corrected target. The model-facing schema and runtime validation use the same bounds. Component limits in the schema describe valid JSON inputs. The runtime checks the full vector norm because components within range can still produce excessive displacement together. |
+| New measured feedback after a completed step | A delayed or missing observation says nothing about the robot’s current position. Wait for an advancing sample from the same clock within the earlier of the observation and target deadlines. Issue no additional step while waiting. A changed clock, frame or control definition ends the target because the previous measurements no longer establish progress. |
+| Matching EOS receipt and overall time/step budget | A matching receipt establishes the previous command’s outcome. It cannot establish that the target was reached. A missing or uncertain receipt ends the target without replay. Time and step caps bound an unsuccessful closed loop. Explicit Stop closes the session for the Run. |
+
+An interrupted target logs `motion_target_interrupted` with target and step request IDs, control ID, phase, outcome, completed steps, feedback status and wait count, timeout settings, and error type. Use `status.motion` and the correlated receipt to investigate the failure without copying target or observation payloads into the log.
 
 ## Configuration reference
 
@@ -161,7 +196,6 @@ See [bounded target execution][doc:nodes.ei.cognition.context.bounded-target-exe
 [doc:node.ei-cognition.context.robot:zh]: <../../../../../../docs_cn/specs/node/ei/cognition/context/robot_cn.md>
 [doc:nodes.ei.bridge.command]: <../../bridge/command.md>
 [doc:nodes.ei.cognition.context]: <../context.md>
-[doc:nodes.ei.cognition.context.bounded-target-execution]: <target.md#doc-nodes-ei-cognition-context-bounded-target-execution>
 [doc:nodes.ei.cognition.model]: <../model.md>
 [doc:sdk.ei.authoring.graph-connections-and-execution-settings]: <../../../../core/ei/node-sdk.md#doc-sdk-ei-authoring-graph-connections-and-execution-settings>
 [doc:sdk.eos.hardware.protobuf-commands]: <../../../../core/eos/adapters.md#doc-sdk-eos-hardware-protobuf-commands>

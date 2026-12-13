@@ -214,7 +214,7 @@ IsOS 在健康探测之后及运行期间，通过同一个私有套接字读取
 
 由原生图工作进程承载的软件包节点之间的精确类型化边在该工作进程内执行。所有者保留 IsOS 选定的软件包固定版本和服务交接；软件包适配器不能通过图边打开新的执行器路由。
 
-对于每个已选 v2 服务节点，Run 根据运行 ID、修订版、软件包固定版本和服务实例推导预期服务代次，然后向已验证交接 socket 上所选 `device_id` 发送 IsOS 分帧 `health` 请求。就绪要求响应接受该请求、重复该代次并声明 `strict-socket-v1` 特性。socket 缺失或响应过期时，Run 返回 `service_not_ready` 或 `service_generation_mismatch`。Status 和 GET health 在合计 500 毫秒期限内重复探测，并对共用同一服务设备的节点去重；服务丢失或原生观测路线失败会将运行锁定为 `failed`，直至 Stop。该检查适用于每个已选服务节点，包括带服务交接的软件节点。
+对于每个已选 v2 服务节点，Run 根据运行 ID、修订版、软件包固定版本和服务实例推导预期服务代次，然后向已验证交接 socket 上所选 `device_id` 发送 IsOS 分帧 `health` 请求。就绪要求响应接受该请求、重复该代次并声明 `strict-socket-v1` 特性。Run 和运行中健康检查为每个设备提供三秒总预算，最多尝试两次。首次尝试限时一秒，服务缺失、响应缓慢或暂未就绪时，EOS 等待 50 毫秒再试。响应无效或代次不匹配时立即失败。Status 与 GET health 每次调度一个后台探测，共用同一服务设备的节点复用探测。确认服务丢失后，下一次 Status 或 Health 返回失败。重试成功时运行继续。确认服务丢失或原生观测路线失败会将运行锁定为 `failed`，直至 Stop。探测恢复或确认丢失时，EOS 记录节点、原因、尝试次数和耗时。该检查适用于每个已选服务节点，包括带服务交接的软件节点。
 
 <a id="package_observer_cn"></a><a id="package_observer_cn--软件包观测运行时"></a><a id="doc-interfaces-server-eos-package-observer-runtime"></a>
 
@@ -575,7 +575,7 @@ EOS 使用共享归属方调试契约，`core` 为 `eos`。IsOS 将 EOS 五段�
 [doc:interfaces.server.isos.owner-session]: <isos_cn.md#doc-interfaces-server-isos-owner-session>
 [doc:interfaces.server.isos.post-apiisosv1visioncontrol]: <isos_cn.md#doc-interfaces-server-isos-post-apiisosv1visioncontrol>
 [doc:nodes.eos]: <../../architecture_cn.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <../../specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:nodes.eos.hardware]: <../../specs/node/eos/hardware_cn.md>
 [doc:nodes.eos.hardware.eos-mock-arm-hardware-boundary]: <../../specs/node/eos/hardware/mock_cn.md#doc-nodes-eos-hardware-eos-mock-arm-hardware-boundary>
 [doc:nodes.isos.ui.input]: <../../specs/node/isos/ui/button_cn.md>

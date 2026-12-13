@@ -21,7 +21,10 @@ function sameScope(a: LogScope | null, b: LogScope): boolean {
 /** Rotation preserves retained rows; only an owner-reported scope change clears them. */
 export function acceptCurrentLogPage(state: CurrentLogState, page: CurrentLogPage): CurrentLogState {
   const changed = state.scope !== null && !sameScope(state.scope, page.scope);
-  const lines = [...(changed ? [] : state.lines), ...page.lines].slice(-1000);
+  const accepted = [...(changed ? [] : state.lines), ...page.lines];
+  const initialization = accepted.filter((line) => line.fields?.log_scope === 'manager_initialization');
+  const runtime = accepted.filter((line) => line.fields?.log_scope !== 'manager_initialization');
+  const lines = [...initialization.slice(-1000), ...runtime.slice(-1000)];
   const acknowledgedDiagnostics = changed ? {} : { ...state.acknowledgedDiagnostics };
   const byCode = new Map<LogDiagnosticCode, LogDiagnostic>((changed ? [] : state.diagnostics).map((item) => [item.code, item]));
   for (const item of page.diagnostics) {

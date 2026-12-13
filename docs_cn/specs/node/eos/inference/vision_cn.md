@@ -1,6 +1,8 @@
 # 视觉推理节点
 
-[English][doc:node.eos-inference.vision:en] | [在 EOS 中执行视觉、音频与语言推理][doc:nodes.eos.inference] > 视觉推理节点
+[English][doc:node.eos-inference.vision:en] | [在 EOS 中执行视觉与音频推理][doc:nodes.eos.inference] > 视觉推理节点
+
+**节点声明** [`objects`](../../../../../crates/eos-builtin-nodes/inference/vision/objects.rs)、[`humans`](../../../../../crates/eos-builtin-nodes/inference/vision/humans.rs)、[`pose`](../../../../../crates/eos-builtin-nodes/inference/vision/pose.rs)、[`faces`](../../../../../crates/eos-builtin-nodes/inference/vision/faces.rs)
 
 <a id="inferencevision-分组"></a>
 

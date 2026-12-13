@@ -4,6 +4,8 @@
 
 [中文][doc:nodes.ei.cognition.model:zh] | [EI cognition nodes][doc:node.ei-cognition] > Run model inference on text and images
 
+**Node declarations** [`infer`](../../../../../ei/node/cognition/model/infer/__init__.py), [`llama`](../../../../../ei/node/cognition/model/llama/__init__.py), [`openai`](../../../../../ei/node/cognition/model/openai.py), [`anthropic`](../../../../../ei/node/cognition/model/anthropic.py)
+
 Choose the generic inference node for structured requests with retained result snapshots. For graph text and optional images, use a llama.cpp or OpenAI-compatible node. The reserved Anthropic declaration has no live inference implementation.
 
 ## ei.cognition.model.infer@v0.2

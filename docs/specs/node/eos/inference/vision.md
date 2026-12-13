@@ -1,6 +1,8 @@
 # Vision inference nodes
 
-[中文][doc:node.eos-inference.vision:zh] | [Run vision, audio and language inference in EOS][doc:nodes.eos.inference] > Vision inference nodes
+[中文][doc:node.eos-inference.vision:zh] | [Run vision and audio inference in EOS][doc:nodes.eos.inference] > Vision inference nodes
+
+**Node declarations** [`objects`](../../../../../crates/eos-builtin-nodes/inference/vision/objects.rs), [`humans`](../../../../../crates/eos-builtin-nodes/inference/vision/humans.rs), [`pose`](../../../../../crates/eos-builtin-nodes/inference/vision/pose.rs), [`faces`](../../../../../crates/eos-builtin-nodes/inference/vision/faces.rs)
 
 <a id="inferencevision-group"></a>
 

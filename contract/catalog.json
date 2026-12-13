@@ -600,6 +600,8 @@
   ],
   "retired_schema_ids": [
     "egia.contracts.node.command_receipt.v0.1",
+    "egia.contracts.node.inference_vlm_request.v0.2",
+    "egia.contracts.node.inference_vlm_result.v0.2",
     "egia.contracts.node.robot_command.v0.1",
     "egia.contracts.perception.model.chat_completion_request.v1",
     "egia.contracts.perception.model.chat_completion_response.v1",
@@ -659,6 +661,8 @@
     "ei.contracts.northbound.status.SubsystemStatus.v1",
     "eos.contracts.perception.model.gemma_posture_request.v1",
     "eos.contracts.perception.model.gemma_posture_response.v1",
+    "eos.contracts.perception.model.vlm_request.v1",
+    "eos.contracts.perception.model.vlm_response.v1",
     "https://island.team/isos/contracts/http/envelope.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.0.json",
     "https://island.team/isos/contracts/isos/client-models.v0.1.1.json",

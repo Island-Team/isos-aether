@@ -40,8 +40,9 @@ fn core_paths(store: &LogStore) -> Vec<(String, PathBuf)> {
     .filter_map(|entry| {
       let name = entry.file_name().into_string().ok()?;
       let stem = name.strip_suffix(".jsonl")?;
-      (matches!(stem, "isos" | "ei" | "eos") || stem.strip_prefix("eos-").is_some_and(valid_source))
-        .then(|| (stem.to_owned(), entry.path()))
+      (matches!(stem, "isos" | "ei" | "eos" | "launcher")
+        || stem.strip_prefix("eos-").is_some_and(valid_source))
+      .then(|| (stem.to_owned(), entry.path()))
     })
     .collect::<Vec<_>>();
   files.sort_by(|a, b| a.0.cmp(&b.0));
@@ -130,14 +131,14 @@ fn read(
   }
   let correlation = CorrelationFilter::new(query.correlation_id);
   let (run_id, known) = store.run_identity();
+  let manager_id = store
+    .manager_scope_id()
+    .unwrap_or_else(|| crate::runtime::manager::manager_session_id().to_owned());
   let (kind, run_id) = match (scope_run_id, run_id, known) {
     (Some(id), _, _) if id.starts_with('m') => ("manager_session", id.to_owned()),
     (Some(id), _, _) => ("deployment_run", id.to_owned()),
     (None, Some(id), "known") => ("deployment_run", id),
-    _ => (
-      "manager_session",
-      store.manager_scope_id().unwrap_or_else(|| "m0".into()),
-    ),
+    _ => ("manager_session", manager_id.clone()),
   };
   let filter = {
     use sha2::{Digest, Sha256};
@@ -293,7 +294,11 @@ fn read(
         gaps.push(json!({"code":"log_collector_gap","count":null}));
         continue;
       }
-      let core = core_name(stem);
+      let core = if stem == "launcher" {
+        "isos"
+      } else {
+        core_name(stem)
+      };
       let Some(source) = value["source"].as_str() else {
         continue;
       };
@@ -332,9 +337,24 @@ fn read(
         continue;
       }
       value["core"] = json!(core);
-      if value["run_id"].as_str() != Some(&run_id) && !(core != "isos" && kind == "manager_session")
+      let record_run = value["run_id"].as_str();
+      let initialization = record_run == Some(manager_id.as_str())
+        || (value["run_id"].is_null() && (core != "isos" || stem == "launcher"));
+      if record_run != Some(&run_id)
+        && !initialization
+        && !(core != "isos" && kind == "manager_session")
       {
         continue;
+      }
+      // This is a feed classification, not a field that producers can set.
+      if let Some(fields) = value["fields"].as_object_mut() {
+        fields.remove("log_scope");
+      }
+      if initialization {
+        if !value["fields"].is_object() {
+          value["fields"] = json!({});
+        }
+        value["fields"]["log_scope"] = json!("manager_initialization");
       }
       rows.push(Row {
         core: index,
@@ -410,9 +430,7 @@ pub(super) fn tail(
     "invalid log source"
   );
   let mut files = core_paths(store);
-  for stem in ["launcher", "install"] {
-    files.push((stem.to_owned(), store.root().join(format!("{stem}.jsonl"))));
-  }
+  files.push(("install".to_owned(), store.root().join("install.jsonl")));
   let mut output = Vec::new();
   for (stem, path) in files {
     let core = core_name(&stem);
@@ -723,9 +741,10 @@ mod tests {
     assert_eq!(page["scope"]["run_id"], "rnew");
     assert!(page["scope"]["active_revision"].is_null());
     assert_eq!(page["anchor"]["state"], "pending");
-    assert_eq!(page["lines"].as_array().unwrap().len(), 1);
+    assert_eq!(page["lines"].as_array().unwrap().len(), 2);
+    assert_eq!(page["lines"][0]["message"], "Checking graph");
     assert_eq!(
-      page["lines"][0]["message"],
+      page["lines"][1]["message"],
       "Waiting for simulator readiness"
     );
     assert!(
@@ -852,6 +871,81 @@ mod tests {
     assert_eq!(page["lines"].as_array().unwrap().len(), 1);
     assert_eq!(page["lines"][0]["message"], "new");
     assert_eq!(page["diagnostics"][0]["code"], "log_collector_gap");
+  }
+
+  #[test]
+  fn launch_scope_replays_initialization_and_excludes_retired_runs() {
+    let temp = tempfile::tempdir().unwrap();
+    let paths = Paths {
+      config: temp.path().join("config"),
+      data: temp.path().join("data/isos"),
+      runtime: temp.path().join("run"),
+      qualification_projection: None,
+    };
+    let store = LogStore::new(&paths, "demo").unwrap();
+    let session = store.startup_scope_id();
+    for (file, source, message, run_id, second) in [
+      ("launcher", "isos.launcher", "launcher init", None, 0),
+      (
+        "isos",
+        "isos.setup",
+        "manager init",
+        Some(session.as_str()),
+        1,
+      ),
+      ("eos", "eos.owner", "owner init", None, 2),
+      ("eos", "eos.owner", "old run", Some("rold"), 3),
+      ("eos", "eos.owner", "new run", Some("rnew"), 4),
+    ] {
+      let mut log = OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(store.root().join(format!("{file}.jsonl")))
+        .unwrap();
+      writeln!(
+        log,
+        "{}",
+        json!({
+          "timestamp":format!("2026-12-13T04:05:0{second}Z"),
+          "level":"info", "source":format!("{source}@aether-v0.2.2"),
+          "event_code":"diagnostic_message", "message":message, "run_id":run_id
+        })
+      )
+      .unwrap();
+    }
+    let before = read_current(&store, &paths, Some(&session), query(None, 10)).unwrap();
+    store.publish_run("rnew").unwrap();
+    let after = read_current(
+      &store,
+      &paths,
+      None,
+      query(before["next_cursor"].as_str(), 10),
+    )
+    .unwrap();
+    assert_eq!(after["scope"]["run_id"], "rnew");
+    let messages = after["lines"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .map(|line| line["message"].as_str().unwrap())
+      .collect::<Vec<_>>();
+    assert_eq!(
+      messages,
+      ["launcher init", "manager init", "owner init", "new run"]
+    );
+    assert!(
+      after["lines"].as_array().unwrap()[..3]
+        .iter()
+        .all(|line| line["fields"]["log_scope"] == "manager_initialization")
+    );
+    let next = read_current(
+      &store,
+      &paths,
+      None,
+      query(after["next_cursor"].as_str(), 10),
+    )
+    .unwrap();
+    assert_eq!(next["lines"], json!([]));
   }
 
   #[test]

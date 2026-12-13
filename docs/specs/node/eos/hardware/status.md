@@ -2,6 +2,8 @@
 
 [中文][doc:node.eos-hardware.status:zh] | [Control and observe the mock arm][doc:nodes.eos.hardware] > Hardware status nodes
 
+**Node declarations** [`pool`](../../../../../crates/eos-builtin-nodes/hardware/status/pool.rs)
+
 Use a hardware status node to read an admitted resource’s retained observations. The resource belongs to the same EOS instance and active run.
 
 <a id="hardware_status"></a><a id="hardware-status-pool"></a><a id="doc-nodes-eos-hardware-hardware-status-pool"></a><a id="eoshardwarestatuspoolv02"></a>

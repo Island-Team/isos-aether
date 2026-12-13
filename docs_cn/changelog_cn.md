@@ -12,6 +12,10 @@
 
 构建内置 [`contract/version-support.toml`](../contract/version-support.toml)记录选中身份并与构建校验。运行时读取器及已验证包需求还检查精确类型/能力。[贡献指南][doc:contributing.version-and-contract-changes]定义何时变更版本；[SDK][doc:sdk.compatibility]定义作者需求和迁移用法；[服务端][doc:interfaces.servers.versions-and-compatibility]定义集成检查。版本历史不授权软件包或运行路线。
 
+## 2026-12-13
+
+**EOS 推理。** 移除了 EOS 语言节点及其专用载荷。视觉与音频服务节点继续由 EOS 运行。视觉语言推理使用 [EI 模型节点][doc:nodes.ei.cognition.model]。
+
 ## 2026-12-12
 
 **Foundation 契约切换。** EI 和 EOS C++ 脚手架可从普通 Protobuf 生成软件包载荷，并从图端口发现导出项。审阅后的软件包锁固定载荷和公开端口配置。命令图使用事件 ID 载荷，EI Build 从类型化模型导出操作接口模式。参阅[软件包编写][doc:sdk.package.scaffolds]和[发行目录][doc:sdk.package.package-release-contract]。
@@ -259,8 +263,9 @@ SDK 节点概览现链接到声明、数据类型、注册表和保存实例的�
 [doc:isos.first-use]: <start_cn.md>
 [doc:nodes.ei.bridge.command]: <specs/node/ei/bridge/command_cn.md>
 [doc:nodes.ei.cognition.context.eicognitioncontextrobotv02]: <specs/node/ei/cognition/context/robot_cn.md#doc-nodes-ei-cognition-context-eicognitioncontextrobotv02>
+[doc:nodes.ei.cognition.model]: <specs/node/ei/cognition/model_cn.md>
 [doc:nodes.eos]: <architecture_cn.md#doc-specs-nodes-eos>
-[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher_cn.md>
+[doc:nodes.eos.dispatcher]: <specs/node/eos/dispatcher/parts_cn.md#doc-nodes-eos-dispatcher>
 [doc:packages]: <start/packages_cn.md>
 [doc:packages.profiles]: <start/packages_cn.md#doc-packages-profiles>
 [doc:release]: <release_cn.md>

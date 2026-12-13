@@ -2,6 +2,8 @@
 
 [中文][doc:node.ei-bridge.monitor:zh] | [Receive and forward EI observations and events][doc:nodes.ei.bridge] > EI bridge monitors
 
+**Node declarations** [`arm_status`](../../../../../ei/node/bridge/monitor/arm_status.py), [`health`](../../../../../ei/node/bridge/monitor/health.py)
+
 EI Bridge monitors expose arm observations and health status through read-only interfaces. Use the monitor that matches the observation or status the consumer needs.
 
 <a id="bridge_monitor"></a><a id="bridge_monitor--bridge--monitor"></a><a id="bridge--monitor"></a><a id="bridge_monitor--arm-status"></a><a id="bridge_monitor--eibridgemonitorarmstatusv02"></a><a id="eibridgemonitorarm_statusv02"></a>

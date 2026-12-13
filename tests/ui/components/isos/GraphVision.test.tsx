@@ -14,9 +14,9 @@ describe('graph-driven Vision page', () => {
     explicit.cores.isos.layers.ui.groups.text = { nodes: { goal: { id: 'goal', node_type: 'isos.ui.text.input@v0.2', label: 'Goal', description: '' } } };
     explicit.cores.ei = { layers: { cognition: { groups: { context: { nodes: { robot: { id: 'robot', node_type: 'ei.cognition.context.robot_event@v0.2', label: 'Context', description: '', inputs: { goal: { node: 'isos/ui/text/goal', output: 'text' } } } } } } } } };
     const html = renderToStaticMarkup(<GraphVision {...monitorProps} lang="en" graph={explicit} revision="" status={null} visible={false} />);
-    expect(html).toContain('Send goal');
-    expect(html).toContain('Start');
-    expect(html).toContain('Stop control');
+    expect(html).toContain('>Send</button>');
+    expect(html).not.toContain('>Start</button>');
+    expect(html).toContain('Stop deployment');
   });
 
   it('shows one labeled view for each UI vision node and retains Monitor without camera nodes', () => {

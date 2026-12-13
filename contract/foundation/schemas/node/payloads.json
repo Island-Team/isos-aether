@@ -16,8 +16,6 @@
     "../models/tts_response.v1.json",
     "../models/vad_request.v1.json",
     "../models/vad_response.v1.json",
-    "../models/vlm_request.v1.json",
-    "../models/vlm_response.v1.json",
     "arm_monitor_state.v0.2.schema.json",
     "audio_chunk_ref.v0.2.schema.json",
     "base_motion_command.v0.1.schema.json",
@@ -79,8 +77,6 @@
     "inference_tts_result.v0.2.schema.json",
     "inference_vad_request.v0.2.schema.json",
     "inference_vad_result.v0.2.schema.json",
-    "inference_vlm_request.v0.2.schema.json",
-    "inference_vlm_result.v0.2.schema.json",
     "joint_channels.v0.1.schema.json",
     "joint_delta_command.v0.2.schema.json",
     "joint_position_command.v0.2.schema.json",
@@ -649,38 +645,6 @@
         "version": "0.2",
         "schema": {
           "$ref": "inference_vad_result.v0.2.schema.json"
-        }
-      }
-    },
-    {
-      "group": "inference",
-      "owner": "eos",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "codec": "json_v1",
-        "id": "inference_vlm_request@v0.2",
-        "max_payload_bytes": 25165824,
-        "media_type": "application/json",
-        "purpose": "vision.vlm inference delivery",
-        "version": "0.2",
-        "schema": {
-          "$ref": "inference_vlm_request.v0.2.schema.json"
-        }
-      }
-    },
-    {
-      "group": "inference",
-      "owner": "eos",
-      "preserve_local_refs": false,
-      "descriptor": {
-        "codec": "json_v1",
-        "id": "inference_vlm_result@v0.2",
-        "max_payload_bytes": 25165824,
-        "media_type": "application/json",
-        "purpose": "vision.vlm inference delivery",
-        "version": "0.2",
-        "schema": {
-          "$ref": "inference_vlm_result.v0.2.schema.json"
         }
       }
     },
